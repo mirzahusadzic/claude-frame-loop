@@ -4,15 +4,22 @@ path rule is still held against every change."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import concurrent.futures
+import json
 import shlex
 import unittest
+from pathlib import Path
+from unittest import mock
 
+import launch
 from scene import Scene, by_command, by_paths, entry, lay, told_pieces
 from test_footprint import CID, Q, chain, work_on
 from test_pieces import UNTOUCHED, P, R, S
 
 from frameloop import claims, machine, reading, words
 from frameloop import piece as pieces
+
+RUN = Path(__file__).resolve().parent.parent / "hooks" / "run.sh"  # a hook as the host starts it, its own process
 
 
 def counted(scene, on=False):
@@ -92,6 +99,51 @@ class CheckedOnceTests(unittest.TestCase):
         work_on(scene, {}, f"done {handle}")  # done again, nothing changed: it runs again, and holds
         self.assertEqual(runs(scene), 2)
         self.assertNotIn(key, machine.lasts(scene.where))
+
+    def test_two_turn_ends_at_once_run_a_pieces_command_once(self):
+        scene = Scene(self)
+        log = shlex.quote(str(scene.outside / "runs.log"))
+        slow = by_command("Run them.", f"sleep 2; echo run >> {log}")  # long enough for both turn ends to reach it
+        ident = scene.propose(lay([entry("R", R), entry("C", "The list tests pass.", check=slow)], [(P, ["R", "C"])]))
+        code, said = scene.approving(ident["id"], "--ticked", "0")
+        self.assertEqual(code, 0, said)
+        handle = reading.handles(claims.load(scene.project))[("", CID)]
+        sessions = (scene.session, "another-made-up-session")
+        for session in sessions:  # both turns begin, the work is written, and each declares the piece done
+            scene.session = session
+            scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.write("list.py", "notes = sorted(notes)\n")
+        for session in sessions:
+            scene.session = session
+            for verb in ("carries", "done"):
+                scene.shell(f": frame-loop {verb} {handle}", call=f"{verb}-{session}")
+        ends = [
+            json.dumps(
+                {"hook_event_name": "Stop", "cwd": str(scene.project), "session_id": each, "stop_hook_active": False}
+            )
+            for each in sessions
+        ]
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:  # each its own process, as a host starts it
+            answers = list(pool.map(lambda event: launch.run(RUN, input=event, capture_output=True, text=True), ends))
+        self.assertEqual([each.returncode for each in answers], [0, 0], [each.stderr for each in answers])
+        self.assertEqual(runs(scene), 1)  # the second found it held at that content, and ran nothing
+
+    def test_a_turn_end_that_cannot_have_the_commands_lock_runs_none_and_owes_them(self):
+        scene = Scene(self)
+        handle, _ = counted(scene)
+        passing(scene)
+        waited = machine.waited
+
+        def held_elsewhere(where, name, *rest):
+            if name == machine.COMMANDS_LOCK:  # another turn's end holds it past the time
+                raise machine.Locked()
+            return waited(where, name, *rest)
+
+        with mock.patch.object(machine, "waited", held_elsewhere):
+            work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        self.assertEqual(runs(scene), 0)  # none ran
+        work_on(scene, {}, f"done {handle}")
+        self.assertEqual(runs(scene), 1)  # and the next done runs it
 
     def test_a_done_with_no_change_runs_its_commands_and_says_so(self):
         scene = Scene(self)

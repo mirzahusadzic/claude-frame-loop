@@ -276,6 +276,7 @@ These keep [a piece's own lines](docs/working.md#n13): which work is a piece's o
 These keep [a piece checked once](docs/checking.md#n17) and [a pass that survives its trials](docs/checking.md#n19): a piece is judged at its done, once, and a row of it stands with its piece.
 
 - **Its commands first,** at the turn's end that declares it done, before its turn is committed (`hold.done`). Each result is kept under `checked` by its tick and address, so one that held there holds again unrun (`piece.kept`), and one that failed stays in `holds.json`.
+- **One turn's end at a time** runs commands and commits, under `machine.COMMANDS_LOCK`, reading the chain again once it holds it (`hooks._commanding`). One that cannot have it in time runs none, each spent and run at the next done.
 - **Then its parts.** Where all its commands held, each part a person could see or settled is read once, on its own (`reading._judged`, `reading.part_claims`); else the piece is told not judged (`piece.judged`).
 - **Read in one turn.** A part is read against the account with no step between, under `words.TURN_INSTRUCTION`, its question turned around by code (`reading.reversed_of`). Its trials' answers are judged by fixed rules (`reading.verdict`), and the piece takes the worst of its parts (`reading.WORST`).
 - **In its check's words.** A part seen in the work is read in its check's words (`reading.read_words`) and named by its own, so the person reads a row's words and the reader an account's line; `d` shows both.
@@ -398,7 +399,7 @@ These keep [a turn's end within its time](docs/checking.md#n27). Each hook has t
 
 | Hook, and its limit | What runs, and the time each part may take |
 | --- | --- |
-| `Stop`, 600 s | One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, the done pieces' commands, the commit. Then under `reading.lock`, waited for until 60 s before it: the writer's calls, each 180 s or what is left, `account.WRITERS` at once and none asked again once late; each Gadfly run, asked once more after 5 s where the router refused every call; what holds. A part with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
+| `Stop`, 600 s | One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, then under `commands.lock` the done pieces' commands and the commit. Then under `reading.lock`, waited for until 60 s before it: the writer's calls, each 180 s or what is left, `account.WRITERS` at once and none asked again once late; each Gadfly run, asked once more after 5 s where the router refused every call; what holds. A part with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
 | `PreToolUse`, 600 s | The watch alone. |
 | `PostToolUse`, 600 s | A shell call's marker, which calls no model; then the watch. |
 | `SessionStart`, 30 s | The watch and the snapshot, and kept evidence read again in `hooks.SEE_SECONDS`. |
@@ -503,7 +504,7 @@ Each file of the machine folder, as a rebuild must read and write it; [where you
 | `hidden/` | The paths a snapshot holds though git hides them; not watched. |
 | `live/<session id>.json` | The band's line, as the live file gives it. |
 | `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, and the digests of the last `watch.ROWS` log rows. |
-| `watch.lock`, `reading.lock` | The watch's lock, held through a write, and the reading's, held while a turn's end reads; never deleted. |
+| `watch.lock`, `commands.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; and the reading's, held while it reads. Never deleted. |
 | `writer/`, `withhold.json` | Where the writer runs, and the patterns Gadfly withholds. |
 | `~/.frame/loop/claude/sessions/<session id>.json` | The last `machine.SESSION_PROJECTS` projects a session worked in, latest last. |
 | `drafts/<session id>.json`, in the host's data folder | The session's last ledger's fields, with the request and the prompt's digest, for `propose`; never deleted. |

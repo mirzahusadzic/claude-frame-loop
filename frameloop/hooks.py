@@ -383,25 +383,28 @@ def stop(event: dict, project: Path) -> tuple:
             if cid in again
             for hold in each["holds"]
         }
-        due = hold.due(seen.tree, {**again, **addresses}, piece.kept(held) - rerun)
-        runs = hold.to_run(due)  # where any will run, the band says how many while they do
-        told = running.running(where, session, words.now_commands(runs), deadline, started)
-        with told if runs else contextlib.nullcontext():
-            done_checks, results = hold.done(due, seen.ticks, project, deadline, ticked)
-        judge, unjudged = piece.judged(seen.tree, addresses, done_checks)  # judged once, where its checks held
-        commit = _mark(
-            project,
-            where,
-            now,
-            "turn",
-            session,
-            began,
-            tuple(cid for _, cid in mine),
-            tuple(cid for _, cid in finished),
-            addresses,
-            results,
-            None if owners is None else piece.stored(owners),
-        )
+        with contextlib.ExitStack() as one:  # one turn's end at a time runs commands and commits its turn
+            until = _commanding(one, where, deadline)
+            kept = piece.kept(work.chain(project, where) if until else held)  # what one that held the lock kept
+            due = hold.due(seen.tree, {**again, **addresses}, kept - rerun)
+            runs = hold.to_run(due) if until else 0  # where any will run, the band says how many while they do
+            told = running.running(where, session, words.now_commands(runs), deadline, started)
+            with told if runs else contextlib.nullcontext():
+                done_checks, results = hold.done(due, seen.ticks, project, until, ticked)
+            judge, unjudged = piece.judged(seen.tree, addresses, done_checks)  # judged once, where its checks held
+            commit = _mark(
+                project,
+                where,
+                now,
+                "turn",
+                session,
+                began,
+                tuple(cid for _, cid in mine),
+                tuple(cid for _, cid in finished),
+                addresses,
+                results,
+                None if owners is None else piece.stored(owners),
+            )
         held = work.chain(project, where)
         reading.start(where, seen.tree, seen.ticks, commit)
         if seen.tree.frames and seen.on:  # the band is told what runs while it runs, and the spend is told once
@@ -658,6 +661,17 @@ def _close(where: Path, project: Path, event: dict, row) -> tuple[Optional[watch
         machine.log(where, row([words.locked(_tool(event))]))
         return None, [words.locked(_tool(event))]
     return closed, late
+
+
+def _commanding(stack: contextlib.ExitStack, where: Path, deadline: float) -> float:
+    """The commands' own lock, held on `stack` through a turn's end's commands and the commit of its turn, so two
+    turn ends at once never both run a command the other ran: the deadline the commands run under, or none where
+    another turn's end held the lock past the time, each command due then spent, to run at the next done."""
+    try:
+        stack.enter_context(machine.waited(where, machine.COMMANDS_LOCK, deadline - 60, running.waiting))
+    except machine.Locked:
+        return 0.0
+    return deadline
 
 
 def _anchor(looked: Optional[watch.Looked]) -> Optional[dict]:
