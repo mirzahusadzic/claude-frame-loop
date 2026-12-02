@@ -206,12 +206,12 @@ _SESSIONS = itertools.count(1)
 
 
 class Scene:
-    def __init__(self, test):
+    def __init__(self, test, name="shop"):
         self.test = test
         held = tempfile.TemporaryDirectory(prefix="project-")
         test.addCleanup(held.cleanup)
         self.outside = Path(held.name).resolve()
-        self.project = self.outside / "shop"
+        self.project = self.outside / name  # the project's folder, by a name a test may give it
         self.project.mkdir()
         self.session = f"a-made-up-session-{next(_SESSIONS)}"  # one a scene, as each real session has its own id
         self.word = {"approved.json": None, "switch": None}  # the band's store: nothing kept yet

@@ -226,6 +226,42 @@ class WatchTests(unittest.TestCase):
 class SaidTests(unittest.TestCase):
     """One sentence for each thing that happened: what a router did, when a file changed, whether the frame rests."""
 
+    def test_a_router_that_does_not_answer_at_all_passes_nothing_and_leaves_the_reading_owed(self):
+        cases = {  # each with the bound on a Gadfly run, and why the reading was not made
+            "no connection": (
+                {"readers": {"reading-": "fail"}, "opening": "no connection to the router"},
+                reading.GADFLY_SECONDS,
+                words.gadfly_failed(1),
+            ),
+            "no reply in time": ({"readers": {"reading-": "rests"}, "sleep": 4}, 2, words.GADFLY_LATE),
+        }
+        for case, (gadfly, bound, why) in cases.items():
+            with self.subTest(case=case):
+                scene, handle = judging(self)
+                scene.fakes(claude={"result": SAID}, gadfly=gadfly)
+                with mock.patch.object(reading, "GADFLY_SECONDS", bound), mock.patch.object(reading, "AGAIN_AFTER", 0):
+                    work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+                self.assertNotEqual(scene.standing("", P).tension, "fulfilled")  # nothing passes unread
+                self.assertEqual([row for row in machine.readings(scene.where) if row.get("outcome") == "rests"], [])
+                turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
+                self.assertTrue(turn.get("owed"), turn)  # owed: read at the next turn's end
+                said = "\n".join([turn.get("said", ""), *(turn.get("aside") or [])])
+                self.assertIn(why, said)  # Gadfly was asked, and this is why nothing came of it
+                self.assertNotIn(words.NO_TIME, said)
+
+    def test_a_turns_end_whose_snapshot_fails_keeps_no_reading_and_tells_nothing_passed(self):
+        scene, handle = judging(self)
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.write("list.py", "notes = sorted(notes)\n")
+        for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
+            scene.shell(f": frame-loop {marker}", call=f"s-{n}")
+        before = machine.readings(scene.where)
+        with mock.patch.object(work, "snapshot", side_effect=work.GitFailed("snapshot refused")):
+            out = scene.hook("Stop", stop_hook_active=False)
+        self.assertEqual(machine.readings(scene.where), before)  # no reading made for that turn's end
+        self.assertNotIn(words.FULFILLED, json.dumps(out))  # no row or task told as passed
+        self.assertNotEqual(scene.standing("", P).tension, "fulfilled")
+
     def test_a_router_that_refused_every_call_twice_is_told_as_that(self):
         scene, handle = judging(self)
         scene.fakes(

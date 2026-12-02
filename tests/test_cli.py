@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -20,9 +21,10 @@ import launch
 import link
 from scene import ROOT, C, Scene, declared, entry, lay, on_item, plan, shop
 from test_judged import tasked
+from test_pieces import one
 
 from frameloop import __main__ as command
-from frameloop import approval, hooks, machine, proposal, reading, words, work
+from frameloop import approval, claims, hooks, machine, proposal, reading, words, work
 
 RUN = ROOT / "hooks" / "run.sh"
 LAUNCHER = ROOT / "hooks" / "hand.sh"  # the band's one way to the person's own hand
@@ -222,6 +224,37 @@ class HandTests(unittest.TestCase):
             by_launcher("approve", "1", "--ticked", "0")[1]["approved"], len(approval.approved(scene.where))
         )
         self.assertEqual([each["words"] for each in claims_of(scene)], [C])
+
+    def test_a_project_whose_path_holds_a_space_walks_from_its_start_to_a_command_run_at_a_turns_end(self):
+        scene = Scene(self, name="my shop")
+        ran = scene.outside / "it ran"
+        draft = scene.outside / "draft.json"
+        check = {"words": "The count tests pass.", "command": f"touch {shlex.quote(str(ran))}"}
+        draft.write_text(json.dumps(one("The count is kept for a year.", "C1", check)), "utf-8")
+
+        def hook(event, **more):  # every event through the hooks' own launcher, from the folder with a space
+            payload = {"hook_event_name": event, "cwd": str(scene.project), "session_id": scene.session, **more}
+            done = launch.run(RUN, input=json.dumps(payload), capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return json.loads(done.stdout) if done.stdout.strip() else {}
+
+        def by_launcher(*argv):  # the band's verbs, through their own launcher, from the same folder
+            done = launch.run(LAUNCHER, *argv, cwd=scene.project, capture_output=True, text=True)
+            return done.returncode, json.loads(done.stdout)
+
+        hook("SessionStart")
+        code, said = by_launcher("propose", str(draft))
+        self.assertEqual(code, 0, said)
+        shown = by_launcher("show", said["id"])[1]["shown"]
+        self.assertEqual(by_launcher("approve", said["id"], "--ticked", "0", "--shown", shown)[0], 0)
+        hook("UserPromptSubmit", prompt="Go.")
+        scene.write("count.py", "count = 1\n")
+        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", "The count is kept for a year."))]
+        call = {"tool_name": "Bash", "tool_use_id": "done", "tool_input": {"command": f": frame-loop done {handle}"}}
+        hook("PreToolUse", **call)
+        hook("PostToolUse", **call, tool_response={})
+        hook("Stop", stop_hook_active=False)
+        self.assertTrue(ran.exists())  # the person's command ran at the turn's end, from a path with a space
 
     def test_the_hooks_launcher_passes_the_sessions_reader_to_python_by_name(self):
         scene, handle = tasked(self)
