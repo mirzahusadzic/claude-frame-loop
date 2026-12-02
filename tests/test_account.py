@@ -6,13 +6,17 @@ a line that quotes or tells the past sends it back once with the faults named, a
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import ast
+import concurrent.futures
 import hashlib
 import inspect
 import json
+import os
 import re
+import subprocess
 import sys
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from scene import Scene, shop
@@ -30,6 +34,22 @@ QUOTING = [
     "A test is added in test_count.py.",
 ]  # a path of the change
 PAST = ["The earlier counting is no longer there.", "Requests are counted per client instead of not at all."]
+
+
+BIN = Path(__file__).resolve().parent / "bin"  # the stand-ins
+
+
+def asked_alone(given: str) -> str:
+    """The stand-in writer asked once, as `claude -p` is, with `given` on its input: its result."""
+    done = subprocess.run(
+        [sys.executable, "-I", str(BIN / "claude"), "-p", "made up"],
+        input=given,
+        capture_output=True,
+        text=True,
+        env=dict(os.environ),
+    )
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout)["result"]
 
 
 def numbered(lines):
@@ -352,6 +372,24 @@ class AccountTests(unittest.TestCase):
                 words.writer_part("count.py" if call in adds else "reset.py", ["count.py", "reset.py"]), call["stdin"]
             )
         self.assertEqual(sorted(set(held["pages"])), ["count.py", "reset.py"])
+
+    def test_the_stand_in_writer_answers_beside_a_call_still_writing_its_record(self):
+        scene = Scene(self)
+        scene.fakes(claude={"result": SAID})
+        (scene.outside / "calls.jsonl").write_text('{"program": "claude", "argv": [], "stdin": "half a rec', "utf-8")
+        self.assertEqual(asked_alone("given"), SAID)
+
+    def test_stand_ins_asked_side_by_side_keep_every_record_whole(self):
+        scene = Scene(self)
+        scene.fakes(claude={"result": SAID})
+        large = "x" * 300_000  # past any one write a buffered file makes
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:  # two at once, as the account asks
+            answers = list(pool.map(lambda n: asked_alone(f"{n}{large}"), range(16)))
+        self.assertEqual(answers, [SAID] * 16)
+        lines = (scene.outside / "calls.jsonl").read_text("utf-8").splitlines()
+        self.assertEqual(
+            sorted(json.loads(line)["stdin"][:2].rstrip("x") for line in lines), sorted(map(str, range(16)))
+        )
 
     def test_a_reading_out_of_time_keeps_what_its_writer_told_and_the_next_asks_the_rest(self):
         scene = Scene(self)

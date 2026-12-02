@@ -23,6 +23,11 @@ import os
 import sys
 import time
 
+try:  # the log's lock, where the system has one
+    import fcntl
+except ImportError:  # Windows: one write each, with no lock
+    fcntl = None
+
 
 def scenario():
     if not os.environ.get("FAKE_GADFLY"):
@@ -129,14 +134,26 @@ def opened(why, calls):
     return 1
 
 
+def logged(record: str) -> None:
+    """The call kept in FAKE_LOG in one write under a lock on the log, so no call made beside it lands inside it."""
+    handle = os.open(os.environ["FAKE_LOG"], os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    try:
+        if fcntl is not None:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+        data = record.encode("utf-8")
+        while data:
+            data = data[os.write(handle, data):]
+    finally:
+        os.close(handle)
+
+
 def main(argv):
     said = scenario()
     frame_path = next((a for a in argv[1:] if a.endswith(".json") and os.path.isfile(a)), None)
     if os.environ.get("FAKE_LOG"):
         kept = {"program": "gadfly", "argv": argv, "cwd": os.getcwd(),
                 "frame": load(frame_path) if frame_path else None, "pid": os.getpid()}
-        with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as file:
-            file.write(json.dumps(kept) + "\n")
+        logged(json.dumps(kept) + "\n")
     if argv == ["--version"]:
         print(f"gadfly {said.get('version', '0.17.2')}")
         return 0

@@ -17,6 +17,24 @@ import os
 import sys
 import time
 
+try:  # the log's lock, where the system has one
+    import fcntl
+except ImportError:  # Windows: one write each, with no lock
+    fcntl = None
+
+
+def logged(record: str) -> None:
+    """The call kept in FAKE_LOG in one write under a lock on the log, so no call made beside it lands inside it."""
+    handle = os.open(os.environ["FAKE_LOG"], os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    try:
+        if fcntl is not None:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+        data = record.encode("utf-8")
+        while data:
+            data = data[os.write(handle, data):]
+    finally:
+        os.close(handle)
+
 
 def main():
     given = sys.stdin.read()
@@ -28,11 +46,12 @@ def main():
     before = []
     if os.environ.get("FAKE_LOG") and os.path.exists(os.environ["FAKE_LOG"]):
         with open(os.environ["FAKE_LOG"], encoding="utf-8") as file:
-            before = [json.loads(line) for line in file if line.strip()]
+            if fcntl is not None:
+                fcntl.flock(file.fileno(), fcntl.LOCK_SH)  # never while a call beside this one writes its record
+            before = [json.loads(line) for line in file.read().split("\n")[:-1] if line.strip()]  # whole lines
     if os.environ.get("FAKE_LOG"):
-        with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as file:
-            file.write(json.dumps({"program": "claude", "argv": argv, "cwd": os.getcwd(), "stdin": given,
-                                   "pid": os.getpid()}) + "\n")
+        logged(json.dumps({"program": "claude", "argv": argv, "cwd": os.getcwd(), "stdin": given,
+                           "pid": os.getpid()}) + "\n")
     time.sleep(scenario.get("sleep", 0))
     if scenario.get("exit"):
         sys.stdout.write(scenario.get("stdout", ""))
