@@ -441,7 +441,7 @@ SECRET_PRIVATE_KEY = "a private key"
 SECRET_GOOGLE = "a Google API key"
 SECRET_STRIPE = "a Stripe secret key"
 SECRET_WEB_TOKEN = "a JSON web token"
-SECRET_ASSIGNED = "a key assigned in the code"
+SECRET_ASSIGNED = "a key, secret, token or password assigned in the code"
 SECRETS = {
     "api-key": SECRET_API_KEY,
     "aws-key": SECRET_AWS_KEY,

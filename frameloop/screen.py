@@ -24,11 +24,13 @@ PATTERNS = (
     ("google-key", r"\bAIza[0-9A-Za-z_-]{35}"),
     ("stripe-key", r"\b[rs]k_(?:live|test)_[0-9A-Za-z]{24,}"),
     ("web-token", r"\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),
-    # A name ending in a key in any case, given a long value with a digit in it; never a word that merely ends in key
-    # (monkey), nor a value that is itself a name built of words.
+    # A name ending in a key, secret, token or password in any case, given a long value with a digit in it; never a
+    # word that merely ends in one (monkey), nor a value that is itself a name built of words.
     (
         "assigned-key",
-        r"(?<![A-Za-z0-9])(?:(?:[A-Za-z0-9]+_)*(?:KEY|[Kk]ey)|[A-Za-z][A-Za-z0-9]*?(?:Key|KEY))[\"']?\s*[:=]\s*[\"']?"
+        r"(?<![A-Za-z0-9])(?:(?:[A-Za-z0-9]+_)*(?:KEY|[Kk]ey|SECRET|[Ss]ecret|TOKEN|[Tt]oken|PASSWORD|[Pp]assword"
+        r"|PASSWD|[Pp]asswd)|[A-Za-z][A-Za-z0-9]*?(?:Key|KEY|Secret|SECRET|Token|TOKEN|Password|PASSWORD|Passwd|PASSWD))"
+        r"[\"']?\s*[:=]\s*[\"']?"
         r"(?=[^\s\"']*\d)(?!(?=(?:(?:[A-Z]?[a-z]{2,}|[A-Z][a-z]|[A-Z]{2,}(?=[A-Z][a-z]|[0-9._-]|[\s\"',;)\]}]|$)"
         r"|[0-9]{1,4}[a-z]?|[A-Za-z][0-9]{1,3})[._-]?)+(?![A-Za-z0-9/+=]))"
         r"(?=(?:[A-Za-z0-9._-]*?(?:[A-Z]?[a-z]{3,}|(?<![A-Za-z0-9])[A-Z]{3,}(?![A-Za-z0-9]))){2})"

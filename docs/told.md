@@ -272,7 +272,7 @@ a private key
 a Google API key
 a Stripe secret key
 a JSON web token
-a key assigned in the code
+a key, secret, token or password assigned in the code
 ````
 
 ### After a shell call that holds a marker of the tool's own

@@ -33,6 +33,14 @@ class KindTests(unittest.TestCase):
             ('"api' + 'Key": "' + BODY[:36] + '"', "assigned-key"),
             ("heroku_api" + "_key=4f3a9b2c-1d7e-4a8b-9c3d-" + "2e1f0a9b8c7d", "assigned-key"),
             ("public string Client" + 'Key = "' + BODY[:36] + '";', "assigned-key"),
+            ("client" + '_secret = "' + BODY + '"', "assigned-key"),
+            ('"client' + 'Secret": "' + BODY + '"', "assigned-key"),
+            ("access" + '_token = "' + BODY + '"', "assigned-key"),
+            ("auth" + 'Token = "' + BODY + '"', "assigned-key"),
+            ("to" + 'ken = "' + BODY + '"', "assigned-key"),
+            ("pass" + 'word = "' + BODY + '"', "assigned-key"),
+            ("DB_PASS" + "WORD=" + BODY, "assigned-key"),
+            ("pass" + "wd: " + BODY, "assigned-key"),
         ):
             with self.subTest(kind=kind, line=line[:24]):
                 self.assertEqual(screen.secret_in(line), kind)
@@ -60,6 +68,13 @@ class KindTests(unittest.TestCase):
             'sortKey = "ordersPartitionByCustomerId2024v"',
             'PartitionKey = "OrdersByCustomerIdAndRegion2024"',
             "monkey = '" + BODY + "'",
+            "secretary = '" + BODY + "'",
+            "tokens = '" + BODY + "'",
+            "session_token = get_token()",
+            "csrf_token = request.form['csrf_token']",
+            "password = os.environ['PASSWORD']",
+            "token = hashlib.sha256(data).hexdigest()",
+            'next_page_token = "orders_2024_partition_by_customer_id"',
         ):
             with self.subTest(line=line):
                 self.assertIsNone(screen.secret_in(line))
@@ -69,8 +84,9 @@ class KindTests(unittest.TestCase):
         for alphabet in (string.ascii_letters + string.digits, "0123456789abcdef"):
             keys = ["".join(drawn.choice(alphabet) for _ in range(40)) for _ in range(500)]
             keys = [k for k in keys if any(c.isdigit() for c in k)]
-            passed = [k for k in keys if screen.secret_in(f'Client{"Key"} = "{k}"') is None]
-            self.assertLessEqual(len(passed), len(keys) // 100, passed[:3])
+            for name in ("Client" + "Key", "client" + "_secret", "access" + "Token"):
+                passed = [k for k in keys if screen.secret_in(f'{name} = "{k}"') is None]
+                self.assertLessEqual(len(passed), len(keys) // 100, (name, passed[:3]))
 
 
 class CutTests(unittest.TestCase):
@@ -124,7 +140,7 @@ class EdgeTests(unittest.TestCase):
         self.assertIsNone(screen.secret_in("url = 'https://example.com/?k=" + encoded + "'"))
 
     def test_a_secret_in_a_form_no_pattern_knows_is_not_caught(self):
-        for line in ("password = 'hunter2-correct-horse'", "token = 'tok_" + "live_" + BODY[:30] + "'"):
+        for line in ("password = 'hunter2-correct-horse'", "auth = 'tok_" + "live_" + BODY[:30] + "'"):
             with self.subTest(line=line[:20]):
                 self.assertIsNone(screen.secret_in(line))
 

@@ -220,7 +220,7 @@ class PagesTests(unittest.TestCase):
                 self.assertNotRegex(page.read_text("utf-8"), r"(?i)nothing secret leaves")
         trust = (DOCS / "trust.md").read_text("utf-8")
         self.assertIn("**What looks like a secret is cut out before anything leaves.**", trust)
-        self.assertIn("a password or token in a form it does not know is not\n  recognised", trust)
+        self.assertIn("a short password, or a secret under a name it does not\n  know, is not recognised", trust)
 
     def test_the_pages_say_who_reads_that_none_trains_and_what_a_person_may_set(self):
         privacy = (DOCS / "trust.md").read_text("utf-8")
