@@ -427,7 +427,7 @@ class WriterTests(unittest.TestCase):
             approval.approved(scene.where),
             sorted(p.read_text("utf-8") for p in claims.frame_files(scene.project)),
         )
-        twice = words.not_taken(words.fault(words.LEDGER_ID_TWICE, ".frame/frame.json", id="Y"))
+        twice = words.plan_left_out(".frame/frame.json", words.LEDGER_ID_TWICE.format(id="Y"))  # no file to mend
         cases = {
             "nothing ticked": (("--ticked", ""), words.NOTHING_TICKED),
             "a tick naming no item": (("--ticked", "0,7"), words.no_item("0,7")),
@@ -589,11 +589,9 @@ class BoundTests(unittest.TestCase):
         shown = scene.by_hand("show", held)[1]["shown"]
         with mock.patch.object(claims, "FRAME_BYTES", 300), self.assertRaises(proposal_.Refused) as refused:
             proposal_.tick(scene.project, scene.where, held, [0], shown)
-        left = words.fault(words.TOO_LARGE, claims.file_of(""), n=300).removeprefix("frame-loop: ")  # its fault, inside
-        self.assertEqual(
-            str(refused.exception), words.not_taken(words.fault(words.TOO_LARGE, claims.file_of(""), n=300))
-        )
-        self.assertTrue(str(refused.exception).endswith(left))
+        said = words.plan_left_out(claims.file_of(""), words.TOO_LARGE.format(n=300))
+        self.assertEqual(str(refused.exception), said)  # the plan to ask for again, never the tool's own file to mend
+        self.assertNotIn(words.MEND_FILE, said)
         self.assertFalse((scene.project / claims.file_of("")).exists())  # nothing written that a read would leave out
 
     def test_a_frame_file_is_held_to_its_own_bytes_when_read(self):

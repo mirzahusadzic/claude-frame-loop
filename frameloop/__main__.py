@@ -122,6 +122,7 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         if held["reason"] is not None and ledger.stands(root, held, held["reason"]["about"]):  # the person may dismiss
             held = ledger.proposal_of({**draft, "reason": {**held["reason"], "kept": True}})
         found = proposal.faults(held) or _reason(project, held) or ledger.taken(root, held)
+        found = found or proposal.left_out(project, held)  # never offered where the writer would refuse it
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
     return _kept(project, held, again)

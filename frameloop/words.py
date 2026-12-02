@@ -692,6 +692,8 @@ FAULTS += tuple(
     PROPOSAL_FAULT.format(reason=reason)
     for reason in (UNFORMED, TWICE, REASON_UNKNOWN, LEDGER_NO_FILE, LEDGER_PAST_END, LEDGER_ID_TAKEN)
 )
+# A plan that would leave its frame out once set into it, said as the frame's own fault would say it.
+FAULTS += tuple(PROPOSAL_FAULT.format(reason=reason) for reason in (PUT_WITH_NONE, CHECK_WITH_NONE, LEDGER_REF_NONE))
 
 # The writer and the switch: the person's own hand, which the band calls. A hook never says these.
 # A proposal of pieces approved, in the person's voice: the plan in one count of its tasks and commands, and each of
@@ -725,6 +727,8 @@ CHANGED_SINCE_SHOWN = (
 )
 NO_ITEM = "frame-loop: approve: nothing written: {ticked} names no item of the proposal"
 NOT_TAKEN = "frame-loop: approve: nothing written, as what it writes would be left out: {fault}"
+# The plan itself would leave the file it writes out: the person asks for it again, never mends the tool's own file.
+ASK_PLAN_AGAIN = "Ask Claude for the plan again."
 # The person's own hand, refused where it may not write, the verb as the thing.
 IN_HOOK = "frame-loop: {verb}: refused inside a hook, which never writes the person's ticks, switch or filter trust"
 DURING_CALL = (
@@ -763,6 +767,7 @@ RESTORED = (
 FAULTS += (RESTORED, WORD_SET_ASIDE)
 FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, NOTHING_TICKED, UNWRITTEN, NOT_SHOWN)
 FAULTS += (CHANGED_SINCE_SHOWN, NO_ITEM, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED)
+FAULTS += (FAULT_FIX.format(fault=NOT_TAKEN, fix=ASK_PLAN_AGAIN),)
 
 # To the models the tool asks: the writer and the readers. None of these reaches a session or the person.
 WRITER_ASK = "Write the account of the change your input holds as data."
@@ -1160,6 +1165,7 @@ TOLD = (
             CHANGED_SINCE_SHOWN,
             NO_ITEM,
             NOT_TAKEN,
+            ASK_PLAN_AGAIN,
             IN_HOOK,
             DURING_CALL,
             SWITCHED,
@@ -1762,6 +1768,17 @@ def ledger_no_file(ident: str, path: str) -> str:
 
 def ledger_id_taken(ident: str, said: str) -> str:
     return proposal_fault(LEDGER_ID_TAKEN.format(id=inert(ident), words=said))
+
+
+def ledger_left_out(why: str) -> str:
+    """The plan would leave its frame out once set into it: why, as the frame's own fault says it, for the session
+    to lay the plan out again."""
+    return proposal_fault(why)
+
+
+def plan_left_out(file: str, why: str) -> str:
+    """The approval refused for the plan's own sake: never a file to mend, the plan to be asked for again."""
+    return FAULT_FIX.format(fault=NOT_TAKEN.format(fault=f"{inert(file)}: {why}"), fix=ASK_PLAN_AGAIN)
 
 
 def ledger_past_end(ident: str, path: str, n: int) -> str:

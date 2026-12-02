@@ -185,24 +185,8 @@ def _written(project: Path, where: Path, proposal: dict, ticked: list[int]) -> t
     earlier = place == "" and claims.earlier(tree) is not None  # kept beside the plan, never written over
     if place in tree.faults and not earlier:
         raise Refused(words.not_taken(tree.faults[place]))
-    frames = {place: copy.deepcopy(tree.frames.get(place) or claims.empty_pieces(place))}
-    closed = {}  # the rows the person closed, kept closed where the plan lays them out again in the same words
-    if proposal["reason"] is not None:  # a reframe: it takes the place of what it re-lays
-        rows = frames[place]["claims"]
-        closed = {c["words"]: c["ground"] for c in rows if c["state"] == "rest" and c.get("whose") == "person"}
-        _displace(frames[place], proposal)
     items = _picked(proposal, ticked)
-    closing = closed | {said: words.RISK_TAKEN for said in _risks(proposal)} | _dismissed(proposal)
-    frame = frames[place]
-    for item in items:
-        _put(frame, item, closing.get(item["words"]))
-    for hold in proposal["holds"]:
-        _hold(frame, hold)
-    _put_found(frame, proposal)
-    after = claims.load(project, instead=frames)
-    for each in sorted(set(frames) | set(tree.frames)):
-        if each not in after.frames:
-            raise Refused(words.not_taken(after.faults[each]))
+    frames, after = _framed(project, tree, proposal, items)
     digests = _ticks(tree, after, frames, place, items, proposal)
     written = [project / claims.file_of(each) for each in sorted(frames)]
     for path in written:  # every folder first, so a link under the frame leaves nothing half-written
@@ -216,6 +200,50 @@ def _written(project: Path, where: Path, proposal: dict, ticked: list[int]) -> t
     machine.write_whole(where / approval.FILE, approval.text_of(before.ticks | set(digests), {**before.sets, **sets}))
     kept = aside.relative_to(project).as_posix() if aside is not None else None
     return Ticked(written, len(set(digests) - before.ticks), kept), digests, sets
+
+
+def _framed(project: Path, tree: claims.Tree, proposal: dict, items: list) -> tuple[dict, claims.Tree]:
+    """The frame files an approval of `items` writes, built and not written, and the tree they make. Where the file
+    it writes would be left out for the plan's own sake, Refused: why, and that the plan is to be asked for again."""
+    place, frames = proposal["place"], _composed(tree, proposal, items)
+    after = claims.load(project, instead=frames)
+    if place not in after.frames:  # a frame of pieces stands at the root alone: no other file hangs on it
+        why = claims.broken(frames[place]) or after.faults[place]
+        raise Refused(words.plan_left_out(claims.file_of(place), why))
+    return frames, after
+
+
+def _composed(tree: claims.Tree, proposal: dict, items: list) -> dict:
+    """The frame of the proposal's place with `items` set down in it, as the writer would set them."""
+    place = proposal["place"]
+    frames = {place: copy.deepcopy(tree.frames.get(place) or claims.empty_pieces(place))}
+    closed = {}  # the rows the person closed, kept closed where the plan lays them out again in the same words
+    if proposal["reason"] is not None:  # a reframe: it takes the place of what it re-lays
+        rows = frames[place]["claims"]
+        closed = {c["words"]: c["ground"] for c in rows if c["state"] == "rest" and c.get("whose") == "person"}
+        _displace(frames[place], proposal)
+    closing = closed | {said: words.RISK_TAKEN for said in _risks(proposal)} | _dismissed(proposal)
+    frame = frames[place]
+    for item in items:
+        _put(frame, item, closing.get(item["words"]))
+    for hold in proposal["holds"]:
+        _hold(frame, hold)
+    _put_found(frame, proposal)
+    return frames
+
+
+def left_out(project: Path, proposal: dict) -> list[str]:
+    """Where approving the whole plan would leave the frame file it writes out, the fault of its form that says why,
+    so the picker never offers what the writer would refuse; else none. A frame left out as it stands is the
+    writer's to tell."""
+    tree, place = claims.load(project), proposal["place"]
+    if place in tree.faults:
+        return []
+    frames = _composed(tree, proposal, list(proposal["items"]))
+    after = claims.load(project, instead=frames)
+    if place in after.frames:
+        return []
+    return [words.ledger_left_out(claims.broken(frames[place]) or after.faults[place])]
 
 
 def _put_found(frame: dict, proposal: dict) -> None:

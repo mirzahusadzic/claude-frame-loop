@@ -209,6 +209,7 @@ The session never writes a plan: `propose` builds it by code from the ledger the
 - **Words a person reads.** An item's and a step's words, and a question's, are held to `ledger._readable`: at most `ledger.ROW_CHARS` characters, one sentence, no path first, none of `ledger.OWN_WORDS`, and a question ending on its one question mark. Words that stand whole in the person's request, and a word of those they used, are spared.
 - **What the prompt asks.** `words.LAY_OUT` and `words.LAY_ANSWER` ask for a step as one claim, a row's words short and plain, a seen item's check as an account's line, and an open choice as a question. Past the form, the reader of the finished work checks these, no code.
 - **One claim a row.** A row that looks like several claims is named with the faults (`words.several_row`, `proposal.several`), and the same draft sent again with `--again` is kept.
+- **Tried before it is offered.** `propose` sets the whole plan into the frame as the writer would (`proposal.left_out`), and sends back a plan that would leave it out as a fault of the form (`words.ledger_left_out`). Where the frame moved since, the writer refuses with the plan to ask for again (`words.plan_left_out`), never a file to mend.
 
 #### What the build makes
 
@@ -309,7 +310,8 @@ These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch s
 - **How to settle,** each state the block can show, is told the session once as it starts (`words.SETTLE`), never at a stop.
 - **What holds it open** (`hooks._recoil`): a part judged now that did not pass, or a task whose own words did not. So does a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept reading that does not pass (`hooks.KEPT_MISSES`), or a broken contract.
 - **With the check off,** only a piece or a contract whose command did not hold in that turn, since nothing a reader said holds a turn open then.
-- **Settled in the picker.** The worker fixes the work, or proposes the plan again with the mismatch as its `reason`, displacing each row, piece, check and found item it names again (`proposal._displace`).
+- **Settled in the picker.** The worker fixes the work, or proposes the plan again with the mismatch as its `reason`, displacing each row, piece, check and found item it names again by its id (`proposal._displace`).
+- **Only under its reason's task.** It may give new words to an id only for the row its reason is about, a task that row rests on, or an item under such a task (`ledger._reworded`). Any other id the frame gives to other words goes back at propose, named (`ledger.taken`).
 - **Dismissed.** A plan proposed again about a task, all that rests on it as it was (`ledger.stands`), asks the person to keep it closed (`words.RECOIL_DISMISS`, `proposal._dismissed`); a closed task recoils no more.
 - **Shown by commands alone.** Pieces done in the turn that their commands alone show are told as a block all the same, in a turn that changed no work too.
 

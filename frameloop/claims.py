@@ -284,9 +284,13 @@ def _read(project: Path, path: Path, place: str) -> tuple[Optional[dict], Option
 def _written(frame, place: str) -> tuple[Optional[dict], Optional[str]]:
     """A frame as the writer would write it, held to the bound it is read under in the writer's own form, so no frame
     is written that a read leaves out; a frame file read is held to its own bytes instead."""
-    if len((json.dumps(frame, ensure_ascii=False, indent=1) + "\n").encode("utf-8", "surrogatepass")) > FRAME_BYTES:
+    if _past_bound(frame):
         return None, words.fault(words.TOO_LARGE, file_of(place), n=FRAME_BYTES)
     return _taken(frame, place)
+
+
+def _past_bound(frame) -> bool:
+    return len((json.dumps(frame, ensure_ascii=False, indent=1) + "\n").encode("utf-8", "surrogatepass")) > FRAME_BYTES
 
 
 def _taken(frame, place: str) -> tuple[Optional[dict], Optional[str]]:
@@ -319,6 +323,15 @@ def _structure(frame: dict) -> Optional[tuple[str, dict]]:
         if claim["owner"] == "parts" and claim["narrows"] is not None:
             return words.OWNER, {"words": claim["words"], "owner": claim["owner"]}
     return _unpieced(frame)
+
+
+def broken(frame: dict) -> Optional[str]:
+    """Why a frame of pieces the tool would write is left out, as a reason in the tool's words: past the bound it is
+    read under, or not hanging together; else None."""
+    if _past_bound(frame):
+        return words.TOO_LARGE.format(n=FRAME_BYTES)
+    found = _structure(frame)
+    return None if found is None else found[0].format(**found[1])
 
 
 def piece_of(frame: dict, claim: dict) -> Optional[str]:

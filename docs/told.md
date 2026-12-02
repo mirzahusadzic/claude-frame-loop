@@ -457,6 +457,7 @@ frame-loop: approve: nothing written: the picker sent no digests of what it show
 frame-loop: approve: nothing written: proposal {id} or its check changed after it was shown; it is shown again, checked, for the person to approve
 frame-loop: approve: nothing written: {ticked} names no item of the proposal
 frame-loop: approve: nothing written, as what it writes would be left out: {fault}
+Ask Claude for the plan again.
 frame-loop: {verb}: refused inside a hook, which never writes the person's ticks, switch or filter trust
 frame-loop: {verb}: refused while a call of {tool} is out in this project, as the person writes only between calls; it ends when the call does, or as its session's turn ends, or after an hour
 frame-loop: The check is on.

@@ -659,14 +659,48 @@ def ids(frame: dict) -> set:
 
 def taken(frame: Optional[dict], built: dict) -> list[str]:
     """Each id of a built proposal that the frame it goes into already gives to something else: a ledger names its
-    items afresh, so one that reuses an id must mean the same thing by it, or take another. A plan proposed again
-    with a reason is a reframe, whose ids give their items new words, and takes the place of what it re-lays."""
-    if frame is None or built.get("reason") is not None:
+    items afresh, so one that reuses an id must mean the same thing by it, or take another. So does a plan proposed
+    again with a reason, whose approval takes the place of what its ids name: but for the row its reason is about,
+    which it may give new words in place, an id the frame holds with other words is never another plan's to take."""
+    if frame is None:
         return []
+    free = _reworded(frame, built["reason"]["about"]) if built.get("reason") is not None else set()
     held, mine = _named(frame), _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
     return [
-        words.ledger_id_taken(ident, held[ident][1]) for ident, named in mine.items() if held.get(ident, named) != named
+        words.ledger_id_taken(ident, held[ident][1])
+        for ident, named in mine.items()
+        if held.get(ident, named) != named and ident not in free
     ]
+
+
+def _reworded(frame: dict, about: str) -> set:
+    """The ids a plan proposed again about the row, piece or part of words `about` may give new words in place: that
+    row's or part's, each task it rests on, and each item under those tasks, its rests, or a check's piece's, reaching
+    them. Another task's own id never, nor anything under another task alone."""
+    by_id, named = _items(frame), _named(frame)
+    tasks = {ident for ident, what in named.items() if what[0] == "row"}  # the rows above the pieces
+    rested = {claim["words"]: _item_rests(claim.get("ledger") or {}) for claim in frame["claims"]}
+    roots = {ident for ident, what in named.items() if what[0] in ("row", "part") and what[1] == about}
+    anchors = roots | (_reaching(by_id, roots | rested.get(about, set())) & tasks)
+    pieces = {hold["ledger"]["id"]: rested.get(hold.get("piece"), set()) for hold in frame["holds"] if "ledger" in hold}
+    return anchors | {
+        ident
+        for ident in by_id
+        if ident not in tasks and _reaching(by_id, {ident} | pieces.get(ident, set())) & anchors
+    }
+
+
+def _item_rests(labels: dict) -> set:
+    return {ref["id"] for ref in labels.get("rests") or [] if ref["kind"] == "item"}
+
+
+def _reaching(by_id: dict, start: set) -> set:
+    """The given ids and every item they rest on, at any depth."""
+    found, edge = set(), set(start)
+    while edge:
+        found |= edge
+        edge = {ident for each in edge for ident in _item_rests(by_id.get(each, {}))} - found
+    return found
 
 
 READ = ("seen", "person")  # the parts a piece's done reads, each one claim; the others it reads by none

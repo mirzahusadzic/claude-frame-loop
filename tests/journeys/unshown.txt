@@ -294,6 +294,7 @@ NOT_SHOWN · test_proposal.ShownTests
 CHANGED_SINCE_SHOWN · test_proposal.ShownTests
 NO_ITEM · test_proposal.WriterTests
 NOT_TAKEN · test_proposal.BoundTests
+ASK_PLAN_AGAIN · test_relaid.RelaidTests
 IN_HOOK · test_faults.RefusalTests
 DURING_CALL · test_pages.PagesTests
 FILTERS_TRUSTED · unassigned
