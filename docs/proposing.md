@@ -1,0 +1,222 @@
+# Proposing: from your request to a plan
+
+What happens between your request and the first line of work. You ask in your own words, the agent takes the request
+apart, and frame-loop builds a plan from it by code. You answer its questions in a picker and approve it whole, and only
+then does any work count toward it.
+
+---
+
+### From your request to a plan
+
+You ask for work in your own words. Before the agent plans anything, frame-loop has it take the request apart: what you
+asked for, what it only assumed, and what it cannot know yet.
+
+- <a id="n1"></a>**Your request is taken apart before any plan.** A plan is built only from your request as it
+  stands, and where the agent saw no request of yours, it asks you first.
+- <a id="n2"></a>**You see a plan built by code.** frame-loop builds it from what the agent laid out, with no model in
+  between, and refuses a plan the agent worded itself. So what you approve is what will be checked.
+- <a id="n4"></a>**Tasks are your words.** Each thing you asked for is a task, kept apart from what the agent read into
+  it. Each piece of work stands under the task it serves, and nothing the agent marks as its own becomes a task of yours.
+- **Your words that became no task are shown.** A sentence the agent marked as yours that became no task is a row of
+  its own, «Your words: …», asking whether to leave it out.
+- <a id="n3"></a>**Each row says one thing.** A row that seems to say several things goes back to the agent once, to be
+  split. Where splitting would be wrong the agent may keep it whole, and you can still change it.
+
+#### Whether a message gets a plan
+
+Whether a message asks for work is the agent's to judge, and the agent is asked for a plan before it works on one.
+Talk and questions get none, and nothing stops work done with no plan.
+
+- **With no plan yet,** frame-loop checks nothing. The work is not read, and neither the band nor a turn's end tells
+  anything of it.
+- **With a plan approved,** work the agent declares for no piece is told as files changed outside the plan, and the band
+  shows it as an alert, then counts it until declared work or a later plan covers it. None of it is read, and each piece whose files it touched is open again.
+- **While a plan waits in the picker,** work done all the same is a failure (see [approving it](#n6)).
+- **If you wanted a plan and got none,** ask for one in your next message, as «lay out a plan for this first». Work
+  already done is then read only as what stood before the plan's first piece.
+
+#### A new request over an earlier plan
+
+A plan approved for a new request joins the plans before it in the same frame. Its tasks, pieces and checks are added
+beside theirs, and theirs stay as they stand: passed, open, or closed by you. A row the new plan lays out again in
+the same words takes the old one's place, though, so a task you closed opens again.
+
+- **Nothing ends a plan as a whole yet.** Each task stays in the frame, and one still open keeps the plan from being at
+  rest until it passes, or until you close it after a mismatch the check found.
+- **Laid out again, not added.** A plan proposed again with a reason replaces only the rows it lays out again (see
+  [when the check finds a mismatch](#when-the-check-finds-a-mismatch)).
+
+#### What your request is
+
+frame-loop keeps your words as you sent them, as the request any plan must answer.
+
+| Your request | Holds |
+| --- | --- |
+| Its messages | Each one you sent since your last plan was approved or withdrawn, oldest first, but a change sent while the picker is open. |
+| How much | Your newest twenty messages or 4 KB, and how many earlier ones were left out. |
+| A paste | A message of more than ten lines is kept as its first line and how many lines it held. |
+| A plan brought back | It is laid out under the request it was approved under, never a line you typed since. |
+
+#### How to read a row
+
+A row's words are short and plain, since you read them. A row longer than 80 characters, of more than one sentence,
+opening with a path, or using frame-loop's own words such as part or piece goes back to the agent, unless you used them.
+
+Three more things make a row easy to judge. The agent is asked for each, nothing holds it to them, and a row that
+misses one is worth a change.
+
+- **A piece says what will be so.** It is to be named by what its work makes so, not as an activity, such as "Sorting
+  the list".
+- **A part says what you could see.** It says one thing a person using or running the software could then observe, or
+  one thing a page then tells (see [checking](checking.md#n18)).
+- **The check has its own words for it.** You read a part in its short words, and the check reads it as the line an
+  account of the change would hold. `d` shows those under the part, after `checked as:`.
+- **An open choice is asked of you.** It is to be a question in the picker, not the words of a row.
+
+---
+
+### How a plan is built
+
+frame-loop builds the plan from what the agent laid out, with no model in between. The work becomes pieces, each with
+its parts and its commands, under the tasks they serve.
+
+| You see | It is |
+| --- | --- |
+| **Task** | Something you asked for, in your words, numbered, with the pieces of work that serve it under it. |
+| **Piece** | A step of the work, under the task it serves, its parts under `d`. |
+| **Question** | A part only you can settle, asked of you. |
+| **Extra** | A piece, or a part of one, that rests on nothing you asked for, with "Keep it?". |
+| **Stays open** | A part that cannot be checked in one go. A task resting on it stays open until a plan proposed again lays the part out as rows that can each be checked. |
+| **Risk** | Something nothing here can settle, which you take on by approving. |
+| **Your words** | Something you said that became no task, asking whether to leave it out. |
+| **Found** | What the agent only found in the project, with the files it names. It is never checked. |
+| **Check** | A piece's command, a rule that paths stay untouched held against every change, or a contract joining a step to those that use its work. |
+
+`d` on a row shows a piece's parts and commands, the words the check reads a part in, and what found thing the row
+rests on.
+
+---
+
+### Two roads
+
+A part of a piece is checked by one of two roads, and a pass says something different on each.
+Only the first road goes through the reader.
+
+- **The first road: read in the work.** A part to be seen in the work, in its check's words, or one you settled by
+  your answer, is read against an account of what the change made the software do (see [checking](checking.md#who-does-what)). When it
+  passes, the readings found it in that account.
+- **What the first road cannot show.** Nothing ran the software, and an account can be wrong or leave something out. So
+  a row that must be true of the software as it runs takes the second road.
+- **The second road: a command.** A command you approved runs
+  on your machine as you at the turn's end that declares its piece done. When it passes, it ran here and ended well,
+  exiting with 0.
+- **When it runs again.** Where another piece's work changes the piece's files but none of its own lines (see
+  [working](working.md#n13)). A command
+  that held at the same content of its files is not run again, and one that did not hold keeps its piece open until
+  it holds.
+- **What a command may do.** It runs from the top of the project, with your environment and permissions, and
+  with no sandbox around it. It can do whatever you can.
+- **What may outlive it.** Where something it started still holds its output after it ends, frame-loop
+  stops it with its group as best it can. Something that closes its output or leaves its group may keep running.
+
+---
+
+### The picker
+
+The plan opens in a pane of its own, the picker, the moment it is kept. Its header names the project, as
+`frame-loop · pick · notes`, and says where the check is off. Under it a bar holds the plan's groups, each on its key.
+
+| Group | Holds |
+| --- | --- |
+| **1: Decide** | Only what you must answer, under To answer, then the risks you take on by approving, then OK. Its number in the bar is what is left to answer. |
+| **2: Work** | Your tasks, each numbered, and under each the pieces of work that rest on it, in the order they are built. |
+| **3: Found** | What the agent found in the project, each with the files it names. |
+| **4: Checks** | Each command, contract and rule that paths stay untouched. |
+
+- **Where it opens.** On Decide where there is anything to answer, and on Work where there is not, so you see a task
+  before you approve. A group that holds nothing is left out of the bar.
+- **Review, then Yes.** Each row that asks something shows Review until you answer it, then Yes, in Decide and in Work
+  alike.
+- **Without the keyboard.** Where the pane does not hold the keys, its last line says so: `ctrl+x tab` gives them to it,
+  and a line you send at the prompt goes to the agent as your change to the whole plan.
+
+The keys, while the pane holds the keyboard:
+
+| Key | Does |
+| --- | --- |
+| `y` | Answers yes to the row under the cursor, and moves to the next one under review. |
+| `enter` | Opens a line under the row. Enter on the empty line confirms a row under review, and words there are your change to the row. |
+| `o` | Approves the plan once nothing is left to review, from any group, as enter on OK, build it does. |
+| `1` to `4` | Shows a group, the cursor on its first row to answer. |
+| `d` | Shows the row's details: a piece's parts, the words the check reads each in, and a check's command. |
+| `tab`, shift+tab, the arrows | Move between the group's rows, and OK in Decide, round again at either end. |
+| `pgup`, `pgdn` | Move a page. |
+| `h` | Lists the keys. |
+| `esc` | Closes the picker for now with nothing approved, and `/frame-loop` reopens it as you left it. |
+
+#### Approving it
+
+- <a id="n5"></a>**You answer every question, and approve the plan whole.** OK, build it is offered only once no row is
+  left to review, and approving writes every row and every check at once. A piece approved with half its checks would
+  pass on the half that remains.
+- **What approving will spend.** With the check on, a line above OK, and in any group where `o` builds the plan, says
+  about how many reader calls approving takes, as «About 84 reader calls.» It counts each part the check reads and each
+  task, each read once.
+- **The agent is told.** It is told in your voice what you approved: the plan in one count, each of your tasks as the
+  picker numbered it, and each question you said yes to.
+- <a id="n6"></a>**Nothing is built toward a plan before you approve it.** While a plan waits in the picker, every
+  prompt tells the agent that nothing of it is approved and to build nothing toward it. Files changed while it waits
+  open that turn's end with a failure, which the band shows as an alert until the plan is approved or withdrawn.
+- **The failure, as it reads.** «frame-loop: …: changed while … waited in the picker, and nothing of it is approved.
+  Approve it there, or send the change you want.» Files that hold nothing but blank space do not count.
+
+#### Changing it
+
+- <a id="n7"></a>**Your change goes to the agent, and the plan comes back to you.** A line you type under a row changes
+  that row, and a line you send at the prompt while the picker is open changes the whole plan. The picker closes while
+  the agent answers, and the agent is told it is your change and that nothing of the plan is approved.
+- **The plan comes back.** The agent proposes it again, and the new plan takes the old one's place in the picker. If
+  your message was not about the plan, the same plan opens again unchanged once the agent's turn ends.
+- **Withdrawn only at your word.** The agent can withdraw a plan only while a change of yours to it stands unanswered,
+  and is told to do so only where you asked to drop it.
+- **One at a time.** Another plan kept while one is open takes its place, and the older one is dropped with nothing
+  written, unless you are approving the open one: then the new one opens once that is written. A plan closed with
+  nothing written is told to the agent at your next prompt.
+- <a id="n8"></a>**A question you answered is not asked again.** When a plan comes back after your change, a row whose
+  words and question are unchanged keeps your yes. Laid out again over one you approved, each question you said yes to
+  and each risk you took shows as answered, but the part the agent's reason is about.
+
+Asking twice teaches you to answer without reading.
+
+---
+
+### When the check finds a mismatch
+
+When a check at a turn's end finds that a row does not hold, the agent may propose the plan again with a reason: what
+the check found, and the row or part it is about. The picker shows the reason above the rows, as «Asked again because:
+…».
+
+- **Reframed, or kept.** A plan proposed again either reframes rows, replacing what it lays out again and leaving the
+  rest of the plan as it stands, or keeps the task exactly as it stands.
+- **Kept as it stands.** The picker then asks you «The check found: …. Keep this row as it stands, closed by you?», and
+  approving closes that task as dismissed by you.
+- **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a
+  risk as you approve the plan.
+- <a id="n9"></a>**A mismatch is settled by you, never waved through by the agent.** The agent can fix the work, or bring
+  the plan back to you to reframe or dismiss, and only your approval closes a task the work did not bear out. A task
+  closed by you is counted as closed by you, never as passed.
+
+---
+
+### Older frames
+
+A frame file an older release wrote is never read as this release's, and never stops you.
+
+- <a id="n10"></a>**A frame from a release before 0.3 is never read, and never written over.** Its form means other
+  things now, and reading it as this release's would misread your old ticks. A `.frame/frame.json` of version 1 is
+  left out with a sentence saying so.
+- **Kept beside your first plan.** Approving your first plan keeps the old file as `.frame/frame-before-0.3.json`, with
+  a number added where that name is taken, and writes the plan in its place. One line says where it went.
+- **Any other frame left out stays.** A frame file that is not JSON, or of a form no release wrote, is a fault to mend:
+  no plan is written over it until you mend it or move it aside.
+- **0.2.1's folder.** Its `.frame-loop/` folder is never read, and you can remove it.

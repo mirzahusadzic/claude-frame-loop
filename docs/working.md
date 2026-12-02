@@ -1,0 +1,46 @@
+# Working: pieces of the work
+
+Once you approve a plan, its pieces are the units of work. A piece is worked, checked and judged as one. This page tells
+how the agent says which piece its work is for, and how frame-loop knows a piece's work again later.
+
+---
+
+### Which piece the work is for
+
+The agent says, as it works, which piece its work is for and when each piece is done. You may see it in the transcript
+as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: frame-loop done 019d87`.
+
+- <a id="n11"></a>**The agent says which piece its work is for, and when the piece is done.** A piece declared done has
+  its checks run at that turn's end. The agent's word is taken only from a call of its own that ran and ended well, so
+  it cannot be slipped into another command.
+- <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan and declares
+  no piece, one line says how many files changed outside the plan and were not checked, and the band shows it as its
+  alert.
+- **Until it is covered.** The line stays at every later turn's end, and the band counts those files at rest, until a
+  turn changes them while it declares a piece, or a plan is approved after them.
+- **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line.
+- **A declaration with no change.** A piece the agent declared but whose place nothing changed in is told too.
+
+---
+
+### A piece's own lines
+
+The lines the agent changes while it works on a piece are that piece's own, and frame-loop follows them through later
+changes. This is how a piece is known again later.
+
+- **Lines of no piece.** A line changed after a piece is done, or outside any piece's work, belongs to none. A later
+  change made outside every piece's work opens each piece that holds its file.
+- **A piece that owns no line** holds whole each file its turns changed, as where its work was never said to be for it.
+- **Followed through later changes.** A line left as it was keeps its piece. A file frame-loop cannot follow line by
+  line, such as one that is not text or is larger than 256 KiB, is held by the piece whole.
+- **Known again.** A piece is known by its rows and the text of its own lines, so the same content under the same
+  question is the same piece.
+- <a id="n13"></a>**A piece's work is known by its own lines, and a change to them opens it again.** When a later turn
+  changes the lines of a piece that was done, the piece is "open again", with the files that moved it. Its rows wait for
+  it to be declared done again.
+- **A change beside it.** When another piece's work changes other lines of its files, the piece is not opened again. Its
+  commands run again at that turn's end all the same, since a change beside a piece's lines may still break it.
+- **A file two pieces hold whole.** Any change there opens each of them, and it is told.
+
+A pass says something only about the work it read. When that work changes the pass no longer stands, and a change
+elsewhere does not open work it did not touch unless a check of that work then fails.

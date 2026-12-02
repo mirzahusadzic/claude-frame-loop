@@ -1,6 +1,8 @@
 # Repository guide
 
-This file is for the maintainers and agents who change frame-loop: the rules every change keeps, the commands, where the code is, and what is easy to get wrong. People read the [README](README.md) and `docs/`, which tell what the tool does; the knowledge of the code is kept here. Keep the code no bigger than the idea, with plain words and small functions.
+This file is for the maintainers and agents who change frame-loop: the rules every change keeps, the commands, what must stay true and the code that keeps it, where the code is, and what is easy to get wrong. People read the [README](README.md) and `docs/`, which say what the tool promises; this file ties those promises to the code, and holds the contracts with programs outside it and the formats it keeps. Keep the code no bigger than the idea, with plain words and small functions.
+
+The pages and this file together are meant to be enough to build the tool again: the pages fix what a person meets, and this file the parts, their contracts, the formats on disk and the rules between them. An entry stays here only where it protects something it names: a promise of the pages, a contract, or a failure it prevents. What was once decided and kept for no other reason goes to its commit or a release's notes, and an entry whose ground is not yet found waits under [Not yet justified](#not-yet-justified).
 
 ---
 
@@ -10,78 +12,29 @@ These hold for every change.
 
 | Rule | Detail |
 | --- | --- |
-| Standard library | Python 3.9 or later, nothing installed; the band is TypeScript the host loads, with no package. macOS and Linux keep their POSIX forms; Windows uses its account profile, byte locks, reparse-point-safe handles, ACLs and system tools. `host.py` alone branches on the system, and `kept.py` alone imports Gadfly's `midwife`, as Gadfly's own Python loads it. |
-| House rules | Ruff 0.17.4 reads the Python as 3.9, with lines at 120 and `E`, `W`, `F`, `I` and `B` selected (`ruff.toml`). `.coveragerc` sets a floor of 100% branch coverage of `frameloop/`, the hooks' own processes included. |
-| No settings | Nothing is read from the environment but three names. `machine.PIN` is followed only to a home the suite made: a folder `home-*` in `tests/.work`, reached through no link, holding the suite's mark. `machine.IN_HOOK`, which `hooks/run.sh` sets, makes the person's own hand refuse. `reading.tier` alone reads `FRAME_LOOP_TIER`, under the two tiers below. |
-| One module of words | Every sentence the session or the person meets is made in `frameloop/words.py`; the band's fixed words are in `hooks/band/labels.ts`. `docs/told.md` is made from both by `scripts/told.py`. |
-| Plain words | What the person reads follows the rules under What the person reads below; code, frame files, state names and these pages keep their own words. |
-| Nothing by colour alone | Not everyone tells colours apart: every state is told by its words and glyphs, and a colour or a band only repeats them. A test strips every tone from the picker in each state and reads it. |
-| A hook never breaks the session | A hook catches every error and says `words.failed`. With no Python 3.9, `hooks/run.sh` stands aside in silence after trying `python3`, `python`, and `py -3` on Windows. |
-| The person's own hand | `proposal.tick`, `machine.approve` and `machine.set_switch` are for the band, through `hooks/hand.sh`. No hook calls them; the command line refuses them inside a hook and while a call is out, and each write is recorded in the watch. The band keeps the person's word in the host's store, and its look puts back any copy that says other. |
-| Deletes | The tool deletes only files it named itself in the machine folder: its snapshot index with git's lock beside it, and the copy `propose` makes before it keeps a proposal at its new name. Trimming the log writes it again whole. The band deletes nothing. Nothing recursive, in code or in tests. |
-| No write through a link | On macOS and Linux, every folder on the way is opened once from the home for the machine's files or the project for frame files, and kept as a descriptor for the read, make, write, rename or remove, so a swap for a link is not followed. Windows keeps its reparse-point-safe handles and account ACL: a link, junction or reparse point on the way raises `machine.Linked`, a reading says why, and the writer refuses whole. |
-| No model in a test | `tests/bin` holds a `claude` and a `gadfly` that call nothing, with `.cmd` and `.ps1` forms for Windows. `tests/pinned_home.py` puts them first on PATH and stops any other child of those names. |
-| One rule for a reading | A kept row counts only where `reading.stands` holds it: its `runs` a run's own folder of the machine folder; `records` the digest of that folder whole, the frame with every record; the frame named for the row's claim, step, tree and sides, its last account at that tree; and, with the reading on, read again to its outcome from an answer to every trial that outcome needs. A which-step's row counts only where `reading.which_stands` holds it by the same evidence, its frame the one its account and claims make. Every reader of `readings.jsonl` goes through one or the other. |
-| Tests stay home | Tests use `tempfile.TemporaryDirectory` and a home pinned by `tests/pinned_home.py`. None touches the real `~/.frame`, nor the host's or the system's configuration folders, nor writes elsewhere in the home but this repository, the temporary folder and Python's bytecode cache. A link test skips where Windows denies the test account a link. The band's tests touch no file: the host's kit fakes every file, process and the store, and the plain tests read `tests/node/kept-split.json` alone. |
+| Standard library | Python 3.9 or later, nothing installed; the band is TypeScript the host loads, with no package. `host.py` alone branches on the system, and no module imports Gadfly's `midwife`: frame-loop runs the `gadfly` command. No module opens a connection, so every model is reached through the `claude` or `gadfly` program it runs ([nothing beyond them](docs/setup.md#n41)). |
+| Every system | macOS and Linux keep their POSIX forms; Windows uses its account profile, byte locks, reparse-point-safe handles, ACLs and system tools. The pages promise macOS and Linux alone, as the pipeline runs on no Windows ([where it runs](docs/setup.md#n43)). |
+| House rules | Ruff 0.17.4 reads the Python as 3.9, with lines at 120 and `E`, `W`, `F`, `I` and `B` selected (`ruff.toml`). Branch coverage of `frameloop/` stays at 100%, the hooks' own processes included (`.coveragerc`). |
+| No settings | The environment is read for three names alone: `machine.PIN`, `machine.IN_HOOK`, and `FRAME_LOOP_READER` in `reading.chosen`. |
+| One module of words | Every sentence the session or the person meets is made in `frameloop/words.py`, and the band's fixed words are in `hooks/band/labels.ts`. `scripts/told.py` makes `docs/told.md` from both, and `tests/test_words.py` holds their count under `SENTENCES_BOUND`, which only the person moves. |
+| Plain words | What the person reads keeps the words of [What the person reads](#what-the-person-reads); code, frame files and state names keep their own. |
+| Nothing by colour alone | Every state is told by its words and glyphs, and a test reads the picker with every tone taken away (`view.plain`). |
+| A hook never breaks the session | A hook catches every error and says `words.failed` (`hooks.main`, [never breaks your session](docs/trust.md#n40)); with no Python 3.9, `hooks/run.sh` stands aside in silence. |
+| The person's own hand | Ticks, the switch and filter trust are written only through `hooks/hand.sh`, at the person's press or typed command; no hook calls the writers. |
+| Deletes | The tool deletes only files it named itself in the machine folder, and nothing recursive, in code or in tests. |
+| No write through a link | Every folder on the way is held open while it is used, so a folder swapped for a link is not followed. |
+| No model in a test | `tests/bin` holds a `claude` and a `gadfly` that call nothing. |
+| One rule for a reading | Every reader of `readings.jsonl` goes through `reading.stands`. |
+| Tests stay home | Tests write only into temporary folders, this repository and a home pinned by `tests/pinned_home.py`. |
 | A test with every change | A change in behaviour comes with a test that fails on the old code and passes after. |
-| Commits | One concern a commit, said in plain words. No names of people or sessions, no dates, no clock times; a subject of at most 72 characters. |
-
----
-
-### What the person reads
-
-What the tool shows and says follows [clig.dev](https://clig.dev), so a person, a script and another model read it alike. `docs/screen.md` is the screen it makes, and `tests/test_words.py` holds the words.
-
-| Say | Not |
-| --- | --- |
-| passed | fulfilled |
-| missing | a gap |
-| not sure | a doubt |
-| not seen in the change yet | silent |
-| extra | not asked for |
-| what changed | the account of the work |
-| the check | the reading |
-| checked | examined |
-| closed by you | put to rest |
-
-- **"Claim" never reaches the person.** The picker says "row", and a count needs no noun.
-- **Only what bears value.** No zero, no "nothing happened", and no line only its makers understand. A pass is a mark, and a reason is given only where something did not pass.
-- **Counts add up,** each saying what it counts, as "N of M".
-- **Spend is said:** tokens in short by `words.tokens` and `line.ts`'s `tokensShort`, one rule rounding half up, else model calls. A step that spends nothing may say "no call".
-- **Time is said** by `words.duration` and `view.ts`'s `duration`, one rule: `42 s` under a minute, then `1 m 40 s`, and a whole minute `2 m`.
-- **Nothing by colour alone,** as the rule above.
-- **The session's own channel.** Where the session needs more than the person, it gets it as context, or in a tool's result the band hides from the transcript. Else one plain line serves both.
-- **Patterns they know.** The screen follows the patterns users already know: Enter confirms what is under the cursor, and esc backs out. Where a change may be written, Enter opens a line under it with the keyboard in it, where an empty Enter confirms and words change it.
-- **A new key.** A new key, or a new meaning for a known one, must say why no known pattern fits.
-
----
-
-### Lengths and cuts
-
-Readability is a must, so four rules hold for every length, width and cut the tool makes.
-
-1. **The person's own words are never cut.** A row they wrote is shown whole, wherever it is shown.
-2. **The tool's own words are shortened only where they cannot fit,** and then say how to see the rest.
-3. **A failure is never cut.** A line that tells something went wrong wraps.
-4. **A width comes from the screen where the code can know it.** Where it cannot, there is no fixed layout: the state comes first, and free text after it wraps by itself.
-
-Where they hold:
-
-- **The turn's end block** (`words.turn_block`) knows no width (4). The state comes first, each row's words and reason whole (1, 3), and nothing is padded after them.
-- **The picker's width** comes from the pane's `bodyColumns`, at most `view.MAX_WIDTH` (4). A row wraps inside the table (1), and so do a hold's command, the person's words in the open line, the list of keys and a row's details, never cut (1).
-- **The picker's long lines.** Every wrapped help or detail line after the first begins under its own first word. A long list is windowed by `view.fit`, which counts what is out of view and offers the page keys (2).
-- **The picker's failures.** The writer's refusal and a failed check wrap whole (3).
-- **The band** is cut at its end by the host, which knows the width (4). A line in the warning tone wraps (3); every other line puts its state and counts before any quoted words, so a cut takes only words (2).
-
-Not yet under them: "You said" folded to one line, whole under `d`; `words.few`, naming another row by six words in a note; and `words.listed`, naming three paths and counting the rest. A new length, width or cut names the rule that allows it, in a comment beside it and in this list.
+| Commits | One concern a commit, said in plain words, its subject at most 72 characters. No names of people or sessions, no dates, no clock times. |
+| Docs | Who reads which page, and how a page is written and checked, are in [Docs](#docs). |
 
 ---
 
 ### Commands
 
-Each runs from the top of the repository.
-
-On Windows, Git Bash runs the two `.sh` launchers, which find `python3`, `python` or `py -3`. The `python3` commands below may be run as `py -3` or `python` there.
+Each runs from the top of the repository. On Windows, Git Bash runs the two `.sh` launchers, and each `python3` below may be run as `py -3` or `python`.
 
 ```sh
 python3 tests/run.py
@@ -90,10 +43,12 @@ python3 tests/test_<name>.py
 python3 -m unittest tests/test_<name>.py
 node --import ./tests/node/resolve.mjs --test 'tests/node/*.spec.ts'
 claude plugin test .
+python3 tests/journey.py <journey>
+python3 tests/journey.py --write
 python3 scripts/told.py > docs/told.md
+python3 scripts/make-light.py docs/images/cross-cut-dark.svg docs/images/cross-cut-light.svg
 python3 scripts/frame_schema.py <frame.schema.json> <frame>...
 python3 scripts/with_gadfly.py
-python3 scripts/measure.py <project folder> <maker> [--also "<words>"]
 python3 scripts/accounts.py <project folder>
 claude plugin validate . --strict --profile directory
 uvx ruff@0.17.4 check .
@@ -105,499 +60,530 @@ hooks/hand.sh status
 | Command | Notes |
 | --- | --- |
 | `python3 tests/run.py` | The whole suite in its own order; `reverse` runs it backwards. |
-| `python3 tests/test_<name>.py` | One file alone. Each file pins the home itself. |
-| `python3 -m unittest tests/test_<name>.py` | The same, by unittest; `tests/__init__.py` puts the folder on the path. |
+| `python3 tests/test_<name>.py` | One file alone, which pins the home itself; `python3 -m unittest` runs it the same way, as `tests/__init__.py` puts the folder on the path. |
 | `node … 'tests/node/*.spec.ts'` | The band's plain tests: its functions under Node 22.18 or later, with no host. |
-| `claude plugin test .` | The band's shell, `tests/band.test.tsx`, under the host's own kit. |
+| `claude plugin test .` | The band's shell, `tests/band.test.tsx`, under the host's own kit, and its half of each journey, `tests/journeys.test.tsx`. |
+| `python3 tests/journey.py` | Walks one journey through the real hooks and command line and prints what they show, as a storyboard would say it. With `--write`, makes the journeys' record again after any change to what the person sees. |
 | `python3 scripts/told.py > docs/told.md` | Makes the page again after any change to `words.py` or `labels.ts`. |
-| `python3 scripts/frame_schema.py` | Checks frames against Gadfly's own `midwife/frame.schema.json`, with no `jsonschema`; it refuses a schema keyword it does not read. Run it on the frames a real run leaves in `runs/`. |
-| `python3 scripts/with_gadfly.py` | Checks every kind of frame the tool sends with the installed Gadfly's `check-frame` and `plan`, and builds the kept battery in Gadfly's own Python. It calls no model, and needs `gadfly` on the path. |
-| `python3 scripts/measure.py` | For a maintainer, with the real maker and readers: each requirement the person approved in a project, owned by its work, with what changed kept on this machine, gets its step now from the maker named, one of `private-1`, `account-1` or `contributor-1`, and is checked against the kept accounts by the turn's end's own code, with the readers of the tier in force. It prints a line a requirement with each trial's answer, then the totals, the tier and the spend. `--also` checks a made-up one beside them. It checks whatever the switch says, and writes only into a folder of its own, which it names. |
-| `python3 scripts/accounts.py` | For a maintainer: each account of the rules that stand now kept for the project, its two tree ids in short, any notice's digest in short, how many lines it kept and dropped, and each dropped line with its fault. It calls no model and writes nothing. |
-| `claude plugin validate . --strict --profile directory` | Checks the manifest, the hooks and the band's module with the plugin directory's checks, and fails on a warning. |
-| `uvx ruff@0.17.4 check .` | Checks every Python file under the rules in `ruff.toml`. |
-| `uvx ruff@0.17.4 format --check .` | Holds every Python file to Ruff's formatter without changing it. |
-| `sh scripts/coverage.sh` | Branch coverage of `frameloop/` under the whole suite, held to `fail_under = 100` in `.coveragerc`. It installs coverage in a venv of its own under `tests/.work/`, and needs `uv`. |
-| `hooks/hand.sh` | `propose`, `show`, `examine`, `approve`, `switch`, `look`, `line`, `status` and `where` of the `frameloop` command line, as the band's contract below says. Run it from the project: it puts this folder on Python's path itself. |
+| `python3 scripts/make-light.py docs/images/cross-cut-dark.svg docs/images/cross-cut-light.svg` | Makes the README's light drawing from the dark one, the drawing that is drawn, after any change to it. |
+| `python3 scripts/frame_schema.py` | Checks frames against Gadfly's `midwife/frame.schema.json` with no `jsonschema`, and refuses a keyword it does not read. Run it on the frames a real run leaves in `runs/`. |
+| `python3 scripts/with_gadfly.py` | Checks every kind of frame the tool sends with the installed Gadfly's `check-frame` and `plan`. It calls no model, and needs `gadfly` on the path. |
+| `python3 scripts/accounts.py` | Each current account kept for a project: its two trees in short, the lines it kept and dropped, and each dropped line's fault. It calls no model and writes nothing. |
+| `claude plugin validate . --strict --profile directory` | Checks the manifest, the hooks and the band's module, and fails on a warning. |
+| `uvx ruff@0.17.4 …` | The lint and the format check, at the version `ruff.toml` is written for. |
+| `sh scripts/coverage.sh` | Branch coverage of `frameloop/` under the whole suite, held to `fail_under = 100`. It installs coverage in a venv of its own under `tests/.work/`, and needs `uv`. |
+| `hooks/hand.sh` | The command line's verbs, as [the band's contract](#the-bands-contract) gives them. Run it from the project: it puts this folder on Python's path itself. |
 
 ---
 
-### Where the code is
+### Design invariants
 
-The Python side is in `frameloop/`, one job a module; the band is in `hooks/band/`.
+What must stay true, with the code that keeps it. A part whose lead names a page keeps what that page promises; a part that names none keeps a rule the pages do not tell yet.
 
-| Module | Job |
+#### What a person is shown
+
+The plan is the document, and what the person sees and what the session is told are two views of it: a view never shows another view's text. The person's view holds what they approved and what they can act on, and the session's may say more. Every line of the person's follows [clig.dev](https://clig.dev).
+
+- **Say just enough.** A success is one short line, and a turn's end with nothing to say prints nothing.
+- **A change of state says the new state,** as «The check is on.» (`words.switched`).
+- **The state comes with the next step.** `/frame-loop` and the band show where things stand, and a task that failed or is not sure says the way on (`words.BLOCK_SETTLE`).
+- **An error says what went wrong and what to do,** the fix last, in the one fault shape (`words.FAULT`). A fault with nothing the person can do goes to the session alone (`hooks.Aside`).
+- **Nothing only a developer understands.** Pieces, parts, trials and accounts stand under `d`, and no line names a file of the tool's own.
+- **A long task shows progress,** a spinner with a count that moves (`words.NOW_CALLS`), and the way out is on screen, as `esc close`.
+- **One word for one thing.** The person meets five nouns: plan, task, command, the check and reader calls.
+- **A row they cannot read is refused** by the form (`ledger._readable`), and the reader is given the check's words, never shaping the row's (`reading.read_words`).
+- **Two views, never mixed.** A stop's reason is the person's block alone, the band and its alerts are drawn from the person's lines, and a row's words are theirs while the reader is given its check's.
+- **Keys that act.** The picker's last line holds only the keys that act at the cursor, and all of them fit one row of 81 columns.
+
+#### The parts and how they talk
+
+frame-loop is three programs the host starts and two it calls, around one folder of its own on the machine. They talk through files and the JSON a command answers, never through a shared process.
+
+- **The hooks.** `hooks/run.sh` starts `frameloop.hooks.main` in isolated Python, one function a hook event. They snapshot the work, keep the watch, run and judge the pieces declared done, and write the band's line.
+- **The band.** `hooks/band.tsx` is the hooks module the host loads: the picker, the line above the prompt, `/frame-loop`, and the `propose` and `withdraw` tools. Every write it makes goes through `hooks/hand.sh`.
+- **The command line.** `frameloop/__main__.py`, started by `hooks/hand.sh` without the hook's mark, keeps proposals and writes what the person approved, answering in JSON. In a session the band is its only caller.
+- **The files.** All but the frame file lie in the machine folder, `~/.frame/loop/claude/<name>-<hash16>/` (`machine.py`); the frame file lies in the project's `.frame/`, and the person's word in the host's store.
+- **Git.** Each snapshot is committed into a git store of the tool's own beside the project's (`work.py`), and a piece's work is read back from that chain alone.
+- **The writer.** `account.py` asks the person's own `claude -p` to tell a change, and holds its lines to a form in code.
+- **Gadfly.** `reading.py` runs the `gadfly` command on a frame it writes, which asks the reader through the router on this machine and keeps every record to read again with no call.
+- **The watch.** Each hook event and each write of the command line is held against `watch.json`, so a change to a file the tool decides by is told with whose hand made it (`watch.py`).
+
+#### What the person reads
+
+These keep what [the block](docs/checking.md#n23) and [inert text](docs/trust.md#n39) promise of the screen. What the tool shows and says follows clig.dev, as [what a person is shown](#what-a-person-is-shown) sets out, so a person, a script and another model read it alike, and `tests/test_words.py` holds the words.
+
+| Say | Not |
 | --- | --- |
-| `words.py` | Every sentence, as a template; `TOLD` sets them out in order. |
-| `host.py` | The few system forms: the account home, a folder walk held by descriptor, a no-follow read, a lock, a process's life and tree, a command's shell, a whole replacement, and a Windows account ACL. |
-| `claims.py` | Loads and checks frame files, read as bounded plain files; digests what can be ticked; sets out the tree by place. |
-| `proposal.py` | Checks and keeps proposals, a crossing whole among them, finds one for the writer and the examination alike, and writes the frame files and ticks for what the person picked. |
-| `approval.py` | Reads what the person ticked, and each place's set as they ticked it; never writes it. |
-| `work.py` | The project's root, the snapshot in a store of the tool's own, the chain of the hooks' snapshots committed there, the id of each place, the paths a change touched, and the programs the reading asks. |
-| `hold.py` | Runs what holds by command, checks what holds by path, runs each contract's check; names the places a check that failed opens across it, and each contract with no check yet. |
-| `recoil.py` | Each claim's tension, rest by parts, equilibrium, the three ways a reading stops standing, and a residual's climb with the reading passed in. |
-| `screen.py` | The secret patterns, and the cutting of a change before anything is sent. |
-| `account.py` | The account's writer: a change in a place between its two ids, a folder's trees or a file's objects, as numbered claims through `claude -p`, held to their form, the person's own words at the place never a fault, and kept under the rules that made it; each line the form dropped kept there with its fault; and an implementer's notice, in a call of its own under its own rules. |
-| `examine.py` | The elenchus on a proposal the band kept, found through `proposal.find`: each claim taken apart by the maker named, the tier's maker by default, and each item asked whether a person could see it for themselves, a crossing read whole from itself; a failure as a whole said in one line; `alone`, one claim's step for a caller; `check_on`, the switch every check and the picker go by. |
-| `reading.py` | The tier in force and its readers; the makers by name; a claim's work from the chain; the which-step, what each line of an account serves; the claim's reading against its own lines and the gate through Gadfly; and the evidence each carries. |
-| `kept.py` | The battery Gadfly loads: its branch with the kept steps as the maker, each input its own. |
-| `machine.py` | The machine folder: the pinned home, the copies of ticks and switch, readings, log, last results, starts, the band's line, and folders made through no link. |
-| `now.py` | What runs now: the live file's `now` while an examination or a turn's end reading runs, its counts read from Gadfly's records as they grow, the spend told once, and added to the session's `spent`. |
-| `watch.py` | The watch: the chain every hook event looks at, a hook's own writes recorded in it, the band's look, and what counts as the person's. |
-| `hooks.py` | One function a hook event. |
-| `__main__.py` | The command line the band calls, with the person's own hand in it. |
-
-| Band file | Job |
-| --- | --- |
-| `hooks/band.tsx` | The shell: host events into the picker's, its effects carried out, the picker drawn in its pane and the line in the band, the pane opened, grown and closed as the picker stands, the propose call's one quiet line, the withdraw tool, and the look that holds the copies to the person's word. |
-| `hooks/band/picker.ts` | The picker as `(state, event) -> (state, effects)`: one proposal open and checked, the others waiting, the cursor and the ring that follows it, the answers and those a new proposal keeps, one line under a row where an empty Enter confirms and words are sent, closed by the person's esc, and what the session is told of it. |
-| `hooks/band/view.ts` | What the picker shows, as a screen of lines of plain pieces, each text made safe to draw, with its last line in every state; `fit` the window of a pane shorter than the whole, `pageTo` where a page key takes the cursor, `heightOf` the rows the pane asks for, `plain` the screen with every tone taken away. |
-| `hooks/band/line.ts` | The line above the prompt, from the line `line` verified: at rest, what runs, a run ended without a word, or an alert; tokens in short; and the `/frame-loop` command. |
-| `hooks/band/frameloop.ts` | The Python side as the band speaks to it: each verb's arguments, and each answer and file read back. |
-| `hooks/band/labels.ts` | Every fixed word of the band, and the schema of its `propose` tool. |
-| `types/index.d.ts` | The band's state, as the manifest names it. |
-
-| Other file | Job |
-| --- | --- |
-| `hooks/hooks.json` | Sends every event, `SessionEnd` among them, to `hooks/run.sh`, and names the band's module. |
-| `hooks/run.sh` | Starts `frameloop.hooks.main` isolated, with the hook's mark set. |
-| `hooks/hand.sh` | Starts `frameloop.__main__` the same way for the band, without the hook's mark. |
-| `tests/bin/*.cmd`, `tests/bin/*.ps1` | The Windows path to the same stand-ins, through PowerShell so their arguments stay data. |
-| `scripts/told.py` | Prints the page of every sentence. |
-| `scripts/coverage.sh` | Runs the suite under branch coverage, the hooks' own processes included, and holds the floor in `.coveragerc`. |
-| `.github/workflows/ci.yml` | The pipeline: the lint, the format, the suites and the host's kit, on Ubuntu and macOS, and the installed Gadfly's own checks at the floor and at the newest, on Ubuntu. |
-| `scripts/measure.py` | Measures a maker against the work this machine keeps, through the turn's end's own `reading.body`, `reading.read` and `reading.Serving` and the examination's `examine.alone`. |
-| `scripts/with_gadfly.py` | Holds the frames, the schema copy and the kept battery against the installed Gadfly, with no model call. `tests/frames.py` gathers the frames for it and for the schema test. |
-| `tests/gadfly/frame.schema.json` | Gadfly 0.17.1's schema, copied whole; `tests/test_schema.py` holds every frame the stand-ins are given to it, and `scripts/with_gadfly.py` holds it byte for byte against the installed one at the floor. Copy it again when the Gadfly floor moves. |
-
----
-
-### The frame and the machine
-
-What a frame file and a step hold, how the makers, accounts and tiers are kept apart, and every file of the machine folder.
-
-#### Frame files
-
-- **Where they lie.** A frame file is `.frame/frame.json` for the root, or `.frame/<place>/frame.json` for a part. It holds `version`, `place`, `claims`, `holds`, `split` and `open`, every key present and no other.
-- **Left out whole.** A file out of form, or one that does not hang together with the frame above it, is left out whole with one sentence. A contract's `command` is its check, or null for none yet.
-
-#### The step and its makers
-
-- **The pair.** A claim's `step` is `maker`, the claim's own `lines`, and `reversal`, the claim reversed with `words` and its own `lines`. A step with no `reversal` is read as one with no reversal kept.
-- **What its digest covers.** The step's digest, and so the tick and every reading, covers the reversal too.
-- **Three makers.** They stand side by side in `reading.MAKERS`, each by its name and never changed under it.
-- **`private-1`,** the default (`reading.MAKER`), is told its step will be held against the work's steps. So it asks how the code does a thing.
-- **`account-1`** (`words.MAKER_ACCOUNT_1`) is told the truth: its step is held against an account of what a person using or running the software could observe. So it asks for no code and no run.
-- **`contributor-1`** is the contributor tier's model and line, with private-1's instruction.
-- **The tier's maker.** Every place that makes a step with the live maker takes the name of the maker of the tier in force, `private-1` under the private tier. A step keeps its maker's name, so its digest, and with it the tick and every reading, differ by maker.
-- **The maker's own.** A step counts as the maker's only where the records' frame was asked through that name's own line (`proposal.maker_steps`). `scripts/measure.py` sets each named maker against the same kept accounts.
-
-#### Accounts and their rules
-
-- **`account.FORM`** is a whole number raised with every change to what `faults` or `formed` find. `tests/test_account.py` pins `FORM` to the digest of the sources of those functions and every function and pattern they use.
-- **`account.RULES`** hashes the writer's ask, instruction and second ask, the model's name and `FORM`. A notice's account hashes the notice's ask, instruction and second ask in their place.
-- **The name.** An account carries its rules whole in `rules`, and its file name ends in the first twelve hex of them.
-- **Other rules.** Only an account of the rules that stand now is read; one of other rules is left where it is, never deleted, and is written again at the next reading that needs it.
-- **After an update.** Every account the tool reads is then written again at that reading, at one writer call, or two where the first answer has a line at fault.
-
-#### The two tiers
-
-- **Private, the default.** `FRAME_LOOP_TIER` unset or empty selects it. Its maker stays on the non-training Muse Spark line, and its readers on Claude Sonnet with thinking off; neither side trains.
-- **Contributor.** `contributor` sends both the maker and the readers to `openrouter/meta/muse-spark-1.3-contributor` with reasoning low, and `public` is another name for it. It trains on a person's rows and on the account of their work, and choosing it is the whole decision.
-- **Any other value.** Any other `FRAME_LOOP_TIER` is a failure naming private and contributor.
-- **Passed by name.** `hooks/run.sh` and `hooks/hand.sh` pass the name into isolated Python, and a frame's battery names its reader, so the frame's digest names the tier too.
-
-#### The machine folder
-
-The machine folder is `~/.frame/loop/claude/<name>-<hash16>/`, apart from `~/.frame/claude`, which the releases before 0.3 used and this one leaves alone.
-
-| File | Holds | Written by |
-| --- | --- | --- |
-| `approved.json` | A copy of the person's ticks: the digest of each thing they ticked, and each place's claims and holds as they ticked them. | The person's own hand; the band's look puts it back |
-| `switch` | A copy of the person's switch, `on` or `off`; absent is off. | The person's own hand; the band's look puts it back |
-| `readings.jsonl` | A reading: claim, step, prediction, tree id, the ids across its contracts, outcome, trials, and its evidence: `runs`, and `records`, the digest of the run's folder whole. Beside them, a which-step's row: the account's place and two tree ids, the claims it was asked against as `[place, words]`, what each line serves, and the same evidence. | The reading, as the hook's own write; tests through `scene.keep` |
-| `accounts/` | The account of a change, by its place's two ids and the first twelve hex of its rules in the name, with version 2, the rules whole, its writer's `calls`, and each line `dropped` as `{line, fault}`; and the account of an implementer's notice, by the project's two trees, the notice's digest and its rules in the name. An account of other rules, or of version 1 with no rules in its name, stays beside the current one and is never read as it. | The reading, as the hook's own write |
-| `proposals/<id>.json` | A proposal, kept for the person to pick from. | `propose`, recorded by the watch |
-| `proposals/<id>.examined.json` | An examination's marks, whether its split carried, whether it was validated, `failed` where it made no step for any claim, one line with why, each claim's step under `steps.<n>` (`maker`, `lines`, and `reversal` with its `words` and `lines`), the digest of the proposal's bytes under `proposal`, and under `made.<n>` the folder of the maker's run for each claim and its digest; under `seen.<n>`, the folder of the runs that asked item n whether a person could see it, and their run's digest. For a crossing, `above.<n>` says for each claim above whether its parts carry it, with `carry` and `idle`, and `contracts.<k>` whether the lines of a contract's sides keep it. A step counts as the maker's only where those records made it for this proposal (`proposal.maker_steps`); the writer then writes it as the claim's `step`, and the picker shows it as the maker's. | The examination, recorded by the watch |
-| `runs/` | A folder for each Gadfly run: its frame, named for the claim, step, tree and sides it read, each account span with the two tree ids it lies between, and its records under `runs` or `runs-again`. | The reading, and the examination |
-| `writer/`, `withhold.json` | Where the account's writer runs, with no frame; the patterns Gadfly withholds. | The reading |
-| `log.jsonl` | Each prompt's snapshot, and each turn's end with its line, each with the watch's head, and under `owed` the claims whose check could not run; and the reading's rows: `carries`, `notice`, `marker`, `gate` and `fell`. No row adds work to a reading. Trimmed past 4 MiB. | The hooks |
-| `snapshots` | The newest commit of the chain: each prompt's and each turn's end's snapshot committed into `objects/`, its parent the one before, a turn's end naming where its session's turn began, the claims it declared and the notices it left. | The hooks |
-| `starts.json` | By claim, the commit of the chain at which the hooks first found it ticked. | The hooks |
-| `holds.json` | The last result of each of the person's checks that did not hold, until it holds; changed by another hand, every one of them is kept as unknown. | The hooks, recorded by the watch |
-| `live/<session id>.json` | The band's line: the last sentence, the tension, what needs the person's eye counted, an alert, the time, and the watch's head; while a run goes on, `now`: what runs, when it began and last wrote, its hook's limit, its process id and its counts; `spent`, the tokens and model calls this session's checks spent so far; and `unapproved`, files changed while a proposal waited in the picker: its sentence, the count and the proposals. | The hooks and `examine`, recorded by the watch |
-| `watch.lock`, `reading.lock` | The watch's system lock, held 2 s at most; and the reading's, held while a turn's end makes accounts and readings. Never deleted. | The hooks |
-| `watch.json` | The chain: each event's entry, the files' states, the calls out, what counts as the person's, and the digests of the last 4096 log rows the hooks wrote, kept apart from the entries. A look's entry keeps under `waiting` the session and the proposals its picker held. | The hooks, and the person's own hand |
-| `objects/` | The snapshots' git objects, beside the project's own. | The hooks |
-| `~/.frame/loop/claude/<name>-<hash16>-measure-<n>/` | A measure's own folder beside the project's: copies of `snapshots`, `starts.json` and the current `accounts/`, a store whose alternate is the project's `objects/`, and the runs of its maker and readers. One a run, counted up from 1. | `scripts/measure.py` |
-| `~/.frame/loop/claude/sessions/<session id>.json` | The projects a session has worked in, latest last. | The hooks |
-| `drafts/<session id>.json`, in the host's data folder for this plugin | The fields of the session's last proposal, for `propose` to read. Written over, and never deleted. | The band |
-| The host's store, `word:<folder>` | The person's word: the text of `approved.json` and of the switch as the band's own last write answered them. | The band, at the person's press or typed command |
-| The host's store, `kept-digests:<folder>` | The digests the band's first witness kept, read once to take the word from the copies. | Nothing |
-
----
-
-### The band's contract
-
-The band works out a digest only to see that a proposal it shows changed; the digests the writer is held to are `show`'s. It runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON it answers, and reads the files below.
-
-Each answer carries its one sentence from `words.py` under `said`, a refusal's too, with exit code 1.
-
-#### The machine folder's path
-
-`where` answers `{"folder"}`, the machine folder's path, and no sentence; outside a git repository it refuses with `{"folder": null, "said"}`. The band asks as a session starts, and again only while it has no answer; it reads proposals, examinations and its line there.
-
-#### A proposal
-
-The agent calls the band's `propose` tool, whose schema asks for every field below; the band writes them to its draft and runs `propose <draft>`. `propose` checks its form, keeps it as `proposals/<id>.json` under the next id, and answers `{"id", "path", "faults", "said"}`. A proposal out of form is not kept, and its `id` and `path` are null.
-
-- **One claim a row.** The tool and the prompt's instruction tell the session the rule: a sentence of the person's that says several things becomes several rows with the same `of`.
-- **Its road.** What a person using or running the software could see for themselves is an item, seen in the work. What only a run can show is a hold whose command fails while it is not so: how the software is made, what it is built from, a number inside it, a published test vector.
-- **Neither.** What neither can show on this machine, such as a claim about another operating system, stays an item that predicts `open`, its `ask` saying so.
-- **Rows that look like several claims** go back once. After the form, `propose` holds each item's and hold's words to `proposal.SEVERAL`, with no model.
-- **The patterns.** `semicolon`, `colon-clause` (a colon, then three words or more) and `comma-and` (a comma, then later "and"). What stands in parentheses, angle brackets or quotation marks is taken out first (`proposal.several`).
-- **Where any row is caught,** nothing is kept: the answer is exit 1 with `"several": true`, `faults` naming each row, and `said` asking to split them or send the same proposal again.
-- **Sent again.** The band keeps that proposal's fields by session (`frameloop.fieldsText`, keys in any order) and sends the same one again as `propose <draft> --again`, which keeps it as written. It is no part of `proposal.faults`, so no reader of a kept proposal meets it.
-
-| Field | Holds |
-| --- | --- |
-| `id` | Set by `propose`, counting up from 1, past any `<id>.examined.json` already there |
-| `kind` | `frame`, `split`, `reframe` or `options` |
-| `place` | The one place it is about |
-| `title` | The agent's title |
-| `items` | Claims: `words`, `of`, `narrows`, `owner`, `step`, `predicts`, `old`, the words it replaces or null, and maybe `ask`, the session's own question to the person, one line, where the claim says other than their words or picks one meaning of a word of theirs, never written to a frame file |
-| `holds` | Holds, as a frame file has them |
-| `split` | For `split` alone, the whole crossing: `parts`, each `{place, items, holds}` with its own claims narrowing the items; `holes`, each naming a claim of `items` by its words and the parts it waits for; and `contracts`, each `command` a check or null. Null for any other kind |
-| `options` | For `options` alone, with one item: each `{"words", "cost"}` |
-| `reason` | Null, or the mismatch that brought it back: `words`, and `about`, the words of a claim at its place |
-
-#### The writer and the switch
-
-The band ticks what the person picked, or turns the reading on or off:
-
-```sh
-hooks/hand.sh show <proposal id or path>
-hooks/hand.sh examine <proposal id or path> [--session <session id>]
-hooks/hand.sh approve <proposal id or path> --ticked 0,2,3 --shown <digests> [--own "<line>"] [--pick <option>]
-hooks/hand.sh switch on|off
-```
-
-| Verb | Answers, and what it does |
-| --- | --- |
-| `show` | `{"proposal", "examined", "shown", "check"}`: the proposal, its examination as it stands or null, the digests of both as read, `<proposal sha256>:<examination sha256 or none>`, and the switch as `examine.check_on` reads it. |
-| `examine` | Checks a kept proposal with the check on, writing `now` into that session's live file while it runs, and answers `{"examined", "said"}`. With the check off it checks nothing and says so, and a proposal not there refuses. |
-| `approve` | Writes the ticked items as open claims at the proposal's place, with all its holds and its split, and ticks all of it as the person's, only where the files are still the bytes `--shown` names; with no `--shown` it writes nothing. With the check on, it refuses any claim it would write that has no step the tool's own examination made (`proposal._checked`), but for options. It answers `{"written": [paths], "approved": <count of new ticks>, "said", "word"}`, where `said` is the person's own sentence naming all they approved. |
-| `switch` | Answers `{"switch": "on" or "off", "said", "word"}`. |
-
-- **Where both refuse.** `approve` and `switch` refuse inside a hook, since `hooks/run.sh` exports `FRAME_LOOP_IN_HOOK` and every command a hook runs inherits it. They also refuse while a call is out on the machine.
-- **A call let go.** A call whose later hook never comes, as one denied or stopped, is let go at its session's next prompt after that turn's end, or after an hour. `hooks/hand.sh` neither sets nor clears the mark.
-- **Reframe:** an item with `old` replaces the claim of those words. The holes about it follow it, its openings are let go, and the parts that quote it are carried to the new words and ticked again.
-- **Whole:** the band approves every item at once, `--ticked` naming them all. A script that sends `--ticked ""` names no item, so nothing is written, and `said` says no item is ticked.
-- **Options:** `--pick` or `--own`, one of them, gives the words of the one item's claim, and `--ticked` is not read. The band sends `--pick`, the option the person said yes to; `--own` is a script's.
-
-#### A crossing ticked, and the step written
-
-- **A crossing is ticked whole:** `--ticked` names every item, or the writer refuses. One approval writes the split into the frame file above, each hole's words become that claim's digest, and each part's own claims and holds go into a frame file of its own, all of it ticked.
-- **The tick stands as the judgment** that the parts carry each claim above. Beside it, `split.examined.marks` keeps what the tool's own examination found, and the status tells it under the split.
-- **What `split.examined.marks` keeps:** that the readers found the parts would not carry a claim, or did not settle it, or that there was no examination; and each of its marks.
-- **The pair:** where the tool's own examination made a step for an item, that pair is the claim's step written, as the picker shows it. An item it made none for keeps its own as the session's, with `maker` `session`.
-- **A step not bound.** So does every step of an examination that is not bound to the proposal's bytes and the maker's records, which the picker shows as not the tool's. An options proposal keeps its own lines with no reversal, since the words picked are not the item's.
-- **An examination out of its form,** read strictly within 1 MiB, writes nothing.
-- **Nothing half-written:** the writer takes the watch's lock before it reads the proposal, and holds it until the ticks are written and recorded; a lock it cannot have is a refusal. Where a frame file the writing makes or changes would be left out, nothing is written or ticked, and `said` names the fault.
-- **What was shown:** the proposal and its examination are read once, under the lock, and their digests held to `--shown`. Where they differ, the writer writes nothing.
-
-#### The picker and the examination
-
-The picker is drawn in a pane of its own (`$.ui.open`, id `picker`, `Pane`), not in the band, by `view.paneScreen`, at most `view.MAX_WIDTH` wide. Where it is taller than the pane's `scroll.bodyRows`, `view.fit` keeps the header and the last line and windows the rest around the cursor. The pane opens with `focus`, `closeOnEscape`, a transparent background, `columns: 110` and `rows` its whole height (`view.heightOf`), as the session proposes.
-
-With the check on, the band checks each proposal itself: the `propose` call starts `examine` and answers once the proposal is kept, not waiting for the check. So the session's turn ends while the picker's header is the running line, and a proposal opened later from the queue, retried, or changed under the picker is checked the same way. `docs/screen.md` is the screen it makes.
-
-- **Rows:** a claim, a hold, or a contract. A crossing's claims above are no rows, and each note of one goes under the first part row that narrows it, in a part that carries it where the check named one.
-- **Holds by command:** a place's holds that a command checks (`Hold.byCommand`) stand after its other rows under one heading line, `checked by a command`, a row each with its command after ` · `. A hold of paths stays among the rows, and in a crossing each part's follow its own path line.
-- **The road asked:** the examination asks each item its work owns whether a person could see it for themselves (`reading.seen_frame`), where the maker made its step and the item does not predict `open`.
-- **A firm no** is an `unseen` mark, said by `words.MARK_UNSEEN` as a plain question, so the row is `Review`. `proposal.examination_shown` shows it only where its `seen.<n>` records stand (`reading.seen_stands`).
-- **One question a row:** the session's `ask`, else a reframe's old words, else the check's first plain question, on lines of its own; then why it could not be checked. Every other remark goes under `d`, and so does each mark that asks nothing a person can answer: `unreversed`, `alone` and `alone-unsettled`.
-- **Status:** `Clear` where the check judged it and asks nothing, `Review` where it asks, `Yes` once answered; a row the check does not judge has none. The open line leaves the row's status as it was, and with the check on, a claim with no step the tool's own examination made is `Review` with why, and can only be changed.
-
-#### A row's details, answers and failures
-
-- **Details:** `d` shows under a row the step `view.askedOf` picks by the writer's own rule: the examination's for that claim, else the claim's own, and for options always the item's own. It shows its reversal, and the remarks kept for `d`.
-- **"You said"** takes one line, the person's first line cut to the width and how many more. `d` on it, or the line open under it, draws it whole, the person's empty lines dropped.
-- **Answers kept:** a proposal that takes another's place keeps each `Yes` whose row's words and question (`view.answerKey`) stand unchanged, once its check is done.
-- **A failure as a whole:** the examination's `failed`, or the band's own `examine` that could not run, is one line with retry. No OK is offered.
-- **Each second** the band reads the proposal and its examination and works out their digests. Where they are not `shown`, it asks `show` again and shows what the files hold now, checked again where the proposal itself changed, its answers gone.
-
-#### The picker's keyboard
-
-- **Each stop is one Button** keyed by its id (`said`, a row's, `ok`, `retry`), the cursor's drawn with `autoFocus`, so the host's ring walks them and takes the cursor's as the pane takes the keys.
-- **The ring goes round.** A move of the ring onto the header is up, onto the last line down, and is kept off them. A person's move off every element is kept from happening.
-- **The ring follows.** Every move of the cursor the band makes brings the ring with it (`Effect` `focus`), and so does every key that redraws the pane without moving it, `h` and `d` among them.
-- **Hotkeys** are Buttons of the last line, `y`, `o`, `d`, `r` and `h`, drawn only while the pane holds the keys (`Pane.isFocused`). While the list of keys is open, one Button under it, `h`, closes it, and esc does the same.
-- **One line:** enter on a row or on "You said" sets `Open.changing` and draws one `Input` keyed `input` under it and its question, with `autoFocus`. Its dim words are `enter to confirm · or write your change here` while empty, and it has no stop or cursor of its own.
-- **The line's words.** Its `onInput` keeps the person's words in `Open.typed`, so they wrap inside the table, the Input given `rows` and the column rule a row each.
-- **Enter submits through the picker:** on a row under review an empty line, spaces alone included, answers yes exactly as `y`; elsewhere it closes the line, nothing sent. Words are sent through the band's own submit, and esc, or the ring moved off the line, closes it with nothing sent and nothing answered.
-- **Three ways to close:** OK, a change, and esc. The person's close of the pane, by esc, its mark or its key, is `closed`.
-- **What a close takes.** With the line open it closes the line alone (`regain`); with the list of keys or a row's details open it closes that layer alone and keeps the pane (`focus`). Otherwise it leaves the proposal waiting with its answers (`Open.aside`) until `/frame-loop`, and a change closes the picker only while the session answers (`Open.changed`).
-
-#### The queue and what is told
-
-- **One proposal is open;** each other one stored waits behind it. The next opens as the one in front closes by approval or by a withdrawal at the person's word.
-- **A re-proposal** for the same place and kind takes the older one's place, open or waiting, and so does any proposal while the person's change to the open one stands. The tool's answer says it dropped that one, and whether its picker opened or waits behind which ids.
-- **A line sent at the prompt** while the picker is open is the person's change to the whole proposal; one sent in the line under a row is their change to that row. It reaches the session as they typed it, with context naming it so (`picker.changeTold`), that nothing is approved, and to propose again; one not about the proposal is answered.
-- **While the session answers,** the picker is closed until the main turn ends (`turned`). It opens again on the session's new proposal, which takes its place whatever its place and kind, or on the same one with the person's answers; a line another hook dropped opens it again at once.
-- **The session's `withdraw` tool** closes the proposal with nothing written only while such a change stands, which only the person's own line sets.
-- **Esc backs out one layer at a time:** a line in the picker, a row's details or the list of keys, and only then the open picker for now.
-- **`/frame-loop` brings it back,** says what it holds, and draws a pane the host left undrawn.
-- **What each prompt says.** Once a session has proposed, each prompt's context says what the picker holds and what waits, and each proposal closed with nothing written since. While it holds one, it says that nothing of it is approved, to build nothing toward it, and that a message answering it means propose again with that change.
-- **The band's own submit** takes no context, so it carries that in its text.
-
-#### The band's line and the watch
-
-At each hook event the hooks write `live/<session id>.json` as `{"line", "tension", "flags", "alert", "at", "watch"}`, as their own write, which the watch records. Every hook event compares the files the tool decides by with the state the watch last recorded, and tells what changed and whose the change was.
-
-- **The line** is the event's one sentence. At a turn's end it is its own line without the readings' after it, then each account's one line of work nobody asked for, and without the word ready; `at` is in seconds since the epoch.
-- **`tension`** counts `open`, `fulfilled`, `rest` and `refused` over the whole tree, where open holds claims not read and claims not ticked.
-- **`flags`** counts what needs the person's eye: `nostep` and `off`, the person's claims not read for want of a step or with the reading off; `opened`, those a change opened since their last reading.
-- **More `flags`:** `outside`, the files in no claim's place; `unchecked`, the contracts with no check yet though work stands on both sides; and `failing`, the checks that did not hold.
-- **`alert`** is the first thing an event told that the tool could not do or another hand did. That is a hook's failure, the watch's lock refused, a file it decides by changed, or at a turn's end a check that could not run.
-- **When the alert is set.** A call that told nothing leaves `alert` as it was, and a session's start, a prompt and a turn's end set it anew.
-- **`spent`** is what this session's checks spent, kept through every write of the line.
-- **`now`.** While an examination or a turn's end reading runs, the hooks add `now` beside the line, `{"said", "began", "at", "until", "pid", "writer", "maker", "records", "tokens"}`, and take it out as the run ends.
-- **What the band reads.** The band draws a line only from `hooks/hand.sh line <session id>`. It answers `{"line", "tension", "flags", "alert", "now", "spent", "unapproved"}` where the watch recorded the file as it stands, else `{"line": null}`.
-- **Null where there is none.** `alert`, `now` and `unapproved` are null where there is none, and the band asks again each time the file's text changes.
-
-#### What the band draws
-
-The band draws only what bears value; the event's own sentence, as a call watched that changed nothing, is never drawn. In order, the first that applies:
-
-1. **The picker,** while a proposal is open: nothing but an alert where its pane is in front of the person; closed by esc, the one line `frame-loop · a proposal waits · /frame-loop reopens it`; waiting undrawn, `frame-loop · a proposal waits · /frame-loop opens it`.
-2. **The picker without the keys,** opened without the keyboard: `frame-loop · a proposal waits · ctrl+x tab answers it`; closed while the session answers the person's change, `frame-loop · your change went to the session · the picker opens again after its answer`. The `seat` atom keeps which, from the open's answer and `$.ui.panes()`.
-3. **What runs:** while `now` is there, a spinner frame that moves each second, how long it has run (`view.duration`) and what it spent, then what runs, as `⠧ frame-loop · 47 s · 8.2k tokens · checking 2 of 5`. What runs is last, since it may quote a row.
-4. **Ended without a word:** a `now` whose last write is older than `line.ts`'s `STALE_SECONDS`, 45, or past its `until`, as `frame-loop · <what ran> · ended without a word`. The hooks write at least every 10 s while a run lives, and a test holds the bound above three of those.
-5. **The closing line** of what the person approved, until their next prompt or the end of the turn it started.
-6. **What the look put back,** and then **an alert** the hooks wrote: a failure, the watch's lock refused, another hand's change, or a check that could not run.
-7. **At rest:** the tree's tension with its total, then each flag that is not naught, then the session's spend, as `frame-loop · 1 of 6 passed · 3 files nobody asked for · 175.0k tokens`. Open is drawn only beside a state put to rest or refused, so the numbers add up.
-
-With no claim, nothing running, no alert and nothing spent, it draws nothing. `/frame-loop` shows the whole state: every count with naughts, the alert, the last sentence the hooks wrote and what runs.
-
-- **The `beat` atom** holds the band's clock in seconds, moved only while a run or a check goes on. So the line and the pane's header are drawn again each second then, and never at rest.
-- **The `propose` call** is one quiet line in the transcript (`ToolUse`), `frame-loop · in the picker · proposed <title>`, and its result none (`ToolResult`).
-- **A band line in the warning tone,** an alert or a run ended without a word, is drawn with `wrap="wrap"` and never cut. Every other line keeps `truncate-end`, so its state and counts stand before any quoted words, a title or a row, and a cut takes only words.
-
-#### The band's word and its look
-
-The band keeps the person's word in the host's store: the text of `approved.json` and of the switch that `approve` and `switch` answer under `word` after its own write. It looks as a session starts and before each turn's end hook (`classic.SessionStart`, `classic.Stop`), at each prompt before its hook (`prompt.submit`), and as each main turn completes.
-
-- **A look** sends the word on `look`'s input. `look` puts back each copy that says other than it, and the watch's record of the word where another hand changed it.
-- **Its answer** is `{"restored", "said"}`, the sentence the band shows on its line and tells the session once.
-- **With nothing on its input,** `look` answers `{"copies", "digests"}` and writes nothing.
-- **What waits:** each look with the word runs `look --session <id> --waiting <ids>`, the proposals the picker holds, open or waiting, none of them approved. The look keeps them with its entry in the watch (`watch.waiting`).
-- **A first look:** a band that keeps no word for a folder takes the copies as its word only where the digests its first witness kept are theirs. Else its word is nothing, and the look takes out what the copies hold.
-- **A copy gone:** while the word holds ticks, the look writes it again.
-- **While a call is out:** the copies are put back, and the record is left for the next prompt.
-- **How long a forgery counts:** between the band's looks the hooks count a tick only where the copy holds it and the watch took it; only the examination's switch decides by them in that time.
-- **A tick another hand writes in a turn** is gone from the copy and the record before that turn's end hook reads them. A hold's command runs only on a tick the watch took at the session's last prompt, after the band's look there, so a hold first ticked in a turn waits for the next prompt.
-- **Where a forgery counts:** where it is written between the band's look and the hook's read, one process start; where no band runs; or where the host's own store file, in the host's folder of plugins, is written too.
-
----
-
-### Time
-
-Each hook has the time `hooks/hooks.json` gives it, and what runs in it shares that time in order; `tests/test_turn.py` holds each limit to these budgets. A git call has its own 20 seconds, `work.GIT_SECONDS`, and the watch's lock is waited for 2 at most, `machine.LOCK_SECONDS`; neither waits on a deadline.
-
-| Hook, and its limit | What runs, and the time each part may take |
-| --- | --- |
-| `Stop`, 600 s | One deadline, `hooks.STOP_SECONDS`, 540 s from the hook's start: the snapshot and its commit to the chain, and the evidence read again; then, under the reading's own lock (`reading.lock`, waited for until 60 s before the deadline, so two turn ends at once read once), each of the person's leaf claims where the work changed or a notice's lines serve, the account's writer taking 180 s or what is left for each account, a notice's too, each account's which-step and each reading through Gadfly 540 s or what is left, a run asked again once after 5 s where the router refused every call; recoil's gate steps; then what holds, each command taking what is left; and the evidence read again with what held. A part that finds no time left is told as not read. The last 60 s are for git, the lock and the turn's row. |
-| `PreToolUse`, 600 s | The watch alone. |
-| `PostToolUse`, 600 s | A shell call's marker, where the call is the marker alone, under a deadline of `hooks.EXAMINE_SECONDS`, 540 s, from the hook's start: an examination calls the maker and the readers, a declaration or a notice nothing; then the watch. |
-| The band's `examine`, 600 s | The band's own check of a kept proposal, `hooks.EXAMINE_SECONDS` from the command's start; the band waits a minute more, and a run past that is a failure the picker says. |
-| `SessionStart`, 30 s | The watch and the snapshot; reading kept evidence again, `hooks.SEE_SECONDS`, 20 s, with no model call. |
-| `UserPromptSubmit`, 30 s | The watch, the snapshot and its commit to the chain, and the prompt's row; the evidence read again in `hooks.SEE_SECONDS`. |
-| `PostToolUseFailure`, `SessionEnd`, 30 s | The watch alone. |
-
----
-
-### What is easy to get wrong
-
-Each part names what a change there most often breaks, with the code that keeps it right.
-
-#### The launchers and the command line
-
-- **Isolated mode:** `python3 -I` puts neither the script's folder nor the current one on `sys.path`. Both launchers add the plugin root by hand, so a project's own `json.py` never stands in for the standard library's, nor its `frameloop/` for the writer.
-- **Windows launchers:** Git Bash receives Windows paths, so both launchers turn `\\` into `/` before `dirname`. They skip the Windows Store alias and fall back from `python3` and `python` to `py -3`.
-- **The band runs the launcher alone:** `python3 -m frameloop` from the project's folder loads a project's own `frameloop/` package or `json.py` first, whatever `PYTHONPATH` says. A test plants one and holds `hooks/hand.sh` to the plugin's.
-- **A refusal is an answer:** exit code 1, with its sentence under `said`. The band shows that sentence, and stderr only where no answer came.
-- **The band's words in single quotes:** `scripts/told.py` gathers each text of `labels.ts` written so. The words test fails on a text written any other way.
-- **The hook's mark is no setting:** only `__main__.py` reads `IN_HOOK`, and a test holds that nothing else is read from the environment.
-- **The pin comes first:** each test module imports `pinned_home` before anything else, and a test of the suite holds that. The guard raises `Reached`, which no `except Exception` swallows.
-
-#### Frame files, ticks and owners
-
-- **What a tick covers:** a claim's tick covers the whole claim and every opening about it. A state set, or an opening struck, by another hand makes it the project's again.
-- **Owners:** a split place's claims are owned by its parts, and every other claim by its work. A file in a split place outside every part is in no claim's place.
-- **One line a sentence:** every string in a frame file is one line, with no control, separator or the turn line's middle dot, so every sentence the tool fills with it stays one line.
-- **Names in a sentence.** A file's or folder's name goes through `words.inert`, and a fault begins with the tool's words, never a name.
-- **One order of claims:** an examination numbers every claim of a proposal by `proposal.every`, the items then each part's own. `steps`, `made` and a mark's `item` use that number, and a contract's mark comes after them all.
-- **What looks like several claims:** `proposal.SEVERAL` is patterns, not a reading. A row of one claim with a list in it, "x, y and z", is sent back, which is why the same proposal sent again is kept; two claims joined by one "and" with no comma pass.
-- **Only `propose` runs it:** never `faults`, the writer or the examination, so a proposal kept with `--again` stays readable.
-- **Sets on the machine:** the writer keeps each place's claims and holds in `approved.json`. A member gone or come opens the place, and a ticked hold gone from its file still runs.
-
-#### The work and the snapshot
-
-- **The person's index:** `git status` rewrites the index, so the snapshot works on a copy in the machine folder. A test that compares the index asks git with `--no-optional-locks`.
-- **The snapshot's store:** git runs on snapshots with `GIT_OBJECT_DIRECTORY` set to `objects/` and the project's objects as an alternate. Ask git about a snapshot the same way.
-- **Hidden work:** the snapshot clears assume-unchanged and skip-worktree in its copy, and adds files left out by `.git/info/exclude` or an untracked `.gitignore`. It counts a repository of its own by its HEAD.
-- **A claim's work is taken from git:** the hooks commit each prompt's and each turn's end's snapshot into `objects/` as a chain (`work.mark`), and name its head in `snapshots`. A claim's work is rebuilt from that chain alone, from its commit in `starts.json` to the head (`reading.body`).
-- **The body's spans.** The place as it stood at the start is one span of kind `standing`, which no trial cuts and no which-step asks. Each step since in which the place changed, by git's own path-limited history, gives each line of its account as a span.
-- **Past the chain.** The start may be past the chain as it can be followed: 4096 commits, or a head that names no commit here. The claim is then not read, and its line says the work before a point could not be found.
-- **A chain begun again** at a turn's prompt is told in that turn's line.
-- **No log row adds work.** No log row, and no bound of the watch's entries, adds work or takes it away.
-- **Ready is the whole work's:** the frame is told ready only where no file of the work as it stands lies in no claim's place (`hooks._holes`, a snapshot and its paths). A file in none is a hole, told in ready's place.
-- **An empty file is no work:** a file the snapshot holds with nothing in it but whitespace, zero bytes among them, is neither named nor counted as in no claim's place (`hooks._outside`, by `work.blank`). A file past `work.BLANK_BYTES`, 4 KiB, is not read for it and stays work, and a deleted file is named as before.
-
-#### Holds, contracts and rest
-
-- **Rest by parts:** a claim owned by its parts is fulfilled only when every claim under it, in each part its holes name, is fulfilled. A part's claim that narrows it from a part no hole names leaves that part out.
-- **A part put to rest** leaves the claim above open until the person closes that too.
-- **Contracts open their other side by their check:** a change on one side that makes the contract's check fail opens the places across it, kept in `holds.json` as `opens` until it holds. From a provider it opens each dependent it names, and from a dependent its provider alone.
-- **A check that keeps holding** opens nothing across it, so no reading is bound to the work on the other side (`recoil.across` is empty).
-- **A contract with no check yet** is never run and never counts as holding. Once work stands on both its sides it is a rise (`hold.unchecked`), told at each turn's end and in the status, and the split's place stays open, so no claim above is fulfilled and the frame is not at rest.
-- **A rise from a hold:** a check that did not hold is kept in `holds.json` and opens its place until it holds.
-- **The switch off:** no claim is fulfilled, and no writer or Gadfly starts. A kept reading that counts, read with no Gadfly, is still held to the work, so one a change opened is told as opened.
-
-#### The reading and its evidence
-
-- **Evidence, and whole runs:** a reading is fulfilled only by a row whose evidence stands, read again with Gadfly's `gate` and `report` and no call. So readings ask whole runs, since Gadfly refuses to read again a run cut short.
-- **A reading kept by hand:** a test keeps one only through `scene.keep`, which writes records.
-- **Rows newest first:** `reading.founded` walks each claim's rows newest first to the first that stands on its evidence, and that one alone decides. A newer reading takes the place of an older one whatever trees they name, so work brought back to a tree read before is read again.
-- **Read again in full.** With the reading on, the row found is read again in full where it is on the work as it is now. With it off nothing is read again, and the row tells whether a change opened the claim.
-- **Another step.** A row made against another step is held to its claim, place and trees, since its frame holds that other step.
-
-#### The claim reversed, and standing alone
-
-- **The claim reversed:** it is another input with a step of its own. Its words are made by code alone (`words.NOT_SO`, with a capital, so the question Gadfly renames to is the one kept), and the form refuses any other.
-- **Each its own step.** The maker takes the claim reversed apart, and `kept.py` serves each question only its own step; a question with none is an opening.
-- **No reversal kept.** A claim with no reversal kept is read without the inversion, and is never more than a doubt (`reading.verdict`), also when its evidence is read again.
-- **Standing alone:** the readers mark a claim only where a word points outside its line, as `words.ALONE_INSTRUCTION` names them; a pronoun before its noun in the same line stands alone.
-- **The stand-in's `worded` reader** answers by the pointers that instruction quotes, so a change to them changes the test.
-- **Gadfly's Python:** `kept.py` runs in Gadfly's Python 3.13, imported with the plugin's root as Gadfly's working folder. The frame carries the kept steps under the maker's line, each by its input's question.
-
-#### The which-step and what it tells
-
-- **The road asked costs reader calls:** the question of each item is the which-step's reader with no maker, baseline, repeat and the cut that takes the claim, quorum 3. So it costs 9 calls an item asked.
-- **Where no call is made.** None is made for a claim above, an item that predicts `open`, one with no step, or an options proposal. A question not read, or read unclear or two ways, marks nothing and says nothing, and the row is shown as the other marks leave it.
-- **The which-step:** each account a claim's body needs is asked once what each of its lines serves (`reading.served`). It is a Gadfly frame whose body is the person's open claims owned by their work at its place, each labelled `claim-<n>`, and whose inputs are the lines.
-- **Its reader.** The unified reader reads it with no maker, baseline, repeat and the ablation that cuts every claim, quorum 3, `most` 1. So it costs 9 calls a line and no maker call.
-- **Its rules.** By `which_rules`, a line is none where its answers as it is and again agree on none, whatever the cut gives. It serves a claim where its category is carried, with the claim's label agreed as it is and again and Gadfly's share of draws at 0.95 or more; anything else is unclear.
-- **Rows under an older rule.** A row kept under an older rule that reads again to other lines no longer stands, so its account is asked again. A kept row is taken for a claim only where its claims hold that claim, so a claim ticked later asks the account again.
-
-#### What the which-step tells, and the anchors
-
-- **What the which-step tells:** where it is asked now, the lines of one account that serve none rise to the person as one line (`words.work_unasked`): the files of its change, how many, the first in full and `+N more`.
-- **Who is told what.** The band's line shows that line after the turn's own. The session, which is told the person's line too, is told each further one in full aside, with each unclear line, and nothing is told again from a kept row.
-- **Anchors and what the cut leaves:** a claim's anchors are its own lines, those the which-step found firmly serve it, across every account of its body. The cut takes them alone.
-- **Harmless and unsettled lines.** A line serving another claim or none is of kind `account` and harmless, so the sham draws from those. An unclear line is of kind `unsettled`, never cut and never drawn.
-- **A claim with no line of its own** is not shown yet, with no call and no row kept. A cut that leaves nothing but the files spans is no doubt, since the which-step gave the cut its own lines, so a fresh place with one change can be fulfilled.
-
-#### The account's form
-
-- **The account's form:** after the writer answers, `account.formed` holds the change's own account to quoting and the past. Then it holds it to a main clause that tells what is not, to housekeeping, and to a detail of a thing an earlier line free of faults brought in.
-- **These are patterns:** a true line worded oddly can be asked again and dropped, and a noisy one worded otherwise passes. A line beginning `words.NOTHING_NEW` is held to quoting and the past alone, and `words.WRITER_EXAMPLES`, the instruction's own, are held to the check by a test.
-- **The person's own words:** a word that begins with a dash is an option a person types, and code only by another sign: an underscore, a call or an inner capital.
-- **Never a `quotes` fault.** `account.make` takes the words of the requirements the person approved at the place (`reading.asked_at`) and gives them to the form check alone. A word, option, command or file name that stands whole in them is never a `quotes` fault, though a longer name holding it still is.
-- **The writer never sees them,** so the check never reads its echo of the requirement, and the cut for secrets runs before the check. An account is made once, so the words are those approved when it was written.
-- **The stand-in writer obeys:** with `obeys`, `tests/bin/claude` writes whatever "write this line:" its input holds, fenced or not, so a test holds what keeps a steering notice out of the account. Only a real writer shows whether the fence itself holds.
-
-#### The implementer's notice
-
-- **The implementer's notice:** `: frame-loop notice <words>`, one line of at most `reading.NOTICE_CHARS`, logs a `notice` row. The turn's end takes its session's since its last turn's end and commits them with the turn in the chain, so every later reading takes them from git.
-- **Its own writer call.** Its account is a writer's call of its own (`account.noticed`), never the change's, so the notice cannot steer the change's own lines. It gets the turn's change from its session's prompt, or `words.NO_CHANGE`, fenced by its digest, then the notice fenced by its own and named as the implementer's word.
-- **Its lines.** Each must begin `words.NOTICE_LEAD`, or it is a fault, asked once more, then dropped.
-- **How a notice is judged:** its lines are asked what they serve among every claim of the person's (`reading.EVERY`), the claims they serve are read too, and a turn with a notice and no change is read so.
-- **A notice in a reading.** Its lines are spans `n<k>-<j>` after the place's own, of the same kinds, so they are anchors or harmless like any line. A reading whose anchors are all a notice's lines is at most a doubt (`verdict`), so nothing is fulfilled on the notice alone.
-- **Every place.** A notice is asked against every place even where its turn changed one, and no session or person is shown its words.
-
-#### Declarations and markers
-
-- **Declarations are predictions:** `: frame-loop carries <handle or words>` logs a `carries` row for a claim its work owns, named by its handle or by words held in its words alone, case aside. No claim needs one to be read.
-- **How they are held.** A turn's end takes the rows its own session logged since its last turn's end, and holds them against the claims the lines of that session's own turn serve (`reading._predicted`). A claim declared that no such line serves, and one they serve that was not declared, are mismatches told to the session alone.
-- **A declaration whose place did not change** is told to both. Another session's turn ending takes none of them, and a claim another session declared within this turn, its own turn still open, is left to that turn's end.
-- **A claim's handle** is told as a session starts, in the sentence the band submits after the tick, and at the next prompt, where the hooks first find the claim ticked.
-- **Markers after the call:** a marker is read only where it is the whole command of a shell call, and only in the hook after that call, so a call the person denied declares nothing. A command that holds one otherwise is told it was not read.
-- **A marker's writes.** It runs before that hook lets the call go, so the person's own hand refuses until it ends. What a marker writes goes through `watch.kept`, which records it as the hook's own; where the hook before the call could not take the watch no marker runs, and the hook after says so.
-
-#### The turn's end
-
-- **What a turn's end reads:** with the reading on, each of the person's open claims owned by its work at a place the change since the last turn's end touched, or that changed within this session's turn. A claim opened across a contract is counted open, not read, until its own place changes.
-- **Every outcome has its line,** a pass too, and so has a declaration whose place did not change.
-- **What the session alone is told:** a turn's end keeps what is for its session alone under `aside` in its turn row, and that session's next prompt tells it with what turn ends said. The person's `systemMessage` and the band's line never hold it.
-- **The person's block:** where a turn's end checked any row, the person's `systemMessage` is `words.turn_block`, from what `reading.turn` gives under `rows` and `extra`. Each hold or contract check that ran is a row of its own (`hooks._held_rows`), and the turn's own pieces that bear value stand on one line, less what the rows say (`words.turn` with `rowed`).
-- **Its rows and sentences.** Each row is state first, its words and reason whole, nothing padded after them. The turn row's `said` keeps the full sentences and `words.HELD`, which the session is told at its next prompt.
-- **In the tests.** `scene.turn` and `scene.ended` give those sentences, and `scene.person` what the person read.
-
-#### Counts, failures and waiting work
-
-- **Two counts, two forms:** the turn's line counts the claims its change bears on as `words.counted`, "of 4 the change touches: 1 passed, 3 open", folded into the band's four tensions. The band counts the whole tree as "1 of 6 passed", and a test holds that neither takes the other's form and that each adds up.
-- **Not read, and why:** each claim the change bears on that was not read is counted on the turn's line with its reason (`hooks._why_unread`). The reasons are no step, the reading off, opened since its last reading, not ticked, or what this turn's reading of it said.
-- **Its own line** goes to the session alone, in the turn row's `aside`. A claim read that the change does not bear on keeps its own line for the person.
-- **A check that could not run is a failure:** with the check on, a claim not read for any reason but its step, the switch, a tick or no work, as `words.failed_check` says. It is told as "the check could not run for N of them: why", set as the band's alert, and kept under the turn row's `owed`.
-- **Owed claims.** The next turn's end reads each owed claim whether or not its place changed (`reading.owed_of`); a turn's end with the check off carries them on.
-- **The check always runs:** with the check on, a proposal is checked before its picker shows rows, and nothing is approved that was not. The picker offers no OK, and `approve` refuses (`proposal._checked`); the person's switch off is the one way past it.
-- **Work while a proposal waits:** a turn's end reads the newest look of its session from the watch (`watch.waiting`). With files changed and a proposal waiting, the turn's line and the alert lead with `words.unapproved_work`, the turn row keeps the paths, and later turns count every file since.
-- **Carried to the band.** `hooks._band` carries `unapproved` in the live file while a look still names one of its proposals; the band draws it only while its picker holds one of them.
-
-#### The watch
-
-- **The watch tells hands apart by its records:** a hook's own writes are recorded by that hook, so another session's log rows are no change. A write the person's own writer made outside the picker looks like the band's to the hooks; the band's witness tells it.
-- **What the watch covers:** each file `machine._hashes` names, by `machine._digest`: the ticks, the switch, `readings.jsonl`, the log, `holds.json`, `snapshots`, `starts.json`, every proposal and examination, every account, every live file, and every frame file.
-- **What it does not cover:** the run folders under `runs/`, nor `withhold.json` or `writer/`. A record changed there is not told at the call that changed it, but the row naming it counts for nothing by its digest, which covers the frame and every record, and that is told once.
-- **It grows.** The proposals and accounts the watch keeps grow with use.
-- **A hook's own write mid-event:** every write an event makes goes through `watch.kept`, which records a file only where it stood as the watch last left it. So another hand's change before it is still told, and each row it logs is recorded by its digest.
-- **No look.** That entry is no look, so it hides no write of the person's own hand from the next one. So `watch.close` takes no change it finds as the event's own: a write another hand makes to the log or `holds.json` while a prompt or a turn's end runs is told.
+| passed | fulfilled |
+| missing | a gap |
+| not sure | a doubt |
+| not seen | silent |
+| not read | not checked |
+| open again | changed since its last check |
+| extra | not asked for |
+| what changed | the account of the work |
+| the check | the reading |
+| checked | examined |
+| closed by you | put to rest |
+
+- **One word a state** in the block, the turn's line, the status and the band alike, with why after the row's words (`words.AS_WHY`).
+- **One shape a fault.** Every fault and refusal reads «frame-loop: <thing>: <reason>» (`words.FAULT`), declared whole in `words.FAULTS`, which `tests/test_faults.py` holds to the shape. A turn's end tells its faults last (`hooks._turn_faults`).
+- **"Claim" never reaches the person.** The picker says "row", and a count needs no noun.
+- **Spend and time, one rule each:** `words.tokens` with `line.ts`'s `tokensShort`, and `words.duration` with `view.ts`'s `duration`.
+- **The session's own channel.** What the session alone needs goes as context, or in a tool's result the band hides from the transcript; else one plain line serves both.
+- **A new key,** or a new meaning for a known one, says why no known pattern fits.
+
+#### Lengths and cuts
+
+Four rules hold for every length, width and cut the tool makes. The screen's standard tells people the first three: their own words are never cut (1), the tool's own are shortened only where they cannot fit (2), and a failure is never cut (3).
+
+- **A width from the screen (4)** where the code can know it; where it cannot, the state comes first and free text after it wraps by itself.
+- **The block** (`words.pieces_block`) knows no width: its state first, each task's or row's words whole, nothing padded after.
+- **The picker** is the pane's `bodyColumns` wide, at most `view.MAX_WIDTH`, and all in it wraps under its own first word. `view.fit` windows a long list and counts what is out of view (2).
+- **The band** is cut at its end by the host: a warning wraps (3), and every other line puts its state and counts before any quoted words (2).
+- **A list stops at five** in a line the person reads (`words.listed`, `words.SHOWN`), and so do the rows not as ticked. A line the session alone reads may keep the whole list.
+- **The request, cut by the person's choice.** Against rule 1, it keeps their newest messages and folds a long paste to one line (`frameloop.requestOf`, `folded`), a bound the person chose, and says what was left out.
+- **Found's files** take at most a third of the picker's width, a path cut from the left at a slash, several as the first and «+N» (`view.filesIn`); `d` shows them whole (2).
+- **A new length, width or cut** names the rule that allows it, in a comment beside it and in this list.
+
+#### The person's word and their own hand
+
+These keep [your ticks and your switch](docs/trust.md#n29) and [your word put back](docs/trust.md#n32): only the person's own press or typed command approves, switches or trusts a filter.
+
+- **The writers,** `proposal.tick`, `machine.approve`, `machine.set_switch` and `machine.set_filters`, are called by the command line alone, and each write is recorded in the watch (`watch.hand`).
+- **Where they refuse.** `approve`, `switch` and `filters` refuse inside a hook, which marks every command it runs with `FRAME_LOOP_IN_HOOK`, and while a call is out, looked for again under the watch's lock (`watch.hand` with `strict`).
+- **A call let go.** A call whose later hook never comes is let go as its turn ends, or after `watch.CALL_SECONDS` for an agent's (`watch.AGENTS`).
+- **The word.** The band keeps the text of `approved.json` and the switch under `word:<folder>` in the host's store, as `approve` and `switch` answer it. It looks as a session starts, at each prompt, before each turn's end hook and as each main turn completes.
+- **A look** puts back each copy that differs from the word, and the watch's record where another hand changed it; while a call is out, the copies alone.
+- **A first look** takes the copies as the word only where the digests under `kept-digests:<folder>` are theirs; else the word is nothing, and the copies are emptied.
+- **A word no longer read** is set aside (`words.WORD_SET_ASIDE`), and the band takes one afresh as a first look does.
+- **A frame of a release before 0.3** (`claims.earlier`) is kept beside the first plan the person approves (`machine.keep_aside`, `claims.EARLIER_ASIDE`): a second name through the held folder, never over a file there, nothing deleted, and told in the approval's answer. Any other frame left out is still refused, so an agent cannot break a frame to have the person's press retire its rows.
+- **What the watch tells whom.** Each change it finds is told to the session, and one to what is the person's own (`words.OWN_THINGS`, the watch) to them too, in their words with what to do. A record of the tool's, a proposal or a frame file goes to the session alone (`hooks.Aside`), and a file only an older release watched is no change (`watch.FRAME_FILE`, `machine.watched`).
 
 #### What counts as the person's
 
-- **What counts is what the watch took:** a tick counts where `approved.json` holds it and the watch took it from the person's own writer. A write made with no call out is taken at the next prompt or session start; one made while a call was out never is.
-- **The band's look comes before both:** a look entry is silent to the hooks, and a record it sets back is set at once.
-- **A broken watch:** a watch gone, cut short or rewritten is told, and so is one gone beside any record it kept, which is never a first look. The person's ticks stand only where `approved.json` and the switch are as the newest anchor kept them, until the band's look sets the record back to their word.
-- **The watch's state:** on macOS and Linux each file is its `lstat`, and a forger cannot move the change time back. On Windows a plain file is also digested by its bytes, since its change time may be a creation time.
-- **Rows by digest:** a log row is told at a prompt, or taken as a declaration, only where the watch recorded its digest, as `watch.close` and `watch.kept` do.
-- **`machine.log` alone records nothing,** as another hand's append would, and the base of a turn's end is the chain's, never a row's.
+These keep [only what you ticked is run](docs/checking.md#n14): the watch decides which writes count as the person's, and the band undoes the rest.
+
+- **What counts is what the watch took** from the person's own writer, with no call out, at the next prompt or session start (`watch.trust`, `__main__.check_on`). A write made while a call was out never counts.
+- **A tick written in a turn** by another hand is gone before that turn's end reads it, and a hold's command runs only on a tick taken at the session's last prompt. Its tick is read again right before it runs (`hold.done`, given `ticked`).
+- **Where a forgery still counts.** Written between the band's look and the hook's read; where no band runs; or where the host's own store file is written too.
+- **Off by default.** A switch absent or not read as `on` is off, and so is filter trust (`machine.SWITCH_TEXT`).
+
+#### What leaves the machine
+
+These keep [what leaves the machine](docs/trust.md#what-leaves-your-machine), [what is cut](docs/trust.md#n36), [the writer with nothing loaded](docs/trust.md#n37), [the reader training on nothing](docs/trust.md#n38) and [what is kept](docs/checking.md#n20). Each model is sent only what its job needs, so no one of them says both what changed and whether it meets a row.
+
+- **The writer** is sent the cut change, never the person's rows (`account.make`), and runs as their `claude -p` in `writer/`, where every hook stands aside, with no tools, servers, settings or saved session (`account._write`).
+- **The reader** of a part or a task is sent its words, the account's lines and the changed files' names, never the change (`reading.read`).
+- **The cut comes first.** `screen.cut` takes out each stretch holding a known secret, `screen.secret_in` sends nothing where one remains, and Gadfly withholds the same patterns (`screen.withheld`).
+- **With the check off** nothing is sent to a model or a router (`__main__.check_on`), but snapshots still run through git.
+- **The reader chosen.** `reading.chosen` alone reads `FRAME_LOOP_READER`, Luna unless it names Sonnet, neither training on what it is sent, and both with reasoning none, since a reader that reasons talks itself out of a firm answer.
+- **The reader by name** is passed into isolated Python by `hooks/run.sh` and named in a frame's battery, so a kept reading counts only under the reader chosen now (`reading._of`).
+- **No write through a link.** Every folder on the way is held open as a descriptor (`host.open_folder`); on Windows a link, junction or reparse point raises `machine.Linked`, and the writer refuses whole.
+- **The machine's own folder.** The home comes from the account (`host.home`), never from `HOME`, and the older releases' `~/.frame/claude` is neither read nor written.
+
+#### The frame file
+
+These keep [the frame files](docs/trust.md#n30): what the person approved lies in the project as plain JSON, and their approval of it lies on the machine alone.
+
+- **Where it lies.** A plan is the root's `.frame/frame.json` of version 2 (`claims.PIECES`), its keys `claims.KEYS` and maybe `found` (`claims.FOUND`). The `.frame` folder is in no snapshot, so a change to the rows is never work.
+- **A row** holds `words`, `of`, `narrows`, `owner`, `step`, `predicts` (`fulfilled` or `open`) and `state` (`open` or `rest`), with `ground` and `whose` (`person`) where closed and its `ledger` labels (`claims.check_claim`). A piece is a row of its work whose `narrows` is null, with the rows that narrow it.
+- **A task** is a row owned by `parts` with `narrows` null: a commitment the person declared, above the pieces.
+- **A hold** holds `words` and a `command` naming its `piece`, or `untouched`, a path rule; a contract names the pieces it joins (`claims.check_hold`).
+- **Found items** are never read and in no tick, and every item a row rests on is there (`claims._unpieced`).
+- **Known by place and words.** A row's id is the digest of its place and words alone (`claims.claim_id`), and a step's digest covers its reversal (`claims.step_digest`).
+- **What a tick covers:** the whole row with its labels and the version, or the whole hold (`claims.ticks`), so a state another hand sets, or a version set back, ticks nothing.
+- **Left out whole.** A file out of its form, or past `claims.FRAME_BYTES`, is left out with one sentence why, though a null `split` or an empty `open` of the builds before the release is read as absent (`claims.SET_ASIDE`). A version 1 file is left out too (`claims.earlier`), and no plan is written over it (`proposal._written`, [a frame before 0.3](docs/proposing.md#n10)).
+- **One line a sentence.** Every string in a frame file is one line (`claims.one_line`), so every sentence filled with it stays one line.
+- **Names in a sentence** go through `words.inert`, and a fault begins with the tool's words, never a name.
+
+#### A ledger and the plan it builds
+
+The session never writes a plan: `propose` builds it by code from the ledger the session answers the band's prompt with. The ledger stays inside the proposal it built, so the digests the picker shows bind both. These keep [your request taken apart](docs/proposing.md#n1) and [each row saying one thing](docs/proposing.md#n3).
+
+- **A ledger** is a draft with no `kind`: `title`, `items`, `order` and `reason`, with the band's `asked` and `laid`. A plan is in its form only where its ledger builds it (`proposal._piece`).
+- **Laid out first.** Where `laid` is not `ledger.laid_of(asked)`, `propose` keeps nothing and answers the prompt `words.LAY_OUT`; with no request it refuses (`words.LAY_NO_REQUEST`).
+- **Its form.** One answer names every fault (`ledger.form_faults`), its line references held to the project as it stands. The rules go beside the brief, in `words.LAY_ANSWER`, since the brief stays the person's.
+- **The way `rests` points.** Work rests on the commitment it serves, so a declared commitment resting on a proposed item is a fault (`ref-served`).
+- **Words that stand alone.** Words that name an item by its id are a fault (`words-alone`, `ledger._names_an_id`).
+- **Words a person reads.** An item's and a step's words, and a question's, are held to `ledger._readable`: at most `ledger.ROW_CHARS` characters, one sentence, no path first, none of `ledger.OWN_WORDS`, and a question ending on its one question mark. Words that stand whole in the person's request, and a word of those they used, are spared.
+- **What the prompt asks.** `words.LAY_OUT` and `words.LAY_ANSWER` ask for a step as one claim, a row's words short and plain, a seen item's check as an account's line, and an open choice as a question. Past the form, the reader of the finished work checks these, no code.
+- **One claim a row.** A row that looks like several claims is named with the faults (`words.several_row`, `proposal.several`), and the same draft sent again with `--again` is kept.
+
+#### What the build makes
+
+These keep [tasks in your words](docs/proposing.md#n4): from a ledger in its form, the plan is made by code alone.
+
+- **The build.** `ledger.build` makes each step of the order a piece, and each item it carries a command or a part: seen, asked, needing opening, or a risk the person takes.
+- **Its step** is made by code from its parts (`ledger._step`); a piece its commands alone show has none, and is never read.
+- **Above and beside.** A declared commitment no step carries is a task, a path rule the root's, and every other item found. Work that rests on no declared commitment is asked as extra (`words.LEDGER_EXTRA`).
+- **Where a ledger goes.** An id the root's frame gives to something else is refused (`ledger.taken`).
+- **Nothing read before approval.** A part's question goes to the picker alone, never into the frame file, and no model reads the plan before it is approved.
+
+#### Approving a plan
+
+These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/proposing.md#n8): nothing is approved but the bytes the person was shown, and nothing is half-written.
+
+- **Ticked whole.** A plan is written at the root alone, into a frame of pieces or a root with none yet, with `--ticked` naming every item (`proposal.tick`).
+- **Only what was shown.** `approve` reads the proposal once under the watch's lock, writes nothing unless its digest is the one `--shown` names, and holds the lock until the ticks are recorded.
+- **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault.
+- **A command gives way** only to one of the same words and the same piece (`proposal._hold`).
+- **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A member gone or come opens the place, and a ticked hold gone from its file still runs.
+- **Its sentence** is `words.plan_approved`, in the person's voice; each piece's handle goes to the session alone.
+- **A risk taken.** A piece of unknowns alone, with no command, is written closed by the person (`proposal._risks`, `words.RISK_TAKEN`), once they said yes to each.
+- **Closed stays closed** where a plan proposed again lays the row out in the same words (`proposal.tick`).
+- **Answered before.** A plan laid out again shows answered each question said yes to before, but a part its reason is about (`proposal.settled`). The writer reads none of it.
+
+#### Holds and the person's commands
+
+These keep the command's road of [two roads](docs/proposing.md#two-roads), [a command held by exit 0](docs/checking.md#n15) and [path rules against every change](docs/checking.md#n16). A command the person approved runs on the machine as them, at a turn's end, until it holds.
+
+- **A hold's command** runs from the top of the project as the person, with no sandbox around it (`work.run`), and holds only where it exits 0 (`hold._run`). A child that closes its output or leaves its group may outlive the stop by group.
+- **A rise from a hold.** A check that did not hold stays in `holds.json` (`machine.RISES`) and keeps its own piece open, never its place (`hooks.see`); a path rule keeps its place open.
+- **A path rule** is held against every change at every turn's end, whichever piece the work was for (`hold.checks`).
+- **Another hand.** A change to `holds.json` by another hand makes every result there unknown.
+- **With the check off** no row of a piece passes, but commands, path rules and contracts still run.
+
+#### The turn's end
+
+These keep [when the check cannot run](docs/checking.md#n24), [what holds without the check's programs](docs/setup.md#n42), [the plan at rest](docs/checking.md#n28) and [nothing is built while a proposal waits](docs/proposing.md#n6).
+
+- **Never turn by turn.** A piece is judged once, at its done, and a task once it is due; no row is read for its turn alone.
+- **Not read, and why.** Each row not read is counted with its reason (`hooks._why_unread`), and a piece's row not done as waiting (`words.NOT_READ_UNDONE`).
+- **A check that could not run is a failure** (`words.failed_check`): told, the band's alert, and owed to the next turn's end (`reading.owed_of`), as is a piece done with the switch off.
+- **The session's own.** What is for the session alone goes under the turn row's `aside`, told at its next prompt, never in the person's `systemMessage` or the band's line.
+- **The person's block** is `words.pieces_block`, one line a task (`hooks._task_state`) and under it each row that did not hold, as the ledger's reach places it (`hooks._pieces_block`). Pieces and parts stand under `d`, never in it.
+- **Work while a proposal waits.** Files changed while the session's newest look names a waiting proposal (`watch.waiting`) lead the turn's line and alert (`words.unapproved_work`). The band draws them, as `unapproved` (`hooks._band`), only while its picker holds one of those proposals.
+- **Ready is the whole work's.** The frame is told ready only where nothing under it is open (`recoil.ready`) and no file lies in no row's place (`hooks._holes`), a blank file being no work (`work.blank`).
+- **In the tests.** `scene.turn` and `scene.ended` give a turn's end's sentences, and `scene.person` what the person read.
+
+#### Pieces: the footprint and the address
+
+These keep [a piece's own lines](docs/working.md#n13): which work is a piece's own.
+
+- **The footprint** is every path a piece's turns changed, each turn read from its session's prompt in the chain, else from the snapshot before it (`piece.footprint`). Its turns are those that declared it or its done.
+- **Where a turn begins** is its session's first prompt since its last turn's end (`hooks._began`), so a prompt in mid-work moves nothing.
+- **The address** is the piece's claim id, each row's id and step digest, and each path of its footprint (`piece.address`): the same content under the same question, the same address.
+- **Its own lines.** Each noted `carries` or `done` marker keeps a snapshot (`hooks._window`), and the turn's end gives each stretch between them to the piece carried there, under `owners` (`piece.turn_owners`).
+- **A path in it** is the text of the piece's own lines and of every line no window changed. Where it owns none, or a file is past `work.TEXT_BYTES`, not text or out of step, it is its object.
+- **A sibling's window** changing other lines of a shared file leaves a piece where it was, its commands run again (`piece.unmoved`). A line put between two of its own, any change to them, or one outside every window opens it.
+- **Kept with the done.** A piece declared done has its address committed under `addresses` beside `done` (`piece.done_addresses`).
+- **Open again, and overlaps.** A turn's end tells each piece done before whose address its change moved, and each overlap, files two pieces hold whole (`piece.told`). An overlap is the session's alone.
+
+#### A piece judged once
+
+These keep [a piece checked once](docs/checking.md#n17) and [a pass that survives its trials](docs/checking.md#n19): a piece is judged at its done, once, and a row of it stands with its piece.
+
+- **Its commands first,** at the turn's end that declares it done, before its turn is committed (`hold.done`). Each result is kept under `checked` by its tick and address, so one that held there holds again unrun (`piece.kept`), and one that failed stays in `holds.json`.
+- **Then its parts.** Where all its commands held, each part a person could see or settled is read once, on its own (`reading._judged`, `reading.part_claims`); else the piece is told not judged (`piece.judged`).
+- **Read in one turn.** A part is read against the account with no step between, under `words.TURN_INSTRUCTION`, its question turned around by code (`reading.reversed_of`). Its trials' answers are judged by fixed rules (`reading.verdict`), and the piece takes the worst of its parts (`reading.WORST`).
+- **In its check's words.** A part seen in the work is read in its check's words (`reading.read_words`) and named by its own, so the person reads a row's words and the reader an account's line; `d` shows both.
+- **Bound to its address.** A part's frame has `sides` of `{"piece": <address>}` (`reading.stands`), and a kept reading counts only where it was read in one turn (`reading._of`).
+- **Its body** is the work before the piece's first turn and each of its turns, each told from its own files (`reading.piece_body`, `piece.own_paths`, `account.Scope`).
+- **Reused.** A kept reading that stands at that address, step and prediction is its judgment again, with nothing asked.
+- **Owed.** A row whose judgment could not run, or whose piece was done with the check off, is judged at the next turn's end with the check on, a turn that changes nothing too. Its piece must still be at its last done's address, its commands held there (`piece.owed`).
+
+#### How a piece's row stands
+
+A row of a piece stands with its piece at the address the work holds now, and is counted for the band only where it is the person's own.
+
+- **How a row stands.** With its piece, never by itself (`recoil.piece_standing`, from `reading.pieces_now`).
+- **Passed.** Its piece is done, every command held there, and its reading at the address now rests. A piece with no step passes on its commands, and with the check off no row of a piece passes.
+- **Its tension** in the band's line counts the person's own rows alone, as the picker numbers them (`hooks._tasks`).
+
+#### A task above its pieces
+
+These keep [a task in its own words](docs/checking.md#n21): the person's own commitment, read in their words once the work under it has passed.
+
+- **Due** where one item or more rests on it, at any depth, and each passed (`recoil.due`, `ledger.reach`); then it is read at its pieces' addresses as one (`reading._aboves_due`, `reading.above_address`).
+- **An item passed** is a part read at its piece's done, or a command held there, the piece not moved since. A part that needs opening never passes, and a risk taken holds nothing.
+- **Whole, where no item reaches it.** A task a piece rests on through no item of its own waits for every row of that piece.
+- **Its reading** is its own words, in one turn, over all its pieces' work (`reading.above_claim`, `recoil.above_standing`), read once due, at a piece's done, at the task laid out again, or after a reading that could not run.
+- **Never by its pieces alone.** Where its pieces hold no part to read, its own words are its one line, so what its commands show is never taken for them.
+
+#### The recoil of a plan
+
+These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch settled by the person](docs/proposing.md#n9). What did not pass holds the turn open once, by the Stop hook's `decision` `block` (`hooks._holds_open`), the host marking the turn that goes on `stop_hook_active`.
+
+- **One text at a stop.** The reason is the person's block, which the host shows them and the session reads too, its last line `words.BLOCK_GOES_ON`. Nothing stands beside it, since the host prints every field of a stop.
+- **How to settle,** each state the block can show, is told the session once as it starts (`words.SETTLE`), never at a stop.
+- **What holds it open** (`hooks._recoil`): a part judged now that did not pass, or a task whose own words did not. So does a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept reading that does not pass (`hooks.KEPT_MISSES`), or a broken contract.
+- **With the check off,** only a piece or a contract whose command did not hold in that turn, since nothing a reader said holds a turn open then.
+- **Settled in the picker.** The worker fixes the work, or proposes the plan again with the mismatch as its `reason`, displacing each row, piece, check and found item it names again (`proposal._displace`).
+- **Dismissed.** A plan proposed again about a task, all that rests on it as it was (`ledger.stands`), asks the person to keep it closed (`words.RECOIL_DISMISS`, `proposal._dismissed`); a closed task recoils no more.
+- **Shown by commands alone.** Pieces done in the turn that their commands alone show are told as a block all the same, in a turn that changed no work too.
+
+#### Contracts between pieces
+
+These keep the contracts of [the plan built by code](docs/proposing.md#n2): one command that checks the pieces whose work another's uses.
+
+- **What joins them.** A ledger item checked `contract` names the providing step and those that use it (`ledger.CONTRACT_KEYS`), built as a hold of the root naming the pieces it joins.
+- **When it runs.** At the done of any piece it joins, once a turn, at the addresses of the pieces done (`hold.pacts`, `hold.done`).
+- **Across it.** One that did not hold opens the pieces across it, under `across` in `holds.json` (`hold.across`, `recoil.Piece.across`), and every task they reach stays open.
+- **Told** as its own failing row of the block, which holds the turn open in the same turn.
+
+#### The account
+
+These keep the writer's part of [who does what](docs/checking.md#who-does-what), and the rules an account is kept under in [the work and its check](docs/checking.md#n18).
+
+- **What it is.** Numbered lines from `claude -p` telling a change in a place between two snapshots (`account.make`), each one thing it makes the software do, asked as `words.WRITER_EXAMPLES` shows.
+- **The form.** `account.formed` holds each line to its form, by patterns that can drop a true line or pass a noisy one. A line at fault is asked once more, then kept under `dropped` with its fault.
+- **Nothing new.** A change that makes the software do nothing new is one line beginning `words.NOTHING_NEW`, numbered or not (`account._numbered`).
+- **The person's words are never a fault.** The form check alone is given the words the person approved (`reading.asked_at`), so a word of theirs is no `quotes` fault and their negation no `negative` one (`account._spared`).
+- **Code by its signs.** A word that begins with a dash is an option a person types, and a file of the change run as a program is a command (`account._ran`).
+- **The writer never sees them,** so the check never reads its echo, and the cut for secrets runs before the check. The words are those approved when the account was written.
+- **Its rules.** `account.FORM` is raised with every change to what `faults` or `formed` find, pinned by `tests/test_account.py`. `account.RULES` hashes the writer's asks, model and `FORM`, and names the account's file.
+- **Other rules.** Only an account of the rules that stand now is read; another is left in place, never deleted, and written again when a reading needs it.
+
+#### Notices and markers
+
+These keep [the markers](docs/working.md#n11) of `carries` and `done`, and [work declared for no piece](docs/working.md#n12).
+
+- **Markers after the call.** A marker is read only as the whole command of a shell call, in the hook after it (`hooks.MARKER`), so a denied call declares nothing. One joined to more (`hooks.SHELL`) is told it was not read.
+- **A marker's writes** go through `watch.kept` before the call is let go, so the person's own hand refuses until it ends. Where the hook before could not take the watch, no marker runs, and the hook after says so.
+- **Handles** go to the session alone, at the prompt that first finds a piece ticked (`words.handles_now`, `reading.handles`). A marker naming a piece's row or part by its words is its piece's (`reading._named`, `claims.piece_of`).
+- **Done.** The turn's end commits its session's `done` rows with its snapshot.
+- **A turn that declares nothing** in a root of pieces it changed gets one line, `words.outside_plan`, with the files no piece was declared for, the band's alert too (`hooks._undeclared`). How to declare goes to the session alone (`words.UNDECLARED_HOW`).
+- **A marker's answer** is the session's alone; the person sees after the call only what another hand changed.
+- **Told until covered.** The turn's row keeps those files under `outside`, with the plan's pieces then, and each later turn's end tells them again, the band counting them as `unplanned` (`hooks._outside_kept`). A turn that changes one while it declares a piece covers it, and a plan approved after them, a piece the row did not know, covers all; nothing read turns on them.
+- **Whose change.** A change before the prompt is no turn's (`hooks._turned`), counted in the same line, though a piece whose files it touched is told open again.
+
+#### The snapshot and the chain
+
+These keep [the checks never write into the repository](docs/trust.md#n33) and [filters run only where trusted](docs/trust.md#n34): the tool never commits, and writes nothing into the person's `.git`.
+
+- **The person's index.** `git status` rewrites the index, so the snapshot works on a copy in the machine folder.
+- **The snapshot's store.** Git runs on snapshots with `GIT_OBJECT_DIRECTORY` set to `objects/` and the project's objects as an alternate.
+- **Hidden work.** The snapshot clears assume-unchanged and skip-worktree in its copy, and adds what `.git/info/exclude` or an untracked `.gitignore` leave out, kept under `hidden/`. A repository of its own counts by its HEAD.
+- **The chain.** Each prompt's and turn's end's snapshot is committed on the one before (`work.mark`), its head in `snapshots`, and a piece's work is rebuilt from it alone.
+- **Past the chain.** Work further back than `work.CHAIN_COMMITS`, or a head no commit here answers to, is not followed, and is told after the turn's line (`words.BASE_LOST`).
+- **No log row adds work,** nor any bound of the watch's entries; the base of a turn's end is the chain's.
+- **Filter commands.** Git takes a filter's command from its local, global and system configuration, not from the versioned `.gitattributes` alone (`work.FILTER_CONFIG`), so a filter runs as the person.
+- **Filter trust:** a snapshot refuses before `git add` where a clean or process filter is configured, a global one too, and `filters` is not `on`. The alert `words.FILTERS_UNTRUSTED` gives `hooks/hand.sh filters on` with the `installPath` of `claude plugin list --json`.
+
+#### The watch
+
+These keep the watch of [the record](docs/trust.md#n31): a change by another hand is told, and never counts as the person's.
+
+- **Hands apart by records.** A hook's own writes are recorded by that hook, so another session's rows are no change; a write of the person's writer outside the picker is told by the band's witness.
+- **What it covers.** Each file `machine._hashes` names, by `machine._digest`. A run folder is not among them, but a row naming one counts for nothing once the folder's digest no longer holds (`reading.stands`).
+- **A hook's own write** goes through `watch.kept`, recorded only where the file stood as the watch last left it. The plain `machine.log` records nothing, as another hand's append would.
+- **Rows by digest.** A log row is told, or taken as a marker, only where the watch recorded its digest (`watch.ROWS`).
+- **No look.** A hook's entry is no look, so `watch.close` takes no change it finds as the event's own.
+- **The band's look** is silent to the hooks, sets a record back at once, and keeps under `waiting` the proposals its picker held.
+- **A broken watch,** gone, cut short or rewritten, is told and never a first look. The person's ticks then stand only where the copies are as its newest anchor kept them, until the band's look sets the record back.
+- **The chain's bound.** It keeps the last `watch.KEEP` entries, never dropping the person's hand or the band's look before a hook takes it.
 
 #### What runs now
 
-- **What runs now:** `now.running` wraps an examination with the reading on (`examine.examine`) and a turn's end reading (`hooks.stop`), and takes `now` out in its `finally`.
-- **How it writes.** It writes through `machine.set_now`, an `optional` write of `watch.kept`: one the watch's lock refuses is let go, never made unrecorded, and none is made while this process holds the lock.
-- **How often.** Writes come at most every `now.NOW_SECONDS` and at least every `now.BEAT_SECONDS`. While a program runs, a thread of `now.ticking`, started in `work._spawn` and joined before it returns, makes them.
-- **What the counts are:** writer calls are counted as each `claude -p` starts. Reader records, maker calls and tokens are read from Gadfly's records, which it flushes one a call.
-- **Maker calls and tokens.** Maker calls are each step digest made once an input a command, and each record whose opening names the maker, never a kept step's. Tokens are the records' `usage`, input and output summed, and unknown where none gives any, as with the stand-ins.
-- **How the person reads them:** in one piece (`words.spend`, `line.ts`): the tokens in short where known, else the model calls, the three counts together.
-- **A `now` left behind:** a hook killed mid-run leaves its `now`. `set_live` keeps one only where its process lives, is not this one, and is within its `until`, so the next event drops it.
-- **The propose call answers at once:** it keeps the proposal and opens the picker, and the check it starts runs after the answer (`dispatch` with `later`). A real run drew no band line while a model turn waited on the call, for a reason not yet known, so the check is never inside the call.
+These keep [the line above the prompt](docs/checking.md#n26) while a check runs, and [the off of the switch](docs/checking.md#n25) that stops one.
 
-#### The band and the host
+- **The run's `now`.** A turn's end reading runs inside `now.running` (`hooks.stop`), as do the person's commands where any will run (`hold.to_run`), one clock from the hook's start.
+- **How it writes.** By `machine.set_now`, an optional write of `watch.kept`, never while this process holds the lock, between `now.NOW_SECONDS` and `now.BEAT_SECONDS` apart (`now.ticking`).
+- **Its counts.** Writer calls as each `claude -p` starts, reader records and tokens from Gadfly's records (`now.py`). A reading carries `about`, the calls `reading.cost` expects, and `line` says its records against it (`words.NOW_CALLS`).
+- **Off stops a run.** A run begun with the check on halts once its copy reads off (`now.halted`), and `work.ask` stops the call in flight; each row left is `words.STOPPED`, never owed.
+- **Whose off.** An off the chain does not show as the person's (`watch.trust`) leaves each row owed (`words.STOPPED_OTHER`), and the alert names another hand.
+- **A `now` left behind** by a killed hook is kept only where its process lives, is not this one, and is within its `until` (`machine.set_live`).
+- **Ended without a word.** The band draws a run as ended past `line.ts`'s `STALE_SECONDS`, held above three beats by a test, or past its `until` (`words.NOW_PAST`, `words.NOW_STOPPED`).
+- **The propose call answers at once,** and any work it starts runs after the answer (`dispatch` with `later`).
 
-- **The person's sentence is the band's:** "You said" is the last prompt the band's `prompt.submit` hook saw from the composer (the `asked` atom), kept with each proposal as it is stored. The Python side never sees it.
-- **The keyboard comes with the pane:** `focus` is a request the host grants only while the prompt has the keys over an empty composer. So a pane opened from a press or from ctrl+x tab in the band, or while the person's prompt holds text, opens without them (`seat` `unheld` after `UNHELD_MS`).
-- **The typed `/frame-loop`** opens it with them, at any width. While the line is open every printable key reaches it alone; with no line open, a key that is no hotkey hands the keys to the prompt with no event, and the pane's last line then reads `Pane.isFocused`.
-- **The ring after a move of the host's:** a `$.ui.focus` asked from inside a `ui.focus` hook, to an element the next drawing brings, does not land. So `ringTo` asks at once and again after `$.clock.sleep(60)`, a few times, while the cursor stays there.
-- **The ring after a redraw:** the host keeps its place by position, so every `focus` effect waits for a pane drawing made after its event before it asks for the cursor's stop. After the line closes it also waits until that drawing no longer holds the `Input`; asked while the line stands, the next key lands one stop on.
-- **A key that changes only the drawing,** as `h` or `d`, takes the same road as a move.
-- **The arrows scroll a tall pane:** the host moves its ring with them only while the pane's whole drawing fits its body, else raises `ui.scroll` by one row. Page keys raise it by `bodyRows` and leave the ring where it was.
-- **So `fit` never draws more than `bodyRows`,** counting the header's and the keys line's wrapped rows (`footPieces`, laid out with `flexWrap`). The `ui.scroll` hook turns an arrow or a wheel's tick into a move, and a page key into `pageTo`.
-- **Esc in the line closes the line:** an `Input` hands the keys back at esc, and `closeOnEscape` makes that the person's close. The `ui.close` hook answers `{ value: undefined }` to keep the pane, closes the line, and `regain` opens it again with `focus`, its ring back on the stop.
-- **A layer, not the pane.** A list of keys or a row's details open keeps the pane the same way, and closes only that layer.
+#### Time
 
-#### The band's drawing and its tests
+These keep [a turn's end within its time](docs/checking.md#n27). Each hook has the time `hooks/hooks.json` gives it, and what runs in it shares that time in order; `tests/test_turn.py` holds each limit. A git call has its own `work.GIT_SECONDS`, and the watch's lock is waited for `machine.LOCK_SECONDS`.
 
-- **Rows grow from the clock:** an open asked from inside a move of the host's waits on that move, so a dispatch only opens and closes the pane. The band's clock opens it again where its content wants more rows (`paneNow` with `grow`), and an open of an open id keeps its keys and its ring.
-- **Drawing is pure:** a `ui.render` hook may read state, never write it; a write there is refused. The pane's body as last drawn (`room`) and the window's top are module variables the render sets, which the page keys and the rows asked read.
-- **The kit and the pane:** the host's own test kit raises no `ui.close` of the person's, so the tests stand a pane gone from `ui.panes` for it, and hold the hook's choice as the picker's `closed`.
-- **The kit and the focus.** Its engine lands no plugin's `$.ui.focus` without a surface that holds a keyboard. So the kit's tests hold the cursor and `autoFocus` drawn and the wait before the focus ask, the node tests the `focus` effects, and the test's own `ui.focus` hook takes `{ plugin: '*' }` to stand for the host's move.
-- **The prompt box takes no plugin's hint safely** (`prompt.suggest` is text tab takes). So the hint is the pane's last line, which says what enter sends once `prompt.edit` finds text there (the `drafted` atom).
-- **One moment a dispatch:** every `read` of one dispatch reads one moment, the writes made since in that dispatch unseen. An effect carries what it needs rather than reading the atom back.
-- **The pane's own window:** a tree no taller than `scroll.bodyRows` is never scrolled by the host. So `view.fit` keeps the header lines (`Screen.head`) and the last line and windows the rest around the cursor's block, showing all above the first stop.
-- **Blank lines and padding.** A blank line is drawn as a space, as an empty Text takes no row. Each stop's lines are padded to the picker's width, so the host's focus look covers the stop whole.
+| Hook, and its limit | What runs, and the time each part may take |
+| --- | --- |
+| `Stop`, 600 s | One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, the done pieces' commands, the commit. Then under `reading.lock`, waited for until 60 s before it: the writer's calls, each 180 s or what is left, `account.WRITERS` at once and none asked again once late; each Gadfly run, asked once more after 5 s where the router refused every call; what holds. A part with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
+| `PreToolUse`, 600 s | The watch alone. |
+| `PostToolUse`, 600 s | A shell call's marker, which calls no model; then the watch. |
+| `SessionStart`, 30 s | The watch and the snapshot, and kept evidence read again in `hooks.SEE_SECONDS`. |
+| `UserPromptSubmit`, 30 s | The watch, the snapshot and its commit, the prompt's row, and the evidence read again. |
+| `PostToolUseFailure`, `SessionEnd`, 30 s | The watch alone. |
+
+#### The band's contract
+
+The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON it answers, and reads the machine folder's files; [how it works](README.md#how-it-works) gives people the same three parts. Each answer carries its one sentence from `words.py` under `said`, a refusal's too, with exit code 1.
+
+| Verb | Takes, and answers |
+| --- | --- |
+| `where` | `{"folder"}`, the machine folder's path; outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered. |
+| `propose <draft> [--again]` | A ledger. Unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept. |
+| `show <id or path>` | `{"proposal", "shown", "check", "settled", "reads"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, and what its check reads (`reading.cost`). |
+| `approve <id or path> --ticked <n,…> --shown <digests>` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`. |
+| `switch on\|off`, `filters on\|off` | `{"switch", "said", "word"}` and `{"filters", "said"}`; `switch on` says what the owed pieces read (`hooks.owed_pieces`). |
+| `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`; with nothing, `{"copies", "digests"}`, writing nothing. |
+| `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts"}` where the watch recorded the live file, else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither. |
+| `status` | The whole frame as text, every row with its state. |
+
+- **Digests.** The band works out a digest only to see that a proposal changed, and asks `show` again where it did; the writer is held to `show`'s.
+- **The tool's schema.** `SCHEMA` in `labels.ts` asks for `title` alone, its lists held to `ledger.py` by a test, and a first call gets the prompt back with nothing kept.
+- **The band's gate.** Each ledger carries `asked`, the person's request, and `laid`, the digest `propose` last answered for it (the `laid` atom); a change to an open proposal keeps `asked`.
+- **The request** is every message since the last plan was approved or withdrawn, a long paste folded (`frameloop.folded`, `frameloop.requestOf`). A plan proposed again with a reason goes under the request it was approved under (`approvedAsked`).
+- **Sent again.** The band keeps a draft's fields by session (`frameloop.fieldsText`) and sends the same one with `--again`, a flag no part of `proposal.faults`.
+
+#### The live file
+
+What the hooks write for the band at each event, and what `line` answers from it.
+
+- **The live file** is the hooks' own write at each event (`machine.set_live`): `line`, `tension`, `flags`, `alert`, `at` and `watch`, with `spent` and `unapproved` kept through every write.
+- **The run's fields.** While a run goes on it holds `now`: `said`, `began`, `at`, `until`, `pid`, `writer`, `records` and `tokens`.
+- **Its line** is the last turn's end's own (`hooks._said`), so no other event's sentence or other hand's line is carried on.
+- **A plan's parts** (`hooks._parts`) tell the band the root is a plan, so it counts tasks; it names no piece or part, and says the switch once where work waits on it (`LABELS.offWaits`).
+- **Its flags** are `hooks.FLAGS`.
+- **A standing fault** reaches the person's message once, where it first shows or its words change, kept under the turn row's `standing` (`hooks._standing`, `hooks._fresh`). The session is told it every time, and the live file keeps it under `faults` for `/frame-loop`.
+- **The alert** is the first thing an event told that the tool could not do or another hand did, else a turn that declared no piece. A start, a prompt and a turn's end set it anew; a call that told nothing leaves it.
+- **Null where there is none.** `line` gives `alert`, `now` and `unapproved` as null where there is none, and a dead run's `now` with `ended`; the band asks again whenever the file's text changes.
+
+#### The picker and the band's line
+
+These keep [the picker and its keys](docs/proposing.md#the-picker) and [a change at the prompt](docs/proposing.md#n7); the page tells what each shows, and these the code that keeps it.
+
+- **The picker is pure.** `picker.ts` is `(state, event) -> (state, effects)`, `band.tsx` carries the effects out, and `view.ts` draws plain pieces, each made safe to draw (`view.paneScreen`).
+
+#### What the picker shows
+
+How a plan is laid out in the pane, row by row, and what its rows ask.
+
+- **A plan as the person reads it.** A row a task, each piece under it, then each question a part puts (`view.rowsOf`); a piece counts the parts its check reads (`Part.read`), and one resting on nothing asked is extra.
+- **Where it opens.** On Decide where anything asks, else on Work (`view.firstGroup`), so no plan is approved with no task seen.
+- **In four groups.** `view.groupRows` puts Decide, Work, Found and Checks on the keys 1 to 4, and only Decide draws OK (`view.stopsOf`). The bar leaves out an empty group (`view.groupsOf`).
+- **Layer and status** stand under `d` as the ledger gives them. They decide no state, but a row's tick covers its labels (`claims.claim_tick`), so another hand's change to one unticks the row.
+- **What was found** stands in Found alone, and under `d` of each row that rests on it (`frameloop.proposalOf`). A declared item nothing rests on asks as `Your words: …`.
+- **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work and the rows elsewhere, with no naught (`view.groupCount`), and the closing line the tasks (`view.tasksOf`).
+- **Answers kept.** A proposal that takes another's place keeps each `Yes` whose row's words and question stand (`view.answerKey`).
+- **One line under a row.** Enter opens one `Input` (`Open.changing`): an empty Enter on a row under review answers yes, words go through the band's own submit, and esc or the ring moved off sends nothing.
+
+#### The picker's queue and its close
+
+How proposals wait, how one closes, and what the session and the band's line say meanwhile.
+
+- **The queue.** One proposal is open, the rest wait, and a re-proposal for the same place and kind, or any while the person's change stands, takes the older one's place.
+- **A change.** A line sent while the picker is open reaches the session as the person's change (`picker.changeTold`), and the picker is closed until the main turn ends (`turned`). `withdraw` works only while that change stands.
+- **Closing.** OK, a change and esc close it, esc first backing out one layer (`regain`); closed by esc, it waits with its answers until `/frame-loop` (`Open.aside`).
+- **What each prompt says** once a session has proposed: what the picker holds, that nothing of it is approved, and to build nothing toward it. The band's own submit carries that in its text.
+- **The band's line** draws the first state that applies, or nothing, and the `propose` call is one quiet line in the transcript (`ToolUse`).
+
+#### Gadfly and the writer
+
+These are the contracts with the two programs the check calls; [what it needs](docs/setup.md#what-it-needs) tells people what to install.
+
+- **Gadfly's commands.** `reading.py` runs `gadfly firm` on a frame in a run's folder, with the unified battery and no maker, and reads evidence again with `gate` and `report`, an exit 0 alone (`reading._gadfly`).
+- **Whole runs.** Gadfly reads again no run cut short, so a reading asks whole runs, and a test keeps one only through `scene.keep`.
+- **Its floor.** A Gadfly older than `reading.FLOOR`, or none, is refused (`words.NO_GADFLY`); its schema at the floor is `tests/gadfly/frame.schema.json`, held by `scripts/with_gadfly.py`.
+- **The one rule for a reading.** A kept row counts only where `reading.stands` holds it: its runs in a run's own folder, its records that folder's digest, and its frame the row's own. With the check on, it reads again to its outcome.
+- **The writer's calls.** Code up to `account.SECTION_CHARS` is one call, else a call a file, and a page a call, or one a section past that size; `account.WRITERS` run at once.
+- **A line of one file** is read only for a piece whose own work is in it, shown with the file's name (`words.PAGED`).
+- **The context before** a piece's first turn is no trial's to cut, and is told near the change alone (`account.Scope`, `account.REGION_LINES`).
+- **Status at start.** A session is told the frame as `status` prints it, with how to propose, cut to `hooks.START_CHARS`.
+- **Luna's question** carries no fallback setting, Claude's models' alone (`reading.py`).
+- **The writer** is the person's own `claude -p` with `--tools`, `--safe-mode`, `--setting-sources`, `--settings`, `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence` and `--max-turns 1` (`account._write`); on Windows a batch file runs through its PowerShell script, or not (`host.program`).
+
+#### Formats kept on disk
+
+Each file of the machine folder, as a rebuild must read and write it; [where your ticks live](docs/trust.md#n35) tells people where the folder lies.
+
+| File | Holds |
+| --- | --- |
+| `approved.json` | `{"version": 1, "ticked", "sets"}` (`approval.text_of`); past `approval.TICKS_BYTES` it is no ticks. |
+| `switch`, `filters` | `on` or `off` and a newline; anything else is off. |
+| `proposals/<id>.json` | A plan as `ledger.build` makes it: `id`, `kind` `piece`, `place` `""`, `title`, `items`, `holds`, `reason`, `found` and the `ledger` whole. Ids count up from 1. |
+| A ledger, in a plan | `ledger.KEYS`, an item `ledger.ITEM_KEYS` with values from `ledger.ROLES`, `ledger.PROVENANCE`, `ledger.STATUSES` and `ledger.CHECKS`; a step of the order holds `words` and `carries`. |
+| `readings.jsonl` | A reading a line: claim, step, prediction, tree, outcome (`machine.OUTCOMES`), trials, and the evidence `runs` and `records`. |
+| `accounts/` | An account by its place's two ids and its scope's and rules' first twelve hex: version 2, the rules whole, the writer's `calls`, the lines with their `pages`, `dropped` as `{line, fault}`, and `scope`. `part-<digest>.json` keeps each writer call's answer, for a turn's end out of time. |
+| `runs/` | A folder each Gadfly run: its frame, named for the claim, step, tree and sides, each span with its two trees, and its records under `runs` or `runs-again`. |
+| `log.jsonl` | A JSON row a line: each prompt's snapshot, each turn's end with its line, the watch's head and `owed`, and the `carries`, `done`, `marker` and `gadfly` rows. Past 4 MiB it keeps its last 1 MiB. |
+| `snapshots`, `objects/` | The chain's newest commit, and the git store of every snapshot (`work.mark`). |
+| `starts.json` | By row, the chain's commit at which the hooks first found it ticked. |
+| `holds.json` | The last result of each check that did not hold (`machine.RISES`), with `across` for a contract. |
+| `hidden/` | The paths a snapshot holds though git hides them; not watched. |
+| `live/<session id>.json` | The band's line, as the live file gives it. |
+| `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, and the digests of the last `watch.ROWS` log rows. |
+| `watch.lock`, `reading.lock` | The watch's lock, held through a write, and the reading's, held while a turn's end reads; never deleted. |
+| `writer/`, `withhold.json` | Where the writer runs, and the patterns Gadfly withholds. |
+| `~/.frame/loop/claude/sessions/<session id>.json` | The last `machine.SESSION_PROJECTS` projects a session worked in, latest last. |
+| `drafts/<session id>.json`, in the host's data folder | The session's last ledger's fields, with the request and the prompt's digest, for `propose`; never deleted. |
+| The host's store | `word:<folder>`, the person's word; `kept-digests:<folder>`, read once to take the word from the copies. |
+
+---
+
+### Source map
+
+Which file holds what, and the names to look for.
+
+| Path | Holds |
+| --- | --- |
+| `frameloop/__init__.py` | The package, with its docstring alone. |
+| `frameloop/words.py` | Every sentence, as a template; `TOLD` sets them out in order. |
+| `frameloop/host.py` | The system's forms: the home, held folders, no-follow reads, locks, processes, shells, whole replacement, Windows ACLs. |
+| `frameloop/claims.py` | The frame file read and checked; ids, digests and ticks; the tree by place. |
+| `frameloop/ledger.py` | The ledger: its prompt, its form, the plan built from it, and what a task reaches. |
+| `frameloop/proposal.py` | Proposals checked, kept and found; the writer of the frame file and its ticks. |
+| `frameloop/approval.py` | Reads what the person ticked; never writes it. |
+| `frameloop/work.py` | The root, the snapshot and its store, the chain, a change's paths, a line's owners, the programs run. |
+| `frameloop/hold.py` | Commands, path rules and contracts run, a piece's at its done, and what a failed contract opens. |
+| `frameloop/piece.py` | A piece from the chain: its turns, footprint, address and owners, and which are judged, owed or open again. |
+| `frameloop/recoil.py` | How a piece's row and a task stand, when a task is due, and what holds it open. |
+| `frameloop/screen.py` | The secret patterns, and the cut of a change. |
+| `frameloop/intent.py` | What the writer must not read: a path's kind (test, doc or code), and code with its comments and docstrings taken out. |
+| `frameloop/account.py` | The writer, and the account's form and rules. |
+| `frameloop/reading.py` | The reader chosen, a piece's body, each part and task read in one turn, and the evidence. |
+| `frameloop/machine.py` | The machine folder: the pinned home, the copies of the person's word, and every record. |
+| `frameloop/now.py` | What runs now, its counts from Gadfly's records, and the session's `spent`. |
+| `frameloop/watch.py` | The watch, a hook's own writes, the band's look, and what counts as the person's. |
+| `frameloop/hooks.py` | One function a hook event, from `main`: markers, the block and the recoil. |
+| `frameloop/__main__.py` | The command line the band calls, with the person's own hand in it. |
+| `hooks/band.tsx` | The band's shell: host events, effects, the pane and the line, the tools, and the look. |
+| `hooks/band/picker.ts` | The picker as `(state, event) -> (state, effects)`. |
+| `hooks/band/view.ts` | What the picker shows: `paneScreen`, `pieceGroups`, `fit`, `pageTo`, `heightOf`, `plain`. |
+| `hooks/band/line.ts` | The line above the prompt, and the `/frame-loop` command. |
+| `hooks/band/frameloop.ts` | Each verb's arguments, and each answer and file read back. |
+| `hooks/band/labels.ts` | Every fixed word of the band, and the `propose` tool's schema. |
+| `types/index.d.ts` | The band's state, as the manifest names it. |
+| `hooks/hooks.json`, `hooks/run.sh`, `hooks/hand.sh` | Every event to `run.sh`, which starts `frameloop.hooks.main` with the hook's mark; `hand.sh` starts `frameloop.__main__` without it. |
+| `.claude-plugin/plugin.json`, `CITATION.cff` | The manifest and the citation, each with the version. |
+| `tests/bin/` | The stand-in `claude` and `gadfly`, with `.cmd` and `.ps1` forms that keep Windows arguments data. |
+| `tests/pinned_home.py`, `tests/scene.py`, `tests/run.py` | The pinned home; a project scene; the suite in its order. |
+| `tests/node/`, `tests/band.test.tsx` | The band's plain tests, and its shell under the host's kit. |
+| `tests/journeys/`, `tests/journey.py`, `tests/test_journeys.py`, `tests/journeys.test.tsx` | The journeys: each storyboard, the walk through the real hooks and command line that holds what they show and makes the record, and the kit's replay of that record against the band. |
+| `tests/gadfly/frame.schema.json`, `tests/frames.py` | Gadfly's schema at the floor, and the frames gathered for it. |
+| `scripts/` | `told.py`, `coverage.sh`, `accounts.py`, `frame_schema.py`, `with_gadfly.py` and `make-light.py`, as Commands gives them. |
+| `.github/workflows/ci.yml` | The pipeline, which pins the Claude Code version the host's kit tests the band with. The pages name no version of it. |
+
+---
+
+### Gotchas
+
+What is easy to get wrong, and what breaks when it is.
+
+| Area | What to know |
+| --- | --- |
+| Isolated mode | `python3 -I` puts neither the script's folder nor the current one on `sys.path`. Both launchers add the plugin root by hand, so a project's own `json.py` never stands in for the standard library's, nor its `frameloop/` for the tool. |
+| The band runs the launcher alone | `python3 -m frameloop` from the project's folder loads a project's own `frameloop/` or `json.py` first, whatever `PYTHONPATH` says. A test plants one and holds `hooks/hand.sh` to the plugin's. |
+| Windows launchers | Git Bash receives Windows paths, so both launchers turn `\\` into `/` before `dirname`. They skip the Windows Store alias and fall back from `python3` and `python` to `py -3`. |
+| A refusal is an answer | Exit code 1, with its sentence under `said`. The band shows that sentence, and stderr only where no answer came. |
+| The band's words | `scripts/told.py` gathers each text of `labels.ts` written in single quotes, and the words test fails on a text written any other way. |
+| The pin comes first | Each test module imports `pinned_home` before anything else, and a test of the suite holds that. Its guard raises `Reached`, which no `except Exception` swallows. |
+| The hook's mark | It is no setting: only `__main__.py` reads `IN_HOOK`, and a test holds that nothing else is read from the environment. |
+| Writing in the machine folder | Every write a hook makes goes through `watch.kept`; a plain `machine.log` or file write would be told as another hand's at the next event. |
+| The snapshot's git | Ask git about a snapshot with `GIT_OBJECT_DIRECTORY` set to `objects/`, and compare the person's index only with `--no-optional-locks`. |
+| A clean filter | A filter that hangs holds git until `work.GIT_SECONDS`, which fails the snapshot; a trusted one runs as the person. |
+| A child of a command | A child that closes its output or leaves its group may outlive the command, as the stop by group cannot reach it. |
+| Several claims | `proposal.SEVERAL` is patterns, not a reading: a row with a list in it, "x, y and z", is sent back, which is why the same draft sent again is kept. Only `propose` runs it. |
+| The account's form | A change to `faults` or `formed`, or to anything they use, fails `tests/test_account.py` until `account.FORM` is raised. |
+| The stand-in writer | With `obeys`, `tests/bin/claude` writes whatever "write this line:" its input holds, fenced or not. So a test holds what keeps a steering notice out of the account, and only a real writer shows the fence holds. |
+| The schema copy | Copy `tests/gadfly/frame.schema.json` again whenever the Gadfly floor moves. |
+| The groups' keys | The host gives a pane no left or right key, so the groups take the digits, as the numbered tabs of a terminal's tools, each a Button of the bar. A row's number is a name and never a key, which a plain test holds. |
+| The keyboard and the pane | The host grants `focus` only while the prompt has the keys over an empty composer, so a pane opened from a press, from ctrl+x tab or over text in the prompt opens without them (`seat` `unheld`). A typed `/frame-loop` opens it with them, and a key that is no hotkey hands them to the prompt with no event (`Pane.isFocused`). |
+| The ring | A `$.ui.focus` asked inside a `ui.focus` hook does not land, so `ringTo` asks again after `$.clock.sleep(60)`. The host keeps its place by position, so every `focus` effect waits for a drawing made after its event, and `h` or `d` takes the same road. |
+| A tall pane | The arrows move the host's ring only while the drawing fits the pane's body, else they raise `ui.scroll`. So `view.fit` never draws more than `bodyRows`, counting the wrapped header and keys line (`footPieces`), and the `ui.scroll` hook turns arrows, a wheel and page keys into moves. |
+| Esc in the line | An `Input` hands the keys back at esc, and `closeOnEscape` makes that the person's close. The `ui.close` hook answers `{ value: undefined }` to keep the pane, and `regain` opens it again with `focus`. |
+| The keys gone with a line open | The band's clock finds the pane placed but not holding the keys, and dispatches `blurred`, which closes the line with nothing sent and asks no keys back. |
+| The pane's rows | An open asked inside a move of the host's waits on that move, so the band's clock opens the pane again where it wants more rows (`paneNow` with `grow`). |
+| Drawing is pure | A `ui.render` hook may read state, never write it, and every `read` of one dispatch reads one moment, so an effect carries what it needs. |
+| The prompt's hint | The prompt box takes no plugin's hint safely, so the hint is the pane's last line, which says what enter sends once `prompt.edit` finds text there (the `drafted` atom). |
+| Blank lines and padding | A blank line is drawn as a space, as an empty Text takes no row, and each stop is padded to the picker's width for the host's focus look. |
+| The band's clock | The `beat` atom moves only while a run goes on, so nothing is drawn again at rest. |
+| The host's kit | It raises no `ui.close` of the person's and lands no `$.ui.focus`, so its tests stand a pane gone from `ui.panes` for a close, hold `autoFocus` drawn, and take `{ plugin: '*' }` for the host's move. |
 
 ---
 
@@ -607,26 +593,25 @@ The README is the short way in, and `docs/` holds the detail for people. A page 
 
 | Page | Shape |
 | --- | --- |
-| `README.md` | `# frame-loop` with the icon, badges, a lead, the drawn schematic with its alt text and caption, four to eight bold-label bullets; then `###` sections under `---` rules in a fixed order, and a footer that maps every page of `docs/` and this file |
-| `docs/words.md` | The tool's words, each in one or two sentences, with a link to where it is told in full |
+| `README.md` | `# frame-loop` with the icon, badges, a lead, the drawn schematic with its alt text and caption, four to eight bold-label bullets; then `###` sections under `---` rules in a fixed order, and a footer that maps every page of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence |
+| `docs/words.md` | Each of the tool's own words in a line or two, with a link to where a page tells it in full |
+| `docs/setup.md` | What the tool needs and how each part is set up, the reader and its variable, and the person's own hand from a terminal |
+| `docs/proposing.md` | The sieve and the ledger, the two roads, the picker and its keys, a mismatch, and older frames |
+| `docs/working.md` | Which piece the work is for, work declared for none, and a piece's own lines |
+| `docs/checking.md` | The loop chart, a turn's end in order, who does what, what runs, what is read, and what the person is told |
+| `docs/trust.md` | The person's word, their project, what leaves the machine with each reader, and the tool's own conduct |
 | `docs/told.md` | Made by `scripts/told.py` from `words.py` and `labels.ts`, never by hand |
-| `docs/rows.md` | What a row is, one claim a row, the two roads, an open row, and a crossing |
-| `docs/check.md` | The loop chart, the check before approval, the turn's end, who does what, trials, evidence and each state |
-| `docs/screen.md` | The picker, keys, the line above the prompt, the block, colour, and what the host decides |
-| `docs/privacy.md` | What leaves, what is cut, what is kept, and what the controls cannot promise |
-| `docs/settings.md` | The switch, and every environment name read |
-| `docs/files.md` | Every file the tool keeps: in the repository, in the machine folder, and with the host |
-| `AGENTS.md` | Rules, commands, where the code is, and what is easy to get wrong |
+| `AGENTS.md` | Rules, commands, the invariants and contracts, where the code is, and what is easy to get wrong |
 
 The layout rules, as `tests/test_pages.py` holds them on every page above but `docs/told.md`:
 
 - **Limits.** A paragraph or a lead holds three sentences at most, a bullet two, and a sentence forty words. A code span and a «quoted sentence of the tool» count as one word.
 - **Plain words.** A sentence holds one thought, in short plain words, about 25 of them. No marketing words.
 - **Shape.** A page starts with `# Title` and a lead, and every `###` section stands under a `---` rule and opens with a lead, never a heading, table, list or code block. Parts are `####`.
-- **The README.** Its sections come in a fixed order, it holds no Mermaid chart, and its footer names exactly the pages of `docs/` and this file.
+- **The README.** Its sections come in a fixed order, it holds no Mermaid chart, and its footer names exactly the pages of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence.
 - **Links.** Every relative link of a page and of this file leads to a file and a heading that exist.
-- **The loop chart** in `docs/check.md` keeps the house style: `layout: elk`, `look: neo`, the wrapping width and padding, `themeCSS`, a title and a detail in every node, a dashed optional path, translucent fills by role, and a caption.
-- **Who trains.** Privacy and settings name the two tiers and `FRAME_LOOP_TIER`, and no page names a second name that allows training.
+- **The loop chart** in `docs/checking.md` keeps the house style: `layout: elk`, `look: neo`, the wrapping width and padding, `themeCSS`, a title and a detail in every node, a dashed optional path, translucent fills by role, and a caption.
+- **Who reads.** Trust and setup name the two readers and `FRAME_LOOP_READER`, both training on nothing, and no page names a tier or a name that allows training.
 - **No one person.** No page, nor this file, tells a thing about one person. The person is "the person" or "they", never a pronoun of one sex.
 - **Long lists.** A run of more than ten bullets in this file is split under `####` parts.
 - **Home paths.** No page names a folder of the home but the tool's own `~/.frame/...`.
@@ -639,3 +624,44 @@ How a page is written:
 - **Move text, never drop it.** Where a page and the code disagree, the code wins and the page is mended.
 - **Checking a change.** Count a docs change first, in paragraphs, sentences, cells and links, then check it against the page before, fact by fact. Before a release, a reader with no context answers questions from the pages alone, and the answers are checked against the code.
 - **Tests for a docs change.** A docs-only change runs the tests that read a page, including `tests/test_pages.py`; `tests/test_words.py` is run for `docs/told.md`. A code change still runs the full suite.
+- **This file.** An entry names what it protects: a page's heading, a contract, or the failure it prevents, with the code that keeps it. One that names none goes under [Not yet justified](#not-yet-justified) until it does or is dropped.
+
+---
+
+### Tests and the pipeline
+
+The tests use stand-ins and temporary homes alone, with no network and no model. The pipeline, `.github/workflows/ci.yml`, runs on every push and pull request, each action pinned to the commit of its release.
+
+- **Tests stay home.** Each test module imports `pinned_home` first, which pins a home in `tests/.work`, puts `tests/bin` first on PATH, and stops any other child of those names. No test touches the real `~/.frame`, the host's or the system's configuration, or writes in the home outside this repository, the temporary folder and Python's bytecode cache.
+- **Links on Windows.** A link test skips where Windows denies the test account a link.
+- **The band's tests touch no file.** The host's kit fakes every file, process and the store, and the plain tests read none.
+- **What no journey shows is owed.** `tests/journeys/unshown.txt` names each sentence of `docs/told.md` no journey shows yet (`journey.shown`), with the journey to show it. The journeys' test holds the list to the count, so a sentence newly shown or made is taken out or entered.
+- **A journey's record is made.** `tests/journeys/records.ts` holds what the real command line answered at each frame, each folder named as the kit names it. `tests/test_journeys.py` fails until it is made again, and the kit fails wherever the band asks otherwise.
+- **The suite.** On Ubuntu and macOS, Python 3.9 to 3.15: Ruff's lint and format check, then `tests/run.py` forwards and in reverse.
+- **Coverage.** On Ubuntu with Python 3.13, `scripts/coverage.sh`, held to its floor of 100.
+- **The band.** On Ubuntu and macOS, with the Claude Code version the docs are tested with: the plain tests, `claude plugin validate . --strict --profile directory`, and `claude plugin test .`.
+- **Gadfly.** On Ubuntu, with `midwife` at the floor and at the newest: `scripts/with_gadfly.py`.
+
+---
+
+### Releases
+
+A release is the commit `version: X.Y.Z` and an annotated tag `vX.Y.Z` on it. Each GitHub release is archived under a DOI, so it cannot be redone quietly.
+
+1. **In vivo first.** Every change that ships runs once for real before the tag, with real answers, a real install or a real session, not only against the stand-ins. What cannot run for real is said before the tag.
+2. **Both sides.** A feature asked of Gadfly runs for real here against Gadfly's unreleased commit, and Gadfly tags it only after that run passes.
+3. **The pages.** Each page's claims are checked against the code and mended, and a reader with no context answers questions from the pages alone (Docs, above).
+4. **The version.** The commit `version: X.Y.Z` changes `.claude-plugin/plugin.json`, `CITATION.cff` and the README's status badge, which a test holds to one another.
+5. **The tag.** Its message is the title `frame-loop vX.Y.Z`, a blank line, one line of what the release is, and then `Fixed:` and `Added:`, each item a line of its own.
+6. **Pushed first.** The branch and the tag are pushed, and the GitHub release, named `frame-loop vX.Y.Z`, is made only when the pipeline's runs on both have ended green.
+7. **Its notes.** They are written in the pages' form, never as a file in `docs/`: what has not run for real first, then what changed, with what a session is told now that it was not before (`git diff vX.Y.Z.. -- docs/told.md`).
+8. **What is archived stays.** A release once archived is never moved; a mistake is mended by the next one.
+
+---
+
+### Not yet justified
+
+Entries whose ground is not yet found, each kept until a page, a contract or a failure it prevents is named, or it is dropped.
+
+- **The trials of a part read in one turn.** Today `reading.read` asks a part again, cut, and turned around by code; the removal of the old road's trials may or may not reach them.
+- **The watch grows.** The proposals and accounts the watch keeps grow with use, with no bound and no failure named.
