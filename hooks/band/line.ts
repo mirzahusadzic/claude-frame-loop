@@ -3,24 +3,29 @@
 // run goes on, what runs, its seconds and the counts the hooks know; a run whose hook went silent, said to have ended
 // without a word; and an alert the hooks wrote, a failure or another hand's change. A naught is never drawn.
 import { LABELS } from './labels'
-import { duration, shown } from './view'
+import { shown } from './view'
 
 // What runs now, as the hooks wrote it: its sentence, when it began and last wrote (seconds since the epoch), when
-// its hook's limit ends it, and the counts so far; tokens null where no record gave any.
-export type Now = { said: string; began: number; at: number; until: number; writer: number; maker: number; records: number; tokens: number | null }
+// its hook's limit ends it, and what it spent so far, said by `line` ('' for naught); and `ended`, where `line` found
+// its process no longer runs it, why in a few words.
+export type Now = { said: string; began: number; at: number; until: number; spent: string; ended?: string }
+// The templates of time `line` hands from frameloop/words.py: the band counts the seconds and words none itself.
+export type Units = { seconds: string; minutes: string; both: string }
 // Files changed while a proposal waited in the picker and nothing of it was approved: the hooks' sentence for it,
 // how many files, and the proposals that waited.
 export type Unapproved = { said: string; files: number; proposals: string[] }
 // counts: open, fulfilled, rest, refused; `line` the last sentence the hooks wrote, for /frame-loop alone; `spent`
 // what the checks of this session spent so far, tokens and model calls
+// `plan`, where the root is a plan: its counts are then the person's tasks
 export type Line = {
-  line: string; counts: number[]; flags: number[]; alert: string; now: Now | null; spent: { tokens: number; calls: number }
-  unapproved: Unapproved | null
+  line: string; counts: number[]; flags: number[]; alert: string; now: Now | null; spent: string; units: Units
+  unapproved: Unapproved | null; plan: boolean
+  faults: string[] // each standing fault's line, in the one shape, for /frame-loop while it stands
 }
-const KEYS = ['open', 'fulfilled', 'rest', 'refused'] as const
-// What needs the person's eye, each counted: rows not read and why, files nobody asked for, contracts with no
-// check, and checks that did not hold.
-const FLAGS = ['nostep', 'off', 'opened', 'outside', 'unchecked', 'failing'] as const
+const KEYS = ['open', 'fulfilled', 'rest'] as const
+// What needs the person's eye, each counted: pieces done that wait on the switch, rows a change opened, files nobody
+// asked for, and checks that did not hold.
+const FLAGS = ['off', 'opened', 'outside', 'unplanned', 'failing', 'leftout', 'unlike'] as const
 // A run's hook writes at least every 10 seconds while it lives (frameloop/now.py, BEAT_SECONDS); one silent this
 // long is taken as gone.
 export const STALE_SECONDS = 45
@@ -33,8 +38,25 @@ export const nowOf = (x: unknown): Now | null => {
   const v = x as Record<string, unknown>
   const began = time(v.began), at = time(v.at), until = time(v.until)
   if (typeof v.said !== 'string' || began === null || at === null || until === null) return null
-  const tokens = typeof v.tokens === 'number' && Number.isFinite(v.tokens) ? n(v.tokens) : null
-  return { said: shown(v.said), began, at, until, writer: n(v.writer), maker: n(v.maker), records: n(v.records), tokens }
+  const ended = typeof v.ended === 'string' && v.ended ? { ended: shown(v.ended) } : {}
+  return { said: shown(v.said), began, at, until, spent: typeof v.spent === 'string' ? shown(v.spent) : '', ...ended }
+}
+
+// No templates handed, as from no answer: a time is its bare number of seconds, never a unit of the band's own.
+const BARE: Units = { seconds: '{n}', minutes: '{n}', both: '{m}:{n}' }
+export const unitsOf = (x: unknown): Units => {
+  const v = x !== null && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {}
+  const one = (k: keyof Units) => (typeof v[k] === 'string' ? shown(v[k] as string) : BARE[k])
+  return { seconds: one('seconds'), minutes: one('minutes'), both: one('both') }
+}
+// How long a thing has run, in the templates handed: under a minute in seconds; from a minute in minutes and the
+// seconds left, a whole minute in minutes alone.
+export const duration = (seconds: number, units: Units): string => {
+  const whole = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0
+  const filled = (template: string, slots: Record<string, number>) => template.replace(/\{(\w+)\}/g, (_, k: string) => String(slots[k] ?? ''))
+  if (whole < 60) return filled(units.seconds, { n: whole })
+  const minutes = Math.floor(whole / 60), left = whole % 60
+  return left ? filled(units.both, { m: minutes, n: left }) : filled(units.minutes, { n: minutes })
 }
 
 export const unapprovedOf = (x: unknown): Unapproved | null => {
@@ -46,8 +68,8 @@ export const unapprovedOf = (x: unknown): Unapproved | null => {
 
 export const lineOf = (text: string): Line => {
   let v: {
-    line?: unknown; tension?: Record<string, unknown>; flags?: Record<string, unknown>; alert?: unknown; now?: unknown; spent?: Record<string, unknown>
-    unapproved?: unknown
+    line?: unknown; tension?: Record<string, unknown>; flags?: Record<string, unknown>; alert?: unknown; now?: unknown; spent?: unknown
+    units?: unknown; unapproved?: unknown; parts?: Record<string, unknown>; faults?: unknown
   } = {}
   try {
     v = JSON.parse(text) ?? {}
@@ -59,66 +81,75 @@ export const lineOf = (text: string): Line => {
   const alert = typeof v.alert === 'string' ? shown(v.alert) : ''
   return {
     line: shown(said), counts: KEYS.map(k => n(v.tension?.[k])), flags: FLAGS.map(k => n(v.flags?.[k])), alert, now: nowOf(v.now),
-    spent: { tokens: n(v.spent?.tokens), calls: n(v.spent?.calls) }, unapproved: unapprovedOf(v.unapproved),
+    spent: typeof v.spent === 'string' ? shown(v.spent) : '', units: unitsOf(v.units), unapproved: unapprovedOf(v.unapproved),
+    plan: v.parts !== null && typeof v.parts === 'object',
+    faults: Array.isArray(v.faults) ? v.faults.filter((x): x is string => typeof x === 'string').map(shown) : [],
   }
 }
 
 const total = (l: Line) => l.counts.reduce((a, b) => a + b, 0)
-// No frame, nothing running, nothing to alert and nothing spent: every count is naught, and the band draws nothing.
-export const isQuiet = (l: Line) => total(l) === 0 && l.now === null && !l.alert && !l.spent.tokens && !l.spent.calls
+// No plan, nothing running, nothing to alert and nothing for the person's eye, as a frame file left out: every count is
+// naught, and the band draws nothing, whatever the
+// session's checks spent before, which bears no value with no row beside it.
+export const isQuiet = (l: Line) => total(l) === 0 && l.now === null && !l.alert && !l.flags.some(Boolean)
 const counted = (k: number, [one, many]: readonly [string, string]) => `${k} ${k === 1 ? one : many}`
-// A count of tokens in short, as frameloop/words.py's `tokens` gives it: below a thousand as it is; under a million in
-// thousands with one decimal; from a million in millions, its decimal left out where it is naught; each step rounded
-// half up in whole numbers, so both sides agree.
-export const tokensShort = (k: number): string => {
-  if (k < 1000) return String(k)
-  let tenths = Math.floor((k + 50) / 100)
-  if (tenths < 10000) return `${Math.floor(tenths / 10)}.${tenths % 10}${LABELS.thousands}`
-  tenths = Math.floor((k + 50000) / 100000)
-  return tenths % 10 === 0 ? `${tenths / 10}${LABELS.millions}` : `${Math.floor(tenths / 10)}.${tenths % 10}${LABELS.millions}`
-}
-// What a run, or the session's checks, spent: tokens in short where known, else model calls; nothing where naught.
-const spentText = (tokens: number | null, calls: number): string[] =>
-  tokens ? [`${tokensShort(tokens)} ${LABELS.spend.tokens}`] : calls ? [counted(calls, LABELS.spend.calls)] : []
-
-// The whole tree's tension, its total said once: "1 of 6 fulfilled", then each other state that is not naught, and
-// the open ones beside them so the line adds up; with `whole`, every state, naughts too.
-export const tensionText = (l: Line, whole = false): string[] => {
-  const [open = 0, fulfilled = 0, rest = 0, refused = 0] = l.counts
-  const shownToo = whole || rest > 0 || refused > 0
+// The whole tree's tension, its total said once: "1 of 6 passed", then each other state that is not naught, and the
+// open ones beside them, where any are, so the line adds up; with nothing passed, no count of naught leads it, and
+// the open ones are said where nothing else is. In a plan the counts are tasks, and the open ones always said: «1 of
+// 3 tasks passed · 2 open», or with none passed «2 tasks open».
+export const tensionText = (l: Line): string[] => {
+  const [open = 0, fulfilled = 0, rest = 0] = l.counts
+  const tasks = (k: number) => (l.plan ? ` ${k === 1 ? LABELS.tasks[0] : LABELS.tasks[1]}` : '')
   return [
-    `${fulfilled} ${LABELS.of} ${total(l)} ${LABELS.counts.fulfilled}`,
-    ...(shownToo ? [`${open} ${LABELS.counts.open}`] : []),
-    ...(whole || rest ? [`${rest} ${LABELS.counts.rest}`] : []),
-    ...(whole || refused ? [`${refused} ${LABELS.counts.refused}`] : []),
+    ...(fulfilled ? [`${fulfilled} ${LABELS.of} ${total(l)}${tasks(total(l))} ${LABELS.counts.fulfilled}`] : []),
+    ...(open > 0 && (l.plan || rest > 0 || fulfilled === 0) ? [`${open}${fulfilled ? '' : tasks(open)} ${LABELS.counts.open}`] : []),
+    ...(rest ? [`${rest} ${LABELS.counts.rest}`] : []),
   ]
 }
-const flagsText = (l: Line): string[] => FLAGS.flatMap((k, i) => (l.flags[i] ? [counted(l.flags[i] ?? 0, LABELS.flags[k])] : []))
-// The band at rest: its name, the tree's tension, what needs the person's eye, each counted, and what the checks of
-// this session spent where they spent anything; the tail is what the band draws after its name, in bold.
+// Each flag counted, but the switch, said once where work waits on it: the person reads tasks, never pieces.
+const flagsText = (l: Line): string[] =>
+  FLAGS.flatMap((k, i) => (!l.flags[i] ? [] : k === 'off' ? [LABELS.offWaits] : [counted(l.flags[i] ?? 0, LABELS.flags[k])]))
+// The band at rest: its name; the tree's tension, in a plan its tasks; what needs the person's eye; and what the
+// checks of this session spent where they spent anything beside a plan's rows. The tail is what the band draws after
+// its name, in bold.
 export const restTail = (l: Line) =>
-  [...(total(l) ? tensionText(l) : []), ...flagsText(l), ...spentText(l.spent.tokens, l.spent.calls)].map(piece => ` · ${piece}`).join('')
+  [
+    ...(total(l) ? tensionText(l) : []),
+    ...flagsText(l),
+    ...(total(l) && l.spent ? [l.spent] : []),
+  ].map(piece => ` · ${piece}`).join('')
 export const restText = (l: Line) => `${LABELS.name}${restTail(l)}`
 
-// A run the band takes as ended: its hook silent past STALE_SECONDS, or its limit passed.
-export const isEnded = (now: Now, seconds: number) => seconds - now.at > STALE_SECONDS || seconds > now.until
+// A run the band takes as ended: `line` found its process gone, or its hook silent past STALE_SECONDS, or its limit
+// passed.
+export const isEnded = (now: Now, seconds: number) => !!now.ended || seconds - now.at > STALE_SECONDS || seconds > now.until
+// Whether the band asks `line` again for a run it draws as ended with no cause known, at most once a STALE_SECONDS
+// from `asked`, its last ask: a hook the host stopped writes nothing more, so only `line` finds its process gone.
+export const askAgain = (l: Line, seconds: number, asked: number) =>
+  !!l.now && !l.now.ended && isEnded(l.now, seconds) && seconds - asked >= STALE_SECONDS
 // While a run goes on: a frame of the spinner, moving each second, how long it has run and what it spent so far, then
 // what runs, last, since it may quote a row's words and a cut at the end must take no count.
-export const nowText = (now: Now, seconds: number): string => {
-  if (isEnded(now, seconds)) return [LABELS.name, now.said, LABELS.ended].join(' · ')
+export const nowText = (now: Now, seconds: number, units: Units): string => {
+  if (isEnded(now, seconds)) return [LABELS.name, now.said, now.ended || LABELS.ended].join(' · ')
   const frame = LABELS.spinner[Math.floor(seconds) % LABELS.spinner.length]
-  const spent = spentText(now.tokens, now.writer + now.maker + now.records)
-  return [`${frame} ${LABELS.name}`, duration(seconds - now.began), ...spent, now.said].join(' · ')
+  // what runs first, then what it spent and for how long; words that quote a row last, so a cut takes only words
+  const quotes = now.said.includes('«')
+  const spent = now.spent ? [now.spent] : []
+  return [`${frame} ${LABELS.name}`, ...(quotes ? [] : [now.said]), ...spent, duration(seconds - now.began, units), ...(quotes ? [now.said] : [])].join(' · ')
 }
 
-// /frame-loop: the whole state, every count of the tree with its flags, the alert where there is one, the last
-// sentence the hooks wrote, and what runs, where a run goes on.
+// The host heads a command's answer with the command's name, so the answer leaves out the one its first line begins with:
+// «frame-loop: The check is now on.» reads «frame-loop: frame-loop: …» on the screen otherwise.
+export const answered = (text: string) => text.replace(new RegExp(`^${LABELS.name}(?:: | · )`), '')
+
+// /frame-loop: the line at rest, no count of naught in it, the alert where there is one, each standing fault's line,
+// never a turn's routine sentence, and what runs, where a run goes on.
 export const commandText = (l: Line, seconds: number) =>
   [
-    [LABELS.name, ...tensionText(l, true), ...flagsText(l)].join(' · '),
+    restText(l),
     ...(l.alert ? [l.alert] : []),
-    ...(l.line && l.line !== l.alert ? [l.line] : []),
-    ...(l.now ? [nowText(l.now, seconds)] : []),
+    ...l.faults.filter(fault => fault !== l.alert),
+    ...(l.now ? [nowText(l.now, seconds, l.units)] : []),
   ].join('\n')
 
 const WINDOWS_NAMES = new Set([

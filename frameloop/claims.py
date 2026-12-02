@@ -1,8 +1,8 @@
 """Frame files: each read and checked for form, its things digested, and all of them set out as a tree by place.
 
-One file a place: .frame/frame.json for the root, .frame/<place>/frame.json for a part whose place is that
-folder. A file not in the form, or that does not hang together with the frame above it, is left out whole with
-one sentence saying why, so no half-read frame decides anything.
+The one file is .frame/frame.json, the root's: a frame of pieces. A file not in the form is left out whole with one
+sentence saying why, so no half-read frame decides anything; a frame of a release before 0.3, of version 1, is left
+out so too, and a part's frame file below .frame, which such a release wrote, is not read.
 """
 
 from __future__ import annotations
@@ -19,27 +19,26 @@ from frameloop import host, words
 
 FRAME = ".frame"
 FRAME_BYTES = 128 * 1024  # a frame file larger than this is left out unread
-FRAME_FILES = 256  # frame files read at most, in the order of their paths; the rest are left out unread
-FRAME_DEPTH = 32  # folders under .frame looked into at most, one inside the other
-STATES = ("open", "rest", "refused")
+STATES = ("open", "rest")
 OWNERS = ("work", "parts")
 PREDICTS = ("fulfilled", "open")
-WHOSE = ("person", "project", "agent", "provider")
+WHOSE = ("person",)
 CLAIM_KEYS = ("words", "of", "narrows", "owner", "step", "predicts", "state")
+PIECES = 2  # the version of a frame of pieces, each read once as its work is done: for now at the root, with no split
+EARLIER = 1  # the version of a frame file of a release before 0.3, which this one does not read
+KEYS = ("version", "place", "claims", "holds")
+FOUND = "found"  # a frame of pieces may keep beside its rows the items its ledgers found, never read; none if absent
+# What a frame of pieces of the builds before the release kept, always holding nothing there: read as absent, so the
+# next approval writes the file again without it, and a project those builds wrote takes a plan.
+SET_ASIDE = {"split": None, "open": []}
 
 
 @dataclass
 class Tree:
-    """The frame by place: each frame file taken, the place above each part, and why each other one is left out."""
+    """The frame by place: the root's frame file where it is taken, and why it is left out where it is not."""
 
     frames: dict = field(default_factory=dict)
-    above: dict = field(default_factory=dict)
     faults: dict = field(default_factory=dict)
-
-    def places(self) -> list[str]:
-        """Every place the frame names: those with a frame file, and each part a split names."""
-        parts = {part for frame in self.frames.values() if frame["split"] for part in frame["split"]["parts"]}
-        return sorted(set(self.frames) | parts)
 
 
 class Unformed(Exception):
@@ -129,6 +128,8 @@ def strict(text: str):
 
 
 def digest(*parts) -> str:
+    """The SHA-256 of the parts as canonical JSON, keys sorted and no spaces: each row's id, each step's digest and
+    each tick of a frame is one."""
     text = json.dumps(parts, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -144,30 +145,25 @@ def step_digest(claim: dict) -> str:
 
 
 def reversal(claim: dict) -> Optional[dict]:
-    """The claim reversed, kept with its step at the examination: its words and its lines; None where none is kept."""
+    """The claim reversed, kept with its step: its words and its lines; None where none is kept."""
     return (claim.get("step") or {}).get("reversal")
 
 
 def claim_tick(place: str, frame: dict, claim: dict) -> str:
-    """What the person ticks of a claim: all of it with every opening about it, so that a state set or an opening
-    struck by another hand does not pass as theirs."""
-    cid = claim_id(place, claim["words"])
-    return digest("ticked-claim", place, claim, [each for each in frame["open"] if each["claim"] == cid])
+    """What the person ticks of a claim: all of it, so that a state set by another hand does not pass as theirs. The
+    empty list stands where a frame once kept openings, so every tick made before is the same tick."""
+    # read with its piece, not by itself: a version changed by another hand is no tick
+    return digest("ticked-claim", place, claim, [], frame["version"])
 
 
 def hold_tick(place: str, hold: dict) -> str:
     return digest("ticked-hold", place, hold)
 
 
-def split_tick(place: str, split: dict) -> str:
-    return digest("ticked-split", place, split)
-
-
 def ticks(place: str, frame: dict) -> list[str]:
-    """The digest of every thing in a frame that the person can tick: each claim, each hold, and the split."""
+    """The digest of every thing in a frame that the person can tick: each claim and each hold."""
     found = [claim_tick(place, frame, claim) for claim in frame["claims"]]
-    found += [hold_tick(place, hold) for hold in frame["holds"]]
-    return found + ([split_tick(place, frame["split"])] if frame["split"] else [])
+    return found + [hold_tick(place, hold) for hold in frame["holds"]]
 
 
 def drift(frame: Optional[dict], ticked: Optional[dict]) -> list[tuple[str, str]]:
@@ -186,24 +182,14 @@ def drift(frame: Optional[dict], ticked: Optional[dict]) -> list[tuple[str, str]
     return found + [("came", hold["words"]) for hold in now["holds"] if hold not in ticked["holds"]]
 
 
-def narrowing(tree: Tree, part: str, place: str, said: str) -> list[dict]:
-    """The claims at a part, as the frame files hold them, that narrow the claim of these words above."""
-    quote = {"place": place, "words": said}
-    return [each for each in tree.frames.get(part, {"claims": []})["claims"] if each["narrows"] == quote]
-
-
 def inside(path: str, place: str) -> bool:
     """Whether a path lies in a place: the root holds every path, and a folder itself and all beneath it."""
     return place == "" or path == place or path.startswith(place + "/")
 
 
-def depth(place: str) -> int:
-    return 0 if place == "" else place.count("/") + 1
-
-
 def deepest(tree: Tree, path: str) -> Optional[str]:
-    held = [place for place in tree.frames if inside(path, place)]
-    return max(held, key=depth) if held else None
+    """The place whose frame holds a path: the root, which holds every path, where its frame is taken."""
+    return "" if "" in tree.frames else None
 
 
 def uncovered(tree: Tree, paths: list[str]) -> list[str]:
@@ -221,26 +207,17 @@ def file_of(place: str) -> str:
 
 
 def frame_files(project: Path) -> list[Path]:
-    """Every entry named frame.json under .frame, whatever it is, found without following a link into a folder and
-    no deeper than FRAME_DEPTH: a link, a folder or a pipe of that name is found too, so that it is said to be left
-    out. Where .frame itself is a link, its frame.json is found alone, to be said so."""
-    top, found = project / FRAME, []
-
-    def walk(folder: str, depth: int) -> None:
-        try:
-            entries = sorted(os.scandir(folder), key=lambda entry: entry.name)
-        except OSError:
-            return
-        for entry in entries:
-            if entry.name == "frame.json":
-                found.append(Path(entry.path))
-            elif depth < FRAME_DEPTH and entry.is_dir(follow_symlinks=False):
-                walk(entry.path, depth + 1)
-
+    """The root's frame file, where an entry of that name lies under .frame, whatever it is: a link, a folder or a
+    pipe of that name is found too, so that it is said to be left out. Where .frame itself is a link, its frame.json
+    is found all the same, to be said so. A part's frame file, deeper under .frame, is not read."""
+    top = project / FRAME
     if host.is_link(top):
         return [top / "frame.json"]
-    walk(str(top), 0)
-    return sorted(found)
+    try:
+        os.lstat(top / "frame.json")
+    except OSError:
+        return []
+    return [top / "frame.json"]
 
 
 def place_of(project: Path, path: Path) -> Optional[str]:
@@ -258,23 +235,29 @@ def place_of(project: Path, path: Path) -> Optional[str]:
 def load(project: Path, instead: Optional[dict] = None) -> Tree:
     """The tree as the frame files stand; with `instead`, as it would stand were those frames written at their
     places, which is how the writer sees before it writes that every file it makes would be taken."""
-    tree, read, instead = Tree(), {}, instead or {}
+    tree, instead = Tree(), instead or {}
     found = {place_of(project, path): path for path in frame_files(project)}
-    for n, place in enumerate(sorted(set(found) | set(instead))):
-        if n >= FRAME_FILES:
-            tree.faults[place] = words.fault(words.TOO_MANY, file_of(place), n=FRAME_FILES)
-            continue
-        frame, fault = _taken(instead[place], place) if place in instead else _read(project, found[place], place)
+    for place in sorted(set(found) | set(instead)):
+        frame, fault = _written(instead[place], place) if place in instead else _read(project, found[place], place)
         if fault is None:
-            read[place] = frame
+            tree.frames[place] = frame
         else:
             tree.faults[place] = fault
-    _reach(tree, read)
     return tree
 
 
-def empty(place: str) -> dict:
-    return {"version": 1, "place": place, "claims": [], "holds": [], "split": None, "open": []}
+EARLIER_ASIDE = "frame-before-0.3.json"  # where the first plan's approval keeps a frame of a release before 0.3
+
+
+def earlier(tree: Tree) -> Optional[str]:
+    """The sentence the root's file is left out with, where it is a frame of a release before 0.3; None else."""
+    said = words.fault(words.EARLIER_RELEASE, file_of(""))
+    return said if tree.faults.get("") == said else None
+
+
+def empty_pieces(place: str) -> dict:
+    """A frame of pieces with nothing in it yet, the one a ledger's first approval writes into."""
+    return {"version": PIECES, "place": place, "claims": [], "holds": [], "found": []}
 
 
 def _read(project: Path, path: Path, place: str) -> tuple[Optional[dict], Optional[str]]:
@@ -298,113 +281,78 @@ def _read(project: Path, path: Path, place: str) -> tuple[Optional[dict], Option
     return _taken(frame, place)
 
 
+def _written(frame, place: str) -> tuple[Optional[dict], Optional[str]]:
+    """A frame as the writer would write it, held to the bound it is read under in the writer's own form, so no frame
+    is written that a read leaves out; a frame file read is held to its own bytes instead."""
+    if len((json.dumps(frame, ensure_ascii=False, indent=1) + "\n").encode("utf-8", "surrogatepass")) > FRAME_BYTES:
+        return None, words.fault(words.TOO_LARGE, file_of(place), n=FRAME_BYTES)
+    return _taken(frame, place)
+
+
 def _taken(frame, place: str) -> tuple[Optional[dict], Optional[str]]:
     file = file_of(place)
+    if isinstance(frame, dict) and type(frame.get("version")) is int and frame["version"] == EARLIER:  # never read
+        return None, words.fault(words.EARLIER_RELEASE, file)
+    frame = _set_aside(frame)
     try:
         _form(frame, place)
     except Unformed as unformed:
         return None, words.unformed_file(file, unformed)
     if frame["place"] != place:
         return None, words.fault(words.MISPLACED, file)
-    broken = _structure(frame, place)
+    broken = _structure(frame)
     return (frame, None) if broken is None else (None, words.fault(broken[0], file, **broken[1]))
 
 
-def _reach(tree: Tree, read: dict) -> None:
-    """Takes the frame files reached from the root through the splits, each part's claims quoting a claim above
-    that its parts own; every other one is left out."""
-    queue, above = ([""] if "" in read else []), {}
-    while queue:
-        place = queue.pop(0)
-        frame = read[place]
-        if place in above:
-            loose = _unquoted(frame, above[place], tree.frames[above[place]])
-            if loose is not None:
-                tree.faults[place] = words.fault(words.NARROWS, file_of(place), words=loose)
-                continue
-            unholed = _unholed(frame, place, above[place], tree.frames[above[place]])
-            if unholed is not None:
-                tree.faults[place] = words.fault(
-                    words.NARROWS_UNHOLED, file_of(place), words=unholed[0], above=unholed[1]
-                )
-                continue
-            tree.above[place] = above[place]
-        tree.frames[place] = frame
-        for part in frame["split"]["parts"] if frame["split"] else []:
-            if part in read:
-                above[part] = place
-                queue.append(part)
-    for place in read:
-        if place not in tree.frames and place not in tree.faults:
-            left = [above for above in _ancestors(place) if above in tree.faults]
-            tree.faults[place] = (
-                words.fault(words.ABOVE_LEFT_OUT, file_of(place), above=file_of(left[0]))
-                if left
-                else words.fault(words.UNNAMED, file_of(place))
-            )
+def _set_aside(frame):
+    """A frame of pieces as this release reads it: each key of SET_ASIDE that holds what the builds before it always
+    kept there, nothing, left out. One that holds anything else stays, and the form names it."""
+    if not (isinstance(frame, dict) and frame.get("version") == PIECES):
+        return frame
+    return {key: value for key, value in frame.items() if not (key in SET_ASIDE and value == SET_ASIDE[key])}
 
 
-def _ancestors(place: str) -> list[str]:
-    """The places above one, the nearest first, down to the root."""
-    steps = place.split("/")
-    return ["/".join(steps[:n]) for n in range(len(steps) - 1, 0, -1)] + [""]
-
-
-def _unquoted(frame: dict, place_above: str, frame_above: dict) -> Optional[str]:
-    """The words of the first claim that quotes no claim above it owned by that place's parts; None when all do."""
-    quotable = [
-        {"place": place_above, "words": each["words"]} for each in frame_above["claims"] if each["owner"] == "parts"
-    ]
-    return next((claim["words"] for claim in frame["claims"] if claim["narrows"] not in quotable), None)
-
-
-def _unholed(frame: dict, place: str, place_above: str, frame_above: dict) -> Optional[tuple[str, str]]:
-    """The first claim of a part that narrows a claim above whose holes do not name this part, with the words it
-    narrows; None when each does. Rest climbs only by the holes a split laid, so a claim under no hole would be one
-    the claim above rests without."""
-    holes = frame_above["split"]["holes"]
+def _structure(frame: dict) -> Optional[tuple[str, dict]]:
+    """The first way a frame file in its form does not hang together, as a sentence and its slots: a row above the
+    pieces, owned by them, narrows nothing, and nothing is put with it."""
     for claim in frame["claims"]:
-        cid = claim_id(place_above, claim["narrows"]["words"])
-        if not any(hole["claim"] == cid and place in hole["from"] for hole in holes):
-            return claim["words"], claim["narrows"]["words"]
-    return None
-
-
-def _structure(frame: dict, place: str) -> Optional[tuple[str, dict]]:
-    """The first way a frame file in its form does not hang together, as a sentence and its slots."""
-    split = frame["split"]
-    by_parts = [claim for claim in frame["claims"] if claim["owner"] == "parts"]
-    ids = {claim_id(place, claim["words"]) for claim in frame["claims"]}
-    for claim in frame["claims"]:
-        if (claim["owner"] == "parts") != (split is not None):
+        if claim["owner"] == "parts" and claim["narrows"] is not None:
             return words.OWNER, {"words": claim["words"], "owner": claim["owner"]}
-    if any(opening["claim"] not in ids for opening in frame["open"]):
-        return words.OPEN_NO_CLAIM, {}
-    if split is None:
+    return _unpieced(frame)
+
+
+def piece_of(frame: dict, claim: dict) -> Optional[str]:
+    """The words of the piece a row is read with in a frame of pieces: its own where it narrows nothing, else those of
+    the row it is put with; None for a row above the pieces, owned by them."""
+    if claim["owner"] == "parts":
         return None
-    parts = split["parts"]
-    for n, part in enumerate(parts):
-        if part == place or not inside(part, place):
-            return words.OUTSIDE, {"part": part}
-        for other in parts[n + 1 :]:
-            if inside(part, other) or inside(other, part):
-                return words.OVERLAP, {"one": part, "other": other}
-    holed = {claim_id(place, claim["words"]) for claim in by_parts}
-    for hole in split["holes"]:
-        if hole["claim"] not in holed:
-            return words.HOLE_NO_CLAIM, {}
-        for part in hole["from"]:
-            if part not in parts:
-                return words.HOLE_NO_PART, {"part": part}
-    named = {hole["claim"] for hole in split["holes"]}
-    for claim in by_parts:
-        if claim_id(place, claim["words"]) not in named:
-            return words.UNHOLED, {"words": claim["words"]}
-    for contract in split["contracts"]:
-        if contract["provides"] not in parts:
-            return words.NO_PROVIDER, {"id": contract["id"]}
-        if any(side not in parts or side == contract["provides"] for side in contract["depends"]):
-            return words.CONTRACT_SIDE, {"id": contract["id"]}
+    return claim["words"] if claim["narrows"] is None else claim["narrows"]["words"]
+
+
+def _unpieced(frame: dict) -> Optional[tuple[str, dict]]:
+    """The first way a frame of pieces does not hang together: a row put with one that is no piece of its place, or a
+    command naming none; an item id that names two things, or a row resting on an id that nothing in the frame is. A
+    piece is a row of its work put with no other, and the rows put with it are read with it."""
+    own = {claim["words"] for claim in frame["claims"] if claim["narrows"] is None and claim["owner"] == "work"}
+    for claim in frame["claims"]:
+        if claim["narrows"] is not None and claim["narrows"]["words"] not in own:
+            return words.PUT_WITH_NONE, {"words": claim["words"], "piece": claim["narrows"]["words"]}
+    for hold in frame["holds"]:
+        joined = [hold["contract"]["provider"], *hold["contract"]["dependents"]] if "contract" in hold else []
+        for named in [*([hold["piece"]] if "piece" in hold else []), *joined]:
+            if named not in own:
+                return words.CHECK_WITH_NONE, {"words": hold["words"], "piece": named}
+    resting = [(each["words"], each["ledger"]) for each in [*frame["claims"], *frame["holds"]] if "ledger" in each]
+    resting += [(each["words"], each) for each in frame.get(FOUND, [])]
+    resting += [(part["words"], part) for each in frame["claims"] for part in each.get("ledger", {}).get("parts", [])]
+    ids = [labels["id"] for _, labels in resting if "id" in labels]
+    for ident in ids:
+        if ids.count(ident) > 1:
+            return words.LEDGER_ID_TWICE, {"id": ident}
+    for said, labels in resting:
+        for ref in labels["rests"]:
+            if ref["kind"] == "item" and ref["id"] not in ids:
+                return words.LEDGER_REF_NONE, {"words": said, "id": ref["id"]}
     return None
 
 
@@ -446,8 +394,8 @@ def one_line(value, where: str) -> None:
     need(shows(value) and value.strip() != "", where, "line", value)
 
 
-def lines_of(value, where: str, empty: bool = False) -> None:
-    need(isinstance(value, list) and (empty or len(value) > 0), where, "marks" if empty else "lines", value)
+def lines_of(value, where: str) -> None:
+    need(isinstance(value, list) and len(value) > 0, where, "lines", value)
     for n, each in enumerate(value):
         one_line(each, f"{where}[{n}]")
 
@@ -460,8 +408,11 @@ def is_place(value) -> bool:
 
 
 def _form(frame, place: str) -> None:
-    keys_of(frame, words.FILE_ITSELF, ("version", "place", "claims", "holds", "split", "open"))
-    need(type(frame["version"]) is int and frame["version"] == 1, "version", "version", frame["version"])
+    pieced = isinstance(frame, dict) and frame.get("version") == PIECES
+    keys_of(frame, words.FILE_ITSELF, KEYS, (FOUND,) if pieced else ())
+    version = frame["version"]
+    # A frame of pieces stands at the root alone, for now.
+    need(type(version) is int and version == PIECES and place == "", "version", "version", version)
     need(is_place(frame["place"]), "place", "place", frame["place"])
     need(isinstance(frame["claims"], list) and len(frame["claims"]) > 0, "claims", "claims", frame["claims"])
     seen = set()
@@ -472,33 +423,26 @@ def _form(frame, place: str) -> None:
     need(isinstance(frame["holds"], list), "holds", "list", frame["holds"])
     for n, hold in enumerate(frame["holds"]):
         check_hold(hold, f"holds[{n}]")
-    if frame["split"] is not None:
-        keys_of(frame["split"], "split", ("parts", "holes", "contracts", "examined"))
-        check_parts(frame["split"])
-        keys_of(frame["split"]["examined"], "split.examined", ("carried", "marks"))
-        carried = frame["split"]["examined"]["carried"]
-        need(isinstance(carried, bool), "split.examined.carried", "carried", carried)
-        lines_of(frame["split"]["examined"]["marks"], "split.examined.marks", empty=True)
-    need(isinstance(frame["open"], list), "open", "list", frame["open"])
-    for n, opening in enumerate(frame["open"]):
-        where = f"open[{n}]"
-        keys_of(opening, where, ("words", "claim", "tree"), ("options",))
-        for key in ("words", "claim", "tree"):
-            one_line(opening[key], f"{where}.{key}")
-        if "options" in opening:
-            lines_of(opening["options"], f"{where}.options")
+    from frameloop import ledger  # the labels' form, reached when a frame of pieces is read
+
+    found = frame.get(FOUND, [])
+    need(isinstance(found, list), "found", "list", found)
+    for n, each in enumerate(found):
+        keys_of(each, f"found[{n}]", ledger.FOUND_KEYS)
+        ledger.labels(each, f"found[{n}]")
 
 
 def check_claim(claim, where: str, place: str) -> None:
-    keys_of(claim, where, CLAIM_KEYS, ("ground", "whose"))
+    """A row of a frame of pieces, or an item of a proposal as the row it is written as."""
+    keys_of(claim, where, CLAIM_KEYS, ("ground", "whose", "ledger"))
     one_line(claim["words"], f"{where}.words")
     one_line(claim["of"], f"{where}.of")
-    if place == "":
-        need(claim["narrows"] is None, f"{where}.narrows", "root-narrows", claim["narrows"])
-    else:
-        keys_of(claim["narrows"], f"{where}.narrows", ("place", "words"))
-        need(is_place(claim["narrows"]["place"]), f"{where}.narrows.place", "place", claim["narrows"]["place"])
-        one_line(claim["narrows"]["words"], f"{where}.narrows.words")
+    _put_with(claim["narrows"], f"{where}.narrows", place)
+    if "ledger" in claim:  # a piece's own row keeps its step, and every other row its item's labels
+        from frameloop import ledger  # the labels' form, reached when a frame of pieces is read
+
+        own = claim["narrows"] is None and claim["owner"] == "work"
+        (ledger.piece_labels if own else ledger.labels)(claim["ledger"], f"{where}.ledger")
     need(claim["owner"] in OWNERS, f"{where}.owner", "owner", claim["owner"])
     if claim["step"] is not None:
         check_step(claim["step"], f"{where}.step", claim["words"])
@@ -509,6 +453,16 @@ def check_claim(claim, where: str, place: str) -> None:
     if closed:
         one_line(claim["ground"], f"{where}.ground")
         need(claim["whose"] in WHOSE, f"{where}.whose", "whose", claim["whose"])
+
+
+def _put_with(narrows, where: str, place: str) -> None:
+    """In a frame of pieces a row narrows nothing, as a piece's own row, or names a row of its own place, the piece it
+    is put with."""
+    if narrows is None:
+        return
+    keys_of(narrows, where, ("place", "words"))
+    need(narrows["place"] == place, f"{where}.place", "piece-place", narrows["place"])
+    one_line(narrows["words"], f"{where}.words")
 
 
 def check_step(step, where: str, said: str) -> None:
@@ -528,49 +482,24 @@ def check_step(step, where: str, said: str) -> None:
 
 
 def check_hold(hold, where: str) -> None:
-    keys_of(hold, where, ("words",), ("command", "untouched"))
+    """A hold of a frame of pieces: a command is run once, as the piece it names is done, a contract as any it joins
+    is; a path rule is held against every change."""
+    keys_of(hold, where, ("words",), ("command", "untouched", "piece", "contract", "ledger"))
     need(("command" in hold) != ("untouched" in hold), where, "hold", hold)
     one_line(hold["words"], f"{where}.words")
+    joins = ("piece" in hold) + ("contract" in hold)
+    need(joins == ("command" in hold), where, "piece-hold", hold)
+    if "piece" in hold:
+        one_line(hold["piece"], f"{where}.piece")
+    if "contract" in hold:  # the piece whose work another's uses, and the pieces that use it
+        keys_of(hold["contract"], f"{where}.contract", ("provider", "dependents"))
+        one_line(hold["contract"]["provider"], f"{where}.contract.provider")
+        lines_of(hold["contract"]["dependents"], f"{where}.contract.dependents")
+    if "ledger" in hold:  # the labels of the item a ledger made it from
+        from frameloop import ledger  # the labels' form, reached when a frame of pieces is read
+
+        ledger.labels(hold["ledger"], f"{where}.ledger")
     if "command" in hold:
         one_line(hold["command"], f"{where}.command")
     else:
         lines_of(hold["untouched"], f"{where}.untouched")
-
-
-def check_parts(split) -> None:
-    """A split's parts, holes and contracts, as a frame file keeps them: each part by its place."""
-    need(isinstance(split["parts"], list) and len(split["parts"]) > 0, "split.parts", "parts", split["parts"])
-    for n, part in enumerate(split["parts"]):
-        need(is_place(part) and part != "", f"split.parts[{n}]", "part", part)
-    check_bindings(split)
-
-
-def check_bindings(split) -> None:
-    """A split's holes and contracts, as a crossing lays them down and a frame file keeps them."""
-    need(isinstance(split["holes"], list), "split.holes", "list", split["holes"])
-    for n, hole in enumerate(split["holes"]):
-        where = f"split.holes[{n}]"
-        keys_of(hole, where, ("claim", "from", "kind"))
-        one_line(hole["claim"], f"{where}.claim")
-        lines_of(hole["from"], f"{where}.from")
-        one_line(hole["kind"], f"{where}.kind")
-    need(isinstance(split["contracts"], list), "split.contracts", "list", split["contracts"])
-    for n, contract in enumerate(split["contracts"]):
-        where = f"split.contracts[{n}]"
-        keys_of(contract, where, ("id", "words", "provides", "depends", "command"))
-        for key in ("id", "words"):
-            one_line(contract[key], f"{where}.{key}")
-        # Before anything is built a contract may have no check yet: never counted as holding (hold.checks).
-        need(
-            contract["command"] is None or (shows(contract["command"]) and contract["command"].strip() != ""),
-            f"{where}.command",
-            "check",
-            contract["command"],
-        )
-        need(
-            contract["provides"] is None or is_text(contract["provides"]),
-            f"{where}.provides",
-            "provides",
-            contract["provides"],
-        )
-        lines_of(contract["depends"], f"{where}.depends")

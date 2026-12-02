@@ -1,16 +1,12 @@
 """Proposals: the agent's restatement, kept on this machine for the person to pick from, and the writer of the frame
 files and ticks for what the person picked.
 
-A proposal is about one place. `propose` checks its form and keeps it as proposals/<id>.json, ids counting up; its
-examination sits beside it as <id>.examined.json, and the step it kept for an item, the pair of the claim's and its
-reversal's, is the step written. Only the person's own hand runs `tick`, and it writes nothing where any frame file
-it would make, or any it would change, would be left out.
-
-A split is the whole crossing in one proposal: its items are the claims above, owned by the parts; under `split`,
-each part is {place, items, holds}, its own claims each narrowing a claim above and what must hold there; the holes
-name each claim above by its words and the parts it waits for; and each contract has one id, its sides and its check,
-or none yet. Every claim of a proposal is numbered in one order (`every`): the items, then each part's own in turn,
-and an examination's steps and marks are kept by that number. A crossing is ticked whole, or not at all.
+A proposal is a plan of pieces at the root. It is built by code from the session's ledger (ledger.build), never
+written by the session: its proposal keeps the ledger whole, and is in its form only where it is what that ledger
+builds. Each row keeps its item's labels under `ledger`, and the items found go beside the rows under `found`.
+`propose` checks its form and keeps it as proposals/<id>.json, ids counting up. Only the person's own hand runs `tick`,
+and it writes nothing where the frame file it would make, or the one it would change, would be left out. A plan is
+ticked whole, or not at all.
 """
 
 from __future__ import annotations
@@ -22,25 +18,20 @@ import re
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from frameloop import approval, claims, host, machine, words
+from frameloop import approval, claims, host, ledger, machine, words
 
-KINDS = ("frame", "split", "reframe", "options")
-KEYS = ("kind", "place", "title", "items", "holds", "split", "options", "reason")
-ITEM_KEYS = ("words", "of", "narrows", "owner", "step", "predicts", "old")
+KINDS = ("piece",)
+KEYS = ("kind", "place", "title", "items", "holds", "reason")
+ITEM_KEYS = ("words", "of", "narrows", "owner", "step", "predicts")
 ASK = "ask"  # an item's optional question of the session's own, where it says more, less or other than the person
-NAMED = re.compile(r"(\d+)(\.examined)?\.json")  # a proposal's own name, and the name kept for its examination
-EXAMINED_BYTES = PROPOSAL_BYTES = 1 << 20  # a proposal and its examination are read up to this, and none past it
+LEDGER = "ledger"  # an item's labels from the ledger it was built from, in a proposal of pieces
+PIECE_KEYS = ("found", "ledger")  # a proposal of pieces keeps the items found and the ledger it was built from
+NAMED = re.compile(r"(\d+)\.json")  # a proposal's own name
+PROPOSAL_BYTES = 1 << 20  # a proposal is read up to this, and none past it
 
 
 class Refused(Exception):
     """The writer wrote nothing; its argument is the sentence that says why."""
-
-
-class Crossed(Exception):
-    """A crossing whose parts, holes and contracts do not hang together; its argument says what is expected."""
-
-
-PART_KEYS = ("place", "items", "holds")
 
 
 def faults(proposal) -> list[str]:
@@ -49,8 +40,6 @@ def faults(proposal) -> list[str]:
         _form(proposal)
     except claims.Unformed as unformed:
         return [words.unformed(unformed)]
-    except Crossed as crossed:
-        return [crossed.args[0]]
     return []
 
 
@@ -76,21 +65,13 @@ def several(said: str) -> list[str]:
 def several_rows(proposal: dict) -> list[str]:
     """The words of each item and hold of a proposal in its form that look like several claims, each once, in the
     order the picker shows them."""
-    holds = [
-        *proposal["holds"],
-        *(hold for part in (proposal["split"] or {}).get("parts") or [] for hold in part["holds"]),
-    ]
-    found = [item["words"] for _, item in every(proposal)] + [hold["words"] for hold in holds]
+    found = [item["words"] for _, item in every(proposal)] + [hold["words"] for hold in proposal["holds"]]
     return [said for n, said in enumerate(found) if said not in found[:n] and several(said)]
 
 
 def every(proposal: dict) -> list[tuple[str, dict]]:
-    """Every claim of a proposal with its place, in the one order its examination numbers them: the items at the
-    proposal's place, then, for a crossing, each part's own claims, part by part."""
-    found = [(proposal["place"], item) for item in proposal["items"]]
-    for part in (proposal["split"] or {}).get("parts") or []:
-        found += [(part["place"], item) for item in part["items"]]
-    return found
+    """Every claim of a proposal with its place, in the one order the picker numbers them: its items."""
+    return [(proposal["place"], item) for item in proposal["items"]]
 
 
 def keep(where: Path, proposal: dict) -> tuple[str, Path]:
@@ -117,15 +98,10 @@ def keep(where: Path, proposal: dict) -> tuple[str, Path]:
         return str(number), folder / f"{number}.json"
 
 
-def find(where: Path, ref: str) -> Optional[dict]:
-    """A kept proposal by its id, or by its path in this project's proposals, read as a bounded plain file of the
-    machine folder; none where it is not in its form. The writer and the examination both find a proposal so."""
-    held = read(where, ref)
-    return held[0] if held is not None else None
-
-
 def read(where: Path, ref: str) -> Optional[tuple[dict, bytes]]:
-    """A kept proposal as find has it, with the bytes it was read from, whose digest the picker shows it by."""
+    """A kept proposal by its id, or by its path in this project's proposals, read as a bounded plain file of the
+    machine folder, with the bytes it was read from, whose digest the picker shows it by; none where it is not in its
+    form. The writer finds a proposal so."""
     if not ref.isdigit():
         path = Path(ref).resolve()
         if not host.same(path.parent, (where / machine.PROPOSALS).resolve()) or not re.fullmatch(
@@ -141,47 +117,52 @@ def read(where: Path, ref: str) -> Optional[tuple[dict, bytes]]:
     return (held, raw) if not faults(held) and held.get("id") == ref else None
 
 
-def examination(where: Path, ident: str) -> Optional[bytes]:
-    """The bytes of the examination kept beside a proposal, read strictly within its bound; None where there is none.
-    One that is there and cannot be read so refuses."""
-    try:
-        return machine.mine(where, f"{machine.PROPOSALS}/{ident}.examined.json", EXAMINED_BYTES)
-    except FileNotFoundError:
-        return None
-    except (OSError, claims.NotPlain, claims.TooLarge):
-        raise Refused(words.examination_unformed(ident, words.FILE_ITSELF)) from None
+def shown(raw: bytes) -> str:
+    """What the picker shows a proposal by: the digest of its bytes. The writer writes only where the file holds what
+    it names."""
+    return hashlib.sha256(raw).hexdigest()
 
 
-def shown(raw: bytes, examined: Optional[bytes]) -> str:
-    """What the picker shows a proposal by: the digest of its bytes and of its examination's, or none for no
-    examination. The writer writes only where the files hold what these name."""
-    return (
-        f"{hashlib.sha256(raw).hexdigest()}:{hashlib.sha256(examined).hexdigest() if examined is not None else 'none'}"
-    )
+def settled(project: Path, where: Path, held: dict) -> list[list[str]]:
+    """Each question the person already said yes to in the plan they approved at the proposal's place, as its part's
+    words and the question: a part asked of them in a piece row they ticked, as the copy of their ticks holds it, or
+    an unknown they took as a risk, in a piece that predicts it passes and so holds none that needs opening. The
+    picker shows the same question about the same words as answered, so a plan laid out again asks nothing twice; a
+    part the plan's reason is about is asked again. Display alone: the writer reads none."""
+    place = held["place"]
+    frame = claims.load(project).frames.get(place)
+    if frame is None:
+        return []
+    ticks, about = approval.approved(where), (held.get("reason") or {}).get("about")
+    pairs = []
+    for claim in frame["claims"]:
+        if not approval.claim_is_persons(ticks, place, frame, claim):
+            continue
+        for part in (claim.get("ledger") or {}).get("parts") or []:
+            check = part.get("check") or {}
+            asked = check.get("words") if check.get("how") == "person" else None
+            if asked is None and part.get("role") == "unknown" and claim["predicts"] == "fulfilled":
+                asked = words.LEDGER_UNKNOWN  # a risk they took
+            pair = [part["words"], asked]
+            if asked is not None and part["words"] != about and pair not in pairs:
+                pairs.append(pair)
+    return pairs
 
 
 class Ticked(NamedTuple):
-    """What the writer wrote and ticked: the files, how many things were newly ticked, the claims picked with the
-    words each replaced, and the holds and the split whose ticks are new."""
+    """What the writer wrote and ticked: the files, and how many things were newly ticked."""
 
     written: list
     count: int
-    picked: list
-    holds: list
-    split: Optional[dict]
-    place: str = ""
-    parts: tuple = ()  # for a crossing, each part as (place, the claims picked there, the holds newly ticked there)
+    aside: Optional[str] = None  # where a frame of a release before 0.3 is kept, from the project, where one was
 
 
-def tick(
-    project: Path, where: Path, ref: str, ticked: list[int], own: Optional[str], pick: Optional[int], seen: str
-) -> Ticked:
-    """Writes what the person picked of a proposal into the frame files, with the proposal's holds and split, and
-    ticks it all as theirs, all of it under the watch's lock, so that nothing is read here that another hand changes
-    before it is written. It writes only where the proposal and its examination are the bytes `seen` names, the
-    digests the picker showed them by. A hold already ticked at that place is neither written twice nor counted as
-    new, and one proposed under the words of a hold already there takes its place. Raises Refused, or machine.Locked
-    before anything is read or written."""
+def tick(project: Path, where: Path, ref: str, ticked: list[int], seen: str, strict: bool = False) -> Ticked:
+    """Writes what the person picked of a proposal into the frame file, with the proposal's holds, and ticks it all
+    as theirs, all of it under the watch's lock, so that nothing is read here that another hand changes before it is
+    written. It writes only where the proposal is the bytes `seen` names, the digest the picker showed it by. A hold
+    already ticked at that place is neither written twice nor counted as new, and one proposed under the words of a
+    hold already there takes its place. Raises Refused, or machine.Locked before anything is read or written."""
     from frameloop import watch  # it reads the machine's files, so it is reached only when asked
 
     def write() -> watch.Wrote:
@@ -189,51 +170,35 @@ def tick(
         if held is None:
             raise Refused(words.no_proposal(ref))
         proposal, raw = held
-        exam = examination(where, proposal["id"])
-        _exam(proposal, exam)  # an examination out of its form says so, whatever the picker showed
-        if seen != shown(raw, exam):
+        if seen != shown(raw):
             raise Refused(words.changed_since_shown(proposal["id"]))
-        done, digests, sets = _written(project, where, proposal, raw, exam, ticked, own, pick)
+        done, digests, sets = _written(project, where, proposal, ticked)
         return watch.Wrote(
             done, [path.relative_to(project).as_posix() for path in done.written] + [approval.FILE], digests, sets
         )
 
-    return watch.hand(where, write, project)
+    return watch.hand(where, write, project, strict)
 
 
-def _written(
-    project: Path,
-    where: Path,
-    proposal: dict,
-    raw: bytes,
-    exam: Optional[bytes],
-    ticked: list[int],
-    own: Optional[str],
-    pick: Optional[int],
-) -> tuple:
+def _written(project: Path, where: Path, proposal: dict, ticked: list[int]) -> tuple:
     place, tree = proposal["place"], claims.load(project)
-    crossing = proposal["split"]["parts"] if proposal["split"] is not None else []
-    _checked(where, proposal, raw, exam, ticked)
-    for each in [place, *(part["place"] for part in crossing)]:
-        if each in tree.faults:
-            raise Refused(words.not_taken(tree.faults[each]))
-    frames = {place: copy.deepcopy(tree.frames.get(place) or claims.empty(place))}
-    seen = examined(where, proposal, raw, exam)
-    items = _picked(seen, ticked, own, pick)
-    for item in items:
-        _put(tree, frames, place, item)
+    earlier = place == "" and claims.earlier(tree) is not None  # kept beside the plan, never written over
+    if place in tree.faults and not earlier:
+        raise Refused(words.not_taken(tree.faults[place]))
+    frames = {place: copy.deepcopy(tree.frames.get(place) or claims.empty_pieces(place))}
+    closed = {}  # the rows the person closed, kept closed where the plan lays them out again in the same words
+    if proposal["reason"] is not None:  # a reframe: it takes the place of what it re-lays
+        rows = frames[place]["claims"]
+        closed = {c["words"]: c["ground"] for c in rows if c["state"] == "rest" and c.get("whose") == "person"}
+        _displace(frames[place], proposal)
+    items = _picked(proposal, ticked)
+    closing = closed | {said: words.RISK_TAKEN for said in _risks(proposal)} | _dismissed(proposal)
     frame = frames[place]
+    for item in items:
+        _put(frame, item, closing.get(item["words"]))
     for hold in proposal["holds"]:
         _hold(frame, hold)
-    if proposal["split"] is not None:  # the crossing whole: the split above, and each part's own frame file
-        frame["split"] = _split(place, proposal["split"], examination_shown(where, proposal, raw, exam)[0])
-        for part in seen["split"]["parts"]:
-            at = part["place"]
-            frames.setdefault(at, copy.deepcopy(tree.frames.get(at) or claims.empty(at)))
-            for item in part["items"]:
-                _put(tree, frames, at, item)
-            for hold in part["holds"]:
-                _hold(frames[at], hold)
+    _put_found(frame, proposal)
     after = claims.load(project, instead=frames)
     for each in sorted(set(frames) | set(tree.frames)):
         if each not in after.frames:
@@ -243,313 +208,64 @@ def _written(
     for path in written:  # every folder first, so a link under the frame leaves nothing half-written
         machine.folders(path.parent, project)
     machine.folders(where)
+    aside = machine.keep_aside(written[0], claims.EARLIER_ASIDE, project) if earlier else None
     for each, path in zip(sorted(frames), written):
         machine.write_whole(path, json.dumps(frames[each], ensure_ascii=False, indent=1) + "\n", project)
     before = approval.read(where)
     sets = {each: approval.set_of(frames[each]) for each in frames}
     machine.write_whole(where / approval.FILE, approval.text_of(before.ticks | set(digests), {**before.sets, **sets}))
-
-    def new_holds(at: str, held: list) -> list:
-        found = [hold for hold in held if claims.hold_tick(at, hold) not in before.ticks]
-        return [hold for n, hold in enumerate(found) if hold not in found[:n]]
-
-    split = frame["split"] if frame["split"] and claims.split_tick(place, frame["split"]) not in before.ticks else None
-    parts = tuple(
-        (
-            part["place"],
-            [(item["words"], item["old"]) for item in part["items"]],
-            new_holds(part["place"], part["holds"]),
-        )
-        for part in crossing
-    )
-    done = Ticked(
-        written,
-        len(set(digests) - before.ticks),
-        [(item["words"], item["old"]) for item in items],
-        new_holds(place, proposal["holds"]),
-        split if proposal["split"] is not None else None,
-        place,
-        parts,
-    )
-    return done, digests, sets
+    kept = aside.relative_to(project).as_posix() if aside is not None else None
+    return Ticked(written, len(set(digests) - before.ticks), kept), digests, sets
 
 
-def _checked(where: Path, proposal: dict, raw: bytes, exam: Optional[bytes], ticked: list[int]) -> None:
-    """With the check on, nothing is approved that was not checked: each claim that would be written, the items
-    ticked and every part's own, needs the step the tool's own examination made for it, or the writer refuses. An
-    options proposal is the one exception, since the words picked are not the item's, and so is the check off."""
-    from frameloop import examine  # the switch as the examination reads it, reached only when asked
-
-    if proposal["kind"] == "options" or not examine.check_on(where):
-        return
-    steps = maker_steps(where, proposal, raw, exam) or {}
-    every_ = every(proposal)
-    wanted = sorted(
-        {n for n in ticked if 0 <= n < len(proposal["items"])} | set(range(len(proposal["items"]), len(every_)))
-    )
-    missing = [every_[n][1]["words"] for n in wanted if str(n) not in steps]
-    if missing:
-        raise Refused(words.unchecked_rows(missing, len(wanted)))
+def _put_found(frame: dict, proposal: dict) -> None:
+    """The items a ledger found, put beside the rows of a frame of pieces: one already there by its id gives way."""
+    ids = {each["id"] for each in proposal["found"]}
+    held = [each for each in frame.get(claims.FOUND, []) if each["id"] not in ids]
+    frame[claims.FOUND] = held + proposal["found"]
 
 
-SESSION = "session"  # the maker's line of a step the session wrote itself: never the fixed maker's name
-
-
-def examined(where: Path, proposal: dict, raw: bytes, exam: Optional[bytes]) -> dict:
-    """The proposal as the person ticks it, which is what the picker shows and the readers will be asked: each
-    item's step the pair its examination made, where the examination is the tool's (maker_steps); else the item's
-    own, as the session's, under no maker's name but `session`. An options proposal keeps its own step for the words
-    picked, with no reversal, since the reversal kept with it was made for other words. An examination there and
-    out of its form refuses, so nothing is written that the person did not see."""
-    steps = maker_steps(where, proposal, raw, exam) or {}
-
-    def own(item: dict) -> Optional[dict]:
-        step = item["step"]
-        if step is None:
-            return None
-        kept = {"maker": SESSION, "lines": step["lines"]}
-        return (
-            kept if proposal["kind"] == "options" or "reversal" not in step else {**kept, "reversal": step["reversal"]}
-        )
-
-    stepped = [
-        {**item, "step": steps.get(str(n)) if proposal["kind"] != "options" and str(n) in steps else own(item)}
-        for n, (_, item) in enumerate(every(proposal))
-    ]
-    split, k = proposal["split"], len(proposal["items"])
-    if split is not None:  # each part's claims, after the items, in the one order of `every`
-        parts = []
-        for part in split["parts"]:
-            parts.append({**part, "items": stepped[k : k + len(part["items"])]})
-            k += len(part["items"])
-        split = {**split, "parts": parts}
-    return {**proposal, "items": stepped[: len(proposal["items"])], "split": split}
-
-
-def maker_steps(where: Path, proposal: dict, raw: bytes, exam: Optional[bytes]) -> Optional[dict]:
-    """The examination as the tool made it, or None where there is none or it is not the tool's: bound to these
-    proposal bytes by their digest, and each step it keeps found in the maker's own records for its item, its
-    reversal among them, those records being the ones their digest names, in a folder of the machine's own, asked by
-    the frame of that item through the line of the maker the step names, one of reading.MAKERS. "validated" is
-    believed only where every item has such records. Gives the steps by index."""
-    held = _exam(proposal, exam)
-    if held is None or held.get("proposal") != hashlib.sha256(raw).hexdigest():
-        return None
-    made = held.get("made") if isinstance(held.get("made"), dict) else {}
-    from frameloop import examine, reading  # the reading's records, reached only when asked
-
-    def by_maker(n: str, maker: Optional[str] = None) -> Optional[dict]:
-        kept = made.get(n)
-        folder = (
-            reading.inside(where, kept.get("runs"))
-            if isinstance(kept, dict) and isinstance(kept.get("runs"), str)
-            else None
-        )
-        if folder is None or reading.evidence(where, folder) != kept.get("records"):
-            return None
-        said = every(proposal)[int(n)][1]["words"]
-        asked = machine.read_json(where, folder / "frame.json")
-        battery = asked.get("battery") if isinstance(asked, dict) and isinstance(asked.get("battery"), dict) else {}
-        if (
-            not isinstance(asked, dict)
-            or asked.get("name") != examine.alone_name(int(n), said)
-            or asked.get("inputs") != [{"id": "claim", "text": reading.question(said)}]
-            or (maker is not None and battery.get("maker") != reading.MAKERS.get(maker))
-        ):
-            return None
-        return reading.made(where, folder / "records.jsonl")
-
-    found = {}
-    for n, step in held["steps"].items():
-        texts = by_maker(n, step["maker"]) if step["maker"] in reading.MAKERS else None
-        if texts is None or step["lines"] != reading.lines_made(texts.get("claim", "")):
-            return None
-        turned = claims.reversal({"step": step})
-        if (turned is None) != ("reversal" not in texts) or (
-            turned is not None and turned["lines"] != reading.lines_made(texts["reversal"])
-        ):
-            return None
-        found[n] = step
-    if held.get("validated") is True and any(by_maker(str(n)) is None for n in range(len(every(proposal)))):
-        return None
-    return found
-
-
-def examination_shown(where: Path, proposal: dict, raw: bytes, exam: Optional[bytes]) -> tuple[Optional[dict], bool]:
-    """The examination as the picker shows it: the tool's, with its steps, or None; and whether one is there that is
-    not the tool's, which the picker says, showing nothing of it. For a crossing, beside them: for each claim above,
-    by its index, whether its parts carry it and which parts carry it or are idle, and for each contract whether
-    the lines of its sides keep it; each taken only in its form, so nothing else of the file is shown. A mark that a
-    person could not see a claim for themselves is shown only where the records kept for it stand."""
-    if exam is None:
-        return None, False
-    from frameloop import reading  # the question's records, reached only when asked
-
-    steps = maker_steps(where, proposal, raw, exam)
-    held = _exam(proposal, exam)
-    if steps is None or held is None:
-        return None, True
-    seen = held.get("seen") if isinstance(held.get("seen"), dict) else {}
-    every_ = every(proposal)
-    marks = [
-        mark
-        for mark in held.get("marks", [])
-        if not isinstance(mark, dict)
-        or mark.get("kind") != "unseen"
-        or (
-            isinstance(mark.get("item"), int)
-            and 0 <= mark["item"] < len(every_)
-            and reading.seen_stands(where, seen.get(str(mark["item"])), mark["item"], every_[mark["item"]][1]["words"])
-        )
-    ]
-    shown = {
-        "marks": marks,
-        "carried": held.get("carried"),
-        "validated": held.get("validated") is True,
-        "steps": steps,
-        **({"failed": held["failed"]} if claims.shows(held.get("failed")) else {}),
-    }
-    if proposal["split"] is not None:
-        places = {part["place"] for part in proposal["split"]["parts"]}
-        above = held.get("above") if isinstance(held.get("above"), dict) else {}
-        shown["above"] = {
-            str(n): {
-                "carried": found["carried"],
-                **{
-                    key: [p for p in found.get(key) or [] if p in places]
-                    for key in ("carry", "idle")
-                    if isinstance(found.get(key), list)
-                },
-            }
-            for n in range(len(proposal["items"]))
-            for found in [above.get(str(n))]
-            if isinstance(found, dict) and "carried" in found and _found(found["carried"])
-        }
-        kept = held.get("contracts") if isinstance(held.get("contracts"), dict) else {}
-        shown["contracts"] = {
-            str(k): kept[str(k)]
-            for k in range(len(proposal["split"]["contracts"]))
-            if str(k) in kept and _found(kept[str(k)])
-        }
-    return shown, False
-
-
-def _found(value) -> bool:
-    """What a reading of a split or a contract found: true, false, or null for not settled; never a number."""
-    return value is True or value is False or value is None
-
-
-def _exam(proposal: dict, exam: Optional[bytes]) -> Optional[dict]:
-    """An examination kept beside a proposal, checked for its form; None where there is none. Out of its form, it
-    refuses."""
-    ident = proposal["id"]
-    if exam is None:
-        return None
-    try:
-        held = claims.strict(exam.decode("utf-8"))
-    except claims.Twice as twice:
-        raise Refused(words.examination_unformed(ident, words.key_twice(str(twice)))) from None
-    except (ValueError, RecursionError):
-        raise Refused(words.examination_unformed(ident, words.FILE_ITSELF)) from None
-    try:
-        claims.need(isinstance(held, dict) and isinstance(held.get("steps"), dict), "steps", "steps", held)
-        items = every(proposal)
-        for key, step in held["steps"].items():
-            claims.need(key.isdigit() and str(int(key)) == key and int(key) < len(items), f"steps.{key}", "item", key)
-            claims.check_step(step, f"steps.{key}", items[int(key)][1]["words"])
-    except claims.Unformed as unformed:
-        raise Refused(words.examination_unformed(ident, words.field(unformed.where))) from None
-    return held
-
-
-def _picked(proposal: dict, ticked: list[int], own: Optional[str], pick: Optional[int]) -> list[dict]:
-    """The items the person picked: the ticked ones, or for options the one item with the pick or their own line."""
+def _picked(proposal: dict, ticked: list[int]) -> list[dict]:
+    """The items the person picked: every one, since a piece is worked, checked and judged as one, and so is ticked
+    whole."""
     items = proposal["items"]
-    if proposal["kind"] != "options":
-        if own is not None or pick is not None:
-            raise Refused(words.PICK)
-        if not ticked:
-            raise Refused(words.NOTHING_TICKED)
-        if any(not 0 <= n < len(items) for n in ticked):
-            raise Refused(words.no_item(",".join(map(str, ticked))))
-        if proposal["kind"] == "split" and sorted(set(ticked)) != list(range(len(items))):
-            raise Refused(words.CROSSING_WHOLE)  # a crossing is ticked whole, every claim above with its parts
-        return [items[n] for n in sorted(set(ticked))]
-    if (own is None) == (pick is None) or (pick is not None and not 0 <= pick < len(proposal["options"])):
-        raise Refused(words.PICK)
-    return [{**items[0], "words": own if own is not None else proposal["options"][pick]["words"]}]
+    if not ticked:
+        raise Refused(words.NOTHING_TICKED)
+    if any(not 0 <= n < len(items) for n in ticked):
+        raise Refused(words.no_item(",".join(map(str, ticked))))
+    if sorted(set(ticked)) != list(range(len(items))):
+        raise Refused(words.PIECE_WHOLE)
+    return list(items)
 
 
 def _hold(frame: dict, hold: dict) -> None:
-    """A proposal's hold put into a frame file. One already there under the same words gives way to it, where it
-    stood: a command approved anew takes the old one's place, so the file holds the rows the picker showed and no
-    second copy of them. A hold there as it stands is not written twice."""
-    rest = [each for each in frame["holds"] if each["words"] != hold["words"]]
-    at = next((n for n, each in enumerate(frame["holds"]) if each["words"] == hold["words"]), len(rest))
+    """A proposal's hold put into a frame file. One already there under the same words, and of the same piece, gives
+    way to it, where it stood: a command approved anew takes the old one's place, so the file holds the rows the
+    picker showed and no second copy of them, and each piece keeps its own command. A hold there as it stands is not
+    written twice."""
+
+    def same(each: dict) -> bool:
+        return (each["words"], each.get("piece")) == (hold["words"], hold.get("piece"))
+
+    rest = [each for each in frame["holds"] if not same(each)]
+    at = next((n for n, each in enumerate(frame["holds"]) if same(each)), len(rest))
     frame["holds"] = rest[:at] + [hold] + rest[at:]
 
 
-def _put(tree: claims.Tree, frames: dict, place: str, item: dict) -> None:
-    """Sets an item down as an open claim. Where it replaces old words, the holes and openings about the old claim
-    follow it, and so do the quotes of it in the parts below."""
-    claim = {**{key: item[key] for key in ITEM_KEYS if key != "old"}, "state": "open"}
-    held = frames[place]["claims"]
-    old = item["old"] if item["old"] is not None else claim["words"]
-    at = next((n for n, each in enumerate(held) if each["words"] == old), None)
-    if at is None and item["old"] is not None:
-        raise Refused(words.no_old(item["old"], place))
+def _put(frame: dict, item: dict, ground: Optional[str] = None) -> None:
+    """Sets an item down as an open claim, or with a `ground` as one the person closes on it as they approve it, in
+    the place of one of the same words."""
+    claim = _claim(item, ground)
+    held = frame["claims"]
+    at = next((n for n, each in enumerate(held) if each["words"] == claim["words"]), None)
     if at is None:
         held.append(claim)
-        return
-    held[at] = claim
-    if old == claim["words"]:
-        return
-    was, now = claims.claim_id(place, old), claims.claim_id(place, claim["words"])
-    frames[place]["open"] = [each for each in frames[place]["open"] if each["claim"] != was]
-    for hole in frames[place]["split"]["holes"] if frames[place]["split"] else []:
-        hole["claim"] = now if hole["claim"] == was else hole["claim"]
-    quote = {"place": place, "words": old}
-    for part, above in tree.above.items():
-        if above == place and any(each["narrows"] == quote for each in tree.frames[part]["claims"]):
-            below = frames.setdefault(part, copy.deepcopy(tree.frames[part]))
-            for each in below["claims"]:
-                if each["narrows"] == quote:
-                    each["narrows"] = {"place": place, "words": claim["words"]}
-
-
-def _split(place: str, split: dict, exam: Optional[dict]) -> dict:
-    """A crossing's split as the frame file above keeps it: each part by its place, its claims and holds going to
-    its own frame file; each hole names its claim by words, kept as the claim's digest; the person's tick is the
-    judgment that the parts carry it, and beside it what the tool's own examination found, as lines: that it found
-    the parts would not carry a claim above, or did not settle it, or that there was none, and each of its marks."""
-    holes = [{**hole, "claim": claims.claim_id(place, hole["claim"])} for hole in split["holes"]]
-    found = (
-        []
-        if exam is not None and exam["carried"] is True
-        else [
-            words.SPLIT_NOT_EXAMINED
-            if exam is None
-            else words.SPLIT_FOUND_UNCARRIED
-            if exam["carried"] is False
-            else words.SPLIT_FOUND_UNSETTLED
-        ]
-    )
-    found += [
-        mark["words"]
-        for mark in (exam or {}).get("marks", [])
-        if isinstance(mark, dict) and isinstance(mark.get("words"), str) and claims.shows(mark["words"])
-    ]
-    return {
-        "parts": [part["place"] for part in split["parts"]],
-        "holes": holes,
-        "contracts": split["contracts"],
-        "examined": {"carried": True, "marks": found},
-    }
+    else:
+        held[at] = claim
 
 
 def _ticks(tree: claims.Tree, after: claims.Tree, frames: dict, place: str, items: list, proposal: dict) -> list:
-    """What the person ticks: each claim they picked, the proposal's holds and split, and whatever else the writing
-    changed, such as a quote carried down to a part."""
+    """What the person ticks: each claim they picked, the proposal's holds, and whatever else the writing changed."""
     frame = after.frames[place]
     found = {
         claims.claim_tick(place, frame, claim)
@@ -557,69 +273,104 @@ def _ticks(tree: claims.Tree, after: claims.Tree, frames: dict, place: str, item
         if claim["words"] in {item["words"] for item in items}
     }
     found |= {claims.hold_tick(place, hold) for hold in proposal["holds"]}
-    if proposal["split"] is not None:
-        found.add(claims.split_tick(place, frame["split"]))
-        for part in proposal["split"]["parts"]:  # each part's claims and holds, whether new to its file or not
-            at = after.frames[part["place"]]
-            said = {item["words"] for item in part["items"]}
-            found |= {claims.claim_tick(part["place"], at, claim) for claim in at["claims"] if claim["words"] in said}
-            found |= {claims.hold_tick(part["place"], hold) for hold in part["holds"]}
     for each in frames:
         before = set(claims.ticks(each, tree.frames[each])) if each in tree.frames else set()
         found |= set(claims.ticks(each, after.frames[each])) - before
     return sorted(found)
 
 
+def _claim(item: dict, ground: Optional[str] = None) -> dict:
+    """An item as the claim it is written as: its fields and its labels from the ledger, a piece's parts with them
+    less the questions they put to the person, which are the picker's alone. Open, or with a `ground` closed by the
+    person on it: a risk they took, or a mismatch they dismissed."""
+    claim = {**{key: item[key] for key in ITEM_KEYS}, "state": "open"}
+    if ground is not None:
+        claim = {**claim, "state": "rest", "ground": ground, "whose": "person"}
+    held = item[LEDGER]
+    if "parts" in held:
+        held = {**held, "parts": [{key: value for key, value in part.items() if key != ASK} for part in held["parts"]]}
+    return {**claim, LEDGER: held}
+
+
+def _displace(frame: dict, proposal: dict) -> None:
+    """A plan proposed again with a reason, a reframe, set down into its root: each row, piece, check and item found
+    there whose id the plan names again gives way to it, a piece by any part of it, with the rows put with it and its
+    checks. So the reframed plan takes the place of what it lays out again, and the rest of the root stays."""
+    ids = ledger.ids({"claims": proposal["items"], "holds": proposal["holds"], "found": proposal["found"]})
+
+    def named(claim: dict) -> bool:
+        labels = claim.get("ledger") or {}
+        return labels.get("id") in ids or any(part["id"] in ids for part in labels.get("parts") or [])
+
+    gone = {claim["words"] for claim in frame["claims"] if named(claim)}
+    frame["claims"] = [
+        each
+        for each in frame["claims"]
+        if each["words"] not in gone and (each["narrows"] or {}).get("words") not in gone
+    ]
+    frame["holds"] = [
+        each
+        for each in frame["holds"]
+        if (each.get("ledger") or {}).get("id") not in ids and each.get("piece") not in gone
+    ]
+    frame[claims.FOUND] = [each for each in frame.get(claims.FOUND) or [] if each["id"] not in ids]
+
+
+def _dismissed(proposal: dict) -> dict:
+    """The task a plan proposed again is about, kept as it stands, by its words with the ground it is closed on: the
+    picker asked the person whether to dismiss the mismatch, and is approved only once they said yes."""
+    reason = proposal["reason"]
+    if reason is None or not reason.get("kept"):
+        return {}
+    kept = [item for item in proposal["items"] if item["owner"] == "parts" and item["words"] == reason["about"]]
+    return {each["words"]: words.RECOIL_DISMISSED.format(words=reason["words"]) for each in kept}
+
+
+def _risks(proposal: dict) -> set:
+    """The pieces the person closes as they approve a proposal of pieces, by their words: each whose parts are all
+    unknowns that need no opening, with no command of its own. The picker asked them to take each part as a risk,
+    and is approved only once they said yes to every one."""
+    known = {each["id"]: each for each in proposal[LEDGER]["items"]}
+    commanded = {hold.get("piece") for hold in proposal["holds"]}
+    found = set()
+    for item in proposal["items"]:
+        parts = (item.get(LEDGER) or {}).get("parts") or []
+        unknowns = [known.get(part["id"]) or {} for part in parts]
+        if (
+            parts
+            and item["words"] not in commanded
+            and all(each.get("role") == "unknown" and not each.get("opening") for each in unknowns)
+        ):
+            found.add(item["words"])
+    return found
+
+
 def _form(proposal) -> None:
-    claims.keys_of(proposal, words.PROPOSAL_ITSELF, KEYS, ("id",))
+    built = isinstance(proposal, dict) and proposal.get("kind") == "piece"
+    claims.keys_of(proposal, words.PROPOSAL_ITSELF, KEYS + (PIECE_KEYS if built else ()), ("id",))
     claims.need(proposal["kind"] in KINDS, "kind", "kind", proposal["kind"])
     claims.need(claims.is_place(proposal["place"]), "place", "place", proposal["place"])
+    claims.need(proposal["place"] == "", "place", "piece-root", proposal["place"])  # flat work: a piece at the root
     claims.one_line(proposal["title"], "title")
     claims.need(
         isinstance(proposal["items"], list) and len(proposal["items"]) > 0, "items", "claims", proposal["items"]
     )
     _items(proposal["items"], "items", proposal["place"])
     _holds(proposal["holds"], "holds")
-    split = proposal["split"]
-    claims.need((split is not None) == (proposal["kind"] == "split"), "split", "split", split)
-    if split is not None:
-        claims.keys_of(split, "split", ("parts", "holes", "contracts"))
+    if proposal["reason"] is not None:  # held to its form before the build reads it
+        claims.keys_of(proposal["reason"], "reason", ("words", "about"), ("kept",))
         claims.need(
-            isinstance(split["parts"], list) and len(split["parts"]) > 0, "split.parts", "parts", split["parts"]
+            proposal["reason"].get("kept", True) is True, "reason.kept", "kept-true", proposal["reason"].get("kept")
         )
-        for n, part in enumerate(split["parts"]):
-            claims.keys_of(part, f"split.parts[{n}]", PART_KEYS)
-            claims.need(
-                claims.is_place(part["place"]) and part["place"] != "", f"split.parts[{n}].place", "part", part["place"]
-            )
-            claims.need(isinstance(part["items"], list), f"split.parts[{n}].items", "list", part["items"])
-            _items(part["items"], f"split.parts[{n}].items", part["place"])
-            _holds(part["holds"], f"split.parts[{n}].holds")
-        claims.check_bindings(split)
-        _crossing(proposal)
-    choice = proposal["kind"] == "options"
-    claims.need((proposal["options"] is not None) == choice, "options", "options", proposal["options"])
-    if choice:
-        options = proposal["options"]
-        claims.need(isinstance(options, list) and len(options) > 0, "options", "options", options)
-        claims.need(len(proposal["items"]) == 1, "items", "one-item", proposal["items"])
-        for n, option in enumerate(proposal["options"]):
-            claims.keys_of(option, f"options[{n}]", ("words", "cost"))
-            claims.one_line(option["words"], f"options[{n}].words")
-            claims.one_line(option["cost"], f"options[{n}].cost")
-    if proposal["reason"] is not None:
-        claims.keys_of(proposal["reason"], "reason", ("words", "about"))
         claims.one_line(proposal["reason"]["words"], "reason.words")
         claims.one_line(proposal["reason"]["about"], "reason.about")
+    _piece(proposal)
 
 
 def _items(items: list, where: str, place: str) -> None:
     for n, item in enumerate(items):
-        claims.keys_of(item, f"{where}[{n}]", ITEM_KEYS, (ASK,))
-        claim = {**{key: item[key] for key in ITEM_KEYS if key != "old"}, "state": "open"}
-        claims.check_claim(claim, f"{where}[{n}]", place)
-        if item["old"] is not None:
-            claims.one_line(item["old"], f"{where}[{n}].old")
+        claims.keys_of(item, f"{where}[{n}]", ITEM_KEYS + (LEDGER,), (ASK,))  # every row keeps its labels
+        claims.check_claim(_claim(item), f"{where}[{n}]", place)
         if item.get(ASK) is not None:  # the session's own question to the person, shown under the row
             claims.one_line(item[ASK], f"{where}[{n}].{ASK}")
 
@@ -630,58 +381,10 @@ def _holds(holds, where: str) -> None:
         claims.check_hold(hold, f"{where}[{n}]")
 
 
-def _crossing(proposal: dict) -> None:
-    """A crossing that hangs together, or Crossed with what is expected: the claims above owned by the parts and
-    each named by a hole; each part inside the place split and apart from the others, owning a claim or more, each
-    narrowing a claim above whose hole names that part; each hole naming a claim above and parts that hold a claim
-    for it; and each contract with an id of its own, provided by one part to others."""
-    place, split = proposal["place"], proposal["split"]
-    above = [item["words"] for item in proposal["items"]]
-    parts = {part["place"]: part for part in split["parts"]}
-    places = [part["place"] for part in split["parts"]]
-
-    def fault(template: str, **slots: str) -> Crossed:
-        return Crossed(words.crossing(template, **slots))
-
-    for item in proposal["items"]:
-        if item["owner"] != "parts":
-            raise fault(words.CROSS_ABOVE_OWNER, words=item["words"], owner=item["owner"])
-    for n, part in enumerate(places):
-        if part == place or not claims.inside(part, place):
-            raise fault(words.CROSS_OUTSIDE, part=part, place=place)
-        for other in places[n + 1 :]:
-            if claims.inside(part, other) or claims.inside(other, part):
-                raise fault(words.CROSS_OVERLAP, one=part, other=other)
-    for part in split["parts"]:
-        if not part["items"]:
-            raise fault(words.CROSS_NO_CLAIM, part=part["place"])
-        for item in part["items"]:
-            if item["owner"] != "work":
-                raise fault(words.CROSS_PART_OWNER, words=item["words"], part=part["place"], owner=item["owner"])
-            if item["narrows"]["place"] != place or item["narrows"]["words"] not in above:
-                raise fault(words.CROSS_NARROWS_NOTHING, words=item["words"], part=part["place"])
-    for hole in split["holes"]:
-        if hole["claim"] not in above:
-            raise fault(words.CROSS_HOLE_UNKNOWN, words=hole["claim"])
-        for part in hole["from"]:
-            if part not in parts:
-                raise fault(words.CROSS_HOLE_NO_PART, words=hole["claim"], part=part)
-            if not any(item["narrows"]["words"] == hole["claim"] for item in parts[part]["items"]):
-                raise fault(words.CROSS_HOLE_EMPTY, words=hole["claim"], part=part)
-    for said in above:
-        if not any(hole["claim"] == said for hole in split["holes"]):
-            raise fault(words.CROSS_UNHOLED, words=said)
-    for part in split["parts"]:
-        for item in part["items"]:
-            said = item["narrows"]["words"]
-            if not any(hole["claim"] == said and part["place"] in hole["from"] for hole in split["holes"]):
-                raise fault(words.CROSS_NARROWS_UNHOLED, words=item["words"], part=part["place"], above=said)
-    ids = [contract["id"] for contract in split["contracts"]]
-    for contract in split["contracts"]:
-        if ids.count(contract["id"]) > 1:
-            raise fault(words.CROSS_CONTRACT_TWICE, id=contract["id"])
-        if contract["provides"] not in parts:
-            raise fault(words.CROSS_PROVIDER, id=contract["id"], provides=str(contract["provides"]))
-        for side in contract["depends"]:
-            if side not in parts or side == contract["provides"]:
-                raise fault(words.CROSS_DEPENDS, id=contract["id"], side=side)
+def _piece(proposal: dict) -> None:
+    """A proposal of pieces is what its ledger builds, every row, check and item found, and nothing else; so no
+    session writes one, and none is kept that a ledger in its form did not make."""
+    ledger.form(proposal["ledger"])
+    built = ledger.build(proposal["ledger"], proposal["title"], proposal["reason"])
+    for key in ("items", "holds", "found"):
+        claims.need(proposal[key] == built[key], key, "built", proposal[key])

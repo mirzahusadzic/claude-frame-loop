@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import NamedTuple, Optional
@@ -23,9 +24,13 @@ from typing import NamedTuple, Optional
 from frameloop import approval, claims, machine
 
 WATCH = machine.WATCH
-KEEP = 256  # entries the chain keeps; an anchor older than the oldest kept is past checking
+FRAME_FILE = re.compile(r"(?:.+/)?\.frame/(?:.+/)?frame\.json")  # a project's frame file, by its path from the project
+# Entries the chain keeps, and more while a write of a hand waits to be taken or looked past; an anchor older than
+# the oldest kept is past checking.
+KEEP = 256
 ROWS = 4096  # digests of the log rows the hooks wrote, kept apart from the entries, so no long turn loses its rows
 CALL_SECONDS = 3600  # a call whose after-hook never came, as of a session killed, is let go after this
+AGENTS = ("Agent", "Task")  # the calls that may still run as their session's turn ends: a background agent's
 WATCH_BYTES = 8 << 20
 ANCHOR_BYTES = 16 << 10  # what of the log's end is read for its last row's anchor, at every event
 WINDOW = ("SessionStart", "UserPromptSubmit")  # the events between turns, at which the person's writes are taken
@@ -138,20 +143,28 @@ def close(where: Path, project: Path, event: str, session: str, row_of) -> Looke
         return Looked(late, trust_of(held), anchor_of(held))
 
 
-def hand(where: Path, write, project: Optional[Path] = None):
+class CallOut(Exception):
+    """A call is out on this machine, of any session, as the person's own hand would write: nothing is written."""
+
+
+def hand(where: Path, write, project: Optional[Path] = None, strict: bool = False):
     """The person's own hand writes, by `write`, which gives a Wrote, and records the write in the same hold of the
     lock: what it wrote, as each file then stands (a frame file by its path in `project`), what it ticked or switched,
     and the calls out at that moment, of any session. It takes nothing as the person's itself; the hooks do. Gives
-    the write's result; raises machine.Locked before anything is written."""
+    the write's result; raises machine.Locked before anything is written. `strict`, as the command line writes, raises
+    CallOut with the tool of a call out instead, as the hold of the lock finds one: a call that began after the command
+    line looked writes nothing either, so the band never keeps a word written in a call."""
     with machine._locked(where):
-        done = write()
         held, how = _read(where)
         if how != "ok":
             held = _empty()  # a new chain, which the hooks find shorter than its anchors, and tell
+        _age(held)
+        if strict and held["calls"]:
+            raise CallOut(str(next(iter(held["calls"].values())).get("tool") or ""))
+        done = write()
         stand = {
             name: machine._digest(where / name if machine.watched(name) else project / name) for name in done.wrote
         }
-        _age(held)
         entry = {
             "by": "hand",
             "wrote": stand,
@@ -473,7 +486,12 @@ def _sound(held) -> bool:
         return False
     if not isinstance(kept["ticks"], list) or not isinstance(kept["sets"], dict) or type(kept["upto"]) is not int:
         return False
-    return all(isinstance(each, dict) and isinstance(each.get("at"), (int, float)) for each in held["calls"].values())
+    if not all(isinstance(each, str) for each in kept["ticks"]):  # a tick is a digest, or the watch is not in form
+        return False
+    return all(
+        isinstance(each, dict) and isinstance(each.get("at"), (int, float)) and isinstance(each.get("tool", ""), str)
+        for each in held["calls"].values()
+    )
 
 
 def _anchors(where: Path, session: str) -> list[dict]:
@@ -510,8 +528,10 @@ def _changed(held: dict, now: dict, when: str, tool: str) -> list[Change]:
     for name in sorted(set(was) | set(now)):
         if was.get(name) == now.get(name):
             continue
-        if name.startswith(f"{machine.PROPOSALS}/") and not name.endswith(".examined.json"):
-            kind = "proposal"  # propose's own write and an examination are recorded, so one changed is another hand's
+        if not machine.watched(name) and FRAME_FILE.fullmatch(name) is None:
+            continue  # a file no longer kept, as an older release's watch recorded it, such as an examination's
+        if name.startswith(f"{machine.PROPOSALS}/"):
+            kind = "proposal"  # propose's own write is recorded, so one changed is another hand's
         elif not machine.watched(name):
             writer = next((entry for entry in reversed(hands) if name in entry.get("wrote", {})), None)
             if writer is not None and writer["wrote"][name] == now.get(name) and not writer["during"]:
@@ -582,6 +602,10 @@ def _calls(held: dict, event: str, session: str, call: str, tool: str, changes: 
     what was found as it began; a call ended is let go, and what was found while it was out is told with this."""
     _age(held)
     calls = held["calls"]
+    if event == "Stop":  # a turn ends with none of its own calls in flight but an agent's: the rest were denied
+        held["calls"] = calls = {
+            key: each for key, each in calls.items() if each.get("session") != session or each.get("tool") in AGENTS
+        }
     if event == "UserPromptSubmit":  # a call of this session begun before its turn ended never ends now: let it go
         ended = max(
             (
@@ -626,8 +650,24 @@ def _append(held: dict, entry: dict) -> None:
     entry = {**entry, "n": n, "prev": _digest(held["chain"][str(n - 1)]) if str(n - 1) in held["chain"] else ""}
     entry["state"] = _state(held)
     held["chain"][str(n)] = entry
+    kept = _kept_from(held)
     for old in _numbers(held)[:-KEEP]:
+        if old >= kept:  # the oldest write of a hand that no hook has taken or looked past yet, and all after it
+            break
         del held["chain"][str(old)]
+
+
+def _kept_from(held: dict) -> float:
+    """Where the chain is kept from whatever its length: the oldest entry of the person's own hand, or of the band's
+    look, that no hook has taken yet or looked past since, so a long run's own writes never drop the person's word
+    before it is taken, nor tell the look's own writes as another hand's."""
+    numbers = _numbers(held)
+    looked = max(
+        (n for n in numbers if held["chain"][str(n)]["by"] == "hook" and held["chain"][str(n)].get("event") != KEPT),
+        default=-1,
+    )
+    waiting = [n for n in numbers if held["chain"][str(n)]["by"] == "hand" and (n > held["kept"]["upto"] or n > looked)]
+    return waiting[0] if waiting else float("inf")
 
 
 def _write(where: Path, held: dict) -> None:

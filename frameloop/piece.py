@@ -1,0 +1,372 @@
+"""A piece of a frame of pieces, from the chain: its rows, the turns that declared it or its end, the files those
+turns changed, the lines it changed itself, and its address, the digest by which its moment is known again. Nothing
+here calls a model; git is asked through work, on the hooks' own snapshots."""
+
+from __future__ import annotations
+
+import difflib
+from pathlib import Path
+from typing import Optional
+
+from frameloop import claims, ledger, words, work
+
+UNSAID = "?"  # the owner of a line changed outside every piece's window: no piece's, and in every footprint's address
+
+
+def of(tree: claims.Tree) -> dict:
+    """Each piece of the tree's frames of pieces, by (place, its claim id): its words, its rows with its own first,
+    and the commands that name it."""
+    found: dict = {}
+    for place, frame in tree.frames.items():
+        for claim in frame["claims"]:
+            piece = claims.piece_of(frame, claim)
+            if piece is None:  # a row above the pieces: it stands by them, and is in none
+                continue
+            found.setdefault((place, claims.claim_id(place, piece)), {"words": piece, "rows": [], "holds": []})
+            found[(place, claims.claim_id(place, piece))]["rows"].append(claim)
+        for hold in frame["holds"]:
+            if "piece" in hold:
+                found[(place, claims.claim_id(place, hold["piece"]))]["holds"].append(hold)
+    for piece in found.values():
+        piece["rows"].sort(key=lambda claim: claim["narrows"] is not None)  # its own row first, the rest in order
+    return found
+
+
+def turns(held: work.Chain, cid: str) -> list[int]:
+    """The turns of the chain that are the piece's: each turn's end whose session declared it, or declared it done."""
+    return [n for n, snap in enumerate(held.snaps) if snap.kind == "turn" and (cid in snap.carries or cid in snap.done)]
+
+
+def base(held: work.Chain, began: Optional[str], n: int) -> Optional[str]:
+    """The tree a turn began from, the turn whose end is snapshot n of the chain: its session's prompt where the
+    chain holds it, else the snapshot before it; None for the first snapshot of a chain."""
+    at = held.index(began)
+    at = n - 1 if at is None else at
+    return held.snaps[at].tree if at >= 0 else None
+
+
+def turn_paths(project: Path, where: Path, held: work.Chain, began: Optional[str], tree: str, n: int) -> list[str]:
+    """The paths a turn changed, the turn whose end is snapshot n of the chain, or the next one with `tree`, from
+    the tree it began from."""
+    before = base(held, began, n)
+    return work.changed(project, where, before, tree) if before is not None else []
+
+
+def footprint(project: Path, where: Path, held: work.Chain, cid: str, more: list = ()) -> list[str]:
+    """The piece's footprint: every path its turns changed, with `more`, each once, sorted."""
+    found = set(more)
+    for n in turns(held, cid):
+        found |= set(turn_paths(project, where, held, held.snaps[n].began, held.snaps[n].tree, n))
+    return sorted(found)
+
+
+def address(
+    project: Path, where: Path, tree: str, place: str, piece: dict, paths: list, owners: Optional[dict] = None
+) -> str:
+    """The piece's address at a snapshot: its claim id, each row's id and step digest, and each path of its
+    footprint. Where the piece owns lines (`owners_at`, or `owners` as this turn's end leaves them), a path is the
+    text of its own lines, run by run, and of every line no piece's window changed, so a sibling's window that changes
+    other lines of a shared file leaves it where it was. Else, or for a path whose lines are not followed, a path is
+    its object there, a path gone as none. The same address is the same content under the same question."""
+    ids = work.trees(project, where, tree, list(paths)) if paths else {}
+    rows = sorted([claims.claim_id(place, each["words"]), claims.step_digest(each)] for each in piece["rows"])
+    cid = claims.claim_id(place, piece["words"])
+    owners = owners_at(project, where, tree) if owners is None else owners
+    if not _owns(owners, cid):
+        return claims.digest("piece", place, cid, rows, [[path, ids.get(path)] for path in paths])
+    found = []
+    for path in paths:
+        tags = owners.get(path, [])
+        text = work.lines(project, where, tree, path) if tags and tags != work.UNREAD else []
+        if tags == work.UNREAD or text == work.UNREAD or len(text) != len(tags):
+            found.append([path, ids.get(path)])
+            continue
+        found.append([path, "lines", _texts(text, tags, cid), _texts(text, tags, UNSAID)])
+    return claims.digest("piece", place, cid, rows, found)
+
+
+def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> Optional[frozenset]:
+    """The paths a reading of the piece takes as its own, as the owners at `tree` have them: each path where it owns a
+    line, and each path of its footprint whose lines no owner follows; None where it owns no line, so all of its
+    turns' work is its own."""
+    owners = owners_at(project, where, tree)
+    if not _owns(owners, cid):
+        return None
+    owned = {path for path, tags in owners.items() if tags != work.UNREAD and cid in tags}
+    unfollowed = {path for path in footprint(project, where, held, cid) if owners.get(path, work.UNREAD) == work.UNREAD}
+    return frozenset(owned | unfollowed)
+
+
+def _owns(owners: Optional[dict], cid: str) -> bool:
+    """Whether the piece owns any line the owners follow."""
+    return owners is not None and any(tags != work.UNREAD and cid in tags for tags in owners.values())
+
+
+def _whole(owners: Optional[dict], cid: str, paths: list) -> list:
+    """The paths of a footprint the piece is known by whole: each one where it owns no line, else those whose lines
+    are not followed. Only there does any change to the file open it."""
+    return list(paths) if not _owns(owners, cid) else [path for path in paths if owners.get(path) == work.UNREAD]
+
+
+def _texts(text: list, tags: list, owner: str) -> list:
+    """The lines of `owner`, run by run: a line of another between two of its own splits the run."""
+    runs: list = []
+    for n, (line, tag) in enumerate(zip(text, tags)):
+        if tag != owner:
+            continue
+        if runs and n > 0 and tags[n - 1] == owner:
+            runs[-1] += line
+        else:
+            runs.append(line)
+    return runs
+
+
+def done_addresses(
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    held: work.Chain,
+    finished: dict,
+    began: Optional[str],
+    now: str,
+    owners: Optional[dict] = None,
+) -> dict:
+    """By claim id, the address of each piece this turn declared done, as this turn's end leaves its work: its
+    footprint with this turn's own paths, and its own lines as `owners` has them, kept with the turn in the chain."""
+    found = of(tree)
+    mine = turn_paths(project, where, held, began, now, len(held.snaps))
+    return {
+        cid: address(
+            project, where, now, place, found[(place, cid)], footprint(project, where, held, cid, mine), owners
+        )
+        for place, cid in finished
+        if (place, cid) in found
+    }
+
+
+def unmoved(
+    project: Path, where: Path, tree: claims.Tree, held: work.Chain, changed: list, now: str, owners: dict, finished
+) -> dict:
+    """Each piece done in an earlier turn, with commands, whose files this turn changed and whose address is still
+    its last done's, as no line of its own moved: by claim id, that address. Its commands run again now, since a
+    change to lines that are not its own may still break it."""
+    found, touched = {}, set(changed)
+    for (place, cid), each in sorted(of(tree).items()):
+        done = last_done(held, cid)
+        if done is None or (place, cid) in finished or not each["holds"]:
+            continue
+        prints = footprint(project, where, held, cid)
+        if touched & set(prints) and address(project, where, now, place, each, prints, owners) == done[1]:
+            found[cid] = done[1]
+    return found
+
+
+def _carry(tags: list, old: list, new: list, owner: Optional[str]) -> list:
+    """Each line's owner after a change from `old` to `new`: a line unchanged keeps its owner, and each line the
+    change made is `owner`'s."""
+    found: list = []
+    for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+        found += tags[i1:i2] if kind == "equal" else [owner] * (j2 - j1)
+    return found
+
+
+def _follow(project: Path, where: Path, owners: dict, before: str, after: str, owner: Optional[str]) -> dict:
+    """The owners after the work went from `before` to `after`, each line that changed `owner`'s; a path whose lines
+    cannot be read, or whose owners are out of step with it, is no longer followed."""
+    found = dict(owners)
+    if before == after:
+        return found
+    try:
+        paths = work.changed(project, where, before, after)
+    except work.GitFailed:  # a tree gone from the store, as when the chain began again: no line is followed past it
+        return {path: work.UNREAD for path in found}
+    for path in paths:
+        old, new, tags = (
+            work.lines(project, where, before, path),
+            work.lines(project, where, after, path),
+            found.get(path),
+        )
+        if work.UNREAD in (old, new) or tags == work.UNREAD or (tags is not None and len(tags) != len(old)):
+            found[path] = work.UNREAD
+        elif not new:
+            found.pop(path, None)
+        else:
+            found[path] = _carry([None] * len(old) if tags is None else tags, old, new, owner)
+    return found
+
+
+def _expanded(runs) -> list:
+    return work.UNREAD if runs == work.UNREAD else [owner for owner, count in runs for _ in range(count)]
+
+
+def stored(owners: dict) -> dict:
+    """The owners as the chain keeps them: by path, runs of (owner, count), each path any piece or no window
+    changed, or UNREAD."""
+    found = {}
+    for path, tags in sorted(owners.items()):
+        if tags == work.UNREAD:
+            found[path] = work.UNREAD
+            continue
+        runs: list = []
+        for tag in tags:
+            if runs and runs[-1][0] == tag:
+                runs[-1][1] += 1
+            else:
+                runs.append([tag, 1])
+        if any(tag is not None for tag, _ in runs):
+            found[path] = runs
+    return found
+
+
+def _kept_owners(held: work.Chain, upto: int) -> tuple[Optional[str], dict]:
+    """The owners the newest turn's end before `upto` kept, at its tree; where none kept any, the tree of the
+    newest turn's end, or of the first snapshot, with no line any piece's."""
+    for snap in reversed(held.snaps[:upto]):
+        if snap.kind == "turn" and snap.owners is not None:
+            return snap.tree, {path: _expanded(runs) for path, runs in snap.owners}
+    turns_ = [snap for snap in held.snaps[:upto] if snap.kind == "turn"]
+    first = turns_[-1] if turns_ else (held.snaps[0] if held.snaps else None)
+    return (first.tree if first is not None else None), {}
+
+
+def turn_owners(project: Path, where: Path, held: work.Chain, rows: list, session: str, now: str) -> dict:
+    """The owner of each line of the work as this turn's end leaves it: from the owners the last turn's end kept,
+    each stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries`
+    marker of this session's turn to its next marker, and for no window, UNSAID, anywhere else. A marker bounds a
+    window by the snapshot it kept (`hooks._window`)."""
+    tree, owners = _kept_owners(held, len(held.snaps))
+    if tree is None:
+        return {}
+    last = max(
+        [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session], default=-1
+    )
+    owner: Optional[str] = UNSAID
+    for row in rows[last + 1 :]:
+        if row.get("event") != "marker" or row.get("session") != session or not isinstance(row.get("tree"), str):
+            continue
+        owners = _follow(project, where, owners, tree, row["tree"], owner)
+        tree, owner = row["tree"], (row.get("claim") if row.get("verb") == "carries" else UNSAID)
+    return _follow(project, where, owners, tree, now, owner)
+
+
+_AT: dict = {}
+
+
+def owners_at(project: Path, where: Path, tree: str) -> Optional[dict]:
+    """The owner of each line at a snapshot: as the chain's newest turn's end kept them, followed to `tree`, each line
+    changed since then UNSAID; None where no turn's end kept any."""
+    held = work.chain(project, where)
+    for snap in reversed(held.snaps):
+        if snap.kind == "turn" and snap.owners is not None:
+            key = (str(where), snap.commit, tree)
+            if key not in _AT:
+                kept = {path: _expanded(runs) for path, runs in snap.owners}
+                _AT[key] = kept if snap.tree == tree else _follow(project, where, kept, snap.tree, tree, UNSAID)
+            return _AT[key]
+    return None
+
+
+def last_done(held: work.Chain, cid: str) -> Optional[tuple[int, Optional[str]]]:
+    """The last turn of the chain that declared the piece done, by its index, with the address kept with it; None
+    where no turn did."""
+    for n in range(len(held.snaps) - 1, -1, -1):
+        if cid in held.snaps[n].done:
+            return n, dict(held.snaps[n].addresses).get(cid)
+    return None
+
+
+def checked_at(place: str, hold: dict, *at: str) -> str:
+    """The key a command's result is kept by: the digest of its tick and of where it ran, a piece's address, or the
+    addresses of the pieces a contract joins."""
+    return claims.digest("checked", claims.hold_tick(place, hold), *at)
+
+
+def kept(held: work.Chain) -> set:
+    """Each command of a piece that held at a piece's address, by the digest of its tick and that address, as the
+    chain keeps the results of the turns that declared pieces done."""
+    return {key for snap in held.snaps for key, result in snap.checked if result == "held"}
+
+
+def judged(tree: claims.Tree, addresses: dict, checks: list[tuple]) -> tuple[dict, list[str]]:
+    """Of the pieces declared done in this turn, by `addresses`, those to judge now, each by (place, claim id) with
+    its address: every command of it held. And for each other one, the line that says it is not judged."""
+    results = {check[4]: check[2] for check in checks}
+    judge, lines = {}, []
+    for (place, cid), each in sorted(of(tree).items()):
+        if cid not in addresses:
+            continue
+        if all(results.get(claims.hold_tick(place, hold)) == "held" for hold in each["holds"]):
+            judge[(place, cid)] = addresses[cid]
+        else:
+            lines.append(words.piece_unjudged(each["words"]))
+    return judge, lines
+
+
+def owed(project: Path, where: Path, tree: claims.Tree, held: work.Chain, keys: set) -> dict:
+    """Of the rows a turn's end owes a reading, those of a piece still as it was done: each such piece by (place,
+    claim id) with its address, where its last done's address is its address now and every command of it held
+    there. Its rows are judged now, as at that done."""
+    passed, judge = kept(held), {}
+    for (place, cid), each in sorted(of(tree).items()):
+        rows = {(place, claims.claim_id(place, claim["words"])) for claim in each["rows"]}
+        done = last_done(held, cid)
+        if done is None or not rows & set(keys):
+            continue
+        now = address(project, where, held.snaps[-1].tree, place, each, footprint(project, where, held, cid))
+        wanted = [checked_at(place, hold, now) for hold in each["holds"]]
+        if now == done[1] and all(at in passed for at in wanted):
+            judge[(place, cid)] = now
+    return judge
+
+
+def told(project: Path, where: Path, tree: claims.Tree, held: work.Chain, changed: list[str]) -> list[str]:
+    """What a turn's end tells of its pieces, as sentences: each piece open again, and each overlap (`moved`)."""
+    reopened, overlaps = moved(project, where, tree, held, changed)
+    return [words.piece_reopened(said, paths) for said, paths in reopened] + [
+        words.pieces_overlap(owners, paths) for owners, paths in overlaps
+    ]
+
+
+def moved(project: Path, where: Path, tree: claims.Tree, held: work.Chain, changed: list[str]) -> tuple:
+    """What a turn's end tells of its pieces, the chain holding the turn as its last snapshot: each piece done before
+    this turn whose files this change touched and whose address moved, open again, with those files; and each set of
+    files this change touched that two pieces or more hold whole (`_whole`), with those pieces' words."""
+    found, touched = of(tree), set(changed)
+    if not found or not touched or not held.snaps:
+        return [], []
+    now, last = held.snaps[-1].tree, len(held.snaps) - 1
+    prints = {key: footprint(project, where, held, key[1]) for key in found}
+    owners = owners_at(project, where, now)
+    whole = {key: _whole(owners, key[1], paths) for key, paths in prints.items()}
+    lines = []
+    for (place, cid), piece in sorted(found.items()):
+        done, hit = last_done(held, cid), sorted(set(prints[(place, cid)]) & touched)
+        if done is None or done[0] == last or not hit:
+            continue
+        if address(project, where, now, place, piece, prints[(place, cid)]) != done[1]:
+            lines.append((piece["words"], hit))
+    shared: dict = {}
+    for path in sorted(touched):  # a file two pieces or more hold whole, where any change opens each of them
+        holders = tuple(sorted(piece["words"] for key, piece in found.items() if path in whole[key]))
+        if len(holders) > 1:
+            shared.setdefault(holders, []).append(path)
+    return lines, [(list(owners), paths) for owners, paths in sorted(shared.items())]
+
+
+def numbered(tree: claims.Tree) -> tuple[list, dict]:
+    """In a root of pieces, the person's own rows as the picker numbers them, as (number, whether an extra, words):
+    each row above the pieces, then each piece that rests on none of them, an extra they kept; and by each other
+    piece's words, the numbers of the rows above it keeps open. Nothing where the root is no frame of pieces."""
+    frame = tree.frames.get("")
+    if frame is None:
+        return [], {}
+    above = [claim for claim in frame["claims"] if claim["owner"] == "parts" and claim["narrows"] is None]
+    rests = {n: set(ledger.above_parts(frame, claim)) for n, claim in enumerate(above, 1)}
+    order = [claim["words"] for claim in frame["claims"]]
+    pieces = sorted(of(tree).values(), key=lambda each: order.index(each["words"]))
+    keeps = {each["words"]: [n for n in rests if each["words"] in rests[n]] for each in pieces}
+    extras = [each["words"] for each in pieces if not keeps[each["words"]]]
+    return [
+        *((n, False, claim["words"]) for n, claim in enumerate(above, 1)),
+        *((n, True, said) for n, said in enumerate(extras, len(above) + 1)),
+    ], {said: numbers for said, numbers in keeps.items() if numbers}

@@ -17,7 +17,6 @@ normal() {
   fi
 }
 here=$(cd "$(dirname "$(normal "$0")")/.." && pwd) || exit 1
-# The session's tier goes to Python by name; no other setting chooses it.
 recent() {
   "$1" -I -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null
 }
@@ -45,7 +44,6 @@ if [ -z "$python" ] && [ "$windows" = 1 ]; then
   fi
 fi
 if [ -n "$python" ]; then
-  exec env FRAME_LOOP_TIER="${FRAME_LOOP_TIER-}" \
-    "$python" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from frameloop.__main__ import main; sys.exit(main(sys.argv[2:]))' "$here" "$@"
+  exec "$python" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from frameloop.__main__ import main; sys.exit(main(sys.argv[2:]))' "$here" "$@"
 fi
 exit 1

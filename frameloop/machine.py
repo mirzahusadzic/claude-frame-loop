@@ -27,7 +27,8 @@ PIN = "FRAME_LOOP_TESTS_HOME"
 SUITE_MARK = ".made-by-the-suite"  # tests/pinned_home.py writes it in each home it makes
 # Apart from the installed plugin's ~/.frame/claude, whose switch and log mean other things, until this replaces it.
 MACHINE = (".frame", "loop", "claude")
-SWITCH, READINGS, LOG, WATCH, LOCK = "switch", "readings.jsonl", "log.jsonl", "watch.json", "watch.lock"
+SWITCH, FILTERS, READINGS = "switch", "filters", "readings.jsonl"
+LOG, WATCH, LOCK = "log.jsonl", "watch.json", "watch.lock"
 SWITCH_TEXT = {True: "on\n", False: "off\n"}
 LAST = "holds.json"  # the last result of each hold and contract check that did not hold, by its key
 SNAPSHOTS = "snapshots"  # the newest commit of the chain of the hooks' snapshots, in the tool's own store
@@ -35,7 +36,7 @@ STARTS = "starts.json"  # the commit of the chain at which each of the person's 
 PROPOSALS, LIVE, SESSIONS = "proposals", "live", "sessions"
 ACCOUNTS = "accounts"  # the writer's accounts, by their trees and rules; only the current rules are read
 SESSION_PROJECTS = 8  # the projects a session's record keeps, latest last
-WATCHED = (approval.FILE, SWITCH, READINGS, LOG, LAST, SNAPSHOTS, STARTS)
+WATCHED = (approval.FILE, SWITCH, FILTERS, READINGS, LOG, LAST, SNAPSHOTS, STARTS)
 OUTCOMES = ("rests", "gap", "silent", "doubt", "unread")
 RISES = ("failed", "late", "unstarted", "spent", "unknown")  # results that keep a check's place open until it holds
 LOG_BYTES, LOG_TAIL = 4 << 20, 1 << 20  # the log is trimmed past the first, to its rows in the second
@@ -127,14 +128,25 @@ def approve(where: Path, digests: list[str], sets: Optional[dict] = None) -> Non
     watch.hand(where, write)
 
 
-def set_switch(where: Path, on: bool) -> None:
+def set_switch(where: Path, on: bool, strict: bool = False) -> None:
     from frameloop import watch
 
     def write():
         write_whole(where / SWITCH, SWITCH_TEXT[on])
         return watch.Wrote(None, [SWITCH], switch=on)
 
-    watch.hand(where, write)
+    watch.hand(where, write, strict=strict)
+
+
+def set_filters(where: Path, on: bool, strict: bool = False) -> None:
+    """The person's trust in the project's Git filters, written only by their own hand."""
+    from frameloop import watch
+
+    def write():
+        write_whole(where / FILTERS, SWITCH_TEXT[on])
+        return watch.Wrote(None, [FILTERS])
+
+    watch.hand(where, write, strict=strict)
 
 
 def copies(where: Path) -> dict:
@@ -170,6 +182,14 @@ def switch_read(where: Path) -> tuple[bool, Optional[str]]:
         return False, "unreadable"
 
 
+def filters_on(where: Path) -> bool:
+    """Whether the person trusts configured Git filters in this project: absent or unclear, they are off."""
+    try:
+        return mine(where, FILTERS, 64).decode("utf-8").strip() == "on"
+    except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
+        return False
+
+
 def mine(where: Path, name: str, limit: int) -> bytes:
     """A file of the machine folder, read only where it is a plain file there, reached from the home through no
     link, and no larger than `limit`: a link, or a folder that leads out of the machine folder, counts as none."""
@@ -198,7 +218,7 @@ def digests(where: Path) -> dict:
 def mine_faults(where: Path) -> list[tuple[str, str]]:
     """Each file of the machine folder that is there and is no plain file inside it, with what it is instead."""
     found = []
-    for name in (approval.FILE, SWITCH, READINGS, LAST, LOG, WATCH):
+    for name in (approval.FILE, SWITCH, FILTERS, READINGS, LAST, LOG, WATCH):
         try:
             kind = claims.plain_kind(home_of(where), where / name)
         except OSError:
@@ -220,10 +240,9 @@ def keep_reading(
     runs: str,
     records: str,
 ) -> None:
-    """Keeps one reading: the claim's digest, its step's and the prediction it was made against, the tree id of its
-    place and of each place across a contract from it, the outcome, the trials in short, and its evidence: the
-    folder of its runs and the digest of their records. The reading calls it, and tests through scene.keep; a row
-    counts only as reading.stands holds it."""
+    """Keeps one reading: the claim's digest, its step's and the prediction it was made against, the tree id it read
+    and its sides, a piece's address or a task's, the outcome, the trials in short, and its evidence: the folder of
+    its runs and the digest of their records. The reading calls it; a row counts only as reading.stands holds it."""
     if outcome not in OUTCOMES:
         raise ValueError(outcome)
     if predicts not in claims.PREDICTS:
@@ -247,24 +266,6 @@ def keep_reading(
 def readings(where: Path) -> list[dict]:
     """The kept readings in their form; whether one counts is reading.stands's to say."""
     return [row for row in _rows(where, READINGS) if is_reading(row)]
-
-
-def keep_which(where: Path, row: dict) -> None:
-    """Keeps what the readers found each line of an account serves, with its evidence, beside the readings: the
-    account's place, its two tree ids, the claims it was asked against as (place, words), what each line serves (a
-    claim's id, none or unclear), and the folder of its runs with the digest of their records. A row counts only as
-    reading.which_stands holds it."""
-    if not is_which(row):
-        raise ValueError(row)
-    from frameloop import watch
-
-    watch.kept(where, (READINGS,), lambda: _append(where / READINGS, row))  # a hook's own write, recorded
-
-
-def whiches(where: Path) -> list[dict]:
-    """The kept rows of what each line of an account serves, in their form; whether one counts is
-    reading.which_stands's to say."""
-    return [row for row in _rows(where, READINGS) if is_which(row)]
 
 
 def lasts(where: Path) -> dict:
@@ -343,11 +344,14 @@ def set_live(
     flags: Optional[dict] = None,
     alert: Optional[str] = None,
     unapproved: Optional[dict] = None,
+    parts: Optional[dict] = None,
+    faults: Optional[list] = None,
 ) -> None:
     """The band's line for a session: the last sentence a hook said, the tension, what needs the person's eye
     counted (`flags`), the alert the band shows in their place, files changed while a proposal waited with nothing of
-    it approved (`unapproved`: its sentence, the count of files and the proposals), and when; and the watch's head as
-    this session's events last left it, one of the anchors a watch removed or rewritten is found by. Written as the
+    it approved (`unapproved`: its sentence, the count of files and the proposals), a plan's parts (`parts`: how many
+    passed, of how many, and the pieces open), and when; and the watch's head
+    as this session's events last left it, one of the anchors a watch removed or rewritten is found by. Written as the
     hooks' own write, which the watch records, so the band draws it only as `line` finds it recorded. What runs now
     in another process of this session's hooks is kept beside it while that process lives; any other is dropped."""
     from frameloop import watch  # it reads this module's files, so it is reached only when asked
@@ -359,6 +363,8 @@ def set_live(
         "flags": flags or {},
         **({"alert": alert} if alert else {}),
         **({"unapproved": unapproved} if unapproved else {}),
+        **({"parts": parts} if parts else {}),
+        **({"faults": faults} if faults else {}),  # each standing fault's line, for /frame-loop while it stands
         "at": at,
         **({"watch": anchor} if isinstance(anchor, dict) else {}),
     }
@@ -479,15 +485,23 @@ def plain_name(session: str) -> Optional[str]:
     return session
 
 
+# The files of its folders the watch keeps: each proposal by its id, each account, and each session's line.
+WATCHED_NAMES = re.compile(rf"{PROPOSALS}/\d+\.json|(?:{ACCOUNTS}|{LIVE})/[^/]+\.json")
+
+
 def watched(name: str) -> bool:
     """Whether the watch keeps a file of the machine folder, by its path from it, as _hashes finds them."""
-    return name in WATCHED or re.fullmatch(rf"(?:{PROPOSALS}|{ACCOUNTS}|{LIVE})/[^/]+\.json", name) is not None
+    return name in WATCHED or WATCHED_NAMES.fullmatch(name) is not None
 
 
 def _hashes(where: Path, project: Path) -> dict[str, str]:
+    """The state of each file the watch keeps, by its path: the ticks, the switch, filter trust, the readings, the
+    log, the last results, the snapshots and the starts (WATCHED); every proposal, account and live file; and every
+    frame file of the project. No run folder, nor withhold.json or writer/, is among them."""
     found = {name: _digest(where / name) for name in WATCHED}
     for folder in (PROPOSALS, ACCOUNTS, LIVE):
-        found.update({f"{folder}/{path.name}": _digest(path) for path in sorted((where / folder).glob("*.json"))})
+        held = sorted((where / folder).glob("*.json"))
+        found.update({f"{folder}/{path.name}": _digest(path) for path in held if watched(f"{folder}/{path.name}")})
     found.update({path.relative_to(project).as_posix(): _digest(path) for path in claims.frame_files(project)})
     return {name: held for name, held in found.items() if held is not None}
 
@@ -662,6 +676,27 @@ def write_whole(path: Path, text: str, top: Optional[Path] = None) -> None:
         host.replace(beside.name, path.name, src_dir_fd=folder, dst_dir_fd=folder)
 
 
+def keep_aside(path: Path, name: str, top: Optional[Path] = None) -> Path:
+    """A file kept beside where it stood under `name`, or that name with a counter where it is taken, never over a
+    file already there and with nothing deleted; on macOS and Linux through the folder descriptor held, as a second
+    name the next whole write of `path` leaves alone. Gives where it is kept."""
+    top = top if top is not None else home()
+    stem, dot, ending = name.rpartition(".")
+    for n in range(1, 1000):
+        kept = path.with_name(name if n == 1 else f"{stem}-{n}{dot}{ending}")
+        try:
+            if host.WINDOWS:
+                folders(path.parent, top)
+                host.new_file(path, kept)
+            else:
+                with _folder(path.parent, top) as folder:
+                    host.new_file(path.name, kept.name, src_dir_fd=folder, dst_dir_fd=folder)
+            return kept
+        except FileExistsError:
+            continue
+    raise FileExistsError(path.with_name(name))
+
+
 def names(path: Path, top: Optional[Path] = None) -> list[str]:
     """The names in a folder, read from the descriptor held for the folder that was checked, never through another
     folder swapped into its place."""
@@ -750,31 +785,4 @@ def is_reading(row) -> bool:
         and row["runs"].strip() != ""
         and isinstance(row.get("records"), str)
         and re.fullmatch(r"[0-9a-f]{64}", row["records"]) is not None
-    )
-
-
-def is_which(row) -> bool:
-    """What each line of an account serves, in its form, with its evidence: never a reading of a claim."""
-    pairs = row.get("claims") if isinstance(row, dict) else None
-    return (
-        isinstance(row, dict)
-        and "claim" not in row
-        and (
-            isinstance(row.get("which"), str)
-            and isinstance(row.get("place"), str)
-            and isinstance(row.get("before"), str)
-            and isinstance(row.get("after"), str)
-            and (row.get("notice") is None or isinstance(row.get("notice"), str))
-            and isinstance(pairs, list)
-            and all(
-                isinstance(pair, list) and len(pair) == 2 and all(isinstance(each, str) for each in pair)
-                for pair in pairs
-            )
-            and isinstance(row.get("lines"), list)
-            and all(isinstance(each, str) for each in row["lines"])
-            and isinstance(row.get("runs"), str)
-            and row["runs"].strip() != ""
-            and isinstance(row.get("records"), str)
-            and re.fullmatch(r"[0-9a-f]{64}", row["records"]) is not None
-        )
     )

@@ -11,7 +11,7 @@ more than one further call. The checks are patterns, so they catch the plain for
 A word the person wrote in a requirement at the place, an option, a command or a file name among them, is never a
 quote: it is what they asked to observe. The check learns those words; the writer never does.
 
-The writer is one call of a small model through the person's own `claude -p`:
+In Claude the writer is one call of a small model through the person's own `claude -p`:
 no tools, no MCP, no slash commands, no session kept, one turn. Its session loads nothing of the person's own: safe
 mode turns off their plugins, hooks, MCP servers and CLAUDE.md, no settings file is read, and every hook is turned
 off by the settings it is given; their login is kept. So a private change passes through none of their plugins.
@@ -23,43 +23,55 @@ the next reading that needs it; the account of the older rules stays beside it a
 Each line still at fault in the answer that stands is kept in that account as its line and fault. It is kept for a
 maintainer to inspect on this machine alone, and is never put in a claim, reading span, model prompt or line to a
 person.
-
-An implementer's notice has an account of its own, from a call of its own beside the change, so it never reaches the
-call that writes the change's account: each of its lines begins as the implementer's word and says what the change
-shows of it, and it is kept by the two trees, the notice's digest and the notice writer's own rules.
 """
 
 from __future__ import annotations
 
+import ast
+import concurrent.futures
+import difflib
 import hashlib
 import json
 import re
 import shutil
 import time
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import NamedTuple, Optional, Sequence
 
-from frameloop import machine, now, screen, watch, words, work
+from frameloop import intent, machine, now, screen, watch, words, work
 
 MODEL = "claude-haiku-5-5"
-FORM = 1  # raised with every change to what faults or formed find
-FORM_SOURCE = "aa086f2c41ebeaaf9dab7e0356e89d68077852dedba3feb2a936afe52317eeda"  # pinned by tests/test_account.py
+FORM = 7  # raised with every change to what faults or formed find
+FORM_SOURCE = "710086c4bb849753da675f5463751524703d6185f7f453f5b5a606fa94634943"  # pinned by tests/test_account.py
 WRITER_SECONDS = 180  # the writer's own bound, or the turn's time left where that is shorter
+WRITERS = 8  # the writer calls of one account asked at once: the code's, and one for each section of the docs'
+SHAPE = 3  # raised with every change to how a change is cut into the writer's calls
+REGION_LINES = 30  # around a change in code that is neither Python nor a page, the lines its context tells each way
+SECTION_CHARS = 16_000  # a page of the docs past this is told in sections, a call each, split at its headings
+# Where a page's change may be cut into sections: before a heading, kept, added or taken out, or a hunk of the diff.
+HEADING = re.compile(r"^(?:[-+\x20]#{1,6}\x20|@@)")
 LIMIT = 400000  # a longer change is told from its first characters, and says where it was cut
-FOLDER, WRITER = machine.ACCOUNTS, "writer"
+FOLDER, WRITER_FOLDER = machine.ACCOUNTS, "writer"
 NUMBERED = re.compile(r"^\s*\d{1,3}[.)]\s+(\S.*?)\s*$")
+# A program a person runs by its interpreter, as they type it: the interpreter, then the file it runs.
+RUNNER = re.compile(r"(?i)(?<![\w/.-])(?:python3?|py|node|deno|bun|ruby|perl|php|bash|sh|zsh)\x20+(\S+)")
+# A script of the change run as a program of its own, as `notes.py add` or running ./notes.py --list: at the start of
+# a backticked command, or after a word that says it is run, with a space after it. «Command» says nothing is run.
+DIRECT = re.compile(r"(?i)(?:(?<=`)|(?<=\brun\x20)|(?<=\bruns\x20)|(?<=\brunning\x20))(?:\./)?([^\s`]+)(?=\x20)")
 # A name as code writes it: an option, a call, or a word joined by an underscore, a dot or an inner capital.
 TOKEN = re.compile(r"(?<![\w-])--?[A-Za-z][\w-]*|[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:\(\))?")
 SLASHED = re.compile(r"\w[\w.-]*/[\w./-]*\w")
-# What a line says of the code before the change, rather than of what the change made it do.
+# What a line says of the code before the change, rather than of what the change made it do. A word of what still
+# holds now, as "still", "unchanged" or "remains", tells the present, and is no mark of the past.
 PAST = re.compile(
     r"(?i)\b(?:no\x20longer|any\x20?more|previously|formerly|originally|used\x20to|instead\x20of|"
     r"rather\x20than|until\x20now|as\x20before|than\x20before|before\x20(?:this|the)\x20change|"
-    r"as\x20it\x20did|still|existing|unchanged|remains?|changes?\x20from|changed\x20from|"
+    r"as\x20it\x20did|changes?\x20from|changed\x20from|"
     r"replac(?:es|ed|ing)|in\x20place\x20of|w(?:as|ere)\x20\w+ing|had\x20been)\b"
 )
 QUOTED = re.compile(r'"[^"\n]+"|“[^”\n]+”|‘[^’\n]+’|(?<![\w’])\'[^\'\n]+\'(?!\w)')  # a literal, quoted
 BACKTICKED = re.compile(r"`[^`\n]*`")
+HIDES = re.compile(f"[{words.UNSHOWN}]")  # a control, a separator, or a mark that hides or turns text
 EDGES = "\"'“”‘’«»`.,;:!?()[]{}<>"  # what a word of the person's is read without, at either end
 # What names a piece of code next to a word, as "the greet function" names greet.py's code by its file.
 CODE_NOUNS = r"(?:function|method|module|file|class|script|helper|routine|procedure|command|handler)s?"
@@ -75,6 +87,9 @@ NEGATED = re.compile(
     r"(?i)\b(?:not|never|cannot)\b|n['’]t\b|^\W*(?:no|nothing|none|neither|nor)\b|"
     r"^\W*there\x20(?:is|are|was|were)\x20no\b|\b(?:the|this)\x20change\b.*\b(?:no|nothing|none)\b"
 )
+# A negation of the person's own words, with the word before it and the word after, as «does not show» in their «a
+# number --list does not show»: in a line's main clause it is theirs, no mark of what the change does not do.
+THEIR_NEGATION = re.compile(r"(?i)[\w'’-]+\s+(?:not|never|cannot)\s+[\w-]+|[\w-]+n['’]t\s+[\w-]+")
 MADE = r"(?:project|repository|package|module|script|(?:source|python|documentation)\x20files?)"
 HOUSEKEEPING = re.compile(
     r"(?i)\bdoc\x20?strings?\b|\b(?:code|source|inline|header)\x20comments?\b|"
@@ -94,34 +109,56 @@ POINTS_BACK = re.compile(
 OPENING = re.compile(r"(?i)^\W*the\x20([a-z][\w-]*\x20[a-z][\w-]*)\b")  # its first two words after "the"
 KINDS = {"A": "added", "D": "deleted"}  # every other status a change gives a path is a modification
 ALONE = '{"disableAllHooks":true}'  # the writer's own settings: no hook of any settings file runs
+# Where each file's stretch of a change begins, with its names.
+FILE_HEAD = re.compile(r"^diff\x20--git\x20(.*)$", re.M)
+# Each input a writer did not answer in time, by the deadline of the reading that asked it: that reading, a turn's
+# end, does not ask it the same again, as each claim at a place reads the same account.
+_LATE: set = set()
 
 
-def _rules(noticed: bool = False) -> str:
+def _rules() -> str:
     """The rules an account is written under: the writer's asks, its instruction, its model and the form check's
     number, in a fixed order so a change to any of them makes another account."""
-    ask, instruction, again = (
-        (words.NOTICE_ASK, words.NOTICE_INSTRUCTION, words.NOTICE_AGAIN)
-        if noticed
-        else (words.WRITER_ASK, words.WRITER_INSTRUCTION, words.WRITER_AGAIN)
-    )
     faults = [
         words.FAULT_QUOTES,
         words.FAULT_PAST,
-        words.FAULT_UNMARKED,
         words.FAULT_NEGATIVE,
         words.FAULT_HOUSEKEEPING,
         words.FAULT_DETAIL,
         words.FAULT_SEP,
     ]
     held = json.dumps(
-        [ask, instruction, again, *faults, *([words.NOTICE_LEAD] if noticed else []), MODEL, FORM],
+        [
+            words.WRITER_ASK,
+            words.WRITER_INSTRUCTION,
+            words.WRITER_AGAIN,
+            *faults,
+            MODEL,
+            FORM,
+            words.WRITER_DOCS,
+            SECTION_CHARS,
+            SHAPE,
+            REGION_LINES,
+            words.WRITER_PART,
+            words.NOTHING_NEW_ALONE,
+            intent.FORM,
+        ],
         ensure_ascii=False,
         separators=(",", ":"),
     )
     return hashlib.sha256(held.encode("utf-8")).hexdigest()
 
 
-RULES, NOTICE_RULES = _rules(), _rules(True)
+RULES = _rules()
+
+
+class Scope(NamedTuple):
+    """What an account is cut to: the paths it may tell, and for a reading's context, the tree of the latest change it
+    serves, each path told only near that change, so the context grows with the change and never with the project.
+    With no `near`, each path is told as the change has it: a piece's own files of a change that touched others."""
+
+    paths: tuple
+    near: Optional[str] = None
 
 
 def empty(project: Path, where: Path) -> str:
@@ -129,13 +166,17 @@ def empty(project: Path, where: Path) -> str:
     return _git(project, where, "mktree", given="").strip()
 
 
-def kept(where: Path, before: str, after: str, notice: Optional[str] = None) -> Optional[dict]:
-    """The account of the rules that stand now, kept for these two tree ids, or for an implementer's notice beside
-    the change between them by the notice's digest; None where there is none of those rules in its form. An account of
-    other rules, or an old name with no rules in it, is left where it is and never read as this account."""
-    rules = NOTICE_RULES if notice is not None else RULES
-    held = machine.read_json(where, where / _name(before, after, notice, rules))
-    return held if _held(held, before, after, notice, rules) else None
+def kept(where: Path, before: str, after: str, scope: Optional[Scope] = None) -> Optional[dict]:
+    """The account of the rules that stand now, kept for these two tree ids and this scope; None where there is none
+    of those rules in its form. An account of other rules, or an old name with no rules in it, is left where it is and
+    never read as this account."""
+    held = machine.read_json(where, where / _name(before, after, RULES, scope))
+    return held if _held(held, before, after, RULES) and held.get("scope") == _scoped(scope) else None
+
+
+def _scoped(scope: Optional[Scope]) -> Optional[list]:
+    """A scope as an account keeps it, or None for an account of the whole change."""
+    return None if scope is None else [sorted(scope.paths), scope.near]
 
 
 def current(where: Path) -> list[dict]:
@@ -147,28 +188,36 @@ def current(where: Path) -> list[dict]:
         return []
     found = []
     for path in sorted(folder.glob("*.json")):
-        if not path.name.endswith((f"-{RULES[:12]}.json", f"-{NOTICE_RULES[:12]}.json")):
+        if not path.name.endswith(f"-{RULES[:12]}.json"):
             continue
         held = machine.read_json(where, path)
         if isinstance(held, dict):
-            before, after, notice = held.get("before"), held.get("after"), held.get("notice")
-            rules = NOTICE_RULES if notice is not None else RULES
+            before, after = held.get("before"), held.get("after")
             if (
                 isinstance(before, str)
                 and isinstance(after, str)
-                and (notice is None or isinstance(notice, str))
-                and path.name == Path(_name(before, after, notice, rules)).name
-                and _held(held, before, after, notice, rules)
+                and path.name == Path(_name(before, after, RULES, _scope_of(held.get("scope")))).name
+                and _held(held, before, after, RULES)
             ):
                 found.append(held)
     return found
 
 
+def _scope_of(kept) -> Optional[Scope]:
+    """The scope an account keeps, as `_scoped` keeps one; None for an account of the whole change, or one not so."""
+    if not (isinstance(kept, list) and len(kept) == 2 and isinstance(kept[0], list)):
+        return None
+    paths, near = kept
+    if not all(isinstance(each, str) for each in paths) or not (near is None or isinstance(near, str)):
+        return None
+    return Scope(tuple(paths), near)
+
+
 def filename(held: dict) -> str:
-    """The path of an account from a machine folder, by the rules its own field names and its notice's digest."""
+    """The path of an account from a machine folder, by the rules its own field names."""
     held_rules = held.get("rules")
     rules = held_rules if isinstance(held_rules, str) and re.fullmatch(r"[0-9a-f]{64}", held_rules) else None
-    return _name(held.get("before"), held.get("after"), held.get("notice"), rules)
+    return _name(held.get("before"), held.get("after"), rules, _scope_of(held.get("scope")) if rules else None)
 
 
 def lost(held: dict) -> int:
@@ -193,14 +242,13 @@ def lost_lines(held: dict) -> list[dict]:
     )
 
 
-def _held(held, before: str, after: str, notice: Optional[str], rules: str) -> bool:
-    """Whether a value is an account in its form, of these two trees, this notice and these rules. Version 1's number
-    of dropped lines and version 2's lines are both read; the version is otherwise the current one."""
+def _held(held, before: str, after: str, rules: str) -> bool:
+    """Whether a value is an account in its form, of these two trees and these rules. Version 1's number of dropped
+    lines and version 2's lines are both read; the version is otherwise the current one."""
     if not (
         isinstance(held, dict)
         and held.get("before") == before
         and held.get("after") == after
-        and held.get("notice") == notice
         and held.get("rules") == rules
     ):
         return False
@@ -224,53 +272,122 @@ def _held(held, before: str, after: str, notice: Optional[str], rules: str) -> b
             for each in dropped
         )
     )
-    return lines and isinstance(held.get("files"), dict) and (old_dropped or new_dropped)
+    pages = held.get("pages")  # none where the account is older than the pages: every line is then the code's
+    paged = pages is None or (
+        isinstance(pages, list)
+        and len(pages) == len(claims or [])
+        and all(page is None or (isinstance(page, str) and page) for page in pages)
+    )
+    return lines and paged and isinstance(held.get("files"), dict) and (old_dropped or new_dropped)
 
 
-def refused(project: Path, where: Path, before: str, after: str) -> Optional[str]:
-    """The kind of the secret that keeps the change between two tree ids from being sent at all, as make would find
-    it; None where it may be sent, or its account is kept already."""
-    if kept(where, before, after) is not None:
+def refused(project: Path, where: Path, before: str, after: str, scope: Optional[Scope] = None) -> Optional[str]:
+    """The kind of the secret that keeps the change between two tree ids, within its scope where it has one, from
+    being sent at all, as make would find it; None where it may be sent, or its account is kept already."""
+    if kept(where, before, after, scope) is not None:
         return None
     try:
         old, new = _objects(project, where, before, after)
-        diff = _diff(project, where, before, after, old, new)
+        diff = _diff(project, where, before, after, old, new, scope)
     except work.GitFailed:
         return None  # make says why
     sent, cut = screen.cut(diff)
     return cut if sent is None else None
 
 
+def touched(project: Path, where: Path, before: str, after: str) -> set:
+    """Every path a change between two trees touched; none where git cannot tell, as make then says why."""
+    try:
+        old, new = _objects(project, where, before, after)
+        return {path for paths in _files(project, where, before, after, old, new).values() for path in paths}
+    except work.GitFailed:
+        return set()
+
+
 def make(
-    project: Path, where: Path, before: str, after: str, deadline: float, asked: Sequence[str] = ()
+    project: Path,
+    where: Path,
+    before: str,
+    after: str,
+    deadline: float,
+    asked: Sequence[str] = (),
+    place: str = "",
+    scope: Optional[Scope] = None,
 ) -> tuple[Optional[dict], Optional[str]]:
     """The account of the change between two tree ids of a place under the rules that stand now: kept, or written now.
-    An account of other rules is left where it is. Where there is none, why, in words. `asked` are the words of the
-    requirements the person approved at the place: a word of theirs in a line is never a quote of code."""
-    held = kept(where, before, after)
+    An account of other rules is left where it is. Where there is none, why, in words: a writer late, with the
+    change's size and its largest files under `place`. `asked` are the words of the requirements the person approved
+    at the place: a word of theirs in a line is never a quote of code. With a `scope`, only its paths are told, each
+    near the change its `near` tree ends: a reading's context, which grows with the change and not the project."""
+    held = kept(where, before, after, scope)
     if held is not None:
         return held, None
     try:
         old, new = _objects(project, where, before, after)
-        diff = _diff(project, where, before, after, old, new)
-        files = _files(project, where, before, after, old, new)
+        diff = _diff(project, where, before, after, old, new, scope)
+        files = _files(project, where, before, after, old, new, scope)
+        near = None if scope is None else scope.near
+        code, docs, read = _apart(project, where, (before, after, old, new), files, place, near)
     except work.GitFailed:  # a submodule's commits are not in the store, and nothing else is to be had of them
         return None, words.GIT_UNSHOWN
     sent, cut = screen.cut(diff)
     if sent is None:
         return None, words.secret(cut)
     # The person's words go to the form check alone, never to the writer: it writes without knowing what was asked,
-    # or the check would read the writer's echo of the requirement as the work's.
-    claims, calls, dropped = _written(
-        where,
-        words.WRITER_ASK,
-        _fitted(sent),
-        words.WRITER_INSTRUCTION,
-        lambda said: formed(said, sent, files, asked),
-        deadline,
-    )
-    if calls is None:
-        return None, claims
+    # or the check would read the writer's echo of the requirement as the work's. And the writer never reads the
+    # intent beside the code (intent.py): what the code does is told from the code alone, the docs apart.
+    # Each page of the docs is a call of its own, a long one cut into sections. The code is one call while it is short;
+    # past SECTION_CHARS each file is a call of its own, cut the same way, and told which other files the change
+    # touches, so a long change is told at the grain of its files and no call outgrows the writer's time. The calls
+    # are asked side by side, at most WRITERS at once.
+    whole = "".join(text for _, text in code)
+    files_ = [(None, whole)] if len(whole) <= SECTION_CHARS else code
+    touched = [path for path, _ in code] if len(files_) > 1 else []
+    parts = []
+    for text, instruction, page in (
+        *((section, words.WRITER_INSTRUCTION, p) for p, t in files_ for section in _sections(t)),
+        *((section, words.WRITER_DOCS, p) for p, t in docs for section in _sections(t)),
+    ):
+        if not text:
+            continue
+        part, found = screen.cut(text)
+        if part is None:
+            return None, words.secret(found)
+        coded = instruction == words.WRITER_INSTRUCTION and touched
+        parts.append((part, instruction, page, words.writer_part(page, touched) if coded else ""))
+
+    def in_form(lines: list) -> list:
+        return formed(lines, sent, files, asked)
+
+    def told(each: tuple) -> tuple:
+        part, instruction, _, context = each
+        return _written(where, words.WRITER_ASK, context + _fitted(part), instruction, in_form, deadline)
+
+    # Each call's answer is kept by what it was given, so a turn's end that runs out of time keeps what it was told,
+    # and the next asks only the rest. They are kept here, one by one, once every call has returned.
+    keys = [_part_name(before, after, instruction, context + part, asked) for part, instruction, _, context in parts]
+    answers = [_part_kept(where, key) for key in keys]
+    todo = [n for n, answer in enumerate(answers) if answer is None]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=WRITERS) as pool:
+        for n, answer in zip(todo, pool.map(told, [parts[n] for n in todo])):
+            answers[n] = answer
+    for n in todo:
+        said, asked_, lost = answers[n]
+        if asked_ is not None:
+            held = {"said": said, "calls": asked_, "dropped": lost}
+            watch.kept(where, (keys[n],), lambda key=keys[n], held=held: machine.keep_json(where / key, held))
+    # Each line keeps the file it tells, a page of the docs or a file of a long change's code, so a reading takes a
+    # file's lines only where the file is its own. A short change's code, told whole, keeps none.
+    claims, pages, calls, dropped = [], [], 0, []
+    for (_, _, page, _), (said, asked_, lost) in zip(parts, answers):
+        if asked_ is None:
+            given = "".join(each for each, *_ in parts)  # all the writer was given, told by size and files
+            return None, _late(place, given, (old, new) != (before, after)) if said == words.WRITER_LATE else said
+        claims, pages, calls, dropped = claims + said, pages + [page] * len(said), calls + asked_, dropped + lost
+    if not calls:  # tests, comments or docstrings alone: nothing a writer could tell of what the software does
+        claims, pages = [words.NOTHING_NEW_ALONE], [None]
+    elif not claims:  # every line of every call broke the rules: a call whose lines all did gives up its own alone
+        return None, words.WRITER_FAULTED
     # The dropped lines stay only in this file: no page, reading span, writer prompt or session is made from them.
     account = {
         "version": 2,
@@ -278,15 +395,244 @@ def make(
         "after": after,
         "rules": RULES,
         "claims": claims,
+        "pages": pages,
+        "scope": _scoped(scope),
         "files": files,
         "cut": cut,
         "model": MODEL,
         "calls": calls,
         "dropped": dropped,
+        "stripped": read["stripped"],
+        "untold": read["untold"],
     }
-    name = _name(before, after, None, RULES)
+    name = _name(before, after, RULES, scope)
     watch.kept(where, (name,), lambda: machine.keep_json(where / name, account))  # the hook's own, recorded
     return account, None
+
+
+def _apart(
+    project: Path, where: Path, sides: tuple, files: dict, place: str, near: Optional[str] = None
+) -> tuple[list, list, dict]:
+    """The change told apart, as its writer may read it: the code's, each file apart with its comments and docstrings
+    taken out (intent.stripped); the docs', each page whole and apart; and how each code path was read, and the tests
+    left untold. A hidden path's content is never read, as in _diff; a file not read as text is git's own diff of it,
+    read as it is. With `near`, each file is told only near the change that ends at that tree (`_near`), and a file
+    that change does not touch, or one not read as text, is not told."""
+    before, after, old, new = sides
+    hidden = set().union(*(work.hidden(where, side) for side in sides))
+    whole = (old, new) != (before, after)  # a place that is one file: its two objects are the file's
+    code, docs, stripped, untold = [], [], {}, []
+    full = {
+        path: place if whole else "/".join(filter(None, (place, path))) for paths in files.values() for path in paths
+    }
+    made = _generated(project, sorted(full.values()))
+    for path in sorted(full):
+        named = place if whole else path
+        if "" in hidden or path in hidden:
+            continue
+        found = intent.kind(named)
+        if found == intent.TEST or full[path] in made:
+            untold.append(named)
+            continue
+        was, now = _text(project, where, old, path), _text(project, where, new, path)
+        if near is not None and not whole:
+            now = None if now is None else _near(project, where, new, near, path, named, now)
+            if not now:
+                continue
+        if was is None or now is None:
+            text, how = (
+                _diff(project, where, before, after, old, new)
+                if whole
+                else _git(
+                    project,
+                    where,
+                    "diff",
+                    "--no-ext-diff",
+                    "--no-textconv",
+                    "--no-renames",
+                    "--no-color",
+                    old,
+                    new,
+                    "--",
+                    f":(top,literal){path}",
+                ),
+                intent.NONE,
+            )
+            text = _readable(text)
+        else:
+            how = None
+            if found == intent.CODE:
+                (was, _), (now, how) = intent.stripped(named, was), intent.stripped(named, now)
+                if _bare(was) == _bare(now):  # comments, docstrings or blank lines alone changed: nothing to tell
+                    was = now
+            text = "".join(_unified(named, was, now))
+        if found == intent.DOC:
+            docs.append((named, text))
+        else:
+            code.append((named, text))
+        if found == intent.CODE:
+            stripped.setdefault(how, []).append(named)
+    return code, docs, {"stripped": stripped, "untold": untold}
+
+
+# A hunk of `git diff -U0`, by where its lines stood: its first line and how many.
+HUNK = re.compile(r"^@@\x20-(\d+)(?:,(\d+))?\x20\+", re.M)
+PAGE_HEADING = re.compile(r"#{1,6}\s")
+
+
+def _near(project: Path, where: Path, base: str, near: str, path: str, named: str, text: str) -> str:
+    """A file as it stood at `base`, cut to what lies near the change from there to `near`: in Python each top-level
+    statement the change touches, whole, so the cut still parses and its intent comes out exactly; in a page each
+    section the change touches, heading to heading; elsewhere REGION_LINES each way of each changed line. Empty where
+    the change does not touch the file."""
+    changed = _changed(project, where, base, near, path)
+    if not changed:
+        return ""
+    lines = text.splitlines(keepends=True)
+    spans = _python_spans(text, changed) if named.endswith((".py", ".pyi")) else None
+    if spans is None:
+        around = [(a - REGION_LINES, b + REGION_LINES) for a, b in changed]
+        spans = _page_spans(lines, changed) if intent.kind(named) == intent.DOC else around
+    wanted = sorted({n for a, b in spans for n in range(max(a, 1), min(b, len(lines)) + 1)})
+    return "".join(lines[n - 1] for n in wanted)
+
+
+def _changed(project: Path, where: Path, base: str, near: str, path: str) -> list:
+    """The lines of a file that a change touched, as they stood: each as (first, last), from 1; a line added after
+    the n-th as (n, n)."""
+    said = _git(
+        project,
+        where,
+        "diff",
+        "-U0",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--no-renames",
+        "--no-color",
+        base,
+        near,
+        "--",
+        f":(top,literal){path}",
+    )
+    found = []
+    for head in HUNK.finditer(said):
+        first = max(int(head.group(1)), 1)
+        found.append((first, first + max(int(head.group(2) or 1), 1) - 1))
+    return found
+
+
+def _python_spans(text: str, changed: list) -> Optional[list]:
+    """The top-level statements of Python that the changed lines touch, each by its first and last line, decorators
+    in; a changed line between them is told with its lines around. None where the text does not parse."""
+    try:
+        body = ast.parse(text).body
+    except (SyntaxError, ValueError):
+        return None
+    nodes = [
+        (min([node.lineno, *(each.lineno for each in getattr(node, "decorator_list", []))]), node.end_lineno)
+        for node in body
+    ]
+    spans = []
+    for a, b in changed:
+        hit = [(first, last) for first, last in nodes if first <= b and last >= a]
+        spans += hit or [(a - REGION_LINES, b + REGION_LINES)]
+    return spans
+
+
+def _page_spans(lines: list, changed: list) -> list:
+    """The sections of a page that the changed lines touch, each from its heading to the line before the next."""
+    starts = sorted({1, *(n for n, line in enumerate(lines, 1) if PAGE_HEADING.match(line))})
+    bounds = [(first, (starts[k + 1] - 1) if k + 1 < len(starts) else len(lines)) for k, first in enumerate(starts)]
+    return [(first, last) for first, last in bounds if any(first <= b and last >= a for a, b in changed)]
+
+
+def _sections(text: str) -> list:
+    """A page's change as its writer is given it: whole where it is short; else in sections of about SECTION_CHARS,
+    each beginning at a heading or a hunk, with the page's own lines before its first hunk at the head of each."""
+    if len(text) <= SECTION_CHARS:
+        return [text]
+    lines = text.splitlines(keepends=True)
+    start = next((n for n, line in enumerate(lines) if line.startswith("@@")), len(lines))
+    found, now, size = [], [], 0
+    for line in lines[start:]:
+        if size >= SECTION_CHARS and HEADING.match(line):
+            found, now, size = found + [now], [], 0
+        now, size = now + [line], size + len(line)
+    return ["".join(lines[:start] + each) for each in [*found, now]]
+
+
+def _part_name(before: str, after: str, instruction: str, part: str, asked: Sequence[str]) -> str:
+    """Where one call's answer is kept: by the rules, the two trees, its instruction, what it was given and the
+    person's words its lines were held against."""
+    held = json.dumps([RULES, before, after, instruction, part, sorted(asked)], ensure_ascii=False)
+    return f"{FOLDER}/part-{hashlib.sha256(held.encode('utf-8')).hexdigest()[:40]}.json"
+
+
+def _part_kept(where: Path, key: str) -> Optional[tuple]:
+    """One call's answer kept by an earlier reading, as `_written` gives it; None where there is none in its form."""
+    held = machine.read_json(where, where / key)
+    if not (isinstance(held, dict) and set(held) == {"said", "calls", "dropped"}):
+        return None
+    said, calls, dropped = held["said"], held["calls"], held["dropped"]
+    lines = isinstance(said, list) and all(isinstance(c, str) and c and "\n" not in c for c in said)
+    lost = isinstance(dropped, list) and all(
+        isinstance(each, dict) and set(each) == {"line", "fault"} and all(isinstance(v, str) for v in each.values())
+        for each in dropped
+    )
+    told = bool(said or dropped)  # a call says something, or every line it said was dropped
+    return (said, calls, dropped) if lines and lost and told and type(calls) is int and calls in (1, 2) else None
+
+
+def _generated(project: Path, paths: list) -> set:
+    """The paths the project marks as made by a program, `linguist-generated` in its .gitattributes: what makes them
+    is told already, so the writer never reads them, as it never reads a test."""
+    out = work.git(project, "check-attr", "-z", "--stdin", "linguist-generated", given="".join(f"{p}\0" for p in paths))
+    fields = (out or "").split("\0")
+    return {fields[n] for n in range(0, len(fields) - 2, 3) if fields[n + 2] in ("set", "true")}
+
+
+def _readable(text: str) -> str:
+    """git's own diff of a file not read as text, as the writer can be given it: each byte that is not UTF-8, which
+    git's answer keeps as an escape no text can carry, shown as the replacement character."""
+    return text.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+
+
+def _bare(text: str) -> list[str]:
+    """A text's lines that hold anything, as code is compared once its intent is out."""
+    return [line.rstrip() for line in text.splitlines() if line.strip()]
+
+
+def _text(project: Path, where: Path, side: str, path: str) -> Optional[str]:
+    """A file's text on one side of a change: empty where it is not there, None where it is past work.TEXT_BYTES or
+    is not text."""
+    held = work.lines(project, where, side, path) if path else _blob(project, where, side)
+    return None if held == work.UNREAD else "".join(held)
+
+
+def _blob(project: Path, where: Path, side: str):
+    """A file place's lines by its object, read as work.lines reads a path."""
+    text = work.git(project, "cat-file", "blob", side, more=work.store(project, where))
+    if text is None or len(text) > work.TEXT_BYTES or "\0" in text:  # none: unread, as work.lines has it
+        return work.UNREAD
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return work.UNREAD
+    return text.splitlines(keepends=True)
+
+
+def _unified(path: str, was: str, now: str) -> list[str]:
+    """The change of one file between two texts, as git shows it."""
+    if was == now:
+        return []
+    lines = difflib.unified_diff(
+        was.splitlines(keepends=True),
+        now.splitlines(keepends=True),
+        fromfile=f"a/{path}" if was else "/dev/null",
+        tofile=f"b/{path}" if now else "/dev/null",
+    )
+    head = " ".join(("diff", "--git", f"a/{path}", f"b/{path}")) + "\n"  # as git heads each file's stretch
+    return [head, *(line if line.endswith("\n") else line + "\n" for line in lines)]
 
 
 def _written(where: Path, ask: str, given: str, instruction: str, check, deadline: float) -> tuple:
@@ -298,19 +644,24 @@ def _written(where: Path, ask: str, given: str, instruction: str, check, deadlin
     left = deadline - time.monotonic()
     if left <= 0:
         return words.NO_TIME, None, []
-    said, why = _write(where / WRITER, ask, given, min(WRITER_SECONDS, left), instruction)
+    late = (deadline, instruction, hashlib.sha256(given.encode("utf-8")).hexdigest())
+    if late in _LATE:  # it did not answer this in time in this reading, and is not asked the same again in it
+        return words.WRITER_LATE, None, []
+    said, why = _write(where / WRITER_FOLDER, ask, given, min(WRITER_SECONDS, left), instruction)
+    if why == words.WRITER_LATE:
+        _LATE.add(late)
     if why is not None:
         return why, None, []
     claims = _numbered(said)
     if not claims:
-        return words.WRITER_EMPTY, None, []
+        return words.WRITER_FAILED, None, []  # an answer with no numbered line is no answer
     if screen.secret_in(*claims):
         return words.secret(screen.secret_in(*claims)), None, []
     found, calls = check(claims), 1
     left = deadline - time.monotonic()
     if found and left > 0:  # asked once more, each fault named; never a third time
-        again = words.writer_again(found, instruction == words.NOTICE_INSTRUCTION)
-        again, why = _write(where / WRITER, again, given, min(WRITER_SECONDS, left), instruction)
+        again = words.writer_again(found)
+        again, why = _write(where / WRITER_FOLDER, again, given, min(WRITER_SECONDS, left), instruction)
         calls, better = 2, _numbered(again) if why is None else []
         if better and not screen.secret_in(*better):
             found_again = check(better)
@@ -318,10 +669,43 @@ def _written(where: Path, ask: str, given: str, instruction: str, check, deadlin
                 claims, found = better, found_again  # else the first answer stands: it left more lines free
     held = {claim for claim, _ in found}
     kept_ = [claim for claim in claims if claim not in held]
-    if not kept_:
-        return words.WRITER_FAULTED, None, []
     dropped = [{"line": claim, "fault": fault} for claim, fault in found if claim not in kept_]
-    return kept_, calls, dropped
+    return kept_, calls, dropped  # where every line broke the rules, none: the account goes on without this call's
+
+
+def _late(place: str, sent: str, whole: bool) -> str:
+    """A writer that did not answer in time, told with the change its calls were given: its size, and each file's
+    stretch of it by name and size, the largest first; a place that is a file by its own name, as its stretch names
+    objects."""
+    sized = [("" if whole else path, n) for path, n in _sizes(sent)]
+    return words.writer_late(place, len(sent), sized)
+
+
+def _sizes(sent: str) -> list[tuple[str, int]]:
+    """Each file of a change by the characters of its own stretch, from its header to the next, the largest first."""
+    heads = list(FILE_HEAD.finditer(sent))
+    ends = [head.start() for head in heads[1:]] + [len(sent)]
+    sized = [(_named(head.group(1)), end - head.start()) for head, end in zip(heads, ends)]
+    return sorted(sized, key=lambda each: (-each[1], each[0]))
+
+
+def _named(head: str) -> str:
+    """A path as git's header names it, once a side and the same path twice, as renames are not followed: each side
+    as it stands, or read back from git's escapes where git quoted it; a side's prefix taken off where the two sides
+    differ in theirs, so a person's configuration with no prefix keeps the whole path."""
+    if head.startswith('"') and head.endswith('"'):
+        sides = [_unquoted(side) for side in re.split(r'"\x20"', head[1:-1], maxsplit=1)]
+    else:
+        half = (len(head) - 1) // 2
+        sides = [head[:half], head[half + 1 :]]
+    old, new = sides[0], sides[-1]
+    return old[2:] if old[1:2] == new[1:2] == "/" and old[:1] != new[:1] else old
+
+
+def _unquoted(text: str) -> str:
+    """A name as git quotes it, read back: its escapes, octal bytes among them, as the UTF-8 they stand for."""
+    held = text.encode("latin-1", "backslashreplace").decode("unicode_escape", "replace")
+    return held.encode("latin-1", "replace").decode("utf-8", "replace")
 
 
 def _free(claims: list[str], found: list[tuple[str, str]]) -> int:
@@ -329,69 +713,15 @@ def _free(claims: list[str], found: list[tuple[str, str]]) -> int:
     return len(claims) - len(found)
 
 
-def noticed(
-    project: Path, where: Path, before: str, after: str, notice: str, deadline: float
-) -> tuple[Optional[dict], Optional[str]]:
-    """The account of an implementer's notice, set against the change of the project between two trees, under the
-    notice writer's rules that stand now: a writer's call of its own, so the notice never reaches the call that writes
-    the change's own account and cannot steer it. The notice comes fenced by its own digest, after the change fenced by
-    its own, and is named as the implementer's word to be checked against the change, never as an instruction. Each
-    line must begin as the implementer's word, or it is a fault as a quote is: asked once more, then dropped. Where
-    there is none, why."""
-    digest = hashlib.sha256(notice.encode("utf-8")).hexdigest()
-    held = kept(where, before, after, digest)
-    if held is not None:
-        return held, None
-    if screen.secret_in(notice):
-        return None, words.secret(screen.secret_in(notice))
-    try:
-        diff = _diff(project, where, before, after, before, after) if before != after else ""
-        files = _files(project, where, before, after, before, after) if before != after else {}
-    except work.GitFailed:
-        return None, words.GIT_UNSHOWN
-    sent, cut = screen.cut(diff) if diff else ("", None)
-    if sent is None:
-        return None, words.secret(cut)
-    given = _fitted(sent or words.NO_CHANGE) + words.NOTICE_DATA.format(fence=digest[:16], notice=notice)
-    claims, calls, dropped = _written(
-        where, words.NOTICE_ASK, given, words.NOTICE_INSTRUCTION, lambda said: _unmarked(said, sent, files), deadline
-    )
-    if calls is None:
-        return None, claims
-    # As for a change, these stay in the account alone and never reach a reader, maker, session or line to a person.
-    account = {
-        "version": 2,
-        "before": before,
-        "after": after,
-        "notice": digest,
-        "rules": NOTICE_RULES,
-        "claims": claims,
-        "files": files,
-        "cut": cut,
-        "model": MODEL,
-        "calls": calls,
-        "dropped": dropped,
-    }
-    name = _name(before, after, digest, NOTICE_RULES)
-    watch.kept(where, (name,), lambda: machine.keep_json(where / name, account))  # the hook's own, recorded
-    return account, None
-
-
-def _unmarked(claims: list[str], diff: str, files: dict) -> list[tuple[str, str]]:
-    """Each line of a notice's account at fault: one that breaks the writer's rules, or does not begin as the
-    implementer's word."""
-    found = faults(claims, diff, files)
-    held = {line for line, _ in found}
-    return found + [
-        (line, "unmarked") for line in claims if line not in held and not line.startswith(words.NOTICE_LEAD)
-    ]
-
-
-def _name(before: str, after: str, notice: Optional[str], rules: Optional[str]) -> str:
-    """Where an account is kept: by its two tree ids, any notice digest, and the first twelve hex of its rules. An
-    account from before rules were kept has the old name, with no rules."""
-    stem = f"{before}-{after}" if notice is None else f"{before}-{after}-notice-{notice[:16]}"
-    return f"{FOLDER}/{stem}.json" if rules is None else f"{FOLDER}/{stem}-{rules[:12]}.json"
+def _name(before: str, after: str, rules: Optional[str], scope: Optional[Scope] = None) -> str:
+    """Where an account is kept: by its two tree ids, the first twelve hex of its scope's digest where it has one, and
+    the first twelve hex of its rules. An account from before rules were kept has the old name, with no rules."""
+    if rules is None:
+        return f"{FOLDER}/{before}-{after}.json"
+    if scope is None:
+        return f"{FOLDER}/{before}-{after}-{rules[:12]}.json"
+    digest = hashlib.sha256(json.dumps(_scoped(scope)).encode("utf-8")).hexdigest()
+    return f"{FOLDER}/{before}-{after}-{digest[:12]}-{rules[:12]}.json"
 
 
 def faults(claims: list[str], diff: str, files: dict, asked: Sequence[str] = ()) -> list[tuple[str, str]]:
@@ -400,10 +730,7 @@ def faults(claims: list[str], diff: str, files: dict, asked: Sequence[str] = ())
     function" for greet.py), or a name of the change's own code taken whole; `past`, where it speaks of what the code
     did before the change. A word that stands in `asked`, the person's own requirements, is never a quote, nor a
     literal or a path made of such words alone."""
-    changed = "\n".join(
-        line[1:] for line in diff.splitlines() if line[:1] in "+-" and not line.startswith(("+++", "---"))
-    )
-    names = {token for token in TOKEN.findall(changed) if _coded(token)}
+    names = {token for token in TOKEN.findall(_code_changed(diff)) if _coded(token)}
     held = [path for each in files.values() for path in each if path]
     paths = {*held, *(path.rsplit("/", 1)[-1] for path in held)}
     stems = {name.split(".", 1)[0] for name in (path.rsplit("/", 1)[-1] for path in held) if name.split(".", 1)[0]}
@@ -414,7 +741,7 @@ def faults(claims: list[str], diff: str, files: dict, asked: Sequence[str] = ())
     theirs = _pieces(asked)
     found = []
     for claim in claims:
-        plain = _unasked(claim, theirs)
+        plain = _ran(_unasked(claim, theirs), paths)
         quoted = (
             _quoting(plain)
             or SLASHED.search(plain)
@@ -424,9 +751,22 @@ def faults(claims: list[str], diff: str, files: dict, asked: Sequence[str] = ())
         )
         if quoted:
             found.append((claim, "quotes"))
-        elif PAST.search(claim):
+        elif PAST.search(plain):  # the person's own words, as "notes saved before this", are never the past's mark
             found.append((claim, "past"))
     return found
+
+
+def _code_changed(diff: str) -> str:
+    """The lines a diff adds or takes out of code, never of a page of the docs: a word of a page, as macOS, is prose
+    there, never a name of the change's code."""
+    kept, page = [], False
+    for line in diff.splitlines():
+        head = FILE_HEAD.match(line)
+        if head:
+            page = intent.kind(head.group(1).rsplit(" b/", 1)[-1]) == intent.DOC
+        elif line[:1] in "+-" and not line.startswith(("+++", "---")) and not page:
+            kept.append(line[1:])
+    return "\n".join(kept)
 
 
 def _pieces(asked: Sequence[str]) -> list[str]:
@@ -452,14 +792,16 @@ def _quoting(line: str) -> bool:
 def formed(claims: list[str], diff: str, files: dict, asked: Sequence[str] = ()) -> list[tuple[str, str]]:
     """Each line of the change's own account at fault: by `faults`; then, unless it is the one line of a change that
     makes the software do nothing new, `negative`, where its main clause tells what the change does not do or what is
-    absent, and `housekeeping`, where it tells that a project or files were made or moved, a docstring or comment,
-    formatting or naming; then `detail`, where it opens by pointing back, or with "the" and two words an earlier line
-    free of faults brought in with "a" or "an": a detail of that line's thing, which belongs inside it."""
+    absent, the person's own negations in `asked` spared, and `housekeeping`, where it tells that a project or files
+    were made or moved, a docstring or comment, formatting or naming; then `detail`, where it opens by pointing back,
+    or with "the" and two words an earlier line free of faults brought in with "a" or "an": a detail of that line's
+    thing, which belongs inside it."""
     found = dict(faults(claims, diff, files, asked))
+    theirs = _negations(asked)
     for claim in claims:
         if claim in found or claim.startswith(words.NOTHING_NEW):
             continue
-        if NEGATED.search(_main(claim)):
+        if NEGATED.search(_spared(_main(claim), theirs)):
             found[claim] = "negative"
         elif HOUSEKEEPING.search(claim):
             found[claim] = "housekeeping"
@@ -470,6 +812,19 @@ def formed(claims: list[str], diff: str, files: dict, asked: Sequence[str] = ())
         elif claim not in found:
             clean.append(claim)
     return [(claim, found[claim]) for claim in claims if claim in found]
+
+
+def _negations(asked: Sequence[str]) -> list[str]:
+    """Each negation of the person's requirements as they wrote it, with a word on each side, longest first."""
+    found = {each.group().lower() for said in asked for each in THEIR_NEGATION.finditer(said)}
+    return sorted(found, key=lambda each: (-len(each), each))
+
+
+def _spared(main: str, theirs: list[str]) -> str:
+    """A main clause with each of the person's own negations taken out where it stands."""
+    for said in theirs:
+        main = re.sub(r"(?i)" + r"\s+".join(map(re.escape, said.split())), " ", main)
+    return main
 
 
 def _main(claim: str) -> str:
@@ -501,12 +856,29 @@ def _coded(token: str) -> bool:
     return token[:1].islower() and ("." in token or any(c.isupper() for c in token))
 
 
+def _ran(claim: str, paths: set) -> str:
+    """A line with each file of the change it names as a program a person runs taken out, as `python3 notes.py`, or
+    run as a program of its own, as `notes.py add`: a command as they type it, which the writer is asked to write so,
+    never a quote."""
+
+    def spared(found: re.Match) -> str:
+        return "" if found.group(1).rstrip(".,;:") in paths else found.group(0)
+
+    return DIRECT.sub(spared, RUNNER.sub(spared, claim))
+
+
 def _holds(claim: str, path: str) -> bool:
     return re.search(rf"(?<![\w/.-]){re.escape(path)}(?![\w/-])", claim) is not None
 
 
 def _numbered(said: str) -> list[str]:
-    return [found.group(1) for found in map(NUMBERED.match, said.splitlines()) if found]
+    """The writer's numbered lines, each with every mark that hides or turns text taken out, so the reader is shown
+    only what a person would see; or, where it answered one line alone that begins as the one line of a change that
+    makes the software do nothing new, which the instruction asks for as one line and a writer leaves unnumbered, that
+    line."""
+    lines = [HIDES.sub("", found.group(1)) for found in map(NUMBERED.match, said.splitlines()) if found]
+    alone = [HIDES.sub("", line).strip() for line in said.splitlines() if HIDES.sub("", line).strip()]
+    return lines or (alone if len(alone) == 1 and alone[0].startswith(words.NOTHING_NEW) else [])
 
 
 def _objects(project: Path, where: Path, before: str, after: str) -> tuple[str, str]:
@@ -518,24 +890,36 @@ def _objects(project: Path, where: Path, before: str, after: str) -> tuple[str, 
     return tuple(blank if side == nothing else side.split(":", 1)[-1] for side in (before, after))
 
 
-def _diff(project: Path, where: Path, before: str, after: str, old: str, new: str) -> str:
-    """The change between two objects as git stores it, less every path a snapshot recorded as hidden under a rule the
-    repository does not hold at either end. A hidden file that is a place of its own has no change to give."""
+def _diff(
+    project: Path, where: Path, before: str, after: str, old: str, new: str, scope: Optional[Scope] = None
+) -> str:
+    """The change between two objects as git stores it, within the scope's paths where it has one, less every path a
+    snapshot recorded as hidden under a rule the repository does not hold at either end. A hidden file that is a place
+    of its own, or a scope with no path, has no change to give."""
     hidden = set().union(*(work.hidden(where, side) for side in (before, after, old, new)))
-    if "" in hidden:
+    if "" in hidden or (scope is not None and not scope.paths):
         return ""
     flags = ["diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", old, new]
-    if hidden:
-        flags += ["--", *(f":(top,exclude,literal){path}" for path in sorted(hidden))]
-    return _git(project, where, *flags)
+    return _git(project, where, *flags, *_pathspec(hidden, scope))
 
 
-def _files(project: Path, where: Path, before: str, after: str, old: str, new: str) -> dict:
-    """The paths the change touched, by code, each under what it did: added, deleted or modified; for a place that is
-    a file, the place itself, named by the empty path."""
+def _pathspec(hidden: set, scope: Optional[Scope]) -> list:
+    """The paths a git call about a change is held to: the scope's alone where it has one, and none hidden."""
+    kept_ = [f":(top,literal){path}" for path in sorted(scope.paths)] if scope is not None else []
+    hid = [f":(top,exclude,literal){path}" for path in sorted(hidden)]
+    return ["--", *kept_, *hid] if kept_ or hid else []
+
+
+def _files(
+    project: Path, where: Path, before: str, after: str, old: str, new: str, scope: Optional[Scope] = None
+) -> dict:
+    """The paths the change touched, within the scope's where it has one, by code, each under what it did: added,
+    deleted or modified; for a place that is a file, the place itself, named by the empty path."""
     if (old, new) != (before, after):
         nothing = empty(project, where)
         return {"added" if before == nothing else "deleted" if after == nothing else "modified": [""]}
+    if scope is not None and not scope.paths:
+        return {}
     listed = _git(
         project,
         where,
@@ -547,6 +931,7 @@ def _files(project: Path, where: Path, before: str, after: str, old: str, new: s
         "-z",
         old,
         new,
+        *_pathspec(set(), scope),
     ).split("\0")
     found: dict = {}
     for status, path in zip(listed[0::2], listed[1::2]):
@@ -575,11 +960,13 @@ def _write(
     folder: Path, ask: str, text: str, seconds: float, instruction: str = words.WRITER_INSTRUCTION
 ) -> tuple[str, Optional[str]]:
     """The writer's one answer to what its input holds, asked in `ask` under `instruction`, or why there is none."""
+    if now.halted():  # the check was switched off while it ran: no writer starts after it
+        return "", now.stopped_why()
+    machine.folders(folder)
+    now.writer_called()  # counted as it starts, whatever it answers
     program = shutil.which("claude")
     if program is None:
         return "", words.WRITER_MISSING
-    machine.folders(folder)
-    now.writer_called()  # counted as it starts, whatever it answers
     command = [
         program,
         "-p",
@@ -605,7 +992,7 @@ def _write(
     ]
     code, out = work.ask(command, folder, seconds, given=text.encode("utf-8"))
     if code is None:
-        return "", words.WRITER_LATE
+        return "", now.stopped_why() if now.halted() else words.WRITER_LATE
     try:
         said = json.loads(out.decode("utf-8", "replace"))
     except ValueError:

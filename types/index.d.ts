@@ -1,68 +1,56 @@
 // A proposal as the band shows it: the stored file read back and made safe to draw
-// (hooks/band/frameloop.ts, proposalOf). Every text is a string, every list a list.
-export type Reversal = { words: string; lines: string[] }
-// `ask` is the session's own question to the person, where the row says more, less or other than their words.
-export type Item = { words: string; of: string; narrows: string; owner: string; step: string[]; reversal: Reversal | null; predicts: string; old: string; ask: string }
-// `byCommand` where a command checks it, its detail that command; else its detail the paths a change must not touch.
-export type Hold = { words: string; detail: string; byCommand: boolean }
-export type Hole = { claim: string; from: string[]; kind: string }
-// A contract's command is '' where it has no check yet, as one laid down before anything is built.
-export type Contract = { id: string; words: string; provides: string; depends: string[]; command: string }
-// A part of a crossing: its place, its own claims, each narrowing a claim above, and what must hold there.
-export type Part = { place: string; items: Item[]; holds: Hold[] }
+// (hooks/band/frameloop.ts, proposalOf). Every text is a string, every list a list. Every proposal is a plan of
+// pieces, built by code from the session's ledger.
+// A part of a piece, with its question: `under`, the row above its question belongs under; `kind`: what it asks, a
+// question of the session's, an extra, that it stays open, or a risk the person takes; '' where it asks nothing.
+// `read`: whether the check reads it at its piece's done, seen in the work or settled by the person. `checked`: for a part seen in
+// the work, its check's words, which the reader is given in place of `words`; '' for any other.
+export type Part = { words: string; ask: string; under: string; kind: '' | 'question' | 'extra' | 'open' | 'risk'; read: boolean; checked: string }
+// A row: a task of the person's above the pieces, owned by `parts`, or a piece. `ask` is the session's own question
+// to the person, where the row says more, less or other than their words; `lid` the row's item id; `under` the ids a
+// piece's own row rests on, and `parts` its parts.
+// `on`: the found items the row's item or its parts rest on, by their ids.
+export type Item = { words: string; owner: string; ask: string; lid: string; under: string[]; parts: Part[]; on: string[] }
+// An item the session found, with no check: kept beside the rows and never read. `declared` where the person said it;
+// `rested` where any item of the plan rests on it.
+export type Found = { lid: string; words: string; declared: boolean; rested: boolean; paths: string[] }
+// A check: `byCommand` where a command checks it, its detail that command; else its detail the paths a change must not
+// touch. `piece`, the piece a command checks; `joins`, for a contract, its provider and dependents.
+export type Hold = { words: string; detail: string; byCommand: boolean; piece: string; joins?: { provider: string; dependents: string[] } }
 export type Proposal = {
   id: string
   kind: string
   place: string
-  title: string
   items: Item[]
   holds: Hold[]
-  split: { parts: Part[]; holes: Hole[]; contracts: Contract[] } | null
-  options: { words: string; cost: string }[] | null
   reason: { words: string; about: string } | null
-}
-export type Mark = { item: number; kind: string; words: string }
-// A step as the readers will be asked it: the claim's own lines, and the claim reversed with its own, where kept.
-export type Step = { lines: string[]; reversal: Reversal | null }
-// Whether a crossing's parts carry a claim above (null: not settled), with the parts it does not hold without and
-// those it holds without; a claim above with none was not read.
-export type Above = { carried: boolean | null; carry: string[]; idle: string[] }
-// Steps and marks number every claim of a proposal in one order: its items, then each part's own in turn. `failed`
-// is the one plain line of an examination that could not run at all, '' for none.
-export type Examined = {
-  marks: Mark[]
-  carried: boolean | null
-  validated: boolean
-  steps: Record<string, Step>
-  above: Record<string, Above>
-  contracts: Record<string, boolean | null>
-  failed: string
+  found: Found[]
 }
 
 // The one open proposal, as the picker in its pane holds it, and the ids stored while it was open, which wait their
-// turn. `shown` is the digests `show` gave of the proposal and its examination as drawn, which the writer is held
-// to; `check` the switch as `show` read it; `checking` while the band's own examination of it runs, from `began` in
-// seconds; `checkFailed` why that examination could not run, where the process itself said so; `said` the person's
-// own prompt the proposal answers, as the prompt hook saw it. `cursor` is the stop under the cursor: `said`, a row
-// by its id, `ok`, or `retry`; `answered` the rows under review the person said yes to;
+// turn. `shown` is the digest `show` gave of the proposal as drawn, which the writer is held to; `check` the switch
+// as `show` read it. `cursor` is the stop under the cursor: a row by its id, or `ok`; `answered` the rows under review
+// the person said yes to;
 // `kept` the rows a proposal this one took the place of had answered, each by its words and its question, kept where
 // they stand unchanged;
+// `settled` each question of a plan the person already said yes to in the plan they approved, by its part's words
+// and the question;
 // `changing` the stop the person pressed enter on, under which its one line is open in the pane; `typed` their words in
 // that line as they type them; `changed` the line they sent as their change, there or at the host's prompt, while the
 // session answers it and the picker is
-// closed; `details` the row whose details are open, or `said` for their sentence whole; `help` the list of keys; `aside`
-// the picker closed by esc, the proposal waiting; `writing` and `failed` the writer's run and its refusal.
+// closed; `details` the row whose details are open; `help` the list of keys; `aside` the picker closed by esc, the
+// proposal waiting; `writing` and `failed` the writer's run and its refusal.
+// The picker's groups, which 1 to 4 move between: what the person must answer and take on, the work, what was found,
+// and the checks.
+export type Group = 'decide' | 'work' | 'found' | 'checks'
 export type Open = {
   id: string
   proposal: Proposal
-  examined: Examined | null
-  foreign: boolean
   shown: string
   check: 'on' | 'off'
-  checking: boolean
-  began: number
-  checkFailed: string
-  said: string
+  settled: string[]
+  // for a plan, how many parts and tasks its check reads, and about how many reader calls; none from an older band
+  reads?: { parts: number; tasks: number; calls: number }
   cursor: string
   answered: string[]
   kept: string[]
@@ -72,13 +60,13 @@ export type Open = {
   details: string
   help: boolean
   aside: boolean
-  pick: number | null
   writing: boolean
   failed: string
+  // the group drawn, Decide where none is kept
+  group?: Group
 }
-// A proposal stored while another was open, by its id, with the kind and place a re-proposal is known by, and the
-// person's prompt it answers.
-export type Waiting = { id: string; kind: string; place: string; said: string }
+// A proposal stored while another was open, by its id, with the kind and place a re-proposal is known by.
+export type Waiting = { id: string; kind: string; place: string }
 // `told`: each proposal closed with nothing written, as the sentence the session is told at its next prompt;
 // `ever`: whether this session's picker ever held a proposal, so each prompt then says how it stands; `closing`:
 // the one line that tells what the person approved last, drawn in the band until their next prompt.
@@ -91,12 +79,17 @@ export type Witness = { line: string; told: boolean }
 // Where the host seated the picker's pane, for the proposal `id`: `shown` drawn with the keyboard given it once at
 // least, `unheld` drawn but never given the keyboard, `undrawn` open but waiting undrawn on a terminal too narrow for
 // a pane nobody asked for; '' where no pane is open.
-export type Seat = { id: string; seat: '' | 'shown' | 'unheld' | 'undrawn' }
+// `away` where it held the keyboard once and holds it no longer.
+export type Seat = { id: string; seat: '' | 'shown' | 'unheld' | 'undrawn' | 'away' }
+
+// The prompt the band gave for the person's request, by session and that request: the digest `propose` answered.
+export type Laid = { session: string; asked: string; laid: string }
 
 declare module 'claude-code' {
   interface PluginState {
     'frame-loop': {
       picker: Shaped<Picker>; live: string; witness: Shaped<Witness>; beat: number; asked: string; drafted: boolean; seat: Shaped<Seat>
+      laid: Shaped<Laid>; fresh: boolean; approvedAsked: string
     }
   }
 }

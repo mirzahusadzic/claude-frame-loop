@@ -1,9 +1,9 @@
-"""What holds: a command that must pass, paths a change must not touch, and the one check of each contract.
+"""What holds: paths a change must not touch, held against every change; a piece's commands, run once as the piece
+is declared done; and a plan's contracts, each run as a piece it joins is done.
 
 Only what the person ticked is run: a command that arrives in a frame file is the project's until then, and is
-never run. Only a command that ran and passed holds. A contract with no check yet, as one laid down before anything
-is built, is never run and never holds: once work stands on both its sides it is a rise (unchecked). A contract's
-check that does not hold opens the places across it from the side the change touched (opened).
+never run. Only a command that ran and passed holds. A contract's command that does not hold opens the pieces
+across it (across).
 """
 
 from __future__ import annotations
@@ -13,88 +13,110 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
-from frameloop import approval, claims, recoil, work
+from frameloop import approval, claims, now, piece, words, work
 
 
-def checks(
-    tree: claims.Tree,
-    ticks: set[str],
-    changed: list[str],
-    project: Path,
-    deadline: float,
-    sets: Optional[dict] = None,
-    ticked: Optional[Callable[[str], bool]] = None,
-) -> list[tuple]:
-    """Each hold and contract check a change bears on, as (kind, name, result, paths). A command runs where the
-    change touched its place, a contract's check where it touched either side, and paths are checked against every
-    change. The result is held, failed, late (it did not finish in the time left) or unticked (not run, since the
-    person did not tick it). The holds of a place are its frame file's, and the person's own as they ticked them
-    there, so a hold gone from the file by another hand is held all the same. With `ticked`, each command runs only
-    where it answers yes for the command's own tick as it is read at that moment."""
-    now = ticked or (lambda digest: digest in ticks)
+def checks(tree: claims.Tree, ticks: set[str], changed: list[str], sets: Optional[dict] = None) -> list[tuple]:
+    """Each path rule a change bears on, as (kind, name, result, paths, key, place): held against every change,
+    failed where the change touched a path it keeps untouched, or unticked where the person did not tick it. The
+    holds of a place are its frame file's, and the person's own as they ticked them there, so a hold gone from the
+    file by another hand is held all the same. A command is run as its piece is done (`done`), never here."""
     found = []
     for place, kind, thing, key in applying(tree, sets):
-        touched = any(claims.inside(path, place) for path in changed)
-        if kind == "contract":
-            if thing["command"] is None:  # no check yet: never run, never counted as holding (unchecked)
-                continue
-            sides = [thing["provides"], *thing["depends"]]
-            if any(claims.inside(path, side) for path in changed for side in sides):
-                split = tree.frames[place]["split"]
+        if kind == "path":
+            persons = approval.hold_is_persons(ticks, place, thing)
+            found += [(*each, key, place) for each in _untouched(thing, changed, persons)]
+    return found
 
-                def persons(place=place, split=split):
-                    return approval.split_is_persons(ticks, place, split) and now(claims.split_tick(place, split))
 
-                found.append((*_run("contract", thing["id"], thing["command"], persons, project, deadline), key, place))
+def _persons(ticks: set[str], now: Callable[[str], bool], place: str, hold: dict) -> Callable[[], bool]:
+    """Whether a hold is the person's, asked right before its command would run: ticked by them, and its tick as
+    `now` reads it at that moment."""
+    return lambda: approval.hold_is_persons(ticks, place, hold) and now(claims.hold_tick(place, hold))
+
+
+def due(tree: claims.Tree, addresses: dict, kept: set) -> list[tuple]:
+    """The commands of each piece declared done in this turn, by `addresses`, and of each contract joining one, in
+    order, as (place, the hold, its key, the digest of where it is checked, whether it held there before): one that
+    held at the same content, as `kept` knows, holds and is not run again."""
+    found = []
+
+    def once(place: str, thing: dict, *at: str) -> None:
+        checked = piece.checked_at(place, thing, *at)
+        found.append((place, thing, claims.hold_tick(place, thing), checked, checked in kept))
+
+    for (place, cid), each in sorted(piece.of(tree).items()):
+        for thing in each["holds"] if cid in addresses else []:
+            once(place, thing, addresses[cid])
+    for place, thing, named in pacts(tree):  # each contract joining a piece done in this turn, run once
+        done = sorted(
+            addresses[claims.claim_id(place, said)] for said in named if claims.claim_id(place, said) in addresses
+        )
+        if done:
+            once(place, thing, *done)
+    return found
+
+
+def to_run(found: list[tuple]) -> int:
+    """How many of the commands due will run: all but those that held at the same content before."""
+    return sum(1 for *_, held in found if not held)
+
+
+def done(
+    found: list[tuple],
+    ticks: set[str],
+    project: Path,
+    deadline: float,
+    ticked: Optional[Callable[[str], bool]] = None,
+) -> tuple[list[tuple], dict]:
+    """Each command due, run once, inside a run that tells the band how many run: one that held there before holds
+    unrun. Gives each as `checks` gives it, and the result of each command that ran, by the digest of its tick and
+    the address, for the chain."""
+    current = ticked or (lambda digest: digest in ticks)
+    checks, results = [], {}
+    if to_run(found):  # the person's commands may run for minutes: the band says so while they do
+        now.doing(words.now_commands(to_run(found)))
+    for place, thing, key, checked, held in found:
+        if held:  # the same command at the same content: checked once
+            checks.append(("command", thing["words"], "held", [], key, place))
             continue
-        if "untouched" in thing:
-            persons_now = approval.hold_is_persons(ticks, place, thing)
-            found += [(*each, key, place) for each in _untouched(thing, changed, persons_now)]
-        elif touched:
-
-            def persons(hold=thing, at=place):
-                return approval.hold_is_persons(ticks, at, hold) and now(claims.hold_tick(at, hold))
-
-            found.append((*_run("command", thing["words"], thing["command"], persons, project, deadline), key, place))
-    return found
+        persons = _persons(ticks, current, place, thing)
+        kind, name, result, extras, code = _run("command", thing["words"], thing["command"], persons, project, deadline)
+        checks.append((kind, name, result, extras, key, place, code))  # how it ended, last, for the block's row
+        results[checked] = result
+    return checks, results
 
 
-def applying(tree: claims.Tree, sets: Optional[dict] = None) -> list[tuple]:
-    """Every hold and contract check that applies, as (place, kind, the thing, its key): a place's holds are its
-    frame file's and the person's own as they ticked them there, so a hold gone from the file by another hand
-    applies all the same; a split's contracts apply while its file is taken. The key names its last result."""
-    found, sets = [], sets or {}
-    for place in sorted(set(tree.frames) | set(sets)):
-        frame = tree.frames.get(place) or claims.empty(place)
-        gone = [hold for hold in sets.get(place, {"holds": []})["holds"] if hold not in frame["holds"]]
-        for hold in [*frame["holds"], *gone]:
-            found.append((place, "command" if "command" in hold else "path", hold, claims.hold_tick(place, hold)))
-        for contract in frame["split"]["contracts"] if frame["split"] and place in tree.frames else []:
-            found.append((place, "contract", contract, claims.digest("contract-check", place, contract)))
-    return found
-
-
-def unchecked(tree: claims.Tree, sets: Optional[dict], ticks: set[str], trees: dict) -> list[tuple]:
-    """The person's contracts with no check yet though work stands on both their sides, as (place, contract): each
-    a rise that keeps the claims at its split's place open until it has a check that holds."""
+def pacts(tree: claims.Tree) -> list[tuple]:
+    """Each contract of a frame of pieces, as (place, the hold, the words of the pieces it joins: its provider first,
+    then those that depend on it)."""
     return [
-        (place, thing)
-        for place, kind, thing, _ in applying(tree, sets)
-        if kind == "contract"
-        and thing["command"] is None
-        and approval.split_is_persons(ticks, place, tree.frames[place]["split"])
-        and all(trees.get(side) for side in [thing["provides"], *thing["depends"]])
+        (place, thing, [thing["contract"]["provider"], *thing["contract"]["dependents"]])
+        for place, frame in sorted(tree.frames.items())
+        for thing in frame["holds"]
+        if "contract" in thing
     ]
 
 
-def opened(contract: dict, changed: list[str]) -> list[str]:
-    """The places a change opens across a contract whose check did not hold: those across it from each side the
-    change touched; a provider's are the dependents it names, a dependent's is its provider alone."""
-    found = set()
-    for side in [contract["provides"], *contract["depends"]]:
-        if any(claims.inside(path, side) for path in changed):
-            found |= set(recoil.other_sides(contract, side))
-    return sorted(found)
+def across(named: list[str], done: set) -> list[str]:
+    """The pieces a contract that did not hold opens across it, by the pieces of it done in the turn: from its
+    provider, those that depend on it; from one that depends on it, its provider; from both sides, every one."""
+    provider, dependents = named[0], named[1:]
+    opened = set(dependents) if provider in done else set()
+    return sorted(opened | ({provider} if any(each in done for each in dependents) else set()))
+
+
+def applying(tree: claims.Tree, sets: Optional[dict] = None) -> list[tuple]:
+    """Every hold that applies, as (place, kind, the thing, its key): a place's holds are its frame file's and the
+    person's own as they ticked them there, so a hold gone from the file by another hand applies all the same. The
+    key names its last result."""
+    found, sets = [], sets or {}
+    for place in sorted(set(tree.frames) | set(sets)):
+        frame = tree.frames.get(place) or claims.empty_pieces(place)
+        gone = [hold for hold in sets.get(place, {"holds": []})["holds"] if hold not in frame["holds"]]
+        for hold in [*frame["holds"], *gone]:
+            found.append((place, "command" if "command" in hold else "path", hold, claims.hold_tick(place, hold)))
+    return found
 
 
 def _untouched(hold: dict, changed: list[str], persons: bool) -> list[tuple]:
@@ -106,13 +128,13 @@ def _untouched(hold: dict, changed: list[str], persons: bool) -> list[tuple]:
 
 def _run(kind: str, name: str, command: str, persons: Callable[[], bool], project: Path, deadline: float) -> tuple:
     """A command's result, never an error: held, failed, late, unstarted (it could not be started), or spent (the
-    time for what holds was spent before its turn); and, held or failed, whether it left something running. Whether
-    it is the person's is asked right before it would run."""
+    time for what holds was spent before its turn); and, held or failed, whether it left something running; then its
+    exit code where it ran to an end. Whether it is the person's is asked right before it would run."""
     if not persons():
-        return (kind, name, "unticked", [])
+        return (kind, name, "unticked", [], None)
     left = deadline - time.monotonic()
     if left <= 0:
-        return (kind, name, "spent", [])
+        return (kind, name, "spent", [], None)
     ran = work.run(command, project, left)
     result = "unstarted" if not ran.started else "late" if ran.code is None else "held" if ran.code == 0 else "failed"
-    return (kind, name, result, ["lingers"] if ran.lingers else [])
+    return (kind, name, result, ["lingers"] if ran.lingers else [], ran.code)

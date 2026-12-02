@@ -2,9 +2,9 @@
 
     python3 scripts/accounts.py <project folder>
 
-Only accounts of the rules that stand now are shown. Each starts with its two tree ids in short, any notice and the
-count of lines it kept and dropped; each dropped line then follows with the fault that dropped it. It calls no model
-and writes nothing.
+Only accounts of the rules that stand now are shown. Each starts with its two tree ids in short and the count of lines
+it kept and dropped; each dropped line then follows with the fault that dropped it. It calls no model and writes
+nothing.
 """
 
 import sys
@@ -37,11 +37,7 @@ def main(argv: list) -> int:
         print(words.ACCOUNTS_NONE.format(project=project))
         return 0
     for held in found:
-        print(
-            words.accounts_head(
-                held["before"], held["after"], len(held["claims"]), account.lost(held), held.get("notice")
-            )
-        )
+        print(words.accounts_head(held["before"], held["after"], len(held["claims"]), account.lost(held)))
         for dropped in account.lost_lines(held):
             print(words.accounts_dropped(dropped))
     return 0

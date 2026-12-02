@@ -1,0 +1,752 @@
+"""The ledger: the session's answer to the prompt that lays a request out, and the proposal built from it by code.
+
+The band gives the prompt, words.LAY_OUT with the person's request as its first line, at the first propose call
+of a request, and keeps nothing of that call. The session answers in the next call with the ledger: each item with
+its id, words, layer, role, provenance and status, what it rests on, how it is checked and whether it needs opening;
+and the order of work, each step naming the items it carries. Its form is held here, and so is the build, with no
+model:
+
+- Each step of the order of work is a piece, its own row the step's words.
+- An item a step carries is, by its check, a command of that piece, or one of its parts: seen in the work, a
+  question to the person, keeping the piece open where it needs opening, or an unknown the person takes as a risk,
+  which keeps nothing open. The parts' words, less the risks, are the piece's step, and code reverses them for the
+  reading: nothing is made by a model before approval, and the piece is read once, as it is done.
+- A commitment the person declared that no step carries is a row above the pieces, read in its own words once the
+  pieces resting on it pass.
+- An item checked by a path rule is a path rule of the root.
+- Every other item is found: kept beside the rows, shown under each one resting on it, and never read.
+
+Each row keeps its item's labels and what it rests on (LABELS); a piece's row keeps its step's number and the
+declared commitments its items rest on, at any depth, which is how a row above finds its pieces. A row's `of` is the
+first commitment the person declared that it rests on; a proposed item resting on none is asked as extra.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Optional
+
+from frameloop import claims, words
+
+# The lists the prompt names, word for word, and the form holds each label to (tests hold words.LAY_OUT to them).
+LAYERS = (
+    "user_posture",
+    "product_posture",
+    "sponsor_posture",
+    "architecture",
+    "implementation",
+    "evidence",
+    "uncertainty",
+    "consequence",
+)
+ROLES = ("commitment", "interpretation", "implementation", "evidence", "unknown", "consequence")
+PROVENANCE = ("declared", "source_supported", "proposed", "unverified")
+STATUSES = ("established", "observed", "proposed", "disputed", "unknown", "missing")
+REF_KINDS = ("lines", "item", "external")
+CHECKS = ("command", "seen", "person", "untouched", "contract")  # how an item is checked: each road, and the person
+CONTRACT_KEYS = ("provider", "dependents")  # a contract's: the step whose work another's uses, and those that use it
+
+KEYS = ("asked", "laid", "items", "order")  # the ledger as a proposal keeps it
+DRAFT_KEYS = ("title", "items", "order", "reason", "asked", "laid")  # as the band writes the session's answer
+ITEM_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check", "opening")
+STEP_KEYS = ("words", "carries")
+LABELS = ("id", "layer", "role", "provenance", "status", "rests")  # what a row keeps of its item, and a found item
+FOUND_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests")
+PIECE_KEYS = ("step", "rests")  # what a piece's own row keeps: its step's number, the commitments it rests on
+PART_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check")  # and each of its parts
+MAKER = "ledger"  # the maker's name a piece's step keeps: code, from the ledger, never a model
+# A row's words are what the person reads in the picker, so the form refuses words a person cannot read: longer than
+# ROW_CHARS, more than one sentence, opening with a path, or using this ledger's own words; and a question that does
+# not end on its one question mark. The person's own words are spared: words that stand whole in their request, and
+# each word of this ledger's that they used themselves.
+ROW_CHARS = 80
+OWN_WORDS = ("layer", "role", "provenance", "ledger", "item", "piece", "part", "claim", "account")
+_OWN = re.compile(rf"(?<![\w-])({'|'.join(OWN_WORDS)})s?(?![\w-])", re.IGNORECASE)
+_SENTENCES = re.compile(r"[.!?]\s+[\"'«(]?[A-Z]")
+_PATH = re.compile(r"\S*[/\\]\S*|\.?[\w-]+(?:\.[\w-]+)*\.[A-Za-z][A-Za-z0-9]{0,4}")
+ID = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,31}")
+LINES_BYTES = 1 << 24  # a file a reference names is read up to this to count its lines, and none past it
+
+
+def laid_of(asked: str) -> str:
+    """The digest of the prompt as it was given for this request: a ledger answers only the prompt it names."""
+    return claims.digest("laid", words.lay_out(asked))
+
+
+# The form.
+
+
+def form(ledger, where: str = "ledger") -> None:
+    """A ledger in its form, or claims.Unformed naming the first field at fault, as `form_faults` finds them."""
+    found = form_faults(ledger, where)
+    if found:
+        raise found[0]
+
+
+def form_faults(ledger, where: str = "ledger") -> list:
+    """Every fault of a ledger's form, each a claims.Unformed, in the order of its fields, so one mending mends them
+    all: each item's labels, its references to a file, an item or something outside, and how it is checked, every
+    proposed item saying how; words, an item's or a step's, that name no item by its id; each step's, every item to
+    work carried by one step, no step before what it rests on;
+    and no item resting on itself at any depth. A fault of the whole, its keys, request or list of items, is told
+    alone, and so are an item's, as what comes after reads every item whole."""
+    try:
+        claims.keys_of(ledger, where, KEYS)
+        asked = ledger["asked"]
+        claims.need(claims.is_text(asked) and asked.strip() != "", f"{where}.asked", "asked", asked)
+        claims.need(ledger["laid"] == laid_of(asked), f"{where}.laid", "laid", ledger["laid"])
+        items = ledger["items"]
+        claims.need(isinstance(items, list) and len(items) > 0, f"{where}.items", "ledger-items", items)
+    except claims.Unformed as unformed:
+        return [unformed]
+    found: list = []
+    for n in range(len(items)):
+        _told(found, _item, items, n, f"{where}.items[{n}]")
+    if found:
+        return found
+    ids = [item["id"] for item in items]
+    for n, item in enumerate(items):
+        alone = not _names_an_id(item["words"], ids)
+        _told(found, claims.need, alone, f"{where}.items[{n}].words", "words-alone", item["words"])
+        _readable(found, item["words"], f"{where}.items[{n}].words", asked)
+        if (item["check"] or {}).get("how") == "person":
+            _readable(found, item["check"]["words"], f"{where}.items[{n}].check.words", asked, question=True)
+        for k, ref in enumerate(item["rests"]):
+            if ref["kind"] == "item":
+                at = f"{where}.items[{n}].rests[{k}].id"
+                _told(found, claims.need, ref["id"] in ids and ref["id"] != item["id"], at, "ref-item", ref["id"])
+                under = next((each for each in items if each["id"] == ref["id"]), None)
+                upward = item["provenance"] == "declared" and (under or {}).get("provenance") == "proposed"
+                _told(found, claims.need, not upward, at, "ref-served", ref["id"])  # the work rests on what it serves
+    _order(ledger, where, found)
+    if not found:
+        _told(found, _acyclic, items, where)
+    return found
+
+
+def _readable(found: list, said: str, where: str, asked: str, question: bool = False) -> None:
+    """Each fault of words the person reads as a row, kept in `found`: longer than ROW_CHARS, more than one sentence,
+    opening with a path, or using this ledger's own words; a question, which may say what it is about first, asks one
+    thing and ends on its question mark. Words that stand whole in the person's request are theirs and pass, and so
+    does each word of this ledger's that the request holds."""
+    if _plain(said) in _plain(asked):
+        return
+    if question:
+        one = said.rstrip().endswith("?") and said.count("?") == 1
+        _told(found, claims.need, one, where, "row-question", said)
+    else:
+        _told(found, claims.need, _SENTENCES.search(said.strip()) is None, where, "row-sentences", said)
+        first = said.split()[0].strip("`'\"«»(),:;") if said.split() else ""
+        _told(found, claims.need, _PATH.fullmatch(first) is None, where, "row-path", said)
+    _told(found, claims.need, len(said.strip()) <= ROW_CHARS, where, "row-long", said)
+    theirs = {each.lower() for each in _OWN.findall(asked)}
+    own = [each for each in _OWN.findall(said) if each.lower() not in theirs]
+    _told(found, claims.need, not own, where, "row-own-words", said)
+
+
+def _plain(said: str) -> str:
+    """Words compared as the person may have typed them: in any case, spaces run together, with no stop at the end."""
+    return " ".join(said.lower().split()).rstrip(".")
+
+
+def _names_an_id(said: str, ids) -> bool:
+    """Whether words name an item of the ledger by its id, as a whole word: only an id with a digit in it, as UP1,
+    since an id of letters alone may be a plain word of the sentence."""
+    return any(
+        any(c.isdigit() for c in each) and re.search(rf"(?<![A-Za-z0-9_]){re.escape(each)}(?![A-Za-z0-9_])", said)
+        for each in ids
+    )
+
+
+def _told(found: list, check, *args) -> None:
+    """One check run, and its fault kept beside the others."""
+    try:
+        check(*args)
+    except claims.Unformed as unformed:
+        found.append(unformed)
+
+
+def _item(items: list, n: int, at: str) -> None:
+    """An item in its form: its keys, an id of its own, one line of words no earlier item has, its labels and how
+    it is checked."""
+    item = items[n]
+    claims.keys_of(item, at, ITEM_KEYS)
+    _id(item["id"], f"{at}.id")
+    earlier = [each for each in items[:n] if isinstance(each, dict)]  # one that is no object is named on its own
+    claims.need(item["id"] not in [each.get("id") for each in earlier], f"{at}.id", "ledger-id-unique", item["id"])
+    claims.one_line(item["words"], f"{at}.words")
+    claims.need(item["words"] not in [each.get("words") for each in earlier], f"{at}.words", "unique", item["words"])
+    _labels(item, at)
+    _check(item, at)
+
+
+def _id(value, where: str) -> None:
+    claims.need(isinstance(value, str) and ID.fullmatch(value) is not None, where, "ledger-id", value)
+
+
+def _labels(item: dict, where: str) -> None:
+    """An item's labels, each from its list, and what it rests on."""
+    for key, allowed in (("layer", LAYERS), ("role", ROLES), ("provenance", PROVENANCE), ("status", STATUSES)):
+        claims.need(item[key] in allowed, f"{where}.{key}", key, item[key])
+    rests(item["rests"], f"{where}.rests")
+
+
+def rests(value, where: str) -> None:
+    """What an item rests on: a list of references, each to a file's lines inside the project, to another item by
+    its id, or to something outside it by words."""
+    claims.need(isinstance(value, list), where, "list", value)
+    for k, ref in enumerate(value):
+        at = f"{where}[{k}]"
+        claims.need(isinstance(ref, dict) and ref.get("kind") in REF_KINDS, at, "ref", ref)
+        if ref["kind"] == "lines":
+            claims.keys_of(ref, at, ("kind", "path", "from", "to"))
+            claims.need(claims.is_place(ref["path"]) and ref["path"] != "", f"{at}.path", "ref-path", ref["path"])
+            span = (ref["from"], ref["to"])
+            fine = all(type(n) is int for n in span) and 1 <= ref["from"] <= ref["to"]
+            claims.need(fine, f"{at}.from", "ref-lines", list(span))
+        elif ref["kind"] == "item":
+            claims.keys_of(ref, at, ("kind", "id"))
+            _id(ref["id"], f"{at}.id")
+        else:
+            claims.keys_of(ref, at, ("kind", "words"))
+            claims.one_line(ref["words"], f"{at}.words")
+
+
+def labels(value, where: str) -> None:
+    """A row's labels as a frame file keeps them, and a found item's with its words."""
+    claims.keys_of(value, where, LABELS, ("words",))
+    _id(value["id"], f"{where}.id")
+    if "words" in value:
+        claims.one_line(value["words"], f"{where}.words")
+    _labels(value, where)
+
+
+def piece_labels(value, where: str) -> None:
+    """What a piece's own row keeps: its step's number, the declared commitments its items rest on, and its parts."""
+    claims.keys_of(value, where, PIECE_KEYS, ("parts",))
+    claims.need(type(value["step"]) is int and value["step"] >= 1, f"{where}.step", "step-number", value["step"])
+    rests(value["rests"], f"{where}.rests")
+    for k, ref in enumerate(value["rests"]):
+        claims.need(ref["kind"] == "item", f"{where}.rests[{k}]", "ref-commitment", ref)
+    claims.need(isinstance(value.get("parts", []), list), f"{where}.parts", "list", value.get("parts"))
+    for n, part in enumerate(value.get("parts", [])):
+        at = f"{where}.parts[{n}]"
+        claims.keys_of(part, at, PART_KEYS, ("ask",))
+        _id(part["id"], f"{at}.id")
+        claims.one_line(part["words"], f"{at}.words")
+        _labels(part, at)
+        check = part["check"]
+        if check is not None:
+            claims.keys_of(check, f"{at}.check", ("how", "words"), ("command", "paths"))
+            claims.need(check["how"] in CHECKS, f"{at}.check.how", "how", check["how"])
+            claims.one_line(check["words"], f"{at}.check.words")
+        if "ask" in part:
+            claims.one_line(part["ask"], f"{at}.ask")
+
+
+def _check(item: dict, where: str) -> None:
+    """How an item is checked: null, or one of CHECKS with its words, a command's command and a path rule's paths;
+    a proposed item says how, or needs opening; and what is checked by a run is checked in one go."""
+    check = item["check"]
+    claims.need(isinstance(item["opening"], bool), f"{where}.opening", "opening", item["opening"])
+    if check is not None:
+        claims.keys_of(check, f"{where}.check", ("how", "words"), ("command", "paths", *CONTRACT_KEYS))
+        claims.need(check["how"] in CHECKS, f"{where}.check.how", "how", check["how"])
+        claims.one_line(check["words"], f"{where}.check.words")
+        run = check["how"] in ("command", "contract")
+        claims.need(("command" in check) == run, f"{where}.check", "check-command", check)
+        claims.need(("paths" in check) == (check["how"] == "untouched"), f"{where}.check", "check-paths", check)
+        joins = all(key in check for key in CONTRACT_KEYS)
+        claims.need(joins == (check["how"] == "contract"), f"{where}.check", "check-contract", check)
+        claims.need(any(key in check for key in CONTRACT_KEYS) <= joins, f"{where}.check", "check-contract", check)
+        if joins:
+            claims.one_line(check["provider"], f"{where}.check.provider")
+            claims.lines_of(check["dependents"], f"{where}.check.dependents")
+        if "command" in check:
+            claims.one_line(check["command"], f"{where}.check.command")
+        if "paths" in check:
+            claims.lines_of(check["paths"], f"{where}.check.paths")
+        run = check["how"] in ("command", "untouched", "contract")
+        claims.need(not (run and item["opening"]), f"{where}.opening", "opening-run", item["opening"])
+    proposed = item["provenance"] == "proposed"
+    claims.need(not proposed or check is not None or item["opening"], f"{where}.check", "checked", check)
+
+
+def worked(item: dict) -> bool:
+    """Whether an item is work a step carries: checked by a command, in the work or by the person, needing opening,
+    or an unknown. A path rule holds against every change, and a contract joins the steps it names, so no step
+    carries either."""
+    check = item["check"]
+    run = check is not None and check["how"] not in ("untouched", "contract")
+    return run or item["opening"] or item["role"] == "unknown"
+
+
+def _order(ledger: dict, where: str, found: list) -> None:
+    """The order of work in its form, each fault kept in `found`: each step's keys and words, words of its own, what
+    it carries, each item to work carried once, and no step before the steps of what its item rests on."""
+    order, items = ledger["order"], ledger["items"]
+    by_id = {item["id"]: item for item in items}
+    if not isinstance(order, list) or len(order) == 0:
+        found.append(claims.Unformed(f"{where}.order", "order", order))
+        return
+    shaped = len(found)
+    for k, step in enumerate(order):
+        _told(found, claims.keys_of, step, f"{where}.order[{k}]", STEP_KEYS)
+        if len(found) == shaped:
+            _told(found, claims.one_line, step["words"], f"{where}.order[{k}].words")
+        shaped = len(found)
+    if any(not isinstance(step, dict) or set(step) != set(STEP_KEYS) for step in order):
+        return  # what follows reads every step whole
+    for k, step in enumerate(order):
+        if isinstance(step["words"], str) and _names_an_id(step["words"], by_id):
+            found.append(claims.Unformed(f"{where}.order[{k}].words", "words-alone", step["words"]))
+        if isinstance(step["words"], str):
+            _readable(found, step["words"], f"{where}.order[{k}].words", ledger["asked"])
+    said = [item["words"] for item in items]
+    # every step whose words an item or an earlier step has, named at once
+    taken = [k for k, step in enumerate(order) if step["words"] in said or step["words"] in _words(order[:k])]
+    if taken:
+        named = [order[k]["words"] for k in taken]
+        at = ", ".join(f"{where}.order[{k}].words" for k in taken)
+        found.append(claims.Unformed(at, "step-words", named if len(named) > 1 else named[0]))
+    carried: dict = {}
+    for k, step in enumerate(order):
+        at = f"{where}.order[{k}]"
+        if not isinstance(step["carries"], list) or len(step["carries"]) == 0:
+            found.append(claims.Unformed(f"{at}.carries", "carries", step["carries"]))
+            continue
+        for j, ident in enumerate(step["carries"]):
+            known = isinstance(ident, str) and ident in by_id
+            _told(found, claims.need, known and worked(by_id[ident]), f"{at}.carries[{j}]", "carry-worked", ident)
+            _told(found, claims.need, not known or ident not in carried, f"{at}.carries[{j}]", "carried-once", ident)
+            if known:
+                carried.setdefault(ident, k)
+    for n, item in enumerate(items):
+        _told(
+            found,
+            claims.need,
+            not worked(item) or item["id"] in carried,
+            f"{where}.items[{n}]",
+            "uncarried",
+            item["id"],
+        )
+    for item in items:
+        for ref in item["rests"]:
+            late = ref["kind"] == "item" and item["id"] in carried and carried.get(ref["id"], -1) > carried[item["id"]]
+            at = f"{where}.order[{carried.get(item['id'], 0)}].carries"
+            _told(found, claims.need, not late, at, "before", item["id"])
+    steps = _words(order)
+    for n, item in enumerate(items):  # a contract names steps of the order: one that provides, and others using it
+        check = item["check"] or {}
+        if check.get("how") == "contract":
+            named = [check["provider"], *check["dependents"]]
+            joins = all(each in steps for each in named) and len(set(named)) == len(named) > 1
+            _told(found, claims.need, joins, f"{where}.items[{n}].check", "contract-steps", named)
+
+
+def _words(steps: list) -> list:
+    return [step["words"] for step in steps]
+
+
+def _acyclic(items: list, where: str) -> None:
+    """No item rests on itself through other items."""
+    by_id = {item["id"]: item for item in items}
+    for n, item in enumerate(items):
+        seen, queue = set(), [ref["id"] for ref in item["rests"] if ref["kind"] == "item"]
+        while queue:
+            ident = queue.pop()
+            claims.need(ident != item["id"], f"{where}.items[{n}].rests", "cycle", item["id"])
+            if ident not in seen:
+                seen.add(ident)
+                queue += [ref["id"] for ref in by_id[ident]["rests"] if ref["kind"] == "item"]
+
+
+def lines_faults(project: Path, ledger: dict) -> list[str]:
+    """Each reference to a file's lines that the project as it stands does not hold: no plain file at its path,
+    reached through no link, or fewer lines than it names. Each said once, in the order of the items."""
+    found = []
+    for item in ledger["items"]:
+        for ref in item["rests"]:
+            if ref["kind"] != "lines":
+                continue
+            try:
+                held = claims.plain_bytes(project, project / ref["path"], LINES_BYTES)
+            except (OSError, claims.NotPlain, claims.TooLarge):
+                found.append(words.ledger_no_file(item["id"], ref["path"]))
+                continue
+            count = held.count(b"\n") + (1 if held and not held.endswith(b"\n") else 0)
+            if ref["to"] > count:
+                found.append(words.ledger_past_end(item["id"], ref["path"], count))
+    return list(dict.fromkeys(found))
+
+
+# The build.
+
+
+def declared(item: dict) -> bool:
+    """A commitment the person declared: what the work is for, and what a proposed item must rest on."""
+    return item["role"] == "commitment" and item["provenance"] == "declared"
+
+
+def _roots(by_id: dict, ident: str) -> list[str]:
+    """The declared commitments an item rests on at any depth, itself among them where it is one, each once, in the
+    order its references reach them."""
+    found, seen, queue = [], set(), [ident]
+    while queue:
+        at = queue.pop(0)
+        if at in seen:
+            continue
+        seen.add(at)
+        if declared(by_id[at]):
+            found.append(at)
+        queue += [ref["id"] for ref in by_id[at]["rests"] if ref["kind"] == "item"]
+    return found
+
+
+def kept_labels(item: dict) -> dict:
+    return {key: item[key] for key in LABELS}
+
+
+def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
+    """The proposal a ledger in its form makes: a proposal of pieces at the root, every row in it, approved whole.
+    The rows above the pieces come first, then each piece with the rows put with it, in the order of work; the
+    commands, then the path rules; the found items under `found`; and the ledger itself whole."""
+    items, order = ledger["items"], ledger["order"]
+    by_id = {item["id"]: item for item in items}
+    carried = {ident for step in order for ident in step["carries"]}
+    reach = [list(dict.fromkeys(root for ident in step["carries"] for root in _roots(by_id, ident))) for step in order]
+    pieced = {root for each in reach for root in each}
+    above = [
+        _row(
+            item,
+            item["words"],
+            None,
+            "parts",
+            "fulfilled" if item["id"] in pieced else "open",
+            None if item["id"] in pieced else words.LEDGER_UNCARRIED,
+        )
+        for item in items
+        if declared(item) and item["check"] is None and item["id"] not in carried
+    ]
+    for row in above:  # a plan as it stands, with the reason about a task: the person may dismiss the mismatch
+        if reason is not None and reason.get("kept") and row["words"] == reason["about"]:
+            row["ask"] = words.RECOIL_DISMISS.format(words=reason["words"].rstrip("."))
+    rows, commands = [], []
+    for k, step in enumerate(order):
+        parts = []
+        for ident in step["carries"]:
+            item = by_id[ident]
+            check = item["check"]
+            if check is not None and check["how"] == "command":
+                commands.append(
+                    {
+                        "words": item["words"],
+                        "command": check["command"],
+                        "piece": step["words"],
+                        "ledger": kept_labels(item),
+                    }
+                )
+                continue
+            ask = _ask(item, _roots(by_id, ident), bool(reach[k]))
+            parts.append({**kept_labels(item), "words": item["words"], "check": check, **({"ask": ask} if ask else {})})
+        first = by_id[reach[k][0]]["words"] if reach[k] else step["words"]
+        opens = any(by_id[part["id"]]["opening"] for part in parts)  # a risk the person takes keeps nothing open
+        risks = [part for part in parts if part["role"] == "unknown" and not by_id[part["id"]]["opening"]]
+        rows.append(
+            {
+                "words": step["words"],
+                "of": first,
+                "narrows": None,
+                "owner": "work",
+                "step": _step(step["words"], [part for part in parts if part not in risks]),
+                "predicts": "open" if opens else "fulfilled",
+                **({} if reach[k] else {"ask": words.LEDGER_EXTRA}),
+                "ledger": {"step": k + 1, "rests": [{"kind": "item", "id": root} for root in reach[k]], "parts": parts},
+            }
+        )
+    rules = [
+        {"words": item["words"], "untouched": item["check"]["paths"], "ledger": kept_labels(item)}
+        for item in items
+        if item["check"] is not None and item["check"]["how"] == "untouched"
+    ]
+    contracts = [  # each joining the pieces of the steps it names, its command run as any of them is done
+        {
+            "words": item["words"],
+            "command": item["check"]["command"],
+            "contract": {key: item["check"][key] for key in CONTRACT_KEYS},
+            "ledger": kept_labels(item),
+        }
+        for item in items
+        if item["check"] is not None and item["check"]["how"] == "contract"
+    ]
+    found = [
+        {"words": item["words"], **kept_labels(item)}
+        for item in items
+        if item["id"] not in carried
+        and not declared(item)
+        and not (item["check"] is not None and item["check"]["how"] in ("untouched", "contract"))
+    ]
+    return {
+        "kind": "piece",
+        "place": "",
+        "title": title,
+        "items": above + rows,
+        "holds": commands + contracts + rules,
+        "reason": reason,
+        "found": found,
+        "ledger": ledger,
+    }
+
+
+def _ask(item: dict, roots: list, piece_asked: bool) -> Optional[str]:
+    """What a part asks the person, where it asks: its question, where the person is its check; that it stays open,
+    where it needs opening or is an unknown; that it is extra, where it is proposed and rests on nothing they asked
+    for, in a piece that does (a piece that rests on nothing is asked as extra whole)."""
+    if item["check"] is not None and item["check"]["how"] == "person":
+        return item["check"]["words"]
+    if item["opening"]:
+        return words.LEDGER_OPENING
+    if item["role"] == "unknown":
+        return words.LEDGER_UNKNOWN
+    if item["provenance"] == "proposed" and not roots and piece_asked:
+        return words.LEDGER_EXTRA
+    return None
+
+
+def _step(said: str, parts: list) -> Optional[dict]:
+    """A piece's step, made by code from its ledger before anything is approved, with no model: its parts' words as
+    its lines, the risks the person takes left out, and the piece reversed with each part reversed, for the reading's
+    inversion. None for a piece its commands alone show, which is never read."""
+    return made_step(said, [part["words"] for part in parts]) if parts else None
+
+
+def made_step(said: str, lines: list) -> dict:
+    """A step made by code with no model: `lines` its lines, and `said` reversed with each line reversed, for the
+    reading's inversion. A piece's, a part's and a task's are made so, and their digests with them."""
+    reversal = {"words": words.NOT_SO.format(words=said), "lines": [words.NOT_SO.format(words=line) for line in lines]}
+    return {"maker": MAKER, "lines": list(lines), "reversal": reversal}
+
+
+def _row(item: dict, of: str, narrows: Optional[dict], owner: str, predicts: str, ask: Optional[str]) -> dict:
+    return {
+        "words": item["words"],
+        "of": of,
+        "narrows": narrows,
+        "owner": owner,
+        "step": None,
+        "predicts": predicts,
+        **({"ask": ask} if ask is not None else {}),
+        "ledger": kept_labels(item),
+    }
+
+
+def proposal_of(draft: dict) -> dict:
+    """The proposal a draft of the band's makes, its ledger in its form: the session's title and reason, and the
+    ledger with the person's request and the prompt's digest beside the session's items and order."""
+    held = {key: draft[key] for key in KEYS}
+    return build(held, draft["title"], draft["reason"])
+
+
+def shown_words(ledger: dict) -> list[str]:
+    """The words a ledger's proposal shows as rows and checks, read from the ledger before it is built: each declared
+    commitment with no check that no step carries, each step, and each item checked by a command or a path rule;
+    each once, and none where the ledger is too far from its form to tell."""
+    try:
+        carried = {ident for step in ledger["order"] for ident in step["carries"]}
+        items = ledger["items"]
+        found = [
+            each["words"] for each in items if declared(each) and each["check"] is None and each["id"] not in carried
+        ]
+        found += [step["words"] for step in ledger["order"]]
+        found += [each["words"] for each in items if (each["check"] or {}).get("how") in ("command", "untouched")]
+    except (KeyError, TypeError, AttributeError):
+        return []
+    return list(dict.fromkeys(said for said in found if isinstance(said, str)))
+
+
+def draft_faults(draft) -> list[str]:
+    """What is not in a draft's form, the band's ledger draft: its keys, then every fault of the ledger's own."""
+    try:
+        claims.keys_of(draft, words.PROPOSAL_ITSELF, DRAFT_KEYS)
+        if draft["reason"] is not None:  # held to its form before the build reads it
+            claims.keys_of(draft["reason"], "reason", ("words", "about"), ("kept",))
+            claims.one_line(draft["reason"]["words"], "reason.words")
+            claims.one_line(draft["reason"]["about"], "reason.about")
+    except claims.Unformed as unformed:
+        return [words.unformed(unformed)]
+    return [words.unformed(unformed) for unformed in form_faults({key: draft[key] for key in KEYS}, "ledger")]
+
+
+def _named(frame: dict) -> dict:
+    """What each item id of a frame of pieces names, by id: a row by its words, a check by its words and piece, or an
+    item found by its words."""
+    found = {each["ledger"]["id"]: ("row", each["words"]) for each in frame["claims"] if "id" in each.get("ledger", {})}
+    found.update(
+        {
+            part["id"]: ("part", part["words"])
+            for each in frame["claims"]
+            for part in each.get("ledger", {}).get("parts", [])
+        }
+    )
+    found.update(
+        {
+            each["ledger"]["id"]: ("hold", each["words"], each.get("piece"))
+            for each in frame["holds"]
+            if "ledger" in each
+        }
+    )
+    found.update({each["id"]: ("found", each["words"]) for each in frame.get(claims.FOUND, [])})
+    return found
+
+
+def stands(frame: Optional[dict], built: dict, about: Optional[str] = None) -> bool:
+    """Whether a plan proposed again lays out again just what a root of pieces holds by the ids it names: each id the
+    same thing in the same words, each piece it touches with the same words and the same parts and checks, so that
+    approving it changes nothing but what the person says of the mismatch. Where `about` names a task of the plan,
+    only what rests on that task must stand, each as it was and none of it gone: the rest may be reframed beside."""
+    if frame is None:
+        return False
+    mine = {"claims": built["items"], "holds": built["holds"], "found": built["found"]}
+    held, named = _content(frame), _content(mine)
+    task = next((c for c in built["items"] if c["owner"] == "parts" and not c["narrows"] and c["words"] == about), None)
+    if task is not None:
+        ident = (task.get("ledger") or {}).get("id")
+        under = {at for at, roots in reach({**claims.empty_pieces(""), **mine}).items() if ident in roots}
+        before = {at for at, roots in reach(frame).items() if ident in roots}
+        return before <= under and all(held.get(at) == named.get(at) for at in under)
+    if any(held.get(ident) != said for ident, said in named.items()):
+        return False
+
+    def touched(plan: dict) -> dict:  # each piece holding an id the plan names, with its parts' and checks' ids
+        return {
+            claim["words"]: (
+                sorted(part["id"] for part in claim["ledger"]["parts"]),
+                sorted(
+                    (h.get("ledger") or {}).get("id") or "" for h in plan["holds"] if h.get("piece") == claim["words"]
+                ),
+            )
+            for claim in plan["claims"]
+            if any(part["id"] in named for part in (claim.get("ledger") or {}).get("parts") or [])
+        }
+
+    return touched(frame) == touched(mine)
+
+
+def _content(plan: dict) -> dict:
+    """Each item of a plan by its id, whole as the person approves it: a row above by its words and labels, a part
+    by its words, labels and check, a check by its words, command or paths, piece or contract and labels, and an item
+    found by its words and labels."""
+    found = {}
+    for claim in plan["claims"]:
+        labels = claim.get("ledger") or {}
+        if "id" in labels:
+            found[labels["id"]] = ("row", claim["words"], claims.digest("labels", labels))
+        for part in labels.get("parts") or []:
+            found[part["id"]] = ("part", claims.digest("part", {k: v for k, v in part.items() if k != "ask"}))
+    for hold in plan["holds"]:
+        if "id" in (hold.get("ledger") or {}):
+            found[hold["ledger"]["id"]] = ("hold", claims.digest("hold", hold))
+    for each in plan.get(claims.FOUND) or []:
+        found[each["id"]] = ("found", claims.digest("found", each))
+    return found
+
+
+def ids(frame: dict) -> set:
+    """Every item id a frame of pieces, or a proposal's rows, checks and items found, names."""
+    return set(_named(frame))
+
+
+def taken(frame: Optional[dict], built: dict) -> list[str]:
+    """Each id of a built proposal that the frame it goes into already gives to something else: a ledger names its
+    items afresh, so one that reuses an id must mean the same thing by it, or take another. A plan proposed again
+    with a reason is a reframe, whose ids give their items new words, and takes the place of what it re-lays."""
+    if frame is None or built.get("reason") is not None:
+        return []
+    held, mine = _named(frame), _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
+    return [
+        words.ledger_id_taken(ident, held[ident][1]) for ident, named in mine.items() if held.get(ident, named) != named
+    ]
+
+
+READ = ("seen", "person")  # the parts a piece's done reads, each one claim; the others it reads by none
+
+
+def _items(frame: dict) -> dict:
+    """In a frame of pieces, each item by its id: each row above, each part of a piece, each command and each item
+    found, by the labels the frame keeps."""
+    by_id: dict = {}
+    for claim in frame["claims"]:
+        labels = claim.get("ledger") or {}
+        if "id" in labels:
+            by_id[labels["id"]] = labels
+        for part in labels.get("parts") or []:
+            by_id[part["id"]] = part
+    for each in [*((hold.get("ledger") or {}) for hold in frame["holds"]), *(frame.get(claims.FOUND) or [])]:
+        if "id" in each:
+            by_id[each["id"]] = each
+    return by_id
+
+
+def _under(by_id: dict, ident: str) -> list:
+    """The ids an item rests on at any depth, nearest first, itself left out. A reference to an id the frame does
+    not hold leads nowhere."""
+    found, seen, queue = (
+        [],
+        {ident},
+        [ref["id"] for ref in by_id[ident].get("rests") or [] if ref.get("kind") == "item"],
+    )
+    while queue:
+        at = queue.pop(0)
+        if at in seen or at not in by_id:
+            continue
+        seen.add(at)
+        found.append(at)
+        queue += [ref["id"] for ref in by_id[at].get("rests") or [] if ref.get("kind") == "item"]
+    return found
+
+
+def settled(frame: dict) -> dict:
+    """In a frame of pieces, by item id, the words of each meaning the person settled that the item rests on at any
+    depth, nearest first, its own left out: a part checked by the person, which they answered in the picker as they
+    approved. A reading of the item takes them as given, beside its question."""
+    by_id = _items(frame)
+    return {
+        ident: [
+            by_id[at]["words"] for at in _under(by_id, ident) if (by_id[at].get("check") or {}).get("how") == "person"
+        ]
+        for ident in by_id
+    }
+
+
+def reach(frame: dict) -> dict:
+    """In a frame of pieces, by item id, the ids of the declared commitments each item rests on at any depth, itself
+    among them where it is one: each row above, each part of a piece, each command and each item found, by the
+    labels the frame keeps. A reference to an id the frame does not hold leads nowhere."""
+    by_id = _items(frame)
+    found = {}
+    for ident in by_id:
+        roots, seen, queue = set(), set(), [ident]
+        while queue:
+            at = queue.pop(0)
+            if at in seen or at not in by_id:
+                continue
+            seen.add(at)
+            if declared(by_id[at]):
+                roots.add(at)
+            queue += [ref["id"] for ref in by_id[at].get("rests") or [] if ref.get("kind") == "item"]
+        found[ident] = roots
+    return found
+
+
+def above_parts(frame: dict, claim: dict) -> list[str]:
+    """The pieces a row above rests on in a frame of pieces, by their words: each whose own row names the row's
+    item among the declared commitments its items rest on."""
+    ident = (claim.get("ledger") or {}).get("id")
+    return [
+        each["words"]
+        for each in frame["claims"]
+        if each["narrows"] is None
+        and each["owner"] == "work"
+        and any(ref.get("id") == ident for ref in ((each.get("ledger") or {}).get("rests") or []))
+    ]

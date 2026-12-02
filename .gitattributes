@@ -2,3 +2,5 @@
 * text=auto eol=lf
 *.png binary
 *.bundle binary
+# A page made by a program from the code is never told by the account writer: what makes it is told.
+docs/told.md linguist-generated

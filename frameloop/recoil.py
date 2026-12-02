@@ -1,75 +1,52 @@
-"""Up: each claim's tension from the person's ticks, the kept readings and the work; rest climbing by the holes a
-split laid; equilibrium; and the three ways a reading stops standing for a claim.
+"""Up: each claim's tension from the person's ticks and how each piece stands; a row above the pieces due once what
+rests on it passed; and equilibrium.
 
-Nothing here calls anything. Each answer is what the frame files, the ticks, the kept readings and the tree ids
-show now, and nothing is stored as done.
+Nothing here calls anything. Each answer is what the frame files, the ticks and the pieces show now, and nothing is
+stored as done.
 """
 
 from __future__ import annotations
 
 from typing import NamedTuple, Optional
 
-from frameloop import approval, claims
+from frameloop import approval, claims, ledger
 
-CLOSED = ("fulfilled", "rest", "refused")
+CLOSED = ("fulfilled", "rest")
 
 
 class Standing(NamedTuple):
-    tension: str  # open, unread, opened, fulfilled, rest, refused, or project: not ticked by the person
+    tension: str  # open, unread, opened, fulfilled, rest, or project: not ticked by the person
     mismatch: bool  # a reading that stands goes against the claim's prediction
 
 
-def other_sides(contract: dict, place: str) -> list[str]:
-    """The places across a contract from one: a provider's are the dependents it names, a dependent's is its
-    provider alone; another dependent of the same contract is no other side of it."""
-    if place == contract["provides"]:
-        return list(contract["depends"])
-    return [contract["provides"]] if place in contract["depends"] else []
+class Piece(NamedTuple):
+    """How a row of a piece stands now, as the chain and the kept readings show it: its piece declared done, its
+    piece's address moved since that done, every command of it held at the address now, a command of it failing at
+    its last run, the row's kept reading at the address now that stands, and whether the row was ever judged."""
 
-
-def across(tree: claims.Tree, place: str, trees: dict) -> dict:
-    """What of the work across a contract a reading of a claim here is bound to: nothing. The work on the other side
-    opens this place only where the contract's check does not hold (hold.opened), so a reading here still stands
-    while the other side's work goes on and the check holds. A row kept when readings were bound to the other side's
-    tree ids names them, and no longer stands."""
-    return {}
-
-
-# The three ways a kept reading stops standing for its claim. New words make a new claim, which no reading yet
-# stands for; so from the top it is the step that is compared, and the prediction the reading was made against: a
-# prediction written after its reading is never compared with that reading.
-
-
-def from_top(reading: dict, claim: dict) -> bool:
-    return reading["step"] != claims.step_digest(claim) or reading["predicts"] != claim["predicts"]
-
-
-def from_bottom(reading: dict, tree_id: Optional[str]) -> bool:
-    """A place with no id holds no work, or is a link to work elsewhere, so no reading of it stands."""
-    return tree_id is None or reading["tree"] != tree_id
-
-
-def sideways(reading: dict, sides: dict) -> bool:
-    """A row bound to other work across a contract than `across` binds a reading to now. The third way, sideways,
-    is the contract's check that does not hold, which opens its other side's places (standings' `failing`)."""
-    return reading["sides"] != sides
+    done: bool
+    moved: bool
+    checked: bool
+    failing: bool
+    reading: Optional[dict]
+    ever: bool
+    parts: tuple = ()  # each part it reads, as (words, its reading's outcome at the address now, or None)
+    held: tuple = ()  # each command of it, as (words, whether it held at the address now)
+    across: bool = False  # opened across a contract of its plan that did not hold at its last run
 
 
 def standings(
     tree: claims.Tree,
     ticks: set[str],
-    readings: list[dict],
-    trees: dict,
     on: bool,
     sets: Optional[dict] = None,
     failing: frozenset = frozenset(),
+    pieces: Optional[dict] = None,
 ) -> dict:
-    """Each claim's standing by (place, claim id). Places are taken deepest first, so a claim owned by its parts
-    finds its parts already standing. With the reading off no reading is looked at, and nothing is fulfilled. A
-    place whose claims or holds are not the set the person ticked there opens every claim of theirs it holds, and
-    so does each place in `failing`: where a hold or a contract's check did not hold at its last run, until it
-    holds; across a contract whose check did not hold, from the side the change touched; and where a contract has
-    no check yet though work stands on both its sides."""
+    """Each claim's standing by (place, claim id). With the reading off nothing is fulfilled. A row of a piece stands
+    with its piece (`pieces`), a row above the pieces by its own reading once it is due, and a row of no piece known
+    is unread. A place whose claims or holds are not the set the person ticked there opens every claim of theirs it
+    holds, and so does each place in `failing`, where a path rule did not hold at its last change, until it holds."""
     shown: dict = {}
     sets = sets or {}
 
@@ -79,67 +56,116 @@ def standings(
             return Standing("project", False)
         if claim["state"] != "open":
             return Standing(claim["state"], False)
-        if (
-            any(opening["claim"] == cid for opening in frame["open"])
-            or claims.drift(frame, sets.get(place))
-            or place in failing
-        ):
+        if claims.drift(frame, sets.get(place)) or place in failing:
             return Standing("open", False)
         if claim["owner"] == "parts":
-            return Standing("fulfilled" if on and _carried(tree, ticks, shown, place, claim) else "open", False)
-        if not on:  # no reading counts, so none is fulfilled; one a change opened since is told as such
-            ever = any(reading["claim"] == cid for reading in readings)
-            stands = standing_reading(readings, cid, claim, trees.get(place), across(tree, place, trees))
-            return Standing("opened" if ever and stands is None else "unread", False)
-        reading = standing_reading(readings, cid, claim, trees.get(place), across(tree, place, trees))
-        if reading is None or reading["outcome"] == "unread":
-            return Standing("unread", False)
-        tension = "fulfilled" if reading["outcome"] == "rests" else "open"
-        return Standing(tension, tension != claim["predicts"])
+            return above_standing((pieces or {}).get((place, cid)), on and due(place, frame, claim, pieces or {}))
+        if (place, cid) in (pieces or {}):
+            return piece_standing(pieces[(place, cid)], claim, on)
+        return Standing("unread", False)  # no piece known: with the reading off, as no snapshot was made
 
-    for place in sorted(tree.frames, key=claims.depth, reverse=True):
+    for place in sorted(tree.frames):
         frame = tree.frames[place]
-        for claim in frame["claims"]:
+        for claim in sorted(frame["claims"], key=lambda each: each["owner"] == "parts"):  # a row above its pieces last
             shown[(place, claims.claim_id(place, claim["words"]))] = standing(place, frame, claim)
     return shown
 
 
-def standing_reading(
-    readings: list[dict], cid: str, claim: dict, tree_id: Optional[str], sides: dict
-) -> Optional[dict]:
-    """The last reading kept for this claim that still stands for it on the work as it is now, none of the three
-    ways having opened it; None where one is to be made."""
-    found = None
-    for reading in readings:
-        opened = from_top(reading, claim) or from_bottom(reading, tree_id) or sideways(reading, sides)
-        if reading["claim"] == cid and not opened:
-            found = reading
-    return found
+def _items(frame: dict, row: dict) -> list[tuple]:
+    """Each item of a piece, as (its id, whether it is a part, the part or the command): its parts, then its
+    commands."""
+    parts = [(part["id"], True, part) for part in (row.get("ledger") or {}).get("parts") or []]
+    held = [(h.get("ledger", {}).get("id"), False, h) for h in frame["holds"] if h.get("piece") == row["words"]]
+    return parts + held
 
 
-def _carried(tree: claims.Tree, ticks: set[str], shown: dict, place: str, claim: dict) -> bool:
-    """A claim owned by its parts rests when its split is the person's and was carried, and each part its holes
-    name holds claims under it, every one of them fulfilled."""
-    split = tree.frames[place]["split"]
-    if not (approval.split_is_persons(ticks, place, split) and split["examined"]["carried"]):
-        return False
-    cid = claims.claim_id(place, claim["words"])
-    named = {part for hole in split["holes"] if hole["claim"] == cid for part in hole["from"]}
-    for part in named:
-        below = claims.narrowing(tree, part, place, claim["words"])
-        if not below or any(
-            shown[(part, claims.claim_id(part, each["words"]))].tension != "fulfilled" for each in below
-        ):
+def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict) -> set:
+    """The ids of the rows above that a piece holds open, by its items: each that an item of it rests on, where
+    the piece is not done or moved since its done, or that item did not pass there. A part read passes where its
+    reading rests, a command where it held; a part that needs opening passes nothing, and a risk the person took
+    holds nothing. A row above it rests on through no item of its own, it holds until every row of it passed, as a
+    piece whole. None where the person closed the piece, as a risk they took."""
+    if row["state"] == "rest":
+        return set()
+    now = pieces.get((place, claims.claim_id(place, row["words"])))
+    outcome, held = (dict(now.parts), dict(now.held)) if now is not None else ({}, {})
+    found, reached = set(), set()
+    for ident, is_part, item in _items(frame, row):
+        reached |= reach.get(ident, set())
+        if is_part and (item.get("check") or {}).get("how") not in ledger.READ:
+            if item["role"] == "unknown":  # a risk the person took
+                continue
+            ok = False  # it needs opening into rows that can be checked
+        else:
+            ok = outcome.get(item["words"]) == "rests" if is_part else held.get(item["words"], False)
+        if now is None or not now.done or now.moved or now.across or not ok:  # opened across: all of it
+            found |= reach.get(ident, set())
+    whole = _rests(row) - reached
+    return found | (whole if whole and not _passed(place, frame, row, pieces) else set())
+
+
+def _rests(row: dict) -> set:
+    """The ids of the rows above a piece's own row names among what it rests on."""
+    return {ref.get("id") for ref in (row.get("ledger") or {}).get("rests") or []}
+
+
+def _passed(place: str, frame: dict, row: dict, pieces: dict) -> bool:
+    """Whether every row of a piece passed, its own and those put with it."""
+    rows = [row, *(each for each in frame["claims"] if (each["narrows"] or {}).get("words") == row["words"])]
+    for each in rows:
+        now = pieces.get((place, claims.claim_id(place, each["words"])))
+        if now is None or piece_standing(now, each, True).tension != "fulfilled":
             return False
     return True
+
+
+def due(place: str, frame: dict, claim: dict, pieces: dict) -> bool:
+    """A row above the pieces of a frame of pieces is due when one item of the work or more rests on it, at any
+    depth, and no piece holds it open (`holding`): each part or command resting on it passed, whatever else its
+    piece holds."""
+    ident, reach = (claim.get("ledger") or {}).get("id"), ledger.reach(frame)
+    rows = [each for each in frame["claims"] if each["owner"] == "work" and each["narrows"] is None]
+    resting = [
+        each
+        for each in rows
+        if ident in _rests(each) or any(ident in reach.get(at, set()) for at, _, _ in _items(frame, each))
+    ]
+    return bool(resting) and not any(ident in holding(place, frame, each, pieces, reach) for each in resting)
+
+
+def above_standing(now: Optional[Piece], due: bool) -> Standing:
+    """A row above the pieces: open until it is due, every piece resting on it passed; then fulfilled where its own
+    reading at its address now rests, open where that reading does not, and unread before it is read. No row above
+    passes by its pieces alone."""
+    if not due:
+        return Standing("open", False)
+    if now is None or now.reading is None or now.reading["outcome"] == "unread":
+        return Standing("unread", False)
+    return Standing("fulfilled" if now.reading["outcome"] == "rests" else "open", False)
+
+
+def piece_standing(now: Piece, claim: dict, on: bool) -> Standing:
+    """A row of a piece, read with its piece and never by itself: open where a command of its piece failed; opened
+    where its piece moved since it was done; fulfilled where its piece is done, checked and its reading at the
+    address now rests, open where that reading does not; unread otherwise, and always with the reading off but where
+    a change opened it."""
+    if now.failing:
+        return Standing("open", False)
+    if now.moved:
+        return Standing("opened", False)
+    if claim["step"] is None:  # a piece its commands alone show: it passes as they hold at its done, with no reading
+        return Standing("fulfilled" if on and now.done and now.checked else "unread", False)
+    if not on or not now.done or not now.checked or now.reading is None or now.reading["outcome"] == "unread":
+        return Standing("unread", False)
+    tension = "fulfilled" if now.reading["outcome"] == "rests" else "open"
+    return Standing(tension, tension != claim["predicts"])
 
 
 def ready(
     tree: claims.Tree, ticks: set[str], shown: dict, sets: Optional[dict] = None, failing: frozenset = frozenset()
 ) -> bool:
     """Equilibrium: a frame with every file taken, every claim fulfilled, at rest or refused with no mismatch, every
-    hold and split the person's, and every place as the person ticked it, so that nothing is open and no tick is
-    waited for."""
+    hold the person's, and every place as the person ticked it, so that nothing is open and no tick is waited for."""
     if tree.faults or not shown or any(s.tension not in CLOSED or s.mismatch for s in shown.values()):
         return False
     if failing or any(claims.drift(tree.frames.get(place), held) for place, held in (sets or {}).items()):
@@ -147,78 +173,15 @@ def ready(
     for place, frame in tree.frames.items():
         if not all(approval.hold_is_persons(ticks, place, hold) for hold in frame["holds"]):
             return False
-        if frame["split"] and not approval.split_is_persons(ticks, place, frame["split"]):
-            return False
     return True
 
 
-# The gate: a residual the person confirmed is a piece. It fits the hole above that names its part and waits for its
-# kind; the claim above is read once more with the piece among its parts' claims. Resting on it, the piece climbs on;
-# not, it stays below; unsettled, it stops and goes to the person. The reading itself is passed in, so nothing here
-# calls anything.
-
-
-class Step(NamedTuple):
-    gate: str  # climbs, stays, stops, or top: no hole above of its kind to climb by
-    place: str  # the place of the claim the piece was offered to, or of the one it stands at
-    claim: dict  # that claim
-    belongs: str  # where the mismatch is taken to belong after this step: work, split or claim
-    why: Optional[str]  # why it stopped, where it did
-
-
-def hole_above(tree: claims.Tree, place: str, claim: dict, kind: str) -> Optional[tuple]:
-    """The claim above that a claim narrows, its place, and the hole of its split that names this claim's place and
-    waits for a piece of this kind; None where there is no such hole."""
-    quote = claim["narrows"]
-    frame = tree.frames.get(quote["place"]) if quote else None
-    if frame is None or not frame["split"]:
-        return None
-    above = next((each for each in frame["claims"] if each["words"] == quote["words"]), None)
-    cid = claims.claim_id(quote["place"], quote["words"])
-    holes = [h for h in frame["split"]["holes"] if h["claim"] == cid and place in h["from"] and h["kind"] == kind]
-    return (quote["place"], above, holes[0]) if above is not None and holes else None
-
-
-def climb(tree: claims.Tree, place: str, claim: dict, kind: str, read) -> list[Step]:
-    """A residual's climb from the claim it was found at, a step for each hole it fits. `read(place, claim)` reads
-    the claim above with the piece and gives climbs, absorbed or stops, and why. The word each step says: work while
-    the piece stays at the claim its work owns; split once it rests at a claim owned by its parts; claim once it
-    climbs to a claim with nothing above it, or stands at one that narrows nothing."""
-    steps, risen = [], False
-    while True:
-        above = hole_above(tree, place, claim, kind)
-        if above is None:
-            if not risen:
-                steps.append(Step("top", place, claim, "claim" if claim["narrows"] is None else "work", None))
-            elif claim["narrows"] is not None:
-                steps.append(Step("top", place, claim, "split", None))
-            return steps
-        place, claim, _ = above
-        gated, why = read(place, claim)
-        if gated == "climbs":
-            risen = True
-            steps.append(Step("climbs", place, claim, "claim" if claim["narrows"] is None else "split", None))
-            continue
-        below = "split" if risen else "work"
-        steps.append(Step("stays" if gated == "absorbed" else "stops", place, claim, below, why))
-        return steps
-
-
-def borne(tree: claims.Tree, changed: list[str], opened: frozenset = frozenset()) -> dict:
-    """The claims a change bears on, each with its way: those owned by the work at a place it touched (from the
-    bottom), and those owned by the work at a place the change opened across a contract whose check did not hold
-    (sideways): a provider touched opens the dependents it names, a dependent touched opens its provider, and a
-    change that keeps the check holding opens nothing across it."""
-
-    def touched(place: str) -> bool:
-        return any(claims.inside(path, place) for path in changed)
-
-    def worked(place: str) -> list:
-        frame = tree.frames.get(place, {"claims": []})
-        return [(place, claims.claim_id(place, each["words"])) for each in frame["claims"] if each["owner"] == "work"]
-
-    ways = {key: "bottom" for place in tree.frames if touched(place) for key in worked(place)}
-    for place in sorted(opened):
-        for key in worked(place):
-            ways.setdefault(key, "sideways")
-    return ways
+def borne(tree: claims.Tree, changed: list[str]) -> list:
+    """The claims a change bears on, by (place, claim id): those owned by the work at a place it touched."""
+    return [
+        (place, claims.claim_id(place, each["words"]))
+        for place, frame in sorted(tree.frames.items())
+        if any(claims.inside(path, place) for path in changed)
+        for each in frame["claims"]
+        if each["owner"] == "work"
+    ]

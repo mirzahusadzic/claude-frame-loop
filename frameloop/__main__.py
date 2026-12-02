@@ -1,15 +1,14 @@
 """frame-loop's command line. `propose` keeps the agent's proposal; `approve` and `switch` are the person's own hand,
-which the band calls, and refuse to run inside a hook; `examine` checks a kept proposal, as the band asks once it is
-kept with the check on, and as a script may; `look` is the band's look, which puts the person's word back
-where another hand changed it; `status` shows where things stand; `where` names the machine folder, for the band to
-read its files in. Each answers the band in JSON, with its one sentence under "said", but `where`, whose folder is no
-sentence.
+which the band calls, and refuse to run inside a hook; `show` gives a kept proposal as the picker shows it; `look` is
+the band's look, which puts the person's word back where another hand changed it; `status` shows where things stand;
+`where` names the machine folder, for the band to read its files in. Each answers the band in JSON, with its one
+sentence under "said", but `where`, whose folder is no sentence.
 
     python3 -m frameloop propose <file> [--again]
-    python3 -m frameloop approve <proposal id or path> --ticked 0,2,3 --shown <digests> [--own <line>] [--pick <n>]
+    python3 -m frameloop approve <proposal id or path> --ticked 0,2,3 --shown <digest>
     python3 -m frameloop show <proposal id or path>
-    python3 -m frameloop examine <proposal id or path> [--session <session id>]
     python3 -m frameloop switch on|off
+    python3 -m frameloop filters on|off
     python3 -m frameloop status
     python3 -m frameloop where
     python3 -m frameloop look [--session <session id> --waiting <proposal ids>] < <the person's word>
@@ -26,15 +25,23 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from frameloop import claims, examine, hooks, host, machine, proposal, reading, watch, words, work
+from frameloop import claims, hooks, host, ledger, machine, piece, proposal, reading, watch, words, work
+
+RUN_COUNTS = ("tokens", "writer", "records")  # what a run under `now` counts of its spend
 
 
 def main(argv: list[str]) -> int:
     host.utf8(sys.stdout)
     try:
         return _main(argv)
+    except work.Filters:
+        if argv[:1] == ["status"]:
+            print(words.FILTERS_UNTRUSTED)
+        else:
+            _answer({"said": words.FILTERS_UNTRUSTED}, 1)
+        return 1
     except Exception as error:
-        said = words.failed(type(error).__name__)
+        said = words.failed(type(error).__name__, "command")
         if argv[:1] == ["status"]:
             print(said)
         else:
@@ -50,6 +57,8 @@ def _main(argv: list[str]) -> int:
         return approve(argv[1], *picked)
     if argv in (["switch", "on"], ["switch", "off"]):
         return switch(argv[1] == "on")
+    if argv in (["filters", "on"], ["filters", "off"]):
+        return filters(argv[1] == "on")
     if argv == ["status"]:
         project, refused = _project()
         print(refused or hooks.frame_told(project))
@@ -58,8 +67,6 @@ def _main(argv: list[str]) -> int:
         return where()
     if len(argv) == 2 and argv[0] == "show":
         return show(argv[1])
-    if len(argv) in (2, 4) and argv[0] == "examine" and (len(argv) == 2 or argv[2] == "--session"):
-        return examined(argv[1], argv[3] if len(argv) == 4 else "")
     if len(argv) == 2 and argv[0] == "line":
         return line(argv[1])
     waits = _waits(argv[1:]) if argv[:1] == ["look"] else None
@@ -71,7 +78,8 @@ def _main(argv: list[str]) -> int:
 
 def propose(file: Path, again: bool = False) -> int:
     """Keeps a proposal in its form. Rows that look like several claims send it back once, naming them; sent again
-    as it was, with `again`, it is kept as written."""
+    as it was, with `again`, it is kept as written. A draft with no kind is the band's draft of a ledger, from which
+    the proposal is built (`_laid`)."""
     project, refused = _project()
     if refused is not None:
         return _answer({"id": None, "path": None, "faults": [], "said": refused}, 1)
@@ -82,9 +90,45 @@ def propose(file: Path, again: bool = False) -> int:
     except (OSError, ValueError, RecursionError):
         found = [words.proposal_not_json(str(file))]
     else:
+        if isinstance(held, dict) and "kind" not in held:
+            return _laid(project, held, again)
         found = proposal.faults(held) or _reason(project, held)
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
+    return _kept(project, held, again)
+
+
+def _laid(project: Path, draft: dict, again: bool) -> int:
+    """A ledger the session sent through the band. Where the band gave no prompt for the person's request, or one
+    other than the prompt as it stands, the prompt is the answer, and nothing is kept: so no proposal is built from
+    an answer to no prompt. Else the ledger is held to its form and to the files it names, and the proposal it builds
+    is kept as any proposal is, with the ledger in it."""
+    asked = draft.get("asked")
+    if not claims.is_text(asked) or asked.strip() == "":
+        return _answer({"id": None, "path": None, "faults": [], "said": words.LAY_NO_REQUEST}, 1)
+    if draft.get("laid") != ledger.laid_of(asked):
+        lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
+        return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
+    found = ledger.draft_faults(draft) or ledger.lines_faults(project, draft)
+    if found:  # sent back for its form: the rows that look like several claims are named in the same answer
+        found += [words.several_row(said) for said in ledger.shown_words(draft) if proposal.several(said)]
+    tree = claims.load(project)
+    root = tree.frames.get("")
+    if not found:
+        reason = draft["reason"]
+        if isinstance(reason, dict):  # whether a plan stands as it is is the tool's to tell, never the draft's
+            draft = {**draft, "reason": {key: value for key, value in reason.items() if key != "kept"}}
+        held = ledger.proposal_of(draft)
+        if held["reason"] is not None and ledger.stands(root, held, held["reason"]["about"]):  # the person may dismiss
+            held = ledger.proposal_of({**draft, "reason": {**held["reason"], "kept": True}})
+        found = proposal.faults(held) or _reason(project, held) or ledger.taken(root, held)
+    if found:
+        return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
+    return _kept(project, held, again)
+
+
+def _kept(project: Path, held: dict, again: bool) -> int:
+    """A proposal in its form kept, but where rows look like several claims and it was not sent again as it was."""
     rows = [] if again else proposal.several_rows(held)
     if rows:
         return _answer(
@@ -93,13 +137,15 @@ def propose(file: Path, again: bool = False) -> int:
                 "path": None,
                 "faults": [words.several_row(said) for said in rows],
                 "several": True,
-                "said": words.several(len(rows), len(proposal.every(held)) + _holds_of(held)),
+                "said": words.several(len(rows), len(proposal.every(held)) + len(held["holds"])),
             },
             1,
         )
     where = machine.folder(project)
     try:  # the work as it stands, so that its wait counts only what changes after
         tree = work.snapshot(project, where)
+    except work.Filters:
+        return _answer({"id": None, "path": None, "faults": [], "said": words.FILTERS_UNTRUSTED}, 1)
     except (work.GitFailed, OSError):  # kept all the same, and its wait counts every change
         tree = None
     name, path = proposal.keep(where, held)
@@ -111,44 +157,42 @@ def propose(file: Path, again: bool = False) -> int:
     return _answer({"id": name, "path": str(path), "faults": [], "said": words.proposed(name)}, 0)
 
 
-def _holds_of(held: dict) -> int:
-    return len(held["holds"]) + sum(len(part["holds"]) for part in (held["split"] or {}).get("parts") or [])
-
-
 def _reason(project: Path, held: dict) -> list[str]:
     """A reframe's reason names the claim it is about by its words, a claim at the proposal's place as the frame
-    stands, so the picker shows the claim and never a digest."""
+    stands, or in a plan a part of one of its pieces, so the picker shows it and never a digest."""
     reason = held["reason"]
     if reason is None:
         return []
-    frame = claims.load(project).frames.get(held["place"]) or claims.empty(held["place"])
+    frame = claims.load(project).frames.get(held["place"]) or claims.empty_pieces(held["place"])
     known = [claim["words"] for claim in frame["claims"]]
+    known += [part["words"] for claim in frame["claims"] for part in (claim.get("ledger") or {}).get("parts") or []]
     return [] if reason["about"] in known else [words.reason_unknown(reason["about"], held["place"])]
 
 
-def approve(ref: str, ticked: list[int], own: Optional[str], pick: Optional[int], seen: Optional[str]) -> int:
-    """The person's pick written and ticked, where the proposal and its examination are what the picker showed them
-    by, `seen`; with no such digests, nothing is written, since what the person saw is not known."""
+def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
+    """The person's pick written and ticked, where the proposal is what the picker showed it by, `seen`; with no
+    such digest, nothing is written, since what the person saw is not known. Its sentence is the
+    plan in the person's voice; its pieces' handles go to the session."""
     project, refused = _project()
-    refused = _refused(refused) or _out(project, "approve") or (words.NOT_SHOWN if seen is None else None)
+    refused = _refused(refused, "approve") or _out(project, "approve") or (words.NOT_SHOWN if seen is None else None)
     if refused is None:
         where = machine.folder(project)
         try:
-            done = proposal.tick(project, where, ref, ticked, own, pick, seen)
+            done = proposal.tick(project, where, ref, ticked, seen, strict=True)
         except proposal.Refused as refusal:
             refused = refusal.args[0]
+        except watch.CallOut as out:
+            refused = words.during_call("approve", out.args[0])
         except machine.Locked:
-            refused = words.HAND_LOCKED
+            refused = words.hand_locked("approve")
         except OSError:
             refused = words.UNWRITTEN
         else:
-            named = reading.handles(claims.load(project))
-            picked = [(done.place, said) for said, _ in done.picked]
-            picked += [(at, said) for at, held, _ in done.parts for said, _ in held]
-            pairs = [
-                (said, named[key]) for at, said in picked for key in [(at, claims.claim_id(at, said))] if key in named
-            ]
-            said = words.written(done.picked, done.holds, done.split, pairs, done.parts)
+            tree = claims.load(project)
+            rows, _ = piece.numbered(tree)
+            held = [hold for hold in tree.frames[""]["holds"] if "command" in hold]
+            said = words.plan_approved(rows, len(held))
+            said = f"{said}\n{words.kept_aside(done.aside)}" if done.aside else said  # told where the old one went
             return _answer(
                 {
                     "written": [str(path) for path in done.written],
@@ -162,71 +206,80 @@ def approve(ref: str, ticked: list[int], own: Optional[str], pick: Optional[int]
 
 
 def show(ref: str) -> int:
-    """A kept proposal as the picker shows it: the proposal; its examination as the tool made it, or null, with
-    `foreign` where one is there that the tool did not make; and `shown`, the digests of both as they were read here,
-    which the band sends back with the person's pick."""
+    """A kept proposal as the picker shows it: the proposal; `shown`, the digest of its bytes as they were read here,
+    which the band sends back with the person's pick; the switch the picker goes by; and `settled`, the questions of a
+    plan the person already said yes to; and `reads`, for a plan, how many parts and tasks its check reads and about
+    how many reader calls that takes."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
         return _answer({"proposal": None, "said": refused or words.no_proposal(ref)}, 1)
     where = machine.folder(project)
-    try:
-        exam = proposal.examination(where, held[0]["id"])
-        read, foreign = proposal.examination_shown(where, held[0], held[1], exam)
-    except proposal.Refused as refusal:
-        return _answer({"proposal": None, "said": refusal.args[0]}, 1)
+    items = held[0].get("items") if held[0].get("kind") == "piece" else None
+    parts, tasks, calls = reading.cost(items) if isinstance(items, list) else (0, 0, 0)
     return _answer(
         {
             "proposal": held[0],
-            "examined": read,
-            "foreign": foreign,
-            "shown": proposal.shown(held[1], exam),
-            "check": "on" if examine.check_on(where) else "off",
+            "shown": proposal.shown(held[1]),
+            "check": "on" if check_on(where) else "off",
+            "settled": proposal.settled(project, where, held[0]),
+            "reads": {"parts": parts, "tasks": tasks, "calls": calls},
         },
         0,
     )
 
 
-def examined(ref: str, session: str) -> int:
-    """A kept proposal checked, as the band asks once it is kept with the check on, its session's live file saying
-    what runs meanwhile: the result kept beside it, and the sentence that tells it, a whole failure's too. With the
-    check off nothing is checked, and it says so; a proposal not there refuses."""
-    project, refused = _project()
-    if refused is not None:
-        return _answer({"examined": None, "said": refused}, 1)
-    where = machine.folder(project)
-    if proposal.read(where, ref) is None:
-        return _answer({"examined": None, "said": words.examine_none(ref)}, 1)
-    if not examine.check_on(where):
-        return _answer({"examined": None, "said": words.examine_off(ref)}, 0)
-    try:
-        result, said = examine.examine(project, where, ref, True, time.monotonic() + hooks.EXAMINE_SECONDS, session)
-    except (machine.Locked, machine.Linked):
-        return _answer({"examined": None, "said": words.failed_whole(words.HAND_LOCKED_WHY)}, 1)
-    return _answer({"examined": result, "said": said}, 0)
+def check_on(where: Path) -> bool:
+    """Whether the check is on as the watch took the switch from the person: the one switch the picker goes by."""
+    return watch.trust(where, take=False).switch and machine.reading_on(where)
 
 
 def switch(on: bool) -> int:
     project, refused = _project()
-    refused = _refused(refused) or _out(project, "switch")
+    refused = _refused(refused, "switch") or _out(project, "switch")
     if refused is None:
         try:
-            machine.set_switch(machine.folder(project), on)
+            machine.set_switch(machine.folder(project), on, strict=True)
+        except watch.CallOut as out:
+            refused = words.during_call("switch", out.args[0])
         except machine.Locked:
-            refused = words.HAND_LOCKED
+            refused = words.hand_locked("switch")
     if refused is not None:
         now = project is not None and machine.reading_on(machine.folder(project))
         return _answer({"switch": "on" if now else "off", "said": refused}, 1)
-    return _answer(
-        {"switch": "on" if on else "off", "said": words.switched(on), "word": machine.copies(machine.folder(project))},
-        0,
-    )
+    where = machine.folder(project)
+    said = words.switched(on)
+    tree = claims.load(project)
+    if on and "" in tree.frames:  # what waits to be read, done while it was off, and what it will spend
+        waiting = hooks.owed_pieces(tree, where)
+        _, _, calls = reading.cost(tree.frames[""]["claims"], set(waiting))
+        said = words.switched(on, len(waiting), calls)
+    return _answer({"switch": "on" if on else "off", "said": said, "word": machine.copies(where)}, 0)
+
+
+def filters(on: bool) -> int:
+    project, refused = _project()
+    refused = _refused(refused, "filters") or _out(project, "filters")
+    if refused is None:
+        try:
+            machine.set_filters(machine.folder(project), on, strict=True)
+        except watch.CallOut as out:
+            refused = words.during_call("filters", out.args[0])
+        except machine.Locked:
+            refused = words.hand_locked("filters")
+    if refused is not None:
+        now_on = project is not None and machine.filters_on(machine.folder(project))
+        return _answer({"filters": "on" if now_on else "off", "said": refused}, 1)
+    return _answer({"filters": "on" if on else "off", "said": words.filters(on)}, 0)
 
 
 def line(session: str) -> int:
     """A session's line for the band to draw: the sentence, the tension and the counts of what needs the person's
     eye the hooks last wrote, and what runs now where a run goes on, only where the watch recorded that write as the
-    file now stands; else none, and the band draws nothing."""
+    file now stands; else none, and the band draws nothing. What runs, where its process no longer runs it, says
+    under `ended` why: past its hook's limit, or else stopped before it finished, as a hook the host stopped leaves
+    its run behind. What the session's checks and the run spent comes said, and the templates of time with it, so the
+    band words neither."""
     project, refused = _project()
     if refused is not None:
         return _answer({"line": None, "said": refused}, 1)
@@ -235,9 +288,30 @@ def line(session: str) -> int:
     if held is None or not isinstance(held.get("line"), str) or not isinstance(held.get("tension"), dict):
         return _answer({"line": None}, 0)
     running = held.get("now") if isinstance(held.get("now"), dict) else None
+    if running is not None and not machine._elsewhere(running):
+        past = not isinstance(running.get("until"), (int, float)) or running["until"] < time.time()
+        running = {**running, "ended": words.NOW_PAST if past else words.NOW_STOPPED}
+    if running is not None:  # what it spent so far, said here, so the band words no spend of its own
+        count = {key: running[key] if type(running.get(key)) is int and running[key] > 0 else 0 for key in RUN_COUNTS}
+        about = running.get("about") if type(running.get("about")) is int and running["about"] > 0 else 0
+        spent = words.spent_said(count["tokens"], count["writer"] + count["records"])
+        # a reading of about how many calls counts its calls against that, «12 of about 40 calls»: a count that moves
+        running = {**running, "spent": words.NOW_CALLS.format(n=count["records"], about=about) if about else spent}
     flags = held.get("flags") if isinstance(held.get("flags"), dict) else {}
+    if flags.get("off") and machine.reading_on(where):  # switched on since the hooks wrote: no row waits on it now
+        flags = {**flags, "off": 0}
     alert = held.get("alert") if isinstance(held.get("alert"), str) else None
+    _, unread = reading.chosen()
+    if unread is not None and check_on(where):  # no reader chosen: the counts the hooks last wrote stand on none
+        alert = unread
     unapproved = held.get("unapproved") if isinstance(held.get("unapproved"), dict) else None
+    spent = machine.spent_of(held)
+    parts = held.get("parts") if isinstance(held.get("parts"), dict) else None
+    faults = (
+        [each for each in held.get("faults") or [] if isinstance(each, str)]
+        if isinstance(held.get("faults"), list)
+        else []
+    )
     return _answer(
         {
             "line": held["line"],
@@ -245,8 +319,11 @@ def line(session: str) -> int:
             "flags": flags,
             "alert": alert,
             "now": running,
-            "spent": machine.spent_of(held),
+            "spent": words.spent_said(spent["tokens"], spent["calls"]),
+            "units": words.TIME_UNITS,
             "unapproved": unapproved,
+            "parts": parts,
+            "faults": faults,
         },
         0,
     )
@@ -257,9 +334,11 @@ def look(given: str, waiting: Optional[tuple] = None) -> int:
     left them, in the host's own store, and sends it here as it looks: where a copy on this machine, or the watch's
     record of the word, says other than it, it is put back, and what was put back is said, for the band to tell. It
     names too the proposals its session's picker holds, none of them approved, and the look keeps them with its
-    entry. With nothing sent, the copies as they stand and their digests, and nothing is written."""
+    entry. A word not in its form, as one an older release kept, is set aside: nothing is written, and the answer
+    says `dropped`, for the band to take a word afresh as a first look does. With nothing sent, the copies as they
+    stand and their digests, and nothing is written."""
     project, refused = _project()
-    refused = _refused(refused)
+    refused = _refused(refused, "look")
     if refused is not None:
         return _answer({"restored": [], "said": refused}, 1)
     where = machine.folder(project)
@@ -269,18 +348,18 @@ def look(given: str, waiting: Optional[tuple] = None) -> int:
         word = claims.strict(given)
     except (ValueError, RecursionError):
         word = None
-    if not watch.word_in_form(word):
-        return _answer({"restored": [], "said": words.WORD_UNFORMED}, 1)
+    if not watch.word_in_form(word):  # as an older release kept it: set aside, for the band to start afresh
+        return _answer({"restored": [], "dropped": True, "said": words.WORD_SET_ASIDE}, 0)
     try:
         restored = watch.witness(where, word, waiting)
     except machine.Locked:
-        return _answer({"restored": [], "said": words.HAND_LOCKED}, 1)
+        return _answer({"restored": [], "said": words.hand_locked("look")}, 1)
     return _answer({"restored": restored, **({"said": words.restored(restored)} if restored else {})}, 0)
 
 
 def where() -> int:
-    """The project's machine folder, where the band reads proposals, examinations and its line; outside a git
-    repository there is none, and the refusal says why."""
+    """The project's machine folder, where the band reads proposals and its line; outside a git repository there is
+    none, and the refusal says why."""
     project, refused = _project()
     if refused is not None:
         return _answer({"folder": None, "said": refused}, 1)
@@ -299,10 +378,10 @@ def _project() -> tuple[Optional[Path], Optional[str]]:
     return (None, words.MACHINE_INSIDE) if machine.held_by(project) else (project, None)
 
 
-def _refused(refused: Optional[str]) -> Optional[str]:
+def _refused(refused: Optional[str], verb: str) -> Optional[str]:
     """Why the person's own hand will not write here: inside a hook, or where there is no project."""
     if os.environ.get(machine.IN_HOOK):
-        return words.IN_HOOK
+        return words.in_hook(verb)
     return refused
 
 
@@ -330,16 +409,15 @@ def _waits(rest: list[str]) -> Optional[tuple]:
 
 
 def _picked(rest: list[str]) -> Optional[tuple]:
-    """--ticked, --own, --pick and --shown, each at most once and in any order; None where they are not so."""
+    """--ticked and --shown, each at most once and in either order; None where they are not so."""
     given = dict(zip(rest[::2], rest[1::2]))
-    if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= {"--ticked", "--own", "--pick", "--shown"}:
+    if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= {"--ticked", "--shown"}:
         return None
     try:
         ticked = [int(n) for n in given.get("--ticked", "").split(",") if n.strip()]
-        pick = int(given["--pick"]) if "--pick" in given else None
     except ValueError:
         return None
-    return ticked, given.get("--own"), pick, given.get("--shown")
+    return ticked, given.get("--shown")
 
 
 def _answer(out: dict, code: int) -> int:

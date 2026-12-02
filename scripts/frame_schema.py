@@ -5,7 +5,7 @@ nor Gadfly's has `jsonschema`.
 
 It reads the JSON Schema keywords that Gadfly's schema uses, and refuses a schema that holds any other, so that no
 frame passes by a rule the checker skipped. It prints each fault by its path in the frame, and exits 1 where a frame
-has one. tests/test_schema.py holds it to a copy of Gadfly 0.17.1's schema.
+has one. tests/test_schema.py holds it to a copy of Gadfly 0.17.2's schema.
 """
 
 from __future__ import annotations

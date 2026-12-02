@@ -61,17 +61,17 @@ def parse(text: str) -> Ticked:
 
 
 def _sets(sets) -> bool:
-    """Sets in their form: by place, the words of its claims and its holds, each hold as a frame file has it."""
+    """Sets in their form: the root's alone, the words of its claims and its holds, each as a frame of pieces has it."""
     if not isinstance(sets, dict):
         return False
     for place, held in sets.items():
-        if not claims.is_place(place) or not isinstance(held, dict) or set(held) != {"claims", "holds"}:
+        if place != "" or not isinstance(held, dict) or set(held) != {"claims", "holds"}:  # the root's alone
             return False
         if not isinstance(held["claims"], list) or not all(claims.shows(each) for each in held["claims"]):
             return False
         try:
             claims.need(isinstance(held["holds"], list), "holds")
-            for hold in held["holds"]:
+            for hold in held["holds"]:  # each as a frame of pieces holds it
                 claims.check_hold(hold, "holds")
         except claims.Unformed:
             return False
@@ -95,7 +95,3 @@ def claim_is_persons(ticks: set[str], place: str, frame: dict, claim: dict) -> b
 
 def hold_is_persons(ticks: set[str], place: str, hold: dict) -> bool:
     return claims.hold_tick(place, hold) in ticks
-
-
-def split_is_persons(ticks: set[str], place: str, split: dict) -> bool:
-    return claims.split_tick(place, split) in ticks

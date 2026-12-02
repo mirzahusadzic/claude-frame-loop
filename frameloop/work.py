@@ -24,6 +24,7 @@ HIDDEN = "hidden"  # the paths a snapshot holds though git hides them, by the tr
 GITLINK = "160000"  # the mode git gives a submodule, and the snapshot a repository of its own under the project
 LINGER_SECONDS = 0.2  # what a command's output is waited for once the command has ended
 GIT_SECONDS = 20  # a clean filter or a lock can hold git forever, and a hook past its time gives no answer at all
+FILTER_CONFIG = r"^filter\..*\.(clean|process)$"  # configured commands Git may run while it adds files
 
 
 class GitFailed(Exception):
@@ -32,6 +33,10 @@ class GitFailed(Exception):
 
 class GitMissing(Exception):
     """git could not be run at all: it is not on the PATH, or it may not be started."""
+
+
+class Filters(Exception):
+    """A snapshot would run Git filters the person has not trusted."""
 
 
 class Ran(NamedTuple):
@@ -45,8 +50,9 @@ class Ran(NamedTuple):
 
 def run(command: str, cwd: Path, seconds: float) -> Ran:
     """Runs a command of what holds in a process group of its own, its output read and dropped as it comes, so none
-    of it is held. It ends when the command does: what it started in a session of its own may still hold the output,
-    and is then said to linger, never waited for. One still running at its time is stopped with its group."""
+    of it is held. Where the command has ended but what it started still holds the output, that group is stopped and
+    waited for once more, and lingers only where it still holds it. One still running at its time is stopped with its
+    group where the system allows."""
     ready = host.shell(command)
     if ready is None:
         return Ran(None, False, False)
@@ -65,13 +71,22 @@ def run(command: str, cwd: Path, seconds: float) -> Ran:
         return Ran(None, False, False)
     drain = threading.Thread(target=_drop, args=(child.stdout,), daemon=True)
     drain.start()
+    timed_out = False
     try:
-        code: Optional[int] = child.wait(timeout=seconds)
+        with now.ticking():  # inside a run, the band is told it lives while the command runs
+            code: Optional[int] = child.wait(timeout=seconds)
     except subprocess.TimeoutExpired:
-        _stop(child.pid)
-        child.wait()
+        with contextlib.suppress(OSError):
+            _stop(child.pid)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            child.wait(timeout=LINGER_SECONDS)
         code = None
+        timed_out = True
     drain.join(LINGER_SECONDS)
+    if not timed_out and drain.is_alive():
+        with contextlib.suppress(OSError):
+            _stop(child.pid)
+        drain.join(LINGER_SECONDS)
     if not drain.is_alive():
         child.stdout.close()
     return Ran(code, True, drain.is_alive())
@@ -85,7 +100,7 @@ def _drop(output) -> None:
 
 
 def _stop(group: int) -> None:
-    """Stops a process group; one already gone, or one this account may not signal, is a result and no error."""
+    """Stops a process group; a POSIX group already gone is no error, and Windows reports a tree it cannot stop."""
     if host.WINDOWS:
         host.stop(group)
         return
@@ -94,10 +109,18 @@ def _stop(group: int) -> None:
 
 
 def _spawn(
-    command: list, cwd: Path, seconds: float, env: Optional[dict] = None, given: Optional[bytes] = None
+    command: list,
+    cwd: Path,
+    seconds: float,
+    env: Optional[dict] = None,
+    given: Optional[bytes] = None,
+    stoppable: bool = False,
+    errors: Optional[list] = None,
 ) -> tuple[Optional[int], bytes]:
     """Runs git in a process group of its own and keeps its output. One still running at its time is stopped with
-    all it started, and has no exit code; git that cannot be started at all raises GitMissing."""
+    all it started, and has no exit code, and so is a `stoppable` one inside a run the person switched off; git
+    that cannot be started at all raises GitMissing. Its error output is dropped, or, given `errors`, its lines are
+    added there where it ended."""
     try:
         command = host.program(command)
         child = subprocess.Popen(
@@ -106,27 +129,47 @@ def _spawn(
             env=env,
             stdin=subprocess.DEVNULL if given is None else subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL if errors is None else subprocess.PIPE,
             **host.group(),
         )
     except OSError as error:
         raise GitMissing() from error
+    halted: list = []
+
+    def halt() -> None:  # the person's switch off: the program is stopped with all it started, at once
+        halted.append(True)
+        _stop(child.pid)
+
     try:
-        with now.ticking():  # inside a run, the band is told how it goes while this waits
-            out, _ = child.communicate(given, timeout=seconds)
+        with now.ticking(halt if stoppable else None):  # inside a run, the band is told how it goes meanwhile
+            out, err = child.communicate(given, timeout=seconds)
     except subprocess.TimeoutExpired:
         _stop(child.pid)
         child.wait()
         child.stdout.close()
+        if child.stderr is not None:
+            child.stderr.close()
         return None, b""
-    return child.returncode, out
+    if errors is not None:
+        errors += (err or b"").decode("utf-8", "replace").splitlines()
+    return (None, b"") if halted else (child.returncode, out)
 
 
-def ask(command: list, cwd: Path, seconds: float, given: Optional[bytes] = None) -> tuple[Optional[int], bytes]:
+def ask(
+    command: list,
+    cwd: Path,
+    seconds: float,
+    given: Optional[bytes] = None,
+    stoppable: bool = True,
+    errors: Optional[list] = None,
+) -> tuple[Optional[int], bytes]:
     """A program the reading asks (the writer, Gadfly), run as git is and its output kept: no exit code where it did
-    not finish in time or could not be started."""
+    not finish in time or could not be started. Inside a run the person switched off, a `stoppable` one, a call to
+    a model, is never started, and one under way is stopped: no exit code either, and `now.halted` says why."""
+    if stoppable and now.halted():
+        return None, b""
     try:
-        return _spawn(command, cwd, seconds, None, given)
+        return _spawn(command, cwd, seconds, None, given, stoppable, errors)
     except GitMissing:
         return None, b""
 
@@ -136,6 +179,14 @@ def git(cwd, *args: str, more: Optional[dict] = None, given: Optional[str] = Non
     env = {**os.environ, **more} if more else None
     code, out = _spawn(["git", *args], Path(cwd), GIT_SECONDS, env, None if given is None else given.encode("utf-8"))
     return out.decode("utf-8", "surrogateescape") if code == 0 else None
+
+
+def _filter_commands(project: Path) -> bool:
+    """Whether Git has a clean or process filter command configured for this project."""
+    code, out = _spawn(["git", "config", "--get-regexp", FILTER_CONFIG], project, GIT_SECONDS)
+    if code not in (0, 1):
+        raise GitFailed()
+    return code == 0 and bool(out.strip())
 
 
 def store(project: Path, where: Path) -> dict:
@@ -166,6 +217,8 @@ def snapshot(project: Path, scratch: Path) -> str:
     the claims, never the work. It goes through an index of the tool's own, made in the machine folder from a copy
     of the person's, and writes its objects to the tool's own store, so their index, their files and their .git are
     never touched."""
+    if not machine.filters_on(scratch) and _filter_commands(project):
+        raise Filters()
     real = Path(_must(git(project, "rev-parse", "--git-path", "index")).rstrip("\r\n"))
     real = real if real.is_absolute() else project / real
     machine.folders(scratch)
@@ -412,8 +465,7 @@ def changed(project: Path, where: Path, before: str, after: str) -> list[str]:
 
 class Snap(NamedTuple):
     """A snapshot the hooks committed into the tool's own store: its commit, its tree, its kind (prompt or turn), the
-    session it was made for, and for a turn's end the commit of that session's prompt, the claims it declared and
-    the implementer's notices it left."""
+    session it was made for, and for a turn's end the commit of that session's prompt and the claims it declared."""
 
     commit: str
     tree: str
@@ -422,7 +474,10 @@ class Snap(NamedTuple):
     began: Optional[str]
     carries: tuple
     lost: bool = False  # begun again here, as the head named a commit that could not be found
-    notices: tuple = ()
+    done: tuple = ()  # the pieces the session declared done in the turn this snapshot ends
+    addresses: tuple = ()  # each of those pieces with its address as the turn left it, as (claim id, address)
+    checked: tuple = ()  # each of their commands that ran, as (digest of its tick and the address, its result)
+    owners: Optional[tuple] = None  # by path, each line's owner as runs (owner, count), or UNREAD; None: not kept
 
 
 class Chain(NamedTuple):
@@ -464,11 +519,16 @@ def mark(
     session: str,
     began: Optional[str] = None,
     carries: tuple = (),
-    notices: tuple = (),
+    done: tuple = (),
+    addresses: Optional[dict] = None,
+    checked: Optional[dict] = None,
+    owners: Optional[dict] = None,
 ) -> str:
     """A snapshot committed into the tool's own store, the chain's head its parent: what the work was at a prompt or a
-    turn's end, for whose session, and for a turn's end where that session's turn began, what it declared and the
-    implementer's notices it left. Gives the commit; the hooks write it as the head, as their own write."""
+    turn's end, for whose session, and for a turn's end where that session's turn began, what it declared, the pieces
+    it declared done with the address of each and what their commands gave there, and in a root of pieces the owner
+    of each line the pieces changed (`piece.turn_owners`). Gives the commit; the hooks write it as the head, as their
+    own write."""
     parent = head(where)
     objects = {**store(project, where), **_STAMP}
     known = parent is not None and git(project, "cat-file", "-e", f"{parent}^{{commit}}", more=objects) is not None
@@ -479,7 +539,10 @@ def mark(
             "session": session,
             "began": began,
             "carries": sorted(carries),
-            **({"notices": list(notices)} if notices else {}),
+            **({"done": sorted(done)} if done else {}),
+            **({"addresses": dict(sorted(addresses.items()))} if addresses else {}),
+            **({"checked": dict(sorted(checked.items()))} if checked else {}),
+            **({"owners": dict(sorted(owners.items()))} if owners is not None else {}),
             **({"lost": True} if lost else {}),
         },
         sort_keys=True,
@@ -487,6 +550,53 @@ def mark(
     return _must(
         git(project, "commit-tree", tree, *(["-p", parent] if known else []), "-m", said, more=objects)
     ).strip()
+
+
+UNREAD = "*"  # a path whose lines are not followed, as a file past TEXT_BYTES or not text: its owners are unknown
+TEXT_BYTES = 262144  # a file larger than this is not read line by line for who changed which line
+
+
+def _owners(said) -> Optional[tuple]:
+    """A snapshot's owners as its commit keeps them, each path's runs in their form, or UNREAD; None where it keeps
+    none, or keeps them out of form."""
+    if not isinstance(said, dict):
+        return None
+    found = []
+    for path, runs in sorted(said.items()):
+        if runs == UNREAD:
+            found.append((path, UNREAD))
+            continue
+        if not isinstance(runs, list) or not all(
+            isinstance(run, list)
+            and len(run) == 2
+            and (run[0] is None or isinstance(run[0], str))
+            and isinstance(run[1], int)
+            and not isinstance(run[1], bool)
+            and run[1] > 0
+            for run in runs
+        ):
+            return None
+        found.append((path, tuple((owner, count) for owner, count in runs)))
+    return tuple(found)
+
+
+def lines(project: Path, where: Path, tree: str, path: str):
+    """A file's lines at a snapshot, each with its end, as git keeps them: [] where it is not there, and UNREAD where
+    it is past TEXT_BYTES or is not text."""
+    objects = store(project, where)
+    size = git(project, "cat-file", "-s", f"{tree}:{path}", more=objects)
+    if size is None:
+        return []
+    if int(size.strip() or 0) > TEXT_BYTES:
+        return UNREAD
+    text = git(project, "cat-file", "blob", f"{tree}:{path}", more=objects)
+    if text is None:
+        return UNREAD
+    try:
+        text.encode("utf-8")  # `git` keeps bytes that are not UTF-8 as escapes, which do not encode again
+    except UnicodeEncodeError:
+        return UNREAD
+    return UNREAD if "\0" in text else text.splitlines(keepends=True)
 
 
 def chain(project: Path, where: Path) -> Chain:
@@ -515,7 +625,10 @@ def chain(project: Path, where: Path) -> Chain:
         if not isinstance(said, dict) or said.get("kind") not in ("prompt", "turn"):
             return Chain(list(reversed(snaps)), True, True)  # a commit that is no snapshot of the hooks' ends it
         carries = said.get("carries") if isinstance(said.get("carries"), list) else []
-        notices = said.get("notices") if isinstance(said.get("notices"), list) else []
+        done = said.get("done") if isinstance(said.get("done"), list) else []
+        addresses = said.get("addresses") if isinstance(said.get("addresses"), dict) else {}
+        checked = said.get("checked") if isinstance(said.get("checked"), dict) else {}
+        owners = _owners(said.get("owners"))
         snaps.append(
             Snap(
                 commit,
@@ -525,7 +638,10 @@ def chain(project: Path, where: Path) -> Chain:
                 said.get("began") if isinstance(said.get("began"), str) else None,
                 tuple(each for each in carries if isinstance(each, str)),
                 said.get("lost") is True,
-                tuple(each for each in notices if isinstance(each, str)),
+                tuple(each for each in done if isinstance(each, str)),
+                tuple((key, value) for key, value in sorted(addresses.items()) if isinstance(value, str)),
+                tuple((key, value) for key, value in sorted(checked.items()) if isinstance(value, str)),
+                owners,
             )
         )
     cut = len(snaps) > CHAIN_COMMITS
@@ -535,28 +651,11 @@ def chain(project: Path, where: Path) -> Chain:
 def changes(project: Path, where: Path, held: Chain, start: int, place: str) -> list[tuple[int, str, str]]:
     """Each step of the chain after `start` in which a place changed, oldest first, as (its index, the place's id
     before it, after it): only the difference between two of the hooks' own snapshots, each next to the one before."""
-    if start >= len(held.snaps) - 1:
-        return []
-    spec = [] if place == "" else ["--", f":(top,literal){place}"]
-    hit = set(
-        _must(
-            git(
-                project,
-                "log",
-                "--first-parent",
-                "--format=%H",
-                f"{held.snaps[start].commit}..{held.snaps[-1].commit}",
-                *spec,
-                more=store(project, where),
-            )
-        ).split()
-    )
     found = []
     for n in range(start + 1, len(held.snaps)):
-        if held.snaps[n].commit in hit:
-            before, after = (trees(project, where, held.snaps[k].tree, [place])[place] for k in (n - 1, n))
-            if before != after:
-                found.append((n, before, after))
+        before, after = (trees(project, where, held.snaps[k].tree, [place])[place] for k in (n - 1, n))
+        if before != after:
+            found.append((n, before, after))
     return found
 
 

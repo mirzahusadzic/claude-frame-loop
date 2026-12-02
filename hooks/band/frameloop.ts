@@ -1,6 +1,6 @@
 // The Python side as the band speaks to it: the command line of each verb, and what its answers
 // and stored files mean. Plain functions; the shell runs the commands and reads the files.
-import type { Above, Examined, Hold, Item, Open, Part, Proposal, Reversal, Step } from '../../types'
+import type { Hold, Item, Open, Proposal } from '../../types'
 import { LABELS } from './labels'
 import type { Event } from './picker'
 
@@ -24,31 +24,34 @@ export const windowsNow = () => (globalThis as { process?: { platform?: string }
 export const argvOf = (root: string, verb: string, args: readonly string[] = [], windows = windowsNow()) =>
   [...(windows ? ['bash'] : []), pathOf(root, 'hooks', 'hand.sh'), verb, ...args]
 
-// approve <id> --ticked 0,1,2: the proposal approved whole, every item; for options its one item with --pick <index>.
-export const approveArgs = (o: Open): string[] => {
-  const choice = o.proposal.kind !== 'options' ? [] : o.pick === null ? [] : ['--pick', String(o.pick)]
-  const every = o.proposal.kind === 'options' ? '' : o.proposal.items.map((_, i) => String(i)).join(',')
-  return [o.id, '--ticked', every, ...choice, '--shown', o.shown]
-}
+// approve <id> --ticked 0,1,2: the plan approved whole, every item, as shown.
+export const approveArgs = (o: Open): string[] => [o.id, '--ticked', o.proposal.items.map((_, i) => String(i)).join(','), '--shown', o.shown]
 
-// A proposal as `show` answers it, with its examination, the digests both were shown by, and the switch of the
-// check as it read it; null where it was not.
-export type Shown = { proposal: Proposal; examined: Examined | null; foreign: boolean; shown: string; check: 'on' | 'off' }
+// A proposal as `show` answers it, with the digest it was shown by, the switch of the check as it read it, and each
+// question of a plan the person already said yes to, by its part's words and the question; null where it was not.
+// `reads`: for a plan, how many parts and tasks its check reads, and about how many reader calls, as `show` counts them
+export type Reads = { parts: number; tasks: number; calls: number }
+export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; reads?: Reads }
+const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
+export const readsOf = (x: unknown): Reads | undefined => {
+  if (x === null || typeof x !== 'object' || Array.isArray(x)) return undefined
+  const v = x as Record<string, unknown>
+  return count(v.parts) ? { parts: count(v.parts), tasks: count(v.tasks), calls: count(v.calls) } : undefined
+}
+export const settledOf = (x: unknown): string[] =>
+  list(x).filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2 && pair.every(each => typeof each === 'string'))
+    .map(([words, question]) => `${words}\n${question}`)
 export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
   return proposal && typeof out?.shown === 'string'
-    ? { proposal, examined: examinedOf(out.examined), foreign: out.foreign === true, shown: out.shown, check: out.check === 'on' ? 'on' : 'off' }
+    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), ...(readsOf(out.reads) ? { reads: readsOf(out.reads) } : {}) }
     : null
 }
-// What `examine` answered: '' where it ran, its sentence kept beside the proposal; else why it could not run.
-export const examineFailure = (ran: Ran): string => (ran.exitCode === 0 && parsed(ran) ? '' : failure(ran))
-// The digests a proposal and its examination would be shown by now, from their text: the band reads both each second
-// and asks `show` again only where these are not the ones it showed.
-const sha256 = async (text: string) =>
-  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('')
-export const shownNow = async (proposal: string, examined: string | null) =>
-  `${await sha256(proposal)}:${examined === null ? 'none' : await sha256(examined)}`
+// The digest a proposal would be shown by now, from its text: the band reads it each second and asks `show` again
+// only where this is not the one it showed.
+export const shownNow = async (proposal: string) =>
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(proposal)))].map(b => b.toString(16).padStart(2, '0')).join('')
 
 const parsed = (ran: Ran): Record<string, unknown> | null => {
   try {
@@ -71,10 +74,17 @@ export const whereOf = (ran: Ran): string => {
 }
 
 // `several` where the faults are rows that look like several claims, which the same proposal sent again keeps.
-export type Proposed = { kind: 'faults' | 'failed'; text: string; several?: true } | { kind: 'stored'; id: string; said: string }
+// `lay` where nothing was kept and the answer is the prompt that lays the person's request out, with its digest.
+export type Proposed =
+  | { kind: 'faults' | 'failed'; text: string; several?: true }
+  | { kind: 'stored'; id: string; said: string }
+  | { kind: 'lay'; lay: string; laid: string; said: string }
 export const proposedOf = (ran: Ran): Proposed => {
   const out = parsed(ran)
   const faults = Array.isArray(out?.faults) ? out.faults.map(str) : []
+  if (out && ran.exitCode === 0 && typeof out.lay === 'string' && out.lay && typeof out.laid === 'string' && out.laid) {
+    return { kind: 'lay', lay: out.lay, laid: out.laid, said: str(out.said) }
+  }
   if (out && faults.length) {
     return { kind: 'faults', text: [str(out.said), ...faults].filter(Boolean).join('\n'), ...(out.several === true ? { several: true as const } : {}) }
   }
@@ -104,6 +114,11 @@ export const wordOf = (ran: Ran, key: 'word' | 'copies' = 'word'): Word | null =
   const w = parsed(ran)?.[key]
   return ran.exitCode === 0 && isWord(w) ? w : null
 }
+// The sentence of a look that set the word sent aside, as one an older release kept; '' where it did not.
+export const droppedOf = (ran: Ran): string => {
+  const out = parsed(ran)
+  return ran.exitCode === 0 && out?.dropped === true ? str(out.said) : ''
+}
 // What a look put back, as the sentence it said; '' where nothing was put back. A look that could not run says why.
 export const restoredOf = (ran: Ran): string => {
   const out = parsed(ran)
@@ -128,15 +143,44 @@ export const sameDigests = (a: unknown, b: Digests) =>
 export const lineOfRan = (ran: Ran): string => {
   const out = parsed(ran)
   return ran.exitCode === 0 && typeof out?.line === 'string' && out.tension !== null && typeof out?.tension === 'object'
-    ? JSON.stringify({ line: out.line, tension: out.tension, flags: out.flags ?? {}, alert: out.alert ?? null, now: out.now ?? null, spent: out.spent ?? {},
-      unapproved: out.unapproved ?? null })
+    ? JSON.stringify({ line: out.line, tension: out.tension, flags: out.flags ?? {}, alert: out.alert ?? null, now: out.now ?? null, spent: out.spent ?? '',
+      units: out.units ?? null, unapproved: out.unapproved ?? null, parts: out.parts ?? null, faults: out.faults ?? [] })
     : ''
 }
 
-// the switch's sentence, or the one it refused with: either way it ran
-export const switchedOf = (ran: Ran): string => {
+// A line of the band's in the one shape of a fault: frame-loop, the thing it is about, and the reason.
+export const faultLine = (thing: string, reason: string) => `${LABELS.name}: ${thing}: ${reason}`
+// A verb's own sentence, as the switch's or the one it refused with, already in its shape; or that it could not run.
+export const saidOf = (ran: Ran, verb: string): string => {
   const said = parsed(ran)?.said
-  return typeof said === 'string' && said.trim() ? said : `${LABELS.cannotRun} ${failure(ran)}`
+  return typeof said === 'string' && said.trim() ? said : faultLine(verb, `${LABELS.cannotRun}: ${failure(ran)}`)
+}
+
+// The person's request as the band gathers it, a line for each message of theirs since the last plan finished. A
+// message of more than PASTE_LINES lines is a paste, kept as one line: its first, and how many lines it held. The
+// request sent is its newest REQUEST_LINES lines or REQUEST_BYTES, whichever is reached first, with how many earlier
+// lines were left out said first. A cut of the person's own words against the first rule of lengths, by their own
+// choice in design call 6, named in AGENTS.md's list of lengths and cuts.
+export const PASTE_LINES = 10
+export const REQUEST_LINES = 20
+export const REQUEST_BYTES = 4096
+export const folded = (text: string): string => {
+  const lines = text.split('\n').map(line => line.trim()).filter(Boolean)
+  if (lines.length <= PASTE_LINES) return lines.join(' ')
+  return `${lines[0]} … (${lines.length} ${LABELS.pastedLines})`
+}
+export const requestOf = (gathered: string): string => {
+  const lines = gathered.split('\n').filter(line => line.trim())
+  const kept: string[] = []
+  let bytes = 0
+  for (const line of [...lines].reverse()) {
+    const size = new TextEncoder().encode(line).length + 1
+    if (kept.length >= REQUEST_LINES || (kept.length && bytes + size > REQUEST_BYTES)) break
+    kept.unshift(line)
+    bytes += size
+  }
+  const left = lines.length - kept.length
+  return [...(left ? [`(${left} ${left === 1 ? LABELS.earlierLeftOut[0] : LABELS.earlierLeftOut[1]})`] : []), ...kept].join('\n')
 }
 
 // A stored file read back: whatever its shape, every text a string and every list a list.
@@ -144,71 +188,75 @@ const str = (x: unknown): string =>
   typeof x === 'string' ? x : typeof x === 'number' || typeof x === 'boolean' ? String(x) : x == null ? '' : JSON.stringify(x)
 const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : [])
 const obj = (x: unknown): Record<string, unknown> => (x !== null && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {})
-// a quoted claim or a part may come as its words, or as an object that holds them
-const said = (x: unknown): string => (typeof x === 'object' && x !== null && !Array.isArray(x) ? str(obj(x).words ?? obj(x).place ?? obj(x).id) : Array.isArray(x) ? x.map(str).join(' · ') : str(x))
-const lines = (x: unknown): string[] => (typeof x === 'string' ? [x] : Array.isArray(x) ? x.map(str) : list(obj(x).lines).map(str))
-// the claim reversed, kept with a step: its words and its own lines; none where no reversal is kept
-const reversalOf = (x: unknown): Reversal | null =>
-  x !== null && typeof x === 'object' && !Array.isArray(x) ? { words: str(obj(x).words), lines: lines(obj(x).lines) } : null
-const stepOf = (x: unknown): Step => ({ lines: lines(obj(x).lines), reversal: reversalOf(obj(x).reversal) })
-
-const itemOf = (x: unknown): Item => {
+// The ledger a plan was built from, each item by its id.
+type Ledger = Map<string, Record<string, unknown>>
+// What a row of a plan is: its words, whose it is, the session's own question, and what it is in the build.
+// An item's layer and status as the ledger gives them, one line: shown under its details, deciding nothing yet.
+const itemOf = (x: unknown, items: Ledger, above: Set<string>, resting: (x: unknown) => string[]): Item => {
   const i = obj(x)
+  const l = obj(i.ledger)
+  const on = [...new Set([...resting(l.rests), ...list(l.parts).flatMap(part => resting(obj(part).rests))])]
+  return { words: str(i.words), owner: str(i.owner), ask: str(i.ask), ...pieceOf(x, items, above), on }
+}
+// The first of the rows above that an item rests on, through what it rests on in the ledger, nearest first; '' for none.
+const restingOn = (rests: unknown, items: Ledger, above: Set<string>): string => {
+  const queue = list(rests).map(obj).filter(r => r.kind === 'item').map(r => str(r.id))
+  const seen = new Set<string>()
+  while (queue.length) {
+    const at = queue.shift()!
+    if (above.has(at)) return at
+    if (seen.has(at)) continue
+    seen.add(at)
+    queue.push(...list(items.get(at)?.rests).map(obj).filter(r => r.kind === 'item').map(r => str(r.id)))
+  }
+  return ''
+}
+// What a row of a plan is in the build: its item's id, the ids a piece's own row rests on, its parts, each with the row
+// above its question belongs under.
+const pieceOf = (x: unknown, items: Ledger, above: Set<string>) => {
+  const l = obj(obj(x).ledger)
   return {
-    words: str(i.words), of: str(i.of), narrows: said(i.narrows), owner: said(i.owner),
-    step: lines(i.step), reversal: reversalOf(obj(i.step).reversal), predicts: str(i.predicts), old: str(i.old),
-    ask: str(i.ask),
+    lid: str(l.id),
+    under: typeof l.step === 'number' ? list(l.rests).map(obj).map(r => str(r.id)) : [],
+    parts: list(l.parts).map(obj).map(part => ({
+      words: str(part.words), ask: str(part.ask), under: restingOn(part.rests, items, above),
+      read: ['seen', 'person'].includes(str(obj(part.check).how)), // as `reading.cost` counts a piece's parts
+      checked: obj(part.check).how === 'seen' ? str(obj(part.check).words) : '', // as `reading.part_claims` reads it
+      kind: !str(part.ask) ? ('' as const)
+        : obj(part.check).how === 'person' ? ('question' as const)
+          : items.get(str(part.id))?.opening === true ? ('open' as const)
+            : part.role === 'unknown' ? ('risk' as const) : ('extra' as const),
+    })),
   }
 }
 const holdOf = (h: unknown): Hold => {
   const command = str(obj(h).command)
-  return { words: said(h), detail: command || list(obj(h).untouched).map(str).join(' '), byCommand: command !== '' }
+  return {
+    words: str(obj(h).words), detail: command || list(obj(h).untouched).map(str).join(' '), byCommand: command !== '',
+    piece: str(obj(h).piece),
+    ...(obj(h).contract ? { joins: { provider: str(obj(obj(h).contract).provider), dependents: list(obj(obj(h).contract).dependents).map(str) } } : {}),
+  }
 }
-// a crossing's part, with its own claims and holds; one named by its place alone holds none
-const partOf = (x: unknown): Part =>
-  typeof x === 'object' && x !== null && !Array.isArray(x)
-    ? { place: str(obj(x).place), items: list(obj(x).items).map(itemOf), holds: list(obj(x).holds).map(holdOf) }
-    : { place: said(x), items: [], holds: [] }
 
 export const proposalOf = (raw: unknown, id: string): Proposal | null => {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null
   const p = obj(raw)
-  const items: Item[] = list(p.items).map(itemOf)
-  const s = p.split === null || typeof p.split !== 'object' ? null : obj(p.split)
+  const ledger: Ledger = new Map(list(obj(p.ledger).items).map(obj).map(each => [str(each.id), each]))
+  const above = new Set(list(p.items).map(obj).filter(each => str(each.owner) === 'parts').map(each => str(obj(each.ledger).id)))
   const r = p.reason === null || typeof p.reason !== 'object' ? null : obj(p.reason)
+  const found = list(p.found).map(obj)
+  const ids = new Set(found.map(each => str(each.id)))
+  const resting = (x: unknown) => list(x).map(obj).filter(r => r.kind === 'item' && ids.has(str(r.id))).map(r => str(r.id))
+  // what rests on each found item: any row, part, check or other found item of the plan
+  const rested = new Set([...list(p.items).map(obj).flatMap(i => [...resting(obj(i.ledger).rests), ...list(obj(i.ledger).parts).flatMap(part => resting(obj(part).rests))]),
+    ...list(p.holds).flatMap(h => resting(obj(obj(h).ledger).rests)), ...found.flatMap(f => resting(f.rests))])
   return {
-    id, kind: str(p.kind), place: str(p.place), title: str(p.title), items,
-    holds: list(p.holds).map(holdOf),
-    split: s && {
-      parts: list(s.parts).map(partOf),
-      holes: list(s.holes).map(obj).map(h => ({
-        claim: said(h.claim),
-        from: list(h.from).map(said), kind: str(h.kind),
-      })),
-      contracts: list(s.contracts).map(obj).map(c => ({ id: str(c.id), words: str(c.words), provides: said(c.provides), depends: list(c.depends).map(said), command: str(c.command) })),
-    },
-    options: Array.isArray(p.options) ? p.options.map(obj).map(o => ({ words: str(o.words), cost: str(o.cost) })) : null,
-    reason: r && { words: str(r.words), about: said(r.about) },
-  }
-}
-
-// what an examination found of a crossing's claim above, or of a contract: true, false, or null for not settled
-const found = (v: unknown): boolean | null => (v === true || v === false ? v : null)
-const aboveOf = (x: unknown): Above => ({ carried: found(obj(x).carried), carry: list(obj(x).carry).map(str), idle: list(obj(x).idle).map(str) })
-const byIndex = <T>(x: unknown, of: (v: unknown) => T): Record<string, T> =>
-  Object.fromEntries(Object.entries(obj(x)).filter(([n]) => /^\d+$/.test(n)).map(([n, v]) => [n, of(v)]))
-
-export const examinedOf = (raw: unknown): Examined | null => {
-  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const x = obj(raw)
-  return {
-    above: byIndex(x.above, aboveOf),
-    contracts: byIndex(x.contracts, found),
-    marks: list(x.marks).map(obj).map(m => ({ item: typeof m.item === 'number' ? m.item : -1, kind: str(m.kind), words: str(m.words) })),
-    carried: typeof x.carried === 'boolean' ? x.carried : null,
-    validated: x.validated === true,
-    // each item's step as the examination kept it, by the item's index: what the writer writes and the readers ask
-    steps: Object.fromEntries(Object.entries(obj(x.steps)).filter(([n]) => /^\d+$/.test(n)).map(([n, s]) => [n, stepOf(s)])),
-    failed: typeof x.failed === 'string' ? x.failed : '',
+    id, kind: str(p.kind), place: str(p.place), items: list(p.items).map(each => itemOf(each, ledger, above, resting)),
+    holds: list(p.holds).map(holdOf), reason: r && { words: str(r.words), about: str(r.about) },
+    found: found.map(f => ({
+      lid: str(f.id), words: str(f.words), declared: f.provenance === 'declared', rested: rested.has(str(f.id)),
+      // the files it rests on, by the lines of them it names
+      paths: [...new Set(list(f.rests).map(obj).filter(r => r.kind === 'lines').map(r => str(r.path)))],
+    })),
   }
 }

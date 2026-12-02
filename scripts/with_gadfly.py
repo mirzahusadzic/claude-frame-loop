@@ -3,9 +3,8 @@
     python3 scripts/with_gadfly.py
 
 The frames are made in a child process under the tests' pin and stand-ins, as every test is. This process itself never
-imports that pin. It runs the installed Gadfly's own `check-frame` and `plan` on each frame, compares the schema copy
-with the installed package where that is the floor's, and loads the kept-step battery with Gadfly's Python.
-Nothing here calls `gadfly run`, `gadfly firm` or a model.
+imports that pin. It runs the installed Gadfly's own `check-frame` and `plan` on each frame, and compares the schema
+copy with the installed package where that is the floor's. Nothing here calls `gadfly run`, `gadfly firm` or a model.
 """
 
 from __future__ import annotations
@@ -25,25 +24,8 @@ from frameloop import reading, words  # noqa: E402  (after the source root is on
 
 FRAMES = ROOT / "tests" / "frames.py"
 SCHEMA = ROOT / "tests" / "gadfly" / "frame.schema.json"
-KINDS = {"which", "reading", "alone", "seen", "split", "contract", "gate"}
+KINDS = {"reading"}
 STAND_IN = "the gadfly on the path is the tests' stand-in, not the installed Gadfly"
-BATTERY = """\
-from frameloop import kept, reading, words
-
-kept.Kept()  # the branch takes the kept maker and the reader, and neither is called
-maker = kept.KeptStep()
-question = reading.question("Each request is counted.")
-step = "1. A request adds one.\\n2. A count is kept."
-line = {"kind": kept.NAME, "steps": {question: step}}
-maker.check(line)
-made = maker.make(line, question, 100)
-missing = maker.make(line, reading.question("Nothing is counted."), 100)
-if (made.text, made.opening) != (step, None):
-    raise SystemExit("the kept step was not given back")
-if (missing.text, missing.opening) != (None, words.KEPT_NONE):
-    raise SystemExit("a question with no step did not open")
-print("ok")
-"""
 
 
 class Refused(Exception):
@@ -144,14 +126,6 @@ def schema_check(python: Path, copy: Path = SCHEMA, run=ask) -> tuple:
     return True, f"passed schema copy for Gadfly {'.'.join(map(str, reading.FLOOR))}"
 
 
-def battery_check(python: Path, run=ask) -> tuple:
-    """Whether Gadfly's Python loads the battery and its kept maker gives back a step and an opening."""
-    code, out, err = run([python, "-c", BATTERY], ROOT)
-    if code:
-        return False, f"failed battery frameloop.kept:Kept: Gadfly's Python said {one_line(out + err)}"
-    return True, "passed battery frameloop.kept:Kept"
-
-
 def make_frames(folder: Path, run=ask) -> tuple:
     """Whether the child under the pin wrote every frame, and the frames as (kind, name, path)."""
     code, out, err = run([sys.executable, FRAMES, folder], ROOT)
@@ -200,7 +174,6 @@ def main(argv=None, which=shutil.which, run=ask, temporary=tempfile.TemporaryDir
                 show(*check(gadfly, command, path, frame, run))
     if version == reading.FLOOR:
         show(*schema_check(python, run=run))
-    show(*battery_check(python, run))
 
     said = f"all {checks} checks passed" if not failed else f"{checks - failed} of {checks} checks passed"
     print(f"{said} (gadfly {'.'.join(map(str, version))})")
