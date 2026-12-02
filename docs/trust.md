@@ -34,9 +34,9 @@ project: your ticks in `approved.json` and the check's switch in `switch`.
   hook event says what changed, and whether before or during which tool call. A change to your approvals, the switch
   or their record is told to you too, with what to do; one to frame-loop's records, a plan or a frame file goes to the
   agent alone, as nothing of it counts.
-- **A watch tampered with.** A watch removed, cut short or rewritten is told, and your ticks and switch stand as
-  frame-loop last kept them. Where the watch's own record was lost too, they count for nothing until you tick and
-  switch again.
+- **A watch tampered with.** A watch removed, cut short or rewritten is told, and so is a change to your ticks or your
+  switch that no write of your own hand accounts for. Your ticks and switch then stand as frame-loop last kept them, and
+  where the watch's own record was lost too, they count for nothing until you tick and switch again.
 - <a id="n32"></a>**frame-loop puts your word back where another hand changed it.** It keeps your word in Claude Code's
   own store, apart from its own files. At each session's start, each prompt and each turn's end it puts your
   word back wherever the files say otherwise, and you and the agent are told what was put back.

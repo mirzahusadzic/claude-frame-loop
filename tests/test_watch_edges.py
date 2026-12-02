@@ -4,12 +4,13 @@ chain."""
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import time
 import unittest
 from unittest import mock
 
 from scene import Scene, shop
 
-from frameloop import claims, machine, watch
+from frameloop import claims, hooks, machine, watch, words
 
 
 class CloseBaselineTests(unittest.TestCase):
@@ -163,6 +164,201 @@ class OpenedTests(unittest.TestCase):
         machine.write_whole(live_path, json.dumps(held_live) + "\n")
         looked = watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
         self.assertTrue(any(change.name == watch.WATCH for change in looked.changes))
+
+
+def _forge(scene, change) -> None:
+    """Another hand rewrites the watch so it stays sound: `change` edits it, then each entry from the first it
+    changed is chained again, and the last one's state recomputed."""
+    path = scene.where / watch.WATCH
+    held = json.loads(path.read_text("utf-8"))
+    before = {n: watch._digest(held["chain"][str(n)]) for n in watch._numbers(held)}
+    change(held)
+    numbers = watch._numbers(held)
+    changed = [n for n in numbers if before.get(n) != watch._digest(held["chain"][str(n)])]
+    for n in numbers:
+        if changed and n > changed[0] and str(n - 1) in held["chain"]:
+            held["chain"][str(n)]["prev"] = watch._digest(held["chain"][str(n - 1)])
+    held["chain"][str(numbers[-1])]["state"] = watch._state(held)
+    path.write_text(json.dumps(held, ensure_ascii=False, sort_keys=True) + "\n", "utf-8")
+
+
+def _kept(held, ticks=("forged",), switch="on") -> None:
+    held["kept"] = {**held["kept"], "ticks": list(ticks), "switch": switch}
+
+
+def _last(held) -> dict:
+    return held["chain"][str(watch._numbers(held)[-1])]
+
+
+def _past_anchor(scene) -> list:
+    """The entries past the newest anchor this session's events can find."""
+    held, _ = watch._read(scene.where)
+    newest = max(anchor["n"] for anchor in watch._anchors(scene.where, scene.session))
+    return [held["chain"][str(n)] for n in watch._numbers(held) if n > newest]
+
+
+class RewriteTests(unittest.TestCase):
+    """A rewrite of the watch that keeps its chain sound is told, as trust.md promises, and nothing it wrote counts."""
+
+    def lived(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        scene.hook("PreToolUse", tool_name="Bash", tool_use_id="c1", tool_input={})
+        self.assertTrue(_past_anchor(scene))  # the hook's own write of its line lies past the anchor it names
+        return scene, set(watch.trust(scene.where).ticks)
+
+    def told(self, scene, ticks, lost=False):
+        said = scene.hook("UserPromptSubmit", prompt="Made up.").get("systemMessage", "")
+        self.assertIn(words.watch_changed(lost, words.WHEN_SINCE), said)
+        self.assertNotIn("forged", watch.trust(scene.where).ticks)
+        self.assertEqual(set(watch.trust(scene.where).ticks), set() if lost else ticks)
+
+    def test_the_word_rewritten_with_the_last_state_is_told_and_counts_for_nothing(self):
+        scene, ticks = self.lived()
+        _forge(scene, _kept)
+        self.assertEqual(watch.trust(scene.where), watch.Trust(frozenset(), {}, False))  # nothing, even read alone
+        self.told(scene, ticks)
+
+    def test_the_word_rewritten_with_its_own_digest_is_told(self):
+        scene, ticks = self.lived()
+        _forge(scene, lambda held: (_kept(held), _last(held).update(word=watch._kept_digest(held["kept"]))))
+        self.told(scene, ticks)
+
+    def test_a_licence_naming_a_write_already_taken_is_told(self):
+        scene, ticks = self.lived()
+        scene.hook("PostToolUse", tool_name="Bash", tool_use_id="c1", tool_input={}, tool_response={})
+        code, answer = scene.by_hand("switch", "off")
+        self.assertEqual(code, 0, answer)
+        scene.hook("UserPromptSubmit", prompt="Made up.")  # takes the switch, and names the write it took
+        held, _ = watch._read(scene.where)
+        taken = [n for n in watch._numbers(held) if held["chain"][str(n)].get("took")]
+        self.assertTrue(taken)
+        took = held["chain"][str(taken[-1])]["took"]
+
+        def again(held):
+            _kept(held)
+            _last(held).update(word=watch._kept_digest(held["kept"]), took=took)
+
+        _forge(scene, again)
+        self.told(scene, ticks)
+
+    def test_the_approvals_forged_beside_the_word_are_told_lost(self):
+        scene, ticks = self.lived()
+        machine.write_whole(scene.where / "approved.json", json.dumps({"version": 1, "ticked": ["forged"], "sets": {}}))
+        _forge(scene, _kept)
+        self.told(scene, ticks, lost=True)
+
+    def test_no_entry_past_the_anchor_drops_the_digest(self):
+        scene, ticks = self.lived()
+
+        def stripped(held):
+            _kept(held)
+            for entry in _past_anchor(scene):
+                held["chain"][str(entry["n"])].pop("word")
+
+        _forge(scene, stripped)
+        self.told(scene, ticks)
+
+    def test_a_write_that_says_no_call_was_out_while_one_was_is_never_taken(self):
+        for named in ({}, {"session": "a-session-that-never-began"}, {"session": "another-made-up-session"}):
+            for ended in (False, True):  # and where the call's end is written before it, and its calls kept emptied
+                with self.subTest(named=named, ended=ended):
+                    self.inside(named, ended)
+
+    def inside(self, named, ended):
+        scene, ticks = self.lived()  # call c1 is out
+
+        def inside(held):
+            n = watch._numbers(held)[-1] + 1
+            if ended:
+                end = {"by": "hook", "event": "PostToolUse", "session": scene.session, "call": "c1", "at": time.time()}
+                held["chain"][str(n)] = {**end, "n": n, "prev": watch._digest(_last(held)), "word": _last(held)["word"]}
+                held["calls"], n = {}, n + 1
+            entry = {"by": "hand", "wrote": {}, "ticked": ["forged"], "sets": {}, "switch": "on", "during": [], **named}
+            held["chain"][str(n)] = {**entry, "at": time.time(), "n": n, "prev": watch._digest(_last(held))}
+            held["chain"][str(n)]["word"] = watch._kept_digest(held["kept"])
+
+        _forge(scene, inside)
+        said = scene.hook("PostToolUse", tool_name="Bash", tool_use_id="c1", tool_input={}, tool_response={})
+        self.assertNotIn(words.watch_changed(False, words.WHEN_SINCE), said.get("systemMessage", ""))
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        self.assertNotIn("forged", watch.trust(scene.where).ticks)  # refused, as a write made in a call is
+        self.assertEqual(set(watch.trust(scene.where).ticks), ticks)
+
+
+class SoundStillTests(unittest.TestCase):
+    """What the rule must not tell: each watch the tool itself writes reads as sound."""
+
+    def quiet(self, scene):
+        for event in ("UserPromptSubmit", "Stop"):
+            more = {"prompt": "Made up."} if event == "UserPromptSubmit" else {"stop_hook_active": False}
+            said = scene.hook(event, **more).get("systemMessage", "")
+            for lost in (False, True):
+                self.assertNotIn(words.watch_changed(lost, words.WHEN_SINCE), said)
+
+    def test_a_watch_kept_before_the_digest_was_kept_reads_as_sound(self):
+        append = watch._append
+
+        def older(held, entry):  # the build before: no digest of the word, nothing named as taken
+            append(held, {key: value for key, value in entry.items() if key != "took"})
+            _last(held).pop("word")
+
+        with mock.patch.object(watch, "_append", older):
+            scene = shop(Scene(self), on=False)
+            scene.hook("SessionStart")
+            scene.hook("UserPromptSubmit", prompt="Made up.")
+            machine.set_switch(scene.where, True)  # the person's own hand, in this process as the build before
+            scene.hook("Stop", stop_hook_active=False)
+        held, how = watch._read(scene.where)
+        self.assertEqual(how, "ok")
+        self.assertFalse([entry for entry in held["chain"].values() if "word" in entry])  # as the build before kept it
+        self.quiet(scene)
+        self.assertTrue(watch.trust(scene.where).switch)
+
+    def test_a_watch_past_its_bound_with_the_anchors_entry_trimmed_reads_as_sound(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        with mock.patch.object(watch, "KEEP", 6):
+            ticks = set(watch.trust(scene.where).ticks)
+            for n in range(12):  # another session's calls, past the bound, with no event of this one
+                event = {"hook_event_name": "PreToolUse", "cwd": str(scene.project), "session_id": "other"}
+                hooks.respond(json.dumps({**event, "tool_name": "Bash", "tool_use_id": f"o{n}", "tool_input": {}}))
+                event["hook_event_name"] = "PostToolUse"
+                hooks.respond(json.dumps({**event, "tool_name": "Bash", "tool_use_id": f"o{n}", "tool_input": {}}))
+            held, _ = watch._read(scene.where)
+            anchor = machine.live(scene.where, scene.session)["watch"]["n"]
+            self.assertLess(anchor, watch._numbers(held)[0])  # this session's anchor is trimmed away
+            self.quiet(scene)
+        self.assertEqual(set(watch.trust(scene.where).ticks), ticks)
+
+    def test_two_sessions_on_one_project_writing_in_turn_read_as_sound(self):
+        scene = shop(Scene(self))
+        one, other = scene.session, "another-made-up-session"
+        for session in (one, other, one, other):
+            scene.session = session
+            scene.hook("SessionStart")
+            scene.hook("UserPromptSubmit", prompt="Made up.")
+            scene.hook("PreToolUse", tool_name="Bash", tool_use_id=f"{session}-c", tool_input={})
+            scene.hook("PostToolUse", tool_name="Bash", tool_use_id=f"{session}-c", tool_input={}, tool_response={})
+            code, answer = scene.by_hand("switch", "on" if session == other else "off")
+            self.assertEqual(code, 0, answer)
+            scene.hook("Stop", stop_hook_active=False)
+        for session in (one, other):
+            scene.session = session
+            self.quiet(scene)
+        self.assertTrue(watch.trust(scene.where).switch)  # the last write of the person's hand
+
+    def test_a_write_of_the_persons_hand_with_no_look_after_it_reads_as_sound(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        code, answer = scene.by_hand("switch", "off")
+        self.assertEqual(code, 0, answer)
+        self.assertTrue(watch.trust(scene.where, take=False).switch)  # not taken yet, and nothing told
+        self.assertFalse(watch.trust(scene.where).switch)  # taken as a prompt would
+        self.quiet(scene)
+        self.assertFalse(watch.trust(scene.where).switch)
 
 
 class SoundTests(unittest.TestCase):

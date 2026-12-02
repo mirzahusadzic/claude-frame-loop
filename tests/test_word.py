@@ -69,8 +69,9 @@ class WordTests(unittest.TestCase):
                 held["kept"]["ticks"] = sorted(set(held["kept"]["ticks"]) | {claims.hold_tick("", self.forged)})
                 held["kept"]["sets"] = {"": {"claims": [L], "holds": [self.forged]}}
 
-            scene.call(lambda: forge(scene, edit), call="forge")
-            self.assertIn(claims.hold_tick("", self.forged), hooks.see(scene.project).ticks)  # before the band looks
+            said = scene.call(lambda: forge(scene, edit), call="forge").get("systemMessage", "")
+            self.assertIn(words.watch_changed(True, words.WHEN_DURING.format(tool="Bash")), said)  # the hook tells it
+            self.assertNotIn(claims.hold_tick("", self.forged), hooks.see(scene.project).ticks)  # before the band looks
             code, said = scene.look()  # the band's look, before the turn's end hook
             self.assertEqual((code, said["restored"]), (0, [approval.FILE, watch.WATCH]))
             self.assertEqual(said["said"], words.restored([approval.FILE, watch.WATCH]))
@@ -118,9 +119,10 @@ class WordTests(unittest.TestCase):
 
     def test_the_switch_turned_off_in_the_watchs_record_alone_is_put_back_before_the_turns_end(self):
         scene = self.framed(on=True)
-        scene.call(lambda: forge(scene, lambda held: held["kept"].update(switch="off")), call="forge")
-        self.assertFalse(hooks.see(scene.project).on)
-        self.assertEqual(scene.look()[1]["restored"], [watch.WATCH])
+        said = scene.call(lambda: forge(scene, lambda held: held["kept"].update(switch="off")), call="forge")
+        self.assertIn(words.watch_changed(False, words.WHEN_DURING.format(tool="Bash")), said.get("systemMessage", ""))
+        self.assertTrue(hooks.see(scene.project).on)  # the hook after the call already put it back, as kept
+        self.assertEqual(scene.look()[1]["restored"], [])
         self.assertTrue(hooks.see(scene.project).on)
 
     def running(self, scene, n=watch.KEEP + 1):

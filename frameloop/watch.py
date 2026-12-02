@@ -36,6 +36,8 @@ ANCHOR_BYTES = 16 << 10  # what of the log's end is read for its last row's anch
 WINDOW = ("SessionStart", "UserPromptSubmit")  # the events between turns, at which the person's writes are taken
 OWN = (approval.FILE, machine.SWITCH)  # what only the person's own hand writes
 KINDS = ("foreign", "hand", "hand-in-call", "proposal", "frame", "watch", "watch-lost")
+ENDS = ("PostToolUse", "PostToolUseFailure")  # the events that end a call
+LET_GO = ("Stop", "UserPromptSubmit", "SessionEnd")  # the events that let a session's calls go, as `_calls` does
 KEPT = "kept"  # the event of an entry that records a hook's own write in the middle of its event, which is no look
 WHENS = ("since", "before", "during")
 
@@ -108,11 +110,12 @@ def look(where: Path, project: Path, event: str, session: str, call: str = "", t
             if not held["files"] and not any(entry["by"] == "hook" for entry in held["chain"].values()):
                 found = [change for change in found if change.name in OWN]  # the first look after the hand's alone
             changes += found
-        _take(held, event, session)
+        took = _take(held, event, session)
         changes = [change for change in changes if change.kind != "hand" or _pending(held, change.name)]
         changes = _calls(held, event, session, call, tool, changes)
         held["files"] = now
-        _append(held, {"by": "hook", "event": event, "session": session, "call": call, "at": time.time()})
+        entry = {"by": "hook", "event": event, "session": session, "call": call, "at": time.time()}
+        _append(held, {**entry, **({"took": took} if took else {})})
         _write(where, held)
         return Looked(changes, trust_of(held), anchor_of(held))
 
@@ -369,7 +372,8 @@ def trust(where: Path, take: bool = True) -> Trust:
     held, how = _read(where)
     if how == "absent":
         return _found(where)
-    if how != "ok":
+    anchors = _anchors(where, "")
+    if how != "ok" or not _anchored(held, anchors) or not _licensed(held, anchors):
         return Trust(frozenset(), {}, False)
     if take:
         _take(held, "UserPromptSubmit", "")
@@ -411,7 +415,7 @@ def _opened(where: Path, project: Path, session: str, call: str, tool: str) -> t
     kept only where approved.json and the switch are as the anchors last kept them."""
     held, how = _read(where)
     anchors = _anchors(where, session)
-    if how == "ok" and not _anchored(held, anchors):
+    if how == "ok" and not (_anchored(held, anchors) and _licensed(held, anchors)):
         how = "broken"
     if how == "absent" and (anchors or _records(where)):
         how = "broken"  # a watch gone beside records it kept: never a silent first look
@@ -512,6 +516,67 @@ def _anchors(where: Path, session: str) -> list[dict]:
     ]
 
 
+def _licensed(held: dict, anchors: list[dict]) -> bool:
+    """Whether the word the watch keeps came to be as the chain shows, from the newest anchor on: each entry past it
+    carries the digest of the word kept after it, and that word changes only where a hook took a write of the
+    person's own hand made with no call out, or where the band's look set it with none out. A chain whose anchored
+    entry carries no such digest, as one kept before it was, or whose anchor was trimmed away, is read as before."""
+    numbers = _numbers(held)
+    within = [anchor["n"] for anchor in anchors if numbers and numbers[0] <= anchor["n"] <= numbers[-1]]
+    newest = max(within, default=-1)
+    if newest < 0 or "word" not in held["chain"][str(newest)]:
+        return True
+    word, named = held["chain"][str(newest)]["word"], set()
+    for n in numbers:
+        entry = held["chain"][str(n)]
+        if n > newest:
+            if "word" not in entry:  # no entry drops the digest once the anchored one carries it
+                return False
+            if entry["word"] != word and not _licence(held, n, named):
+                return False
+            word = entry["word"]
+        named |= set(entry.get("took") or [])  # a write of the person's hand is taken once
+    return word == _kept_digest(held["kept"])
+
+
+def _licence(held: dict, n: int, named: set) -> bool:
+    """Whether entry n may change the word kept: a hook's that took writes of the person's own hand, each in the
+    chain, before it, made with no call out and taken once; or the band's look, made with no call out."""
+    entry = held["chain"][str(n)]
+    if entry["by"] == "hand":
+        return bool(entry.get("look")) and not entry.get("during") and not _in_call(held, n)
+    took = entry.get("took")
+    if not isinstance(took, list) or not took:
+        return False
+    for each in took:
+        hand = held["chain"].get(str(each)) if type(each) is int and each < n and each not in named else None
+        if not hand or hand["by"] != "hand" or hand.get("look") or hand.get("during") or _in_call(held, each):
+            return False
+    return True
+
+
+def _in_call(held: dict, n: int) -> bool:
+    """Whether entry n, a write of the person's own hand of any session or none, lies inside a call the chain shows
+    out: begun before it by a hook, within the hour, and neither ended nor let go by its session's turn's end, its
+    next prompt or its end; or a call out now, begun before it, by the calls kept. A call ends at the last end the
+    chain holds for it before the same id begins again, so an end written before the real one ends nothing."""
+    entry, chain = held["chain"][str(n)], held["chain"]
+    hooked = [(m, chain[str(m)]) for m in _numbers(held) if chain[str(m)]["by"] == "hook"]
+    for m, pre in hooked:
+        if m >= n or pre.get("event") != "PreToolUse" or not pre.get("call"):
+            continue
+        later = [(k, each) for k, each in hooked if k > m]
+        again = [k for k, each in later if each.get("event") == "PreToolUse" and each.get("call") == pre["call"]]
+        bound = min(again, default=float("inf"))
+        ends = [k for k, each in later if k < bound and each.get("event") in ENDS and each.get("call") == pre["call"]]
+        let_go = any(
+            m < k < n and each.get("event") in LET_GO and each.get("session") == pre.get("session") for k, each in later
+        )
+        if n < max(ends, default=bound) and not let_go and 0 <= entry.get("at", 0) - pre.get("at", 0) < CALL_SECONDS:
+            return True
+    return any(0 <= entry.get("at", 0) - each.get("at", 0) < CALL_SECONDS for each in held["calls"].values())
+
+
 def _anchored(held: dict, anchors: list[dict]) -> bool:
     """Whether the chain is the one the anchors saw, grown since: none cut shorter, none rewritten."""
     numbers = _numbers(held)
@@ -562,16 +627,18 @@ def _since_hook(held: dict) -> list[dict]:
     return [held["chain"][str(n)] for n in numbers if n > last]
 
 
-def _take(held: dict, event: str, session: str) -> None:
-    """Takes the person's own writes as theirs, in order: one made while a call was out never; one made between
-    calls once the turn it fell in is over, so at the next prompt, or at once where the session has no turn yet."""
-    kept, chain = held["kept"], held["chain"]
+def _take(held: dict, event: str, session: str) -> list[int]:
+    """Takes the person's own writes as theirs, in order: one made while a call was out never, nor one the chain
+    shows lay inside a call whatever it says; one made between calls once the turn it fell in is over, so at the
+    next prompt, or at once where the session has no turn yet. Gives the writes it took, but the band's looks."""
+    kept, chain, took = held["kept"], held["chain"], []
     start = float("inf") if event in WINDOW else _turn_start(held, session)
     for n in [n for n in _numbers(held) if n > kept["upto"]]:
         entry = chain[str(n)]
-        if entry["by"] == "hand" and not entry.get("during"):
+        if entry["by"] == "hand" and not entry.get("during") and not _in_call(held, n):
             if n > start:
                 break
+            took += [] if entry.get("look") else [n]
             kept["ticks"] = sorted(set(kept["ticks"]) | set(entry.get("ticked", [])))
             kept["sets"] = {**kept["sets"], **(entry.get("sets") or {})}
             if entry.get("switch") in ("on", "off"):
@@ -581,6 +648,7 @@ def _take(held: dict, event: str, session: str) -> None:
             elif entry.get("filters") == "off":
                 kept.pop("filters", None)
         kept["upto"] = n
+    return took
 
 
 def _pending(held: dict, name: str) -> bool:
@@ -656,6 +724,7 @@ def _append(held: dict, entry: dict) -> None:
     n = numbers[-1] + 1 if numbers else held["kept"]["upto"] + 1
     entry = {**entry, "n": n, "prev": _digest(held["chain"][str(n - 1)]) if str(n - 1) in held["chain"] else ""}
     entry["state"] = _state(held)
+    entry["word"] = _kept_digest(held["kept"])
     held["chain"][str(n)] = entry
     kept = _kept_from(held)
     for old in _numbers(held)[:-KEEP]:
@@ -674,7 +743,8 @@ def _kept_from(held: dict) -> float:
         default=-1,
     )
     waiting = [n for n in numbers if held["chain"][str(n)]["by"] == "hand" and (n > held["kept"]["upto"] or n > looked)]
-    return waiting[0] if waiting else float("inf")
+    waiting += held["chain"][str(looked)].get("took") or [] if looked >= 0 else []  # the newest look's licence
+    return min(waiting, default=float("inf"))
 
 
 def _write(where: Path, held: dict) -> None:
