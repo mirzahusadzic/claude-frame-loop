@@ -214,6 +214,14 @@ class PagesTests(unittest.TestCase):
         caption = check.split("\n```", 2)[2].lstrip().splitlines()[0]
         self.assertRegex(caption, r'^<p align="center"><em>[^<]+</em></p>$')  # centred, as the README's figure is
 
+    def test_no_page_promises_more_of_secrets_than_the_screen_holds(self):
+        for page in held():  # the screen goes by known forms: no page says that nothing secret leaves
+            with self.subTest(page=relative(page)):
+                self.assertNotRegex(page.read_text("utf-8"), r"(?i)nothing secret leaves")
+        trust = (DOCS / "trust.md").read_text("utf-8")
+        self.assertIn("**What looks like a secret is cut out before anything leaves.**", trust)
+        self.assertIn("a password or token in a form it does not know is not\n  recognised", trust)
+
     def test_the_pages_say_who_reads_that_none_trains_and_what_a_person_may_set(self):
         privacy = (DOCS / "trust.md").read_text("utf-8")
         settings = (DOCS / "setup.md").read_text("utf-8")

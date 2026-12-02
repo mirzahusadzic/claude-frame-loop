@@ -120,6 +120,8 @@ What frame-loop cannot promise:
   may keep running.
 - **Git filters.** Snapshots still run through git with the check off. A Git filter you trusted runs as you at each
   snapshot.
+- **Secrets in other forms.** The change is screened for known forms of a secret. A password or token in a form
+  frame-loop does not know, or a key split across lines or encoded, is sent with it.
 - **The writer's fence.** The change reaches the writer as data between two fence lines, but no test can show that a
   model always keeps to them.
 - **A wall.** An agent with a shell can write any file your user account can. frame-loop tells you of each such write

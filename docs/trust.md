@@ -82,9 +82,11 @@ models it asks is sent only what its job needs.
   content of hidden files left out. Your rows never reach it.
 - **The reader** is sent a row's words, the account's lines and the names of the files that changed. The change itself
   never reaches it.
-- <a id="n36"></a>**Nothing secret leaves your machine.** Before the writer or Gadfly sees anything, frame-loop screens
-  it for what looks like a secret, and cuts out whole the stretch of a change that holds one. So a key and the secret
-  written beside it go together.
+- <a id="n36"></a>**What looks like a secret is cut out before anything leaves.** Before the writer or Gadfly sees
+  anything, frame-loop screens it for what looks like a secret, and cuts out whole the stretch of a change that holds
+  one. So a key and the secret written beside it go together.
+- **What it cannot see.** The screening goes by known forms, so a password or token in a form it does not know is not
+  recognised, and neither is a key split across lines or percent-encoded. Such a secret is sent with the change.
 - **What it looks for.** API keys, AWS keys and session tokens, GitHub and Slack tokens, Stripe secret keys, Google
   keys, private keys, JSON web tokens, and a key assigned a long value in code.
 - **When nothing is sent.** If a secret is left after cutting, or nothing of the change is left, nothing of it is sent,

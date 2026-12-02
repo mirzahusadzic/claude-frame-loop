@@ -105,5 +105,29 @@ class CutTests(unittest.TestCase):
         self.assertEqual(screen.withheld(), {"always": {"patterns": [p for _, p in screen.PATTERNS]}})
 
 
+class EdgeTests(unittest.TestCase):
+    """The screen at its edges, as it stands: it goes by known forms, and the trust page names each one it does not
+    catch."""
+
+    def test_a_secret_in_a_files_name_is_caught_and_the_change_refused(self):
+        self.assertEqual(screen.secret_in("notes/" + KEY + ".py"), "aws-key")
+        diff = "diff --git a/" + KEY + ".py b/" + KEY + ".py\n@@ -1 +1 @@\n-a\n+b\n"
+        self.assertEqual(screen.cut(diff), (None, "aws-key"))
+
+    def test_a_secret_split_across_two_lines_is_not_caught(self):
+        diff = "--- a/x\n+++ b/x\n@@ -0,0 +1,2 @@\n+head = '" + KEY[:8] + "'\n+tail = '" + KEY[8:] + "'\n"
+        self.assertIsNone(screen.secret_in(diff))  # no known form whole on any line: sent as it is
+        self.assertEqual(screen.cut(diff), (diff, None))
+
+    def test_a_url_encoded_secret_is_not_caught(self):
+        encoded = "".join(f"%{ord(c):02X}" for c in KEY)
+        self.assertIsNone(screen.secret_in("url = 'https://example.com/?k=" + encoded + "'"))
+
+    def test_a_secret_in_a_form_no_pattern_knows_is_not_caught(self):
+        for line in ("password = 'hunter2-correct-horse'", "token = 'tok_" + "live_" + BODY[:30] + "'"):
+            with self.subTest(line=line[:20]):
+                self.assertIsNone(screen.secret_in(line))
+
+
 if __name__ == "__main__":
     unittest.main()
