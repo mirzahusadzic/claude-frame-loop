@@ -200,6 +200,12 @@ test('nothing is told by colour alone: with every tone taken away, each state is
 test('a plan laid out again for a mismatch says what brought it back', () => {
   const again = { ...PLAN, reason: { words: 'A reading found the tags kept out of order.', about: 'add keeps every tag in order.' } }
   assert.ok(drawn(opened(again)).includes(` ${LABELS.again}A reading found the tags kept out of order.`))
+  const long = 'A reading found the tags kept out of order on a note saved before the change and opened again after it.'
+  const lines = drawn(opened({ ...PLAN, reason: { words: long, about: 'add keeps every tag in order.' } }))
+  const at = lines.findIndex(line => line.startsWith(` ${LABELS.again}`))
+  const indent = ' '.repeat(` ${LABELS.again}`.length)
+  assert.ok(lines[at + 1]!.startsWith(indent) && lines[at + 1]![indent.length] !== ' ', lines[at + 1]) // under its words
+  assert.equal([lines[at]!, lines[at + 1]!].map(line => line.trim()).join(' ').replace(LABELS.again.trim() + ' ', ''), long)
 })
 
 test('h lists every key, wrapped under its first word, and there is no key that closes the picker but esc', () => {

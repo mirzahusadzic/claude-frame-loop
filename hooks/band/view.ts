@@ -331,7 +331,10 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     if (whole) for (const piece of pieces) lines.push({ kind: 'typed', ...on(stop), segs: cell([{ text: '    ' }, { text: piece }]) })
     lines.push({ kind: 'input', ...on(stop), segs: cell([{ text: '    ' }, { text: whole ? '' : pieces[0]!, ...(empty ? { tone: 'dim' as const } : {}) }]) })
   }
-  if (p.reason) lines.push({ kind: 'reason', segs: [{ text: ` ${LABELS.again}${shown(p.reason.words)}` }] })
+  // why it was asked again, its later lines under its first word after the lead, never at the border
+  const again = ` ${LABELS.again}`
+  if (p.reason) wrap(shown(p.reason.words), w - again.length - 1).forEach((piece, i) =>
+    lines.push({ kind: 'reason', segs: [{ text: i ? ' '.repeat(again.length) : again }, { text: piece }] }))
   // the table's head on Work alone, as it tells what would be built
   if (shownGroup === 'work') {
     lines.push({ kind: 'table', segs: cell([{ text: LABELS.build }], LABELS.check) })
