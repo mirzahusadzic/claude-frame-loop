@@ -50,7 +50,7 @@ REGION_LINES = 30  # around a change in code that is neither Python nor a page, 
 SECTION_CHARS = 16_000  # a page of the docs past this is told in sections, a call each, split at its headings
 # Where a page's change may be cut into sections: before a heading, kept, added or taken out, or a hunk of the diff.
 HEADING = re.compile(r"^(?:[-+\x20]#{1,6}\x20|@@)")
-LIMIT = 400000  # a longer change is told from its first characters, and says where it was cut
+LIMIT = 400000  # a file's change past this is not told at all, never cut: no reading rests on part of a file
 FOLDER, WRITER_FOLDER = machine.ACCOUNTS, "writer"
 NUMBERED = re.compile(r"^\s*\d{1,3}[.)]\s+(\S.*?)\s*$")
 # A program a person runs by its interpreter, as they type it: the interpreter, then the file it runs.
@@ -355,6 +355,10 @@ def make(
             return None, words.secret(found)
         coded = instruction == words.WRITER_INSTRUCTION and touched
         parts.append((part, instruction, page, words.writer_part(page, touched) if coded else ""))
+
+    large = next(((page, len(part)) for part, _, page, _ in parts if len(part) > LIMIT), None)
+    if large is not None:  # read whole or not at all: refused as a secret is, and owed as it is
+        return None, words.change_too_large(large[0] or "", large[1], LIMIT)
 
     def in_form(lines: list) -> list:
         return formed(lines, sent, files, asked)
@@ -948,12 +952,11 @@ def _git(project: Path, where: Path, *args: str, given: Optional[str] = None) ->
 
 
 def _fitted(text: str) -> str:
-    """The change as the writer reads it: cut to LIMIT, and put between two fence lines that name it as data, each
-    marked with the change's own digest, which no change can hold, so nothing in it can close the fence and speak
-    outside it."""
-    held = text if len(text) <= LIMIT else text[:LIMIT] + "\n" + words.cut_at(LIMIT, len(text))
-    fence = hashlib.sha256(held.encode("utf-8")).hexdigest()[:16]  # the change's own digest, which it cannot hold
-    return words.WRITER_DATA.format(fence=fence, change=held)
+    """The change as the writer reads it, whole, since one past LIMIT is never asked: put between two fence lines that
+    name it as data, each marked with the change's own digest, which no change can hold, so nothing in it can close
+    the fence and speak outside it."""
+    fence = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]  # the change's own digest, which it cannot hold
+    return words.WRITER_DATA.format(fence=fence, change=text)
 
 
 def _write(

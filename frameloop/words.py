@@ -410,6 +410,8 @@ MACHINE_LINKED = "a folder on the way to its records is a link, so nothing was w
 NOT_KEPT = "its records could not be kept, so the check counts for nothing"
 GIT_UNSHOWN = "git could not show the change here, as with a repository of its own there"
 SECRET = "it looks like a secret ({kind}), so nothing was sent"
+# A file's change past what the check reads of one file: refused whole, never cut, and owed as a secret's refusal is.
+CHANGE_TOO_LARGE = "{path}: its change is {size} characters, more than the {limit} the check reads of one file"
 WRITER_MISSING = "no claude command, so the change's writer could not start"
 WRITER_LATE = "the change's writer did not answer in time"
 # A late writer, told with what it was given: the change's size in characters and its largest files, each by its name
@@ -843,7 +845,6 @@ FAULT_HOUSEKEEPING = (
 )
 FAULT_DETAIL = "«{line}» tells a detail of a thing an earlier line tells, and belongs inside that line"
 FAULT_SEP = "; "
-CUT_AT = "[the change is cut here, at {limit} of {total} characters]"
 # The input of the frame about a claim: the claim, said as one someone holds.
 FULFILS = "the work fulfils this requirement"
 CLAIM_INPUT = "Claim: " + FULFILS + ": {words}"
@@ -1057,6 +1058,7 @@ TOLD = (
             NOT_KEPT,
             GIT_UNSHOWN,
             SECRET,
+            CHANGE_TOO_LARGE,
             WRITER_MISSING,
             WRITER_LATE,
             WRITER_LATE_SIZED,
@@ -1193,7 +1195,7 @@ TOLD = (
             FAULT_QUOTES,
             FAULT_PAST,
         )
-        + (FAULT_NEGATIVE, FAULT_HOUSEKEEPING, FAULT_DETAIL, CUT_AT)
+        + (FAULT_NEGATIVE, FAULT_HOUSEKEEPING, FAULT_DETAIL)
         + (CLAIM_INPUT, FULFILS, FULFILS_NOT, SETTLED_INPUT, NOT_SO, FILES, FILES_CUT)
         + (ADDED, MODIFIED, DELETED, FRAME_LOCUS, FRAME_ROLE, FRAME_GRAIN)
         + (FRAME_PURPOSE, FRAME_TRAJECTORY, FRAME_CROSSING, FRAME_PROMISE, FRAME_BASELINE)
@@ -1522,8 +1524,9 @@ def writer_again(faults: list[tuple[str, str]]) -> str:
     return WRITER_AGAIN.format(faults=FAULT_SEP.join(said[fault].format(line=line) for line, fault in faults))
 
 
-def cut_at(limit: int, total: int) -> str:
-    return CUT_AT.format(limit=limit, total=total)
+def change_too_large(path: str, size: int, limit: int) -> str:
+    """Why a file's change is not read: past what the check reads of one file, which it never cuts."""
+    return CHANGE_TOO_LARGE.format(path=inert(path), size=f"{size:,}", limit=f"{limit:,}")
 
 
 def writer_late(place: str, size: int, sized: list[tuple[str, int]]) -> str:

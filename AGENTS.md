@@ -329,6 +329,7 @@ These keep the writer's part of [who does what](docs/checking.md#who-does-what),
 - **What it is.** Numbered lines from `claude -p` telling a change in a place between two snapshots (`account.make`), each one thing it makes the software do, asked as `words.WRITER_EXAMPLES` shows.
 - **The form.** `account.formed` holds each line to its form, by patterns that can drop a true line or pass a noisy one. A line at fault is asked once more, then kept under `dropped` with its fault.
 - **Nothing new.** A change that makes the software do nothing new is one line beginning `words.NOTHING_NEW`, numbered or not (`account._numbered`).
+- **Whole or not at all.** A file's change past `account.LIMIT` is never cut: the account is refused as a secret's is (`words.change_too_large`), owed as it is, and no reading rests on part of a file.
 - **The person's words are never a fault.** The form check alone is given the words the person approved (`reading.asked_at`), so a word of theirs is no `quotes` fault and their negation no `negative` one (`account._spared`).
 - **Code by its signs.** A word that begins with a dash is an option a person types, and a file of the change run as a program is a command (`account._ran`).
 - **The writer never sees them,** so the check never reads its echo, and the cut for secrets runs before the check. The words are those approved when the account was written.

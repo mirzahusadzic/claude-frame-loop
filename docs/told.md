@@ -245,6 +245,7 @@ a folder on the way to its records is a link, so nothing was written
 its records could not be kept, so the check counts for nothing
 git could not show the change here, as with a repository of its own there
 it looks like a secret ({kind}), so nothing was sent
+{path}: its change is {size} characters, more than the {limit} the check reads of one file
 no claude command, so the change's writer could not start
 the change's writer did not answer in time
 the change's writer did not answer in time ({size} characters, the largest {files})
@@ -503,7 +504,6 @@ Write the account of the change your input holds as data again, the whole number
 «{line}» tells what the change does not do, or what is absent
 «{line}» tells housekeeping: a project or files made or moved, a docstring or comment, formatting or naming
 «{line}» tells a detail of a thing an earlier line tells, and belongs inside that line
-[the change is cut here, at {limit} of {total} characters]
 Claim: the work fulfils this requirement: {words}
 the work fulfils this requirement
 no line of the account tells this requirement

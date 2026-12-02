@@ -540,6 +540,23 @@ class LateWriterTests(unittest.TestCase):
         self.assertNotIn('"row"', why)  # by name and size alone, never what a file holds
         scene.told_unread(told, P, why)
 
+    def test_a_files_change_past_what_the_check_reads_is_refused_whole_never_cut_and_nothing_passes(self):
+        scene, handle = judging(self)
+        before = len(scene.calls("claude"))
+        big = "x = 1\n" * 300  # past the limit set below, as a generated file past 400,000 characters is
+        with mock.patch.object(account, "LIMIT", 1000), mock.patch.object(account, "SECTION_CHARS", 500):
+            changes = {"data/big.py": big, "list.py": "notes = sorted(notes)\n"}
+            told = work_on(scene, changes, f"carries {handle}", f"done {handle}")
+        self.assertEqual(len(scene.calls("claude")), before)  # no writer asked: never cut and sent in part
+        self.assertEqual([row for row in machine.readings(scene.where) if row.get("outcome") == "rests"], [])
+        self.assertNotEqual(scene.standing("", P).tension, "fulfilled")  # no row told as passed
+        line = next(each for each in told if each.startswith("frame-loop: check: could not run"))
+        self.assertRegex(
+            line,
+            r"^frame-loop: check: could not run for 1 row: data/big\.py: its change is [\d,]+ characters, more than "
+            r"the 1,000 the check reads of one file; it runs again at the next turn's end$",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

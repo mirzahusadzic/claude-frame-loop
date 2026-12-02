@@ -185,10 +185,11 @@ class WordsTests(unittest.TestCase):
                     self.assertLess(max(counts, default=-1), said.index("«"), said)
         self.assertEqual(words.NOW_CALLS.format(n=12, about=40), "12 of about 40 calls")
 
-    def test_the_change_cut_for_the_writer_says_where_it_was_cut(self):
-        said = words.cut_at(60, 120)
-        self.assertEqual(said, words.CUT_AT.format(limit=60, total=120))
-        self.assertIn("60 of 120", said)
+    def test_a_change_past_what_the_check_reads_of_one_file_says_its_size_and_the_limit(self):
+        said = words.change_too_large("data/big.json", 512300, 400000)
+        self.assertEqual(
+            said, "data/big.json: its change is 512,300 characters, more than the 400,000 the check reads of one file"
+        )
 
     def test_the_files_set_aside_for_a_secret_say_so_and_name_the_place(self):
         touched = {"added": ["cli.py"]}
