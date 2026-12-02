@@ -279,7 +279,8 @@ test('the session is told at its next prompt how the picker stands, and each pro
     LABELS.unapprovedTold]) // while it holds one: nothing of it approved, build nothing, an answer means propose again
   assert.deepEqual(held(closed), ['p2', 'p4'])
   const empty = run([{ type: 'changed', text: 'no' }, { type: 'withdrawn' }], run([proposed(PLAN, 'off')]).state).state
-  assert.deepEqual(pickerTold(empty), [closedTold('4'), `${LABELS.pickerNow} ${LABELS.pickerEmpty}.`]) // none held: no such line
+  assert.deepEqual(pickerTold(empty), [closedTold('4')]) // none held: no line of the picker at all
+  assert.equal(pickerLine(empty), '')
   assert.deepEqual(run([{ type: 'told' }], closed).state.told, [])
 })
 

@@ -235,9 +235,9 @@ const numberedYes = (r: RowView): string => {
 }
 
 // The picker as it stands, in one line: the proposal it holds, whether it is set aside or closed while the session
-// answers their change, and those waiting behind it.
+// answers their change, and those waiting behind it; nothing where it holds none.
 export const pickerLine = (s: Picker): string => {
-  if (!s.open) return LABELS.pickerEmpty
+  if (!s.open) return ''
   const behind = s.waiting.length ? `; ${LABELS.pickerWaiting} ${s.waiting.map(w => w.id).join(', ')}` : ''
   const how = s.open.changed ? `, ${LABELS.pickerChanged}` : s.open.aside ? `, ${LABELS.pickerAside}` : ''
   return `${LABELS.pickerHolds} ${s.open.id}${how}${behind}`
@@ -246,9 +246,10 @@ export const pickerLine = (s: Picker): string => {
 export const held = (s: Picker): string[] => [...(s.open ? [s.open.id] : []), ...s.waiting.map(w => w.id)]
 // What the session is told at its next prompt: each proposal closed with nothing written or dropped since, and how
 // the picker stands; while it holds one, that nothing of it is approved, what to build toward it (nothing), and
-// what a message of the person's that answers it means. Nothing where this session's picker never held a proposal.
+// what a message of the person's that answers it means. Nothing where this session's picker never held a proposal,
+// and of the picker itself nothing where it holds none.
 export const pickerTold = (s: Picker): string[] =>
-  s.ever ? [...s.told, `${LABELS.pickerNow} ${pickerLine(s)}.`, ...(held(s).length ? [LABELS.unapprovedTold] : [])] : []
+  s.ever ? [...s.told, ...(held(s).length ? [`${LABELS.pickerNow} ${pickerLine(s)}.`, LABELS.unapprovedTold] : [])] : []
 // What the session is told beside their change: to the row they chose in the pane or to the whole proposal, and what to do
 // with it. A line they send at the host's prompt is a change to the whole, `whole`.
 export const changeTold = (o: Open, whole = false): string[] => {

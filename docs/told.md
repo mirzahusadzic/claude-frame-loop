@@ -651,7 +651,6 @@ the picker holds proposal
 closed for now by the person, who reopens it with /frame-loop
 closed while you answer the person’s change to it, and open again once your turn ends
 waiting behind it:
-the picker holds no proposal, and none waits
 Nothing of it is approved: build nothing toward it until the person approves it in the picker. A message of the person’s that answers the proposal means: propose it again with that change, through the propose tool.
 frame-loop: the picker of proposal
 closed with nothing written, so nothing of it is approved.

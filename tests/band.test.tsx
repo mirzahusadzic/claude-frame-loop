@@ -721,7 +721,6 @@ test('the band keeps the word its own writes answer, and its look puts it back b
   await ui.press({ key: 'key-o' }) // the band's own write, whose sentence it submits as the next prompt
   await ui.unmount()
   const word = { ...seen.copies }
-  const picker = `${LABELS.pickerNow} ${LABELS.pickerEmpty}.` // told at each prompt, once the session proposed
   expect(seen.contexts.at(-1)).toBeUndefined() // its own write is no change
   expect(seen.submitted.at(-1)?.includes(LABELS.pickerNow)).toBe(false) // the picker holds nothing: no line of it
   seen.copies = { ...seen.copies, 'approved.json': 'written-by-another-hand' } // a shell, in the turn
@@ -730,13 +729,13 @@ test('the band keeps the word its own writes answer, and its look puts it back b
   expect(seen.order).toEqual(['look', 'Stop hook']) // the look first: the hook reads the word put back
   expect(JSON.parse(seen.looks.at(-1) ?? '')).toEqual(word) // the word its own write answered
   expect(seen.copies).toEqual(word)
-  expect((await $.prompt.submit(said('What changed?'))).context).toEqual(['Put back: approved.json.', picker])
-  expect((await $.prompt.submit(said('And now?'))).context).toEqual([picker]) // told once
+  expect((await $.prompt.submit(said('What changed?'))).context).toEqual(['Put back: approved.json.']) // the picker holds none: nothing of it
+  expect((await $.prompt.submit(said('And now?'))).context).toBeUndefined() // told once, and the empty picker never
   seen.copies = { ...seen.copies, switch: 'on\n' } // a job after the turn's end
-  expect((await $.prompt.submit(said('Once more.'))).context).toEqual(['Put back: switch.', picker]) // before the prompt's hook
+  expect((await $.prompt.submit(said('Once more.'))).context).toEqual(['Put back: switch.']) // before the prompt's hook
   const off = await $.command.run(typed('off'))
   expect(off.text).toBe('The check is off. Commands still run.')
-  expect((await $.prompt.submit(said('Off, by my hand.'))).context).toEqual([picker]) // its own switch is no change
+  expect((await $.prompt.submit(said('Off, by my hand.'))).context).toBeUndefined() // its own switch is no change
   expect(JSON.parse(seen.looks.at(-1) ?? '')).toEqual({ ...word, switch: 'off\n' })
   void ended
 })
@@ -1176,7 +1175,7 @@ test('the session withdraws a proposal only at their word: refused without a cha
   expect(leftOf((await look($)).lines)).toBe(1)
   await $.prompt.submit(said('drop it, I changed my mind'))
   const done = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
-  expect(done.result).toBe(`${LABELS.proposal} p1 ${LABELS.withdrawn}\n${LABELS.pickerNow} ${LABELS.pickerEmpty}.`)
+  expect(done.result).toBe(`${LABELS.proposal} p1 ${LABELS.withdrawn}`) // the picker holds no other: nothing of it
   expect((await peek($)).text).toBe('')
   expect(seen.up).toBe(false)
   expect(verbs(seen)).not.toContain('approve')
@@ -1321,7 +1320,7 @@ test('files changed while a proposal waits: the failure stands under the pane’
   await $.prompt.submit(said('drop it')) // their change, and the session withdraws it at their word
   await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
   expect((await peek($)).text).not.toContain('failed')
-  expect((await $.prompt.submit(said('ok'))).context).toEqual([`${LABELS.proposal} p1 ${LABELS.closedUnwritten}`, `${LABELS.pickerNow} ${LABELS.pickerEmpty}.`])
+  expect((await $.prompt.submit(said('ok'))).context).toEqual([`${LABELS.proposal} p1 ${LABELS.closedUnwritten}`])
   expect(seen.lookArgs.at(-1)).toEqual(['--session', 's1', '--waiting', ''])
 })
 

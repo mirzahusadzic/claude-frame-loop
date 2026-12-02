@@ -530,7 +530,8 @@ export const register: Register = on => {
     if (!o || !o.changed || (id && id !== o.id)) return { deny: faultLine('withdraw', `${LABELS.withdrawRefused} ${o?.id ?? id}; ${LABELS.withdrawKept}`) }
     await dispatch($, { type: 'withdrawn' })
     await update($, fresh, () => true) // withdrawn at their word: the plan finished, and their next line starts afresh
-    return { result: [`${LABELS.proposal} ${o.id} ${LABELS.withdrawn}`, `${LABELS.pickerNow} ${pickerLine(await read($, picker))}.`].join('\n') }
+    const after = pickerLine(await read($, picker)) // nothing where the picker holds no other
+    return { result: [`${LABELS.proposal} ${o.id} ${LABELS.withdrawn}`, ...(after ? [`${LABELS.pickerNow} ${after}.`] : [])].join('\n') }
   }).catch(() => ({ deny: faultLine('withdraw', LABELS.cannotRun) }))
 
   // /frame-loop: the whole state; asked by the person, it brings back the picker closed by esc, and draws a pane that
@@ -553,7 +554,7 @@ export const register: Register = on => {
     if (nowOpen?.aside) await dispatch($, { type: 'resume' })
     else if (nowOpen && !nowOpen.changed) await paneOpen($, nowOpen)
     const now = await read($, picker)
-    return { text: answered([commandText(lineOf(await read($, live)), await seconds($)), ...(now.ever ? [pickerLine(now)] : [])].join('\n')) }
+    return { text: answered([commandText(lineOf(await read($, live)), await seconds($)), ...(now.ever && now.open ? [pickerLine(now)] : [])].join('\n')) }
   })
 
   // As a session starts and before each turn's end hook: the band looks first, so the hooks read the person's word.

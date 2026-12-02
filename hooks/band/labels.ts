@@ -164,7 +164,6 @@ export const LABELS = {
   pickerAside: 'closed for now by the person, who reopens it with /frame-loop',
   pickerChanged: 'closed while you answer the person’s change to it, and open again once your turn ends',
   pickerWaiting: 'waiting behind it:',
-  pickerEmpty: 'the picker holds no proposal, and none waits',
   unapprovedTold:
     'Nothing of it is approved: build nothing toward it until the person approves it in the picker. A message of ' +
     'the person’s that answers the proposal means: propose it again with that change, through the propose tool.',

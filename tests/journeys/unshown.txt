@@ -380,7 +380,6 @@ the picker holds proposal · band.test.tsx › a line they type at the host’s 
 closed for now by the person, who reopens it with /frame-loop · picker.spec.ts › esc closes the picker for now, the proposal waiting with its answers; /frame-loop reopens it as they left it
 closed while you answer the person’s change to it, and open again once your turn ends · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 waiting behind it: · picker.spec.ts › the session is told at its next prompt how the picker stands, and each proposal closed with nothing written
-the picker holds no proposal, and none waits · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
 Nothing of it is approved: build nothing toward it until the person approves it in the picker. A message of the person’s that answers the proposal means: propose it again with that change, through the propose tool. · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 frame-loop: the picker of proposal · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
 closed with nothing written, so nothing of it is approved. · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed

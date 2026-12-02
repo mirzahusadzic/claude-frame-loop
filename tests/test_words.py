@@ -271,7 +271,6 @@ SESSION_LABELS = (
     "pickerAside",
     "pickerChecking",
     "pickerWaiting",
-    "pickerEmpty",
     "proposal",
     "closedUnwritten",
     "unplaced",
