@@ -53,7 +53,10 @@ type Given = {
   check?: 'on' | 'off'; drop?: boolean; narrow?: boolean
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
   aside?: string // `where` refuses with this sentence, as outside a git repository
+  slowRead?: number // the band's read of a proposal answers this many real milliseconds late, as on a slow runner
 }
+// Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
+const pause = (ms: number) => new Promise<void>(done => (globalThis as any).setTimeout(done, ms))
 const ok = (out: unknown, exitCode = 0): { value: Ran } => ({ value: { exitCode, stdout: JSON.stringify(out), stderr: '' } })
 
 const world = async ($: any, on: any, given: Given = {}) => {
@@ -72,8 +75,9 @@ const world = async ($: any, on: any, given: Given = {}) => {
     seen.reached.push(path)
     throw new Error('outside the made-up home')
   }
-  on('fs.read', (_: unknown, e: { path: string }) => {
+  on('fs.read', async (_: unknown, e: { path: string }) => {
     inside(e.path)
+    if (given.slowRead && e.path.includes('/proposals/')) await pause(given.slowRead)
     return seen.files[e.path] === undefined ? { deny: 'ENOENT' } : { value: seen.files[e.path] }
   })
   on('fs.write', (_: unknown, e: { path: string; text: string }) => {
@@ -395,15 +399,33 @@ test('y answers the row under review and counts down, the cursor going on; enter
   await ui.unmount()
 })
 
+// What the band asked by now, waited for in real time up to a bound: its reading of the files is a chain of promises
+// a slow runner may leave unfinished when the clock's tick returns, so a test waits for what it reads.
+const awaited = async (count: () => number, want: number, bound = 2000) => {
+  for (let waited = 0; count() < want && waited < bound; waited += 20) await pause(20)
+  return count()
+}
+const shownWhen = async (said: () => Promise<boolean>, bound = 2000) => {
+  for (let waited = 0; !(await said()) && waited < bound; waited += 20) await pause(20)
+}
+
 test('a proposal changed under the open picker is shown as it now stands', async ($, on) => {
-  const { seen, clock, propose } = await world($, on)
+  const { seen, clock, propose } = await world($, on, { slowRead: 150 }) // as slow as the runner that once failed it
   await propose()
+  await awaited(() => verbs(seen).filter(v => v === 'show').length, 1)
   const path = `${FOLDER}/proposals/p1.json`
   const held = JSON.parse(seen.files[path] ?? '{}')
   held.items[0].words = 'add keeps the note' // a shell, keeping the id, while the picker is open
   seen.files[path] = JSON.stringify(held)
   await clock.advance(1000)
-  expect(verbs(seen).filter(v => v === 'show')).toHaveLength(2) // read again by its digest, and shown again
+  expect(await awaited(() => verbs(seen).filter(v => v === 'show').length, 2)).toBe(2) // read again, shown again
+  await shownWhen(async () => {
+    const drawn = await pane($)
+    await drawn.ui.press({ key: 'group-work' })
+    const has = linesOf(await drawn.ui.drawn()).join('\n').includes('add keeps the note') // Work, where the task stands
+    await drawn.ui.unmount()
+    return has
+  })
   const held_ = await pane($)
   await held_.ui.press({ key: 'group-work' }) // a task that asks nothing is Work's
   await held_.ui.unmount()
