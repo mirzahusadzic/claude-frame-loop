@@ -10,7 +10,7 @@ import os
 import unittest
 from unittest import mock
 
-from scene import C, Scene, item, proposal, unmade
+from scene import Scene, plan, unmade
 
 from frameloop import __main__ as command
 from frameloop import hooks, machine, watch, words, work
@@ -42,19 +42,20 @@ class WaitingTests(unittest.TestCase):
     def test_work_done_before_a_proposal_is_kept_is_not_counted_while_it_waits(self):
         self.scene.hook("UserPromptSubmit", prompt="Just build it.")
         self.scene.write("jot.py", "print('notes')\n")
-        ident = self.scene.propose(proposal("frame", "", [item(C)]))["id"]
+        ident = self.scene.propose(plan())["id"]
         self.looked(ident)
         told = self.scene.ended()
-        self.assertNotIn("Unapproved work:", told)
+        self.assertNotIn("waited in the picker", told)
         self.assertIsNone(self.line()["unapproved"])
-        self.assertTrue(words.unapproved_work(1, ["4"]).startswith("Unapproved work:"))
-        self.assertIn("Unapproved work: 1 file", words.unapproved_alert(1, ["4"]))
+        self.assertTrue(
+            words.unapproved_work(1, ["4"]).startswith("frame-loop: 1 file: changed while proposal 4 waited")
+        )
 
     def kept_with_no_work_noted(self, patched):
         self.scene.hook("UserPromptSubmit", prompt="Just build it.")
         self.scene.write("jot.py", "print('notes')\n")
         file = self.scene.outside / "proposal.json"
-        file.write_text(json.dumps(proposal("frame", "", [item(C)])), "utf-8")
+        file.write_text(json.dumps(plan()), "utf-8")
         with (
             patched,
             mock.patch.object(os, "getcwd", return_value=str(self.scene.project)),
@@ -63,7 +64,7 @@ class WaitingTests(unittest.TestCase):
             self.assertEqual(command.main(["propose", str(file)]), 0)
         ident = json.loads(out.getvalue())["id"]
         self.looked(ident)
-        self.assertIn(words.unapproved_work(1, [ident]), self.scene.ended().splitlines()[0].split(words.SEP))
+        self.assertIn(words.unapproved_work(1, [ident]), self.scene.ended().splitlines()[1:])
 
     def test_a_proposal_is_kept_where_git_cannot_show_the_work_and_its_wait_counts_every_change(self):
         self.kept_with_no_work_noted(mock.patch.object(work, "snapshot", side_effect=work.GitFailed()))
@@ -81,30 +82,30 @@ class WaitingTests(unittest.TestCase):
     def test_files_count_from_the_earliest_proposal_that_still_waits(self):
         self.scene.hook("UserPromptSubmit", prompt="Just build it.")
         self.scene.write("before.py", "x = 1\n")
-        first = self.scene.propose(proposal("frame", "", [item(C)]))["id"]
+        first = self.scene.propose(plan())["id"]
         self.scene.write("after.py", "y = 2\n")
-        second = self.scene.propose(proposal("frame", "", [item(C)]))["id"]
+        second = self.scene.propose(plan())["id"]
         self.looked(first, second)
         told = self.scene.ended()
-        self.assertIn(words.unapproved_work(1, [first, second]), told.splitlines()[0].split(words.SEP))
+        self.assertIn(words.unapproved_work(1, [first, second]), told.splitlines()[1:])
         self.assertEqual(self.line()["unapproved"]["files"], 1)
 
     def test_a_proposal_kept_in_an_earlier_turn_counts_a_change_in_this_one(self):
         self.scene.hook("UserPromptSubmit", prompt="Just build it.")
-        ident = self.scene.propose(proposal("frame", "", [item(C)]))["id"]
+        ident = self.scene.propose(plan())["id"]
         self.looked(ident)
-        self.assertNotIn("Unapproved work:", self.scene.ended())
+        self.assertNotIn("waited in the picker", self.scene.ended())
         self.scene.hook("UserPromptSubmit", prompt="Now add one.")
         self.scene.write("jot.py", "print('notes')\n")
         self.looked(ident)
         told = self.scene.ended()
-        self.assertIn(words.unapproved_work(1, [ident]), told.splitlines()[0].split(words.SEP))
+        self.assertIn(words.unapproved_work(1, [ident]), told.splitlines()[1:])
         self.assertEqual(self.line()["unapproved"]["files"], 1)
 
     def test_a_proposal_whose_tree_is_gone_counts_the_change_as_before(self):
         self.scene.hook("UserPromptSubmit", prompt="Just build it.")
         self.scene.write("jot.py", "print('notes')\n")
-        ident = self.scene.propose(proposal("frame", "", [item(C)]))["id"]
+        ident = self.scene.propose(plan())["id"]
         self.looked(ident)
         seen = hooks.see(self.scene.project)
         now = work.snapshot(self.scene.project, self.scene.where)
@@ -120,12 +121,12 @@ class WaitingTests(unittest.TestCase):
 
         told = self.turn(build, "4")
         failed = words.unapproved_work(2, ["4"])
-        self.assertIn(failed, told.splitlines()[0].split(words.SEP))
+        self.assertIn(failed, told.splitlines()[1:])
         self.assertEqual(unmade(told), [])
         line = self.line()
-        self.assertEqual(line["alert"], words.unapproved_alert(2, ["4"]))
-        self.assertEqual(line["unapproved"], {"said": words.unapproved_alert(2, ["4"]), "files": 2, "proposals": ["4"]})
-        self.assertIn(failed, line["line"].split(words.SEP))
+        self.assertEqual(line["alert"], failed)  # the band's alert is the same line
+        self.assertEqual(line["unapproved"], {"said": failed, "files": 2, "proposals": ["4"]})
+        self.assertNotIn(failed, line["line"])  # never a piece of the turn's own line
 
     def test_the_failure_stays_while_the_proposal_waits_counts_every_file_since_and_goes_once_none_waits(self):
         self.turn(lambda: self.scene.write("jot.py", "print('notes')\n"), "4")
@@ -135,9 +136,7 @@ class WaitingTests(unittest.TestCase):
         self.scene.write("search.py", "print('search')\n")
         self.looked("4")
         told = self.scene.ended()
-        self.assertIn(
-            words.unapproved_work(2, ["4"]), told.splitlines()[0].split(words.SEP)
-        )  # both files since it waited
+        self.assertIn(words.unapproved_work(2, ["4"]), told.splitlines()[1:])  # both files since it waited
         self.looked()  # approved, or closed by the person: the picker holds none
         self.scene.hook("UserPromptSubmit", prompt="Thanks.")
         self.assertIsNone(self.line()["unapproved"])

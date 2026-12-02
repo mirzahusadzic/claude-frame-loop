@@ -296,10 +296,6 @@ class HomeTests(unittest.TestCase):
             machine.keep_reading(scene.where, "cid", "step", "invented", None, {}, "rests", [], "runs/1", "0" * 64)
         self.assertEqual(str(refused.exception), "invented")
 
-    def test_a_which_row_out_of_form_is_refused(self):
-        with self.assertRaises(ValueError):
-            machine.keep_which(Scene(self).where, {})
-
     def test_last_results_that_are_no_mapping_hold_nothing(self):
         scene = Scene(self)
         machine.write_whole(scene.where / machine.LAST, "[]\n")

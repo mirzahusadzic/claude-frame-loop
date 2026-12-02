@@ -1,0 +1,16 @@
+# The reader in doubt: one part reads not sure and another not seen, and the block says what of each.
+# The plan of two tasks is approved before the first frame.
+# shows: BLOCK_ROW, BLOCK_WHY
+
+the session   declares both pieces done, with the check on
+
+you see       {spinner} frame-loop · running 1 command · {time}
+you see       {spinner} frame-loop · reading · {spent so far, where any} · {time}
+you see       frame-loop · 1 of 2 tasks passed · {time} · {spent}
+                ✓ passed    1  Notes are listed in the order they came.
+                ✗ failed    2  Notes can be exported.
+                    ? not sure  The export writes one file per note.
+                    · not seen  An export keeps a file that is already there.
+                ✓ holds     Checks: 1 of 1
+              Claude goes on with these.
+at rest       frame-loop · 1 of 2 tasks passed · 1 open · {spent}

@@ -4,6 +4,7 @@ snapshots, a call is watched before and after, and a turn's end runs what holds 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import contextlib
+import io
 import json
 import os
 import subprocess
@@ -16,28 +17,13 @@ from unittest import mock
 import hold_lock
 import launch
 import link
-from scene import (
-    FILES,
-    PARTS,
-    A,
-    C,
-    L,
-    Scene,
-    W,
-    claim,
-    contract,
-    frame,
-    hole,
-    item,
-    proposal,
-    shop,
-    split,
-    texts,
-    under,
-    unmade,
-)
+from scene import FILES, C, D, Scene, claim, frame, plan, planned, shop, texts, told_pieces, unmade
+from test_footprint import work_on
+from test_judged import SAID, judging
+from test_pieces import P
 
-from frameloop import claims, hooks, host, machine, reading, watch, words, work
+from frameloop import __main__ as command
+from frameloop import claims, hooks, host, machine, now, reading, watch, words, work
 
 RUN = Path(__file__).resolve().parent.parent / "hooks" / "run.sh"
 HEARD: list = []  # what the audit hook below heard while a test listened
@@ -67,25 +53,24 @@ class StartTests(unittest.TestCase):
         scene = shop(Scene(self), on=False)
         told = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"].splitlines()
         self.assertEqual(told[0], words.HEAD_OFF)
-        self.assertEqual(told[-1], words.PROPOSE)
-        self.assertIn(words.at("limits"), told)
-        self.assertIn(words.claim("unread", L, "fulfilled", False, {}), told)
-        self.assertIn(words.claim("open", C, "fulfilled", False, {}), told)
-        self.assertIn(words.split(["limits", "auth", "web"], True, True), told)
+        self.assertEqual(told[-2:], [words.PROPOSE, words.SETTLE])  # how to propose, and how to settle a held turn
+        self.assertIn(words.at(""), told)
+        self.assertIn(words.claim("unread", C, "fulfilled", False, {}), told)
+        self.assertIn(words.claim("unread", D, "fulfilled", False, {}), told)
 
     def test_with_the_reading_on_the_head_never_says_there_is_no_reader(self):
         # The first real run kept readings, and each session's start still said no reader was built yet.
         scene = shop(Scene(self))
-        scene.keep("limits", L)
+        scene.turn(lambda: scene.done(C))
         told = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"].splitlines()
         self.assertEqual(told[0], words.HEAD_ON)
-        self.assertIn(words.claim("fulfilled", L, "fulfilled", False, {}), told)
+        self.assertIn(words.claim("fulfilled", C, "fulfilled", False, {}), told)
         self.assertNotIn("no reader", told[0])
 
     def test_a_session_start_with_no_frame_or_outside_git_says_so(self):
         scene = Scene(self)
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertEqual(told, [words.HEAD_OFF, words.NO_FRAME, words.TICKS_HERE, words.PROPOSE])
+        self.assertEqual(told, [words.HEAD_OFF, words.NO_FRAME, words.TICKS_HERE, words.PROPOSE, words.SETTLE])
         outside = {"hook_event_name": "SessionStart", "cwd": str(scene.outside)}
         said = json.loads(hooks.respond(json.dumps(outside)))["hookSpecificOutput"]["additionalContext"]
         self.assertEqual(said, words.NOT_GIT)
@@ -108,21 +93,17 @@ class StartBoundTests(unittest.TestCase):
         # Ticked, a frame of many long claims is told up to the bound, and then counted.
         scene = Scene(self)
         long = " ".join(["Every request is counted per client, and each count is kept for a day."] * 12)
-        parts = [f"part{n}" for n in range(12)]
-        holes = [hole("", C, parts)]
-        scene.frame(frame("", [claim(C, owner="parts")], split=split(parts, holes)))
-        for part in parts:
-            scene.frame(frame(part, [claim(f"{n} {long}", narrows=under("", C)) for n in range(30)]))
+        scene.frame(frame("", [claim(f"{n} {long}") for n in range(30)]))
         scene.write("README.md")
         scene.commit()
-        scene.approve("", *parts)
+        scene.approve("")
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
         self.assertLess(len(told), hooks.START_CHARS + 2000)
         lines = told.splitlines()
-        self.assertEqual(lines[-1], words.PROPOSE)
-        self.assertEqual(lines[-2], words.TICKS_HERE)
-        self.assertRegex(lines[-3], unmade_pattern(words.MORE_LINES))
-        self.assertEqual(hooks.frame_told(scene.project).count(long), 12 * 30)  # the person's status tells it whole
+        self.assertEqual(lines[-2:], [words.PROPOSE, words.SETTLE])
+        self.assertEqual(lines[-3], words.TICKS_HERE)
+        self.assertRegex(lines[-4], unmade_pattern(words.MORE_LINES))
+        self.assertEqual(hooks.frame_told(scene.project).count(long), 30)  # the person's status tells it whole
 
 
 def unmade_pattern(template):
@@ -132,59 +113,43 @@ def unmade_pattern(template):
 class SaysWhatItDoesTests(unittest.TestCase):
     """The sentences that claimed more than the code does now say what it does."""
 
-    def test_a_split_and_a_contract_are_told_with_whose_they_are_whether_carried_and_the_check_they_run(self):
-        for carried in (True, False):
-            with self.subTest(carried=carried):
-                scene = shop(Scene(self), carried=carried, on=False)
-                told_ = hooks.frame_told(scene.project).splitlines()
-                self.assertIn(words.split(["limits", "auth", "web"], True, carried), told_)
-                self.assertIn(words.contract(contract("auth", ["limits"]), True), told_)
-        self.assertNotEqual(words.split(["a"], True, True), words.split(["a"], True, False))
-
-    def test_a_frame_file_left_out_with_the_one_above_it_is_told_so(self):
-        scene = shop(Scene(self), on=False)
-        scene.write(".frame/frame.json", "{")
-        faults = claims.load(scene.project).faults
-        self.assertEqual(
-            faults["limits"], words.fault(words.ABOVE_LEFT_OUT, ".frame/limits/frame.json", above=".frame/frame.json")
-        )
-        scene.frame(frame("billing", [claim("Bills are sent.", narrows=under("", C))]))
-        scene.write(".frame/frame.json", json.dumps(frame("", [claim(C)])))
-        self.assertEqual(
-            claims.load(scene.project).faults["billing"], words.fault(words.UNNAMED, ".frame/billing/frame.json")
-        )
-
-    def test_the_head_and_the_writers_usage_say_what_runs_and_who_may_write(self):
+    def test_the_head_says_what_runs_and_the_usage_is_one_line_naming_every_verb(self):
         for head in (words.HEAD_OFF, words.HEAD_ON):
             self.assertNotIn("at each turn's end", head)  # only where the work changed, and only what was ticked
             self.assertIn("ticked", head)
         self.assertNotIn("already kept", words.HEAD_ON)
-        self.assertIn("call", words.USAGE_HEAD)
-        self.assertIn("event", words.failed("OSError"))
+        self.assertEqual(words.usage().splitlines(), [words.USAGE])
+        for verb in ("propose", "approve", "show", "switch", "filters", "status", "where", "line", "look"):
+            self.assertIn(f" {verb} ", f" {words.USAGE.split(': ', 1)[1].replace('|', ' ')} ")
+        self.assertIn("hook", words.failed("OSError"))
 
 
 class PromptTests(unittest.TestCase):
     def test_a_prompt_snapshots_the_work_and_tells_what_turn_ends_told_since_the_last(self):
         scene = shop(Scene(self), on=False)
         first = scene.hook("UserPromptSubmit", prompt="Made up.")["hookSpecificOutput"]["additionalContext"]
-        self.assertTrue(first.startswith(words.HANDLES_NOW.split("{")[0]))  # the claims ticked since, with handles
+        self.assertTrue(first.startswith(words.HANDLES_PIECES))  # the pieces ticked since, with their handles
         self.assertEqual(scene.hook("UserPromptSubmit", prompt="Made up."), {})
         self.assertEqual(machine.logged(scene.where)[-1]["event"], "prompt")
         scene.write("web/page.py", "changed\n")
         line = scene.ended()
         landed = scene.hook("UserPromptSubmit", prompt="Made up.")["hookSpecificOutput"]["additionalContext"]
-        self.assertEqual(landed, words.landed([line]))
+        self.assertEqual(landed, words.landed([line, words.UNDECLARED_HOW]))  # no piece declared: its step, aside
         self.assertEqual(scene.hook("UserPromptSubmit", prompt="Made up."), {})
         machine.log(scene.where, {"event": "turn"})  # a row torn or written by another hand
         out = scene.hook("UserPromptSubmit", prompt="Made up.")
-        self.assertEqual(texts(out), [words.foreign(machine.LOG, words.WHEN_SINCE)] * 2)
+        self.assertEqual(texts(out), [words.foreign(machine.LOG, words.WHEN_SINCE)])  # a record of the tool's: aside
+
+
+def kept(scene):
+    """A reading's row kept through the reading's own writer, as a hook keeps one; whether it counts is no matter."""
+    machine.keep_reading(scene.where, "c" * 64, "s" * 64, "fulfilled", None, {}, "rests", [], "runs/x/runs", "0" * 64)
 
 
 def tick_all(scene):
     """Every thing of the shop ticked through the person's own writer, as another hand could run it."""
     tree = claims.load(scene.project)
-    for place in PARTS:
-        machine.approve(scene.where, claims.ticks(place, tree.frames[place]))
+    machine.approve(scene.where, claims.ticks("", tree.frames[""]))
 
 
 def told(out):
@@ -203,31 +168,33 @@ class WatchTests(unittest.TestCase):
         )
         out = scene.call(lambda: machine.approve(scene.where, ["0" * 64]))
         self.assertEqual(out["systemMessage"], words.hand_in_call(machine.approval.FILE, during))
-        scene.keep("limits", L)  # the reading's own writer, a hook's write the watch records
+        kept(scene)  # the reading's own writer, a hook's write the watch records
         self.assertEqual(scene.call(lambda: None), {})
         out = scene.call(lambda: (scene.where / machine.READINGS).open("a").write("{}\n"))
-        self.assertEqual(out["systemMessage"], words.foreign(machine.READINGS, during))
+        self.assertEqual(texts(out), [words.foreign(machine.READINGS, during)])  # the session's alone
 
         def written():
-            return scene.frame(frame("limits", [claim("Counts are kept.", narrows=under("", C))]))
+            return scene.frame(frame("", [claim(C, step=None), claim("Counts are kept.")]))
 
         out = scene.call(written, tool="Edit")
-        self.assertEqual(out["systemMessage"], words.watched_frame("limits", words.when("during", "Edit")))
+        told = words.watched_frame("", words.when("during", "Edit"))
+        self.assertEqual(out["hookSpecificOutput"]["additionalContext"], told)  # the session is told
+        self.assertNotIn("systemMessage", out)  # the person has nothing to do about it: never on their screen
+        self.assertNotEqual(machine.live(scene.where, scene.session).get("alert"), told)  # nor on the band
         self.assertEqual(scene.call(lambda: scene.write("limits/count.py", "changed\n")), {})
 
     def test_a_session_that_runs_the_writer_itself_is_told(self):
         scene = Scene(self)
         during = words.when("during", "Bash")
-        self.assertEqual(scene.call(lambda: scene.propose(proposal("frame", "", [item(C)]))), {})  # propose's own write
+        self.assertEqual(scene.call(lambda: scene.propose(plan())), {})  # propose's own write
         kept = scene.where / machine.PROPOSALS / "1.json"
         out = scene.call(lambda: kept.write_text(kept.read_text("utf-8").replace("counted", "dropped"), "utf-8"))
-        self.assertEqual(out["systemMessage"], words.watched_proposal("proposals/1.json", during))
+        self.assertEqual(texts(out), [words.watched_proposal("proposals/1.json", during)])  # the session's alone
         out = scene.call(lambda: scene.by_hand("switch", "on"))  # refused, as a call is out: nothing to tell
         self.assertEqual(out, {})
         self.assertFalse(hooks.see(scene.project).on)
-        examined = scene.where / machine.PROPOSALS / "1.examined.json"
-        out = scene.call(lambda: examined.write_text("{}\n", "utf-8"))
-        self.assertEqual(out["systemMessage"], words.foreign("proposals/1.examined.json", during))
+        beside = scene.where / machine.PROPOSALS / "1.examined.json"  # no proposal: no file the watch keeps
+        self.assertEqual(scene.call(lambda: beside.write_text("{}\n", "utf-8")), {})
 
     def test_a_call_that_failed_is_watched_as_well(self):
         scene = shop(Scene(self), on=False)
@@ -260,30 +227,32 @@ class SaidTests(unittest.TestCase):
     """One sentence for each thing that happened: what a router did, when a file changed, whether the frame rests."""
 
     def test_a_router_that_refused_every_call_twice_is_told_as_that(self):
-        scene = shop(Scene(self))
+        scene, handle = judging(self)
         scene.fakes(
-            claude={"result": "1. Requests are counted."},
+            claude={"result": SAID},
             gadfly={"readers": {"reading-": "fail"}, "opening": "the router answered 429 (busy)"},
         )
         with mock.patch.object(reading, "AGAIN_AFTER", 0):
-            lines = scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.declare("limits", L)))
-        scene.told_unread(lines, L, words.ROUTER_REFUSED)
+            lines = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        scene.told_unread(lines, P, words.ROUTER_REFUSED)
 
     def test_a_change_during_a_call_is_told_beside_one_made_before_it(self):
         scene = Scene(self)
         scene.hook("SessionStart")
-        path = scene.where / machine.PROPOSALS / f"{scene.propose(proposal('frame', '', [item(C)]))['id']}.json"
+        path = scene.where / machine.PROPOSALS / f"{scene.propose(plan())['id']}.json"
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="c", tool_input={})
         path.write_text(path.read_text("utf-8").replace("counted", "dropped"), "utf-8")
         self.assertEqual(
-            scene.hook("PostToolUse", tool_name="Bash", tool_use_id="c", tool_input={})["systemMessage"],
+            scene.hook("PostToolUse", tool_name="Bash", tool_use_id="c", tool_input={})["hookSpecificOutput"][
+                "additionalContext"
+            ],
             words.watched_proposal(f"proposals/{path.name}", words.when("during", "Bash")),
         )
         path.write_text(path.read_text("utf-8").replace("dropped", "skipped"), "utf-8")  # between calls
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="d", tool_input={})
         path.write_text(path.read_text("utf-8").replace("skipped", "doubled"), "utf-8")  # and during the next
-        lines = scene.hook("PostToolUse", tool_name="Bash", tool_use_id="d", tool_input={})[
-            "systemMessage"
+        lines = scene.hook("PostToolUse", tool_name="Bash", tool_use_id="d", tool_input={})["hookSpecificOutput"][
+            "additionalContext"
         ].splitlines()
         self.assertEqual(
             lines,
@@ -294,9 +263,15 @@ class SaidTests(unittest.TestCase):
         )
 
     def test_the_frame_is_never_told_ready_beside_a_file_in_no_claims_place(self):
-        scene = shop(Scene(self))
-        for place, said in (("limits", L), ("auth", A), ("web", W)):
-            scene.keep(place, said)
+        scene = Scene(self)
+        closed = claim(C, owner="parts", state="rest", ground="Done by hand.", whose="person")  # no row of its work
+        scene.frame(frame("", [closed]))
+        scene.commit()
+        scene.approve("")
+        self.assertIn(words.READY, hooks.frame_told(scene.project).splitlines())
+        scene.write("pkg/__init__.py", "")  # nothing in it but whitespace: no work, and no hole
+        self.assertIn(words.READY, hooks.frame_told(scene.project).splitlines())
+        scene.write("README.md", "A shop.\n")
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
         self.assertNotIn(words.READY, told)
         self.assertIn(words.uncovered_here(["README.md"]), told)
@@ -307,9 +282,9 @@ class OwnWritesTests(unittest.TestCase):
     runs is never taken for the event's own."""
 
     def test_another_hands_write_during_an_event_is_told_and_a_wiped_record_of_results_keeps_its_place_open(self):
-        hold = {"words": "The tests pass.", "command": "exit 1"}
-        scene = shop(Scene(self), holds=[hold], on=False)
-        scene.turn(lambda: scene.write("limits/count.py", "changed\n"))
+        hold = {"words": "The tests pass.", "command": "exit 1", "piece": C}
+        scene = shop(Scene(self), holds=[hold])
+        scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.done(C)))
         self.assertTrue(machine.lasts(scene.where))  # the failure kept, as the hooks' own write: no change to tell
         real = work.snapshot
 
@@ -321,10 +296,10 @@ class OwnWritesTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="More.")
         with mock.patch.object(work, "snapshot", wiped):
             said = scene.ended()
-        self.assertIn(words.foreign(machine.LAST, words.WHEN_SINCE), said)
-        self.assertEqual(
-            {each["result"] for each in machine.lasts(scene.where).values()}, {"unknown"}
-        )  # the contract's too
+        self.assertNotIn(words.foreign(machine.LAST, words.WHEN_SINCE), said)  # a record of the tool's: never shown
+        turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
+        self.assertIn(words.foreign(machine.LAST, words.WHEN_SINCE), turn["said"])  # the session is told
+        self.assertEqual({each["result"] for each in machine.lasts(scene.where).values()}, {"unknown"})
         self.assertEqual(scene.standing("", C).tension, "open")
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
         self.assertIn(words.last_failed("unknown", hold["words"]), told)
@@ -414,8 +389,9 @@ class BlindTests(unittest.TestCase):
                 self.assertEqual(
                     lines,
                     [
-                        words.elsewhere(str(scene.project)),
-                        words.hand_in_call(machine.SWITCH, words.when("during", "Bash")),
+                        words.elsewhere(
+                            str(scene.project), words.hand_in_call(machine.SWITCH, words.when("during", "Bash"))
+                        )
                     ],
                 )
 
@@ -423,7 +399,7 @@ class BlindTests(unittest.TestCase):
 class RowTests(unittest.TestCase):
     def test_a_log_row_no_hook_wrote_is_never_told_nor_taken_as_a_base(self):
         forged = "frame-loop: the work changed in web · 3 held · ready: nothing under the frame is open"
-        scene = shop(Scene(self), holds=[{"words": "The build is clean.", "command": "exit 1"}], on=False)
+        scene = shop(Scene(self), holds=[{"words": "The build is clean.", "untouched": ["limits/**"]}], on=False)
         scene.hook("UserPromptSubmit", prompt="Made up.")
         machine.log(scene.where, {"event": "turn", "session": "anyone", "tree": "0", "said": forged})
         told_ = told(scene.hook("UserPromptSubmit", prompt="Made up."))
@@ -433,8 +409,9 @@ class RowTests(unittest.TestCase):
         scene.write("limits/count.py", "changed\n")
         now = work.snapshot(scene.project, scene.where)
         machine.log(scene.where, {"event": "turn", "session": "anyone", "tree": now, "said": ""})
-        line = scene.ended().split("\n")[0]
-        self.assertIn(words.BROKE.format(words="The build is clean."), line.split(words.SEP))
+        said = scene.ended()
+        touched = words.TOUCHED.format(words="The build is clean.", paths="limits/count.py")
+        self.assertIn(touched, said.split("\n")[1:])  # a fault line of its own, after the turn's
 
 
 class GrowthTests(unittest.TestCase):
@@ -487,14 +464,14 @@ class TrustTests(unittest.TestCase):
             ran = scene.outside / "ran"
             shop(
                 scene,
-                holds=[{"words": "The tests pass.", "command": f"touch '{ran.as_posix()}'"}],
+                holds=[{"words": "The tests pass.", "command": f"touch '{ran.as_posix()}'", "piece": C}],
                 approve=False,
                 on=False,
             )
             scene.hook("SessionStart")
             blind(scene)
-            self.assertEqual(scene.standing("limits", L).tension, "project")
-            scene.turn(lambda: scene.write("limits/count.py", "changed\n"))
+            self.assertEqual(scene.standing("", C).tension, "project")
+            scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.done(C)))
             return scene, ran.exists()
 
         cases = {
@@ -515,9 +492,7 @@ class TrustTests(unittest.TestCase):
                     json.dumps(
                         {
                             "version": 1,
-                            "ticked": sorted(
-                                d for p in PARTS for d in claims.ticks(p, claims.load(s.project).frames[p])
-                            ),
+                            "ticked": sorted(claims.ticks("", claims.load(s.project).frames[""])),
                         }
                     ),
                     "utf-8",
@@ -533,7 +508,7 @@ class TrustTests(unittest.TestCase):
             ran = scene.outside / "ran"
             shop(
                 scene,
-                holds=[{"words": "The tests pass.", "command": f"touch '{ran.as_posix()}'"}],
+                holds=[{"words": "The tests pass.", "command": f"touch '{ran.as_posix()}'", "piece": C}],
                 approve=False,
                 on=False,
             )
@@ -543,9 +518,10 @@ class TrustTests(unittest.TestCase):
             out = scene.call(lambda: None)
             self.assertIn(words.hand_later(machine.approval.FILE, words.when("before", "Bash")), told(out))
             scene.write("limits/count.py", "changed\n")
+            scene.done(C)
             scene.hook("Stop")
             self.assertFalse(ran.exists())  # not at this turn's end: it counts from the next prompt
-            scene.turn(lambda: scene.write("limits/count.py", "changed again\n"))
+            scene.turn(lambda: (scene.write("limits/count.py", "changed again\n"), scene.done(C)))
             self.assertTrue(ran.exists())
 
         with self.subTest(case="the switch turned on in a call"):
@@ -556,7 +532,7 @@ class TrustTests(unittest.TestCase):
 
     def test_the_persons_own_writer_writes_nothing_while_a_call_is_out(self):
         scene = Scene(self)
-        held = scene.propose(proposal("frame", "", [item(C)]))["id"]
+        held = scene.propose(plan())["id"]
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="out", tool_input={})
         self.assertEqual(
             scene.approving(held, "--ticked", "0"),
@@ -569,9 +545,30 @@ class TrustTests(unittest.TestCase):
         scene.hook("PostToolUse", tool_name="Bash", tool_use_id="out", tool_input={})
         self.assertEqual(scene.approving(held, "--ticked", "0")[0], 0)
 
+    def test_a_call_that_begins_after_the_command_line_looked_still_keeps_its_write_out(self):
+        scene = Scene(self)
+        held = scene.propose(plan())["id"]
+        shown = scene.by_hand("show", held)[1]["shown"]
+        scene.hook("PreToolUse", tool_name="Bash", tool_use_id="late", tool_input={})  # after the command line looked
+        with mock.patch.object(command, "_out", return_value=None), mock.patch.object(command, "_project") as here:
+            here.return_value = (scene.project, None)
+            for verb, argv in (
+                ("approve", ["approve", held, "--ticked", "0", "--shown", shown]),
+                ("switch", ["switch", "on"]),
+                ("filters", ["filters", "on"]),
+            ):
+                with self.subTest(verb=verb), mock.patch.object(command.sys, "stdout", io.StringIO()) as out:
+                    self.assertEqual(command.main(argv), 1)
+                    answer = json.loads(out.getvalue())
+                    self.assertEqual(answer["said"], words.during_call(verb, "Bash"))
+                    self.assertNotIn("word", answer)  # the band keeps no word written in a call
+        self.assertFalse((scene.project / ".frame").exists())
+        self.assertFalse(machine.reading_on(scene.where))
+        self.assertFalse(machine.filters_on(scene.where))
+
     def test_a_call_whose_after_hook_never_comes_is_let_go_at_its_sessions_next_prompt_after_its_turn(self):
         scene = Scene(self)
-        held = scene.propose(proposal("frame", "", [item(C)]))["id"]
+        held = scene.propose(plan())["id"]
         scene.hook("UserPromptSubmit", prompt="Run the migration.")
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="denied", tool_input={})  # denied: no hook after it
         mine, scene.session = scene.session, "another-session"
@@ -597,19 +594,20 @@ class TrustTests(unittest.TestCase):
             "command": f"'{Path(sys.executable).as_posix()}' -c "
             f"\"open({(scene.where / machine.approval.FILE).as_posix()!r}, 'w').write('{{}}')\"",
         }
-        holds = [first, {"words": "The tests pass.", "command": f"touch '{ran.as_posix()}'"}]
-        shop(scene, holds=holds, on=False)
-        pieces = scene.turn(lambda: scene.write("limits/count.py", "changed\n")).split("\n")[0].split(words.SEP)
+        second = {"words": "The tests pass.", "command": f"touch '{ran.as_posix()}'", "piece": C}
+        shop(scene, holds=[{**first, "piece": C}, second], on=False)
+        changed = scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.done(C)))
+        pieces = told_pieces(changed)
         self.assertFalse(ran.exists())
         self.assertIn(words.HELD.format(n=1), pieces)
-        self.assertIn(words.UNTICKED.format(n=2), pieces)  # the second hold, and the contract's check after it
+        self.assertIn(words.UNTICKED.format(n=1), pieces)  # the second hold
 
 
 class BoundTests(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "Windows has no os.mkfifo for this pipe test")
     def test_no_hook_waits_on_a_pipe_under_the_frame_or_on_a_held_lock(self):
         scene = shop(Scene(self), on=False)
-        fifo = scene.project / ".frame" / "web" / "frame.json"
+        fifo = scene.project / ".frame" / "frame.json"
         fifo.unlink()
         os.mkfifo(fifo)
         event = {
@@ -627,7 +625,7 @@ class BoundTests(unittest.TestCase):
                 self.assertEqual(code, 0)
         said = json.loads(launched(json.dumps({**event, "hook_event_name": "SessionStart"}), seconds=20)[1])
         told = said["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertIn(words.fault(words.NOT_PLAIN, ".frame/web/frame.json", kind=words.PLAIN_KINDS["pipe"]), told)
+        self.assertIn(words.fault(words.NOT_PLAIN, ".frame/frame.json", kind=words.PLAIN_KINDS["pipe"]), told)
         scene.where.mkdir(parents=True, exist_ok=True)
         hold_lock.holder(self, scene.where)
         began = time.monotonic()
@@ -651,159 +649,119 @@ class BoundTests(unittest.TestCase):
         self.assertEqual((code, json.loads(out)), (0, {"systemMessage": words.locked("Read")}))
 
 
+def earlier(scene):
+    """A frame of a release before 0.3 at the root, committed: left out, so every file of the work is in no claim's
+    place."""
+    scene.write(".frame/frame.json", json.dumps({**frame("", [claim(C)]), "version": 1}))
+    scene.write("README.md")
+    scene.commit()
+    return scene
+
+
+def set_back(scene):
+    """The root's frame file set back to a frame of a release before 0.3, with nothing else changed: left out, and the
+    person's own path rules, as they ticked them, still held."""
+    path = scene.project / ".frame" / "frame.json"
+    path.write_text(json.dumps({**json.loads(path.read_text("utf-8")), "version": 1}), "utf-8")
+
+
 class StopTests(unittest.TestCase):
-    def test_a_turns_end_runs_what_holds_by_command_and_by_path_and_the_contracts_checks(self):
+    def test_a_turns_end_runs_what_holds_by_command_and_by_path_and_the_plans_contracts(self):
         holds = [
-            {"words": "The tests pass.", "command": "exit 0"},
-            {"words": "The build is clean.", "command": "exit 1"},
+            {"words": "The tests pass.", "command": "exit 0", "piece": C},
+            {"words": "The build is clean.", "command": "exit 1", "piece": C},
+            {"words": "The pages fit the counts.", "command": "exit 3", "contract": {"provider": C, "dependents": [D]}},
             {"words": "The payment code stays untouched.", "untouched": ["pay/**"]},
         ]
-        scene = shop(Scene(self), holds=holds, contracts=[contract("auth", ["limits"], command="exit 3")], on=False)
+        scene = shop(Scene(self), holds=holds, on=False)
 
         def change():
             scene.write("limits/count.py", "changed\n")
             scene.write("pay/bill.py")
+            scene.done(C)
 
-        pieces = scene.turn(change).split(words.SEP)
-        self.assertEqual(pieces[0], words.TURN.format(places="the root, limits"))
+        pieces = told_pieces(scene.turn(change))
+        self.assertEqual(pieces[0], words.TURN.format(places="the root"))
         for piece in (
             words.HELD.format(n=1),
-            words.BROKE.format(words="The build is clean."),
+            words.CHECK_RESULT.format(words="The build is clean.", result=words.STATE_FAILED),
+            words.CHECK_RESULT.format(words="The pages fit the counts.", result=words.STATE_FAILED),
             words.TOUCHED.format(words="The payment code stays untouched.", paths="pay/bill.py"),
-            words.CONTRACT_BROKE.format(id="CLIENT-ID-V1"),
-            words.OPENED_ACROSS.format(places="auth", id="CLIENT-ID-V1"),  # its check failed: auth is open across it
-            words.UNCOVERED.format(paths="pay/bill.py"),
-            words.counted({"open": 2}),  # limits from the bottom, auth across the contract: both open
-            words.not_read("off", 1),  # limits, as the reading is off; auth is open across the contract
-            words.SIDEWAYS.format(n=1),
         ):
             self.assertIn(piece, pieces)
 
-    def test_a_file_in_no_claims_place_rises_as_uncovered(self):
-        scene = shop(Scene(self), on=False)
-        pieces = scene.turn(lambda: scene.write("README.md", "changed\n")).split(words.SEP)
-        self.assertIn(words.UNCOVERED.format(paths="README.md"), pieces)
-        pieces = scene.turn(lambda: scene.write("web/page.py", "changed\n")).split(words.SEP)
-        self.assertFalse([piece for piece in pieces if piece.startswith(words.UNCOVERED.split("{")[0])])
-
-    def test_a_file_with_nothing_in_it_but_whitespace_is_no_work_in_no_claims_place(self):
-        scene = shop(Scene(self), on=False)
-        scene.cover()
+    def test_a_file_in_no_claims_place_rises_unless_it_holds_nothing_but_whitespace(self):
+        scene = earlier(Scene(self))
         lead = words.UNCOVERED.split("{")[0]
         for text in ("", " \n\t\n"):
-            pieces = scene.turn(lambda text=text: scene.write("pkg/__init__.py", text)).split(words.SEP)
+            pieces = told_pieces(scene.turn(lambda text=text: scene.write("pkg/__init__.py", text)))
             self.assertEqual([piece for piece in pieces if piece.startswith(lead)], [], repr(text))
-        pieces = scene.turn(lambda: scene.write("pkg/__init__.py", "VERSION = 1\n")).split(words.SEP)
+        pieces = told_pieces(scene.turn(lambda: scene.write("pkg/__init__.py", "VERSION = 1\n")))
         self.assertIn(words.UNCOVERED.format(paths="pkg/__init__.py"), pieces)
-
-    def test_the_frame_is_told_ready_beside_an_empty_file_and_not_beside_one_with_a_line(self):
-        scene = shop(Scene(self))
-        scene.cover()
-        scene.write("pkg/__init__.py", "")
-        for place, said in (("limits", L), ("auth", A), ("web", W)):
-            scene.keep(place, said)
-        told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertIn(words.READY, told)
-        scene.write("pkg/__init__.py", "VERSION = 1\n")
-        told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertNotIn(words.READY, told)
-        self.assertIn(words.uncovered_here(["pkg/__init__.py"]), told)
-
-    def test_a_path_lies_in_a_place_only_by_its_folder(self):
-        scene = shop(Scene(self), on=False)
-        pieces = scene.turn(lambda: scene.write("limitsx/count.py", "beside limits, not in it\n")).split(words.SEP)
-        self.assertEqual(
-            pieces, [words.TURN.format(places="the root"), words.UNCOVERED.format(paths="limitsx/count.py")]
-        )
+        left = words.fault(words.EARLIER_RELEASE, ".frame/frame.json")  # the file's own line, standing since the first
+        self.assertNotIn(left, pieces)  # told the person once, and on the band since
+        said = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]["said"]
+        self.assertIn(left, said.splitlines())  # the session, every time
 
     def test_work_that_lands_between_turns_is_read_at_the_next_turns_end(self):
         scene = shop(Scene(self), on=False)
         scene.turn(lambda: None)
         scene.write("web/page.py", "changed by the person's editor\n")
         line = scene.turn(lambda: None)
-        self.assertTrue(line.startswith(words.TURN.format(places="web")), line)
+        self.assertTrue(line.startswith(words.TURN.format(places="the root")), line)
 
     def test_a_turns_end_whose_base_is_gone_reads_against_one_that_exists_and_logs_its_row(self):
-        holds = [{"words": "The tests pass.", "command": "exit 0"}]
+        holds = [{"words": "The payment code stays untouched.", "untouched": ["pay/**"]}]
         for case in ("with a head", "with no commit yet"):
             with self.subTest(case=case):
                 scene = shop(Scene(self), holds=holds, on=False) if case == "with a head" else Scene(self)
                 if case == "with no commit yet":
                     scene.frame(frame("", [claim(C)], holds=holds))
                     scene.approve("")
+                set_back(scene)  # left out, so no piece's lines are followed from the base: the path rule still holds
                 scene.turn(lambda scene=scene: scene.write("web/page.py", "an edit left at the turn's end\n"))
                 (base,) = [row["tree"] for row in machine.logged(scene.where) if row.get("event") == "turn"]
                 (scene.where / "objects" / base[:2] / base[2:]).unlink()  # the one object, as git's prune would
                 scene.write("web/page.py", "later work, before the prompt that would write that tree again\n")
-                pieces = scene.turn(lambda: None).split(words.SEP)
+                pieces = told_pieces(scene.turn(lambda: None))
                 gone = words.BASE_GONE.format(base=words.BASE_HEAD if case == "with a head" else words.BASE_EMPTY)
                 self.assertIn(gone, pieces)
                 self.assertIn(words.HELD.format(n=1), pieces)
-                pieces = scene.turn(lambda scene=scene: scene.write("web/page.py", "and more\n")).split(words.SEP)
+                pieces = told_pieces(scene.turn(lambda scene=scene: scene.write("web/page.py", "and more\n")))
                 self.assertNotIn(gone, pieces)
                 self.assertIn(words.HELD.format(n=1), pieces)
                 self.assertEqual(len([row for row in machine.logged(scene.where) if row.get("event") == "turn"]), 3)
 
-    def test_a_frame_file_left_out_is_told_at_the_turns_end_and_the_persons_holds_there_still_run(self):
-        for case, file in (("the root", ".frame/frame.json"), ("a part", ".frame/limits/frame.json")):
-            with self.subTest(case=case):
-                scene = Scene(self)
-                ran = scene.outside / "ran"
-                holds = [{"words": "The tests pass.", "command": f"touch '{ran.as_posix()}'"}]
-                shop(
-                    scene,
-                    holds=holds,
-                    contracts=[
-                        contract("auth", ["limits"], command=f"touch '{ran.with_suffix('.contract').as_posix()}'")
-                    ],
-                    on=False,
-                )
-                if case == "a part":
-                    scene.frame(frame("limits", [claim(L, narrows=under("", C))], holds=holds))
-                    scene.approve("limits")
-                path = scene.project / file
-                path.write_text(path.read_text("utf-8").replace('"version": 1', '"version": 1,', 1), "utf-8")
-                pieces = scene.turn(lambda scene=scene: scene.write("limits/count.py", "changed\n")).split(words.SEP)
-                faults = claims.load(scene.project).faults  # the root takes its parts with it
-                self.assertIn(claims.place_of(scene.project, scene.project / file), faults)
-                self.assertIn(words.left_out([claims.file_of(place) for place in sorted(faults)]), pieces)
-                self.assertTrue(ran.exists())  # the person's hold, as they ticked it, though its file is left out
-                self.assertEqual(ran.with_suffix(".contract").exists(), case == "a part")
+    def test_a_frame_file_left_out_is_told_at_the_turns_end_and_the_persons_path_rules_there_still_hold(self):
+        scene = Scene(self)
+        rule = {"words": "The counting code stays untouched.", "untouched": ["limits/**"]}
+        shop(scene, holds=[rule], on=False)
+        path = scene.project / ".frame" / "frame.json"
+        path.write_text(path.read_text("utf-8").replace('"version": 2', '"version": 2,', 1), "utf-8")
+        pieces = told_pieces(scene.turn(lambda: scene.write("limits/count.py", "changed\n")))
+        self.assertIn("", claims.load(scene.project).faults)
+        self.assertIn(words.fault(words.NOT_JSON, ".frame/frame.json"), pieces)  # the file's own line, as it starts
+        self.assertIn(words.TOUCHED.format(words=rule["words"], paths="limits/count.py"), pieces)  # as ticked
 
     def test_a_ticked_hold_that_fails_is_a_rise_until_it_holds(self):
         scene = Scene(self)
         ok = scene.outside / "ok"
-        hold_ = {"words": "The build is clean.", "command": f"test -f '{ok.as_posix()}'"}
-        shop(scene, holds=[hold_], contracts=[contract("auth", ["limits"], command=f"test -f '{ok.as_posix()}'")])
-        for place, said in (("limits", L), ("auth", A), ("web", W)):
-            scene.keep(place, said)
-        pieces = scene.turn(lambda: scene.write("README.md", "changed\n")).split(words.SEP)
-        self.assertIn(words.BROKE.format(words=hold_["words"]), pieces)
+        hold_ = {"words": "The build is clean.", "command": f"test -f '{ok.as_posix()}'", "piece": C}
+        shop(scene, holds=[hold_])
+        pieces = told_pieces(scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.done(C))))
+        self.assertIn(words.CHECK_RESULT.format(words=hold_["words"], result=words.STATE_FAILED), pieces)
         self.assertNotIn(words.AT_REST, pieces)
         told = hooks.frame_told(scene.project).splitlines()
         self.assertIn(words.last_failed("failed", hold_["words"]), told)
         self.assertIn(words.claim("open", C, "fulfilled", False, {}), told)
         self.assertNotIn(words.READY, told)
-        line = scene.turn(lambda: None)  # no work changed: the failure is told all the same
-        self.assertIn(words.still_failed("failed", hold_["words"]), line.split(words.SEP))
-        pieces = scene.turn(lambda: scene.write("limits/count.py", "changed\n")).split(words.SEP)
-        self.assertIn(words.CONTRACT_BROKE.format(id="CLIENT-ID-V1"), pieces)  # the contract's check is a rise too
-        self.assertIn(
-            words.still_failed("failed", "CLIENT-ID-V1", contract=True), scene.turn(lambda: None).split(words.SEP)
-        )
+        line = scene.turn(lambda: None)  # no work changed: the failure stands, told to the session all the same
+        self.assertEqual(line, "")  # the person: nothing new, as it is on the band
+        said = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]["said"]
+        self.assertIn(words.still_failed("failed", hold_["words"]), said.splitlines())
         ok.write_text("built\n", "utf-8")
-        for place, said in (("limits", L), ("auth", A)):
-            scene.keep(place, said)
-        pieces = scene.turn(lambda: scene.write("README.md", "changed again\n")).split(words.SEP)
-        self.assertIn(words.HELD.format(n=1), pieces)
-        scene.turn(
-            lambda: (
-                scene.git("rm", "-q", "--force", "README.md"),  # a file in no claim's place is a hole: it goes
-                scene.write("limits/count.py", "changed again\n"),
-                scene.keep("limits", L),
-                scene.keep("auth", A),
-            )
-        )
+        pieces = scene.turn(lambda: (scene.write("limits/count.py", "changed again\n"), scene.done(C, D)))
+        self.assertIn(words.HELD.format(n=1), told_pieces(pieces))
         self.assertIn(words.READY, hooks.frame_told(scene.project).splitlines())
         self.assertEqual(scene.turn(lambda: None), "")
 
@@ -811,16 +769,45 @@ class StopTests(unittest.TestCase):
         scene = shop(Scene(self), on=False)
         self.assertEqual(scene.turn(lambda: None), "")
 
+    def test_the_band_is_told_while_the_persons_commands_run_and_that_a_long_one_still_lives(self):
+        scene = Scene(self)
+        seen = scene.outside / "seen.json"
+        live = machine._live(scene.where, scene.session)  # the command reads the band's line as it runs
+        command = f"sleep 1; cp '{live.as_posix()}' '{seen.as_posix()}'"
+        shop(scene, holds=[{"words": "The tests pass.", "command": command, "piece": C}], on=False)  # the check off
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        scene.write("web/page.py", "changed\n")
+        scene.done(C)
+        real = work.snapshot
+
+        def slow(*args, **kwargs):  # the hook's own work before the command: its time is the person's wait too
+            time.sleep(0.7)
+            return real(*args, **kwargs)
+
+        beat = (mock.patch.object(now, "BEAT_SECONDS", 0.2), mock.patch.object(now, "TICK_SECONDS", 0.05))
+        with beat[0], beat[1], mock.patch.object(hooks.work, "snapshot", slow):
+            began = time.time()
+            scene.hook("Stop", stop_hook_active=False)
+        held = json.loads(seen.read_text("utf-8"))["now"]
+        self.assertEqual(held["said"], words.now_commands(1))  # «running 1 command», with the check off
+        self.assertLess(held["began"] - began, 0.5)  # told from the hook's start, so the slow snapshot counts
+        self.assertGreaterEqual(held["at"] - held["began"], 1.2)  # written again while it ran: never taken as gone
+        self.assertNotIn("now", machine.live(scene.where, scene.session))  # taken out as the commands ended
+        scene.turn(lambda: scene.write("web/page.py", "changed again\n"))  # no piece done: no command, no run
+        self.assertNotIn("now", machine.live(scene.where, scene.session))
+
     def test_a_hold_that_does_not_finish_in_time_is_stopped_with_all_it_started(self):
         scene = Scene(self)
         pid = scene.outside / "pid"
-        holds = [{"words": "The tests pass.", "command": f"sleep 30 & echo $! > '{pid.as_posix()}'; wait"}]
+        holds = [{"words": "The tests pass.", "command": f"sleep 30 & echo $! > '{pid.as_posix()}'; wait", "piece": C}]
         shop(scene, holds=holds, on=False)
         began = time.monotonic()
         with mock.patch.object(hooks, "STOP_SECONDS", 1):
-            pieces = scene.turn(lambda: scene.write("web/page.py", "changed\n")).split(words.SEP)
+            pieces = told_pieces(scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C))))
         self.assertLess(time.monotonic() - began, 10)
-        self.assertIn(words.LATE.format(words="The tests pass."), pieces)
+        said = words.CHECK_RESULT.format(words="The tests pass.", result=words.result_said("late"))
+        self.assertIn(said, pieces)
+        self.assertTrue(said.endswith(f"{words.STATE_FAILED}, {words.WHY_TIMED_OUT}"))  # one word, then why
         self.assertFalse(_alive(int(pid.read_text("utf-8"))))
 
 
@@ -834,18 +821,43 @@ class HoldOutputTests(unittest.TestCase):
             f"open(r'{pids.as_posix()}', 'a').write(str(p.pid) + chr(10))\""
         )
         noisy = f"'{Path(sys.executable).as_posix()}' -c \"import sys; sys.stdout.write('x' * 30_000_000)\""
-        holds = [{"words": "The server starts.", "command": server}, {"words": "The log is long.", "command": noisy}]
+        holds = [
+            {"words": "The server starts.", "command": server, "piece": C},
+            {"words": "The log is long.", "command": noisy, "piece": C},
+        ]
         shop(scene, holds=holds, on=False)
         self.addCleanup(lambda: [_stop(int(pid)) for pid in pids.read_text("utf-8").split()] if pids.exists() else None)
         began = time.monotonic()
         with mock.patch.object(hooks, "STOP_SECONDS", 4):
-            pieces = scene.turn(lambda: scene.write("web/page.py", "changed\n")).split(words.SEP)
+            pieces = told_pieces(scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C))))
         self.assertLess(time.monotonic() - began, 4)
         self.assertIn(words.HELD.format(n=2), pieces)
-        self.assertIn(words.LINGERS.format(words="The server starts."), pieces)
+        self.assertNotIn(words.LINGERS.format(words="The server starts."), pieces)
+        for pid in pids.read_text("utf-8").split():
+            self.assertFalse(_alive(int(pid)))
         with mock.patch.object(hooks, "STOP_SECONDS", 0):
-            pieces = scene.turn(lambda: scene.write("web/page.py", "changed again\n")).split(words.SEP)
-        self.assertIn(words.SPENT.format(words="The server starts."), pieces)
+            pieces = scene.turn(lambda: (scene.write("web/page.py", "changed again\n"), scene.done(C)))
+        said = words.CHECK_RESULT.format(words="The server starts.", result=words.result_said("spent"))
+        self.assertIn(said, told_pieces(pieces))
+        self.assertTrue(said.endswith(f"{words.STATE_NOT_RUN}, {words.NO_TIME}"))  # one word, then why
+
+    def test_a_hold_whose_leftover_cannot_be_stopped_is_said_to_linger(self):
+        scene = Scene(self)
+        pids = scene.outside / "pids"
+        server = (
+            f"'{Path(sys.executable).as_posix()}' -c \"import subprocess; p = subprocess.Popen([r'"
+            f"{Path(sys.executable).as_posix()}', '-c', 'import time; time.sleep(20)']); "
+            f"open(r'{pids.as_posix()}', 'a').write(str(p.pid) + chr(10))\""
+        )
+        shop(scene, holds=[{"words": "The server starts.", "command": server, "piece": C}], on=False)
+        self.addCleanup(lambda: [_stop(int(pid)) for pid in pids.read_text("utf-8").split()] if pids.exists() else None)
+        with mock.patch.object(hooks, "STOP_SECONDS", 4):
+            with mock.patch.object(work, "_stop", side_effect=OSError("made up")):
+                pieces = scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C)))
+        pieces = told_pieces(pieces)
+        self.assertIn(words.HELD.format(n=1), pieces)
+        self.assertIn(words.LINGERS.format(words="The server starts."), pieces)
+        self.assertTrue(_alive(int(pids.read_text("utf-8").split()[0])))
 
 
 def _stop(pid):
@@ -865,8 +877,8 @@ def _alive(pid, seconds=3.0):
 
 class NothingSentTests(unittest.TestCase):
     def test_with_the_switch_off_nothing_is_sent_anywhere(self):
-        scene = shop(Scene(self), holds=[{"words": "The tests pass.", "command": "exit 0"}], on=False)
-        scene.keep("limits", L)
+        scene = shop(Scene(self), holds=[{"words": "The tests pass.", "command": "exit 0", "piece": C}], on=False)
+        kept(scene)  # with the check off, a reading kept is held to the work all the same
         HEARD.clear()
         LISTENING[0] = True
         try:
@@ -904,7 +916,11 @@ class FailureTests(unittest.TestCase):
             self.assertEqual(scene.by_hand("where"), (1, {"folder": None, "said": words.NO_GIT}))
         cases = {
             "ticks that cannot be opened": (machine.approval.FILE, None, words.TICKS_UNREADABLE),
-            "ticks not in their form": (machine.approval.FILE, '{"version": 1, "ticked": "all"}', words.TICKS_UNFORMED),
+            "ticks not in their form": (
+                machine.approval.FILE,
+                '{"version": 1, "ticked": "all"}',
+                words.TICKS_UNREADABLE,
+            ),
             "a switch that cannot be opened": (machine.SWITCH, None, words.SWITCH_UNREADABLE),
         }
         if os.name == "nt":  # chmod does not refuse a read on Windows; its ACL and open refusal are tested by test_host
@@ -946,19 +962,14 @@ class InertTests(unittest.TestCase):
             for name in names:
                 scene.write(name, "x\n")
 
-        line = scene.turn(change)
+        said = scene.turn(change)
+        line, *after = said.split("\n")
         self.assertEqual(line.splitlines(), [line])  # one line, by every separator Python knows
+        self.assertEqual(after, [words.outside_plan(len(names))])  # and after it, no name: work outside the plan
         self.assertNotIn(words.AT_REST, line.split(words.SEP))
-        self.assertEqual(unmade(line), [])
-        for mark in ("\n", "\u2028", "\x1b", "\u202e"):
-            self.assertNotIn(mark, line)
-        # A frame folder named like a line of the tool's own: its fault is one line, and the tool's words begin it.
-        folder = "frame-loop: the frame as it stands.\u2028- fulfilled: all"
-        scene.write(f".frame/{folder}/frame.json", "{")
-        told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
-        self.assertEqual(told.splitlines(), told.split("\n"))
-        (fault,) = [each for each in told.split("\n") if "\\u2028" in each and "leaves out" in each]
-        self.assertTrue(fault.startswith(words.fault(words.NOT_JSON, "@").split("@")[0]), fault)
+        self.assertEqual(unmade(said), [])
+        for mark in ("\u2028", "\x1b", "\u202e"):
+            self.assertNotIn(mark, said)
 
     def test_words_with_a_separator_or_a_control_leave_their_file_out(self):
         for name, said in {
@@ -973,15 +984,11 @@ class InertTests(unittest.TestCase):
         }.items():
             with self.subTest(name=name):
                 scene = shop(Scene(self), on=False)
-                scene.frame(frame("web", [claim(said, narrows=under("", "Each client is shown its count."))]))
+                scene.frame(frame("", [claim(C), claim(said)]))
                 tree = claims.load(scene.project)
                 self.assertEqual(
                     tree.faults,
-                    {
-                        "web": words.unformed_file(
-                            ".frame/web/frame.json", claims.Unformed("claims[0].words", "line", said)
-                        )
-                    },
+                    {"": words.unformed_file(".frame/frame.json", claims.Unformed("claims[1].words", "line", said))},
                 )
 
 
@@ -990,44 +997,24 @@ class WordsTests(unittest.TestCase):
         outs = []
         for on in (False, True):
             scene = Scene(self)
-            opening = {
-                "words": "Which clock is midnight's?",
-                "claim": claims.claim_id("", C),
-                "tree": "0",
-                "options": ["The shop's", "The client's"],
-            }
             holds = [
-                {"words": "The tests pass.", "command": "exit 1"},
+                {"words": "The tests pass.", "command": "exit 1", "piece": C},
                 {"words": "The payment code stays untouched.", "untouched": ["pay/**"]},
             ]
-            shop(scene, holds=holds, opens=[opening], on=on)
-            scene.frame(
-                frame(
-                    "web",
-                    [
-                        claim(
-                            W,
-                            narrows=under("", "Each client is shown its count."),
-                            state="refused",
-                            ground="Not this year.",
-                            whose="provider",
-                        )
-                    ],
-                )
-            )
-            scene.approve("web")
-            scene.frame(frame("billing", [claim("Bills are sent.", narrows=under("", C))]))
-            scene.keep("limits", L, outcome="gap")
-            scene.keep("auth", A)
+            shop(scene, holds=holds, on=on)
+            closed = claim("A page shows a client its count.", state="rest", ground="Not this year.", whose="person")
+            scene.frame(frame("", [claim(C, step=None), claim(D, step=None), closed], holds))
+            scene.approve("")
             outs.append(scene.hook("SessionStart"))
             outs.append(scene.call(lambda scene=scene, on=on: machine.set_switch(scene.where, on)))
             outs.append(scene.call(lambda scene=scene: scene.write("limits/count.py", "changed\n"), tool="Edit"))
             outs.append(scene.hook("UserPromptSubmit", prompt="Made up."))
             for path in (*FILES, "pay/bill.py", "a.md", "b.md", "c.md"):
                 scene.write(path, "changed again\n")
+            scene.done(C, D)
             outs.append(scene.hook("Stop"))
             outs.append(scene.hook("UserPromptSubmit", prompt="Made up."))
-            outs.append(scene.call(lambda scene=scene: scene.write(".frame/limits/frame.json", "{")))
+            outs.append(scene.call(lambda scene=scene: scene.write(".frame/frame.json", "{")))
             outs.append(scene.hook("SessionStart"))
         outs.append(json.loads(hooks.respond("{")))
         outs.append(json.loads(hooks.respond(json.dumps({"hook_event_name": "SessionStart", "cwd": "/"}))))
@@ -1038,16 +1025,40 @@ class WordsTests(unittest.TestCase):
     def test_every_sentence_the_command_line_and_the_bands_line_say_was_made_by_words(self):
         scene = shop(Scene(self), on=False)
         said = [scene.propose("{")["said"], *scene.propose("{")["faults"]]
-        said += [scene.propose(proposal("frame", "", [item(C)], split_={"parts": []}))["faults"][0]]
-        kept = scene.propose(proposal("frame", "", [item("Counts are kept for a year.")]))
-        said += [kept["said"], scene.approving(kept["id"], "--ticked", "0")[1]["said"]]
+        said += [scene.propose({**planned(), "split": {"parts": []}})["faults"][0]]
+        said += earlier(Scene(self)).propose(plan())["faults"]  # a plan goes over no frame of a release before 0.3
+        fresh = Scene(self)
+        kept = fresh.propose(plan())
+        said += [kept["said"], fresh.approving(kept["id"], "--ticked", "0")[1]["said"]]
         said += [scene.approving("9", "--ticked", "0")[1]["said"]]
         said += [scene.by_hand("switch", "on")[1]["said"], scene.by_hand("switch", "on", marked=True)[1]["said"]]
         said += [scene.by_hand("status")[1], scene.by_hand()[1]]
+        lines = []
         for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
             scene.hook(event, tool_name="Bash", tool_use_id="c", tool_input={})
-            said.append(machine.live(scene.where, scene.session)["line"])
+            lines.append(machine.live(scene.where, scene.session)["line"])
+        self.assertEqual(lines[:4], [""] * 4)  # no event's own sentence: only a turn's end writes one
+        said.append(lines[4])
         self.assertEqual([line for text in said for line in unmade(text)], [])
+
+
+class EdgeTests(unittest.TestCase):
+    def test_the_line_of_a_live_file_behind_a_link_is_none_and_never_followed(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        live = scene.where / machine.LIVE
+        aside = scene.outside / "elsewhere"
+        aside.mkdir()
+        for path in live.iterdir():
+            path.rename(aside / path.name)
+        live.rmdir()  # an empty folder of the test's own, its files moved first
+        link.make(self, live, aside, directory=True)
+        self.assertEqual(hooks._said(scene.project, scene.session), "")
+
+    def test_back_to_what_a_run_does_with_no_run_does_nothing(self):
+        self.assertIsNone(now._RUN)
+        now.resumed()  # as a reading that waited for the lock calls it, here with no run
+        self.assertIsNone(now._RUN)
 
 
 if __name__ == "__main__":

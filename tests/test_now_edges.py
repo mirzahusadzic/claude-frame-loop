@@ -45,6 +45,7 @@ class ClearingTests(unittest.TestCase):
 
         with mock.patch.object(machine, "set_now", spy):
             with now.running(where, session, "made up", time.monotonic() + 60):
+                now.doing("made up")  # written as it first says what it does
                 self.assertIn("now", machine.live(where, session))
         self.assertEqual(len([held for held in calls if held is None]), 3)
         self.assertIn("now", machine.live(where, session))
@@ -169,7 +170,7 @@ class CountedTests(unittest.TestCase):
             "opening": None,
         }
         (folder / "1.jsonl").write_text(json.dumps([1, 2]) + "\n" + json.dumps(valid) + "\n", "utf-8")
-        self.assertEqual(now.counted(scene.where, folder), now.Counts(records=1, maker=1, tokens=None))
+        self.assertEqual(now.counted(scene.where, folder), now.Counts(records=1, tokens=None))
 
 
 if __name__ == "__main__":

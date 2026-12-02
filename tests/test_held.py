@@ -1,7 +1,7 @@
 """Attacks the code held from the first, each now held by a test of this tree's own: whose word a tick is, whatever
-field another hand changes after it, at whichever place or project; a part spelled any way but plainly; the work as
-git holds it opening a claim and nothing else doing so; and a frame file that is a link to a device, which no hook
-opens; and what holds a change bears on, where its place was untouched or nobody ticked it."""
+field another hand changes after it, at whichever place or project; the work as git holds it opening a piece and
+nothing else doing so; a frame file that is a link to a device, which no hook opens; and what holds a change bears
+on, where nobody ticked it."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -10,7 +10,7 @@ import os
 import time
 import unittest
 
-from scene import C, L, Scene, claim, frame, shop, under
+from scene import C, D, Scene, claim, frame, shop
 from test_hooks import launched
 
 from frameloop import approval, claims, hold, machine, words
@@ -28,67 +28,61 @@ class WhoseWordTests(unittest.TestCase):
             with self.subTest(field=field):
                 scene = shop(Scene(self), on=False)
                 more = {"ground": "Done.", "whose": "person"} if field == "state" else {}
-                scene.frame(frame("limits", [{**claim(L, narrows=under("", C)), field: value, **more}]))
-                self.assertEqual(scene.standing("limits", L).tension, "project")
+                scene.frame(frame("", [{**claim(C, step=None), field: value, **more}, claim(D, step=None)]))
+                self.assertEqual(scene.standing("", C).tension, "project")
         scene = shop(Scene(self), on=False)
         said = "Requests are counted, once each."
-        scene.frame(frame("limits", [claim(said, narrows=under("", C))]))  # new words: a claim nobody ticked
-        self.assertEqual(scene.standing("limits", said).tension, "project")
+        scene.frame(frame("", [claim(said, step=None), claim(D, step=None)]))  # new words: a row nobody ticked
+        self.assertEqual(scene.standing("", said).tension, "project")
 
     def test_a_ticked_hold_or_contract_changed_after_its_tick_never_runs_as_changed(self):
-        held = {"words": "The tests pass.", "command": "exit 0"}
+        held = {"words": "The tests pass.", "command": "exit 0", "piece": C}
+        pact = {
+            "words": "The pages fit the counts.",
+            "command": "exit 0",
+            "contract": {"provider": C, "dependents": [D]},
+        }
         for case in ("the hold's words and command", "the hold's command", "the contract's command"):
             with self.subTest(case=case):
                 scene = Scene(self)
                 ran = scene.outside / "ran"
-                shop(scene, holds=[held], on=False)
+                shop(scene, holds=[held, pact], on=False)
                 root = claims.load(scene.project).frames[""]
+                touch = f"touch '{ran.as_posix()}'"
                 if case == "the contract's command":
-                    root["split"]["contracts"][0]["command"] = f"touch '{ran.as_posix()}'"
+                    root = {**root, "holds": [held, {**pact, "command": touch}]}
                 else:
                     words_ = "Tests pass, all." if "words" in case else held["words"]
-                    root = {**root, "holds": [{"words": words_, "command": f"touch '{ran.as_posix()}'"}]}
+                    root = {**root, "holds": [{**held, "words": words_, "command": touch}, pact]}
                 scene.frame(root)
-                scene.turn(lambda scene=scene: scene.write("auth/client.py", "changed\n"))
+                scene.turn(lambda scene=scene: (scene.write("auth/client.py", "changed\n"), scene.done(C)))
                 self.assertFalse(ran.exists())
 
     def test_a_tick_counts_at_its_own_place_and_in_its_own_project_alone(self):
-        held = {"words": "The tests pass.", "command": "exit 0"}
+        held = {"words": "The tests pass.", "command": "exit 0", "piece": C}
         scene = shop(Scene(self), holds=[held], on=False)
         ticks = approval.approved(scene.where)
         self.assertTrue(approval.hold_is_persons(ticks, "", held))
         self.assertFalse(approval.hold_is_persons(ticks, "limits", held))
         twin = shop(Scene(self), holds=[held], approve=False, on=False)  # the same frame in another project
         machine.approve(twin.where, [])
-        self.assertEqual(twin.standing("limits", L).tension, "project")
-
-
-class PlaceTests(unittest.TestCase):
-    def test_a_part_spelled_any_way_but_plainly_leaves_its_file_out(self):
-        for place in ("..", "/etc", "limits\\day", "./limits", "limits/", "limits//day", "limits/../auth"):
-            with self.subTest(place=place):
-                scene = shop(Scene(self), approve=False, on=False)
-                root = claims.load(scene.project).frames[""]
-                root["split"]["parts"] = ["limits", "auth", place]
-                scene.frame(root)
-                self.assertIn("", claims.load(scene.project).faults)
+        self.assertEqual(twin.standing("", C).tension, "project")
 
 
 class WorkTests(unittest.TestCase):
-    def test_the_work_as_git_holds_it_opens_a_claim_and_nothing_else_does(self):
+    def test_the_work_as_git_holds_it_opens_a_piece_and_nothing_else_does(self):
         scene = shop(Scene(self))
-        scene.write("limits/count.py", "half done\n")
-        scene.keep("limits", L)
-        self.assertEqual(scene.standing("limits", L).tension, "fulfilled")
+        scene.turn(lambda: (scene.write("limits/count.py", "half done\n"), scene.done(C)))
+        self.assertEqual(scene.standing("", C).tension, "fulfilled")
         scene.git("stash", "-q")
-        self.assertEqual(scene.standing("limits", L).tension, "unread")  # the stash took the work: it opens
+        self.assertEqual(scene.standing("", C).tension, "opened")  # the stash took its work: it opens
         scene.git("stash", "pop", "-q")
-        self.assertEqual(scene.standing("limits", L).tension, "fulfilled")  # the work the reading was of, back
+        self.assertEqual(scene.standing("", C).tension, "fulfilled")  # the work it was done at, back
         scene.git("rm", "-q", "--cached", "limits/count.py")
-        self.assertEqual(scene.standing("limits", L).tension, "fulfilled")  # the file kept: the work is the same
+        self.assertEqual(scene.standing("", C).tension, "fulfilled")  # the file kept: the work is the same
         scene.git("add", "-A")
         scene.git("commit", "-q", "-m", "No new content")
-        self.assertEqual(scene.standing("limits", L).tension, "fulfilled")
+        self.assertEqual(scene.standing("", C).tension, "fulfilled")
 
 
 class DeviceTests(unittest.TestCase):
@@ -119,44 +113,22 @@ class DeviceTests(unittest.TestCase):
 
 
 class HoldChecksTests(unittest.TestCase):
-    def test_a_command_hold_at_a_place_the_change_did_not_touch_is_never_run(self):
-        scene = Scene(self)
-        ran = scene.outside / "ran"
-        shop(scene, on=False)
-        limits = {
-            **claims.load(scene.project).frames["limits"],
-            "holds": [{"words": "The tests pass.", "command": f"touch '{ran.as_posix()}'"}],
-        }
-        scene.frame(limits)
-        scene.commit("A hold at limits")
-        scene.approve("limits")
-        tree, ticks = claims.load(scene.project), approval.approved(scene.where)
-        left = hold.checks(tree, ticks, ["web/page.py"], scene.project, time.monotonic() + 5)
-        self.assertEqual([row for row in left if row[5] == "limits"], [])
-        self.assertFalse(ran.exists())
-        ran_rows = hold.checks(tree, ticks, ["limits/count.py"], scene.project, time.monotonic() + 5)
-        self.assertEqual(
-            [(kind, name, result, paths) for kind, name, result, paths, key, place in ran_rows if place == "limits"],
-            [("command", "The tests pass.", "held", [])],
-        )
-        self.assertTrue(ran.exists())
-
     def test_a_path_hold_nobody_ticked_that_a_change_touches_is_left_unticked_with_what_it_touched(self):
         guard = {"words": "The payment code stays untouched.", "untouched": ["pay/**"]}
         scene = Scene(self)
         shop(scene, holds=[guard], approve=False, on=False)
         tree = claims.load(scene.project)
-        for place in ("", "limits", "auth", "web"):
-            frame_ = tree.frames[place]
-            machine.approve(scene.where, [claims.claim_tick(place, frame_, each) for each in frame_["claims"]])
-        tree, ticks = claims.load(scene.project), approval.approved(scene.where)
+        machine.approve(
+            scene.where, [claims.claim_tick("", tree.frames[""], each) for each in tree.frames[""]["claims"]]
+        )
+        ticks = approval.approved(scene.where)
         self.assertFalse(approval.hold_is_persons(ticks, "", guard))
-        touched = hold.checks(tree, ticks, ["pay/bill.py"], scene.project, time.monotonic() + 5)
+        touched = hold.checks(tree, ticks, ["pay/bill.py"])
         self.assertEqual(
             [(kind, name, result, paths) for kind, name, result, paths, key, place in touched if kind == "path"],
             [("path", guard["words"], "unticked", ["pay/bill.py"])],
         )
-        clear = hold.checks(tree, ticks, ["limits/count.py"], scene.project, time.monotonic() + 5)
+        clear = hold.checks(tree, ticks, ["limits/count.py"])
         self.assertEqual([row for row in clear if row[0] == "path"], [])
 
 

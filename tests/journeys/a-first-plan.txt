@@ -1,0 +1,30 @@
+# A first plan, as the tool shows it today: the check turned on, a request laid out and proposed, approved,
+# worked, and read at its piece's done.
+# shows: PLAN_ROW
+
+you type      /frame-loop on
+you see       frame-loop: The check is on.
+
+you type      Keep my notes in the order they came.
+the session   lays the request out
+the session   proposes its plan
+you see        frame-loop · pick · shop
+                 1: Decide  ❯ 2: Work 1    4: Checks 1
+               I'd build                                                              │ Check
+               ───────────────────────────────────────────────────────────────────────┼───────
+               ❯ 1  Notes are listed in the order they came.                          │
+                      The list keeps the order notes came in.                         │
+               About 24 reader calls.
+               o: build · enter change · 1–4 groups · h: help · esc close
+
+you press     o
+you see       I approved the plan: 1 task and 1 command.
+                1  Notes are listed in the order they came.
+you see       frame-loop · approved 1 task in shop
+
+the session   changes the list and declares its piece done
+you see       {spinner} frame-loop · running 1 command · {time}
+you see       frame-loop · 1 of 1 task passed · {time} · {spent}
+                ✓ passed  1  Notes are listed in the order they came.
+                ✓ holds   Checks: 1 of 1
+at rest       frame-loop · 1 of 1 task passed · 10 model calls

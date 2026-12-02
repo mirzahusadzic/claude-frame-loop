@@ -88,17 +88,6 @@ class AccountViewTests(unittest.TestCase):
             )
         )
 
-    def test_a_notice_account_is_named_by_its_short_digest_and_its_lines_shown(self):
-        scene = Scene(self)
-        claim = f"{words.NOTICE_LEAD} the count is kept for each client; the change shows nothing of it."
-        scene.fakes(claude={"notice": numbered(claim)})
-        before = account.empty(scene.project, scene.where)
-        held, why = account.noticed(scene.project, scene.where, before, before, "A notice.", time.monotonic() + 60)
-        self.assertIsNone(why)
-        code, out = run(str(scene.project), cwd=scene.outside)
-        self.assertEqual((code, out), (0, [words.accounts_head(before, before, 1, 0, held["notice"])]))
-        self.assertIn(f"notice {held['notice'][:12]}", out[0])
-
     def test_no_folder_a_bad_line_and_a_folder_outside_a_repository_are_refused(self):
         scene = Scene(self)
         self.assertEqual(

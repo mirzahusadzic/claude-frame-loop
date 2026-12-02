@@ -3,118 +3,105 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { LABELS } from '../../hooks/band/labels'
-import { changeTold, closedTold, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from '../../hooks/band/picker'
+import { answersTold, changeTold, closedTold, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from '../../hooks/band/picker'
 import type { Event } from '../../hooks/band/picker'
 import { plain, rowsOf, screen, stopsOf } from '../../hooks/band/view'
 import type { Picker } from '../../types'
-import { FAILED, FRAME_CHECKED, NOTES_CHECKED, NOTES_FRAME, NOTES_SPLIT, OPTIONS_FILE, proposed, read, run, SPLIT_FILE } from './fixtures'
+import { ELSEWHERE, PIECES_FILE, proposed, QUIET_FILE, read, run, THIRD } from './fixtures'
 
-const checked = (raw: { id: string }, examined = FRAME_CHECKED): Event =>
-  ({ type: 'checked', id: raw.id, failed: '', proposal: read(raw), examined, shown: `shown-${raw.id}:y`, check: 'on' })
-// The notes frame with the session's own question on its second row too: two rows under review, c1 and c2.
-const ASKED = { ...NOTES_FRAME, items: NOTES_FRAME.items.map((it, k) => (k === 1 ? { ...it, ask: 'You said numbered; I start at 1. OK?' } : it)) }
-const ready = run([proposed(ASKED), checked(ASKED)]).state
+// The plan with its three questions under review: 1a, 1b and 3, as c2p0, c2p2 and c4.
+const PLAN = { ...PIECES_FILE, id: '4' }
+const ready = run([proposed(PLAN)]).state
+const EVERY = '0,1,2,3,4' // the plan is approved whole
 
-test('with the check on, a proposal opens checking: the band checks it, and no row shows until the check is done', () => {
-  const { state, effects } = run([proposed(NOTES_FRAME)])
-  assert.equal(state.open?.checking, true)
-  assert.deepEqual(effects, [{ kind: 'examine', id: '4' }])
-  const sc = screen(state.open!, 78, 'notes')
-  assert.deepEqual([sc.foot.keys, sc.stops], [[], []])
-  assert.equal(plain(sc).some(l => l.includes(LABELS.ok)), false)
-  for (const e of [{ type: 'yes' }, { type: 'approve' }, { type: 'move', by: 1 }] as Event[]) assert.deepEqual(step(state, e).state, state)
-  const done = run([checked(NOTES_FRAME)], state)
-  assert.equal(done.state.open?.cursor, 'c2') // the session's own question: the check's remark on c1 asks nothing plain
-  assert.equal(done.state.open?.checking, false)
-  assert.deepEqual(done.effects, [{ kind: 'focus' }])
+test('a plan opens with its rows at once, the check on or off: nothing is checked before approval', () => {
+  for (const check of ['on', 'off'] as const) {
+    const { state, effects } = run([proposed(PLAN, check)])
+    assert.deepEqual(effects, [], check)
+    assert.equal(state.open?.cursor, 'c2p0', check) // the first row under review
+    assert.ok(stopsOf(state.open!).includes('ok'), check)
+  }
 })
 
-test('with the check off the picker opens at once, nothing is checked, and OK is offered', () => {
-  const { state, effects } = run([proposed(NOTES_SPLIT, null, 'off')])
-  assert.equal(state.open?.checking, false)
-  assert.deepEqual(effects, [])
-  const approve = run([{ type: 'focus', stop: 'ok' }, { type: 'press' }], state)
-  assert.deepEqual(approve.effects, [{ kind: 'approve', id: '3', args: ['3', '--ticked', '0,1', '--shown', 'shown-3:x'] }])
+test('a plan that asks nothing opens on Work, a task seen first; o builds from there, and enter on OK in Decide', () => {
+  const { state, effects } = run([proposed(QUIET_FILE, 'off')])
+  assert.deepEqual([effects, state.open?.group, state.open?.cursor], [[], 'work', 'c0'])
+  const approve = [{ kind: 'approve', id: 'p3', args: ['p3', '--ticked', EVERY, '--shown', 'shown-p3'] }]
+  assert.deepEqual(run([{ type: 'approve' }], state).effects, approve) // o, from Work
+  const decide = run([{ type: 'group', to: 'decide' }], state).state
+  assert.equal(decide.open?.cursor, 'ok') // Decide holds OK alone
+  assert.deepEqual(run([{ type: 'press' }], decide).effects, approve)
+  assert.deepEqual([ready.open?.group, ready.open?.cursor], ['decide', 'c2p0']) // a plan that asks opens on Decide
 })
 
-test('with the switch turned on, the same proposal shown again is checked before its rows show', () => {
-  const off = run([proposed(NOTES_FRAME, null, 'off')]).state
-  const again = run([{ type: 'reshown', id: '4', proposal: read(NOTES_FRAME), examined: null,
-    shown: 'shown-4:x', check: 'on', at: 200 }], off)
-  assert.deepEqual([again.state.open?.checking, again.state.open?.began, again.effects], [true, 200, [{ kind: 'examine', id: '4' }]])
+test('with the switch turned on, the same proposal shown again is checked by nothing: the picker only says the switch', () => {
+  const off = run([proposed(PLAN, 'off')]).state
+  const again = run([{ type: 'reshown', id: '4', proposal: read(PLAN), shown: 'shown-4', check: 'on' }], off)
+  assert.deepEqual([again.state.open?.check, again.state.open?.cursor, again.effects], ['on', off.open?.cursor, []])
 })
 
-test('the arrows move between their sentence, each row with its note, and OK; a path line or a note is never a stop', () => {
-  const s = run([proposed(NOTES_SPLIT), checked(NOTES_SPLIT, NOTES_CHECKED)]).state
-  assert.deepEqual(stopsOf(s.open!), ['said', 'c2', 'c3', 'c4', 'c5', 'k0', 'ok'])
-  assert.equal(s.open?.cursor, 'c5')
-  assert.equal(run([{ type: 'move', by: 1 }], s).state.open?.cursor, 'k0')
-  assert.equal(run([{ type: 'move', by: -1 }], s).state.open?.cursor, 'c4')
-  assert.equal(run([{ type: 'move', by: 1 }, { type: 'move', by: 1 }, { type: 'move', by: 1 }], s).state.open?.cursor, 'said') // round again
+test('the arrows move between each row with its question and OK; a detail is never a stop', () => {
+  assert.deepEqual(stopsOf(ready.open!), ['c2p0', 'c2p2', 'c4', 'ok']) // Decide opens first: each row that asks, then OK
+  assert.equal(ready.open?.cursor, 'c2p0')
+  assert.equal(run([{ type: 'move', by: 1 }], ready).state.open?.cursor, 'c2p2')
+  assert.equal(run([{ type: 'move', by: -1 }], ready).state.open?.cursor, 'ok') // round at either end
+  assert.equal(run([...Array(4)].map(() => ({ type: 'move', by: 1 }) as Event), ready).state.open?.cursor, 'c2p0') // round again
+  const work = run([{ type: 'group', to: 'work' }], ready).state.open!
+  assert.deepEqual(stopsOf(work), ['c0', 'w2', 'c1', 'w3', 'c4']) // each task and piece a row; OK is Decide's alone
+  assert.deepEqual(stopsOf(run([{ type: 'group', to: 'checks' }], ready).state.open!), ['h0', 'h1']) // each check
 })
 
 test('y answers the row under the cursor and goes to the next under review; after the last it lands on OK', () => {
   const one = run([{ type: 'yes' }], ready).state
-  assert.deepEqual([one.open?.answered, one.open?.cursor], [['c1'], 'c2'])
-  const both = run([{ type: 'yes' }], one).state
-  assert.deepEqual([both.open?.answered, both.open?.cursor], [['c1', 'c2'], 'ok'])
-  assert.deepEqual(run([{ type: 'focus', stop: 'c0' }, { type: 'yes' }], ready).state.open?.answered, []) // a clear row needs none
+  assert.deepEqual([one.open?.answered, one.open?.cursor], [['c2p0'], 'c2p2'])
+  const two = run([{ type: 'yes' }], one).state
+  assert.deepEqual([two.open?.answered, two.open?.cursor], [['c2p0', 'c2p2'], 'c4'])
+  const all = run([{ type: 'yes' }], two).state
+  assert.deepEqual([all.open?.answered, all.open?.cursor], [['c2p0', 'c2p2', 'c4'], 'ok'])
+  assert.deepEqual(run([{ type: 'group', to: 'work' }, { type: 'focus', stop: 'c0' }, { type: 'yes' }], ready).state.open?.answered, []) // a task asks nothing
 })
 
 test('o approves the whole, offered only when nothing is left to review; enter on OK approves too', () => {
-  assert.deepEqual(run([{ type: 'approve' }], ready).effects, []) // two rows still under review
-  const all = run([{ type: 'yes' }, { type: 'yes' }], ready).state
-  const args = ['4', '--ticked', '0,1,2', '--shown', 'shown-4:y']
+  assert.deepEqual(run([{ type: 'approve' }], ready).effects, []) // three rows still under review
+  const all = run([{ type: 'yes' }, { type: 'yes' }, { type: 'yes' }], ready).state
+  const args = ['4', '--ticked', EVERY, '--shown', 'shown-4']
   assert.deepEqual(run([{ type: 'approve' }], all).effects, [{ kind: 'approve', id: '4', args }])
   assert.deepEqual(run([{ type: 'press' }], all).effects, [{ kind: 'approve', id: '4', args }])
   const writing = run([{ type: 'approve' }, { type: 'move', by: 1 }, { type: 'approve' }], all)
   assert.equal(writing.effects.length, 1) // nothing changes under the writer
 })
 
-test('a check that could not run offers retry, which checks again; never OK', () => {
-  const s = run([proposed(NOTES_FRAME), checked(NOTES_FRAME, FAILED)]).state
-  assert.equal(s.open?.cursor, 'retry')
-  assert.deepEqual(run([{ type: 'approve' }], s).effects, [])
-  const again = run([{ type: 'retry', at: 200 }], s)
-  assert.deepEqual([again.state.open?.checking, again.state.open?.began, again.effects], [true, 200, [{ kind: 'examine', id: '4' }]])
-  assert.deepEqual(run([{ type: 'press' }], s).effects, [{ kind: 'examine', id: '4' }])
-})
-
-test('a proposal changed under the open picker shows as it now stands, checked again, its answers gone', () => {
+test('a proposal changed under the open picker shows as it now stands, its answers gone', () => {
   const answered = run([{ type: 'yes' }], ready).state
-  const p = read(ASKED)
-  const reworded = { ...p, items: p.items.map((it, i) => (i === 0 ? { ...it, words: 'add keeps the note' } : it)) }
-  const again = run([{ type: 'reshown', id: '4', proposal: reworded, examined: null, shown: 'other:none', check: 'on', at: 300 }], answered)
-  assert.deepEqual([again.state.open?.checking, again.state.open?.answered, again.effects], [true, [], [{ kind: 'examine', id: '4' }]])
-  const exam = run([{ type: 'reshown', id: '4', proposal: p, examined: FRAME_CHECKED, shown: 'shown-4:z', check: 'on' }], answered)
-  assert.deepEqual([exam.state.open?.checking, exam.effects], [false, []]) // its examination alone: not checked again
+  const p = read(PLAN)
+  const reworded = { ...p, items: p.items.map((it, i) => (i === 0 ? { ...it, words: 'add takes one --tag option.' } : it)) }
+  const again = run([{ type: 'reshown', id: '4', proposal: reworded, shown: 'other', check: 'on' }], answered)
+  assert.deepEqual([again.state.open?.answered, again.state.open?.cursor, again.effects], [[], 'c2p0', [{ kind: 'focus' }]])
+  assert.equal(rowsOf(again.state.open!)[0]?.text, `1  add takes one --tag option.`)
+  const same = run([{ type: 'reshown', id: '4', proposal: p, shown: 'shown-4', check: 'on' }], answered)
+  assert.deepEqual([same.state.open?.answered, same.effects], [['c2p0'], []]) // the same bytes: nothing changes
 })
 
 test('the writer done: the picker is gone, one closing line kept, its sentence the next prompt, the next one opened', () => {
-  const all = run([{ type: 'yes' }, { type: 'yes' }, { type: 'approve' }, proposed(SPLIT_FILE, null, 'off')], ready).state
-  const done = run([{ type: 'written', id: '4', said: 'I approved 4 rows.', closing: 'frame-loop · approved 4 rows in notes' }], all)
-  assert.equal(done.state.closing, 'frame-loop · approved 4 rows in notes')
-  assert.deepEqual(done.effects, [{ kind: 'load', id: 'p2' }, { kind: 'submit', text: 'I approved 4 rows.' }])
+  const all = run([{ type: 'yes' }, { type: 'yes' }, { type: 'yes' }, { type: 'approve' }, proposed(ELSEWHERE, 'off')], ready).state
+  const done = run([{ type: 'written', id: '4', said: 'I approved 3 tasks.', closing: 'frame-loop · approved 3 tasks in notes' }], all)
+  assert.equal(done.state.closing, 'frame-loop · approved 3 tasks in notes')
+  const told = answersTold(all.open!) // each question they said yes to goes to the session with what they approved
+  assert.equal(told[0], LABELS.answeredYes)
+  assert.equal(told.length, 4)
+  assert.deepEqual(done.effects, [{ kind: 'load', id: 'p2' }, { kind: 'submit', text: ['I approved 3 tasks.', ...told].join('\n') }])
   assert.equal(run([{ type: 'prompted' }], done.state).state.closing, '')
   const failed = run([{ type: 'unwritten', id: '4', text: 'disk full' }], all).state
   assert.deepEqual([failed.open?.writing, failed.open?.failed], [false, 'disk full'])
 })
 
-test('options: y picks the row under the cursor, and OK is offered once one is picked', () => {
-  const s = run([proposed(OPTIONS_FILE, null, 'off')]).state
-  assert.deepEqual(run([{ type: 'approve' }], s).effects, [])
-  const picked = run([{ type: 'move', by: 1 }, { type: 'yes' }, { type: 'approve' }], s)
-  assert.deepEqual(picked.effects.at(-1), { kind: 'approve', id: 'p4', args: ['p4', '--ticked', '', '--pick', '1', '--shown', 'shown-p4:x'] })
-  assert.equal(picked.state.open?.cursor, 'ok') // the ring went to OK with the pick
-})
-
-test('a re-proposal for the same place and kind takes the open one’s place, checked afresh, and never queues', () => {
-  const again = { ...NOTES_FRAME, id: '5', title: 'notes, said again' }
+test('a re-proposal for the same place and kind takes the open one’s place, and never queues', () => {
+  const again = { ...PLAN, id: '5' }
   const { state, effects } = run([proposed(again)], ready)
-  assert.deepEqual([state.open?.id, state.open?.checking, state.waiting], ['5', true, []])
-  assert.deepEqual(effects, [{ kind: 'replaced', id: '4', by: '5' }, { kind: 'examine', id: '5' }])
+  assert.deepEqual([state.open?.id, state.waiting], ['5', []])
+  assert.deepEqual(effects, [{ kind: 'replaced', id: '4', by: '5' }, { kind: 'focus' }])
   assert.ok(replacedTold('4').includes('4'))
-  const behind = run([proposed(SPLIT_FILE), proposed({ ...SPLIT_FILE, id: 'p6' })], ready)
+  const behind = run([proposed(ELSEWHERE), proposed({ ...ELSEWHERE, id: 'p6' })], ready)
   assert.deepEqual([behind.state.waiting.map(w => w.id), behind.effects], [['p6'], [{ kind: 'replaced', id: 'p2', by: 'p6' }]])
 })
 
@@ -123,22 +110,22 @@ test('with no picker open, a key does nothing', () => {
 })
 
 test('every move of the cursor brings the pane’s ring with it; the ring landing on a stop moves the cursor alone', () => {
-  for (const e of [{ type: 'move', by: 1 }, { type: 'move', by: -1 }, { type: 'go', stop: 'c2' }, { type: 'yes' }] as Event[]) {
+  for (const e of [{ type: 'move', by: 1 }, { type: 'move', by: -1 }, { type: 'go', stop: 'c2p2' }, { type: 'yes' }] as Event[]) {
     assert.deepEqual(run([e], ready).effects, [{ kind: 'focus' }], e.type)
   }
   assert.equal(run([{ type: 'go', stop: 'ok' }], ready).state.open?.cursor, 'ok') // page down, to a stop a page away
   assert.deepEqual(run([{ type: 'go', stop: 'nowhere' }], ready).state, ready)
-  const landed = run([{ type: 'focus', stop: 'c2' }], ready)
-  assert.deepEqual([landed.state.open?.cursor, landed.effects], ['c2', []]) // the ring is already there
+  const landed = run([{ type: 'focus', stop: 'c2p2' }], ready)
+  assert.deepEqual([landed.state.open?.cursor, landed.effects], ['c2p2', []]) // the ring is already there
 })
 
 test('esc closes the picker for now, the proposal waiting with its answers; /frame-loop reopens it as they left it', () => {
   const answered = run([{ type: 'yes' }], ready).state
   const aside = run([{ type: 'aside' }], answered).state
-  assert.deepEqual([aside.open?.aside, aside.open?.answered], [true, ['c1']])
+  assert.deepEqual([aside.open?.aside, aside.open?.answered], [true, ['c2p0']])
   assert.equal(pickerLine(aside), `${LABELS.pickerHolds} 4, ${LABELS.pickerAside}`)
   const back = run([{ type: 'resume' }], aside)
-  assert.deepEqual([back.state.open?.aside, back.state.open?.answered, back.state.open?.cursor, back.effects], [false, ['c1'], 'c2', [{ kind: 'focus' }]])
+  assert.deepEqual([back.state.open?.aside, back.state.open?.answered, back.state.open?.cursor, back.effects], [false, ['c2p0'], 'c2p2', [{ kind: 'focus' }]])
 })
 
 test('the person’s close: on the list the proposal waits; in their change’s line that line alone closes, the pane taken back', () => {
@@ -147,7 +134,7 @@ test('the person’s close: on the list the proposal waits; in their change’s 
   assert.deepEqual(run([{ type: 'closed' }], closed.state).state, closed.state) // closed already: nothing more
   const typing = run([{ type: 'yes' }, { type: 'press' }], ready).state
   const back = run([{ type: 'closed' }], typing)
-  assert.deepEqual([back.state.open?.aside, back.state.open?.changing, back.state.open?.answered, back.effects], [false, '', ['c1'], [{ kind: 'regain' }]])
+  assert.deepEqual([back.state.open?.aside, back.state.open?.changing, back.state.open?.answered, back.effects], [false, '', ['c2p0'], [{ kind: 'regain' }]])
   const changed = run([{ type: 'changed', text: 'x' }], ready).state // the session answers their change: the pane was closed by the band
   assert.deepEqual(run([{ type: 'closed' }], changed).state, changed)
 })
@@ -157,59 +144,55 @@ test('nothing but OK, a change or esc closes it: no x, and tab and the arrows go
   let s = ready
   const stops = stopsOf(s.open!)
   for (let k = 0; k < 20; k++) s = run([{ type: 'move', by: 1 }], s).state
-  assert.equal(s.open?.cursor, stops[(stops.indexOf('c1') + 20) % stops.length])
+  assert.equal(s.open?.cursor, stops[(stops.indexOf('c2p0') + 20) % stops.length])
   for (let k = 0; k < 20; k++) s = run([{ type: 'move', by: -1 }], s).state
-  assert.deepEqual([s.open?.cursor, s.open?.aside], ['c1', false])
+  assert.deepEqual([s.open?.cursor, s.open?.aside], ['c2p0', false])
   assert.equal(run([{ type: 'prompted' }], s).state.open, s.open) // a prompt with no picker to change leaves it as it is
 })
 
 test('enter on a row opens one line under it with the keyboard in it; esc, or the ring off it, goes back, nothing sent', () => {
   const pressed = run([{ type: 'press' }], ready)
-  assert.deepEqual([pressed.state.open?.changing, pressed.state.open?.cursor, pressed.state.open?.typed, pressed.effects], ['c1', 'c1', '', [{ kind: 'focus', key: INPUT }]]) // nothing submitted
-  assert.deepEqual(stopsOf(pressed.state.open!).slice(0, 4), ['said', 'c0', 'c1', 'c2']) // the line adds no stop of its own
+  assert.deepEqual([pressed.state.open?.changing, pressed.state.open?.cursor, pressed.state.open?.typed, pressed.effects], ['c2p0', 'c2p0', '', [{ kind: 'focus', key: INPUT }]]) // nothing submitted
+  assert.deepEqual(stopsOf(pressed.state.open!), ['c2p0', 'c2p2', 'c4', 'ok']) // the line adds no stop of its own
   const back = run([{ type: 'back' }], pressed.state)
-  assert.deepEqual([back.state.open?.changing, back.state.open?.cursor, back.effects], ['', 'c1', [{ kind: 'focus' }]]) // the ring back on the row
-  const typing = run([{ type: 'typed', text: 'start at 0' }], pressed.state).state
-  assert.deepEqual([typing.open?.cursor, typing.open?.changing, typing.open?.typed], ['c1', 'c1', 'start at 0'])
-  for (const off of [{ type: 'focus', stop: 'c2' }, { type: 'move', by: -1 }] as Event[]) { // off the line: closed, nothing answered
+  assert.deepEqual([back.state.open?.changing, back.state.open?.cursor, back.effects], ['', 'c2p0', [{ kind: 'focus' }]]) // the ring back on the row
+  const typing = run([{ type: 'typed', text: 'match case' }], pressed.state).state
+  assert.deepEqual([typing.open?.cursor, typing.open?.changing, typing.open?.typed], ['c2p0', 'c2p0', 'match case'])
+  for (const off of [{ type: 'focus', stop: 'c2p2' }, { type: 'move', by: -1 }] as Event[]) { // off the line: closed, nothing answered
     const gone = run([off], pressed.state).state.open
     assert.deepEqual([gone?.changing, gone?.answered], ['', []])
   }
   assert.equal(run([{ type: 'move', by: 1 }], typing).state.open?.changing, '') // tab away, the line closes
-  const clicked = run([{ type: 'press', stop: 'c2' }], ready).state // a press on another row: that row
-  assert.deepEqual([clicked.open?.cursor, clicked.open?.changing], ['c2', 'c2'])
-  const said = run([{ type: 'focus', stop: 'said' }, { type: 'press' }], ready).state
-  assert.equal(said.open?.changing, 'said')
-  assert.deepEqual(changeTold(pressed.state.open!), [`${LABELS.changeRow} 4: “--list prints every note, numbered from 1”.`, LABELS.changeTold])
-  assert.deepEqual(changeTold(said.open!), [`${LABELS.changeWhole} 4.`, LABELS.changeTold])
+  const clicked = run([{ type: 'press', stop: 'c2p2' }], ready).state // a press on another row: that row
+  assert.deepEqual([clicked.open?.cursor, clicked.open?.changing], ['c2p2', 'c2p2'])
+  const task = run([{ type: 'group', to: 'work' }, { type: 'press', stop: 'c0' }], ready).state // a task's own row: its line too
+  assert.equal(task.open?.changing, 'c0')
+  assert.deepEqual(changeTold(pressed.state.open!), [`${LABELS.changeRow} 4: “   1a  Tags match exactly. OK?”.`, LABELS.changeTold])
   assert.deepEqual(changeTold(ready.open!), [`${LABELS.changeWhole} 4.`, LABELS.changeTold]) // typed with no row chosen
   assert.deepEqual(changeTold(pressed.state.open!, true), [`${LABELS.changeWhole} 4.`, LABELS.changeTold]) // a line at the host's prompt
-  assert.equal(run([{ type: 'typed', text: 'start at 0' }], typing).state.open?.typed, 'start at 0')
+  assert.equal(run([{ type: 'typed', text: 'match case' }], typing).state.open?.typed, 'match case')
   assert.equal(run([{ type: 'typed', text: 'x' }], ready).state.open?.typed, '') // no line open: nothing kept
 })
 
 test('enter in the empty line answers a row under review yes, as y does, and closes it; elsewhere it closes it, nothing sent', () => {
   const pressed = run([{ type: 'press' }], ready).state
   const yes = run([{ type: 'submit', text: '' }], pressed)
-  assert.deepEqual([yes.state.open?.answered, yes.state.open?.changing, yes.state.open?.cursor], [['c1'], '', 'c2']) // the next under review
+  assert.deepEqual([yes.state.open?.answered, yes.state.open?.changing, yes.state.open?.cursor], [['c2p0'], '', 'c2p2']) // the next under review
   assert.deepEqual(yes.state.open, run([{ type: 'yes' }], ready).state.open) // exactly as y
   const spaces = run([{ type: 'submit', text: '  ' }], pressed).state.open
-  assert.deepEqual([spaces?.answered, spaces?.changing], [['c1'], ''])
-  const clear = run([{ type: 'press', stop: 'c0' }, { type: 'submit', text: '' }], ready).state.open // a row not under review
-  assert.deepEqual([clear?.answered, clear?.changing, clear?.cursor], [[], '', 'c0'])
-  const said = run([{ type: 'focus', stop: 'said' }, { type: 'press' }, { type: 'submit', text: '' }], ready).state.open
-  assert.deepEqual([said?.answered, said?.changing, said?.cursor], [[], '', 'said'])
-  const last = run([{ type: 'yes' }, { type: 'press' }, { type: 'submit', text: '' }], ready).state.open // the last under review
-  assert.deepEqual([last?.answered, last?.cursor], [['c1', 'c2'], 'ok']) // one press, one row
-  const words = run([{ type: 'submit', text: 'start at 0' }], pressed).state.open
-  assert.deepEqual([words?.changed, words?.changing, words?.typed], ['start at 0', '', ''])
+  assert.deepEqual([spaces?.answered, spaces?.changing], [['c2p0'], ''])
+  const task = run([{ type: 'group', to: 'work' }, { type: 'press', stop: 'c0' }, { type: 'submit', text: '' }], ready).state.open // a row not under review
+  assert.deepEqual([task?.answered, task?.changing, task?.cursor], [[], '', 'c0'])
+  const last = run([{ type: 'yes' }, { type: 'yes' }, { type: 'press' }, { type: 'submit', text: '' }], ready).state.open // the last under review
+  assert.deepEqual([last?.answered, last?.cursor], [['c2p0', 'c2p2', 'c4'], 'ok']) // one press, one row
+  const words = run([{ type: 'submit', text: 'match case' }], pressed).state.open
+  assert.deepEqual([words?.changed, words?.changing, words?.typed], ['match case', '', ''])
 })
 
-test('d on their sentence shows it whole, and again hides it; on a row, its details', () => {
-  const on = run([{ type: 'focus', stop: 'said' }, { type: 'details' }], ready).state
-  assert.equal(on.open?.details, 'said')
+test('d on a row shows its details, and again hides them', () => {
+  const on = run([{ type: 'group', to: 'work' }, { type: 'focus', stop: 'c0' }, { type: 'details' }], ready).state
+  assert.equal(on.open?.details, 'c0')
   assert.equal(run([{ type: 'details' }], on).state.open?.details, '')
-  assert.equal(run([{ type: 'details' }], ready).state.open?.details, 'c1')
 })
 
 test('h and d each ask for the ring after the drawing they make; h or esc closes one layer alone', () => {
@@ -218,7 +201,7 @@ test('h and d each ask for the ring after the drawing they make; h or esc closes
   const shut = run([{ type: 'help' }], help.state)
   assert.deepEqual([shut.state.open?.help, shut.effects], [false, [{ kind: 'focus' }]])
   const details = run([{ type: 'details' }], ready)
-  assert.deepEqual([details.state.open?.details, details.effects], ['c1', [{ kind: 'focus' }]])
+  assert.deepEqual([details.state.open?.details, details.effects], ['c2p0', [{ kind: 'focus' }]])
   const hidden = run([{ type: 'details' }], details.state)
   assert.deepEqual([hidden.state.open?.details, hidden.effects], ['', [{ kind: 'focus' }]])
   for (const done of [run([{ type: 'closed' }], help.state), run([{ type: 'closed' }], details.state)]) {
@@ -230,80 +213,131 @@ test('h and d each ask for the ring after the drawing they make; h or esc closes
 })
 
 test('their change closes the picker while the session answers; with no new proposal it opens again, their answers kept', () => {
-  const answered = run([{ type: 'yes' }, { type: 'press' }], ready).state // c2 chosen for change
-  const changed = run([{ type: 'changed', text: 'one line, at most 80 characters' }], answered).state
-  assert.deepEqual([changed.open?.changed, changed.open?.changing], ['one line, at most 80 characters', ''])
+  const answered = run([{ type: 'yes' }, { type: 'press' }], ready).state // c2p2 chosen for change
+  const changed = run([{ type: 'changed', text: 'print the tags in the order given' }], answered).state
+  assert.deepEqual([changed.open?.changed, changed.open?.changing], ['print the tags in the order given', ''])
   assert.equal(pickerLine(changed), `${LABELS.pickerHolds} 4, ${LABELS.pickerChanged}`)
   assert.deepEqual(held(changed), ['4']) // still held, none of it approved
   for (const e of [{ type: 'yes' }, { type: 'approve' }, { type: 'press' }] as Event[]) assert.equal(run([e], changed).state.open?.answered.length, 1)
   const turned = run([{ type: 'turned' }], changed).state
-  assert.deepEqual([turned.open?.changed, turned.open?.answered, turned.open?.id], ['', ['c1'], '4'])
+  assert.deepEqual([turned.open?.changed, turned.open?.answered, turned.open?.id], ['', ['c2p0'], '4'])
   assert.equal(run([{ type: 'reopen' }], changed).state.open?.changed, '') // their line never entered: no answer comes
   assert.equal(run([{ type: 'changed', text: 'x' }], run([{ type: 'aside' }], ready).state).state.open?.changed, '') // closed by esc: no change
 })
 
 test('the session’s answer to their change takes the place of the one changed, whatever its place and kind', () => {
-  const changed = run([{ type: 'changed', text: 'split it in two' }], ready).state
-  const again = run([proposed(SPLIT_FILE, null, 'off')], changed)
+  const changed = run([{ type: 'changed', text: 'put it under web' }], ready).state
+  const again = run([proposed(ELSEWHERE, 'off')], changed)
   assert.deepEqual([again.state.open?.id, again.state.waiting, again.effects], ['p2', [], [{ kind: 'replaced', id: '4', by: 'p2' }, { kind: 'focus' }]])
-  const unchanged = run([proposed(SPLIT_FILE, null, 'off')], ready) // with no change of theirs, it waits behind
+  const unchanged = run([proposed(ELSEWHERE, 'off')], ready) // with no change of theirs, it waits behind
   assert.deepEqual([unchanged.state.open?.id, unchanged.state.waiting.map(w => w.id)], ['4', ['p2']])
 })
 
 test('the session withdraws the open proposal only while their change to it stands, and so it closes with nothing written', () => {
   assert.deepEqual(step(ready, { type: 'withdrawn' }), { state: ready, effects: [] })
-  const waiting = run([proposed(SPLIT_FILE, null, 'off'), { type: 'changed', text: 'drop it' }], ready).state
+  const waiting = run([proposed(ELSEWHERE, 'off'), { type: 'changed', text: 'drop it' }], ready).state
   const gone = run([{ type: 'withdrawn' }], waiting)
   assert.deepEqual([gone.state.open, gone.state.told, gone.effects], [null, [closedTold('4')], [{ kind: 'load', id: 'p2' }]])
 })
 
 test('answers survive a new proposal: a row whose words and question stand unchanged keeps their yes', () => {
-  const answered = run([{ type: 'yes' }, { type: 'yes' }], ready).state // c1 and c2 answered
-  const p = read(ASKED)
-  const items = p.items.map((it, k) => (k === 2 ? { ...it, ask: 'You did not say one line; I would keep it to 80 characters. OK?' } : it))
-  const next = { id: '5', proposal: { ...p, id: '5', items }, examined: FRAME_CHECKED, shown: 'shown-5:y', check: 'on' as const }
-  const changed = run([{ type: 'changed', text: 'at most 80 characters' }, { type: 'proposed', ...next, examined: null, at: 1 }], answered).state
-  assert.deepEqual([changed.open?.id, changed.open?.checking, changed.open?.answered], ['5', true, []])
-  const done = run([{ type: 'checked', failed: '', ...next }], changed).state
-  assert.deepEqual(done.open?.answered, ['c1']) // c2's question changed: asked again
-  assert.equal(done.open?.cursor, 'c2')
-  assert.deepEqual(rowsOf(done.open!).map(r => r.status), ['Clear', 'Yes', 'Review', ''])
+  const answered = run([{ type: 'yes' }, { type: 'yes' }], ready).state // c2p0 and c2p2 answered
+  const raw = JSON.parse(JSON.stringify({ ...PLAN, id: '5' }))
+  raw.items[2].ledger.parts[2].words = 'add prints each tag it kept, once.'
+  const next = { id: '5', proposal: read(raw), shown: 'shown-5', check: 'on' as const }
+  const done = run([{ type: 'changed', text: 'print them once' }, { type: 'proposed', ...next }], answered).state
+  assert.equal(done.open?.id, '5')
+  assert.deepEqual(done.open?.answered, ['c2p0']) // c2p2's words changed: asked again
+  assert.equal(done.open?.cursor, 'c2p2')
+  assert.deepEqual(rowsOf(done.open!).map(r => r.status), ['', '', 'Yes', 'Review', '', '', 'Review'])
 })
 
 test('a main turn ended: the line that told what they approved gives way to the band at rest', () => {
-  const s = { ...EMPTY, ever: true, closing: 'frame-loop · approved 4 rows in notes' }
+  const s = { ...EMPTY, ever: true, closing: 'frame-loop · approved 3 tasks in notes' }
   assert.equal(run([{ type: 'turned' }], s).state.closing, '')
   assert.equal(run([{ type: 'prompted' }], s).state.closing, '')
 })
 
-test('a second proposal waits, never takes the open one’s place, and opens when it closes, their sentence kept with it', () => {
-  const waiting = run([proposed(SPLIT_FILE, null, 'off', 'split the api'), proposed(OPTIONS_FILE, null, 'off')], ready)
+test('a second proposal waits, never takes the open one’s place, and opens when it closes', () => {
+  const waiting = run([proposed(ELSEWHERE, 'off'), proposed(THIRD, 'off')], ready)
   assert.deepEqual([waiting.state.open?.id, waiting.state.waiting.map(w => w.id), waiting.effects], ['4', ['p2', 'p4'], []])
   const closed = run([{ type: 'changed', text: 'drop it' }, { type: 'withdrawn' }], waiting.state)
   assert.deepEqual(closed.effects, [{ kind: 'load', id: 'p2' }])
-  const next = run([{ ...proposed(SPLIT_FILE, null, 'off'), said: undefined } as Event], closed.state)
-  assert.deepEqual([next.state.open?.id, next.state.open?.said, next.state.waiting.map(w => w.id)], ['p2', 'split the api', ['p4']])
+  const next = run([proposed(ELSEWHERE, 'off')], closed.state)
+  assert.deepEqual([next.state.open?.id, next.state.waiting.map(w => w.id)], ['p2', ['p4']])
   const lost = run([{ type: 'lost', id: 'p2' }], closed.state)
   assert.deepEqual([lost.state.waiting.map(w => w.id), lost.effects], [['p4'], [{ kind: 'load', id: 'p4' }]])
 })
 
 test('the session is told at its next prompt how the picker stands, and each proposal closed with nothing written', () => {
   assert.deepEqual(pickerTold(EMPTY), []) // a session that never proposed is told nothing
-  const checking = run([proposed(NOTES_FRAME)]).state
-  assert.equal(pickerLine(checking), `${LABELS.pickerHolds} 4, ${LABELS.pickerChecking}`)
-  const waiting: Picker = run([proposed(SPLIT_FILE), proposed(OPTIONS_FILE)], ready).state
+  assert.equal(pickerLine(run([proposed(PLAN)]).state), `${LABELS.pickerHolds} 4`)
+  const waiting: Picker = run([proposed(ELSEWHERE), proposed(THIRD)], ready).state
   assert.equal(pickerLine(waiting), `${LABELS.pickerHolds} 4; ${LABELS.pickerWaiting} p2, p4`)
-  const closed = run([{ type: 'changed', text: 'drop it' }, { type: 'withdrawn' }, { ...proposed(SPLIT_FILE, null, 'off') }], waiting).state
+  const closed = run([{ type: 'changed', text: 'drop it' }, { type: 'withdrawn' }, { ...proposed(ELSEWHERE, 'off') }], waiting).state
   assert.deepEqual(pickerTold(closed), [closedTold('4'), `${LABELS.pickerNow} ${LABELS.pickerHolds} p2; ${LABELS.pickerWaiting} p4.`,
     LABELS.unapprovedTold]) // while it holds one: nothing of it approved, build nothing, an answer means propose again
   assert.deepEqual(held(closed), ['p2', 'p4'])
-  const empty = run([{ type: 'changed', text: 'no' }, { type: 'withdrawn' }], run([proposed(NOTES_FRAME, null, 'off')]).state).state
+  const empty = run([{ type: 'changed', text: 'no' }, { type: 'withdrawn' }], run([proposed(PLAN, 'off')]).state).state
   assert.deepEqual(pickerTold(empty), [closedTold('4'), `${LABELS.pickerNow} ${LABELS.pickerEmpty}.`]) // none held: no such line
   assert.deepEqual(run([{ type: 'told' }], closed).state.told, [])
 })
 
-test('a re-proposal in the open one’s place puts the ring on its cursor, once its rows show', () => {
-  const off = run([proposed(NOTES_FRAME, null, 'off')]).state
-  assert.deepEqual(run([proposed({ ...ASKED, id: '5' }, null, 'off')], off).effects, [{ kind: 'replaced', id: '4', by: '5' }, { kind: 'focus' }])
-  assert.deepEqual(run([proposed({ ...ASKED, id: '5' })], ready).effects, [{ kind: 'replaced', id: '4', by: '5' }, { kind: 'examine', id: '5' }]) // checked first
+test('a re-proposal in the open one’s place puts the ring on its cursor', () => {
+  const off = run([proposed(PLAN, 'off')]).state
+  assert.deepEqual(run([proposed({ ...PLAN, id: '5' }, 'off')], off).effects, [{ kind: 'replaced', id: '4', by: '5' }, { kind: 'focus' }])
+  assert.deepEqual(run([proposed({ ...PLAN, id: '5' })], ready).effects, [{ kind: 'replaced', id: '4', by: '5' }, { kind: 'focus' }])
+})
+
+test('the keyboard gone from the pane with a line open closes the line, nothing sent, and asks no focus back', () => {
+  const open = run([proposed(PLAN, 'off')]).state.open!
+  const pressed = step({ open, waiting: [], told: [], ever: true, closing: '' }, { type: 'press' })
+  assert.ok(pressed.state.open?.changing)
+  const typed = step(pressed.state, { type: 'typed', text: 'half a change' })
+  const gone = step(typed.state, { type: 'blurred' })
+  assert.equal(gone.state.open?.changing, '')
+  assert.equal(gone.state.open?.typed, '')
+  assert.deepEqual(gone.effects, []) // no focus asked: the person's keys are where they chose
+  assert.deepEqual(step(gone.state, { type: 'blurred' }).state, gone.state) // with no line open, nothing changes
+})
+
+test('pieces approved: the approval is told the session, and nothing is asked of a maker', () => {
+  const pieces = run([proposed({ ...PIECES_FILE, id: '7' }, 'off')]).state
+  const shown = run([{ type: 'approve' }], pieces).state
+  const done = run([{ type: 'written', id: '7', said: 'I approved 6 rows.', closing: 'x' }], { ...shown, open: { ...shown.open!, answered: [] } })
+  assert.equal(done.effects.at(-1)?.kind, 'submit')
+  assert.deepEqual(done.effects.map(fx => fx.kind).filter(kind => !['submit', 'close', 'focus'].includes(kind)), [])
+})
+
+test('1 to 4 show a group: its rows the stops, the cursor on its first row to answer, else its first row', () => {
+  const work = run([{ type: 'group', to: 'work' }], ready)
+  assert.deepEqual([work.state.open?.group, work.state.open?.cursor, work.effects], ['work', 'c4', [{ kind: 'focus' }]]) // c4 asks
+  const found = run([{ type: 'group', to: 'found' }], ready) // nothing found in this plan: out of the bar, its digit idle
+  assert.deepEqual([found.state, found.effects], [ready, []])
+  const checks = run([{ type: 'group', to: 'checks' }], ready).state.open
+  assert.deepEqual([checks?.cursor, run([{ type: 'details' }], { ...ready, open: checks! }).state.open?.details], ['h0', 'h0'])
+  const back = run([{ type: 'group', to: 'decide' }], { ...ready, open: checks! }).state.open // the answers stay, in every group
+  assert.deepEqual([back?.cursor, back?.answered], ['c2p0', []])
+  const answered = run([{ type: 'yes' }, { type: 'group', to: 'work' }, { type: 'group', to: 'decide' }], ready).state.open
+  assert.deepEqual([answered?.answered, answered?.cursor], [['c2p0'], 'c2p2'])
+})
+
+test('the digits are the groups alone: the number of a row is a name, never a key', () => {
+  for (const g of ['decide', 'work', 'found', 'checks'] as const) {
+    const o = run([{ type: 'group', to: g }], ready).state.open!
+    const sc = screen(o, 100, 'notes', '', false, true)
+    const bar = sc.lines.find(l => l.kind === 'groups')!
+    assert.deepEqual(bar.groups!.map(t => t.hotkey), ['1', '2', '4']) // one order always; Found holds nothing here
+    assert.ok(sc.foot.keys.every(k => !k.hotkey || !/^\d$/.test(k.hotkey)), JSON.stringify(sc.foot.keys)) // no row is a digit's
+  }
+})
+
+test('in Work the last yes stays on its row, as OK is drawn in Decide alone; o builds from any group and shows Decide', () => {
+  const work = run([{ type: 'group', to: 'work' }], ready).state
+  const yes = run([{ type: 'yes' }], work).state.open // c4, the last to answer in Work
+  assert.deepEqual([yes?.answered, yes?.cursor], [['c4'], 'c4'])
+  const all = run([{ type: 'group', to: 'decide' }, { type: 'yes' }, { type: 'yes' }, { type: 'group', to: 'checks' }], { ...ready, open: yes! })
+  const built = run([{ type: 'approve' }], all.state)
+  assert.deepEqual([built.state.open?.group, built.state.open?.cursor, built.state.open?.writing, built.effects[0]?.kind],
+    ['decide', 'ok', true, 'approve'])
 })

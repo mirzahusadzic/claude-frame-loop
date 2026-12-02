@@ -1,6 +1,6 @@
-"""The person's own hand: `approve` and `switch` answer the band in JSON and refuse inside a hook, whose children
-carry the hook's mark; the band's launcher runs the plugin's own writer whatever the project holds; no hook calls
-the writer; and nothing but the test pin and that mark is read from the environment."""
+"""The person's own hand: `approve`, `switch` and `filters` answer the band in JSON and refuse inside a hook, whose
+children carry the hook's mark; the band's launcher runs the plugin's own writer whatever the project holds; no hook
+calls the writer; and nothing but the test pin and that mark is read from the environment."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -18,15 +18,15 @@ from unittest import mock
 
 import launch
 import link
-from scene import ROOT, C, D, Scene, item, shop
-from scene import proposal as made
+from scene import ROOT, C, Scene, declared, entry, lay, on_item, plan, shop
+from test_judged import tasked
 
 from frameloop import __main__ as command
-from frameloop import approval, claims, hooks, machine, proposal, reading, words
+from frameloop import approval, hooks, machine, proposal, reading, words, work
 
 RUN = ROOT / "hooks" / "run.sh"
 LAUNCHER = ROOT / "hooks" / "hand.sh"  # the band's one way to the person's own hand
-HAND = ("approve", "set_switch", "tick", "keep")  # the writers of ticks, the switch and proposals
+HAND = ("approve", "set_switch", "set_filters", "tick", "keep")  # the writers of ticks, switch, filters and proposals
 ALLOWED = {"__main__.py", "machine.py", "proposal.py"}
 
 
@@ -53,7 +53,8 @@ def environment_reads(tree):
 
 class HandTests(unittest.TestCase):
     def test_any_failure_is_one_of_the_tools_own_sentences_in_the_commands_own_answer(self):
-        for verb, answer in (("where", {"said": words.failed("OSError")}), ("status", words.failed("OSError"))):
+        failed = words.failed("OSError", "command")  # the command line's own, never a hook's
+        for verb, answer in (("where", {"said": failed}), ("status", failed)):
             with (
                 self.subTest(verb=verb),
                 mock.patch.object(machine, "folder", side_effect=OSError()),
@@ -62,6 +63,22 @@ class HandTests(unittest.TestCase):
                 self.assertEqual(command.main([verb]), 1)
                 self.assertEqual(json.loads(out.getvalue()) if verb != "status" else out.getvalue().strip(), answer)
 
+    def test_turning_the_check_off_deletes_nothing_it_kept(self):
+        scene = shop(Scene(self))
+        scene.turn(lambda: scene.write("limits/count.py", "changed\n"))  # a snapshot, the chain, the log and the line
+        machine.keep_reading(
+            scene.where, "c" * 64, "s" * 64, "fulfilled", None, {}, "rests", [], "runs/x/runs", "0" * 64
+        )
+        kept = {path: path.read_bytes() for path in scene.where.rglob("*") if path.is_file()}
+        self.assertIn(scene.where / "readings.jsonl", kept)
+        self.assertEqual(scene.by_hand("switch", "off")[0], 0)
+        self.assertFalse(machine.reading_on(scene.where))
+        for path, held in kept.items():  # every file stays; only the switch and the watch's record of it are rewritten
+            with self.subTest(path=path.relative_to(scene.where).as_posix()):
+                self.assertTrue(path.is_file())
+                if path.name not in (machine.SWITCH, "watch.json"):
+                    self.assertEqual(path.read_bytes(), held)
+
     def test_switch_answers_with_the_switch_and_its_sentence(self):
         scene = shop(Scene(self), on=False)
         self.assertEqual(_said(scene.by_hand("switch", "on")), (0, {"switch": "on", "said": words.switched(True)}))
@@ -69,12 +86,34 @@ class HandTests(unittest.TestCase):
         self.assertEqual(_said(scene.by_hand("switch", "off")), (0, {"switch": "off", "said": words.switched(False)}))
         self.assertFalse(machine.reading_on(scene.where))
 
+    def test_filters_answer_with_the_filter_trust_and_its_sentence(self):
+        scene = shop(Scene(self), on=False)
+        self.assertEqual(_said(scene.by_hand("filters", "on")), (0, {"filters": "on", "said": words.filters(True)}))
+        self.assertTrue(machine.filters_on(scene.where))
+        self.assertEqual(_said(scene.by_hand("filters", "off")), (0, {"filters": "off", "said": words.filters(False)}))
+        self.assertFalse(machine.filters_on(scene.where))
+
+    def test_a_filter_refusal_from_main_is_the_tools_own_sentence(self):
+        with mock.patch.object(command, "_main", side_effect=work.Filters()):
+            with mock.patch.object(command.sys, "stdout", io.StringIO()) as out:
+                self.assertEqual(command.main(["status"]), 1)
+            self.assertEqual(out.getvalue().strip(), words.FILTERS_UNTRUSTED)
+        with mock.patch.object(command, "_main", side_effect=work.Filters()):
+            with mock.patch.object(command.sys, "stdout", io.StringIO()) as out:
+                self.assertEqual(command.main(["where"]), 1)
+            self.assertEqual(json.loads(out.getvalue()), {"said": words.FILTERS_UNTRUSTED})
+
     def test_the_writer_and_the_switch_refuse_inside_a_hook(self):
         scene = Scene(self)
-        held = scene.propose(made("frame", "", [item(C)]))["id"]
+        held = scene.propose(plan())["id"]
         approve = scene.approving(held, "--ticked", "0", marked=True)
-        self.assertEqual(approve, (1, {"written": [], "approved": 0, "said": words.IN_HOOK}))
-        self.assertEqual(scene.by_hand("switch", "on", marked=True), (1, {"switch": "off", "said": words.IN_HOOK}))
+        self.assertEqual(approve, (1, {"written": [], "approved": 0, "said": words.in_hook("approve")}))
+        self.assertEqual(
+            scene.by_hand("switch", "on", marked=True), (1, {"switch": "off", "said": words.in_hook("switch")})
+        )
+        self.assertEqual(
+            scene.by_hand("filters", "on", marked=True), (1, {"filters": "off", "said": words.in_hook("filters")})
+        )
         self.assertEqual((approval.approved(scene.where), machine.reading_on(scene.where)), (set(), False))
         self.assertFalse((scene.project / ".frame").exists())
 
@@ -85,13 +124,15 @@ class HandTests(unittest.TestCase):
             "words": "The switch stays as it is.",
             "command": f"PYTHONPATH='{ROOT.as_posix()}' '{Path(sys.executable).as_posix()}' -m frameloop switch on > "
             f"'{out.as_posix()}'",
+            "piece": C,
         }
         shop(scene, holds=[hold], on=False)
         scene.hook("UserPromptSubmit", prompt="Made up.")
         scene.write("web/page.py", "changed\n")
+        scene.done(C)
         event = {"hook_event_name": "Stop", "cwd": str(scene.project), "session_id": scene.session}
         launch.run(RUN, input=json.dumps(event), capture_output=True, text=True, check=True)
-        self.assertEqual(json.loads(out.read_text("utf-8")), {"switch": "off", "said": words.IN_HOOK})
+        self.assertEqual(json.loads(out.read_text("utf-8")), {"switch": "off", "said": words.in_hook("switch")})
         self.assertFalse(machine.reading_on(scene.where))
 
     def test_the_bands_launcher_runs_the_plugins_own_writer_whatever_the_project_holds(self):
@@ -130,7 +171,9 @@ class HandTests(unittest.TestCase):
             encoding="utf-8",
             env={**os.environ, machine.IN_HOOK: "1"},
         )
-        self.assertEqual(json.loads(marked.stdout), {"switch": "on", "said": words.IN_HOOK})  # it clears no mark
+        self.assertEqual(
+            json.loads(marked.stdout), {"switch": "on", "said": words.in_hook("switch")}
+        )  # it clears no mark
 
     @unittest.skipIf(os.name == "nt", "the Windows branch is reached here with Git Bash stand-ins")
     def test_both_launchers_skip_the_store_alias_and_fall_back_to_the_py_launcher_on_windows(self):
@@ -170,80 +213,35 @@ class HandTests(unittest.TestCase):
             return done.returncode, json.loads(done.stdout)
 
         held = scene.outside / "draft.json"
-        options = [
-            {"words": "A day runs from midnight.", "cost": "Clients abroad reset at odd hours."},
-            {"words": "A day runs from each client's midnight.", "cost": "Each client needs a time zone."},
-        ]
-        for each in (
-            made("frame", "", [item(C), item(D)]),
-            made("options", "", [item("When does a day begin?")], options=options),
-        ):
-            held.write_text(json.dumps(each), "utf-8")
-            self.assertEqual(by_launcher("propose", str(held))[0], 0)
+        held.write_text(json.dumps(plan(command="exit 0")), "utf-8")
+        self.assertEqual(by_launcher("propose", str(held))[0], 0)
         nothing = by_launcher("approve", "1", "--ticked", "")  # as the band sends it with nothing ticked
         self.assertEqual(nothing, (1, {"written": [], "approved": 0, "said": words.NOTHING_TICKED}))
         self.assertEqual((approval.approved(scene.where), (scene.project / ".frame").exists()), (set(), False))
-        self.assertEqual(by_launcher("approve", "1", "--ticked", "0,1")[1]["approved"], 2)
-        picked = by_launcher("approve", "2", "--ticked", "", "--pick", "1")[1]["said"]
-        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", options[1]["words"]))]
         self.assertEqual(
-            picked, words.written([(options[1]["words"], None)], [], None, [(options[1]["words"], handle)])
+            by_launcher("approve", "1", "--ticked", "0")[1]["approved"], len(approval.approved(scene.where))
         )
-        self.assertEqual(
-            by_launcher("approve", "2", "--ticked", "", "--own", "A day is any 24 hours.")[1]["approved"], 1
-        )
-        self.assertEqual(
-            [each["words"] for each in claims_of(scene)], [C, D, options[1]["words"], "A day is any 24 hours."]
-        )
+        self.assertEqual([each["words"] for each in claims_of(scene)], [C])
 
-    def test_both_launchers_pass_the_sessions_tier_and_allowance_to_python_by_name(self):
-        scene = Scene(self)
-        machine.set_switch(scene.where, True)
-        scene.fakes(
-            gadfly={
-                "readers": {"alone-": "worded", "seen-": "worded"},
-                "step": "1. A client is one caller.",
-                "reversed_step": "1. Clients share one count.",
-            }
-        )
-        scene.hook("UserPromptSubmit", prompt="Examine it.")
-        env = {**os.environ, reading.TIER: "contributor"}
-        first = scene.propose(made("frame", "", [item(C, step=None)]))["id"]
-        done = subprocess.run(
-            [str(LAUNCHER), "examine", first, "--session", scene.session],
-            cwd=scene.project,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            env=env,
+    def test_the_hooks_launcher_passes_the_sessions_reader_to_python_by_name(self):
+        scene, handle = tasked(self)
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.write("list.py", "notes = sorted(notes)\n")
+        for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
+            scene.shell(f": frame-loop {marker}", call=f"reader-{n}")
+        event = {"hook_event_name": "Stop", "cwd": str(scene.project), "session_id": scene.session}
+        env = {**os.environ, reading.READER_SETTING: "sonnet"}  # not the default: so the name is seen to pass
+        done = launch.run(
+            RUN, input=json.dumps({**event, "stop_hook_active": False}), capture_output=True, text=True, env=env
         )
         self.assertEqual(done.returncode, 0, done.stderr)
-        second = scene.propose(made("frame", "", [item(C, step=None)]))["id"]
-        command = f": frame-loop examine {second}"
-        scene.hook("PreToolUse", tool_name="Bash", tool_use_id="tier-hook", tool_input={"command": command})
-        event = {
-            "hook_event_name": "PostToolUse",
-            "cwd": str(scene.project),
-            "session_id": scene.session,
-            "tool_name": "Bash",
-            "tool_use_id": "tier-hook",
-            "tool_input": {"command": command},
-            "tool_response": {},
-        }
-        done = launch.run(RUN, input=json.dumps(event), capture_output=True, text=True, env=env)
-        self.assertEqual(done.returncode, 0, done.stderr)
-        for ident in (first, second):
-            examined = json.loads((scene.where / "proposals" / f"{ident}.examined.json").read_text("utf-8"))
-            self.assertEqual(examined["steps"]["0"]["maker"], "contributor-1")
         asked = [call["frame"] for call in scene.calls("gadfly") if call["frame"] is not None]
-        self.assertTrue(asked)
-        self.assertTrue(
-            all(each["battery"].get("reader", each["battery"]) == reading.CONTRIBUTOR_READER for each in asked)
-        )
+        self.assertTrue(asked)  # each part of the piece done, read in one turn by the reader chosen
+        self.assertTrue(all(each["battery"] == reading.READERS["sonnet"] for each in asked))
 
     def test_the_writer_and_the_switch_answer_the_word_the_band_keeps_and_the_look_reads_it_alone(self):
         scene = Scene(self)
-        held = scene.propose(made("frame", "", [item(C)]))["id"]
+        held = scene.propose(plan())["id"]
         nothing = {"approved.json": None, "switch": None}
         self.assertEqual(scene.by_hand("look"), (0, {"copies": nothing, "digests": nothing}))
         code, approved = scene.approving(held, "--ticked", "0")
@@ -291,17 +289,36 @@ class HandTests(unittest.TestCase):
                     if getattr(node, "attr", getattr(node, "id", None)) in HAND:
                         reached.append(path.name)
         self.assertEqual(reached, [])
-        scene = shop(Scene(self), holds=[{"words": "The tests pass.", "command": "exit 0"}])
+        scene = shop(Scene(self), holds=[{"words": "The tests pass.", "command": "exit 0", "piece": C}])
         with (
             mock.patch.object(machine, "approve") as ticked,
             mock.patch.object(machine, "set_switch") as switched,
+            mock.patch.object(machine, "set_filters") as filtered,
             mock.patch.object(proposal, "tick") as written,
         ):
             scene.hook("SessionStart")
             scene.call(lambda: scene.write("limits/count.py", "changed\n"))
-            scene.turn(lambda: scene.write("web/page.py", "changed\n"))
+            scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C)))
             scene.hook("UserPromptSubmit", prompt="Made up.")
-        self.assertEqual((ticked.call_count, switched.call_count, written.call_count), (0, 0, 0))
+        counts = (ticked.call_count, switched.call_count, filtered.call_count, written.call_count)
+        self.assertEqual(counts, (0, 0, 0, 0))
+
+    def test_no_module_opens_a_connection_of_its_own(self):
+        """Every model is reached through a program frame-loop runs, `claude` or `gadfly`, never by a socket."""
+        network = {"socket", "ssl", "http", "urllib", "ftplib", "smtplib", "asyncio", "socketserver", "xmlrpc"}
+        for path in sorted((ROOT / "frameloop").glob("*.py")):
+            tree = ast.parse(path.read_text("utf-8"))
+            imported = {
+                alias.name.split(".")[0]
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Import)
+                for alias in node.names
+            }
+            imported |= {
+                (node.module or "").split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
+            }
+            with self.subTest(module=path.name):
+                self.assertEqual(imported & network, set())
 
     def test_nothing_but_the_test_pin_and_the_hooks_mark_is_read_from_the_environment(self):
         found = {}
@@ -316,66 +333,97 @@ class HandTests(unittest.TestCase):
                     "pinned = os.environ.get(PIN)",
                     "env = {**os.environ, **more} if more else None",  # handed on to git, not read
                     "if os.environ.get(machine.IN_HOOK):",
-                    "said = os.environ.get(TIER)",
+                    "said = os.environ.get(READER_SETTING)",
                 ]
             ),
         )
         self.assertIn(f"export {machine.IN_HOOK}=1", RUN.read_text("utf-8"))
         self.assertNotIn(machine.IN_HOOK, LAUNCHER.read_text("utf-8"))
+        self.assertIn('FRAME_LOOP_READER="${FRAME_LOOP_READER-}"', RUN.read_text("utf-8"))  # the hooks read the reader
+        self.assertNotIn(
+            "FRAME_LOOP_READER", LAUNCHER.read_text("utf-8")
+        )  # nothing the person's own hand runs reads it
         for launcher in (RUN, LAUNCHER):
-            source = launcher.read_text("utf-8")
-            self.assertIn('FRAME_LOOP_TIER="${FRAME_LOOP_TIER-}"', source)
-            self.assertNotIn("TRAINING_OK", source)  # one name chooses the tier, and no second name allows it
+            self.assertNotIn("FRAME_LOOP_TIER", launcher.read_text("utf-8"))  # the tiers are gone, and no name of them
+            self.assertNotIn("TRAINING_OK", launcher.read_text("utf-8"))
 
 
 class CheckTests(unittest.TestCase):
-    """The check runs itself: `examine` checks a kept proposal as the band asks once it is kept with the check on;
-    `show` says whether the check is on; and with it on, no script can approve a row that was not checked."""
-
-    MADE = "1. A client is one caller.\n2. Each request adds one."
+    """A plan asks no model before approval: `show` gives it with its own digest and the switch, and there is no
+    examination to run or to read."""
 
     def scene(self, on=True):
         scene = Scene(self)
         scene.write("notes.py")
         scene.commit()
         machine.set_switch(scene.where, on)
-        scene.fakes(
-            gadfly={
-                "readers": {"alone-": "stuck", "split-": "all", "contract-": "all"},
-                "step": self.MADE,
-                "reversed_step": "1. Clients share one count.",
-            }
-        )
         scene.hook("UserPromptSubmit", prompt="Made up.")  # the switch as the person set it, taken by the watch
         return scene
 
-    def test_examine_checks_a_kept_proposal_and_says_so_and_with_the_check_off_checks_nothing(self):
+    def test_show_gives_the_plan_by_its_own_digest_and_the_switch_and_examine_is_no_verb(self):
         scene = self.scene()
-        held = scene.propose(made("frame", "", [item("Requests are counted per client and per day.")]))["id"]
-        code, said = scene.by_hand("examine", held, "--session", scene.session)
-        self.assertEqual(code, 0)
-        self.assertIn("0", said["examined"]["steps"])
-        self.assertTrue(said["said"].startswith(f"frame-loop checked proposal {held}:"))
-        self.assertTrue((scene.where / "proposals" / f"{held}.examined.json").exists())
-        self.assertEqual(scene.by_hand("show", held)[1]["check"], "on")
+        held = scene.propose(plan())["id"]
+        code, shown = scene.by_hand("show", held)
+        raw = (scene.where / "proposals" / f"{held}.json").read_bytes()
+        self.assertEqual((code, sorted(shown)), (0, ["check", "proposal", "reads", "settled", "shown"]))
+        self.assertEqual((shown["shown"], shown["check"]), (hashlib.sha256(raw).hexdigest(), "on"))
+        self.assertEqual(scene.by_hand("examine", held, "--session", scene.session), (2, words.usage()))
+        self.assertEqual(sorted(path.name for path in (scene.where / "proposals").iterdir()), [f"{held}.json"])
+        self.assertEqual(scene.calls(), [])  # no model asked
         off = self.scene(on=False)
-        held = off.propose(made("frame", "", [item("Requests are counted per client and per day.")]))["id"]
-        self.assertEqual(off.by_hand("examine", held), (0, {"examined": None, "said": words.examine_off(held)}))
-        self.assertFalse((off.where / "proposals" / f"{held}.examined.json").exists())
-        self.assertEqual(off.by_hand("show", held)[1]["check"], "off")
-        self.assertEqual(off.by_hand("examine", "9")[0], 1)
+        self.assertEqual(off.by_hand("show", off.propose(plan())["id"])[1]["check"], "off")
 
-    def test_with_the_check_on_a_script_cannot_approve_a_row_that_was_not_checked(self):
-        scene = self.scene()
-        said = "Requests are counted per client and per day."
-        held = scene.propose(made("frame", "", [item(said, step=None)]))["id"]
-        refused = _said(scene.approving(held, "--ticked", "0"))
-        self.assertEqual(refused, (1, {"written": [], "approved": 0, "said": words.unchecked_rows([said], 1)}))
-        scene.by_hand("examine", held)
-        self.assertEqual(scene.approving(held, "--ticked", "0")[0], 0)  # checked: written
-        off = self.scene(on=False)
-        held = off.propose(made("frame", "", [item(said, step=None)]))["id"]
-        self.assertEqual(off.approving(held, "--ticked", "0")[0], 0)  # the person's own switch: off
+
+class WaitingTests(unittest.TestCase):
+    """Turned on, the switch says what waits to be read and what it will spend; a plan's picker says it before OK."""
+
+    def plan_of_four(self, scene):
+        """A plan of one task over four pieces, each of one part, approved with the check on."""
+        items = [declared("UP1", "Notes are kept.")]
+        order = []
+        for n in range(1, 5):
+            items.append(entry(f"IM{n}", f"Note {n} is kept.", rests=[on_item("UP1")]))
+            order.append((f"Note {n} stays in the list.", [f"IM{n}"]))
+        ident = scene.propose(lay(items, order))["id"]
+        self.assertEqual(scene.by_hand("show", ident)[1]["reads"], {"parts": 4, "tasks": 1, "calls": 60})
+        scene.by_hand("switch", "on")
+        code, said = scene.approving(ident, "--ticked", ",".join(str(n) for n in range(5)))
+        self.assertEqual(code, 0, said)
+        return [said for said, _ in order]
+
+    def test_turned_on_the_switch_says_what_waited_and_what_reading_it_spends(self):
+        scene = Scene(self)
+        scene.write("notes.py", "notes = []\n")
+        scene.commit()
+        pieces = self.plan_of_four(scene)
+        scene.by_hand("switch", "off")
+        self.assertEqual(
+            scene.by_hand("switch", "on")[1]["said"], words.switched(True)
+        )  # none waits: on, and that is all
+        scene.by_hand("switch", "off")
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.write("notes.py", "notes = sorted(notes)\n")
+        scene.done(*pieces)
+        scene.hook("Stop", stop_hook_active=False)
+        said = scene.by_hand("switch", "on")[1]["said"]
+        self.assertEqual(said, words.switched(True, 4, 60))
+        waited = "The next turn's end reads what waited: about 60 reader calls."
+        self.assertEqual(said, f"frame-loop: The check is on. {waited}")  # in the person's nouns
+
+    def test_turned_on_the_switch_says_what_one_piece_done_while_it_was_off_will_spend(self):
+        scene = Scene(self)
+        scene.write("notes.py", "notes = []\n")
+        scene.commit()
+        pieces = self.plan_of_four(scene)
+        scene.by_hand("switch", "off")
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.write("notes.py", "notes = sorted(notes)\n")
+        scene.done(pieces[0])
+        scene.hook("Stop", stop_hook_active=False)
+        said = scene.by_hand("switch", "on")[1]["said"]
+        self.assertEqual(said, words.switched(True, 1, 24))  # its part and the task above it, 12 calls each
+        self.assertNotIn("piece", said)  # what waited and its reader calls: no piece or part named
+        self.assertNotIn("part", said)
 
 
 if __name__ == "__main__":

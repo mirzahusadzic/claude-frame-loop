@@ -1,0 +1,22 @@
+# Your own words became no task, and the person says yes: their words are left out, and told so.
+# Holds calls 1 and 5. The picker's head and its line of keys are filled from what the tool draws.
+
+you type      Keep my notes in the order they came. Nothing is ever deleted.
+the session   lays the request out
+the session   proposes a plan that makes no task of the second sentence
+you see        frame-loop · pick · shop
+               ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1
+               To answer
+               ❯ Your words: Nothing is ever deleted.                                 │ Review
+                   ↳ No task is made of them. Leave them out?                         │
+               About {calls} reader calls.
+                 OK, build it
+               y: yes · enter change · 1–4 groups · h: help · esc close
+
+you press     y
+you press     o
+you see       I approved the plan: 1 task and 1 command.
+                1  Notes are listed in the order they came.
+              I said yes to:
+                    Left out: Nothing is ever deleted.
+you see       frame-loop · approved 1 task in shop

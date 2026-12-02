@@ -9,9 +9,11 @@ import time
 import unittest
 from pathlib import Path
 
-from scene import L, Scene, item, proposal, texts
+from scene import Scene, claim, frame, texts
 
 from frameloop import approval, claims, hooks, machine, watch, words
+
+L = "Requests are counted for each client."
 
 
 def forge(scene, edit):
@@ -28,18 +30,21 @@ def forge(scene, edit):
 
 class WordTests(unittest.TestCase):
     def framed(self, on=False, ran=None):
-        """A claim at the root, ticked at the person's press in the picker, with the switch as they set it."""
+        """A piece at the root with its command, ticked by the person's own hand and kept as the band's word, with the
+        switch as they set it."""
         scene = Scene(self)
         scene.write("count.py", "count = {}\n")
         scene.commit()
         scene.hook("SessionStart")
-        holds = [{"words": "The tests pass.", "command": "exit 0"}]
-        scene.pressed("approve", scene.propose(proposal("frame", "", [item(L)], holds=holds))["id"], "--ticked", "0")
+        holds = [{"words": "The tests pass.", "command": "exit 0", "piece": L}]
+        scene.frame(frame("", [claim(L)], holds))
+        scene.approve("")
+        scene.word = machine.copies(scene.where)  # as the band keeps its own write
         scene.pressed("switch", "on" if on else "off")
         scene.look()
         scene.hook("UserPromptSubmit", prompt="I approved it.")
         self.ran = scene.outside / "ran"
-        self.forged = {"words": "The tests pass.", "command": f"touch '{Path(self.ran).as_posix()}'"}
+        self.forged = {"words": "The tests pass.", "command": f"touch '{Path(self.ran).as_posix()}'", "piece": L}
         return scene
 
     def tick_forged(self, scene):
@@ -69,8 +74,11 @@ class WordTests(unittest.TestCase):
             code, said = scene.look()  # the band's look, before the turn's end hook
             self.assertEqual((code, said["restored"]), (0, [approval.FILE, watch.WATCH]))
             self.assertEqual(said["said"], words.restored([approval.FILE, watch.WATCH]))
+            put_back = "frame-loop: approved.json and watch.json: put back to the person's word as the band keeps it;"
+            self.assertEqual(said["said"], put_back + " what another hand wrote there counts for nothing")  # one shape
             self.assertEqual(machine.copies(scene.where), scene.word)
             scene.write("count.py", "count = 1\n")
+            scene.done(L)  # its piece done: only a command the person ticked runs
             scene.hook("Stop")
             self.assertFalse(self.ran.exists())
             self.assertNotIn(claims.hold_tick("", self.forged), hooks.see(scene.project).ticks)
@@ -87,6 +95,7 @@ class WordTests(unittest.TestCase):
             seen = hooks.see(scene.project)
             self.assertEqual((seen.on, claims.hold_tick("", self.forged) in seen.ticks), (False, False))
             scene.write("count.py", "count = 1\n")
+            scene.done(L)  # its piece done: only a command the person ticked runs
             scene.hook("Stop")
             self.assertFalse(self.ran.exists())
 
@@ -102,6 +111,7 @@ class WordTests(unittest.TestCase):
             scene.call(shell, call="forge")
             self.assertEqual(scene.look()[1]["restored"], [approval.FILE, watch.WATCH])  # the record was lost too
             scene.write("count.py", "count = 1\n")
+            scene.done(L)  # its piece done: only a command the person ticked runs
             scene.hook("Stop")
             self.assertFalse(self.ran.exists())
             self.assertNotIn(claims.hold_tick("", self.forged), hooks.see(scene.project).ticks)
@@ -113,14 +123,47 @@ class WordTests(unittest.TestCase):
         self.assertEqual(scene.look()[1]["restored"], [watch.WATCH])
         self.assertTrue(hooks.see(scene.project).on)
 
-    def test_the_examination_takes_the_switch_as_the_watch_took_it_never_from_the_file_alone(self):
-        scene = self.framed()
-        scene.fakes(gadfly={"readers": {"alone-": "worded"}})
-        held = scene.propose(proposal("frame", "", [item("Each client is shown its count.", step=None)]))["id"]
-        scene.call(lambda: machine.set_switch(scene.where, True), call="switched")  # in a call: it never counts
-        said = "\n".join(texts(scene.shell(f": frame-loop examine {held}", call="examine")))
-        self.assertEqual(scene.calls("gadfly"), [])
-        self.assertIn(words.FORM_ONLY, said)
+    def running(self, scene, n=watch.KEEP + 1):
+        """What runs, written n times as a hook's own write while a long run goes on, each an entry of the chain."""
+        held = {"said": "made up", "began": time.time(), "at": time.time(), "until": time.time() + 600, "pid": 1}
+        for k in range(n):
+            self.assertTrue(machine.set_now(scene.where, scene.session, {**held, "records": k}))
+
+    def test_the_persons_own_switch_counts_though_a_runs_own_writes_fill_the_chain_before_a_hook_looks(self):
+        foreign = words.foreign(machine.SWITCH, words.when("since", ""))
+        for to in ("off", "on"):
+            with self.subTest(to=to):
+                scene = self.framed(on=to == "off")
+                self.assertEqual(scene.pressed("switch", to)["said"], words.switched(to == "on"))  # while a run goes on
+                self.running(scene)  # more of its own writes than the chain keeps, before any hook looks
+                told = "\n".join(texts(scene.hook("Stop")))
+                self.assertNotIn(foreign, told)  # the person's own writer, never another hand
+                told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Next.")))
+                self.assertNotIn(foreign, told)
+                self.assertEqual(watch.trust(scene.where, take=False).switch, to == "on")  # taken as theirs
+                self.assertEqual(hooks.see(scene.project).on, to == "on")
+
+    def test_a_switch_another_hand_writes_while_the_chain_is_long_still_counts_for_nothing(self):
+        for was, forged in (("on", "off"), ("off", "on")):
+            with self.subTest(forged=forged):
+                scene = self.framed(on=was == "on")
+                self.running(scene)
+                machine.write_whole(scene.where / machine.SWITCH, f"{forged}\n")  # no entry of the person's own
+                self.running(scene)
+                foreign = words.foreign(machine.SWITCH, words.when("since", ""))
+                self.assertIn(foreign, "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Next."))))
+                self.assertEqual(watch.trust(scene.where, take=False).switch, was == "on")  # as the person set it
+                self.assertFalse(hooks.see(scene.project).on)  # a forged on counts for nothing; a forged off is off
+                self.assertEqual(scene.look()[1]["restored"], [machine.SWITCH])  # the band puts the copy back
+                self.running(scene)  # and a run's own writes fill the chain before a hook looks
+                self.assertNotIn(foreign, "\n".join(texts(scene.hook("Stop"))))  # the look's write, which it told
+                self.assertEqual(hooks.see(scene.project).on, was == "on")
+                to = "off" if was == "on" else "on"
+                self.assertEqual(scene.pressed("switch", to)["said"], words.switched(to == "on"))  # undone, then theirs
+                self.running(scene)
+                self.assertEqual(scene.look()[1]["restored"], [])
+                self.assertNotIn(foreign, "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Again."))))
+                self.assertEqual(hooks.see(scene.project).on, to == "on")
 
     def test_a_copy_gone_is_written_again_and_a_first_look_takes_out_what_the_band_never_wrote(self):
         scene = self.framed(on=True)
@@ -138,14 +181,27 @@ class WordTests(unittest.TestCase):
         scene = self.framed()
         self.assertEqual(
             scene.by_hand("look", given=json.dumps(scene.word), marked=True),
-            (1, {"restored": [], "said": words.IN_HOOK}),
+            (1, {"restored": [], "said": words.in_hook("look")}),
         )
         before = machine.copies(scene.where)
         code, read = scene.by_hand("look")
         self.assertEqual((code, read["copies"]), (0, before))
+        kept_before = json.dumps({"version": 1, "ticked": ["a"], "sets": {"": {}}})  # an older release's ticks
+        old = json.dumps({"approved.json": kept_before, "switch": "on\n"})
+        for given in ('{"approved.json": 1}', old):  # out of its form, as an older release kept it: set aside
+            with self.subTest(given=given):
+                answer = (0, {"restored": [], "dropped": True, "said": words.WORD_SET_ASIDE})
+                self.assertEqual(scene.by_hand("look", given=given), answer)
+                self.assertEqual(machine.copies(scene.where), before)
+        said = scene.by_hand("look", given=old)[1][
+            "said"
+        ]  # as the person reads it: their things, the check off, the fix
         self.assertEqual(
-            scene.by_hand("look", given='{"approved.json": 1}'), (1, {"restored": [], "said": words.WORD_UNFORMED})
+            said,
+            "frame-loop: your approvals and switch: kept by an earlier release, so they start afresh, with the check "
+            "off. Turn it on with /frame-loop on, and ask Claude for the plan again.",
         )
+        self.assertNotIn(".json", said)  # no file of the tool's own
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="out", tool_input={})
         forge(scene, lambda held: held["kept"].update(switch="on"))
         machine.write_whole(scene.where / machine.SWITCH, "on\n")

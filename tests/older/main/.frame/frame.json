@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "place": "",
+ "claims": [
+  {
+   "words": "A note can be added from the command line.",
+   "of": "A note can be added from the command line.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "state": "open"
+  }
+ ],
+ "holds": [
+  {
+   "words": "The tests pass.",
+   "command": "python3 -m unittest"
+  }
+ ],
+ "split": null,
+ "open": []
+}

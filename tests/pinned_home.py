@@ -85,7 +85,7 @@ MARK = ".made-by-the-suite"  # machine.SUITE_MARK: the tool follows the pin only
 
 for _name in [name for name in os.environ if name.startswith("GIT_")]:
     del os.environ[_name]
-os.environ.pop("FRAME_LOOP_TIER", None)
+os.environ.pop("FRAME_LOOP_READER", None)
 os.environ.update(
     {
         PIN: str(HOME),

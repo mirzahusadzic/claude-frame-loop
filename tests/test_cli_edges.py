@@ -7,11 +7,10 @@ import json
 import unittest
 from unittest import mock
 
-from scene import C, Scene, item
-from scene import proposal as made
+from scene import Scene, plan
 
 from frameloop import __main__ as command
-from frameloop import examine, machine, proposal, watch, words
+from frameloop import machine, proposal, watch, words, work
 
 
 def _called(func, *args, **given):
@@ -25,7 +24,7 @@ class CliEdgeTests(unittest.TestCase):
     def test_propose_outside_a_repository_stands_aside(self):
         scene = Scene(self)
         draft = scene.outside / "draft.json"
-        draft.write_text(json.dumps(made("frame", "", [item(C)])), "utf-8")
+        draft.write_text(json.dumps(plan()), "utf-8")
         self.assertEqual(
             scene.by_hand("propose", str(draft), cwd=scene.outside),
             (1, {"id": None, "path": None, "faults": [], "said": words.NOT_GIT}),
@@ -33,38 +32,17 @@ class CliEdgeTests(unittest.TestCase):
 
     def test_approve_where_nothing_can_be_written_writes_nothing(self):
         scene = Scene(self)
-        held = scene.propose(made("frame", "", [item(C)]))["id"]
+        held = scene.propose(plan())["id"]
         with (
             mock.patch.object(command, "_project", return_value=(scene.project, None)),
             mock.patch.object(command, "_out", return_value=None),
             mock.patch.object(proposal, "tick", side_effect=OSError()),
         ):
             self.assertEqual(
-                _called(command.approve, held, [0], None, None, "dead:beef"),
+                _called(command.approve, held, [0], "dead:beef"),
                 (1, {"written": [], "approved": 0, "said": words.UNWRITTEN}),
             )
         self.assertFalse((scene.project / ".frame").exists())
-
-    def test_examined_outside_a_repository_stands_aside(self):
-        scene = Scene(self)
-        self.assertEqual(
-            scene.by_hand("examine", "1", cwd=scene.outside),
-            (1, {"examined": None, "said": words.NOT_GIT}),
-        )
-
-    def test_examined_where_the_lock_is_held_says_the_check_could_not_run(self):
-        scene = Scene(self)
-        machine.set_switch(scene.where, True)
-        scene.hook("UserPromptSubmit", prompt="Made up.")
-        held = scene.propose(made("frame", "", [item(C, step=None)]))["id"]
-        with (
-            mock.patch.object(command, "_project", return_value=(scene.project, None)),
-            mock.patch.object(examine, "examine", side_effect=machine.Locked()),
-        ):
-            self.assertEqual(
-                _called(command.examined, held, scene.session),
-                (1, {"examined": None, "said": words.failed_whole(words.HAND_LOCKED_WHY)}),
-            )
 
     def test_switch_where_the_lock_is_held_keeps_the_switch(self):
         scene = Scene(self)
@@ -75,9 +53,34 @@ class CliEdgeTests(unittest.TestCase):
         ):
             self.assertEqual(
                 _called(command.switch, True),
-                (1, {"switch": "off", "said": words.HAND_LOCKED}),
+                (1, {"switch": "off", "said": words.hand_locked("switch")}),
             )
         self.assertFalse(machine.reading_on(scene.where))
+
+    def test_filters_where_the_lock_is_held_keeps_the_filter_trust(self):
+        scene = Scene(self)
+        with (
+            mock.patch.object(command, "_project", return_value=(scene.project, None)),
+            mock.patch.object(command, "_out", return_value=None),
+            mock.patch.object(machine, "set_filters", side_effect=machine.Locked()),
+        ):
+            self.assertEqual(
+                _called(command.filters, True), (1, {"filters": "off", "said": words.hand_locked("filters")})
+            )
+        self.assertFalse(machine.filters_on(scene.where))
+
+    def test_propose_refuses_when_a_filter_is_not_trusted(self):
+        scene = Scene(self)
+        draft = scene.outside / "draft.json"
+        draft.write_text(json.dumps(plan()), "utf-8")
+        with (
+            mock.patch.object(command, "_project", return_value=(scene.project, None)),
+            mock.patch.object(work, "snapshot", side_effect=work.Filters()),
+        ):
+            self.assertEqual(
+                _called(command.propose, draft),
+                (1, {"id": None, "path": None, "faults": [], "said": words.FILTERS_UNTRUSTED}),
+            )
 
     def test_line_outside_a_repository_stands_aside(self):
         scene = Scene(self)
@@ -86,13 +89,15 @@ class CliEdgeTests(unittest.TestCase):
             (1, {"line": None, "said": words.NOT_GIT}),
         )
 
-    def test_look_at_a_word_out_of_its_form_puts_nothing_back(self):
+    def test_look_at_a_word_out_of_its_form_sets_it_aside_and_puts_nothing_back(self):
         scene = Scene(self)
+        before = machine.copies(scene.where)
         with mock.patch.object(command, "_project", return_value=(scene.project, None)):
             self.assertEqual(
                 _called(command.look, "not json {"),
-                (1, {"restored": [], "said": words.WORD_UNFORMED}),
+                (0, {"restored": [], "dropped": True, "said": words.WORD_SET_ASIDE}),
             )
+        self.assertEqual(machine.copies(scene.where), before)
 
     def test_look_where_the_lock_is_held_puts_nothing_back(self):
         scene = Scene(self)
@@ -103,14 +108,14 @@ class CliEdgeTests(unittest.TestCase):
         ):
             self.assertEqual(
                 _called(command.look, given),
-                (1, {"restored": [], "said": words.HAND_LOCKED}),
+                (1, {"restored": [], "said": words.hand_locked("look")}),
             )
 
     def test_approve_with_no_numbers_is_answered_with_how_to_use_it(self):
         scene = Scene(self)
         for argv in (
             ("approve", "1", "--ticked", "x", "--shown", "a:b"),
-            ("approve", "1", "--ticked", "0", "--pick", "x", "--shown", "a:b"),
+            ("approve", "1", "--ticked", "0", "--pick", "x", "--shown", "a:b"),  # a pick no plan takes
         ):
             with self.subTest(argv=argv):
                 self.assertEqual(scene.by_hand(*argv), (2, words.usage()))

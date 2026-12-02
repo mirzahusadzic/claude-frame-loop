@@ -3,10 +3,11 @@ a lost chain, git giving no answer, a locked close, and the band standing aside.
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import json
 import unittest
 from unittest import mock
 
-from scene import Scene, shop
+from scene import C, Scene, claim, frame, shop
 
 from frameloop import hooks, machine, watch, words, work
 
@@ -36,8 +37,8 @@ class ElsewhereTests(unittest.TestCase):
         with mock.patch.object(hooks.watch, "look", side_effect=machine.Locked()):
             out = hooks.answer(event)
         text = out["hookSpecificOutput"]["additionalContext"]
-        self.assertIn(words.elsewhere(str(second.project)), text)
-        self.assertIn(words.locked("Bash"), text)
+        self.assertIn(words.elsewhere(str(second.project), words.locked("Bash")), text.splitlines())
+        self.assertIn(words.locked("Bash"), text.splitlines())  # this project's own
 
 
 class WatchLinesTests(unittest.TestCase):
@@ -92,12 +93,23 @@ class CloseTests(unittest.TestCase):
 
 class OutsideTests(unittest.TestCase):
     def test_outside_names_each_path_where_git_gives_no_answer(self):
-        scene = shop(Scene(self), on=False)
+        scene = Scene(self)
+        scene.write(".frame/frame.json", json.dumps({**frame("", [claim(C)]), "version": 1}))  # left out: no place
         seen = hooks.see(scene.project)
         with mock.patch.object(hooks.work, "blank", side_effect=work.GitFailed()):
             found = hooks._outside(seen, ["pkg/new.py", "limits/count.py"], "sometree")
-        self.assertIn("pkg/new.py", found)
-        self.assertNotIn("limits/count.py", found)
+        self.assertEqual(found, ["pkg/new.py", "limits/count.py"])
+
+
+class HolesTests(unittest.TestCase):
+    def test_holes_are_none_where_git_gives_no_answer(self):
+        scene = Scene(self)
+        scene.write(".frame/frame.json", json.dumps({**frame("", [claim(C)]), "version": 1}))  # left out: no place
+        scene.write("README.md")
+        seen = hooks.see(scene.project)
+        self.assertEqual(hooks._holes(seen), ["README.md"])
+        with mock.patch.object(hooks.work, "paths", side_effect=work.GitFailed()):
+            self.assertEqual(hooks._holes(seen), [])
 
 
 class ToldTooTests(unittest.TestCase):

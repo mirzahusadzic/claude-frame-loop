@@ -1,0 +1,72 @@
+"""The tool's boundary with what git itself runs: a configured clean filter waits for the person's trust, then runs
+while a hook snapshots the work; the snapshot with the reading off needs no model."""
+
+import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
+
+import shlex
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from scene import Scene, shop
+
+from frameloop import machine, words, work
+
+FILTER = "execution-test"  # the clean filter this test configures in its own disposable repository
+TRACE = "limits/count.trace"  # a new file the filter's pattern meets, in a place the person's claims own
+WORDS = "counted per client\n"
+
+
+def clean(scene: Scene, marker: Path) -> None:
+    """A clean filter that copies each file it cleans to the marker beside the repository, passing it through, so
+    the marker proves the filter ran and holds what it was given."""
+    scene.git("config", f"filter.{FILTER}.clean", f"tee {shlex.quote(str(marker))}")
+    scene.write(".gitattributes", f"*.trace filter={FILTER}\n")
+    scene.commit("A filter for trace files")
+
+
+class CleanFilterTests(unittest.TestCase):
+    def test_a_hook_tells_the_person_before_a_configured_filter_runs(self):
+        scene = shop(Scene(self), on=False)
+        marker = scene.outside / "clean-ran-hook.txt"
+        clean(scene, marker)
+        marker.unlink(missing_ok=True)
+        told = scene.hook("UserPromptSubmit", prompt="Made up.").get("systemMessage", "")
+        self.assertEqual(told, words.FILTERS_UNTRUSTED)
+        self.assertFalse(marker.exists())
+
+    def test_a_configured_clean_filter_waits_for_the_persons_trust(self):
+        scene = shop(Scene(self), on=False)
+        marker = scene.outside / "clean-ran.txt"
+        clean(scene, marker)
+        marker.unlink(missing_ok=True)
+        with self.assertRaises(work.Filters):
+            work.snapshot(scene.project, scene.where)
+        self.assertFalse(marker.exists())
+        self.assertFalse(machine.filters_on(scene.where))
+
+    def test_a_git_config_query_that_fails_refuses_the_snapshot(self):
+        scene = shop(Scene(self), on=False)
+        with mock.patch.object(work, "_spawn", return_value=(2, b"")):
+            with self.assertRaises(work.GitFailed):
+                work.snapshot(scene.project, scene.where)
+
+    def test_a_configured_clean_filter_runs_in_a_snapshot_while_the_reading_is_off(self):
+        scene = shop(Scene(self), on=False)
+        self.assertFalse(machine.reading_on(scene.where))
+        scene.fakes()
+        marker = scene.outside / "clean-ran.txt"
+        clean(scene, marker)
+        marker.unlink(missing_ok=True)
+        self.assertFalse(marker.exists())  # nothing ran the filter yet
+        code, answer = scene.by_hand("filters", "on")
+        self.assertEqual(code, 0, answer)
+        self.assertTrue(machine.filters_on(scene.where))
+        scene.turn(lambda: scene.write(TRACE, WORDS))  # the prompt's and the turn's end's snapshots
+        self.assertTrue(marker.is_file())  # the filter ran while the hooks snapshot the work
+        self.assertEqual(marker.read_text("utf-8"), WORDS)  # and it saw the changed file whole
+        self.assertEqual(scene.calls(), [])  # with the reading off, no model was asked
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from scene import unmade
 
-from frameloop import words
+from frameloop import hooks, words
 
 ROOT = Path(__file__).resolve().parent.parent
 _SPEC = importlib.util.spec_from_file_location("told", ROOT / "scripts" / "told.py")  # by its path: no package
@@ -40,6 +40,11 @@ def constants(tree):
     ]
 
 
+# How many sentences the tool may say, as docs/told.md holds them, set at the count after the faults were folded into
+# one shape: a new sentence takes an old one's place, and only the person moves the number.
+SENTENCES_BOUND = 536
+
+
 class WordsTests(unittest.TestCase):
     def test_docs_told_is_exactly_what_scripts_told_prints(self):
         printed = subprocess.run(
@@ -51,15 +56,25 @@ class WordsTests(unittest.TestCase):
         ).stdout
         self.assertEqual((ROOT / "docs" / "told.md").read_text("utf-8"), printed)
 
+    def test_the_tool_says_no_more_sentences_than_its_bound(self):
+        count = sum(len(said) for _, said in words.TOLD) + len(told.band())
+        self.assertLessEqual(
+            count, SENTENCES_BOUND, "a new sentence takes an old one's place, or the person moves the bound"
+        )
+
+    def test_a_group_of_the_page_titled_for_the_check_on_holds_nothing_said_with_it_off(self):
+        for title, said in words.TOLD:
+            if "with the check on" in title:
+                with self.subTest(title=title):
+                    self.assertEqual([each for each in said if "the check is off" in each], [])
+
     def test_the_page_holds_every_sentence_of_words_once(self):
         told = [template for _, said in words.TOLD for template in said]
         made = [value for name, value in vars(words).items() if name.isupper() and isinstance(value, str)]
         made += [
-            *words.GROUNDS.values(),
             *words.PLAIN_KINDS.values(),
-            *words.RESULTS.values(),
             *words.EXPECTED.values(),
-            *words.RESTORED_NAMES.values(),
+            *words.OWN_THINGS.values(),
         ]
         self.assertEqual(sorted(template for template in made if any(c.isalpha() for c in template)), sorted(told))
 
@@ -79,7 +94,7 @@ class WordsTests(unittest.TestCase):
         page = (ROOT / "docs" / "told.md").read_text("utf-8")
         section = page.split(f"\n### {words.PAGE[2]}\n", 1)[1]
         self.assertEqual(section.split("````text\n", 1)[1].split("\n````", 1)[0].split("\n"), texts)
-        for key in ("pick", "writerFailed", "cannotRun", "opened", "tool"):
+        for key in ("pick", "cannotRun", "opened", "tool"):
             with self.subTest(key=key):
                 self.assertIn(f"\n  {key}:", labels)  # the parse found LABELS itself
         self.assertNotIn("export const", labels + schema)  # and each object alone, ending where it ends
@@ -88,9 +103,7 @@ class WordsTests(unittest.TestCase):
     def test_the_bands_counts_are_the_tensions_words_says(self):
         source = told.block(told.LABELS.read_text("utf-8"), "LABELS")
         counts = dict(re.findall(r"(\w+): '([^']*)'", source.split("counts: {", 1)[1].split("}", 1)[0]))
-        self.assertEqual(
-            counts, {"open": words.OPEN, "fulfilled": words.FULFILLED, "rest": words.REST, "refused": words.REFUSED}
-        )
+        self.assertEqual(counts, {"open": words.OPEN, "fulfilled": words.FULFILLED, "rest": words.REST})
 
     def test_the_band_says_why_a_claim_is_not_read_in_the_turns_own_words(self):
         source = told.block(told.LABELS.read_text("utf-8"), "LABELS")
@@ -99,14 +112,16 @@ class WordsTests(unittest.TestCase):
             key: [told.joined(piece) for piece in re.findall(told.QUOTED, body)]
             for key, body in re.findall(r"(\w+): \[([^\]]*)\]", flags)
         }
-        for key, template in (
-            ("nostep", words.NOT_READ_NO_STEP),
-            ("off", words.NOT_READ_OFF),
-            ("opened", words.NOT_READ_OPENED),
-        ):
-            with self.subTest(key=key):
-                self.assertEqual(found[key], [template.split("{n} of them ", 1)[1]] * 2)
-        self.assertEqual(set(found), {"nostep", "off", "opened", "outside", "unchecked", "failing"})
+        self.assertEqual(found["opened"], [words.NOT_READ_OPENED.split("{n} of them ", 1)[1]] * 2)
+        why = words.NOT_READ_OFF.split(": ", 1)[1]  # the turn's reason, which the band says once and never counts
+        self.assertEqual(re.search(r"offWaits: '([^']*)'", source).group(1), why)
+        self.assertEqual({*found, "off"}, set(hooks.FLAGS))  # the band says the flags the hooks write, and no other
+
+    def test_a_firm_no_is_told_as_no_line_telling_it_never_as_a_change_against_a_row(self):
+        page = (ROOT / "docs" / "told.md").read_text("utf-8")
+        self.assertNotIn("speaks against", page)
+        self.assertEqual(words.BLOCK_GAP, "no line of what changed tells it")
+        self.assertIn(words.BLOCK_GAP, words.read_line("x", "gap", "open"))
 
     def test_no_other_module_makes_a_sentence(self):
         found = []
@@ -129,8 +144,6 @@ class WordsTests(unittest.TestCase):
         self.assertIn("is checked against what changed", words.HEAD_ON)
 
     def test_one_thing_has_one_wording_wherever_it_is_said(self):
-        none = "there is no proposal {id} in its form on this machine, for this project."
-        self.assertTrue(words.NO_PROPOSAL.endswith(none) and words.EXAMINE_NONE.endswith(none))  # writer, examination
         labels = told.block(told.LABELS.read_text("utf-8"), "LABELS")
         opened = [told.joined(m.group(1)) for m in re.finditer(rf"\n  (?:opened|waits):\s*({told.JOINED})", labels)]
         self.assertEqual(len(opened), 2)
@@ -141,11 +154,16 @@ class WordsTests(unittest.TestCase):
         accounts = (
             words.WRITER_MISSING,
             words.WRITER_LATE,
+            words.WRITER_LATE_SIZED,
             words.WRITER_FAILED,
-            words.WRITER_EMPTY,
             words.WRITER_FAULTED,
         )
         self.assertTrue(all("change's writer" in said for said in accounts))  # not the person's own writer, the frame's
+
+    def test_no_sentence_asks_ok_after_a_question_it_already_asks(self):
+        told = [template for _, said in words.TOLD for template in said]
+        for ending in ("? OK?", "? Keep it?"):
+            self.assertEqual([each for each in told if each.rstrip().endswith(ending)], [], ending)
 
     def test_a_line_words_does_not_make_is_found_out(self):
         self.assertEqual(unmade(words.failed("OSError")), [])
@@ -154,55 +172,9 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(unmade(line), [line])
 
     def test_rows_are_approved_in_a_project_or_place_a_folder_one_works_in(self):
-        for said in (words.WRITTEN_PART_ONE, words.WRITTEN_PART_MANY):
-            self.assertTrue(said.startswith("In {place}, I approved"), said)
         labels = told.block(told.LABELS.read_text("utf-8"), "LABELS")
         self.assertIn("\n  in: 'in',", labels)
         self.assertNotIn("\n  at: 'at',", labels)
-
-    def test_the_approved_prompt_puts_each_row_with_its_handle_on_a_line_of_its_own(self):
-        first, old = "Each request is counted.", "Requests are not counted."
-        second, part = "Each client sees its count.", "The API returns a count."
-        command, path = "python3 -m unittest tests.test_count", "docs/"
-        part_command = "python3 -m unittest tests.test_api"
-        split = {
-            "parts": ["api", "web"],
-            "contracts": [{"id": "c0", "command": "make check"}, {"id": "c1", "command": None}],
-        }
-        said = words.written(
-            [(first, old), (second, None)],
-            [
-                {"words": "The count tests pass.", "command": command},
-                {"words": "Only docs change.", "untouched": [path]},
-            ],
-            split,
-            [(first, "h-one"), (second, "h-two"), (part, "h-part")],
-            (("api", [(part, None)], [{"words": "The API tests pass.", "command": part_command}]),),
-        )
-        lines = said.splitlines()
-        self.assertGreaterEqual(len(lines), 12)
-        for row, handle in ((first, "h-one"), (second, "h-two"), (part, "h-part")):
-            with self.subTest(row=row):
-                own = [line for line in lines if row in line]
-                self.assertEqual(len(own), 1)
-                self.assertIn(handle, own[0])
-        for fact in (
-            old,
-            command,
-            "untouched: docs/",
-            "I approved its split into api, web, with what they share:",
-            "c0 (make check)",
-            f"c1 ({words.NO_CHECK})",
-            "In api, I approved 1 row:",
-            part_command,
-        ):
-            with self.subTest(fact=fact):
-                self.assertEqual(sum(fact in line for line in lines), 1)
-        self.assertEqual(lines.count("It holds with:"), 2)
-        self.assertIn(f"in place of “{old}”", next(line for line in lines if first in line))
-        self.assertTrue(all("; " not in line for line in lines))  # no two facts share one line
-        bare = words.written([(second, None)], [], {"parts": ["api", "web"], "contracts": []}, [(second, "h-two")])
-        self.assertEqual(bare.splitlines()[-1], "I approved its split into api, web, which share nothing.")
 
     def test_what_runs_puts_its_counts_before_any_quoted_words(self):
         for name in [name for name in vars(words) if name.startswith("NOW_")]:
@@ -211,14 +183,7 @@ class WordsTests(unittest.TestCase):
                 with self.subTest(name=name):
                     counts = [said.index(slot) for slot in ("{k}", "{n}") if slot in said]
                     self.assertLess(max(counts, default=-1), said.index("«"), said)
-        self.assertEqual(words.now_read("A note is kept.", 3, 5), "checking 3 of 5: «A note is kept.»")
-
-    def test_the_notice_that_could_not_be_checked_says_why(self):
-        why = "the notice writer gave no answer"
-        said = words.notice_unread(why)
-        self.assertEqual(said, words.NOTICE_UNREAD.format(why=why))
-        self.assertIn(why, said)
-        self.assertTrue(said.startswith("frame-loop could not check the implementer"))
+        self.assertEqual(words.NOW_CALLS.format(n=12, about=40), "12 of about 40 calls")
 
     def test_the_change_cut_for_the_writer_says_where_it_was_cut(self):
         said = words.cut_at(60, 120)
@@ -252,108 +217,44 @@ PERSON = (
     "HEAD_OFF",
     "HEAD_ON",
     "PROJECTS_HERE",
-    "SPLIT_FOUND",
-    "SPLIT_NOT_EXAMINED",
-    "SPLIT_FOUND_UNCARRIED",
-    "SPLIT_FOUND_UNSETTLED",
-    "LAST_ACROSS",
-    "LAST_NO_CHECK",
     "LAST_FAILED",
     "READY",
     "UNCOVERED_HERE",
-    "UNREAD",
-    "OPENED",
     "FULFILLED",
     "REST",
     "UNCOVERED",
     "COUNTED",
     "NOT_READ_OFF",
-    "NOT_READ_NO_STEP",
     "NOT_READ_OPENED",
     "NOT_READ_UNTICKED",
     "NOT_READ_WHY",
     "CHECK_FAILED",
-    "CHECK_FAILED_ALERT",
     "READ",
     "READ_AGAINST",
-    "UNREAD_LINE",
-    "RESTS",
-    "RESTS_RAN",
-    "RESTS_NO_SHAM",
-    "GAP",
-    "SILENT",
     "SILENT_NO_LINE",
     "SILENT_LOST",
     "SILENT_LOST_ONE",
-    "DOUBT",
-    "DOUBT_UNSETTLED",
-    "DOUBT_NOTICE",
-    "DOUBT_UNREVERSED",
     "READING_LOCKED",
-    "WORK_UNASKED",
-    "WORK_UNASKED_ONE",
-    "NOTICE_UNREAD",
-    "NO_STEP",
-    "NO_PARTS",
     "NOT_KEPT",
-    "UNFOUNDED",
-    "MARK_UNMADE",
-    "MARK_UNREVERSED",
-    "MARK_UNREAD",
-    "MARK_ALONE",
-    "MARK_ALONE_AT",
-    "MARK_ALONE_UNSETTLED",
-    "MARK_UNCARRIED",
-    "MARK_SPLIT_UNSETTLED",
-    "MARK_SPLIT_UNREVERSED",
-    "MARK_IDLE",
-    "MARK_CONTRACT",
-    "MARK_CONTRACT_UNSETTLED",
     "UNAPPROVED_WORK",
-    "UNAPPROVED_ALERT",
-    "FAILED_WHOLE",
-    "NO_STEP_MADE",
-    "TIER_UNKNOWN",
+    "READER_UNKNOWN",
     "ACCOUNTS_USAGE",
     "ACCOUNTS_NO_FOLDER",
     "ACCOUNTS_NONE",
     "ACCOUNTS_HEAD",
     "ACCOUNTS_HEAD_ALL",
-    "ACCOUNTS_NOTICE",
     "ACCOUNTS_DROPPED",
     "WATCHED_PROPOSAL",
-    "NOW_EXAMINING",
-    "NOW_ALONE",
-    "NOW_ABOVE",
-    "NOW_CONTRACT",
     "NOW_TURN",
     "NOW_WAITING",
-    "NOW_ACCOUNT",
-    "NOW_NOTICE",
-    "NOW_WHICH",
-    "NOW_WHICH_NOTICE",
-    "NOW_READ",
-    "NOW_GATE",
-    "TOOK_EXAMINED",
+    "NOW_READING",
+    "NOW_CALLS",
     "TOOK_READING",
     "SPENT_TOKENS",
     "SPENT_CALLS",
     "SPENT_CALLS_ONE",
-    "WRITTEN_ONE",
-    "WRITTEN_MANY",
-    "WRITTEN_PART_ONE",
-    "WRITTEN_PART_MANY",
-    "CROSSING_WHOLE",
-    "UNCHECKED_ROWS",
     "CHANGED_SINCE_SHOWN",
     "SWITCHED",
-    "STEP_CLIMBS",
-    "STEP_STAYS",
-    "STEP_STOPS",
-    "STEP_TOP",
-    "UNSETTLED_GATE",
-    "WRITTEN_SPLIT",
-    "WRITTEN_SPLIT_BARE",
 )
 SESSION_LABELS = (
     "tool",
@@ -392,7 +293,7 @@ MAKERS = (
     r"\bbears on\b",
     r"\bmaker calls\b",
     r"\breader records\b",
-    r"\bnot read\b",
+    r"\bnot checked\b",  # one word for a state everywhere: a row the check did not read is "not read"
 )
 
 
@@ -414,38 +315,6 @@ class PlainWordsTests(unittest.TestCase):
                 for maker in MAKERS:
                     self.assertIsNone(re.search(maker, told.joined(text), re.I), f"{key}: {told.joined(text)}")
 
-    def test_each_mark_a_person_answers_says_what_the_yes_is_to_and_names_the_other_row_or_part(self):
-        questions = (
-            "MARK_ALONE",
-            "MARK_ALONE_AT",
-            "MARK_ALONE_UNSETTLED",
-            "MARK_UNCARRIED",
-            "MARK_SPLIT_UNSETTLED",
-            "MARK_IDLE",
-            "MARK_CONTRACT",
-            "MARK_CONTRACT_UNSETTLED",
-        )
-        for name in questions:
-            said = getattr(words, name)
-            with self.subTest(name=name):  # a question of its own, never a bare OK? after a finding
-                self.assertTrue(said.endswith("?") and not said.endswith("OK?"), said)
-        for name in ("MARK_UNREVERSED", "MARK_SPLIT_UNREVERSED", "MARK_UNMADE", "MARK_UNREAD"):
-            with self.subTest(name=name):  # no person can answer these: said plainly, asked nothing
-                self.assertFalse(getattr(words, name).endswith("?"))
-        above = "add saves the text it is given as one note"
-        self.assertEqual(words.mark_uncarried(above), words.MARK_UNCARRIED.format(above="add saves the text it is…"))
-        self.assertIn("«--list prints them numbered»", words.mark_idle("store", "--list prints them numbered"))
-        self.assertIn("store", words.mark_idle("store", "x"))
-        self.assertEqual(words.mark_contract(["store", "cli"]), words.MARK_CONTRACT.format(sides="store and cli"))
-        self.assertEqual(
-            words.mark_alone("jot edit keeps the same number"), words.MARK_ALONE_AT.format(words="the same")
-        )
-        self.assertEqual(words.mark_alone("jot edit keeps it as it is"), words.MARK_ALONE)
-
-    def test_the_words_a_mark_names_as_pointing_outside_a_row_are_those_the_readers_are_told_of(self):
-        quoted = re.findall("«([^»]+)»", words.ALONE_INSTRUCTION)
-        self.assertEqual(sorted(quoted), sorted(words.POINTERS))
-
     def test_the_session_is_pointed_at_the_pickers_own_pane_never_at_the_band(self):
         labels = told.block(told.LABELS.read_text("utf-8"), "LABELS")
         found = {
@@ -460,11 +329,27 @@ class PlainWordsTests(unittest.TestCase):
         for each in (words.PROPOSE, found["opened"], found["tool"]):
             self.assertIn("a pane of its own", each)
 
+    def test_a_plan_approved_counts_what_it_holds_and_numbers_the_persons_rows_as_the_picker_did(self):
+        rows = [(1, False, "wc.py counts big files."), (2, False, "--lines prints the count."), (3, True, "A README.")]
+        said = words.plan_approved(rows, 0).splitlines()  # no command: not counted at all
+        self.assertEqual(said[0], "I approved the plan: 3 tasks.")  # no piece, no folder named: tasks and commands
+        self.assertEqual(
+            said[1:], ["  1  wc.py counts big files.", "  2  --lines prints the count.", "  3  Extra: A README."]
+        )
+        self.assertEqual(
+            words.plan_approved(rows[:2], 1).splitlines()[0], "I approved the plan: 2 tasks and 1 command."
+        )
+
     def test_the_session_is_not_asked_to_run_the_examination_itself(self):
         labels = told.block(told.LABELS.read_text("utf-8"), "LABELS")
         for said in (words.PROPOSE, labels):
             self.assertNotIn("frame-loop examine", said)
-        self.assertIn("checks the proposal itself", words.PROPOSE)
+        self.assertIn("at once in a pane of its own, with nothing more checked before approval", words.PROPOSE)
+        for said in (words.PROPOSE, labels):  # a plan is shown at once, and checked as each piece is done
+            self.assertNotIn("checks the proposal itself", said)
+            self.assertNotIn("is checked, when", said)
+            self.assertNotIn("root of rows", said)
+            self.assertNotIn("You said", said)
 
 
 if __name__ == "__main__":

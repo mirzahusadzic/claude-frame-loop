@@ -223,6 +223,17 @@ class ChangedTests(unittest.TestCase):
         found = watch._changed(alone, {machine.READINGS: "state-1"}, "since", "")
         self.assertEqual([(change.name, change.kind) for change in found], [(machine.READINGS, "foreign")])
 
+    def test_a_file_an_older_release_watched_and_this_one_does_not_is_no_change(self):
+        hook_entry = {"by": "hook", "event": "SessionStart", "session": "s", "call": "", "at": 0.0}
+        base = {"calls": {}, "kept": {"ticks": [], "sets": {}, "switch": "off", "upto": -1}, "rows": []}
+        old = {"proposals/1.examined.json": "state-1", "proposals/1.json": "state-1", ".frame/frame.json": "state-1"}
+        held = {**base, "files": old, "chain": {"0": hook_entry}}
+        found = watch._changed(held, {}, "since", "")  # each of them gone since
+        self.assertEqual(
+            [(change.name, change.kind) for change in found],
+            [(".frame/frame.json", "frame"), ("proposals/1.json", "proposal")],  # never the examination's
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

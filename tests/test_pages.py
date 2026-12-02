@@ -10,11 +10,16 @@ import unittest
 from pathlib import Path
 from urllib.parse import unquote
 
+from frameloop import words as told_words
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 MADE = {"docs/told.md"}  # made by scripts/told.py, never by hand
 # Pages not yet brought to the layout: each left this set as it was rewritten, and it is to stay empty.
 PENDING: set = set()
+# Pages that still hold their promises as numbered headings, each to leave this set as it is reworked into the house
+# form: a promise a bold line, its number in its anchor alone. It is to stay empty.
+NUMBERED: set = set()
 SECTIONS = [
     "How it works",
     "Install",
@@ -64,11 +69,13 @@ def slug(text: str) -> str:
 
 
 def headings(path: Path) -> set[str]:
+    """Every anchor of a page: each heading by its slug, and each `<a id>` a promise keeps its number in."""
     found = []
     for line in without_code(path.read_text("utf-8")).splitlines():
         held_ = re.match(r"^#{1,6}\s+(.+)$", line)
         if held_:
             found.append(slug(held_.group(1)))
+        found += re.findall(r'<a id="([\w-]+)"></a>', line)
     return set(found)
 
 
@@ -110,12 +117,24 @@ def prose_units(path: Path) -> list[tuple[str, str]]:
 
 
 class PagesTests(unittest.TestCase):
+    def test_no_page_for_people_numbers_a_promise_as_a_heading_or_names_an_items_id(self):
+        for page in pages():
+            if relative(page) in MADE:
+                continue
+            text = without_code(page.read_text("utf-8"))
+            with self.subTest(page=relative(page)):  # an item's id, as UP1, is the agent's: a person never sees one
+                self.assertEqual(re.findall(r"(?<![%\w])[A-Z]{1,3}\d+\b", text), [])
+                if relative(page) not in NUMBERED:
+                    self.assertEqual(re.findall(r"^#+ n\d+\.", text, re.M), [])
+
     def test_the_readme_footer_maps_every_page_a_person_reads(self):
         readme = (ROOT / "README.md").read_text("utf-8")
         footer = readme.rstrip().split("\n\n")[-1]
         named = set(links(footer))
         wanted = {relative(page) for page in DOCS.glob("*.md") if relative(page) not in PENDING}
-        self.assertEqual(named, wanted | {"AGENTS.md"})
+        self.assertEqual(
+            named, wanted | {"AGENTS.md", "CONTRIBUTING.md", "SECURITY.md", "LICENSE"}
+        )  # whole, as Crossings
         for target in named:
             self.assertTrue((ROOT / target).is_file(), target)
 
@@ -149,6 +168,10 @@ class PagesTests(unittest.TestCase):
         for file in re.findall(r'(?:srcset|src)="([^"]+)"', picture):
             self.assertTrue((ROOT / file).is_file(), file)
         self.assertRegex(picture, r'alt="[^"]{80,}"')
+        self.assertRegex(picture, r'<img [^>]*width="830"')  # brought down to the page's width, as Crossings'
+        self.assertRegex(readme, r'<a href="docs/images/cross-cut-dark.svg">\s*<picture>')  # and a link to the whole
+        badges = re.findall(r"^\[?!\[([^\]]+)\]", readme.split("\n\n", 2)[1], re.M)
+        self.assertEqual(len(badges), 7, badges)  # CI, DOI, licence, plugin, Python, platforms and status
         self.assertRegex(readme.split("</picture>", 1)[1], r'<p align="center"><em>[^<]+</em></p>')
         bullets = re.findall(r"^- \*\*[^*]+\.\*\* ", readme.split("\n---\n", 1)[0], re.M)
         self.assertTrue(4 <= len(bullets) <= 8, bullets)
@@ -170,7 +193,7 @@ class PagesTests(unittest.TestCase):
                         self.assertFalse(after.startswith(("#", "|", "-", "```")), f"{line} opens with no lead")
 
     def test_the_loop_chart_is_in_the_house_style(self):
-        check = (DOCS / "check.md").read_text("utf-8")
+        check = (DOCS / "checking.md").read_text("utf-8")
         self.assertEqual(check.count("```mermaid"), 1)
         chart = check.split("```mermaid\n", 1)[1].split("\n```", 1)[0]
         for line in (
@@ -186,24 +209,28 @@ class PagesTests(unittest.TestCase):
         self.assertEqual(len(nodes), len(re.findall(r'^\s*\w+\["', chart, re.M)))  # every node a title and a detail
         self.assertIn("-.->", chart)  # the optional path is dashed
         self.assertRegex(chart, r"classDef \w+ fill:#[0-9a-f]{8}")  # translucent fills by role
+        for source in ("cmds", "read", "tasks"):  # what did not hold goes back from each step that judges it
+            self.assertRegex(chart, rf"\n\s*{source} -\.[^\n]*\.-> back\n")
         caption = check.split("\n```", 2)[2].lstrip().splitlines()[0]
         self.assertRegex(caption, r'^<p align="center"><em>[^<]+</em></p>$')  # centred, as the README's figure is
 
-    def test_the_pages_say_who_trains_and_what_a_person_must_set(self):
-        privacy = (DOCS / "privacy.md").read_text("utf-8")
-        settings = (DOCS / "settings.md").read_text("utf-8")
-        self.assertRegex(privacy, r"\| Private, the default \|.*\| No \|")
-        self.assertRegex(privacy, r"\| Contributor \|.*\| Yes: your rows and the account of your work \|")
-        self.assertIn("| `FRAME_LOOP_TIER` |", settings)
+    def test_the_pages_say_who_reads_that_none_trains_and_what_a_person_may_set(self):
+        privacy = (DOCS / "trust.md").read_text("utf-8")
+        settings = (DOCS / "setup.md").read_text("utf-8")
+        self.assertRegex(privacy, r"\| Luna, the default \|.*\| None \| No \|")
+        self.assertRegex(privacy, r"\| Sonnet \|.*\| None \| No \|")
+        self.assertIn("By default the account of a change goes to the Luna reader, on OpenAI's endpoint.", privacy)
+        self.assertIn("| `FRAME_LOOP_READER` |", settings)
         self.assertIn("checked when you open it again with the check on", settings)
-        self.assertIn("- **A tier.**", (DOCS / "words.md").read_text("utf-8"))
-        for page in held():  # the tier alone chooses: no second name allows training
+        self.assertIn("- **The reader.**", (DOCS / "checking.md").read_text("utf-8"))
+        for page in held():  # no tier is left, and no name allows training
             with self.subTest(page=relative(page)):
-                self.assertNotIn("FRAME_LOOP_TRAINING_OK", page.read_text("utf-8"))
+                for gone in ("FRAME_LOOP_TIER", "FRAME_LOOP_TRAINING_OK", "contributor tier", "muse-spark"):
+                    self.assertNotIn(gone, page.read_text("utf-8"))
 
     def test_the_pages_say_what_a_pass_means_on_each_road_and_what_a_command_may_do(self):
-        rows = (DOCS / "rows.md").read_text("utf-8")
-        check = (DOCS / "check.md").read_text("utf-8")
+        rows = (DOCS / "proposing.md").read_text("utf-8")
+        check = (DOCS / "checking.md").read_text("utf-8")
         readme = (ROOT / "README.md").read_text("utf-8")
         for page, text in (("rows", rows), ("check", check)):
             with self.subTest(page=page):
@@ -211,10 +238,304 @@ class PagesTests(unittest.TestCase):
                 self.assertIn("an account can be wrong or leave something out", text)
                 self.assertIn("ran here and ended well", text)
                 self.assertIn("must be true of the software as it runs", text)
-        self.assertIn("on your machine as you at every turn's end until it passes", rows)
+        self.assertIn("on your machine as you at the turn's end that declares its piece done", rows)  # not every turn
         self.assertIn("It can do whatever you can.", rows)
         self.assertIn("nothing ran the software", readme)
         self.assertIn("ran here and ended well", readme)
+
+    def test_the_pages_quote_the_reversal_the_code_sends_and_name_only_scripts_that_are_there(self):
+        from frameloop import reading
+
+        ((plain, turned),) = reading.reversed_of().items()
+        check = (DOCS / "checking.md").read_text("utf-8")
+        self.assertIn(f'"{plain}" becomes "{turned}"', check.replace("\n", " "))
+        for page in held():
+            for script in re.findall(r"python3 (scripts/[\w.-]+\.py)", page.read_text("utf-8")):
+                with self.subTest(page=relative(page), script=script):
+                    self.assertTrue((ROOT / script).is_file())
+
+    def test_the_light_drawing_is_made_from_the_dark_and_the_figure_tells_no_removed_road(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("make_light", ROOT / "scripts" / "make-light.py")
+        made = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(made)
+        images = ROOT / "docs" / "images"
+        dark = (images / "cross-cut-dark.svg").read_text("utf-8")
+        self.assertEqual(made.light(dark), (images / "cross-cut-light.svg").read_text("utf-8"))
+        alt = re.search(
+            r'<img src="docs/images/cross-cut-light.svg"[^>]*? alt="([^"]*)"', (ROOT / "README.md").read_text("utf-8")
+        )
+        for told in (alt.group(1), dark):
+            for gone in ("crossing", "split", "one part deeper", "Each place"):
+                self.assertNotIn(gone, told)
+
+    def test_the_figure_is_told_as_it_is_drawn_in_the_words_a_person_reads(self):
+        dark = (ROOT / "docs" / "images" / "cross-cut-dark.svg").read_text("utf-8")
+        readme = (ROOT / "README.md").read_text("utf-8")
+        desc = re.search(r'<desc id="d">([^<]+)</desc>', dark).group(1)
+        alt = re.search(r'<img src="docs/images/cross-cut-light.svg"[^>]*? alt="([^"]*)"', readme).group(1)
+        caption = re.search(r'</picture>\s*</a>\s*</p>\s*<p align="center"><em>([^<]+)</em></p>', readme).group(1)
+        loop = re.search(r">(the loop: [^<]+)</text>", dark).group(1)
+        self.assertEqual(caption, loop[0].upper() + loop[1:] + ".")  # the caption is the drawing's own last line
+        headings = [h.strip("▲ ").replace(",", "") for h in re.findall(r'class="[hb]\b[^"]*"[^>]*>([^<]+)', dark)]
+        self.assertGreaterEqual(len(headings), 12, headings)  # the two at the sides, the bands and each box
+        for heading in headings:  # the description names every heading drawn, so it follows the drawing
+            self.assertIn(heading.lower(), desc.replace(",", "").lower())
+        for told in (desc, alt, caption):  # the plan's words, never the machinery's
+            self.assertNotRegex(told, r"(?i)\b(?:sieve|rows?|claims?)\b")
+        self.assertNotIn("SKETCH", dark)  # placed, with no mark of a draft left in it
+
+    def test_the_pages_say_what_guards_your_word_as_far_as_the_code_keeps_it(self):
+        trust = (DOCS / "trust.md").read_text("utf-8").replace("\n", " ")
+        self.assertIn("any call of any session in this project is still out", trust)  # the watch is the project's
+        self.assertIn("cannot stop a program running as you from writing as you", trust)
+        for verb in ("approve", "switch", "filters"):
+            self.assertIn("out in this project", told_words.during_call(verb, "Bash"))
+
+    def test_the_pages_tell_what_the_writer_is_spared_and_what_a_piece_with_no_line_holds(self):
+        check = (DOCS / "checking.md").read_text("utf-8").replace("\n", " ")
+        working = (DOCS / "working.md").read_text("utf-8").replace("\n", " ")
+        self.assertIn("other code with its whole-line comments taken out", check)  # intent.stripped, by its markers
+        self.assertIn("A piece that owns no line", working)  # piece.own_paths: its turns' files whole
+
+    def test_the_pages_keep_the_two_roads_on_their_own_evidence(self):
+        rows = (DOCS / "proposing.md").read_text("utf-8")
+        check = (DOCS / "checking.md").read_text("utf-8")
+        self.assertIn("Only the first road goes through the reader.", rows)
+        self.assertIn("Nothing ran the software", rows)
+        self.assertIn("ran here and ended well", rows)
+        self.assertIn("So no one of them says both what changed and whether it meets a row", check)
+        self.assertIn("Your rows", (DOCS / "trust.md").read_text("utf-8"))
+
+    def test_the_pages_say_the_check_off_still_snapshots_through_git(self):
+        privacy = (DOCS / "trust.md").read_text("utf-8")
+        settings = (DOCS / "setup.md").read_text("utf-8")
+        readme = (ROOT / "README.md").read_text("utf-8")
+        for page, text in (("privacy", privacy), ("readme", readme)):
+            with self.subTest(page=page):
+                self.assertIn("still run through git with the check off", text)
+                self.assertIn("runs as you", text)
+        self.assertIn("calls no model", privacy)
+        self.assertIn("nothing is sent to a model or a router", privacy)
+        self.assertIn("Git filters still run at each snapshot", settings)
+
+    def test_the_pages_tell_a_broken_watch_the_secrets_and_who_checks_as_the_tool_does(self):
+        trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ")
+        check = (DOCS / "checking.md").read_text("utf-8").replace("\n  ", " ")
+        self.assertIn("stand as frame-loop last kept them", trust)  # words.WATCH_CHANGED, beside WATCH_LOST
+        self.assertIn("they count for nothing until you tick and switch again", trust)
+        self.assertIn("Stripe secret keys", trust)  # as words.SECRET_STRIPE names the kind
+        lead = check.split("### Who does what", 1)[1].split("\n- ", 1)[0]
+        for label in re.findall(r"^- \*\*([^*]+?)\.\*\*", check.split("### Who does what", 1)[1], re.M)[:3]:
+            self.assertIn(label.lower(), lead.lower())  # the lead names the parts its bullets tell
+        for page in pages():
+            with self.subTest(page=relative(page)):
+                self.assertNotRegex(page.read_text("utf-8"), r"after the turn's says")  # the turn's line, said whole
+
+    def test_the_proposing_page_says_which_message_gets_a_plan_and_what_work_without_one_is(self):
+        rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
+        part = rows.split("#### Whether a message gets a plan", 1)[1].split("\n#### ", 1)[0]
+        self.assertIn("is the agent's to judge", part)
+        for case in ("With no plan yet", "With a plan approved", "While a plan waits", "If you wanted a plan"):
+            self.assertIn(case, part)
+
+    def test_the_proposing_page_says_a_new_plan_joins_the_earlier_and_nothing_ends_one_whole(self):
+        rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
+        part = rows.split("#### A new request over an earlier plan", 1)[1].split("\n#### ", 1)[0]
+        self.assertIn("joins the plans before it in the same frame", part)  # proposal._written adds to the root
+        self.assertIn("Nothing ends a plan as a whole yet", part)
+        self.assertIn("so a task you closed opens again", part)  # proposal._put: same words, the new row's place
+
+    def test_the_trust_page_says_frame_is_the_persons_to_commit_and_holds_no_tick(self):
+        trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ")
+        self.assertIn("frame-loop writes no ignore rule for `.frame/`", trust)
+        self.assertIn("never your ticks", trust)
+        for path in (ROOT / "frameloop").glob("*.py"):  # and the code writes none
+            self.assertNotRegex(path.read_text("utf-8"), r"write\w*\([^)\n]*gitignore", path.name)
+
+    def test_the_setup_page_says_the_claude_command_is_claude_code_run_apart(self):
+        setup = (DOCS / "setup.md").read_text("utf-8").replace("\n", " ")
+        self.assertIn("The `claude` command is Claude Code's own", setup)  # one program, not two
+        self.assertIn("Claude Code run once more, apart from your session", setup)
+
+    def test_the_setup_page_says_who_pays_for_each_side_of_a_check(self):
+        setup = (DOCS / "setup.md").read_text("utf-8").replace("\n  ", " ")
+        part = setup.split("#### What a check costs", 1)[1].split("\n#### ", 1)[0]
+        self.assertIn("count against your sign-in", part)  # the writer, through the person's own claude
+        self.assertIn("bills the key the router holds", part)  # the reader, through the router
+
+    def test_the_setup_page_says_a_change_of_reader_waits_for_claude_code_to_start_again(self):
+        setup = (DOCS / "setup.md").read_text("utf-8").replace("\n  ", " ")
+        self.assertIn("start Claude Code again after you change it", setup)  # hooks/run.sh passes what it inherited
+        self.assertIn('FRAME_LOOP_READER="${FRAME_LOOP_READER-}"', (ROOT / "hooks" / "run.sh").read_text("utf-8"))
+
+    def test_the_readme_says_which_page_tells_which_step_and_claims_no_map(self):
+        readme = (ROOT / "README.md").read_text("utf-8")
+        body = readme.rsplit("\n---\n", 1)[0].replace("\n", " ")  # the footer, after the last rule, left out
+        self.assertIn("[Proposing](docs/proposing.md) tells steps 1 to 4", body)
+        self.assertIn("[working](docs/working.md) step 5", body)
+        self.assertIn("[checking](docs/checking.md) steps 6 and 7", body)
+        self.assertIn("[the words](docs/words.md)", body)  # named in the body, not in the footer alone
+        self.assertNotIn("maps every promise", readme)  # the guide's map is the guide's to tell
+
+    def test_every_promise_of_a_page_is_mapped_by_the_guide_or_named_not_yet_justified(self):
+        guide = (ROOT / "AGENTS.md").read_text("utf-8")
+        unjustified = guide.split("### Not yet justified", 1)[1]
+        for page in pages():
+            if relative(page) in MADE:
+                continue
+            for promise in re.findall(r'<a id="(n\d+)"></a>', page.read_text("utf-8")):
+                with self.subTest(page=relative(page), promise=promise):
+                    target = f"{relative(page)}#{promise})"
+                    self.assertTrue(target in guide or f"#{promise}" in unjustified, target)
+
+    def test_a_plan_kept_while_one_is_open_takes_its_place_as_one_kind_of_proposal_is(self):
+        from frameloop import proposal
+
+        rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
+        self.assertIn("Another plan kept while one is open takes its place", rows)
+        # the picker lets a proposal of another place or kind wait; one kind at the root alone makes none wait
+        self.assertEqual(proposal.KINDS, ("piece",))
+
+    def test_a_plan_first_is_said_as_asked_of_the_agent_never_as_held(self):
+        readme = (ROOT / "README.md").read_text("utf-8").replace("\n  ", " ").replace("\n", " ")
+        rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n", " ")
+        for page, text in (("readme", readme), ("proposing", rows)):
+            with self.subTest(page=page):  # nothing stops work with no plan: the agent is asked, and work then is told
+                self.assertNotRegex(text, r"(?i)before any work|a plan before any|Before any work starts")
+        self.assertIn("The agent is asked to restate your request as a plan before it works", readme)
+        self.assertIn("nothing stops work done with no plan", rows)
+
+    def test_what_rests_on_the_agents_own_labels_is_said_so(self):
+        rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
+        check = (DOCS / "checking.md").read_text("utf-8").replace("\n  ", " ")
+        self.assertIn("nothing the agent marks as its own becomes a task of yours", rows)  # provenance is its label
+        self.assertIn("A sentence the agent marked as yours that became no task", rows)
+        self.assertIn("is told to do so only where you asked to drop it", rows)  # the code checks a change stands
+        self.assertNotIn("Nothing you said is dropped quietly", rows)
+        self.assertNotIn("No model writes a row", check)  # the agent's own items give a row its words
+
+    def test_not_run_again_is_said_of_the_same_content_of_a_pieces_files(self):
+        for name in ("checking.md", "proposing.md"):  # at the same address a sibling's work may still run them again
+            text = (DOCS / name).read_text("utf-8").replace("\n  ", " ")
+            with self.subTest(page=name):
+                self.assertNotRegex(text, r"at the same content(?! of its files)")
+
+    def test_the_account_line_is_said_as_what_the_form_catches(self):
+        check = (DOCS / "checking.md").read_text("utf-8").replace("\n  ", " ")
+        self.assertIn("The form faults a line that quotes code", check)  # account.faults: a bare name may still pass
+        self.assertNotIn("It quotes no code, names no file", check)
+
+    def test_the_trust_page_says_who_sets_the_word_what_is_watched_and_what_the_fence_cannot_promise(self):
+        trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ")
+        readme = (ROOT / "README.md").read_text("utf-8").replace("\n  ", " ")
+        self.assertIn("`/frame-loop on` or `off` set your word", trust)  # the band's look writes the copies back
+        self.assertIn("holds the records of each Gadfly run by a digest instead", trust)  # runs/ is not watched
+        self.assertNotIn("never speaks to it as an instruction", trust)
+        self.assertIn("The writer's fence.", readme.split("What frame-loop cannot promise:", 1)[1])
+
+    def test_a_summary_of_a_promise_drops_its_absolute_word_and_links_to_it(self):
+        readme = (ROOT / "README.md").read_text("utf-8").replace("\n  ", " ")
+        setup = (DOCS / "setup.md").read_text("utf-8").replace("\n  ", " ")
+        check = (DOCS / "checking.md").read_text("utf-8").replace("\n  ", " ")
+        self.assertIn("(docs/checking.md#n22)", readme)
+        self.assertIn("(docs/trust.md#n31)", readme)
+        self.assertNotIn("Every other hand told", readme)
+        self.assertNotIn("puts back any write", setup)
+        self.assertIn("is the project's and does not run (see [trust](trust.md#n30))", check)
+
+    def test_what_another_program_does_is_said_as_what_frame_loop_asks_or_sets(self):
+        readme = (ROOT / "README.md").read_text("utf-8").replace("\n", " ")
+        setup = (DOCS / "setup.md").read_text("utf-8").replace("\n  ", " ").replace("\n", " ")
+        trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ")
+        self.assertIn("Zenodo resolves the paper's DOI", readme)  # Zenodo's, not ours
+        self.assertIn("frame-loop neither reads nor sends them", setup)  # the router's keys
+        self.assertIn("frame-loop asks it for `anthropic/claude-sonnet-5-5`", setup)
+        self.assertIn("run with flags that load none of your", setup)  # what Claude Code does with them is its own
+        self.assertIn("run with flags that load none of your", trust)
+
+    def test_how_to_read_a_row_is_said_as_what_the_agent_is_asked(self):
+        rows = (DOCS / "proposing.md").read_text("utf-8")
+        part = rows.split("#### How to read a row", 1)[1].split("\n---", 1)[0].replace("\n  ", " ")
+        self.assertIn("The agent is asked for each, nothing holds it to them", part.replace("\n", " "))
+        self.assertNotRegex(part, r"\bnever\b")  # guidance, which no code holds
+
+    def test_the_page_of_words_tells_each_word_a_plan_is_made_of(self):
+        told = re.findall(r"^- \*\*([^*]+?)\.\*\*", (DOCS / "words.md").read_text("utf-8"), re.M)
+        for word in ("A plan", "A row", "A task", "A piece", "A part", "Stays open", "A check", "A contract"):
+            self.assertIn(word, told)
+        self.assertIn("Layer and status", told)  # what `d` shows under a row
+        words_page = (DOCS / "words.md").read_text("utf-8").replace("\n  ", " ")
+        self.assertIn("they are part of what you tick", words_page)  # claims.claim_tick digests the row's labels
+        self.assertNotIn("decide nothing", words_page + (ROOT / "AGENTS.md").read_text("utf-8"))
+        rows = (DOCS / "proposing.md").read_text("utf-8")
+        check = (DOCS / "checking.md").read_text("utf-8").replace("\n  ", " ")
+        # the page of words holds no rule of its own: each it tells stands on the page it links to
+        self.assertIn("until a plan proposed again lays the part out as rows that can each be checked", rows)
+        self.assertIn("where it fails, the pieces across it are open again until it holds", check)
+
+    def test_the_band_is_only_the_line_above_the_prompt(self):
+        for page in pages():
+            if relative(page) in MADE:
+                continue
+            text = page.read_text("utf-8").replace("\n  ", " ")
+            with self.subTest(page=relative(page)):  # what keeps the person's word is frame-loop, never the band
+                self.assertNotRegex(text, r"(?i)\bband\b(?:'s)? (?:keeps|puts|look\b|cannot)|no band runs")
+
+    def test_the_reader_is_the_model_and_the_readings_its_calls(self):
+        for page in pages():
+            if relative(page) in MADE:
+                continue
+            with self.subTest(page=relative(page)):  # but the tool's own «the readers did not agree», for now
+                self.assertNotRegex(page.read_text("utf-8"), r"(?i)\breaders\b(?! did not agree)")
+
+    def test_claim_never_reaches_a_page_for_people(self):
+        for page in pages():
+            if relative(page) in MADE:
+                continue
+            with self.subTest(page=relative(page)):  # a row, its words or its question, as the guide holds
+                self.assertNotRegex(without_code(page.read_text("utf-8")), r"(?i)\bclaims?\b")
+
+    def test_an_account_is_the_changes_and_the_persons_is_their_user_account(self):
+        for page in pages():
+            if relative(page) in MADE:
+                continue
+            with self.subTest(page=relative(page)):
+                self.assertNotRegex(page.read_text("utf-8").replace("\n  ", " "), r"\byour (?:whole )?account\b")
+
+    def test_the_pages_say_where_a_filters_command_comes_from(self):
+        privacy = (DOCS / "trust.md").read_text("utf-8")
+        guide = (ROOT / "AGENTS.md").read_text("utf-8")
+        for page, text in (("privacy", privacy), ("guide", guide)):
+            with self.subTest(page=page):
+                self.assertIn("local, global and system configuration", text)
+                self.assertIn(".gitattributes", text)
+        self.assertIn("not from the `.gitattributes` file alone", privacy)
+        self.assertIn("does not stop a filter from running", privacy)
+        self.assertIn("keeps your index, files and `.git` untouched", privacy)
+
+    def test_the_pages_say_a_command_runs_unsandboxed_and_what_may_survive(self):
+        rows = (DOCS / "proposing.md").read_text("utf-8")
+        check = (DOCS / "checking.md").read_text("utf-8")
+        readme = (ROOT / "README.md").read_text("utf-8")
+        guide = (ROOT / "AGENTS.md").read_text("utf-8")
+        for page, text in (("rows", rows), ("check", check), ("readme", readme)):
+            with self.subTest(page=page):
+                self.assertIn("from the top of the project", text)
+                self.assertIn("with no sandbox around it", text)
+                self.assertIn("stops it with its group as best it can", text)
+                self.assertIn("may keep running", text)
+        self.assertIn("with your environment and permissions", rows)
+        self.assertIn("A hold's command", guide)
+
+    def test_the_guide_and_the_alert_say_filters_need_the_persons_trust(self):
+        guide = (ROOT / "AGENTS.md").read_text("utf-8")
+        self.assertIn("a snapshot refuses before `git add`", guide)
+        self.assertIn("`hooks/hand.sh filters on`", guide)
+        self.assertIn("installPath", guide)
+        self.assertIn("hooks/hand.sh filters on", told_words.FILTERS_UNTRUSTED)  # the person meets the how in the alert
+        self.assertIn("claude plugin list --json", told_words.FILTERS_UNTRUSTED)
 
     def test_no_page_tells_a_thing_about_one_person_or_names_them_he(self):
         for page in held():
@@ -232,6 +553,8 @@ class PagesTests(unittest.TestCase):
         """What a run showed or left open goes into a release's notes, never into a page of the repository."""
         self.assertFalse((ROOT / "tests" / "real").exists())
         self.assertFalse(list(DOCS.glob("real-run*.md")))
+        self.assertFalse([page for page in DOCS.glob("*.md") if re.search(r"release|notes|changelog", page.stem, re.I)])
+        self.assertIn("never as a file in `docs/`", (ROOT / "AGENTS.md").read_text("utf-8"))  # a release's notes
 
     def test_the_guide_splits_a_long_run_of_bullets_under_parts(self):
         run = 0
@@ -257,6 +580,17 @@ class PagesTests(unittest.TestCase):
         named, drawn = badges[0]
         self.assertIn(named, (f"alpha {version}", f"pre-release alpha {version}"))  # after its release, and before
         self.assertEqual(drawn, named.replace("-", "--").replace(" ", "%20") + "-e5a50a")
+
+    def test_no_page_claims_windows_while_the_pipeline_runs_on_none(self):
+        """A system is claimed only once a run on it has passed: while the pipeline holds no Windows job, no page says
+        frame-loop runs on Windows, and saying how a part of it behaves there is no claim."""
+        pipeline = (ROOT / ".github" / "workflows" / "ci.yml").read_text("utf-8")
+        if re.search(r"windows-", pipeline):
+            return
+        claim = re.compile(r"(?i)\b(?:runs?|works?) on Windows\b|\bon Windows through Git Bash\b")
+        for page in pages():
+            with self.subTest(page=page.name):
+                self.assertEqual(claim.findall(page.read_text("utf-8")), [])
 
 
 if __name__ == "__main__":

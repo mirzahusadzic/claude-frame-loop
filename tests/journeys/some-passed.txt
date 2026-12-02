@@ -1,0 +1,20 @@
+# Some parts passed and one did not: the block says what was read, and a turn of talk after it is left alone.
+# The plan of two tasks is approved before the first frame. Holds calls 2, 8 and 10.
+
+the session   declares both pieces done, with the check on
+
+you see       {spinner} frame-loop · running 1 command · {time}
+you see       {spinner} frame-loop · reading · {spent so far, where any} · {time}
+you see       frame-loop · 1 of 2 tasks passed · {time} · {spent}
+                ✓ passed   1  Notes are listed in the order they came.
+                ✗ failed   2  Notes can be exported.
+                    ✗ missing  The export writes one file per note.
+                ✓ holds    Checks: 1 of 1
+              Claude goes on with these.
+the session   is told the missing part once, in the same turn
+at rest       frame-loop · 1 of 2 tasks passed · 1 open · {spent}
+
+you type      thanks, later
+you see       nothing new
+the session   is sent nothing back
+at rest       frame-loop · 1 of 2 tasks passed · 1 open · {spent}

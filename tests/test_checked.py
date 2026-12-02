@@ -1,0 +1,133 @@
+"""A piece is checked once: its commands run at the turn's end that declares it done, and at no other, and a pass is
+kept with that turn in the chain by the piece's address, so the same command at the same content is not run again. A
+path rule is still held against every change."""
+
+import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
+
+import shlex
+import unittest
+
+from scene import Scene, by_command, by_paths, entry, lay, told_pieces
+from test_footprint import CID, Q, chain, work_on
+from test_pieces import UNTOUCHED, P, R, S
+
+from frameloop import claims, machine, reading, words
+from frameloop import piece as pieces
+
+
+def counted(scene, on=False):
+    """A piece P laid out and approved with a command that keeps a line outside the project for each run of it, and
+    holds while a file `pass` lies beside that line; with `on`, approved with the check on as the person switched it.
+    P's handle and the command as the frame holds it."""
+    log, ok = shlex.quote(str(scene.outside / "runs.log")), shlex.quote(str(scene.outside / "pass"))
+    items = [
+        entry("R", R),
+        entry("S", S),
+        entry("C", "The list tests pass.", check=by_command("Run them.", f"echo run >> {log}; test -f {ok}")),
+        entry("U", UNTOUCHED["words"], check=by_paths("Nothing under vendor.", UNTOUCHED["untouched"])),
+    ]
+    ident = scene.propose(lay(items, [(P, ["R", "S", "C"])]))["id"]
+    if on:
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")  # the switch as the person set it, taken by the watch
+    code, said = scene.approving(ident, "--ticked", "0")
+    assert code == 0, said
+    tree = claims.load(scene.project)
+    return reading.handles(tree)[("", CID)], tree.frames[""]["holds"][0]
+
+
+def runs(scene):
+    path = scene.outside / "runs.log"
+    return len(path.read_text("utf-8").splitlines()) if path.exists() else 0
+
+
+def passing(scene, yes=True):
+    path = scene.outside / "pass"
+    if yes:
+        path.write_text("yes\n", "utf-8")
+    elif path.exists():
+        path.unlink()
+
+
+class CheckedOnceTests(unittest.TestCase):
+    def test_a_pieces_command_runs_once_as_it_is_done_and_at_no_other_turn(self):
+        scene = Scene(self)
+        handle, command = counted(scene)
+        passing(scene)
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")
+        self.assertEqual(runs(scene), 0)  # a turn of its work runs none of its commands
+        said = work_on(scene, {"list.py": "notes = sorted(notes, key=added)\n"}, f"carries {handle}", f"done {handle}")
+        self.assertEqual(runs(scene), 1)
+        self.assertIn(words.HELD.format(n=2), said[0].split(words.SEP))  # its command, and the path rule
+        work_on(scene, {"other.py": "unrelated\n"}, f"carries {handle}")
+        self.assertEqual(runs(scene), 1)
+
+    def test_a_pass_kept_at_an_address_is_not_run_again_and_new_content_is(self):
+        scene = Scene(self)
+        handle, command = counted(scene)
+        passing(scene)
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        self.assertEqual(runs(scene), 1)
+        key = claims.digest("checked", claims.hold_tick("", command), dict(chain(scene).snaps[-1].addresses)[CID])
+        self.assertEqual(dict(chain(scene).snaps[-1].checked), {key: "held"})
+        self.assertEqual(pieces.kept(chain(scene)), {key})
+        work_on(scene, {"list.py": "notes = reversed(notes)\n"})  # open again
+        said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"done {handle}")  # back as it was when done
+        self.assertEqual(runs(scene), 1)  # the same command at the same content: checked once
+        self.assertIn(words.HELD.format(n=2), said[0].split(words.SEP))  # held as kept, and the path rule
+        work_on(scene, {"list.py": "notes = list(notes)\n"}, f"carries {handle}", f"done {handle}")
+        self.assertEqual(runs(scene), 2)
+
+    def test_a_command_that_fails_at_done_is_kept_failing_and_runs_at_the_next_done(self):
+        scene = Scene(self)
+        handle, command = counted(scene)
+        said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        self.assertIn(
+            words.check_lines("command", command["words"], "failed", [])[0], told_pieces("\n".join(said))
+        )  # a line of its own
+        key = claims.hold_tick("", command)
+        self.assertEqual(machine.lasts(scene.where)[key]["result"], "failed")
+        self.assertEqual(pieces.kept(chain(scene)), set())  # no pass is kept
+        passing(scene)
+        work_on(scene, {}, f"done {handle}")  # done again, nothing changed: it runs again, and holds
+        self.assertEqual(runs(scene), 2)
+        self.assertNotIn(key, machine.lasts(scene.where))
+
+    def test_a_done_with_no_change_runs_its_commands_and_says_so(self):
+        scene = Scene(self)
+        handle, _ = counted(scene)
+        passing(scene)
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")
+        said = work_on(scene, {}, f"done {handle}")
+        self.assertEqual(runs(scene), 1)
+        self.assertEqual(said[0], words.still([words.HELD.format(n=1)]))
+
+    def test_a_plans_contract_runs_at_a_done_of_a_piece_it_joins_and_at_no_other_turn(self):
+        scene = Scene(self)
+        log = shlex.quote(str(scene.outside / "runs.log"))
+        pact = {"how": "contract", "words": "Run it.", "command": f"echo run >> {log}", "provider": P}
+        items = [entry("R", R), entry("S", S), entry("K", "The viewer reads the list.", {**pact, "dependents": [Q]})]
+        ident = scene.propose(lay(items, [(P, ["R"]), (Q, ["S"])]))["id"]
+        code, said = scene.approving(ident, "--ticked", "0,1")
+        self.assertEqual(code, 0, said)
+        named = reading.handles(claims.load(scene.project))
+        first = named[("", CID)]
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {first}")
+        self.assertEqual(runs(scene), 0)  # a turn of a piece's work, with none done, runs no contract
+        work_on(scene, {"list.py": "notes = sorted(notes, key=added)\n"}, f"carries {first}", f"done {first}")
+        self.assertEqual(runs(scene), 1)  # at the done of a piece it joins, once
+        work_on(scene, {"other.py": "unrelated\n"})
+        self.assertEqual(runs(scene), 1)
+
+    def test_a_path_rule_of_a_root_of_pieces_is_still_held_against_every_change(self):
+        scene = Scene(self)
+        counted(scene)
+        said = work_on(scene, {"vendor/lib.py": "patched\n"})
+        self.assertIn(
+            words.TOUCHED.format(words=UNTOUCHED["words"], paths="vendor/lib.py"), told_pieces("\n".join(said))
+        )
+        self.assertEqual(runs(scene), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,44 +1,47 @@
 """A kept reading counts only with its evidence: the folder in the machine folder where Gadfly kept its records, the
-digest of those records, a frame of the same claim and step, and the fixed rules giving the same outcome when the
-records are read again with no call. A row appended by any other hand counts for nothing, and is told once."""
+digest of those records, a frame of the same claim, step and sides, and the fixed rules giving the same outcome when
+the records are read again with no call. Here the readings are a piece's parts, judged once at its done and kept at
+its address; a row appended by any other hand counts for nothing."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
 import os
 import shutil
+import time
 import unittest
 import uuid
 from unittest import mock
 
 import link
-from scene import A, L, Scene, claim, frame, pair, shop, under
+from test_footprint import work_on
+from test_judged import judging, pieced
+from test_pieces import P, R, S
 
 from frameloop import claims, machine, reading, watch, words
 
-CID = claims.claim_id("limits", L)
+
+def judged(test):
+    """A piece P done and judged, each of its parts R and S read and resting; the scene, and the parts' rows."""
+    scene, handle = judging(test)
+    work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+    return scene, pieced(scene)
 
 
-def forged(scene, runs, records, outcome="rests"):
-    """A row appended as the reading's writer would append one, with evidence of the caller's choosing."""
-    tree, trees = claims.load(scene.project), scene.trees()
-    sides = reading.recoil.across(tree, "limits", trees)
-    machine.keep_reading(
-        scene.where,
-        CID,
-        claims.step_digest({"step": pair(L)}),
-        "fulfilled",
-        trees["limits"],
-        sides,
-        outcome,
-        [],
-        runs,
-        records,
-    )
+def part(scene, said):
+    """A part of P as its piece's done reads it."""
+    row = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == P)
+    return next(each for each in reading.part_claims(row) if each["words"] == said)
 
 
-def told(scene):
-    return scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
+def stands(scene, row, said, again=True):
+    """Why a row does not count for the part of these words, or None where it does."""
+    return reading.stands(scene.where, row, "", part(scene, said), time.monotonic() + 60, again)
+
+
+def appended(scene, row):
+    """A row a shell appends through the tool's own writer, which records it as the tool's."""
+    watch.kept(scene.where, (machine.READINGS,), lambda: machine._append(scene.where / machine.READINGS, row))
 
 
 class EvidenceTests(unittest.TestCase):
@@ -48,197 +51,114 @@ class EvidenceTests(unittest.TestCase):
         self.addCleanup(patched.stop)
 
     def test_a_reading_whose_evidence_stands_counts_and_is_read_again_with_no_call(self):
-        scene = shop(Scene(self))
-        scene.fakes()
-        scene.keep("limits", L)
-        self.assertEqual(scene.standing("limits", L).tension, "fulfilled")
-        asked = {call["argv"][0] for call in scene.calls("gadfly")}
+        scene, rows = judged(self)
+        reading._STOOD.clear()  # as a new hook process finds it
+        before = len(scene.calls("gadfly"))
+        self.assertEqual(scene.standing("", P).tension, "fulfilled")
+        asked = {call["argv"][0] for call in scene.calls("gadfly")[before:]}
         self.assertTrue({"gate", "report"} <= asked <= {"--version", "gate", "report"}, asked)  # no run, no firm
+        for row in rows:
+            self.assertTrue(row["runs"].startswith("runs/"))
+            self.assertEqual(row["records"], reading.evidence(scene.where, (scene.where / row["runs"]).parent))
 
-    def test_a_row_with_no_folder_counts_for_nothing_and_is_told_once(self):
-        scene = shop(Scene(self))
-        forged(scene, "runs/not-there/runs", "0" * 64)
-        self.assertEqual(scene.standing("limits", L).tension, "unread")
-        said = words.unfounded(L, words.EVIDENCE_OUTSIDE)
-        self.assertIn(said, told(scene))
-        self.assertNotIn(said, told(scene))
-
-    def test_a_row_whose_records_were_changed_counts_for_nothing(self):
-        scene = shop(Scene(self))
-        row = scene.keep("limits", L)
-        (scene.where / row["runs"] / "1.jsonl").write_text('{"trial": "baseline", "observation": "yes"}\n', "utf-8")
-        self.assertEqual(scene.standing("limits", L).tension, "unread")
-        self.assertIn(words.unfounded(L, words.EVIDENCE_CHANGED), told(scene))
+    def test_a_row_with_no_folder_or_whose_records_were_changed_counts_for_nothing(self):
+        scene, (first, _) = judged(self)
+        self.assertEqual(stands(scene, {**first, "runs": "runs/not-there/runs"}, R), "outside")
+        (scene.where / first["runs"] / "1.jsonl").write_text('{"trial": "baseline", "observation": "yes"}\n', "utf-8")
+        self.assertEqual(stands(scene, first, R), "changed")
+        self.assertEqual(scene.standing("", P).tension, "unread")  # its part's reading no longer counts
 
     def test_a_row_whose_records_read_to_another_outcome_counts_for_nothing(self):
-        scene = shop(Scene(self))
-        row = scene.keep("limits", L, outcome="gap")
-        self.assertEqual(scene.standing("limits", L), reading.recoil.Standing("open", True))
-        forged(scene, row["runs"], row["records"], outcome="rests")  # the gap's own records, said to rest
-        self.assertEqual(scene.standing("limits", L), reading.recoil.Standing("open", True))
-        self.assertIn(words.unfounded(L, words.EVIDENCE_OUTCOME), told(scene))
-
-    def test_a_rest_kept_for_a_claim_with_no_reversal_reads_again_to_a_doubt_and_counts_for_nothing(self):
-        scene = shop(Scene(self))
-        single = {"maker": "a-made-up-maker", "lines": ["Each client has a count of its own."]}
-        scene.frame(frame("limits", [claim(L, narrows=under("", "Requests are counted per client."), step=single)]))
-        scene.commit("A step with no reversal")
-        scene.approve("limits")
-        scene.keep("limits", L, step=single)
-        self.assertEqual(scene.standing("limits", L).tension, "unread")
-        self.assertIn(words.unfounded(L, words.EVIDENCE_OUTCOME), told(scene))
+        scene, (first, _) = judged(self)
+        self.assertIsNone(stands(scene, first, R))
+        self.assertEqual(stands(scene, {**first, "outcome": "gap"}, R), "outcome")
+        appended(scene, {**first, "outcome": "gap"})  # the rest's own records, said to be a gap
+        self.assertEqual(scene.standing("", P).tension, "fulfilled")  # the row that stands decides
 
     def test_a_row_whose_runs_climb_out_of_the_machine_folder_counts_for_nothing(self):
-        scene = shop(Scene(self))
-        row = scene.keep("limits", L)
+        scene, (first, _) = judged(self)
         outside = scene.outside / "elsewhere"
-        link.make(
-            self, outside, scene.where / os.path.dirname(row["runs"]), directory=True
-        )  # the same records, outside
+        link.make(self, outside, scene.where / os.path.dirname(first["runs"]), directory=True)  # the same, outside
         link.make(self, scene.where / "runs" / "a-link", outside, directory=True)
         for runs in (
-            "../" + os.path.relpath(scene.where / row["runs"], scene.where.parent),
-            str(scene.where / row["runs"]),
+            "../" + os.path.relpath(scene.where / first["runs"], scene.where.parent),
+            str(scene.where / first["runs"]),
             "runs/a-link/runs",
-            "runs/./" + row["runs"].split("/", 1)[1],
+            "runs/./" + first["runs"].split("/", 1)[1],
         ):
             with self.subTest(runs=runs):
-                (scene.where / "readings.jsonl").write_text("", "utf-8")  # this row alone
-                forged(scene, runs, row["records"])
-                self.assertEqual(scene.standing("limits", L).tension, "unread")
-        self.assertIn(words.unfounded(L, words.EVIDENCE_OUTSIDE), told(scene))
+                self.assertEqual(stands(scene, {**first, "runs": runs}, R), "outside")
 
-    def test_another_claims_records_count_for_nothing_for_this_one(self):
-        scene = shop(Scene(self))
-        row = scene.keep("auth", A)
-        forged(scene, row["runs"], row["records"])
-        self.assertEqual(scene.standing("limits", L).tension, "unread")
-        self.assertEqual(scene.standing("auth", A).tension, "fulfilled")
-        self.assertIn(words.unfounded(L, words.EVIDENCE_OTHER), told(scene))
+    def test_another_parts_records_count_for_nothing_for_this_one(self):
+        scene, (first, second) = judged(self)
+        self.assertIsNone(stands(scene, second, S))
+        borrowed = {**second, "runs": first["runs"], "records": first["records"]}
+        self.assertEqual(stands(scene, borrowed, S), "other")
 
-    def test_a_reading_the_hook_made_stands_when_read_again_in_another_process(self):
-        scene = shop(Scene(self))
-        scene.fakes(
-            claude={"result": "1. Each client's requests are counted."}, gadfly={"readers": {"reading-": "rests"}}
-        )
-        scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.declare("limits", L)))
-        reading._STOOD.clear()  # as a new hook process finds it
-        self.assertEqual(scene.standing("limits", L).tension, "fulfilled")
-        (row,) = machine.readings(scene.where)
-        self.assertTrue(row["runs"].startswith("runs/"))
-        self.assertEqual(row["records"], reading.evidence(scene.where, (scene.where / row["runs"]).parent))
-
-
-class OneRuleTests(unittest.TestCase):
-    """reading.stands is the one rule for a row, wherever one is read: with the reading on it decides, read again in
-    full; with it off nothing is started, and a row that counts tells only what a change opened."""
-
-    def setUp(self):
-        patched = mock.patch.dict(reading._STOOD, clear=True)
-        patched.start()
-        self.addCleanup(patched.stop)
-
-    def test_with_the_reading_off_a_row_that_does_not_count_never_tells_a_claim_opened(self):
-        scene = shop(Scene(self), on=False)
-        scene.fakes()
-        forged(scene, "runs/not-there/runs", "0" * 64)  # in its form, with no records behind it
-        scene.write("limits/count.py", "changed\n")
-        self.assertEqual(scene.standing("limits", L).tension, "unread")
-        self.assertEqual(scene.calls("gadfly"), [])
-
-    def test_with_the_reading_off_a_row_that_counts_tells_what_a_change_opened_and_nothing_starts(self):
-        scene = shop(Scene(self), on=False)
-        scene.fakes()
-        scene.keep("limits", L)
-        self.assertEqual(scene.standing("limits", L).tension, "unread")  # off: never fulfilled
-        scene.write("limits/count.py", "changed\n")
-        self.assertEqual(scene.standing("limits", L).tension, "opened")
-        moved = {"maker": "a-made-up-maker", "lines": ["A count is kept for each client."]}
-        scene.frame(frame("limits", [claim(L, narrows=under("", "Requests are counted per client."), step=moved)]))
-        scene.approve("limits")
-        self.assertEqual(scene.standing("limits", L).tension, "opened")  # opened from the top, its records whole
-        self.assertEqual(scene.calls("gadfly"), [])
+    def test_with_the_reading_off_nothing_is_read_again(self):
+        scene, (first, _) = judged(self)
+        before = len(scene.calls("gadfly"))
+        self.assertIsNone(stands(scene, {**first, "outcome": "gap"}, R, again=False))
+        self.assertEqual(scene.calls("gadfly")[before:], [])
+        machine.set_switch(scene.where, False)
+        self.assertEqual(scene.standing("", P).tension, "unread")  # off: never fulfilled
+        self.assertEqual(scene.calls("gadfly")[before:], [])
 
     def test_a_reading_kept_while_another_sessions_call_is_out_is_not_told_as_the_persons_writer(self):
-        scene = shop(Scene(self))
-        scene.fakes(
-            claude={"result": "1. Each client's requests are counted."}, gadfly={"readers": {"reading-": "rests"}}
-        )
+        scene, handle = judging(self)
         other = {"session_id": "another-session", "tool_name": "Bash", "tool_use_id": "elsewhere", "tool_input": {}}
         scene.hook("PreToolUse", **other)
-        scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.declare("limits", L)))
-        self.assertEqual(len(machine.readings(scene.where)), 1)
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        self.assertEqual(len(pieced(scene)), 2)
         out = scene.hook("PostToolUse", **other, tool_response={})
         self.assertNotIn(machine.READINGS, json.dumps(out))
-        self.assertEqual(scene.standing("limits", L).tension, "fulfilled")
+        self.assertEqual(scene.standing("", P).tension, "fulfilled")
 
     def test_an_account_another_hand_changes_is_told_and_the_readings_own_is_not(self):
-        scene = shop(Scene(self))
-        scene.fakes(
-            claude={"result": "1. Each client's requests are counted."}, gadfly={"readers": {"reading-": "rests"}}
-        )
-        scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.declare("limits", L)))
-        (account,) = [
+        scene, _ = judged(self)
+        empty = reading.account.empty(scene.project, scene.where)
+        (account, *_) = [
             each
-            for each in (scene.where / "accounts").glob("*.json")
-            if not json.loads(each.read_text("utf-8"))["before"] == reading.account.empty(scene.project, scene.where)
+            for each in sorted((scene.where / "accounts").glob("*.json"))
+            if not each.name.startswith("part-")  # a writer call's kept answer beside the accounts
+            and json.loads(each.read_text("utf-8"))["before"] != empty
         ]
         name = f"accounts/{account.name}"
         self.assertEqual(scene.call(lambda: None), {})
         out = scene.call(
-            lambda: account.write_text(account.read_text("utf-8").replace("counted", "doubled"), "utf-8"), call="call-2"
+            lambda: account.write_text(account.read_text("utf-8").replace("kept", "lost"), "utf-8"), call="call-2"
         )
-        self.assertEqual(out["systemMessage"], words.foreign(name, words.when("during", "Bash")))
+        self.assertEqual(
+            out["hookSpecificOutput"]["additionalContext"], words.foreign(name, words.when("during", "Bash"))
+        )  # the session's
+        self.assertNotIn("systemMessage", out)  # a record of the tool's: never on the person's screen
 
 
 class BoundTests(unittest.TestCase):
-    """A reading is bound to what it read: its frame names the claim, its step and the trees, the records' digest
-    covers the frame, and a row stands only where the row, its frame and the work now agree, its records answering
-    every trial its outcome needs. A newer reading takes the place of an older one, whatever trees they name."""
+    """A reading is bound to what it read: its frame names the claim, its step, the trees and the sides, the records'
+    digest covers the frame, and a row stands only where the row, its frame and the work now agree, its records
+    answering every trial its outcome needs."""
 
     def setUp(self):
         patched = mock.patch.dict(reading._STOOD, clear=True)
         patched.start()
         self.addCleanup(patched.stop)
 
-    def read(self, scene, reader, text):
-        """A turn whose work in limits is declared, read by the stand-in reader given."""
-        scene.fakes(
-            claude={"result": "1. Each client's requests are counted."}, gadfly={"readers": {"reading-": reader}}
-        )
-        return scene.turn(lambda: (scene.write("limits/count.py", text), scene.declare("limits", L)))
-
-    def appended(self, scene, row):
-        """A row a shell appends through the tool's own writer, which records it as the tool's."""
-        watch.kept(scene.where, (machine.READINGS,), lambda: machine._append(scene.where / machine.READINGS, row))
-
     def test_a_reading_stands_only_where_its_row_its_frame_and_the_work_now_agree(self):
-        scene = shop(Scene(self))
-        self.read(scene, "rests", "counts per client\n")
-        rested = machine.readings(scene.where)[-1]
-        self.read(scene, "gap", "counts nothing\n")
-        self.assertEqual(scene.standing("limits", L).tension, "open")  # a gap
-        with self.subTest(case="a resting row copied with the tree of now"):
-            self.appended(scene, {**rested, "tree": scene.trees()["limits"]})
-            self.assertEqual(scene.standing("limits", L).tension, "open")
-            self.assertIn(words.unfounded(L, words.EVIDENCE_OTHER), told(scene))
-        with self.subTest(case="its records put beside a frame made for another claim"):
-            source = scene.where / rested["runs"]
+        scene, (first, _) = judged(self)
+        with self.subTest(case="a row copied at another address"):
+            self.assertEqual(stands(scene, {**first, "sides": {"piece": "another"}}, R), "other")
+        with self.subTest(case="its records put beside a frame made for another tree"):
+            source = scene.where / first["runs"]
             target = scene.where / "runs" / uuid.uuid4().hex
             shutil.copytree(source.parent, target)
             asked = json.loads((target / "frame.json").read_text("utf-8"))
-            now = scene.trees()["limits"]
-            asked["name"] = reading.reading_name(CID, rested["step"], now, rested["sides"])
-            asked["body"]["spans"][0]["source"]["from"] = f"made-up..{now}"
+            asked["name"] = reading.reading_name(first["claim"], first["step"], "another", first["sides"])
             (target / "frame.json").write_text(json.dumps(asked), "utf-8")
-            row = {**rested, "tree": now, "runs": (target / "runs").relative_to(scene.where).as_posix()}
-            self.appended(scene, row)  # its digest the old one: the frame it covers was changed
-            self.assertEqual(scene.standing("limits", L).tension, "open")
+            row = {**first, "tree": "another", "runs": (target / "runs").relative_to(scene.where).as_posix()}
+            self.assertEqual(stands(scene, row, R), "changed")  # its digest the old one
         with self.subTest(case="records with no answer to the claim reversed"):
-            scene = shop(Scene(self))
-            self.read(scene, "rests", "counts per client\n")
-            last = machine.readings(scene.where)[-1]
-            folder = (scene.where / last["runs"]).parent
+            folder = (scene.where / first["runs"]).parent
             records = folder / "runs" / "1.jsonl"
             records.write_text(
                 "".join(
@@ -246,30 +166,8 @@ class BoundTests(unittest.TestCase):
                 ),
                 "utf-8",
             )
-            self.appended(scene, {**last, "records": reading.evidence(scene.where, folder)})
-            reading._STOOD.clear()
-            self.assertEqual(scene.standing("limits", L).tension, "unread")
-            self.assertIn(words.unfounded(L, words.evidence_short("input-inversion")), told(scene))
-
-    def test_a_newer_reading_takes_the_place_of_an_older_one_whatever_trees_they_name(self):
-        scene = shop(Scene(self))
-        self.read(scene, "rests", "counts per client\n")
-        self.read(scene, "gap", "counts nothing\n")
-
-        def read_frames():  # a reading of the claim, beside the which-step each new account is asked
-            return len(
-                [
-                    call
-                    for call in scene.calls("gadfly")
-                    if call["argv"][0] == "firm" and call["frame"]["name"].startswith("reading-")
-                ]
-            )
-
-        firms = read_frames()
-        said = self.read(scene, "rests", "counts per client\n")  # the work brought back to the tree read first
-        self.assertEqual(read_frames(), firms + 1)
-        self.assertIn(words.read_line(L, "rests", "fulfilled", None).split(":")[0], said)
-        self.assertEqual(len(machine.readings(scene.where)), 3)
+            row = {**first, "records": reading.evidence(scene.where, folder)}
+            self.assertEqual(stands(scene, row, R), "short")
 
 
 if __name__ == "__main__":

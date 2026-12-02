@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { argvOf, digestsOf, examinedOf, examineFailure, failure, fieldsText, pathOf, proposalOf, proposedOf, sameDigests, shownOf, switchedOf, whereOf, writtenOf } from '../../hooks/band/frameloop'
+import { argvOf, digestsOf, droppedOf, failure, fieldsText, pathOf, proposalOf, proposedOf, restoredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, writtenOf } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 
 const ran = (stdout: unknown, exitCode = 0, stderr = '') => ({ exitCode, stdout: typeof stdout === 'string' ? stdout : JSON.stringify(stdout), stderr })
@@ -38,8 +38,8 @@ test('propose: faults go back as the answer; a stored one by its id; anything el
 })
 
 test('propose: rows that look like several claims are faults it marks as such, and a proposal is known again by its fields', () => {
-  const back = { id: null, path: null, faults: ['This row may say more than one thing: «a; b».'], several: true, said: 'Not kept yet.' }
-  assert.deepEqual(proposedOf(ran(back, 1)), { kind: 'faults', text: 'Not kept yet.\nThis row may say more than one thing: «a; b».', several: true })
+  const back = { id: null, path: null, faults: ['frame-loop: propose: «a; b»: may say more than one thing'], several: true, said: 'Not kept yet.' }
+  assert.deepEqual(proposedOf(ran(back, 1)), { kind: 'faults', text: 'Not kept yet.\nframe-loop: propose: «a; b»: may say more than one thing', several: true })
   assert.equal(fieldsText({ kind: 'frame', items: [{ words: 'a', of: 'b' }] }), fieldsText({ items: [{ of: 'b', words: 'a' }], kind: 'frame' }))
   assert.notEqual(fieldsText({ items: [{ words: 'a' }, { words: 'b' }] }), fieldsText({ items: [{ words: 'b' }, { words: 'a' }] }))
 })
@@ -54,74 +54,54 @@ test('approve: its sentence when it wrote, the sentence it refused with, or its 
 })
 
 test('switch: its sentence, the sentence it refused with, or why it could not run', () => {
-  assert.equal(switchedOf(ran({ switch: 'off', said: 'The reading is off here.' })), 'The reading is off here.')
-  assert.equal(switchedOf(ran({ switch: 'off', said: 'A made-up refusal inside a hook.' }, 1)), 'A made-up refusal inside a hook.')
-  assert.equal(switchedOf(ran('', 1, 'no module named frameloop')), `${LABELS.cannotRun} no module named frameloop`)
+  assert.equal(saidOf(ran({ switch: 'off', said: 'The reading is off here.' }), 'switch'), 'The reading is off here.')
+  assert.equal(saidOf(ran({ switch: 'off', said: 'A made-up refusal inside a hook.' }, 1), 'switch'), 'A made-up refusal inside a hook.')
+  assert.equal(saidOf(ran('', 1, 'no module named frameloop'), 'switch'), 'frame-loop: switch: could not run: no module named frameloop')
+})
+
+test('look: a word set aside says its one line; any other answer, or one that failed, says none', () => {
+  const ran = (stdout: string, exitCode = 0) => ({ stdout, stderr: '', exitCode })
+  assert.equal(droppedOf(ran('{"restored": [], "dropped": true, "said": "Set aside."}')), 'Set aside.')
+  assert.equal(droppedOf(ran('{"restored": ["switch"], "said": "Put back."}')), '')
+  assert.equal(droppedOf(ran('{"restored": [], "dropped": true, "said": "Set aside."}', 1)), '')
 })
 
 test('a stored proposal of any shape reads as texts and lists', () => {
   assert.equal(proposalOf(null, 'x'), null)
   assert.equal(proposalOf([1], 'x'), null)
   const p = proposalOf({ title: 7, items: [{ words: ['a', 'b'], step: 'one step' }, 'not an item'], holds: 'none', split: { parts: [{ place: 'src/a' }], holes: 'none' }, options: [{}] }, 'x')
-  assert.deepEqual(p, {
-    id: 'x', kind: '', place: '', title: '7',
+  assert.deepEqual(p, { // a field no plan holds, as a split or options, is not read
+    id: 'x', kind: '', place: '',
     items: [
-      { words: '["a","b"]', of: '', narrows: '', owner: '', step: ['one step'], reversal: null, predicts: '', old: '', ask: '' },
-      { words: '', of: '', narrows: '', owner: '', step: [], reversal: null, predicts: '', old: '', ask: '' },
+      { words: '["a","b"]', owner: '', ask: '', lid: '', under: [], parts: [], on: [] },
+      { words: '', owner: '', ask: '', lid: '', under: [], parts: [], on: [] },
     ],
-    holds: [], split: { parts: [{ place: 'src/a', items: [], holds: [] }], holes: [], contracts: [] }, options: [{ words: '', cost: '' }], reason: null,
+    holds: [], reason: null, found: [],
   })
-})
-
-test('a crossing reads each part with its own claims and holds, and a contract with no check yet as none', () => {
-  const p = proposalOf({ kind: 'split', items: [{ words: 'C' }], split: {
-    parts: [{ place: 'store', items: [{ words: 'S', narrows: { place: '', words: 'C' } }], holds: [{ words: 'It builds.', command: 'make' }] }, 'cli'],
-    holes: [{ claim: 'C', from: ['store'], kind: 'fulfils' }],
-    contracts: [{ id: 'N-1', words: 'w', provides: 'store', depends: ['cli'], command: null }],
-  } }, 'x')
-  assert.deepEqual(p?.split?.parts, [
-    { place: 'store', items: [{ words: 'S', of: '', narrows: 'C', owner: '', step: [], reversal: null, predicts: '', old: '', ask: '' }],
-      holds: [{ words: 'It builds.', detail: 'make', byCommand: true }] },
-    { place: 'cli', items: [], holds: [] },
+  const rests = [{ kind: 'lines', path: 'notes.py', from: 1, to: 2 }, { kind: 'lines', path: 'notes.py', from: 5, to: 5 },
+    { kind: 'item', id: 'UP1' }, { kind: 'lines', path: 7 }, 'not a rest']
+  const found = proposalOf({ items: [], found: [{ id: 'F1', words: 7, provenance: 'declared', rests }, 'not an item'] }, 'x')
+  assert.deepEqual(found?.found, [ // the files it rests on, each once, by the lines of them it names
+    { lid: 'F1', words: '7', declared: true, rested: false, paths: ['notes.py', '7'] },
+    { lid: '', words: '', declared: false, rested: false, paths: [] },
   ])
-  assert.equal(p?.split?.contracts[0]?.command, '')
 })
 
-test('show answers the switch of the check it read, and examine a failure where it could not run', () => {
-  const proposal = { kind: 'frame', place: '', title: 'T', items: [{ words: 'W' }], holds: [], split: null, options: null, reason: null }
-  assert.equal(shownOf(ran({ proposal, examined: null, shown: 'a:none', check: 'on' }), '1')?.check, 'on')
-  assert.equal(shownOf(ran({ proposal, examined: null, shown: 'a:none' }), '1')?.check, 'off') // anything else: off
-  assert.equal(examineFailure(ran({ examined: {}, said: 'checked' })), '')
-  assert.equal(examineFailure(ran({ examined: null, said: 'A made-up refusal.' }, 1)), 'A made-up refusal.')
-  assert.equal(examineFailure(ran('', 1, 'killed after 600000 ms')), 'killed after 600000 ms')
+test('propose answers with the prompt that lays a request out, and keeps nothing', () => {
+  assert.deepEqual(proposedOf(ran({ id: null, path: null, faults: [], lay: 'Lay it out.', laid: 'abc', said: 'Nothing kept.' })),
+    { kind: 'lay', lay: 'Lay it out.', laid: 'abc', said: 'Nothing kept.' })
+  assert.equal(proposedOf(ran({ id: null, lay: 'Lay it out.', laid: '' })).kind, 'failed') // no digest: no prompt to send back
+  assert.equal(proposedOf(ran({ id: '3', said: 'Kept.' })).kind, 'stored')
 })
 
-test('an examination absent is none; present, its marks and whether the parts carry', () => {
-  assert.equal(examinedOf(null), null)
-  assert.deepEqual(examinedOf({ marks: [{ item: '1', kind: 'gap', words: 'w' }], carried: 'yes', validated: 'true' }), {
-    above: {}, contracts: {}, marks: [{ item: -1, kind: 'gap', words: 'w' }], carried: null, validated: false, steps: {}, failed: '',
-  })
-  assert.deepEqual(examinedOf({ marks: [], carried: false, validated: true }), { above: {}, contracts: {}, marks: [], carried: false, validated: true, steps: {}, failed: '' })
-  assert.equal(examinedOf({ marks: [], steps: {}, failed: 'The check could not run: a made-up reason.' })?.failed, 'The check could not run: a made-up reason.')
-  const crossing = examinedOf({ above: { '0': { carried: true, carry: ['store'], idle: ['cli'] }, '1': { carried: 1 }, x: {} }, contracts: { '0': false, '1': 'yes' } })
-  assert.deepEqual(crossing?.above, { '0': { carried: true, carry: ['store'], idle: ['cli'] }, '1': { carried: null, carry: [], idle: [] } })
-  assert.deepEqual(crossing?.contracts, { '0': false, '1': null })
-})
-
-test('an examination’s steps read as each item’s pair by its index, whatever their shape', () => {
-  const steps = {
-    '0': { maker: 'private-1', lines: ['1. A client is one caller.'], reversal: { words: 'It is not so that X', lines: ['1. One count for all.'] } },
-    '1': { maker: 'private-1', lines: 'one line' },
-    'x': { lines: ['not an item'] },
-    '2': 'no step',
-  }
-  assert.deepEqual(examinedOf({ marks: [], carried: null, validated: true, steps })?.steps, {
-    '0': { lines: ['1. A client is one caller.'], reversal: { words: 'It is not so that X', lines: ['1. One count for all.'] } },
-    '1': { lines: ['one line'], reversal: null },
-    '2': { lines: [], reversal: null },
-  })
-  const p = proposalOf({ items: [{ words: 'X', step: { maker: 'm', lines: ['a'], reversal: { words: 'It is not so that X', lines: ['b'] } } }] }, 'x')
-  assert.deepEqual(p?.items[0]?.reversal, { words: 'It is not so that X', lines: ['b'] })
+test('show answers the plan by its own digest and the switch of the check it read; a digest is of the text alone', async () => {
+  const proposal = { kind: 'piece', place: '', title: 'T', items: [{ words: 'W' }], holds: [], split: null, options: null, reason: null }
+  const digest = await shownNow(JSON.stringify(proposal))
+  assert.ok(/^[0-9a-f]{64}$/.test(digest), digest) // as the Python side's sha256 of the bytes: no examination beside it
+  assert.deepEqual(shownOf(ran({ proposal, shown: digest, check: 'on', settled: [] }), '1'),
+    { proposal: proposalOf(proposal, '1'), shown: digest, check: 'on', settled: [] })
+  assert.equal(shownOf(ran({ proposal, shown: digest }), '1')?.check, 'off') // anything else: off
+  assert.equal(shownOf(ran({ proposal }), '1'), null) // no digest: not shown
 })
 
 test('the digests the band keeps as a witness: read from a good answer alone, and held the same in any order', () => {
@@ -132,4 +112,11 @@ test('the digests the band keeps as a witness: read from a good answer alone, an
   assert.equal(sameDigests({ switch: null, 'approved.json': 'a1' }, d), true)
   for (const other of [{ 'approved.json': 'a2', switch: null }, { 'approved.json': 'a1' }, null, 'a1', undefined])
     assert.equal(sameDigests(other, d), false)
+})
+
+test('a look that could not run says so in the one shape of a fault, with why', () => {
+  const said = restoredOf(ran('', 1, 'no module named frameloop'))
+  assert.equal(said, `${LABELS.cannotLook} no module named frameloop`)
+  assert.ok(/^frame-loop: [^:\n]+: \S/.test(said), said) // frame-loop, the thing, then the reason
+  assert.equal(restoredOf(ran({ restored: [], said: '' })), '') // nothing put back: nothing said
 })

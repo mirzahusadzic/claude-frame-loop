@@ -1,7 +1,7 @@
 """Every frame the tool sends Gadfly, gathered for the schema test and for scripts/with_gadfly.py.
 
-The frames are the ones the stand-in Gadfly was given: a which-step's lines against the person's claims, a reading
-with the claim reversed and a sham, an examination's claims alone, split and contract, and a gate before and after.
+The frames are the ones the stand-in Gadfly was given: a plan's parts and its task, each read in one turn with the
+claim reversed.
 This module imports the pin first, so both its test and its child process call only the stand-ins.
 """
 
@@ -12,9 +12,7 @@ import sys
 import unittest
 from pathlib import Path
 
-import test_examine
-import test_gate
-import test_reading
+import test_judged
 
 
 def sent(scene):
@@ -22,22 +20,10 @@ def sent(scene):
 
 
 def every_frame(test):
-    """Every command and frame the tool sends the stand-in, in the order the three fixtures make them."""
-    frames = []
-    scene, _ = test_reading.read_shop(test)
-    scene.fakes(
-        claude={"result": "1. A comment is reworded.\n2. A log line is added."},
-        gadfly={"readers": {"reading-": "rests"}, "serves": {"comment": "none", "log line": "none"}},
-    )
-    scene.turn(lambda: scene.write("limits/count.py", "changed again\n"))  # two harmless lines: the sham runs
-    frames += sent(scene)
-    scene, ident = test_examine.proposed(test)
-    test_examine.examined(scene, ident)
-    frames += sent(scene)
-    scene = test_gate.residual_shop(test)
-    test_gate.turned(scene)
-    frames += sent(scene)
-    return frames
+    """Every command and frame the tool sends the stand-in, as a plan's done makes them."""
+    scene, handle = test_judged.tasked(test)
+    test_judged.done_turn(scene, handle)
+    return sent(scene)
 
 
 def write(folder):

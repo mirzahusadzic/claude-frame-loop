@@ -3,6 +3,7 @@ or as `python3 -m unittest tests/<file>` from the top of the repository."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import ast
 import subprocess
 import sys
 import unittest
@@ -24,6 +25,17 @@ class SuiteTests(unittest.TestCase):
                 )
                 self.assertEqual(done.returncode, 0, done.stderr[-400:])
                 self.assertIn("OK", done.stderr.splitlines()[-1])
+
+    def test_each_test_file_runs_every_test_it_defines_alone(self):
+        for path in sorted((ROOT / "tests").glob("test_*.py")):
+            with self.subTest(file=path.name):  # its main guard last, so run alone it never stops before a class
+                body = ast.parse(path.read_text("utf-8")).body
+                guards = [
+                    k
+                    for k, node in enumerate(body)
+                    if isinstance(node, ast.If) and "__main__" in ast.unparse(node.test)
+                ]
+                self.assertEqual(guards, [len(body) - 1])
 
 
 if __name__ == "__main__":

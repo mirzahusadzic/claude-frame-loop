@@ -1,0 +1,92 @@
+{
+ "version": 2,
+ "place": "",
+ "claims": [
+  {
+   "words": "Notes are listed in the order they were added.",
+   "of": "Notes are listed in the order they were added.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "A note added twice is listed twice.",
+     "An empty list prints nothing."
+    ],
+    "reversal": {
+     "words": "It is not so that Notes are listed in the order they were added.",
+     "lines": [
+      "It is not so that A note added twice is listed twice.",
+      "It is not so that An empty list prints nothing."
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "state": "open",
+   "ledger": {
+    "step": 1,
+    "rests": [],
+    "parts": [
+     {
+      "id": "R",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [],
+      "words": "A note added twice is listed twice.",
+      "check": {
+       "how": "seen",
+       "words": "Read the list as it prints."
+      }
+     },
+     {
+      "id": "S",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [],
+      "words": "An empty list prints nothing.",
+      "check": {
+       "how": "seen",
+       "words": "Read the list as it prints."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "The list tests pass.",
+   "command": "python3 -m unittest test_list",
+   "piece": "Notes are listed in the order they were added.",
+   "ledger": {
+    "id": "C",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": []
+   }
+  },
+  {
+   "words": "The vendored code is untouched.",
+   "untouched": [
+    "vendor/*"
+   ],
+   "ledger": {
+    "id": "U",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": []
+   }
+  }
+ ],
+ "split": null,
+ "open": [],
+ "found": []
+}

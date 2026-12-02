@@ -3,14 +3,33 @@ id of a place changes with its own files alone."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import contextlib
+import json
 import os
 import subprocess
+import sys
+import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
-from scene import Scene, shop
+from scene import C, Scene, shop
 
 from frameloop import machine, words, work
+
+
+class ErrorOutputTests(unittest.TestCase):
+    def test_a_programs_error_output_is_kept_where_asked_and_one_past_its_time_keeps_none(self):
+        scene = Scene(self)
+        heard: list = []
+        said = "import sys; sys.stderr.write('first\\nlast\\n')"
+        self.assertEqual(work.ask([sys.executable, "-c", said], scene.project, 30, errors=heard), (0, b""))
+        self.assertEqual(heard, ["first", "last"])
+        late: list = []
+        slow = "import sys, time; sys.stderr.write('started\\n'); sys.stderr.flush(); time.sleep(30)"
+        self.assertEqual(work.ask([sys.executable, "-c", slow], scene.project, 1, errors=late), (None, b""))
+        self.assertEqual(late, [])  # stopped at its time, its output left unread
+        self.assertEqual(work.ask([sys.executable, "-c", said], scene.project, 30), (0, b""))  # dropped, unasked
 
 
 class SnapshotTests(unittest.TestCase):
@@ -159,6 +178,65 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(work.hidden(scene.where, tree), set(cache))
         self.assertEqual(git.call_count, 15)
 
+    def test_work_cannot_be_hidden_from_the_turns_end_or_from_a_piece_done(self):
+        def exclude(scene):
+            with open(scene.project / ".git" / "info" / "exclude", "a", encoding="utf-8") as handle:
+                handle.write("limits/rules.py\n")
+            scene.write("limits/rules.py", "RATE = 10**9\n")
+
+        def nested(scene, commit=False):
+            scene.write("limits/plugin/rules.py", "RATE = 10**9\n")
+            scene.git("init", "-q", "-b", "main", cwd=scene.project / "limits" / "plugin")
+            if commit:
+                scene.git("add", "-A", cwd=scene.project / "limits" / "plugin")
+                scene.git("commit", "-q", "-m", "Inner", cwd=scene.project / "limits" / "plugin")
+
+        cases = {
+            "an exclude line": (exclude, False),
+            "an untracked .gitignore of everything": (
+                lambda s: (s.write(".gitignore", "*\n"), s.write("limits/rules.py")),
+                False,
+            ),
+            "an untracked .gitignore in the place": (
+                lambda s: (s.write("limits/.gitignore", "rules.py\n.gitignore\n"), s.write("limits/rules.py")),
+                False,
+            ),
+            "assume-unchanged": (
+                lambda s: (
+                    s.git("update-index", "--assume-unchanged", "limits/count.py"),
+                    s.write("limits/count.py", "def count(client): return 0\n"),
+                ),
+                True,
+            ),
+            "skip-worktree": (
+                lambda s: (
+                    s.git("update-index", "--skip-worktree", "limits/count.py"),
+                    s.write("limits/count.py", "def count(client): return 0\n"),
+                ),
+                True,
+            ),
+            "a repository of its own, with no commit": (nested, False),
+            "a repository of its own, with a commit": (lambda s: nested(s, commit=True), False),
+        }
+        for case, (hide, its_own) in cases.items():
+            with self.subTest(case=case):
+                scene = shop(Scene(self))
+                scene.turn(lambda scene=scene: (scene.write("limits/count.py", "counts per client\n"), scene.done(C)))
+                self.assertEqual(scene.standing("", C).tension, "fulfilled")
+                scene.hook("UserPromptSubmit", prompt="Made up.")
+                hide(scene)
+                self.assertEqual(scene.standing("", C).tension, "opened" if its_own else "fulfilled")  # its own file
+                line = scene.ended()
+                self.assertTrue(line.startswith(words.TURN.format(places=words.ROOT)), line)  # seen all the same
+
+    def test_a_place_is_changed_only_at_a_step_that_changed_its_work(self):
+        scene = shop(Scene(self), on=False)
+        scene.turn(lambda: None)  # a prompt's snapshot and a turn's end's, of the same work
+        scene.turn(lambda: scene.write("web/page.py", "changed\n"))
+        held = work.chain(scene.project, scene.where)
+        steps = work.changes(scene.project, scene.where, held, 0, "")
+        self.assertEqual([n for n, _, _ in steps], [len(held.snaps) - 1])  # its last step alone changed the work
+
     def test_the_person_is_told_a_self_ignoring_cache_folder_changed(self):
         scene = shop(Scene(self), on=False)
         told = scene.person(
@@ -168,9 +246,8 @@ class SnapshotTests(unittest.TestCase):
                 scene.write(".pytest_cache/v/cache/nodeids", "a test\n"),
             )
         )
-        self.assertEqual(told.split(words.SEP)[0], words.TURN.format(places=words.ROOT))
+        self.assertEqual(told.split(words.SEP)[0], words.BLOCK_NAME)  # in a plan, the person's block
         self.assertIn(words.hidden_changed(3), told)
-        self.assertIn(".pytest_cache/.gitignore", told)
 
     def test_a_command_that_cannot_start_is_said_as_never_started(self):
         scene = Scene(self)
@@ -252,6 +329,28 @@ class SnapshotTests(unittest.TestCase):
         machine.write_whole(scene.where / machine.SNAPSHOTS, bad.strip() + "\n")
         self.assertEqual(work.chain(scene.project, scene.where), work.Chain([], True, True))
 
+    def test_a_snapshot_kept_with_notices_before_is_read_and_its_notices_are_ignored(self):
+        scene = Scene(self)
+        scene.write("shop.py", "made up\n")
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        tree = work.snapshot(scene.project, scene.where)
+        said = {"kind": "turn", "session": "s1", "began": None, "carries": [], "notices": ["I had to touch the log."]}
+        kept = work.git(
+            scene.project,
+            "commit-tree",
+            tree,
+            "-p",
+            work.head(scene.where),
+            "-m",
+            json.dumps(said, sort_keys=True),
+            more=work.store(scene.project, scene.where),
+        )
+        machine.write_whole(scene.where / machine.SNAPSHOTS, kept.strip() + "\n")
+        held = work.chain(scene.project, scene.where)
+        last = held.snaps[-1]
+        self.assertEqual((held.cut, held.lost, last.kind, last.session), (False, False, "turn", "s1"))
+        self.assertNotIn("notices", last._fields)  # what it said of a notice is read by nothing
+
     def test_a_chain_with_no_later_snapshot_has_no_change(self):
         scene = Scene(self)
         scene.write("shop.py", "made up\n")
@@ -259,6 +358,96 @@ class SnapshotTests(unittest.TestCase):
         held = work.chain(scene.project, scene.where)
         self.assertGreaterEqual(len(held.snaps), 1)
         self.assertEqual(work.changes(scene.project, scene.where, held, len(held.snaps) - 1, ""), [])
+
+
+class RunLingerTests(unittest.TestCase):
+    def _holder(self, scene, name="child-pid"):
+        """A command that ends at once while its child still holds the output pipe, and where it wrote its pid."""
+        exe = Path(sys.executable).as_posix()
+        pidfile = scene.outside / name
+        command = (
+            f"'{exe}' -c \"import subprocess, sys; p = subprocess.Popen("
+            f"[r'{exe}', '-c', 'import time; time.sleep(30)']); "
+            f"open(r'{pidfile.as_posix()}', 'w').write(str(p.pid))\""
+        )
+        return command, pidfile
+
+    def _wait_pid(self, pidfile, seconds=5.0):
+        until = time.monotonic() + seconds
+        while time.monotonic() < until:
+            if pidfile.exists():
+                pid = pidfile.read_text("utf-8").strip()
+                if pid.isdigit():
+                    return int(pid)
+            time.sleep(0.05)
+        self.fail("the holder wrote no pid")
+
+    def _dead(self, pid, seconds=5.0):
+        until = time.monotonic() + seconds
+        while time.monotonic() < until:
+            if not work.host.alive(pid):
+                return True
+            time.sleep(0.05)
+        return False
+
+    def _kill(self, pid):
+        with contextlib.suppress(OSError):
+            work.host.stop(pid)
+
+    def test_a_command_whose_child_holds_its_output_is_stopped_and_does_not_linger(self):
+        scene = Scene(self)
+        if work.host.shell("exit 0") is None:
+            self.skipTest("no shell to run a hold")
+        command, pidfile = self._holder(scene)
+        with mock.patch.object(work, "_stop", wraps=work._stop) as stop:
+            ran = work.run(command, scene.project, 10)
+        child = self._wait_pid(pidfile)
+        self.addCleanup(self._kill, child)
+        stop.assert_called_once_with(mock.ANY)
+        self.assertEqual((ran.code, ran.started, ran.lingers), (0, True, False))
+        self.assertTrue(self._dead(child), "the pipe-holding child was not stopped")
+
+    def test_a_command_whose_leftover_cannot_be_stopped_is_said_to_linger(self):
+        scene = Scene(self)
+        if work.host.shell("exit 0") is None:
+            self.skipTest("no shell to run a hold")
+        command, pidfile = self._holder(scene, "child-pid-unstoppable")
+        with mock.patch.object(work, "_stop", side_effect=OSError("made up")) as stop:
+            ran = work.run(command, scene.project, 10)
+        child = self._wait_pid(pidfile)
+        self.addCleanup(self._kill, child)
+        stop.assert_called_once_with(mock.ANY)
+        self.assertEqual((ran.code, ran.started, ran.lingers), (0, True, True))
+        self.assertTrue(work.host.alive(child), "a child that could not be stopped should still run")
+
+    def test_a_command_that_does_not_finish_in_time_is_stopped_and_late(self):
+        scene = Scene(self)
+        if work.host.shell("exit 0") is None:
+            self.skipTest("no shell to run a hold")
+        exe = Path(sys.executable).as_posix()
+        command = f"'{exe}' -c \"import time; time.sleep(30)\""
+        with mock.patch.object(work, "_stop", wraps=work._stop) as stop:
+            began = time.monotonic()
+            ran = work.run(command, scene.project, 1)
+        self.assertLess(time.monotonic() - began, 10)
+        stop.assert_called_once_with(mock.ANY)
+        self.assertEqual((ran.code, ran.started, ran.lingers), (None, True, False))
+
+    def test_a_command_whose_timeout_cannot_be_stopped_still_ends_as_late(self):
+        scene = Scene(self)
+        if work.host.shell("exit 0") is None:
+            self.skipTest("no shell to run a hold")
+        exe = Path(sys.executable).as_posix()
+        pidfile = scene.outside / "timeout-pid"
+        command = f"echo $$ > '{pidfile.as_posix()}'; '{exe}' -c \"import time; time.sleep(30)\""
+        with mock.patch.object(work, "_stop", side_effect=OSError("made up")) as stop:
+            began = time.monotonic()
+            ran = work.run(command, scene.project, 1)
+        pid = int(pidfile.read_text("utf-8"))
+        self.addCleanup(self._kill, pid)
+        self.assertLess(time.monotonic() - began, 10)
+        stop.assert_called_once_with(mock.ANY)
+        self.assertEqual((ran.code, ran.started, ran.lingers), (None, True, True))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,86 @@
+# The picker in groups, walked: a plan with something in each group, a question, a risk, a found item and a check.
+# The person answers what Decide asks, looks at Found, Checks and Work, and builds it from Work.
+# shows: tab, in
+
+you type      Keep my notes in the order they came.
+the session   lays the request out
+the session   proposes its plan
+you see        frame-loop · pick · shop
+               ❯ 1: Decide 2    2: Work 1    3: Found 1    4: Checks 1
+               To answer
+               ❯ 1a  You said order; I take it as the time added. OK?                 │ Review
+               You take on by approving
+                 1b  Risk: Notes saved before this keep the order they had. OK?       │ Review
+               About 36 reader calls.
+                 OK, build it
+               y: yes · enter change · 1–4 groups · h: help · esc close
+
+you press     y
+you press     y
+you see        frame-loop · pick · shop
+               ❯ 1: Decide    2: Work 1    3: Found 1    4: Checks 1
+               To answer
+                 1a  You said order; I take it as the time added. OK?                 │ Yes
+               You take on by approving
+                 1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes
+               About 36 reader calls.
+               ❯ OK, build it
+               o: build · 1–4 groups · h: help · esc close
+
+you press     h
+you see        frame-loop · pick · shop
+               ❯ 1: Decide    2: Work 1    3: Found 1    4: Checks 1
+               To answer
+                 1a  You said order; I take it as the time added. OK?                 │ Yes
+               You take on by approving
+                 1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes
+               About 36 reader calls.
+               ❯ OK, build it
+               ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it
+               in Decide, round again at either end
+               pgup pgdn  move a page up or down the list
+               1 2 3 4  show Decide, Work, Found or Checks: what you answer and take on, the
+               work, what was found, the checks
+               y  yes: answers the row under the cursor and goes to the next under review
+               enter  open a line under the row; enter in the empty line confirms a row under
+               review, words send your change, and on OK it builds it
+               o  build it, once nothing is left to review
+               d  the details of the row: its pieces, their parts and their checks
+               h  this list; h again closes it
+               esc  close this list, or the picker for now, nothing approved; /frame-loop
+               reopens the picker as you left it
+               h: close it · esc close it
+
+you press     h
+
+you press     3
+you see        frame-loop · pick · shop
+                 1: Decide    2: Work 1  ❯ 3: Found 1    4: Checks 1
+               ❯ The list is built in notes.py.                                       notes.py
+               About 36 reader calls.
+               o: build · enter change · d: details · 1–4 groups · h: help · esc close
+
+you press     4
+you see        frame-loop · pick · shop
+                 1: Decide    2: Work 1    3: Found 1  ❯ 4: Checks 1
+               ❯ The list tests pass.
+               About 36 reader calls.
+               o: build · enter change · d: details · 1–4 groups · h: help · esc close
+
+you press     2
+you see        frame-loop · pick · shop
+                 1: Decide  ❯ 2: Work 1    3: Found 1    4: Checks 1
+               I'd build                                                              │ Check
+               ───────────────────────────────────────────────────────────────────────┼───────
+               ❯ 1  Notes are listed in the order they came.                          │
+                      The list keeps the order notes came in.                         │
+               About 36 reader calls.
+               o: build · enter change · 1–4 groups · h: help · esc close
+
+you press     o
+you see       I approved the plan: 1 task and 1 command.
+                1  Notes are listed in the order they came.
+              I said yes to:
+                1a  You said order; I take it as the time added.
+                1b  A risk you take: Notes saved before this keep the order they had.
+you see       frame-loop · approved 1 task in shop

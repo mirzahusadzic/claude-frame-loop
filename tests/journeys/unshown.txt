@@ -1,0 +1,402 @@
+# Every sentence of docs/told.md no journey shows yet, with its address: the journey that will show it,
+# or a named test that draws it. Before the test in vivo no sentence a person reads is unassigned; one
+# only a session or a command line reads may stay owed until after it.
+# `python3 tests/journey.py --unshown` makes it again, keeping each address.
+HEAD_ON · test_hooks.SaysWhatItDoesTests
+NOT_GIT · test_faults.StandAsideTests
+NO_GIT · test_faults.StandAsideTests
+MACHINE_INSIDE · test_home.HomeTests
+TICKS_UNREADABLE · test_faults.MachineFileTests
+SWITCH_UNREADABLE · test_faults.MachineFileTests
+MINE_NOT_PLAIN · test_approval.ApprovalTests
+PLACE · unassigned
+ROOT · test_work.SnapshotTests
+CLAIM · unassigned
+PROJECTS_HERE · unassigned
+CLAIM_CLOSED · unassigned
+MISMATCH · unassigned
+HOLD_COMMAND · unassigned
+HOLD_PATH · unassigned
+UNTOUCHED · test_faults.TurnFaultTests
+UNLIKE · test_faults.TurnFaultTests
+HOLD_GONE · test_approval.ApprovalTests
+LAST_FAILED · test_hooks.StopTests
+RESULT_UNKNOWN · unassigned
+DRIFT_WENT · test_approval.ApprovalTests
+DRIFT_CAME · unassigned
+DRIFT_MORE · unassigned
+READY · test_approval.ApprovalTests
+UNCOVERED_HERE · unassigned
+MORE_LINES · test_hooks.StartBoundTests
+LAY_OUT · unassigned
+LAY_ANSWER · test_ledger.FormTests
+LAY_NO_REQUEST · test_faults.ProposeTests
+HANDLE · unassigned
+REST · test_words.WordsTests
+PROJECTS · unassigned
+PERSONS · unassigned
+FAULT_FIX · unassigned
+LEFT_OUT_UNTIL · test_faults.FrameFileTests
+MEND_FILE · unassigned
+NOT_JSON · test_faults.FrameFileTests
+EARLIER_RELEASE · test_faults.FrameFileTests
+EARLIER_FIX · unassigned
+KEPT_ASIDE · unassigned
+NOT_TEXT · test_faults.FrameFileTests
+NOT_PLAIN · test_faults.FrameFileTests
+a link · test_faults.FrameFileTests
+a folder · test_faults.FrameFileTests
+a pipe · test_faults.FrameFileTests
+a socket · test_faults.FrameFileTests
+a device · test_faults.FrameFileTests
+in a folder that is a link · test_faults.FrameFileTests
+TOO_LARGE · test_faults.FrameFileTests
+UNREADABLE · test_faults.FrameFileTests
+TWICE · test_faults.FrameFileTests
+UNFORMED · test_faults.FrameFileTests
+FILE_ITSELF · test_faults.FrameFileTests
+EXPECTED_GOT · test_faults.FrameFileTests
+KEYS_EXTRA · test_faults.KeysTests
+KEYS_LACKS · test_faults.KeysTests
+MISPLACED · test_faults.FrameFileTests
+OWNER · test_faults.FrameFileTests
+PUT_WITH_NONE · test_faults.FrameFileTests
+CHECK_WITH_NONE · test_faults.FrameFileTests
+LEDGER_ID_TWICE · test_faults.FrameFileTests
+LEDGER_REF_NONE · test_faults.FrameFileTests
+BASE_GONE · test_hooks.StopTests
+BASE_LOST · test_reading.ChainTests
+BASE_HEAD · test_hooks.StopTests
+BASE_PROMPT · test_reading.ChainTests
+BASE_EMPTY · test_hooks.StopTests
+CHECK_RESULT · test_hooks.HoldOutputTests
+RESULT_WHY · test_hooks.StopTests
+LINGERS · test_hooks.HoldOutputTests
+TOUCHED · test_hooks.StopTests
+UNTICKED · test_approval.ApprovalTests
+UNCOVERED · test_hooks.StopTests
+HIDDEN_CHANGED · test_account.AccountTests
+STILL · test_band.BandTests
+STILL_FAILED · test_faults.StandingTests
+NOT_READ_OPENED · test_words.WordsTests
+NOT_READ_UNTICKED · unassigned
+NOT_READ_UNDONE · test_rest.RestTests
+CHECK_FAILED · test_judged.JudgedOnceTests
+ROW · test_judged.JudgedOnceTests
+ROWS · test_judged.JudgedOnceTests
+STOPPED_ALERT · test_now.SwitchedOffTests
+AT_REST · test_band.DrawnTests
+MORE · test_faults.ListTests
+UNAPPROVED_WORK · test_faults.RefusalTests
+UNAPPROVED_FILE · test_waiting.WaitingTests
+UNAPPROVED_FILES · test_faults.RefusalTests
+UNAPPROVED_PROPOSAL · test_faults.RefusalTests
+UNAPPROVED_PROPOSALS · test_waiting.WaitingTests
+AND · test_word.WordTests
+SILENT_NO_LINE · unassigned
+SILENT_LOST · unassigned
+SILENT_LOST_ONE · unassigned
+READING_LOCKED · test_judged.JudgedOnceTests
+CARRIES_IDLE · test_faults.DeclarationTests
+FILE_ONE · test_pieces.DeclaredTests
+FILE_MANY · test_pieces.DeclaredTests
+UNDECLARED_HOW · test_hooks.PromptTests
+PIECE_LINE · test_footprint.FootprintTests
+BLOCK_WHY_TWO · test_rest.PieceStateTests
+BLOCK_GAP · test_reading.OutcomeTests
+BLOCK_UNSPOKEN · test_reading.OutcomeTests
+BLOCK_DOUBT · test_reading.OutcomeTests
+BLOCK_DOUBT_UNSETTLED · test_judged.OneTurnTests
+BLOCK_DOUBT_UNREVERSED · test_reading_edges.HandleAndTurnTests
+STATE_NOT_RUN · test_hooks.HoldOutputTests
+WHY_TIMED_OUT · test_hooks.StopTests
+WHY_NOT_STARTED · test_rest.PieceStateTests
+BLOCK_HOLD_TOUCHED · test_rest.PieceStateTests
+BLOCK_HOLD_LINGERS · test_rest.PieceStateTests
+STATE_OPEN_AGAIN · test_rest.RestTests
+BLOCK_REOPENED · test_rest.PieceStateTests
+BLOCK_OPEN_AGAIN_HEAD · unassigned
+TASK · test_rest.RestTests
+TASKS · test_rest.RestTests
+PIECE · test_words.WordsTests
+PIECES · test_words.WordsTests
+BLOCK_TASK · test_rest.RestTests
+BLOCK_EXTRA_TASK · test_rest.PieceStateTests
+BLOCK_UNCARRIED · test_judged.OneTurnTests
+BLOCK_CLOSED · test_judged.OneTurnTests
+BLOCK_SETTLE · unassigned
+BLOCK_PIECE_FAILED · test_rest.PieceStateTests
+BLOCK_ACROSS · test_judged.OneTurnTests
+BLOCK_MOVED · test_rest.PieceStateTests
+PIECE_NONE_READ · test_judged.OneTurnTests
+AS_WHY · test_reading.OutcomeTests
+NO_WORK · test_judged.JudgedOnceTests
+NO_TIME · test_hooks.HoldOutputTests
+STOPPED · test_now.SwitchedOffTests
+STOPPED_OTHER · test_now.SwitchedOffTests
+MACHINE_LINKED · test_reading.LinkTests
+NOT_KEPT · test_reading_edges.TurnEdgeTests
+GIT_UNSHOWN · test_account.AccountTests
+SECRET · test_account.AccountTests
+WRITER_MISSING · test_account.AccountTests
+WRITER_LATE · test_account.AccountTests
+WRITER_LATE_SIZED · test_account.AccountTests
+WRITER_LATE_FILE · test_account.AccountTests
+WRITER_FAILED · test_account.AccountTests
+WRITER_FAULTED · test_account.AccountTests
+NO_GADFLY · test_reading.WhatIsSentTests
+GADFLY_NO_VERSION · test_reading_edges.CallEdgeTests
+GADFLY_OLD · test_reading.WhatIsSentTests
+GADFLY_LATE · test_reading_edges.EvidenceEdgeTests
+GADFLY_FAILED · test_reading.WhatIsSentTests
+GADFLY_FAILED_SAID · test_reading.WhatIsSentTests
+GADFLY_FAILED_LOGGED · test_reading.WhatIsSentTests
+GADFLY_WITHHELD · test_reading.HeardTests
+ROUTER_REFUSED · test_hooks.SaidTests
+READER_UNKNOWN · test_judged.JudgedOnceTests
+SECRET_API_KEY · test_screen.KindTests
+SECRET_AWS_KEY · test_screen.KindTests
+SECRET_AWS_SECRET · test_screen.KindTests
+SECRET_AWS_SESSION · test_screen.KindTests
+SECRET_GITHUB · test_screen.KindTests
+SECRET_SLACK · test_screen.KindTests
+SECRET_PRIVATE_KEY · test_screen.KindTests
+SECRET_GOOGLE · test_screen.KindTests
+SECRET_STRIPE · test_screen.KindTests
+SECRET_WEB_TOKEN · test_screen.KindTests
+SECRET_ASSIGNED · test_words.WordsTests
+CARRIES_NOTED · unassigned
+CARRIES_UNKNOWN · test_faults.MarkerTests
+CARRIES_AMBIGUOUS · test_turn.HandleTests
+DONE_NOTED · unassigned
+HANDLE_LINE · test_pieces.DeclaredTests
+MARKER_UNRUN · test_faults.MarkerTests
+MARKER_NOT_ALONE · test_faults.MarkerTests
+FOREIGN · test_band.DrawnTests
+FOREIGN_TICKS · test_band.DrawnTests
+FOREIGN_SWITCH · test_faults.WatchTests
+FOREIGN_FILTERS · unassigned
+HAND_IN_CALL · test_hooks.WatchTests
+HAND_LATER · test_hooks.TrustTests
+WATCHED_FRAME · test_approval.ApprovalTests
+WATCHED_PROPOSAL · test_hooks.WatchTests
+your approvals · unassigned
+the check's switch · unassigned
+your trust in Git filters · unassigned
+WATCH_CHANGED · test_word.WordTests
+WATCH_LOST · test_word.WordTests
+WHEN_SINCE · test_approval.ApprovalTests
+WHEN_BEFORE · test_hooks.SaidTests
+WHEN_DURING · test_evidence.EvidenceTests
+LOCKED · test_hooks.BoundTests
+FAILED · test_faults.RefusalTests
+FILTERS_UNTRUSTED · test_cli.HandTests
+RESTORED · test_word.WordTests
+NOW_TURN · test_now.SpentTests
+NOW_CALLS · unassigned
+NOW_WAITING · test_now.EndTests
+NOW_COMMANDS · test_now.TurnTests
+NOW_STOPPED · test_now.LeftBehindTests
+NOW_PAST · test_now.LeftBehindTests
+MINUTES · test_now.SpentTests
+MINUTES_SECONDS · test_now.SpentTests
+SPENT_TOKENS · test_now.CountTests
+SPENT_CALLS_ONE · test_now.CountTests
+NO_CALL · test_now.SpentTests
+THOUSANDS · test_now.SpentTests
+MILLIONS · test_now.SpentTests
+PROPOSAL_ITSELF · test_ledger.FormTests
+PROPOSAL_FAULT · test_faults.ProposeTests
+words on one line, with no line break, control or separator in them · unassigned
+a list of one or more lines of words · unassigned
+a list · test_ledger.PromptTests
+a list of one claim or more · unassigned
+words that no other claim here has · unassigned
+the claim reversed as the tool makes it from the claim's words alone: «It is not so that » and the claim · unassigned
+the number 2, for a frame of pieces at the root · unassigned
+"" for the root, or the path of a folder from it, such as "src/api" · unassigned
+the place of its own file, since a row is put with a piece of its own place · unassigned
+words with a command and the piece it checks or the contract it keeps, or untouched and neither · unassigned
+a provider and dependents where it is a contract, and neither elsewhere · unassigned
+the words of steps of the order: one that provides, then one or more others that use it · unassigned
+"work" or "parts" · unassigned
+what a reading of the finished work is expected to say, written before any reading: "fulfilled" or "open" · unassigned
+"open" or "rest" · unassigned
+rest with a ground and a whose, or open with neither · unassigned
+true, where frame-loop found the plan stands as it is, and absent elsewhere · unassigned
+"person" · unassigned
+words with one of command or untouched · unassigned
+"piece", the one kind a ledger builds · unassigned
+"" for the root, where a piece stands for now · unassigned
+the person's request as the band saw it, the first line of the prompt that laid it out · unassigned
+the digest of the prompt the band gave for this request, as the band sends it · unassigned
+a list of one item or more · unassigned
+an id of a letter and up to 31 more letters, digits, dots, dashes or underscores, such as UP1 · unassigned
+an id that no other item has · unassigned
+one of user_posture, product_posture, sponsor_posture, architecture, implementation, evidence, uncertainty or consequence · unassigned
+one of commitment, interpretation, implementation, evidence, unknown or consequence · unassigned
+one of declared, source_supported, proposed or unverified · unassigned
+one of established, observed, proposed, disputed, unknown or missing · unassigned
+an object of kind lines with path, from and to; of kind item with id; or of kind external with words · unassigned
+the path of a file from the top of the project, such as "src/app.py" · unassigned
+two line numbers from 1, the first no greater than the second · unassigned
+the id of another item of the ledger · unassigned
+words that name no item by its id, such as UP1: say in words what that item says, as the link to it lives in rests and carries alone · unassigned
+a row's words of at most 80 characters: one short plain sentence that says what the person gets or sees · unassigned
+one sentence, since a row says one thing · unassigned
+words that open with what the person gets or sees, never with a path; the files go in rests · unassigned
+words with none of this ledger's own words, layer, role, provenance, ledger, item, piece, part, claim or account, but those the person used · unassigned
+a question that asks one thing the person can answer with yes, and ends on its question mark · unassigned
+a reference of kind item to a commitment the person declared · unassigned
+the id of an item that is not proposed work: the work rests on the declared commitment it serves, so put this commitment's id in that item's rests in its place · unassigned
+the number of its step in the order of work, from 1 · unassigned
+true only where the check cannot be decided in one go; false for command and untouched checks · unassigned
+"command", "seen", "person" or "untouched" · unassigned
+a check with a command where it is checked by a command, and with none elsewhere · unassigned
+a check with paths where it is a path rule, and with none elsewhere · unassigned
+false, since what a command or a path rule checks is checked in one go · unassigned
+how it is checked, since a proposed item says so, unless it needs opening · unassigned
+a list of one step or more, the order of work · unassigned
+words that no item and no other step has · unassigned
+a list of the ids of the items the step carries, one or more · unassigned
+the id of an item to work: checked by a command, in the work or by the person, needing opening, or an unknown · unassigned
+an id that no other step carries · unassigned
+carried by a step of the order of work, as every item to work is · unassigned
+an item carried in a step no earlier than those of the items it rests on · unassigned
+an item that does not rest on itself through others · unassigned
+the rows and checks its ledger builds, as frame-loop builds them · unassigned
+KEYS_EXACTLY · unassigned
+KEYS_MAYBE · unassigned
+GOT_KEYS · unassigned
+GOT_EMPTY · unassigned
+GOT_CUT · unassigned
+REASON_UNKNOWN · unassigned
+NOT_PROPOSED · test_faults.ProposeTests
+SEVERAL · test_proposal.SeveralTests
+SEVERAL_ROW · test_proposal.SeveralTests
+LEDGER_NO_FILE · test_faults.ProposeTests
+LEDGER_PAST_END · test_faults.ProposeTests
+LEDGER_ID_TAKEN · unassigned
+PLAN_EXTRA · test_pieces.DeclaredTests
+PIECE_WHOLE · test_pieces.PieceProposalTests
+LEDGER_OPENING · test_ledger.BuildTests
+LEDGER_UNKNOWN · test_ledger.BuildTests
+RISK_TAKEN · test_judged.OneTurnTests
+LEDGER_EXTRA · test_ledger.BuildTests
+LEDGER_UNCARRIED · test_ledger.BuildTests
+RECOIL_DISMISS · test_judged.OneTurnTests
+RECOIL_DISMISSED · test_judged.OneTurnTests
+NO_PROPOSAL · test_proposal.ProposeTests
+NOTHING_TICKED · test_faults.RefusalTests
+UNWRITTEN · test_cli_edges.CliEdgeTests
+NOT_SHOWN · test_proposal.ShownTests
+CHANGED_SINCE_SHOWN · test_proposal.ShownTests
+NO_ITEM · test_proposal.WriterTests
+NOT_TAKEN · test_proposal.BoundTests
+IN_HOOK · test_faults.RefusalTests
+DURING_CALL · test_pages.PagesTests
+FILTERS_TRUSTED · unassigned
+FILTERS_UNTRUSTED_NOW · unassigned
+ON · unassigned
+OFF · unassigned
+USAGE · test_hooks.SaysWhatItDoesTests
+WORD_SET_ASIDE · test_word.WordTests
+HAND_LOCKED · test_cli_edges.CliEdgeTests
+check off · band.test.tsx › a proposal sent after the switch on waits behind the one before it, neither checked before approval
+ctrl+x tab to answer: · band.test.tsx › the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s
+What do you want to change? · band.test.tsx › the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s
+enter sends it as your change to the whole proposal · band.test.tsx › without the keyboard the pane says what a line typed at the prompt sends, and the hint goes as it closes
+enter to confirm · or write your change here · band.test.tsx › a line left open under a row as the keyboard leaves the pane closes, nothing sent, and asks no keys back
+more · band.test.tsx › page down and page up move the cursor a page of the list, the window with it, the header and the bar staying
+Asked again because:  · view.spec.ts › a plan laid out again for a mismatch says what brought it back
+Yes · band.test.tsx › enter in the empty line answers a row under review yes, as y does; spaces alone are empty
+frame-loop: the person’s message is a change to this row of proposal · band.test.tsx › enter on a row opens one line under it with the keyboard in it; enter with words sends their change to that row
+frame-loop: the person’s message is a change to the whole of proposal · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
+Nothing of it is approved: propose it again with this change, through the propose tool, and build nothing until the person approves it in the picker. If the message is not about the proposal at all, answer it, and the same proposal opens again unchanged. If the person asks to drop the proposal altogether, withdraw it through the withdraw tool. · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
+writing… · view.spec.ts › OK says the plan is being written while the writer runs, and a part that needs opening says it stays open
+Extra:  · view.spec.ts › a proposal of pieces shows each task numbered, its pieces as rows under it with their parts counted, then its questions
+Stays open:  · view.spec.ts › OK says the plan is being written while the writer runs, and a part that needs opening says it stays open
+A risk you take:  · view.spec.ts › an unknown part asks to be taken as a risk you take, and its yes is told so
+Risk:  · the-groups
+Keep it? · view.spec.ts › Decide holds what to answer, then what they take on by approving, each heading once, and the risk answered as a question
+OK? · view.spec.ts › an unknown part asks to be taken as a risk you take, and its yes is told so
+Found:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
+Your words:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
+Left out:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
+lines pasted · band.test.tsx › a paste of forty lines is one line of the request, its first with its size
+earlier line left out · unassigned
+earlier lines left out · band.test.tsx › the request keeps its newest twenty lines and says how many earlier ones were left out
+contract:  · view.spec.ts › Checks holds each check a row, its command, its paths or what a contract joins under its details
+ to  · view.spec.ts › Checks holds each check a row, its command, its paths or what a contract joins under its details
+command:  · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
+checked as:  · unassigned
+yes · unassigned
+confirm · unassigned
+h · view.spec.ts › h lists every key, wrapped under its first word, and there is no key that closes the picker but esc
+esc · band.test.tsx › h opens the key list; h again closes it on the same mark, whose enter approves, the ring asked for after each drawing
+back, nothing sent · band.test.tsx › a line left open under a row as the keyboard leaves the pane closes, nothing sent, and asks no keys back
+↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end · the-groups
+1 2 3 4  show Decide, Work, Found or Checks: what you answer and take on, the work, what was found, the checks · the-groups
+enter  open a line under the row; enter in the empty line confirms a row under review, words send your change, and on OK it builds it · the-groups
+esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it · the-groups
+a plan waits · unassigned
+/frame-loop reopens it · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
+/frame-loop opens it · band.test.tsx › where the host leaves the pane undrawn, the band says a plan waits and /frame-loop opens it, which draws it
+ctrl+x tab answers it · band.test.tsx › a pane drawn but never given the keyboard: the band says ctrl+x tab answers it, until the pane holds the keys
+/frame-loop answers it · band.test.tsx › a pane that held the keyboard and lost it: the band says /frame-loop answers it, the prompt emptied first where it holds words
+the prompt holds words: empty it, then /frame-loop answers it · band.test.tsx › a pane that held the keyboard and lost it: the band says /frame-loop answers it, the prompt emptied first where it holds words
+proposed · band.test.tsx › the band keeps the word its own writes answer, and its look puts it back before the turn’s end hook reads it
+in the picker · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
+laying out · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
+proposing · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
+sent back, nothing kept · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
+closed by you · line.spec.ts › at rest in a plan, the tasks: those passed of all, and those open always said, never a piece or a part
+of · band.test.tsx › after the turn their approval started, the band at rest says how many passed of how many, not what was approved
+open again · line.spec.ts › the resting line is short, holds no file name, no naught, and no sentence of the turn
+file nobody asked for · line.spec.ts › each flag the band counts says its count with its own noun, one or more
+files nobody asked for · band.test.tsx › the line at rest: the tree counted once, what needs the eye, and what this session’s checks spent
+file outside the plan · unassigned
+files outside the plan · unassigned
+checks that failed · line.spec.ts › the resting line is short, holds no file name, no naught, and no sentence of the turn
+file left out · band.test.tsx › /frame-loop off runs the switch and shows its sentence; /frame-loop shows the line at rest and each standing fault
+files left out · line.spec.ts › at rest, the tree counted once with its total, naughts and files left out, and what needs the eye counted
+file not as you ticked it · line.spec.ts › each flag the band counts says its count with its own noun, one or more
+files not as you ticked it · line.spec.ts › each flag the band counts says its count with its own noun, one or more
+ended without a word · band.test.tsx › a line that tells a failure or an alert wraps whole, and is never cut at its end
+/frame-loop · /frame-loop on · /frame-loop off · line.spec.ts › /frame-loop on and off switch only by the person’s hand
+frame-loop: switch: only the person switches frame-loop, typing /frame-loop on or /frame-loop off · band.test.tsx › /frame-loop on and off are the person’s own: run by anyone else, nothing switches
+could not run · python.spec.ts › switch: its sentence, the sentence it refused with, or why it could not run
+exit code · python.spec.ts › propose: faults go back as the answer; a stored one by its id; anything else as a failure
+The frame here and its tension; on or off switches the check · band.test.tsx › the /frame-loop command says what it does where the host lists it
+The picker is open in a pane of its own with this proposal. Say one sentence that points the person to the picker, and do not retell the proposal; then end your turn: the answer arrives as the person’s next message. · band.test.tsx › a re-proposal for the same place and kind takes the open one’s place, and says it dropped it
+Another picker is open: this proposal waits behind proposal · band.test.tsx › a proposal sent after the switch on waits behind the one before it, neither checked before approval
+It opens by itself when those before it close. Say so in one sentence, then end your turn. · band.test.tsx › a second proposal waits behind the open one, says behind which, and opens when that one closes
+It takes the place of proposal · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
+, kept for the same place and kind, which is dropped from the picker with nothing of it written. · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
+Each prompt tells you the picker as the person sees it: say what is open or waiting from that alone, never from memory. · band.test.tsx › a re-proposal for the same place and kind takes the open one’s place, and says it dropped it
+frame-loop, the picker as the person sees it now: · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
+the picker holds proposal · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
+closed for now by the person, who reopens it with /frame-loop · picker.spec.ts › esc closes the picker for now, the proposal waiting with its answers; /frame-loop reopens it as they left it
+closed while you answer the person’s change to it, and open again once your turn ends · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
+waiting behind it: · picker.spec.ts › the session is told at its next prompt how the picker stands, and each proposal closed with nothing written
+the picker holds no proposal, and none waits · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
+Nothing of it is approved: build nothing toward it until the person approves it in the picker. A message of the person’s that answers the proposal means: propose it again with that change, through the propose tool. · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
+frame-loop: the picker of proposal · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
+closed with nothing written, so nothing of it is approved. · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
+could not be shown here · unassigned
+Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change. · unassigned
+the id of the proposal to withdraw, as the picker holds it · unassigned
+is withdrawn at the person’s word, with nothing of it approved or written. · band.test.tsx › the session withdraws a proposal only at their word: refused without a change of theirs, done after one
+refused: only at the person’s word, and no change of theirs stands to proposal · band.test.tsx › the session withdraws a proposal only at their word: refused without a change of theirs, done after one
+the picker keeps it · band.test.tsx › the session withdraws a proposal only at their word: refused without a change of theirs, done after one
+frame-loop: look: could not hold the ticks and switch to the person’s word this time: · python.spec.ts › a look that could not run says so in the one shape of a fault, with why
+Put the person’s request to them in frame-loop’s picker, laid out as a ledger. Call it first with only `title`: it keeps nothing and answers with the prompt that lays the request out. Answer that prompt in the next call: `items`, each { id, words, layer, role, provenance, status, rests, check, opening }, and `order`, the order of work, each step { words, carries }: its words what its work makes so, one claim and never an activity, in words of its own that no item and no other step has, and it carries the ids of its items. frame-loop builds the proposal from the ledger: each step a piece, worked, checked and judged once as it is done, and each item it carries a row of that piece or its command. One claim a row: an item saying several things becomes several items, and a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes back. Each takes one of two roads. What a person using or running the software could see for themselves is checked "seen", in the work. What only a run can show is checked by a "command" failing while it is not so: how the software is made, what it is built from, a number inside it, a published test vector. What only the person can settle, such as the meaning you took of a word of theirs, is checked by the "person", its words one line asking them. A rule that paths stay unchanged is "untouched", with its `paths`, and no step carries it. What cannot be checked in one go has `opening` true, and stays open until it is opened. What nothing here can show, such as how it runs on another operating system, has the role "unknown": the person takes it as a risk as they approve, and it keeps nothing open. A step carries each that needs opening, which keeps that piece open, and each unknown. A commitment the person declared that no step carries stands above the pieces, and is read in its own words once the pieces resting on it pass. What you found, with no check, is shown under each row resting on it and never read. `rests`: { kind: "lines", path, from, to } for lines of a file of the project, { kind: "item", id } for another item, { kind: "external", words } for anything else; none for nothing. A proposed item says how it is checked or needs opening, and each item to work is carried by one step, no earlier than the steps of the items it rests on. `status` is what you say of it now; frame-loop works out its own. `reason` null, or { words, about } where a mismatch brought it back. A ledger in full: {"title":"Notes","items":[{"id":"UP1","words":"Notes are listed in the order they came.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established","rests":[],"check":null,"opening":false},{"id":"IM1","words":"The list sorts notes by when they were added.","layer":"implementation","role":"implementation","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"UP1"}],"check":{"how":"seen","words":"The list prints the oldest note first."},"opening":false},{"id":"IM2","words":"The sort tests pass.","layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"IM1"}],"check":{"how":"command","words":"Run them.","command":"python3 -m unittest test_sort"},"opening":false}],"order":[{"words":"The list keeps the order notes came in.","carries":["IM1","IM2"]}],"reason":null}. frame-loop checks its form: faults come back as this tool’s error saying expected and got, to mend and send again. A row looking like several claims comes back once the same way: split it, or send the same ledger again to keep it as written. With no faults, the picker opens at once in a pane of its own, with nothing more checked before the person approves; run nothing. Say one sentence that points the person there, and never retell the proposal. Frame files are written by frame-loop at the person’s approval, never by you; the approval stays on their machine, never in a frame file. · unassigned
+the items of the ledger, one claim each: what you propose and what you found · unassigned
+its id, such as UP1: a letter, then letters, digits, dots, dashes or underscores · unassigned
+what it rests on: lines of a file of the project, another item, or something outside it; empty for nothing · unassigned
+how it is checked, or null for what you found: seen in the work, a command failing while it is not so, the person asked in one line, paths that stay untouched, or a contract: a command failing while the work of one step and the steps using it do not fit · unassigned
+for a contract: the words of the step whose work the others use · unassigned
+for a contract: the words of the steps that use it · unassigned
+true where it cannot be checked in one go and needs opening; a step still carries it · unassigned
+the order of work: each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work, each once · unassigned
+{ words, about }: the mismatch that brought it back, and the words of the row it is about; else null · unassigned

@@ -1,0 +1,17 @@
+# A command fails at a piece's done: the person reads it once, as a row of the block, and nothing more while it
+# stands; the session is sent the piece back, and told the check still failed at each turn's end.
+# The plan of two tasks is approved before the first frame. Holds decision 1's fault lines and its rule 4.
+
+the session   declares the first piece done
+
+you see       {spinner} frame-loop · running 1 command · {time}
+you see       frame-loop · none of 2 tasks passed
+                ✗ failed    1  Notes are listed in the order they came.
+                    ! not read  The list keeps the order notes came in.
+                · open      2  Notes can be exported.
+                    · not done  Notes leave as files.
+                ✗ failed    The list tests pass. · exit 1
+              Claude goes on with these.
+the session   is sent the failed piece back once, in the same turn
+the session   is told the check still failed
+at rest       frame-loop · 2 tasks open · 1 check that failed

@@ -2,16 +2,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { examinedOf } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
-import { step } from '../../hooks/band/picker'
-import { duration, fit, footerText, footPieces, groupsOf, heightOf, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, saidLines, screen, shown, stopsOf } from '../../hooks/band/view'
+import { answersTold, step } from '../../hooks/band/picker'
+import { filesIn, fit, footerText, footPieces, groupRows, heightOf, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
 import type { Screen } from '../../hooks/band/view'
 import type { Open } from '../../types'
-import {
-  ALONE, FAILED, FRAME_CHECKED, FRAME_FILE, GADFLY, IDLE, NOTES_CHECKED, NOTES_FRAME, NOTES_ROADS, NOTES_SPLIT, OPTIONS_FILE, opened, REFRAME_FILE,
-  ROADS_CHECKED, run, SAID, SPLIT_FILE, UNSEEN,
-} from './fixtures'
+import { opened, PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
 
 const at = (o: Open, ...events: Parameters<typeof step>[1][]) => {
   const s = run(events, { open: o, waiting: [], told: [], ever: true, closing: '' }).state.open
@@ -19,203 +15,141 @@ const at = (o: Open, ...events: Parameters<typeof step>[1][]) => {
   return s
 }
 // The picker as the pane draws it, the pane holding the keyboard unless `focused` is false.
-const drawn = (o: Open, width = 78, focused = true) => plain(screen(o, width, 'notes', '', '', false, focused))
-const foot = (o: Open, focused = true) => footerText(screen(o, 78, 'notes', '', '', false, focused).foot)
-const KEYS_TAIL = `tab next · h help · esc ${LABELS.keys.close}`
-const SAID_ONE = '   You said: a small cli app for notes, add saves a note and --list prints th…'
+const drawn = (o: Open, width = 78, focused = true) => plain(screen(o, width, 'notes', '', false, focused))
+const foot = (o: Open, focused = true) => footerText(screen(o, 78, 'notes', '', false, focused).foot)
+const KEYS_TAIL = `${LABELS.keys.groups} ${LABELS.keys.groupsMeans} · h help · esc ${LABELS.keys.close}`
+// The group shown, as 1 to 4 show it.
+const group = (o: Open, to: 'decide' | 'work' | 'found' | 'checks') => at(o, { type: 'group', to })
+// The bar of the groups as drawn, the second line.
+const bar = (o: Open, width = 78) => drawn(o, width)[1] ?? ''
+// The lines of the list that carry its rule: each row, question, detail and line typed, never a heading.
+const ruled = (o: Open, width = 78) => {
+  const sc = screen(o, width, 'notes', '', false, true)
+  const text = plain(sc)
+  return sc.lines.flatMap((l, i) => (['row', 'note', 'detail', 'input', 'typed', 'found'].includes(l.kind) ? [text[i]!] : []))
+}
+// The plan: three questions under review, 1a, 1b and 3, as c2p0, c2p2 and c4.
+const PLAN = PIECES_FILE
+const HEAD = ` ${LABELS.name} · ${LABELS.pick} · notes`
+// The plan with one row's words changed, as the session laid it out.
+const worded = (n: number, words: string) => ({ ...PLAN, items: PLAN.items.map((it, k) => (k === n ? { ...it, words } : it)) })
+// The plan with one part's question changed.
+const asking = (part: number, ask: string) => {
+  const raw = JSON.parse(JSON.stringify(PLAN))
+  raw.items[2].ledger.parts[part].ask = ask
+  return raw
+}
 
-test('how long a run has gone: seconds under a minute, then minutes and the seconds left, as the Python side says it', () => {
-  const cases: [number, string][] = [[0, '0 s'], [42, '42 s'], [59, '59 s'], [60, '1 m'], [100, '1 m 40 s'], [120, '2 m'],
-    [3599, '59 m 59 s'], [3600, '60 m'], [47.9, '47 s'], [-3, '0 s']] // as frameloop/words.py's duration
-  for (const [seconds, said] of cases) assert.equal(duration(seconds), said, String(seconds))
-  assert.equal(duration(100), `1 ${LABELS.minutes} 40 ${LABELS.seconds}`)
-})
-
-test('the settled sketch in the pane: a crossing in two parts, checked, one row under review, drawn line by line', () => {
-  assert.deepEqual(drawn(opened(NOTES_SPLIT, NOTES_CHECKED)), [
-    ' frame-loop · pick · checked · 5 rows · 1 to review · row 4 of 5',
-    ' notes',
-    SAID_ONE,
-    ' I\'d build it in two parts                                            │ Check',
-    ' ─────────────────────────────────────────────────────────────────────┼───────',
-    ' notes → store                                                        │',
-    '   keeps each note it is given                                        │ Clear',
-    '   gives them back in the order added                                 │ Clear',
-    ' notes → cli                                                          │',
-    '   add hands its note to the store                                    │ Clear',
-    ' ❯ --list prints the notes, numbered from 1                           │ Review',
-    `     ↳ ${IDLE}                    │`,
-    ' notes → store ↔ cli                                                  │',
-    '   one check that runs both sides                                     │ Clear',
+test('the plan in the pane: Decide first, with what to answer and OK; then Work, its tasks and pieces; then Checks', () => {
+  assert.deepEqual(drawn(opened(PLAN)), [
+    HEAD,
+    ' ❯ 1: Decide 3    2: Work 3    4: Checks 2', // one order, the mark on the group shown; Found holds nothing, so is left out
+    ' To answer',
+    ' ❯ 1a  Tags match exactly. OK?                                        │ Review', // the names in one column
+    '   1b  Extra: add prints the tags it kept. Keep it?                   │ Review',
+    '   3   Extra: The README names every command. Keep it?                │ Review',
     '   OK, build it',
     '',
-    ` y yes, fine · enter confirm or change · d details · ${KEYS_TAIL}`,
+    ` y yes · enter change · ${KEYS_TAIL}`,
   ])
-})
-
-test('the holds a command checks stand under a heading of their own, a row each with its command; a hold of paths as before', () => {
-  const o = opened(NOTES_ROADS, ROADS_CHECKED)
-  assert.deepEqual(drawn(o).slice(3, 12), [
-    ' I\'d build                                                            │ Check',
+  assert.deepEqual(drawn(group(opened(PLAN), 'work')), [
+    HEAD,
+    '   1: Decide 3  ❯ 2: Work 3    4: Checks 2',
+    ' I\'d build                                                            │ Check', // the table's head on Work alone
     ' ─────────────────────────────────────────────────────────────────────┼───────',
-    '   The list option prints each saved note on its own line             │ Clear',
-    ' ❯ Notes are kept between runs                                        │ Review',
-    `     ↳ ${UNSEEN} │`,
-    '   Payments stay untouched · src/pay/**                               │',
-    ` ${LABELS.byCommand}                                                 │`,
-    '   The store is the tool\'s own code · python3 check_imports.py        │',
-    '   The round-trip tests pass · python3 -m unittest test_notes         │',
-  ])
-  assert.deepEqual(stopsOf(o), ['said', 'c0', 'c1', 'h2', 'h0', 'h1', 'ok']) // the ring walks them as drawn
-  const long = { ...NOTES_ROADS, holds: [{ words: 'The vectors pass', command: `python3 -m unittest ${'tests.test_vectors.'.repeat(5)}Published` }] }
-  const lines = drawn(opened(long, ROADS_CHECKED))
-  const at = lines.findIndex(l => l.includes('The vectors pass'))
-  assert.equal(lines[at - 1]?.trim(), `${LABELS.byCommand}                                                 │`.trim())
-  assert.ok(lines.slice(at, at + 3).join(' ').replace(/ *│ */g, ' ').includes('Published'), lines.join('\n')) // a command is never cut: it wraps
-  assert.ok(lines.slice(at, at + 3).every(l => l.endsWith('│')), lines.join('\n')) // inside the table
-  const split = drawn(opened(SPLIT_FILE, null, 'off'))
-  const head = split.findIndex(l => l.startsWith(` ${LABELS.byCommand}`))
-  assert.ok(split[head - 2]?.includes('→ limits') && split[head + 1]?.includes('The limits tests pass'), split.join('\n')) // under its part
-})
-
-test('the header says where the cursor rests among the rows, and nothing of it on their sentence or on OK', () => {
-  const o = opened(NOTES_SPLIT, NOTES_CHECKED)
-  assert.ok(drawn(o)[0]?.endsWith(` · ${LABELS.rows[0]} 4 ${LABELS.of} 5`))
-  assert.ok(drawn(at(o, { type: 'move', by: 1 }))[0]?.endsWith(' · row 5 of 5'))
-  for (const stop of ['said', 'ok']) assert.ok(!drawn(at(o, { type: 'focus', stop }))[0]?.includes(' of 5'), stop)
-  assert.equal(drawn(opened(OPTIONS_FILE, null, 'off'))[0], ` ${LABELS.name} · ${LABELS.pick} · 2 ${LABELS.options[1]} · ${LABELS.pickOne} · row 1 of 2`)
-})
-
-test('one question a row: the session’s own where it asked, the check’s other remarks under d alone', () => {
-  const both = examinedOf({ marks: [{ item: 2, kind: 'alone', words: ALONE }, { item: 2, kind: 'idle', words: IDLE }], carried: null, validated: true,
-    steps: FRAME_CHECKED.steps })!
-  const o = at(opened(NOTES_FRAME, both), { type: 'focus', stop: 'c2' })
-  const row = rowsOf(o).find(r => r.id === 'c2')!
-  assert.deepEqual(row.notes, ['You did not say a note is one line; I would keep it to one. OK?'])
-  assert.ok(row.details.includes(`${LABELS.note}${IDLE}`) && row.details.includes(`${LABELS.note}${ALONE}`), row.details.join('\n'))
-  const text = drawn(o, 120).join('\n')
-  assert.ok(!text.includes(ALONE) && !text.includes(IDLE), text)
-  assert.ok(drawn(at(o, { type: 'details' }), 120).join('\n').includes(IDLE)) // under d
-  const answered = at(o, { type: 'yes' }) // one y, one question
-  assert.equal(rowsOf(answered).find(r => r.id === 'c2')?.status, 'Yes')
-})
-
-test('a remark of the check that is no plain question leaves a row with no question of the session’s clear, under d', () => {
-  const o = opened(NOTES_FRAME, FRAME_CHECKED) // «the same»-like: the row may lean on another
-  const row = rowsOf(o).find(r => r.id === 'c1')!
-  assert.deepEqual([row.status, row.notes], ['Clear', []])
-  assert.ok(row.details.includes(`${LABELS.note}${ALONE}`))
-  assert.equal(o.cursor, 'c2') // the first row under review: the session's own question
-  const turned = examinedOf({ marks: [{ item: 1, kind: 'alone-unsettled', words: 'the check could not tell. Is it clear as written?' }], carried: null,
-    validated: true, steps: FRAME_CHECKED.steps })!
-  assert.equal(rowsOf(opened(NOTES_FRAME, turned)).find(r => r.id === 'c1')?.status, 'Clear')
-  const plainly = examinedOf({ marks: [{ item: 1, kind: 'idle', words: IDLE }], carried: null, validated: true, steps: FRAME_CHECKED.steps })!
-  assert.deepEqual(rowsOf(opened(NOTES_FRAME, plainly)).find(r => r.id === 'c1')?.notes, [IDLE]) // a plain question stays
-})
-
-test('a check that could not run is one plain line with its reason and retry, closed only by esc, and no OK', () => {
-  const o = opened(NOTES_FRAME, FAILED)
-  assert.deepEqual(drawn(o), [
-    ' frame-loop · pick · check failed',
-    ' notes',
-    SAID_ONE,
-    ' The check could not run: Gadfly is not installed, as there is no gadfly',
-    ' command.',
-    ' ❯ Check again',
+    '   1  add takes one or more --tag options.                            │',
+    '        add stores the tags given.                                    │',
+    '   2  delete removes a note by its number.                            │',
+    '        delete removes the note --list shows as n.                    │',
+    ' ❯ 3  Extra: The README names every command. Keep it?                 │ Review', // a row that asks, here as in Decide
     '',
-    ` r retry · esc ${LABELS.keys.close}`,
+    ` y yes · enter change · d details · ${KEYS_TAIL}`,
   ])
-  assert.equal(isOffered(o), false)
-  assert.equal(at(o, { type: 'approve' }).writing, false)
-  const crashed = at(opened(NOTES_FRAME, null), { type: 'checked', id: '4', failed: `${LABELS.checkFailedLead} the band timed out`,
-    proposal: o.proposal, examined: null, shown: 'x:none', check: 'on' })
-  assert.ok(drawn(crashed).includes(` ${LABELS.checkFailedLead} the band timed out`))
-  assert.equal(isOffered(crashed), false)
+  assert.deepEqual(drawn(group(opened(PLAN), 'checks')), [
+    HEAD,
+    '   1: Decide 3    2: Work 3  ❯ 4: Checks 2',
+    ' ❯ The tag tests pass.', // asking nothing: no rule, no status
+    '   .gitignore stays as it is.',
+    '',
+    ` enter ${LABELS.keys.change} · d details · ${KEYS_TAIL}`,
+  ])
 })
 
-test('with the check off the picker opens at once, says so, judges no row, and offers OK', () => {
-  const o = opened(NOTES_FRAME, null, 'off')
-  assert.equal(o.checking, false)
+test('with the check off the picker opens at once, says so, judges no row, and offers OK once each question is answered', () => {
+  const o = opened(PLAN, 'off')
   const lines = drawn(o)
-  assert.equal(lines[0], ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checkOff} · 4 rows · 1 ${LABELS.toReview} · row 3 of 4`) // the session's own ask
-  assert.ok(!lines.some(l => /│ (Clear|Review)$/.test(l) && !l.includes('one line of text')), lines.join('\n'))
-  assert.equal(isOffered(at(o, { type: 'focus', stop: 'c2' }, { type: 'yes' })), true)
+  assert.equal(lines[0], ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checkOff} · notes`)
+  assert.ok(!lines.some(l => /│ Clear$/.test(l)), lines.join('\n'))
+  assert.equal(isOffered(at(o, { type: 'yes' }, { type: 'yes' }, { type: 'yes' })), true)
 })
 
-test('the last line promises a confirm only on a row under review: elsewhere enter changes the row, or all of it', () => {
-  const off = opened(NOTES_FRAME, null, 'off')
-  const row = rowsOf(off)[0]!.id
-  assert.ok(/^enter change this row · /.test(foot(at(off, { type: 'focus', stop: row })))) // the check off, and no ask on this row: nothing to confirm
-  assert.ok(/^enter change it all · /.test(foot(at(off, { type: 'focus', stop: 'said' }))))
-  const on = at(opened(NOTES_FRAME, FRAME_CHECKED), { type: 'focus', stop: 'c2' })
-  assert.equal(rowsOf(on).find(r => r.id === 'c2')?.status, 'Review')
-  assert.ok(/^y yes, fine · enter confirm or change · /.test(foot(on))) // an empty line there confirms, as y does
+test('the last line shows only the keys that act at the cursor, and all of them fit one row of 81 columns', () => {
+  const off = opened(PLAN, 'off')
+  assert.ok(/^enter change · /.test(foot(at(group(off, 'work'), { type: 'focus', stop: 'c0' })))) // a task asks nothing
+  const on = at(opened(PLAN), { type: 'focus', stop: 'c2p2' })
+  assert.equal(rowsOf(on).find(r => r.id === 'c2p2')?.status, 'Review')
+  assert.ok(/^y yes · enter change · /.test(foot(on)))
+  assert.ok(foot(on).includes(`${LABELS.keys.groups} ${LABELS.keys.groupsMeans}`)) // Decide, Work and Checks
+  // every key that may act at once, in one row of an 81-column terminal: on a row under review, and in Work once o
+  // builds the plan, a piece's details there too (o and y never stand together)
+  const answered = at(opened(PLAN), ...rowsOf(opened(PLAN)).filter(r => r.status === 'Review').flatMap(r => [{ type: 'go' as const, stop: r.id }, { type: 'yes' as const }]))
+  const piece = rowsOf(answered).find(r => r.id.startsWith('w') && r.details.length)!
+  for (const o of [on, at(group(answered, 'work'), { type: 'focus', stop: piece.id })]) {
+    const sc = paneScreen(o, 81, 30, 'notes', '', false, true)
+    const keys = footPieces(sc).join('')
+    assert.ok(keys.length <= sc.width - 1, `${keys.length} of ${sc.width - 1}: ${keys}`)
+  }
+  assert.ok(footPieces(paneScreen(at(group(answered, 'work'), { type: 'focus', stop: piece.id }), 81, 30, 'notes', '', false, true)).join('').includes('o: build'))
 })
 
-test('with the check on, a row the maker gave no step is Review with why, and can only be changed', () => {
-  const partial = examinedOf({ marks: [{ item: 2, kind: 'unread', words: `could not be checked: ${GADFLY}.` }], carried: null, validated: false,
-    steps: { '0': FRAME_CHECKED.steps['0'], '1': FRAME_CHECKED.steps['1'] } })
-  const o = at(opened(NOTES_FRAME, partial), { type: 'focus', stop: 'c2' })
-  const row = rowsOf(o).find(r => r.id === 'c2')
-  assert.deepEqual([row?.status, row?.notes, row?.noStep], ['Review', ['You did not say a note is one line; I would keep it to one. OK?', `could not be checked: ${GADFLY}.`], true])
-  assert.equal(foot(o), `enter change this row · d details · ${KEYS_TAIL}`) // no y, and nothing an empty line could confirm
-  const after = at(o, { type: 'yes' })
-  assert.deepEqual(after.answered, [])
-  const still = at(o, { type: 'press' }, { type: 'submit', text: '' })
-  assert.deepEqual([still.changing, still.answered], ['c2', []]) // an empty Enter cannot answer a row that can only be changed
-  const none = opened(NOTES_FRAME, examinedOf({ marks: [], carried: null, validated: false, steps: {} }))
-  assert.deepEqual(rowsOf(none).find(r => r.id === 'c0')?.notes, [LABELS.unchecked])
-})
-
-test('the header counts down as they answer, and the cursor goes to the next row under review, then to OK', () => {
-  const asked = { ...NOTES_FRAME, items: NOTES_FRAME.items.map((it, k) => (k === 1 ? { ...it, ask: 'You said numbered; I start at 1. OK?' } : it)) }
-  const o = opened(asked, FRAME_CHECKED)
-  assert.equal(o.cursor, 'c1') // the first row under review
+test('the bar counts down what is left to answer, and the cursor goes to the next row under review, then to OK', () => {
+  const o = opened(PLAN)
+  assert.equal(o.cursor, 'c2p0') // the first row under review
   const one = at(o, { type: 'yes' })
-  assert.equal(one.cursor, 'c2')
-  assert.equal(drawn(one)[0], ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checked} · 4 rows · 1 ${LABELS.toReview} · row 3 of 4`)
-  assert.ok(drawn(one).includes('   --list prints every note, numbered from 1                          │ Yes'))
-  const both = at(one, { type: 'yes' })
-  assert.equal(both.cursor, 'ok')
-  assert.equal(drawn(both)[0], ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checked} · 4 rows · ${LABELS.allAnswered}`)
-  assert.equal(isOffered(both), true)
-  assert.ok(foot(both).startsWith('enter build it'))
-  assert.equal(opened(NOTES_SPLIT, examinedOf({ ...NOTES_CHECKED, marks: [] })).cursor, 'c2') // none to review: the first row
+  assert.equal(one.cursor, 'c2p2')
+  assert.deepEqual([drawn(one)[0], bar(one)], [HEAD, ' ❯ 1: Decide 2    2: Work 3    4: Checks 2']) // the header counts nothing
+  assert.ok(drawn(one).includes('   1a  Tags match exactly. OK?                                        │ Yes'))
+  const all = at(one, { type: 'yes' }, { type: 'yes' })
+  assert.equal(all.cursor, 'ok')
+  assert.equal(bar(all), ' ❯ 1: Decide    2: Work 3    4: Checks 2') // nothing left: no number, no naught
+  assert.equal(isOffered(all), true)
+  assert.ok(foot(all).startsWith(`o ${LABELS.keys.build}`), foot(all)) // on OK, o approves as it does everywhere it is offered
+  assert.ok(foot(group(all, 'work')).includes(`o ${LABELS.keys.build}`), foot(group(all, 'work'))) // and from any group
+  assert.deepEqual([opened(QUIET_FILE).group, opened(QUIET_FILE).cursor], ['work', 'c0']) // none to answer: Work, a task seen first
 })
 
 test('the column rule never breaks: every line of the list carries it at one column, a wrapped row and its question too', () => {
-  const long = { ...NOTES_FRAME, items: NOTES_FRAME.items.map((it, k) => (k === 2 ? { ...it,
-    words: 'a note is one line of text, and a second line given to add is refused with a short message that names the line' } : it)) }
-  for (const o of [opened(NOTES_SPLIT, NOTES_CHECKED), opened(NOTES_FRAME, FRAME_CHECKED), at(opened(NOTES_FRAME, FRAME_CHECKED), { type: 'details' }),
-    opened(long, FRAME_CHECKED), at(opened(long, FRAME_CHECKED), { type: 'press' })]) {
-    const lines = drawn(o)
-    const first = lines.findIndex(l => l.includes('│ Check'))
-    const last = lines.findIndex(l => l.includes(LABELS.ok))
-    const column = lines[first]!.indexOf('│')
-    for (const line of lines.slice(first + 2, last)) assert.equal(line.indexOf('│'), column, line)
-    assert.equal(lines[first + 1]!.indexOf('┼'), column)
+  const long = asking(0, 'Tags match exactly, so a tag given as Work and one given as work are two tags, each listed apart. OK?')
+  for (const o of [opened(PLAN), at(group(opened(PLAN), 'work'), { type: 'go', stop: 'w2' }, { type: 'details' }),
+    opened(long), at(opened(long), { type: 'press' }), group(opened(long), 'work')]) {
+    const lines = ruled(o)
+    assert.ok(lines.length > 2)
+    for (const line of lines) assert.equal(line.indexOf('│'), 70, line)
+    const table = drawn(o).find(l => l.includes('┼')) // Work's head, at the same column
+    if (table) assert.equal(table.indexOf('┼'), 70)
   }
-  const lines = drawn(opened(long, FRAME_CHECKED))
-  const row = lines.findIndex(l => l.includes('a note is one line of text, and'))
+  const lines = drawn(opened(long))
+  const row = lines.findIndex(l => l.includes('Tags match exactly, so'))
   assert.ok(lines[row]!.trimEnd().endsWith(LABELS.review), lines[row]) // the status word next to the row's first line
-  assert.ok(lines[row + 1]!.startsWith('     ') && lines[row + 1]!.includes('names the line'), lines.join('\n')) // whole, wrapped, no …
+  const words = lines.slice(row, row + 3).map(l => l.split('│')[0]!.slice(1).trim()).join(' ').replace(/^❯?\s*1a\s+/, '')
+  assert.ok(lines[row + 1]!.startsWith('       ') && words.startsWith('Tags match exactly, so a tag given as Work and one given as work are two tags'), lines.join('\n')) // whole, wrapped under its words, no …
   assert.ok(!lines.slice(3).join('\n').includes('…'))
 })
 
 test('a row wrapped at any width keeps the rule at one column: its later lines, set further in, wrap shorter', () => {
   const words = 'notes --list prints every saved note on a line of its own, numbered from 1 in the order they were added, and the ' +
     'number may be up to four digits wide so that a store of ten thousand notes still lines up in one straight column of plain text'
-  const long = { ...NOTES_FRAME, items: NOTES_FRAME.items.map((it, k) => (k === 1 ? { ...it, words } : it)) }
+  const long = worded(1, words)
   for (let width = 40; width <= MAX_WIDTH; width++) {
-    const lines = drawn(opened(long, FRAME_CHECKED), width)
-    const first = lines.findIndex(l => l.includes('│ Check'))
-    const column = lines[first]!.indexOf('│')
-    for (const line of lines.slice(first + 2, lines.findIndex(l => l.includes(LABELS.ok)))) assert.equal(line.indexOf('│'), column, `${width}: ${line}`)
+    const column = drawn(group(opened(long), 'work'), width).find(l => l.includes('│ Check'))!.indexOf('│')
+    for (const g of ['decide', 'work'] as const) {
+      for (const line of ruled(group(opened(long), g), width)) assert.equal(line.indexOf('│'), column, `${width} ${g}: ${line}`)
+    }
   }
 })
 
 test('at most MAX_WIDTH wide, at the left of a wide pane, so the status word stays near its row', () => {
-  const lines = drawn(opened(NOTES_SPLIT, NOTES_CHECKED), 243)
+  const lines = drawn(group(opened(PLAN), 'work'), 243)
   assert.equal(MAX_WIDTH, 110)
   for (const line of lines) assert.ok(line.length <= MAX_WIDTH, `${line.length}: ${line}`)
   assert.equal(lines.find(l => l.includes('┼'))?.length, MAX_WIDTH) // the table fills the width it has
@@ -223,93 +157,54 @@ test('at most MAX_WIDTH wide, at the left of a wide pane, so the status word sta
 })
 
 test('compact: one blank line in all, before the last line', () => {
-  for (const o of [opened(NOTES_SPLIT, NOTES_CHECKED), opened(NOTES_FRAME, FRAME_CHECKED), opened(NOTES_FRAME, FAILED), opened(NOTES_FRAME, null)]) {
+  for (const o of [opened(PLAN), opened(QUIET_FILE), opened(PLAN, 'off')]) {
     const lines = drawn(o)
     assert.equal(lines.filter(l => l === '').length, 1)
     assert.equal(lines.at(-2), '')
   }
 })
 
-test('their sentence stands first, word for word, typos and all, in one line where it fits', () => {
-  const typed = 'make teh list cmd print notes numberd'
-  assert.equal(drawn(opened(NOTES_FRAME, FRAME_CHECKED, 'on', typed), 120)[2], `   ${LABELS.youSaid}${typed}`)
-  assert.equal(drawn(opened(NOTES_FRAME, FRAME_CHECKED), 120)[2], `   ${LABELS.youSaid}${SAID}`)
-  assert.equal(drawn(opened(NOTES_FRAME, FRAME_CHECKED, 'on', ''), 120).some(l => l.includes(LABELS.youSaid)), false)
-})
-
-test('the path says where in the tree: down into each part, across what two parts share', () => {
-  const groups = groupsOf(opened(SPLIT_FILE, null, 'off'), 'notes → src/api')
-  assert.deepEqual(groups.map(g => g.path), ['notes → src/api → limits', 'notes → src/api → auth', 'notes → src/api → auth ↔ limits'])
-  assert.deepEqual(groupsOf(opened(NOTES_FRAME, null, 'off'), 'notes').map(g => g.path), [''])
-})
-
 test('nothing is told by colour alone: with every tone taken away, each state is still told by its words and glyphs', () => {
   const states: [string, Open][] = [
-    ['under review', opened(NOTES_FRAME, FRAME_CHECKED)],
-    ['answered', at(opened(NOTES_FRAME, FRAME_CHECKED), { type: 'yes' })],
-    ['check off', opened(NOTES_FRAME, null, 'off')],
-    ['failed', opened(NOTES_FRAME, FAILED)],
-    ['checking', opened(NOTES_FRAME, null)],
-    ['crossing', opened(NOTES_SPLIT, NOTES_CHECKED)],
-    ['choosing', at(opened(NOTES_FRAME, FRAME_CHECKED), { type: 'press' })],
-    ['changing', at(opened(NOTES_FRAME, FRAME_CHECKED), { type: 'press' }, { type: 'typed', text: 'keep it to 80' })],
+    ['under review', opened(PLAN)],
+    ['answered', at(opened(PLAN), { type: 'yes' })],
+    ['check off', opened(PLAN, 'off')],
+    ['choosing', at(opened(PLAN), { type: 'press' })],
+    ['changing', at(opened(PLAN), { type: 'press' }, { type: 'typed', text: 'match case' })],
   ]
   for (const [name, o] of states) {
     for (const focused of [true, false]) {
-      const sc = screen(o, 78, 'notes', '', '', false, focused)
+      const sc = screen(o, 78, 'notes', '', false, focused)
       const text = plain(sc)
-      const head = text[0] ?? ''
       const rows = rowsOf(o)
-      if (name === 'checking') assert.ok(head.includes(LABELS.checking) && text.at(-1) === ` ${LABELS.pleaseWait}`, head)
-      else if (name === 'failed') assert.ok(text.some(l => l.includes(LABELS.checkFailedLead)) && head.includes(LABELS.checkFailed))
-      else {
-        const left = rows.filter(r => r.status === 'Review').length
-        assert.ok(left ? head.includes(`${left} ${LABELS.toReview}`) : !head.includes(LABELS.toReview), `${name}: ${head}`)
-        for (const r of rows) {
-          const line = text.find(l => l.includes(r.text.slice(0, 20)))
-          const word = { Clear: LABELS.clear, Review: LABELS.review, Yes: LABELS.yes, '': '' }[r.status]
-          assert.ok(line && (word ? line.trimEnd().endsWith(word) : !/(Clear|Review|Yes)$/.test(line.trimEnd())), `${name}: ${r.id} ${line}`)
-          if (r.status === 'Review' && !r.noStep) assert.ok(r.notes.length === 1 && r.notes[0]!.endsWith('?') && text.some(l => l.includes(`${LABELS.note}${r.notes[0]!.slice(0, 30)}`)), name)
-        }
+      const left = rows.filter(r => r.status === 'Review').length
+      const decide = new RegExp(`${LABELS.groups.decide}${left ? ` ${left}` : ''}(\\s{2}|$)`) // by its number, with the digit or without
+      assert.ok(decide.test(text[1]!), `${name}: ${text[1]}`)
+      for (const r of rows.filter(r => r.status)) { // Decide holds each row that asks
+        const line = text.find(l => l.includes(r.text.replace(/^\s*\S+\s{2}/, '').slice(0, 20)))
+        const word = { Review: LABELS.review, Yes: LABELS.yes, '': '' }[r.status]
+        assert.ok(line && (word ? line.trimEnd().endsWith(word) : !/(Review|Yes)$/.test(line.trimEnd())), `${name}: ${r.id} ${line}`)
+        if (r.status === 'Review') assert.ok(r.text.trimEnd().endsWith('?'), name) // its words ask the question
       }
-      // the cursor by its glyph, once, wherever there is a stop to point at; colour only on what words already say
-      assert.equal(text.join('\n').split(LABELS.cursor).length - 1, name === 'checking' ? 0 : 1, name)
-      const asked = rows.filter(r => r.status === 'Review').flatMap(r => r.notes)
+      // the cursor by its glyph, once in the bar and once in the list; colour only on what words already say
+      assert.deepEqual([text[1]!.split(LABELS.cursor).length - 1, text.slice(2).join('\n').split(LABELS.cursor).length - 1], [1, 1], name)
       for (const line of sc.lines) {
         for (const seg of line.segs.filter(x => x.tone === 'accent')) {
-          assert.ok(seg.text === LABELS.cursor || seg.text === LABELS.review || seg.text.endsWith(LABELS.toReview)
-            || asked.some(n => n.includes(seg.text)), `${name}: "${seg.text}"`)
+          assert.ok(seg.text === LABELS.cursor || seg.text === LABELS.review, `${name}: "${seg.text}"`)
         }
       }
     }
   }
 })
 
-test('the rows of every use: options with their cost, a reframe with its old words as a question and its reason', () => {
-  const options = opened(OPTIONS_FILE, null, 'off')
-  assert.ok(drawn(options).includes('   Per day · costs a clock                                            │'))
-  const picked = at(options, { type: 'move', by: 1 }, { type: 'yes' })
-  assert.equal(picked.pick, 1)
-  assert.equal(drawn(picked)[0], ` ${LABELS.name} · ${LABELS.pick} · 2 ${LABELS.options[1]} · ${LABELS.picked}`)
-  assert.equal(isOffered(picked), true)
-  const reframe = drawn(opened(REFRAME_FILE, null, 'off'))
-  assert.ok(reframe.includes(` ${LABELS.again}A reading found "each day" cannot be met: there is no clock here.`))
-  assert.deepEqual(rowsOf(opened(REFRAME_FILE, null, 'off'))[0]?.notes, [`${LABELS.replaces}The counts reset each day.${LABELS.replacesTail}`])
-  assert.ok(reframe.some(l => l.includes(`${LABELS.replaces}The counts reset each day.`)), reframe.join('\n'))
-})
-
-test('a contract with no check yet asks so, and the details of a row hold its step, its reversal and its notes', () => {
-  const none = { ...NOTES_SPLIT, split: { ...NOTES_SPLIT.split, contracts: [{ ...NOTES_SPLIT.split.contracts[0]!, command: null }] } }
-  const row = rowsOf(opened(none, NOTES_CHECKED)).find(r => r.id === 'k0')
-  assert.deepEqual([row?.status, row?.notes], ['Review', [LABELS.noCheckYet]])
-  const open = at(opened(NOTES_SPLIT, NOTES_CHECKED), { type: 'details' })
-  assert.ok(drawn(open).some(l => l.includes(`${LABELS.detailStep}1. A note is kept.`)))
-  assert.ok(drawn(open).some(l => l.includes(`${LABELS.detailTurned}1. A note is lost.`)))
+test('a plan laid out again for a mismatch says what brought it back', () => {
+  const again = { ...PLAN, reason: { words: 'A reading found the tags kept out of order.', about: 'add keeps every tag in order.' } }
+  assert.ok(drawn(opened(again)).includes(` ${LABELS.again}A reading found the tags kept out of order.`))
 })
 
 test('h lists every key, wrapped under its first word, and there is no key that closes the picker but esc', () => {
-  const o = at(opened(NOTES_FRAME, FRAME_CHECKED), { type: 'help' })
-  const sc = screen(o, 36, 'notes', '', '', false, true)
+  const o = at(opened(PLAN), { type: 'help' })
+  const sc = screen(o, 36, 'notes', '', false, true)
   const lines = drawn(o, 36)
   for (const key of ['↑ ↓,', 'pgup pgdn', 'y', 'enter', 'o', 'd', 'h', 'esc']) assert.ok(LABELS.help.some(h => h.startsWith(`${key} `)), key)
   const help = helpLines(sc)
@@ -318,204 +213,432 @@ test('h lists every key, wrapped under its first word, and there is no key that 
   assert.equal(help.join(' ').replace(/\s+/g, ' ').trim(), LABELS.help.join(' ').replace(/\s+/g, ' ').trim())
   assert.deepEqual(lines.slice(-help.length - 1), [...help, ` ${LABELS.keys.help} ${LABELS.keys.listClose} · ${LABELS.keys.esc} ${LABELS.keys.listClose}`])
   assert.ok(!LABELS.help.some(h => h.startsWith('x ') || h.startsWith('? ')))
-  assert.ok(footPieces(screen(opened(NOTES_FRAME, FRAME_CHECKED), 78, 'notes', '', '', false, true)).includes('h: help · ')) // a hotkey, not ?
-  for (const state of [opened(NOTES_FRAME, FRAME_CHECKED), opened(NOTES_FRAME, FAILED), opened(NOTES_FRAME, null)]) {
-    assert.ok(!screen(state, 78, 'notes', '', '', false, true).foot.keys.some(k => k.key === 'x'))
+  assert.ok(footPieces(screen(opened(PLAN), 78, 'notes', '', false, true)).includes('h: help · ')) // a hotkey, not ?
+  for (const state of [opened(PLAN), opened(PLAN, 'off')]) {
+    assert.ok(!screen(state, 78, 'notes', '', false, true).foot.keys.some(k => k.key === 'x'))
   }
 })
 
 test('a row detail that wraps keeps its words under the first word', () => {
-  const long = '1. The store writes every note to a file of its own before it answers the command that added it.'
-  const examined = examinedOf({ marks: [], carried: null, validated: true, steps: { '0': { maker: 'private-1', lines: [long], reversal: null } } })!
-  const o = opened(NOTES_FRAME, examined)
-  const sc = screen({ ...o, details: 'c0' }, 40, 'notes', '', '', false, true)
+  const long = 'add stores every tag it is given in a file of its own before it answers the command that added the note.'
+  const part = { id: 'IM9', layer: 'implementation', role: 'implementation', provenance: 'proposed', status: 'proposed', rests: [], words: long, check: { how: 'seen', words: long } }
+  const one = { ...PLAN, items: [PLAN.items[0], { ...PLAN.items[2], ledger: { step: 1, rests: [{ kind: 'item', id: 'UP1' }], parts: [part] } }], holds: [] }
+  const o = opened(one)
+  const sc = screen({ ...o, group: 'work', details: 'w1' }, 40, 'notes', '', false, true) // a piece's part, under its details
   const details = sc.lines.filter(line => line.kind === 'detail')
   assert.ok(details.length > 1)
-  for (const line of details) {
+  const first = details[0]!.segs.filter(seg => seg.tone === 'dim')[0]!.text
+  const under = first.indexOf('add') // the part's first word, past its mark
+  assert.ok(under > 4, first)
+  for (const line of details.slice(1)) {
     const words = line.segs.filter(seg => seg.tone === 'dim')
     assert.equal(words.length, 1)
-    assert.ok(/^    \S/.test(words[0]!.text), line.segs.map(seg => seg.text).join(''))
+    assert.ok(new RegExp(`^ {${under}}\\S`).test(words[0]!.text), line.segs.map(seg => seg.text).join(''))
   }
 })
 
 test('a line break or a control character in a proposal stays inside its own row', () => {
   const forged = `Counted.\n${LABELS.ok}\r\n\u001b[2J‮evil\u2028more`
-  const o = opened({ ...FRAME_FILE, title: 'A\ntitle\u0007', items: [{ ...FRAME_FILE.items[1], words: forged }] }, null, 'off')
-  assert.equal(rowsOf(o)[0]?.text, `Counted. ⏎ ${LABELS.ok} ⏎ �[2J�evil ⏎ more`)
+  const o = opened({ ...PLAN, items: [{ ...PLAN.items[0], words: forged }], holds: [] }, 'off')
+  assert.equal(rowsOf(o)[0]?.text, `1  Counted. ⏎ ${LABELS.ok} ⏎ �[2J�evil ⏎ more`)
   for (const line of drawn(o)) assert.doesNotMatch(line, /[\u0000-\u001f\u007f-\u009f\u2028\u2029‪-‮]/)
   assert.equal(shown('tab\there'), 'tab here')
 })
 
-test('the last line is always there: while the check runs, to wait; without the keyboard and with it; the header holds no hint', () => {
-  const o = opened(NOTES_FRAME, FRAME_CHECKED)
+test('the last line is always there: without the keyboard and with it; the header holds no hint', () => {
+  const o = opened(PLAN)
   const without = drawn(o, 78, false)
-  assert.equal(without[0], ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checked} · 4 rows · 1 ${LABELS.toReview} · row 3 of 4`)
-  assert.equal(without.at(-1), ` ${LABELS.hintAll} · ${LABELS.toAnswer} y yes, fine · enter confirm or change · d details`) // the keys they will have
+  assert.equal(without[0], HEAD)
+  assert.equal(without.at(-1), ` ${LABELS.hintAll} · ${LABELS.toAnswer} y yes · enter change`) // the keys they will have
   const given = drawn(o)
   assert.equal(given[0], without[0])
-  assert.equal(given.at(-1), ` y yes, fine · enter confirm or change · d details · ${KEYS_TAIL}`)
-  const checking = opened(NOTES_FRAME, null)
-  for (const focused of [true, false]) {
-    const lines = drawn(checking, 78, focused)
-    assert.equal(lines[0], ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checking}`)
-    assert.deepEqual(lines.slice(1), [' notes', SAID_ONE, '', ` ${LABELS.pleaseWait}`]) // the path and their sentence, and no row yet
-  }
-  assert.equal(plain(screen(checking, 78, 'notes', '⠧ frame-loop · checking 2 of 3 · 4 s')).at(0), ' ⠧ frame-loop · checking 2 of 3 · 4 s')
-  assert.equal(drawn(opened(NOTES_FRAME, FAILED), 78, false).at(-1), ` ${LABELS.hintAll} · ${LABELS.toAnswer} r retry`)
-  assert.ok(plain(screen(o, 78, 'notes', '', '', true)).at(-1)?.startsWith(` ${LABELS.sendsAll} · `)) // they typed in the prompt
+  assert.equal(given.at(-1), ` y yes · enter change · ${KEYS_TAIL}`)
+  assert.ok(plain(screen(o, 78, 'notes', '', true)).at(-1)?.startsWith(` ${LABELS.sendsAll} · `)) // they typed in the prompt
 })
 
-test('enter on a row opens one line under it and its question, dim while empty; its words wrap inside the table; esc goes back', () => {
-  const o = opened(NOTES_FRAME, FRAME_CHECKED)
-  assert.equal(foot(o), `y yes, fine · enter ${LABELS.keys.choose} · d details · ${KEYS_TAIL}`) // no hint to write before the line opens
+test('enter on a row opens one line under it, dim while empty; its words wrap inside the table; esc goes back', () => {
+  const o = opened(PLAN)
+  assert.equal(foot(o), `y yes · enter ${LABELS.keys.change} · ${KEYS_TAIL}`) // no hint to write before the line opens
   const pressed = at(o, { type: 'press' })
-  assert.deepEqual([pressed.changing, pressed.cursor], ['c2', 'c2'])
-  const sc = screen(pressed, 78, 'notes', '', '', false, true)
+  assert.deepEqual([pressed.changing, pressed.cursor], ['c2p0', 'c2p0'])
+  const sc = screen(pressed, 78, 'notes', '', false, true)
   const lines = plain(sc)
-  const row = lines.findIndex(l => l.includes('a note is one line of text'))
+  const row = lines.findIndex(l => l.includes('Tags match exactly'))
   assert.ok(lines[row]!.trimEnd().endsWith(LABELS.review), lines.join('\n')) // nothing answered or changed yet
   const input = sc.lines.findIndex(l => l.kind === 'input')
   assert.equal(lines[input], `     ${LABELS.inputHint}`.padEnd(70) + '│')
-  assert.deepEqual([sc.lines[input - 1]?.kind, sc.lines[input]?.stop], ['note', 'c2']) // under its question, in its block
+  assert.deepEqual([sc.lines[input - 1]?.kind, sc.lines[input]?.stop], ['row', 'c2p0']) // under its row, in its block
   assert.equal(sc.lines.filter(l => l.kind === 'input').length, 1) // one line, never two
-  assert.equal(sc.lines.length, screen(o, 78, 'notes', '', '', false, true).lines.length + 1)
+  assert.equal(sc.lines.length, screen(o, 78, 'notes', '', false, true).lines.length + 1)
   assert.equal(lines.at(-1), ` enter ${LABELS.keys.confirm} · esc ${LABELS.keys.back}`)
   assert.ok(!lines.join('\n').toLowerCase().includes('type'), lines.join('\n')) // no letter is a hint before the line opens
-  const typing = at(pressed, { type: 'typed', text: 'give it a test of its own' })
-  assert.deepEqual([typing.cursor, typing.changing], ['c2', 'c2'])
-  const typed = plain(screen(at(typing, { type: 'typed', text: 'give it a test of its own' }), 78, 'notes', '', '', false, true))
-  assert.equal(typed[input], `     give it a test of its own`.padEnd(70) + '│')
+  const typing = at(pressed, { type: 'typed', text: 'match them case and all' })
+  assert.deepEqual([typing.cursor, typing.changing], ['c2p0', 'c2p0'])
+  const typed = plain(screen(at(typing, { type: 'typed', text: 'match them case and all' }), 78, 'notes', '', false, true))
+  assert.equal(typed[input], `     match them case and all`.padEnd(70) + '│')
   assert.ok(typed[row]!.trimEnd().endsWith(LABELS.review))
   assert.equal(typed.at(-1), ` enter ${LABELS.keys.send} · esc ${LABELS.keys.back}`)
-  const long = plain(screen(at(typing, { type: 'typed', text: 'every note is one line of at most eighty characters, and a longer one is refused with a message' }),
-    78, 'notes', '', '', false, true))
-  const wrapped = long.slice(input, long.findIndex(l => l.trimStart().startsWith(LABELS.byCommand)))
-  assert.ok(wrapped.join(' ').replace(/[\s│]+/g, ' ').includes('refused with a message'), wrapped.join('\n')) // never cut: they wrap
+  const longer = screen(at(typing, { type: 'typed', text: 'every tag is one word of at most twenty characters, and a longer one is refused with a message' }),
+    78, 'notes', '', false, true)
+  const long = plain(longer)
+  const wrapped = long.slice(input, long.findIndex(l => l.includes('1b  ')))
+  const kinds = longer.lines.slice(input, input + wrapped.length).map(l => l.kind)
+  assert.deepEqual(kinds, [...kinds.slice(0, -1).map(() => 'typed'), 'input']) // whole above the field, the field last
+  assert.ok(kinds.length > 2, kinds.join()) // the host's field cuts a longer line: the words are drawn whole above it
+  assert.ok(wrapped.slice(0, -1).join(' ').replace(/[\s│]+/g, ' ').includes('refused with a message'), wrapped.join('\n')) // never cut
   assert.ok(wrapped.every(l => l.length === 71 && l.endsWith('│')), wrapped.join('\n')) // inside the table
-  const said = at(o, { type: 'focus', stop: 'said' }, { type: 'press' })
-  const whole = screen(said, 78, 'notes', '', '', false, true)
-  assert.deepEqual(whole.lines.slice(2, 5).map(l => l.kind), ['said', 'said', 'input']) // under their sentence, shown whole
-  assert.equal(plain(screen(at(said, { type: 'typed', text: 'give it a test' }), 78, 'notes', '', '', false, true)).at(-1), ` enter ${LABELS.keys.send} · esc ${LABELS.keys.back}`)
+  assert.equal(wrapped.at(-1), '     '.padEnd(70) + '│') // the field, one row
   for (const closed of [at(pressed, { type: 'back' }), at(typing, { type: 'back' }), at(pressed, { type: 'move', by: -1 }), at(typing, { type: 'move', by: 1 })]) {
     assert.equal(closed.changing, '')
-    assert.ok(!screen(closed, 78, 'notes', '', '', false, true).lines.some(l => l.kind === 'input'))
+    assert.ok(!screen(closed, 78, 'notes', '', false, true).lines.some(l => l.kind === 'input'))
   }
 })
 
-test('the brief’s sketch: the roads, the row under review with its question, and the line under it', () => {
-  const o = at(opened({ ...NOTES_ROADS, holds: NOTES_ROADS.holds.slice(0, 2) }, ROADS_CHECKED), { type: 'press' })
-  const lines = drawn(o).slice(3, 12).map(l => l.trimEnd())
-  assert.deepEqual(lines, [
-    ' I\'d build                                                            │ Check',
-    ' ─────────────────────────────────────────────────────────────────────┼───────',
-    '   The list option prints each saved note on its own line             │ Clear',
-    ' ❯ Notes are kept between runs                                        │ Review',
-    `     ↳ ${UNSEEN} │`,
-    `     ${LABELS.inputHint}`.padEnd(70) + '│',
-    ` ${LABELS.byCommand}                                                 │`,
-    '   The store is the tool\'s own code · python3 check_imports.py        │',
-    '   The round-trip tests pass · python3 -m unittest test_notes         │',
-  ])
-  const typing = at(o, { type: 'typed', text: 'give it a test of its own' })
-  assert.equal(drawn(typing).find(l => l.includes('give it a test of its own')), `     give it a test of its own`.padEnd(70) + '│')
-})
-
-// A prompt as the host hands it on: a paste expanded inside its own tags, around lines they wrote.
-const PASTED = '\n\n<pasted_content id="0176">\nwrite me a small cli tool for notes\n  jot add <text>  saves one note\n  jot list  prints them\n\n' +
-  'keep it in one file, no packages\nand make teh list numbered\nsearch too maybe\nthat is all\n</pasted_content id="0176">\n'
-
-test('their sentence: the host’s paste tags taken out, their empty lines dropped, every other line drawn as a line', () => {
-  assert.deepEqual(saidLines(PASTED), ['write me a small cli tool for notes', '  jot add <text>  saves one note', '  jot list  prints them',
-    'keep it in one file, no packages', 'and make teh list numbered', 'search too maybe', 'that is all'])
-  assert.deepEqual(saidLines('fix this: <pasted_content id="1">x = 1</pasted_content id="1"> please'), ['fix this: x = 1 please'])
-  assert.deepEqual(stopsOf(opened(NOTES_FRAME, FRAME_CHECKED, 'on', '\n<pasted_content id="2">\n</pasted_content id="2">\n')).slice(0, 1), ['c0'])
-})
-
-test('their sentence takes one line: their first line cut to the width, then how many more; d or their change shows it whole', () => {
-  const o = opened(NOTES_FRAME, FRAME_CHECKED, 'on', PASTED)
-  const one = drawn(o, 78)
-  assert.equal(one.filter(l => l.includes(LABELS.youSaid) || l.startsWith(' '.repeat(13))).length, 1)
-  assert.equal(one[2], `   ${LABELS.youSaid}write me a small cli tool for notes ${LABELS.cutLead}6 ${LABELS.lines[1]}`)
-  assert.ok(!one.join('\n').includes('pasted_content') && !one.join('\n').includes('⏎'))
-  assert.equal(drawn(opened(NOTES_FRAME, FRAME_CHECKED), 60)[2], `   ${LABELS.youSaid}a small cli app for notes, add saves a note an${LABELS.cut}`)
-  const on = at(o, { type: 'focus', stop: 'said' })
-  assert.ok(foot(on).includes(`d ${LABELS.keys.whole}`))
-  for (const whole of [at(on, { type: 'details' }), at(on, { type: 'press' })]) {
-    assert.deepEqual(drawn(whole, 78).slice(2, 9), [` ${LABELS.cursor} ${LABELS.youSaid}write me a small cli tool for notes`,
-      '               jot add <text>  saves one note', '               jot list  prints them', '             keep it in one file, no packages',
-      '             and make teh list numbered', '             search too maybe', '             that is all'])
-  }
-  assert.ok(!foot(at(opened(NOTES_FRAME, FRAME_CHECKED, 'on', 'short'), { type: 'focus', stop: 'said' })).includes('d '))
-})
-
-test('a contract the check did not settle names its two sides in its question', () => {
-  const unsettled = examinedOf({ ...NOTES_CHECKED, contracts: {} })!
-  const row = rowsOf(opened(NOTES_SPLIT, unsettled)).find(r => r.id === 'k0')
-  assert.deepEqual(row?.notes, [`${LABELS.contractUnsure[0]}store ${LABELS.and} cli${LABELS.contractUnsure[1]}`])
-})
-
-// Twelve rows and a hold, eight under review, each with the session's question: taller than a pane of a short terminal.
-const MANY = { ...NOTES_FRAME, items: [...Array(12).keys()].map(k => ({ ...NOTES_FRAME.items[0]!, words: `row number ${k} of the list`, ...(k % 3 ? { ask: `Shall I keep row ${k}? OK?` } : {}) })) }
-const MANY_STEPS = examinedOf({ marks: [], carried: null, validated: true, steps: Object.fromEntries([...Array(12).keys()].map(k => [String(k), FRAME_CHECKED.steps['0']!])) })!
+// One task, its piece asking twelve questions of eighteen parts, and a check: taller than a pane of a short terminal.
+const MANY = { ...PLAN, id: 'p8', holds: [PLAN.holds[0]],
+  items: [PLAN.items[0], { ...PLAN.items[2], ledger: { step: 1, rests: [{ kind: 'item', id: 'UP1' }],
+    parts: [...Array(18).keys()].map(k => ({ id: `IM${k}`, layer: 'implementation', role: 'implementation', provenance: 'proposed', status: 'proposed',
+      rests: [], words: `part number ${k} of the list`, check: { how: 'person', words: 'q' }, ...(k % 3 ? { ask: `Shall I keep part ${k}? OK?` } : {}) })) } }] }
 const shownIn = (sc: Screen, rows: number, top = 0) => {
   const win = fit(sc, rows, top)
   return { lines: plain({ ...sc, lines: win.lines }), top: win.top }
 }
 
 test('the whole stands in the pane where it fits, nothing cut and nothing windowed', () => {
-  const sc = paneScreen(opened(MANY, MANY_STEPS), 78, 60, 'notes', '', '', false, true)
+  const sc = paneScreen(opened(MANY), 78, 60, 'notes', '', false, true)
   assert.deepEqual(fit(sc, 60, 0).lines, sc.lines)
   assert.ok(!footerText(sc.foot).includes(LABELS.keys.page)) // no page to move by
 })
 
 test('taller than the pane: the header and the last line stay, the rest is windowed around the cursor, what is out of view counted', () => {
   const rows = 14
-  let o = opened(MANY, MANY_STEPS)
-  const sc = paneScreen(o, 78, rows, 'notes', '', '', false, true)
+  let o = opened(MANY)
+  const sc = paneScreen(o, 78, rows, 'notes', '', false, true)
   assert.ok(footerText(sc.foot).includes(`${LABELS.keys.page} ${LABELS.keys.pageMeans}`)) // the page keys, where there is a page to move by
   const first = shownIn(sc, rows)
   assert.ok(first.lines.length <= rows, first.lines.join('\n'))
-  assert.equal(first.lines[0], ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checked} · 13 rows · 8 ${LABELS.toReview} · row 2 of 13`)
-  assert.deepEqual(first.lines.slice(1, 3), [' notes', '   You said: a small cli app for notes, add saves a note and --list prints th…']) // all above the first under review
-  assert.ok(first.lines.some(l => l.startsWith(` ${LABELS.cursor} row number 1 of the list`)))
+  assert.deepEqual(first.lines.slice(0, 3), [HEAD, ' ❯ 1: Decide 12    2: Work 1    4: Checks 1', ' To answer']) // all above the first under review
+  assert.ok(first.lines.some(l => l.startsWith(` ${LABELS.cursor} 1a  Shall I keep part 1? OK?`)))
   assert.ok(new RegExp(`^ ${LABELS.below} \\d+ ${LABELS.more}$`).test(first.lines.at(-2) ?? ''), first.lines.at(-2) ?? '')
   assert.equal(first.lines.at(-1), ` ${footerText(sc.foot)}`)
   for (let k = 0; k < 9; k++) o = at(o, { type: 'move', by: 1 }) // down the list: the window follows, the header stays
-  const later = shownIn(paneScreen(o, 78, rows, 'notes', '', '', false, true), rows, first.top)
-  assert.ok(later.lines[0]?.endsWith('row 11 of 13'), later.lines[0])
-  assert.ok(later.lines.some(l => l.startsWith(` ${LABELS.cursor} row number 10 of the list`)) && later.lines.some(l => l.includes('Shall I keep row 10?')))
+  const later = shownIn(paneScreen(o, 78, rows, 'notes', '', false, true), rows, first.top)
+  assert.deepEqual(later.lines.slice(0, 2), first.lines.slice(0, 2)) // the header and the bar stay
+  assert.ok(later.lines.some(l => l.startsWith(` ${LABELS.cursor}`) && l.includes('Shall I keep part 14?')))
   assert.ok(new RegExp(`^ ${LABELS.above} \\d+ ${LABELS.more} · ${LABELS.below} \\d+ ${LABELS.more}$`).test(later.lines.at(-2) ?? ''), later.lines.at(-2) ?? '')
-  const ok = shownIn(paneScreen(at(o, { type: 'focus', stop: 'ok' }), 78, rows, 'notes', '', '', false, true), rows, later.top)
+  const ok = shownIn(paneScreen(at(o, { type: 'focus', stop: 'ok' }), 78, rows, 'notes', '', false, true), rows, later.top)
   assert.ok(ok.lines.some(l => l.startsWith(` ${LABELS.cursor} ${LABELS.ok}`)))
   assert.ok(new RegExp(`^ ${LABELS.above} \\d+ ${LABELS.more}$`).test(ok.lines.at(-2) ?? ''), ok.lines.at(-2) ?? '')
 })
 
 test('page down and page up move the cursor a window’s room of lines, at least a stop, no further than either end', () => {
   const rows = 14
-  const o = opened(MANY, MANY_STEPS) // on row number 1
-  const sc = paneScreen(o, 78, rows, 'notes', '', '', false, true)
+  const o = opened(MANY) // on the first question
+  const sc = paneScreen(o, 78, rows, 'notes', '', false, true)
   const down = pageTo(sc, rows, 1)
-  const at1 = sc.lines.findIndex(l => l.stop === 'c1')
-  const room = rows - 1 - 1 - 1 // the header, the line of what is out of view, and the keys line
+  const at1 = sc.lines.findIndex(l => l.stop === 'c1p1')
+  const room = rows - 2 - 1 - 1 // the header and the bar, the line of what is out of view, and the keys line, in one row at this width
   assert.ok(down.lines > 0 && down.lines <= room, String(down.lines))
   assert.equal(sc.lines.findIndex(l => l.stop === down.stop) - at1, down.lines)
   const next = sc.stops[sc.stops.indexOf(down.stop) + 1]!
   assert.ok(sc.lines.findIndex(l => l.stop === next) - at1 > room) // the furthest within the room
-  const end = paneScreen(at(o, { type: 'focus', stop: 'ok' }), 78, rows, 'notes', '', '', false, true)
+  const end = paneScreen(at(o, { type: 'focus', stop: 'ok' }), 78, rows, 'notes', '', false, true)
   assert.deepEqual(pageTo(end, rows, 1), { stop: 'ok', lines: 0 })
-  const top = paneScreen(at(o, { type: 'focus', stop: 'said' }), 78, rows, 'notes', '', '', false, true)
-  assert.deepEqual(pageTo(top, rows, -1), { stop: 'said', lines: 0 })
-  assert.equal(pageTo(sc, rows, -1).stop, 'said') // up from the second stop, the first
+  assert.deepEqual(pageTo(sc, rows, -1), { stop: 'c1p1', lines: 0 }) // on the first stop: no further
+  const second = paneScreen(at(o, { type: 'focus', stop: 'c1p2' }), 78, rows, 'notes', '', false, true)
+  assert.equal(pageTo(second, rows, -1).stop, 'c1p1') // up from the second stop, the first
 })
 
 test('the keys line is counted as the pane lays it out: each piece whole, on the next row where this one has no room', () => {
-  const o = opened(MANY, MANY_STEPS)
-  const sc = paneScreen(o, 60, 14, 'notes', '', '', false, true)
-  assert.deepEqual(footPieces(sc), ['y: yes, fine · ', 'enter confirm or change · ', 'd: details · ', 'tab next · ', 'pgup pgdn a page · ', 'h: help · ',
-    `esc ${LABELS.keys.close}`])
-  // in 59 cells after the margin: y, enter and d (54); tab, pgup and h (40); esc (20)
+  const o = opened(MANY)
+  const sc = paneScreen(o, 60, 14, 'notes', '', false, true)
+  assert.deepEqual(footPieces(sc), ['y: yes · ', 'enter change · ', 'pgup pgdn a page · ',
+    `${LABELS.keys.groups} ${LABELS.keys.groupsMeans} · `, 'h: help · ', `esc ${LABELS.keys.close}`])
+  // in 59 cells after the margin: y, enter, pgup and the digits (56); h and esc (19); and the header in two rows
   const lines = sc.lines.length
-  assert.equal(heightOf(sc), lines + 4)
-  assert.equal(heightOf(paneScreen(o, 110, 14, 'notes', '', '', false, true)) - paneScreen(o, 110, 14, 'notes', '', '', false, true).lines.length, 2)
-  assert.ok(fit(sc, 14, 0).lines.length + 3 <= 14)
+  assert.equal(heightOf(sc), lines + 2)
+  // at the widest, the page keys and the groups both in it, the keys line takes one row: every key fits
+  assert.equal(heightOf(paneScreen(o, 110, 14, 'notes', '', false, true)) - paneScreen(o, 110, 14, 'notes', '', false, true).lines.length, 1)
+  assert.ok(fit(sc, 14, 0).lines.length + 2 <= 14) // the window never draws past the pane, its wrapped rows counted
+})
+
+test('a proposal of pieces shows each task numbered, its pieces as rows under it with their parts counted, then its questions', () => {
+  const o = opened(PIECES_FILE)
+  assert.deepEqual(rowsOf(o).map(r => [r.id, r.text, r.status]), [
+    ['c0', `1  add takes one or more --tag options.`, ''],
+    ['w2', `     add stores the tags given.`, ''], // the order of work, before approving
+    ['c2p0', `   1a  Tags match exactly. OK?`, 'Review'], // the session's own question, alone
+    ['c2p2', `   1b  ${LABELS.extra}add prints the tags it kept. ${LABELS.keepIt}`, 'Review'], // an extra part, under its task
+    ['c1', `2  delete removes a note by its number.`, ''],
+    ['w3', `     delete removes the note --list shows as n.`, ''],
+    ['c4', `3  ${LABELS.extra}The README names every command. ${LABELS.keepIt}`, 'Review'], // a piece resting on nothing asked
+  ])
+  assert.ok(rowsOf(o).every(r => r.notes.length === 0)) // one line a question: no second line repeating it
+  assert.deepEqual(rowsOf(o)[1]!.details, [ // each part in its words, and the check's words where they differ
+    `${LABELS.partLead}Tags match case and all.`,
+    `${LABELS.partLead}add keeps every tag in order.`,
+    `      ${LABELS.detailChecked}add lists the tags in the order they were given.`, // the words the check reads it in
+    `${LABELS.partLead}add prints the tags it kept.`, // read in its own: no second line
+    `${LABELS.partLead}${LABELS.detailCommand}The tag tests pass. · python3 -m unittest test_tags`,
+  ])
+  assert.ok(!drawn(o).join('\n').includes('add keeps every tag in order.')) // a part asks nothing: folded under d
+  assert.equal(isOffered(o), false)
+  const answered = at(o, { type: 'go', stop: 'c2p0' }, { type: 'yes' }, { type: 'go', stop: 'c2p2' }, { type: 'yes' }, { type: 'go', stop: 'c4' }, { type: 'yes' })
+  assert.equal(isOffered(answered), true)
+  assert.deepEqual(rowsOf(answered).filter(r => r.status === 'Yes').map(r => r.id), ['c2p0', 'c2p2', 'c4'])
+  // told in the person's voice under the numbers the picker gave, without its own words around each question
+  assert.deepEqual(answersTold(answered), [LABELS.answeredYes, '  1a  Tags match exactly.', '  1b  add prints the tags it kept.', '  3   The README names every command.'])
+  const opened_ = at(group(o, 'work'), { type: 'go', stop: 'w2' }, { type: 'details' })
+  assert.ok(drawn(opened_).join('\n').includes('add keeps every tag in order.')) // d opens what is folded
+})
+
+test('a plan laid out again shows answered each question the person said yes to in the plan they approved', () => {
+  const before = { ...(proposed(PIECES_FILE) as any), settled: ['Tags match case and all.\nTags match exactly. OK?'] }
+  const o = run([before]).state.open!
+  assert.deepEqual(rowsOf(o).filter(r => r.status).map(r => [r.id, r.status]), [['c2p0', 'Yes'], ['c2p2', 'Review'], ['c4', 'Review']])
+  const other = { ...before, settled: ['Tags match case and all.\nTags match case. OK?'] } // another question: asked
+  assert.equal(rowsOf(run([other]).state.open!).find(r => r.id === 'c2p0')?.status, 'Review')
+  const extra = { ...before, settled: ['add prints the tags it kept.\nNothing you asked for rests under this row, so it is extra. Keep it?'] }
+  assert.equal(rowsOf(run([extra]).state.open!).find(r => r.id === 'c2p2')?.status, 'Review') // only a question carries
+})
+
+test('the header counts nothing: the bar says what is left to answer beside Decide, wherever the cursor is', () => {
+  const o = opened(PIECES_FILE)
+  for (const x of [o, at(o, { type: 'go', stop: 'c2p2' }), group(o, 'work'), group(o, 'checks')]) {
+    assert.deepEqual([drawn(x, 110)[0], bar(x, 110).replace(LABELS.cursor, ' ')], [HEAD, '   1: Decide 3    2: Work 3    4: Checks 2'])
+  }
+  const all = at(o, { type: 'go', stop: 'c2p0' }, { type: 'yes' }, { type: 'go', stop: 'c2p2' }, { type: 'yes' }, { type: 'go', stop: 'c4' }, { type: 'yes' })
+  assert.equal(bar(group(all, 'work'), 110), '   1: Decide  ❯ 2: Work 3    4: Checks 2') // counted down to no number
+  assert.equal(bar(opened(QUIET_FILE), 110), '   1: Decide  ❯ 2: Work 3    4: Checks 2') // nothing asked: no number, and Work shown
+  const found = opened({ ...PIECES_FILE, found: [{ id: 'F1', layer: 'implementation', role: 'consequence', provenance: 'proposed', status: 'proposed', rests: [], words: 'The store is one JSON file.' }] })
+  assert.equal(bar(found, 110), ' ❯ 1: Decide 3    2: Work 3    3: Found 1    4: Checks 2') // a group that holds a row is in the bar
+})
+
+test('Checks holds each check a row, its command, its paths or what a contract joins under its details', () => {
+  const pact = { words: 'The README names the tags add keeps.', command: 'make doc-check', contract: { provider: 'add stores the tags given.', dependents: ['The README names every command.'] }, ledger: { id: 'CO1', layer: 'consequence', role: 'consequence', provenance: 'proposed', status: 'proposed', rests: [] } }
+  const o = opened({ ...PIECES_FILE, holds: [...PIECES_FILE.holds, pact] })
+  assert.deepEqual(groupRows(o, 'checks').map(r => [r.text, r.details, r.status]), [
+    ['The tag tests pass.', [`${LABELS.detailCommand}python3 -m unittest test_tags`], ''],
+    ['.gitignore stays as it is.', ['.gitignore'], ''],
+    ['The README names the tags add keeps.', [`${LABELS.detailContract}«add stores the tags given.»${LABELS.contractTo}«The README names every command.» · make doc-check`], ''],
+  ])
+  assert.ok(!rowsOf(o).some(r => r.id === 'h')) // no summary row of the checks: Checks holds each
+})
+
+test('an unknown part asks to be taken as a risk you take, and its yes is told so', () => {
+  const asRisk = (part: any, j: number) => (j === 1 ? { ...part, role: 'unknown', check: null, ask: 'Nothing here can settle this. OK?' } : part)
+  const p = { ...PIECES_FILE, items: PIECES_FILE.items.map((it: any, n) => (n === 2 ? { ...it, ledger: { ...it.ledger, parts: it.ledger.parts.map(asRisk) } } : it)) }
+  const o = opened(p)
+  const row = rowsOf(o).find(r => r.id === 'c2p1')
+  assert.equal(row?.text, `   1b  ${LABELS.riskRow}add keeps every tag in order. ${LABELS.isOk}`) // under its heading
+  const yes = at(o, { type: 'go', stop: 'c2p1' }, { type: 'yes' })
+  assert.deepEqual(answersTold(yes), [LABELS.answeredYes, `  1b  ${LABELS.risk}add keeps every tag in order.`]) // the risk said whole, with no heading
+  assert.equal(withAsk('Is the order kept?', LABELS.isOk), 'Is the order kept?') // words that ask take no OK? after them
+  assert.equal(withAsk('The order is kept.', LABELS.keepIt), `The order is kept. ${LABELS.keepIt}`)
+  const taken = run([{ ...(proposed(p) as any), settled: ['add keeps every tag in order.\nNothing here can settle this. OK?'] }]).state.open!
+  assert.equal(rowsOf(taken).find(r => r.id === 'c2p1')?.status, 'Yes') // a risk taken in the plan approved: taken still
+})
+
+test('the picker shows no sentence of theirs and holds no stop for it', () => {
+  const o = opened(PIECES_FILE)
+  assert.ok(!stopsOf(o).includes('said'))
+  assert.ok(!drawn(o).join('\n').includes('You said'))
+})
+
+test('a question goes under the row its own part rests on, through the ledger, not its piece’s first', () => {
+  const both = { ...PIECES_FILE, items: PIECES_FILE.items.map(it => {
+    if (it.words !== 'add stores the tags given.') return it
+    const ledger = it.ledger as { step: number; rests: unknown[]; parts: Record<string, unknown>[] }
+    return { ...it, ledger: { ...ledger, rests: [{ kind: 'item', id: 'UP1' }, { kind: 'item', id: 'UP2' }],
+      parts: ledger.parts.map(part => (part.id === 'IN1' ? { ...part, rests: [{ kind: 'item', id: 'EV9' }] } : part)) } }
+  }), ledger: { items: [{ id: 'EV9', rests: [{ kind: 'item', id: 'UP2' }] }] } } // IN1 rests on UP2 through EV9
+  const o = opened(both)
+  const ids = rowsOf(o).map(r => r.id)
+  assert.ok(ids.indexOf('c2p0') > ids.indexOf('c1'), ids.join(' ')) // under delete's row, where its part rests
+  assert.ok(ids.indexOf('c2p2') < ids.indexOf('c1'), ids.join(' ')) // the extra part, resting on nothing: its piece's first
+})
+
+test('a long question wraps under its own first word, after what the row says it is', () => {
+  const long = JSON.parse(JSON.stringify(PIECES_FILE))
+  long.items[2].ledger.parts[0].ask = 'With a tag filter, should notes keep their full-list numbers (say 2 and 5), so that delete takes the very number you see?'
+  const lines = drawn(opened(long), 80)
+  const first = lines.findIndex(l => l.includes(`1a  With`))
+  assert.ok(first > 0)
+  const column = lines[first]!.indexOf('With')
+  assert.equal(lines[first + 1]!.search(/\S/), column) // the next line begins where its words began
+})
+
+test('with the check on, the picker says about how many reader calls the plan takes, above OK and wherever o builds it', () => {
+  const said = ' About 168 reader calls.'
+  const twelve = { ...opened(QUIET_FILE), reads: { parts: 12, tasks: 2, calls: 168 } }
+  const work = plain(screen(twelve, 100, 'notes')) // opened on Work, o builds it there: told before anything is spent
+  assert.equal(work[work.indexOf('') - 1], said)
+  const decide = plain(screen({ ...twelve, group: 'decide' }, 100, 'notes'))
+  assert.equal(decide[decide.findIndex(line => line.includes(LABELS.ok)) - 1], said)
+  const asks = { ...opened(PIECES_FILE), reads: twelve.reads, group: 'work' as const } // o not offered yet: Decide alone says it
+  assert.ok(!plain(screen(asks, 100, 'notes')).some(line => line.includes(LABELS.reads.calls)))
+  const off = plain(screen({ ...twelve, check: 'off' }, 100, 'notes'))
+  assert.ok(!off.some(line => line.includes(LABELS.reads.calls))) // with the check off nothing is read, and nothing is told
+  const older = plain(screen(opened(QUIET_FILE), 100, 'notes')) // a picker kept from before the count
+  assert.ok(!older.some(line => line.includes(LABELS.reads.calls)))
+})
+
+test('a plan of two tasks and four pieces: each piece a line under the task it rests on, its parts counted, the questions after', () => {
+  const lab = (id: string) => ({ id, layer: 'implementation', role: 'implementation', provenance: 'proposed', status: 'proposed', rests: [] })
+  const task = (id: string, words: string) => ({ words, of: '', narrows: null, owner: 'parts', step: null, predicts: 'fulfilled', old: null,
+    ledger: { ...lab(id), layer: 'user_posture', role: 'commitment', provenance: 'declared', status: 'established' } })
+  const piece = (step: number, on: string, words: string, parts: string[], ask = '') => ({ words, of: '', narrows: null, owner: 'work', step: null,
+    predicts: 'fulfilled', old: null, ledger: { step, rests: [{ kind: 'item', id: on }], parts: parts.map((said, j) => ({ ...lab(`IM${step}${j}`), words: said,
+      check: ask && j === 0 ? { how: 'person', words: 'q' } : { how: 'seen', words: 's' }, ...(ask && j === 0 ? { ask } : {}) })) } })
+  const raw = {
+    id: 'p7', kind: 'piece', place: '', title: 'Notes', split: null, options: null, reason: null, found: [], holds: [],
+    items: [
+      task('UP1', 'Notes are listed in the order they came.'),
+      task('UP2', 'Notes can be exported.'),
+      piece(1, 'UP1', 'The list keeps the order notes came in.', ['The list shows notes in order.', 'A new note is last.']),
+      piece(2, 'UP1', 'The README tells the order.', ['README.md tells the order.']),
+      piece(3, 'UP2', 'Notes leave as files.', ['Each note is a file.', 'A file there is kept.', 'Files are named after notes.'], 'Name files after the note? OK?'),
+      piece(4, 'UP2', 'A missing folder is refused.', ['With no folder it stops.']),
+    ],
+  }
+  const lines = plain(screen({ ...opened(raw), group: 'work' }, 100, 'notes')).map(line => line.replace(/\s+│.*$/, '').trimEnd())
+  const at = (said: string) => lines.findIndex(line => line.includes(said))
+  assert.ok(at('1  Notes are listed') < at('The list keeps') && at('The list keeps') < at('The README tells'))
+  assert.ok(at('The README tells') < at('2  Notes can be exported.'))
+  assert.ok(at('2  Notes can be exported.') < at('Notes leave as files.') && at('Notes leave as files.') < at('A missing folder'))
+  assert.equal(at('Name files after the note?'), -1) // a question is Decide's: the names of the work alone here
+  assert.ok(plain(screen(opened(raw), 100, 'notes')).some(l => l.includes('2a  Name files after the note? OK?')))
+  for (const said of ['The list keeps the order notes came in.', 'The README tells the order.', 'Notes leave as files.', 'A missing folder is refused.'])
+    assert.equal(lines[at(said)], `        ${said}`) // under its task, no label and no count of parts: those are under d
+  assert.ok(!lines.some(line => line.includes('Each note is a file.'))) // its parts fold under d, nothing pressed
+})
+
+test('what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked', () => {
+  const lab = (id: string, provenance = 'proposed', role = 'consequence') => ({ id, layer: 'implementation', role, provenance, status: 'proposed', rests: [] })
+  const raw = {
+    ...PIECES_FILE, id: 'p8',
+    items: PIECES_FILE.items.map((it: any, n: number) => (n === 3
+      ? { ...it, ledger: { ...it.ledger, parts: it.ledger.parts.map((part: any) => ({ ...part, rests: [{ kind: 'item', id: 'F2' }] })) } }
+      : it)),
+    found: [
+      { ...lab('F1', 'declared', 'interpretation'), words: 'Notes stay on this machine.' }, // the person said it; no task holds it
+      { ...lab('F2'), words: 'The list renumbers after a delete.' }, // a part of delete's piece rests on it
+      { ...lab('F3'), words: 'Old notes keep their numbers.' },
+      { ...lab('F4'), words: 'The store is one JSON file.' },
+    ],
+  }
+  const o = opened(raw)
+  const rows = rowsOf(o)
+  const yours = rows.find(r => r.text === `${LABELS.yourWords}Notes stay on this machine.`)
+  assert.ok(yours, rows.map(r => r.text).join('\n')) // a row that says the person said it
+  assert.deepEqual([yours!.notes, yours!.status], [[LABELS.noTask], 'Review']) // no task is made of it: leave it out?
+  const work = { ...o, group: 'work' as const }
+  assert.ok(!plain(screen(work, 100, 'notes')).join('\n').includes('The list renumbers')) // Found alone draws it
+  const piece = rowsOf(o).find(r => r.text.includes('delete removes the note --list'))!
+  assert.equal(piece.details.at(-1), `${LABELS.found}The list renumbers after a delete.`) // under d of the row resting on it
+  assert.deepEqual(groupRows(o, 'found').map(r => r.text), [`${LABELS.yourWords}Notes stay on this machine.`, // no kind word but theirs
+    'The list renumbers after a delete.', 'Old notes keep their numbers.', 'The store is one JSON file.'])
+  assert.ok(!rows.some(r => r.id === 'f')) // no summary row of the rest: Found holds each
+  const said = answersTold(at(o, { type: 'go', stop: yours!.id }, { type: 'yes' }))
+  assert.ok(said.includes(`      ${LABELS.leftOut}Notes stay on this machine.`), said.join('\n')) // their yes, told as such
+})
+
+test('Decide holds what to answer, then what they take on by approving, each heading once, and the risk answered as a question', () => {
+  const asRisk = (part: any, j: number) => (j === 1 ? { ...part, role: 'unknown', check: null, ask: 'Nothing here can settle this. OK?' } : part)
+  const p = { ...PIECES_FILE, items: PIECES_FILE.items.map((it: any, n) => (n === 2 ? { ...it, ledger: { ...it.ledger, parts: it.ledger.parts.map(asRisk) } } : it)) }
+  const o = { ...opened(p), reads: { parts: 3, tasks: 2, calls: 48 } }
+  assert.deepEqual(drawn(o), [
+    HEAD,
+    ' ❯ 1: Decide 4    2: Work 3    4: Checks 2', // the risk counted among what is left
+    ` ${LABELS.decideAsks}`,
+    ' ❯ 1a  Tags match exactly. OK?                                        │ Review',
+    '   1c  Extra: add prints the tags it kept. Keep it?                   │ Review',
+    '   3   Extra: The README names every command. Keep it?                │ Review',
+    ` ${LABELS.decideTakes}`,
+    '   1b  Risk: add keeps every tag in order. OK?                        │ Review', // the heading says the rest
+    ' About 48 reader calls.',
+    '   OK, build it',
+    '',
+    ` y yes · enter change · ${KEYS_TAIL}`,
+  ])
+  assert.deepEqual([1, 2, 3].map(k => at(o, ...Array(k).fill({ type: 'yes' })).cursor), ['c2p2', 'c4', 'c2p1']) // in Decide's order
+  const risk = at(o, { type: 'go', stop: 'c2p1' })
+  assert.equal(foot(risk).startsWith('y yes'), true) // answered yes as a question
+  assert.equal(isOffered(at(risk, { type: 'yes' })), false) // OK only once the risk and every question are answered
+  const all = at(o, { type: 'yes' }, { type: 'yes' }, { type: 'yes' }, { type: 'yes' })
+  assert.deepEqual([all.cursor, isOffered(all)], ['ok', true])
+  const lone = { id: 'IM9', layer: 'implementation', role: 'unknown', provenance: 'proposed', status: 'proposed', rests: [],
+    words: 'add keeps every tag in order.', check: null, ask: 'Nothing here can settle this. OK?' }
+  const risks = { ...PLAN, items: [PLAN.items[0], { ...PLAN.items[2], ledger: { step: 1, rests: [{ kind: 'item', id: 'UP1' }], parts: [lone] } }], holds: [] }
+  const alone = drawn(opened(risks)) // a plan whose one ask is a risk: its heading alone
+  assert.deepEqual([alone.filter(l => l === ` ${LABELS.decideAsks}`).length, alone.filter(l => l === ` ${LABELS.decideTakes}`).length], [0, 1])
+})
+
+test('Found draws each item with its files at the right, a long path cut from the left so its name stays, whole under d', () => {
+  const lab = (id: string) => ({ id, layer: 'evidence', role: 'evidence', provenance: 'source_supported', status: 'observed' })
+  const lines = (path: string, from = 1) => ({ kind: 'lines', path, from, to: from })
+  const deep = 'hooks/band/a/very/long/way/down/to/the/view.ts'
+  const raw = { ...PIECES_FILE, found: [
+    { ...lab('F1'), words: 'The list is built in notes.py.', rests: [lines('notes.py'), lines('notes.py', 4)] },
+    { ...lab('F2'), words: 'The view draws the picker, row by row, and the bar above the rows.', rests: [lines(deep)] },
+    { ...lab('F3'), words: 'The store is one JSON file.', rests: [] },
+  ] }
+  const o = group(opened(raw), 'found')
+  const drawn_ = drawn(o, 78)
+  assert.deepEqual(drawn_.slice(1, 6), [
+    '   1: Decide 3    2: Work 3  ❯ 3: Found 3    4: Checks 2',
+    ' ❯ The list is built in notes.py.                    notes.py', // the file once, in a column a third as wide
+    '   The view draws the picker, row by row, and the    …/way/down/to/the/view.ts', // cut from the left: its name kept
+    '   bar above the rows.',
+    '   The store is one JSON file.', // resting on no file: none
+  ])
+  for (const line of drawn_.slice(0, -1)) assert.ok(line.length <= 78, line) // the keys line the host lays out in pieces
+  const d = drawn(at(o, { type: 'go', stop: 'f1' }, { type: 'details' }), 78)
+  assert.ok(d.some(l => l.trim() === deep), d.join('\n')) // whole under d
+  assert.ok(foot(at(o, { type: 'go', stop: 'f1' })).includes('d details')) // and the keys say so
+})
+
+test('a piece names no count of parts, which stand under d; a risk stands in Decide alone', () => {
+  const asRisk = (part: any, j: number) => (j === 1 ? { ...part, role: 'unknown', check: null, ask: 'Nothing here can settle this. OK?' } : part)
+  const p = { ...PIECES_FILE, items: PIECES_FILE.items.map((it: any, n) => (n === 2 ? { ...it, ledger: { ...it.ledger, parts: it.ledger.parts.map(asRisk) } } : it)) }
+  const piece = rowsOf(opened(p)).find(r => r.id === 'w2')!
+  assert.equal(piece.text, `     add stores the tags given.`)
+  assert.equal(piece.details.filter(d => d.includes('add keeps every tag in order.')).length, 1) // under d all the same
+  assert.ok(rowsOf(opened(p)).every(r => !/\bparts?\b/.test(r.text))) // the person reads tasks, never a count of parts
+})
+
+test('a path cut for Found is cut at a slash, the bare name only where it alone is too long; several show the first and +N', () => {
+  assert.equal(pathIn('notes.py', 20), 'notes.py') // whole where it fits
+  assert.equal(pathIn('frameloop/hooks/band/view.ts', 20), '…/hooks/band/view.ts') // the longest tail at a slash
+  assert.equal(pathIn('frameloop/hooks/band/view.ts', 18), '…/band/view.ts') // never «…oks/band/view.ts»
+  assert.equal(pathIn('docs/a-very-long-file-name-indeed.md', 12), '…e-indeed.md') // the name alone too long
+  assert.equal(filesIn(['README.md', 'docs/setup.md'], 30), 'README.md, docs/setup.md') // all, where they fit
+  assert.equal(filesIn(['README.md', 'docs/setup.md'], 16), 'README.md +1') // counted, never cut through
+  assert.equal(filesIn(['frameloop/hooks/band/view.ts', 'b.py', 'c.py'], 18), '…/band/view.ts +2') // the first cut in what +2 leaves
+  for (const [paths, width] of [[['a/b/c/d.py'], 6], [['x.py', 'y.py'], 7], [['frameloop/hooks/band/view.ts'], 25]] as const) {
+    assert.ok(filesIn([...paths], width).length <= width, `${paths} in ${width}`)
+  }
+})
+
+test('OK says the plan is being written while the writer runs, and a part that needs opening says it stays open', () => {
+  const quiet = opened(QUIET_FILE)
+  const writing = run([{ type: 'approve' }], { open: quiet, waiting: [], told: [], ever: true, closing: '' }).state.open!
+  assert.ok(drawn(writing).includes(` ${LABELS.cursor} ${LABELS.writing}`), drawn(writing).join('\n')) // Decide shown, its OK at work
+  assert.equal(LABELS.writing, 'writing…')
+  const raw = JSON.parse(JSON.stringify(PIECES_FILE))
+  raw.items[2].ledger.parts[1] = { ...raw.items[2].ledger.parts[1], ask: 'This needs opening first. OK?' }
+  raw.ledger = { items: [{ id: raw.items[2].ledger.parts[1].id, opening: true }] }
+  const row = rowsOf(opened(raw)).find(r => r.text.includes(LABELS.staysOpen))
+  assert.equal(row?.text, `   1b  ${LABELS.staysOpen}add keeps every tag in order. ${LABELS.isOk}`, rowsOf(opened(raw)).map(r => r.text).join('\n'))
+})
+
+test('d shows the person no word of the ledger: no layer, role, provenance or status of any row', () => {
+  const o = opened(PIECES_FILE)
+  const task = rowsOf(o).find(r => r.id === 'c0')!
+  assert.deepEqual(task.details, []) // the task the person declared: their words, nothing of the ledger's under it
+  assert.deepEqual([task.status, rowsOf(o).filter(r => r.status === 'Review').map(r => r.id)], ['', ['c2p0', 'c2p2', 'c4']]) // as before
+  const found = { ...PIECES_FILE, found: [{ id: 'F1', layer: 'evidence', role: 'evidence', provenance: 'source_supported', status: 'observed', rests: [], words: 'The store is one JSON file.' }] }
+  assert.deepEqual(groupRows(opened(found), 'found')[0]!.details, [])
+  const ledger = /\b(user_posture|implementation|evidence|established|proposed|observed|source_supported)\b/
+  for (const r of [...rowsOf(o), ...groupRows(opened(found), 'found')]) for (const d of r.details) assert.ok(!ledger.test(d), d)
 })

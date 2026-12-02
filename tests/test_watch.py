@@ -30,17 +30,19 @@ class KeptTests(unittest.TestCase):
 
 
 class WatchTests(unittest.TestCase):
-    def test_an_examination_another_hand_changes_during_a_call_is_told_as_another_hands(self):
+    def test_an_account_another_hand_changes_during_a_call_is_told_as_another_hands(self):
         scene = shop(Scene(self))
-        name = "proposals/1.examined.json"
+        name = f"{machine.ACCOUNTS}/made-up.json"
         machine.keep_json(scene.where / name, {"kept": True})
         self.assertEqual(scene.call(lambda: None), {})
         out = scene.call(lambda: (scene.where / name).write_text("{}\n", "utf-8"))
-        self.assertEqual(out["systemMessage"], words.foreign(name, words.when("during", "Bash")))  # the hook's own else
+        self.assertEqual(
+            out["hookSpecificOutput"]["additionalContext"], words.foreign(name, words.when("during", "Bash"))
+        )  # the hook's own else
 
     def test_a_hooks_own_write_is_recorded_and_another_hands_before_it_is_still_told(self):
         scene = shop(Scene(self))
-        name = "proposals/1.examined.json"
+        name = f"{machine.ACCOUNTS}/made-up.json"
         self.assertEqual(scene.call(lambda: None), {})
         own = scene.call(lambda: watch.kept(scene.where, (name,), lambda: machine.keep_json(scene.where / name, {})))
         self.assertEqual(own, {})
@@ -50,7 +52,9 @@ class WatchTests(unittest.TestCase):
             watch.kept(scene.where, (name,), lambda: machine.keep_json(scene.where / name, {"kept": True}))
 
         out = scene.call(both, call="call-2")
-        self.assertEqual(out["systemMessage"], words.foreign(name, words.when("during", "Bash")))
+        self.assertEqual(
+            out["hookSpecificOutput"]["additionalContext"], words.foreign(name, words.when("during", "Bash"))
+        )
 
     def test_rows_a_hook_keeps_are_recorded_by_their_digests_and_a_row_appended_by_hand_is_not(self):
         scene = shop(Scene(self))
@@ -61,6 +65,21 @@ class WatchTests(unittest.TestCase):
         known = watch.recorded(scene.where)
         kept = [row for row in machine.tail(scene.where) if claims.digest("row", row) in known]
         self.assertEqual([row["claim"] for row in kept if row.get("event") == "carries"], ["made-up"])
+
+
+class ShapeTests(unittest.TestCase):
+    def test_a_watch_whose_kept_ticks_or_calls_are_out_of_form_is_no_sound_watch(self):
+        for case, change in (
+            ("a tick that is no digest", lambda held: held["kept"].update(ticks=[{}])),
+            ("a call whose tool is no name", lambda held: held["calls"].update(out={"at": 1.0, "tool": ["Bash"]})),
+        ):
+            with self.subTest(case=case):
+                scene = Scene(self)
+                held = watch._empty()
+                change(held)
+                machine.keep_json(scene.where / watch.WATCH, held)
+                self.assertEqual(watch._read(scene.where)[1], "broken")
+                self.assertEqual(watch.trust(scene.where), watch.Trust(frozenset(), {}, False))
 
 
 if __name__ == "__main__":

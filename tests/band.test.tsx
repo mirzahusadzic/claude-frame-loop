@@ -11,6 +11,8 @@ import { INPUT } from '../hooks/band/picker'
 // every file the band asks for outside /made-up/ is refused and counted in `reached`.
 const HOME = '/made-up/home'
 const FOLDER = `${HOME}/.frame/claude/notes-0123456789abcdef`
+// The templates of time `line` hands from frameloop/words.py's TIME_UNITS.
+const UNITS = { seconds: '{n} s', minutes: '{n} m', both: '{m} m {n} s' }
 const DATA = `${HOME}/plugin-data`
 const ROOT = '/made-up/notes'
 const TOOL = 'mcp__frame-loop__propose'
@@ -25,36 +27,45 @@ const PANE = {
 } as const
 
 const SAID = 'a smal cli app for notes, add saves a note and --list prints them numberd'
-const FRAME = {
-  kind: 'frame', place: '', title: 'notes', holds: [], split: null, options: null, reason: null,
+const QUESTION = '«add saves a note» may not hold. Is that fine?'
+// A task of the person's, above the pieces, with the session's own question where it asks one.
+const task = (id: string, words: string, ask?: string) => ({ words, of: '', narrows: null, owner: 'parts', step: null, predicts: 'fulfilled', old: null,
+  ...(ask ? { ask } : {}), ledger: { id, layer: 'user_posture', role: 'commitment', provenance: 'declared', status: 'established', rests: [] } })
+// The plan the Python side builds from the ledger the call carries: two tasks of the person's, the first carried by a
+// piece of one part, the second asking the one question, as no piece carries it yet.
+const PLAN = {
+  kind: 'piece', place: '', title: 'notes', holds: [], split: null, options: null, reason: null, found: [],
   items: [
-    { words: 'add saves the note it is given', of: SAID, owner: 'work' },
-    { words: '--list prints every note, numbered from 1', of: SAID, owner: 'work' },
+    task('UP1', 'add saves the note it is given'),
+    task('UP2', '--list prints every note, numbered from 1', QUESTION),
+    { words: 'add keeps each note in the file.', of: '', narrows: null, owner: 'work', step: null, predicts: 'fulfilled', old: null,
+      ledger: { step: 1, rests: [{ kind: 'item', id: 'UP1' }], parts: [{ id: 'IM1', layer: 'implementation', role: 'implementation',
+        provenance: 'proposed', status: 'proposed', rests: [], words: 'add appends the note to the file.', check: { how: 'seen', words: 'The file holds it.' } }] } },
   ],
 }
-const PAIR = { maker: 'private-1', lines: ['1. A note is kept.'], reversal: { words: 'It is not so that x', lines: ['1. Lost.'] } }
-const QUESTION = '«add saves a note» may not hold. Is that fine?'
-// The tool's own check as the made-up maker and readers make it: every claim its step, the second one asked about.
-const CHECKED = { marks: [{ item: 1, kind: 'uncarried', words: QUESTION }], carried: null, validated: true, steps: { '0': PAIR, '1': PAIR } }
-const BOTH = { ...CHECKED, marks: [0, 1].map(item => ({ item, kind: 'uncarried', words: QUESTION })) }
-const FAILED = { marks: [], carried: null, validated: false, steps: {}, failed: 'The check could not run: Gadfly is not installed, as there is no gadfly command.' }
+// The same plan asking nothing, so OK is offered as it opens; and asking of both tasks.
+const QUIET = { ...PLAN, items: PLAN.items.map(({ ask: _ask, ...it }: any) => it) }
+const BOTH = { ...PLAN, items: PLAN.items.map((it: any, k: number) => (k === 0 ? { ...it, ask: QUESTION } : it)) }
 
 type Ran = { exitCode: number; stdout: string; stderr: string }
 type Given = {
   faults?: string[]; several?: boolean; approve?: () => Ran | Promise<Ran>; files?: Record<string, string>; stored?: Record<string, unknown>; now?: number
-  check?: 'on' | 'off'; examined?: unknown; examine?: () => Ran | Promise<Ran>; drop?: boolean; narrow?: boolean
+  check?: 'on' | 'off'; drop?: boolean; narrow?: boolean
+  gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
+  aside?: string // `where` refuses with this sentence, as outside a git repository
 }
 const ok = (out: unknown, exitCode = 0): { value: Ran } => ({ value: { exitCode, stdout: JSON.stringify(out), stderr: '' } })
 
 const world = async ($: any, on: any, given: Given = {}) => {
   const seen = {
-    ran: [] as string[][], inits: [] as any[], files: { ...given.files } as Record<string, string>,
+    ran: [] as string[][], inits: [] as any[], commands: [] as any[], files: { ...given.files } as Record<string, string>,
     submitted: [] as string[], reached: [] as string[], focused: [] as any[],
     uiCalls: [] as string[],
     copies: { 'approved.json': null, switch: null } as Record<string, string | null>, contexts: [] as (readonly string[] | undefined)[],
     order: [] as string[], looks: [] as (string | undefined)[], forged: [] as string[], check: given.check ?? 'on',
     lookArgs: [] as string[][], opened: [] as any[], closed: 0, up: false, placed: false, holding: true, narrow: given.narrow ?? false,
     paneChecks: 0,
+    next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
   }
   const inside = (path: string) => {
     if (path.startsWith('/made-up/')) return
@@ -77,33 +88,31 @@ const world = async ($: any, on: any, given: Given = {}) => {
     seen.inits.push(e.init)
     seen.order.push(argv[1] ?? '')
     const [, verb, ...args] = argv
-    if (verb === 'where') return ok({ folder: FOLDER })
+    if (verb === 'where') return given.aside ? ok({ folder: null, said: given.aside }, 1) : ok({ folder: FOLDER })
     if (verb === 'propose') {
+      const draft = JSON.parse(seen.files[args[0] ?? ''] ?? '{}') as Record<string, unknown>
+      if (given.gate && draft.laid !== `laid:${draft.asked}`) { // the prompt for this request first, and nothing kept
+        return ok({ id: null, path: null, faults: [], lay: `${draft.asked}\n\nLay it out.`, laid: `laid:${draft.asked}`, said: 'Nothing of this call is kept.' })
+      }
       if (given.faults) return ok({ id: '', path: '', faults: given.faults, said: 'The proposal has faults.' }, 1)
       if (given.several && !args.includes('--again')) {
-        return ok({ id: null, path: null, faults: ['This row may say more than one thing: «a, b and c».'], several: true, said: 'Not kept yet: split it, or send it again.' }, 1)
+        return ok({ id: null, path: null, faults: ['frame-loop: propose: «a, b and c»: may say more than one thing'], several: true, said: 'Not kept yet: split it, or send it again.' }, 1)
       }
       const id = `p${seen.ran.filter(a => a[1] === 'propose').length}`
-      seen.files[`${FOLDER}/proposals/${id}.json`] = JSON.stringify({ id, ...JSON.parse(seen.files[args[0] ?? ''] ?? '{}') })
+      const { asked: _asked, laid: _laid, ...fields } = draft
+      seen.files[`${FOLDER}/proposals/${id}.json`] = JSON.stringify({ id, ...(seen.next ?? { kind: 'piece', place: '', holds: [], ...fields }) })
       return ok({ id, path: `${FOLDER}/proposals/${id}.json`, faults: [], said: `Stored as ${id}.` })
-    }
-    if (verb === 'examine') { // the tool's own check, keeping its result beside the proposal
-      if (given.examine) return { value: await given.examine() }
-      const result = given.examined ?? CHECKED
-      seen.files[`${FOLDER}/proposals/${args[0]}.examined.json`] = JSON.stringify(result)
-      return ok({ examined: result, said: `Checked ${args[0]}.` })
     }
     if (verb === 'line') { // the line as the hooks wrote it, where the watch recorded that write: a forged one is none
       const text = seen.files[`${FOLDER}/live/${args[0]}.json`]
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null })
-      const { line, tension, flags, alert, now, spent, unapproved } = JSON.parse(text)
-      return ok({ line, tension, flags: flags ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? {}, unapproved: unapproved ?? null })
+      const { line, tension, flags, alert, now, spent, units, unapproved, faults } = JSON.parse(text) // spend as `line` says it
+      return ok({ line, tension, flags: flags ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [] })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
-      const exam = seen.files[`${FOLDER}/proposals/${args[0]}.examined.json`] ?? null
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
-      return ok({ proposal: JSON.parse(held), examined: exam === null ? null : JSON.parse(exam), shown: await shownNow(held, exam), check: seen.check })
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: seen.check })
     }
     if (verb === 'approve') {
       if (given.approve) return { value: await given.approve() }
@@ -113,7 +122,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     if (verb === 'switch') {
       seen.check = args[0] === 'on' ? 'on' : 'off'
       seen.copies = { ...seen.copies, switch: `${args[0]}\n` }
-      return ok({ switch: args[0], said: `The check is now ${args[0]}.`, word: seen.copies })
+      return ok({ switch: args[0], said: args[0] === 'on' ? 'frame-loop: The check is on.' : 'frame-loop: The check is off. Commands still run.', word: seen.copies }) // as words.SWITCHED and SWITCHED_OFF
     }
     if (verb === 'look') { // the look as the contract has it: the word sent puts back each copy that says other
       const sent = e.init?.stdin ?? ''
@@ -121,6 +130,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       seen.lookArgs.push(args)
       if (!sent) return ok({ copies: seen.copies, digests: Object.fromEntries(Object.entries(seen.copies).map(([k, v]) => [k, v && `sha-${v}`])) })
       const word = JSON.parse(sent) as Record<string, string | null>
+      if (word['approved.json'] === 'kept-by-an-older-release') return ok({ restored: [], dropped: true, said: 'Set aside.' })
       const restored = Object.keys(seen.copies).filter(k => seen.copies[k] !== word[k])
       seen.copies = { ...word }
       return ok(restored.length ? { restored, said: `Put back: ${restored.join(', ')}.` } : { restored })
@@ -136,7 +146,10 @@ const world = async ($: any, on: any, given: Given = {}) => {
   on('session.root', () => ({ value: ROOT }))
   on('session.id', () => ({ value: 's1' }))
   on('tool.register', (_: unknown, e: { name: string }) => ({ value: { tool: `mcp__frame-loop__${e.name}` } }))
-  on('command.register', (_: unknown, e: { name: string }) => ({ value: { command: e.name } }))
+  on('command.register', (_: unknown, e: { name: string }) => {
+    seen.commands.push(e)
+    return { value: { command: e.name } }
+  })
   // The pane as the host keeps it: opened, drawn, or left undrawn while the terminal is too narrow for a pane nobody
   // asked for (the person's own open, which the test stands for by widening it), listed, and closed.
   on('ui.open', (_: unknown, e: unknown) => {
@@ -183,8 +196,11 @@ const world = async ($: any, on: any, given: Given = {}) => {
   const clock = mock.clock(on, given.now === undefined ? undefined : { now: given.now })
   await $.session.start({ cwd: ROOT, surface: 'terminal', isInteractive: true })
   // The propose tool as the model calls it: it answers once the proposal is kept, and the check it started runs on.
-  const propose = async (fields: Record<string, unknown> = FRAME) => {
+  // `fields` stands for what the Python side builds and keeps from the ledger the call carries.
+  const propose = async (fields: Record<string, unknown> = PLAN) => {
+    seen.next = fields
     const called = await $.tool.call({ tool: TOOL, ...fields } as any)
+    seen.next = undefined
     await clock.settle()
     return called
   }
@@ -263,25 +279,28 @@ const look = async ($: any, props: Record<string, unknown> = {}) => {
   return p
 }
 const HEAD = ` ${LABELS.name} · ${LABELS.pick}`
+// What is left to answer, as the bar says it beside Decide on the second line: none where it shows no number.
+const leftOf = (lines: string[]) => Number(new RegExp(`${LABELS.groups.decide} (\\d+)`).exec(lines[1] ?? '')?.[1] ?? 0)
+// The row the cursor is on, as drawn under the bar, up to the table's rule.
+const cursorRow = (lines: string[]) => lines.slice(2).find(l => l.startsWith(` ${LABELS.cursor}`))?.split('│')[0]?.trimEnd() ?? ''
 
-test('the tool call keeps the proposal, opens the picker in its pane with the keys asked for, and checks it itself', async ($, on) => {
+test('the tool call keeps the proposal and opens the picker in its pane with the keys asked for, its rows at once', async ($, on) => {
   const { seen, propose, clock } = await world($, on)
   await $.prompt.submit(said(SAID))
   const called = await propose()
-  expect(verbs(seen)).toEqual(['where', 'look', 'look', 'propose', 'show', 'examine', 'show'])
-  expect(seen.ran[5]).toEqual([HAND, 'examine', 'p1', '--session', 's1'])
-  expect(seen.inits[5].timeoutMs).toBe(600000)
-  expect(called.result).toBe(`Stored as p1.\n${LABELS.checkingTold}\n${LABELS.opened}\n${LABELS.asked}`)
+  expect(verbs(seen)).toEqual(['where', 'look', 'look', 'propose', 'show']) // nothing to examine before approval
+  expect(called.result).toBe(`Stored as p1.\n${LABELS.opened}\n${LABELS.asked}`)
   expect(called.result).not.toContain('frame-loop examine') // the session is not asked to run anything
-  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toEqual(FRAME) // the proposal's fields, nothing of the engine's
+  // the ledger's fields, with the person's request and no prompt's digest, the Python side keeping it all the same here
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toEqual({ title: PLAN.title, items: PLAN.items, reason: null, asked: SAID, laid: null })
   expect(seen.opened[0]).toMatchObject({ id: 'picker', title: `${LABELS.name} · ${LABELS.pick}`, focus: true, closeOnEscape: true,
     backgroundColor: 'transparent', columns: 110 })
-  await clock.advance(1000) // the band's clock: opened again as tall as its content, once the rows show
-  expect(seen.opened.at(-1).rows).toBeGreaterThan(seen.opened[0].rows)
+  await clock.advance(1000) // the band's clock: as tall as its content from the first, nothing to grow
+  expect(seen.opened).toHaveLength(1)
   const { ui, lines } = await pane($)
-  expect(lines[0]).toBe(`${HEAD} · ${LABELS.checked} · 2 rows · 1 ${LABELS.toReview} · row 2 of 2`)
-  expect(lines[1]).toBe(' notes')
-  expect(lines[2]).toContain(`${LABELS.youSaid}a smal cli app`) // their own words, typos and all
+  expect(lines.length).toBeLessThanOrEqual(seen.opened[0].rows)
+  expect(lines.slice(0, 3)).toEqual([`${HEAD} · notes`, ` ${LABELS.cursor} ${LABELS.groups.decide} 1    ${LABELS.groups.work} 1`, ` ${LABELS.decideAsks}`])
+  expect(lines.join('\n')).not.toContain('You said') // their own words stay in the host's window, not again here
   expect(lines.join('\n')).toContain(`↳ ${QUESTION}`)
   const cursor = await ui.find({ key: 'c1' }) // the first row under review, an element of the host's, with its question
   expect(cursor?.props.autoFocus).toBe(true)
@@ -295,20 +314,20 @@ test('the tool call keeps the proposal, opens the picker in its pane with the ke
 
 test('with the check off the picker opens at once, says so, and OK approves the whole, told in one closing line', async ($, on) => {
   const { seen, propose } = await world($, on, { check: 'off' })
-  expect((await propose()).result).toBe(`Stored as p1.\n${LABELS.opened}\n${LABELS.asked}`)
+  expect((await propose(QUIET)).result).toBe(`Stored as p1.\n${LABELS.opened}\n${LABELS.asked}`)
   expect(verbs(seen)).not.toContain('examine')
   const { ui, lines } = await pane($)
-  expect(lines[0]).toBe(`${HEAD} · ${LABELS.checkOff} · 2 rows · row 1 of 2`)
+  expect(lines.slice(0, 2)).toEqual([`${HEAD} · ${LABELS.checkOff} · notes`, `   ${LABELS.groups.decide}  ${LABELS.cursor} ${LABELS.groups.work} 1`]) // nothing asked: no number, Work shown
   await ui.press({ key: 'key-o' })
   expect(seen.ran.at(-1)?.slice(1, 4)).toEqual(['approve', 'p1', '--ticked'])
-  expect(seen.ran.at(-1)?.[4]).toBe('0,1')
-  expect(seen.submitted.at(-1)).toBe(`I approved 2 rows.\n${LABELS.pickerNow} ${LABELS.pickerEmpty}.`)
+  expect(seen.ran.at(-1)?.[4]).toBe('0,1,2')
+  expect(seen.submitted.at(-1)).toBe('I approved 2 rows.') // nothing held or closed since: the sentence is the whole
   await ui.unmount()
   expect(seen.closed).toBe(1) // the pane is gone
-  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 2 ${LABELS.rows[1]} in notes`)
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`)
 })
 
-test('turning the check on while a proposal waits gets it checked before /frame-loop reopens it', async ($, on) => {
+test('turning the check on while a proposal waits: /frame-loop reopens it, no longer saying the check is off', async ($, on) => {
   const { seen, propose, gone, clock } = await world($, on, { check: 'off' })
   await propose()
   expect(verbs(seen)).not.toContain('examine')
@@ -319,17 +338,17 @@ test('turning the check on while a proposal waits gets it checked before /frame-
   await $.command.run(typed('on'))
   await clock.settle()
   expect(seen.check).toBe('on')
-  expect(seen.ran.filter(a => a[1] === 'examine').map(a => a[2])).toEqual(['p1'])
+  expect(verbs(seen)).not.toContain('examine')
   expect((await $.command.run(typed(''))).text).toContain(`${LABELS.pickerHolds} p1`)
   expect((await pane($)).lines[0]).not.toContain(LABELS.checkOff)
 })
 
-test('a proposal sent after the switch on is checked, and the one it waits behind is too', async ($, on) => {
+test('a proposal sent after the switch on waits behind the one before it, neither checked before approval', async ($, on) => {
   const { seen, propose, clock } = await world($, on, { check: 'off' })
   await propose()
   await $.command.run(typed('on'))
   await clock.settle()
-  const second = await propose({ ...FRAME, place: 'web', title: 'notes at web' })
+  const second = await propose({ ...PLAN, place: 'web', title: 'notes at web' })
   expect(second.result).toContain(`${LABELS.waitsBehind} p1.`)
   const first = await pane($)
   expect(first.lines[0]).not.toContain(LABELS.checkOff)
@@ -340,8 +359,23 @@ test('a proposal sent after the switch on is checked, and the one it waits behin
   await answered.ui.press({ key: 'ok' })
   await clock.settle()
   await answered.ui.unmount()
-  expect(seen.ran.filter(a => a[1] === 'examine').map(a => a[2])).toEqual(['p1', 'p2'])
+  expect(verbs(seen)).not.toContain('examine')
   expect((await pane($)).lines[0]).not.toContain(LABELS.checkOff)
+})
+
+test('the switch turned on while the picker waits set aside: reopened, it no longer says the check is off', async ($, on) => {
+  const { seen, propose, clock, gone } = await world($, on, { check: 'off' })
+  await propose()
+  const first = await pane($)
+  expect(first.lines[0]).toContain(LABELS.checkOff)
+  await first.ui.unmount()
+  await gone()
+  await $.command.run(typed('on'))
+  await clock.settle()
+  await $.command.run(typed(''))
+  await clock.settle()
+  expect(verbs(seen)).not.toContain('examine') // nothing to check before approval
+  expect((await look($)).lines[0]).not.toContain(LABELS.checkOff)
 })
 
 test('y answers the row under review and counts down, the cursor going on; enter on OK approves', async ($, on) => {
@@ -352,7 +386,7 @@ test('y answers the row under review and counts down, the cursor going on; enter
   await clock.settle()
   await first.ui.unmount()
   const { ui, lines } = await pane($)
-  expect(lines[0]).toBe(`${HEAD} · ${LABELS.checked} · 2 rows · ${LABELS.allAnswered}`)
+  expect([lines[0], leftOf(lines)]).toEqual([`${HEAD} · notes`, 0])
   expect(lines.some((l: string) => l.includes('--list prints every note') && l.trimEnd().endsWith(LABELS.yes))).toBe(true)
   expect((await ui.find({ key: 'ok' }))?.props.autoFocus).toBe(true) // the cursor on OK, where y left it
   expect(flat(await ui.find({ key: 'ok' }))).toContain(`${LABELS.cursor} ${LABELS.ok}`)
@@ -361,31 +395,7 @@ test('y answers the row under review and counts down, the cursor going on; enter
   await ui.unmount()
 })
 
-test('a check that could not run is said in one plain line with retry and close, never OK', async ($, on) => {
-  const { seen, propose, clock } = await world($, on, { examined: FAILED })
-  await propose()
-  const { ui, lines } = await pane($)
-  expect(lines[0]).toBe(`${HEAD} · ${LABELS.checkFailed}`)
-  expect(lines).toContain(' The check could not run: Gadfly is not installed, as there is no gadfly')
-  expect(await ui.find({ key: 'key-o' })).toBeUndefined()
-  expect(await ui.find({ key: 'key-r' })).toBeDefined()
-  await ui.press({ key: 'key-r' })
-  await clock.settle()
-  expect(verbs(seen).filter(v => v === 'examine')).toHaveLength(2)
-  await ui.unmount()
-})
-
-test('an examination that could not even start is a failure too, with the reason the process gave', async ($, on) => {
-  const { propose } = await world($, on, { examine: () => ({ exitCode: 1, stdout: '', stderr: 'no Python 3.9 here' }) })
-  const called = await propose()
-  expect(called.result).toContain(LABELS.opened)
-  const { ui, lines } = await pane($)
-  expect(lines).toContain(` ${LABELS.checkFailedLead} no Python 3.9 here`)
-  expect(await ui.find({ key: 'key-o' })).toBeUndefined()
-  await ui.unmount()
-})
-
-test('a proposal changed under the open picker is checked again and shown as it now stands', async ($, on) => {
+test('a proposal changed under the open picker is shown as it now stands', async ($, on) => {
   const { seen, clock, propose } = await world($, on)
   await propose()
   const path = `${FOLDER}/proposals/p1.json`
@@ -393,18 +403,113 @@ test('a proposal changed under the open picker is checked again and shown as it 
   held.items[0].words = 'add keeps the note' // a shell, keeping the id, while the picker is open
   seen.files[path] = JSON.stringify(held)
   await clock.advance(1000)
-  await clock.advance(1000) // the check a tick starts ends in its own time: a second tick lets a slow machine finish it
-  expect(verbs(seen).filter(v => v === 'examine')).toHaveLength(2)
+  expect(verbs(seen).filter(v => v === 'show')).toHaveLength(2) // read again by its digest, and shown again
+  const held_ = await pane($)
+  await held_.ui.press({ key: 'group-work' }) // a task that asks nothing is Work's
+  await held_.ui.unmount()
   expect((await look($)).text).toContain('add keeps the note')
+})
+
+test('the first call of a request keeps nothing and answers with the prompt; the next, with its digest, is kept', async ($, on) => {
+  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  const first = await propose()
+  expect(first).toEqual({ result: `${SAID}\n\nLay it out.\n\nNothing of this call is kept.` })
+  expect(verbs(seen).filter(v => v === 'propose' || v === 'show')).toEqual(['propose']) // nothing shown, since nothing is kept
+  expect(seen.up).toBe(false)
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: null })
+  const second = await propose()
+  expect(second.result).toBe(`Stored as p2.\n${LABELS.opened}\n${LABELS.asked}`)
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: `laid:${SAID}` })
+  expect(seen.up).toBe(true)
+})
+
+test('the person’s change to an open proposal keeps the prompt it answers', async ($, on) => {
+  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  await propose()
+  await propose() // kept, and the picker open on it
+  await $.prompt.submit(said('Number them from 0 instead.')) // their change to the whole of it
+  expect((await propose()).result).toMatch(/^Stored as p3\./)
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: `laid:${SAID}` })
+})
+
+test('a plan approved keeps its request for the session to propose again with a reason, until their next line', async ($, on) => {
+  const { propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  await propose(QUIET)
+  await propose(QUIET)
+  const { ui } = await pane($)
+  await ui.press({ key: 'key-o' }) // approved
+  await ui.unmount()
+  await $.turn.complete(ended) // the turn's end sends a mismatch back: no line of theirs comes before the session answers
+  const again = await propose({ ...QUIET, reason: { words: 'The list is not sorted.', about: 'Notes are listed in order.' } })
+  expect(again.result).toMatch(/^Stored as p\d\./) // the request it answers still stands
+})
+
+test('the request keeps its newest twenty lines and says how many earlier ones were left out', async ($, on) => {
+  const { propose } = await world($, on, { gate: true, check: 'off' })
+  for (let k = 1; k <= 30; k++) await $.prompt.submit(said(`line ${k} of thirty`))
+  const head = String((await propose(QUIET)).result).split('\n\nLay it out.')[0]!.split('\n')
+  expect(head[0]).toBe(`(10 ${LABELS.earlierLeftOut[1]})`)
+  expect(head.slice(1)).toEqual([...Array(20).keys()].map(k => `line ${k + 11} of thirty`))
+})
+
+test('a paste of forty lines is one line of the request, its first with its size', async ($, on) => {
+  const { propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  await $.prompt.submit(said([...Array(40).keys()].map(k => `row ${k + 1} of a screen`).join('\n')))
+  const head = String((await propose(QUIET)).result).split('\n\nLay it out.')[0]!.split('\n')
+  expect(head).toEqual([SAID, `row 1 of a screen … (40 ${LABELS.pastedLines})`])
+})
+
+test('a plan brought back with a reason is laid out under the request it was approved under, never a line typed since', async ($, on) => {
+  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  await propose(QUIET)
+  await propose(QUIET)
+  const { ui } = await pane($)
+  await ui.press({ key: 'key-o' }) // approved
+  await ui.unmount()
+  await $.turn.complete(ended)
+  await $.prompt.submit(said('looks good, thanks')) // a line of theirs after the approval
+  const again = await propose({ ...QUIET, reason: { words: 'The list is not sorted.', about: 'Notes are listed in order.' } })
+  expect(again.result).toMatch(/^Stored as p\d\./)
+  expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '{}').asked).toBe(SAID)
+})
+
+test('a request gathers each line of theirs until a plan is approved, and the next starts afresh', async ($, on) => {
+  const { propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  await $.prompt.submit(said('and number them from one')) // a remark after the request never takes its place
+  expect(await propose(QUIET)).toEqual({ result: `${SAID}\nand number them from one\n\nLay it out.\n\nNothing of this call is kept.` })
+  expect((await propose(QUIET)).result).toMatch(/^Stored as p\d\./) // kept, and the picker open on it
+  const { ui } = await pane($)
+  await ui.press({ key: 'key-o' }) // approved
+  await ui.unmount()
+  await $.turn.complete(ended) // the turn the approval’s sentence started ends before their next line
+  await $.prompt.submit(said('Now list them by date.'))
+  expect(await propose(QUIET)).toEqual({ result: 'Now list them by date.\n\nLay it out.\n\nNothing of this call is kept.' })
 })
 
 test('the propose call is one quiet line in the transcript, and its result none', async ($, on) => {
   await world($, on)
   for (const surface of ['terminal', 'desktop'] as const) {
     const row = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolUse', requestId: 'call-1', surface,
-      props: { tool_use_id: 'call-1', tool: TOOL, input: FRAME, isRunning: false, isErrored: false, isInterrupted: false } })
+      props: { tool_use_id: 'call-1', tool: TOOL, input: { ...PLAN, order: [] }, isRunning: false, isErrored: false, isInterrupted: false } })
     expect((await row.findAll({ type: 'Text' })).map(t => t.text)).toEqual([`${LABELS.name} · ${LABELS.inPicker} · ${LABELS.proposed} notes`])
     await row.unmount()
+    const first = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolUse', requestId: 'call-0', surface,
+      props: { tool_use_id: 'call-0', tool: TOOL, input: { title: 'notes' }, isRunning: false, isErrored: false, isInterrupted: false } })
+    expect((await first.findAll({ type: 'Text' })).map(t => t.text)).toEqual([`${LABELS.name} · ${LABELS.layingOut} notes`]) // it keeps nothing
+    await first.unmount()
+    for (const [state, said] of [[{ isRunning: true, isErrored: false }, LABELS.proposing],
+      [{ isRunning: false, isErrored: true }, `${LABELS.sentBack} · ${LABELS.proposed}`]] as const) { // a refusal keeps nothing
+      const call = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolUse', requestId: 'call-3', surface,
+        props: { tool_use_id: 'call-3', tool: TOOL, input: { ...PLAN, order: [] }, isInterrupted: false, ...state } })
+      expect((await call.findAll({ type: 'Text' })).map(t => t.text)).toEqual([`${LABELS.name} · ${said} notes`])
+      await call.unmount()
+    }
     const result = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolResult', requestId: 'call-1', surface,
       props: { tool_use_id: 'call-1', tool: TOOL, output: 'Stored as p1.', isErrored: false } })
     expect(await result.findAll({ type: 'Text' })).toEqual([])
@@ -427,12 +532,12 @@ test('faults go back to the session as the tool’s answer, and no picker opens'
 test('a row that looks like several claims goes back once: the same proposal sent again is kept, another is asked again', async ($, on) => {
   const { seen, propose } = await world($, on, { several: true })
   const first = await propose()
-  expect(first).toEqual({ deny: 'Not kept yet: split it, or send it again.\nThis row may say more than one thing: «a, b and c».' })
+  expect(first).toEqual({ deny: 'Not kept yet: split it, or send it again.\nframe-loop: propose: «a, b and c»: may say more than one thing' })
   expect(seen.up).toBe(false)
-  const other = await propose({ ...FRAME, title: 'notes, split' }) // another proposal: asked again
+  const other = await propose({ ...PLAN, title: 'notes, split' }) // another proposal: asked again
   expect('deny' in other).toBe(true)
-  const turned = FRAME.items.map(i => Object.fromEntries(Object.entries(i).reverse()))
-  const again = await propose({ ...FRAME, title: 'notes, split', items: turned }) // the same one again, its keys in another order
+  const turned = PLAN.items.map(i => Object.fromEntries(Object.entries(i).reverse()))
+  const again = await propose({ ...PLAN, title: 'notes, split', items: turned }) // the same one again, its keys in another order
   expect('result' in again).toBe(true)
   const sent = seen.ran.filter(a => a[1] === 'propose').map(a => a.slice(3))
   expect(sent).toEqual([[], [], ['--again']])
@@ -440,14 +545,14 @@ test('a row that looks like several claims goes back once: the same proposal sen
 })
 
 test('a writer that refuses keeps the picker open with its reason, and submits nothing', async ($, on) => {
-  const refused = { written: [], approved: 0, said: 'Nothing is written: the check is on, and 1 of its 2 rows were not checked: «x»' }
+  const refused = { written: [], approved: 0, said: 'frame-loop: approve: nothing written: proposal p1 or its check changed after it was shown; it is shown again, checked, for the person to approve' }
   const { seen, propose } = await world($, on, { check: 'off', approve: () => ok(refused, 1).value })
-  await propose()
+  await propose(QUIET)
   const first = await pane($)
   await first.ui.press({ key: 'key-o' })
   await first.ui.unmount()
   const { ui, lines } = await pane($)
-  expect(lines.join('\n').replace(/\n /g, ' ')).toContain(` ${LABELS.writerFailed} ${refused.said}`) // whole, wrapped
+  expect(lines.join('\n').replace(/\n /g, ' ')).toContain(` ${refused.said}`) // whole, wrapped, its own head alone
   expect(seen.submitted).toEqual([])
   expect(seen.closed).toBe(0)
   await ui.unmount()
@@ -461,14 +566,14 @@ test('the line at rest: the tree counted once, what needs the eye, and what this
   expect((await quiet.find({ type: 'Text' }))?.text).toBe('engine')
   await quiet.unmount()
   const turn = 'frame-loop: the work changed in web · files nobody asked for: web/a.py · of 1 the change touches: 1 open'
-  seen.files[live] = JSON.stringify({ line: turn, tension: { open: 5, fulfilled: 1, rest: 0, refused: 0 }, flags: { outside: 3 }, spent: { tokens: 175000, calls: 40 }, at: 5 })
+  seen.files[live] = JSON.stringify({ line: turn, tension: { open: 5, fulfilled: 1, rest: 0 }, flags: { outside: 3 }, spent: '175.0k tokens', at: 5 })
   await clock.advance(1000)
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    expect((await ui.findAll({ type: 'Text' })).map(t => t.text).filter(t => t !== 'engine').join('')).toBe(`${LABELS.name} · 1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · 3 ${LABELS.flags.outside[1]} · 175.0k ${LABELS.spend.tokens}`)
+    expect((await ui.findAll({ type: 'Text' })).map(t => t.text).filter(t => t !== 'engine').join('')).toBe(`${LABELS.name} · 1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · 3 ${LABELS.flags.outside[1]} · 175.0k tokens`)
     await ui.unmount()
   }
-  seen.files[live] = JSON.stringify({ line: 'Nothing here.', tension: { open: 0, fulfilled: 0, rest: 0, refused: 0 }, at: 6 })
+  seen.files[live] = JSON.stringify({ line: 'Nothing here.', tension: { open: 0, fulfilled: 0, rest: 0 }, at: 6 })
   await clock.advance(1000)
   const gone = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await gone.find({ type: 'Text' }))?.text).toBe('engine')
@@ -479,9 +584,9 @@ test('the line at rest: the tree counted once, what needs the eye, and what this
 test('a line another hand wrote into the live file is never drawn, nor shown by /frame-loop', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
   const { seen, clock } = await world($, on)
-  seen.files[live] = JSON.stringify({ line: 'Frame 0: one claim open.', tension: { open: 1, fulfilled: 0, rest: 0, refused: 0 }, at: 5 })
+  seen.files[live] = JSON.stringify({ line: 'Frame 0: one claim open.', tension: { open: 1, fulfilled: 0, rest: 0 }, at: 5 })
   await clock.advance(1000)
-  const forged = JSON.stringify({ line: 'frame-loop: ready: nothing under the frame is open', tension: { open: 0, fulfilled: 9, rest: 0, refused: 0 }, at: 6 })
+  const forged = JSON.stringify({ line: 'frame-loop: ready: nothing under the frame is open', tension: { open: 0, fulfilled: 9, rest: 0 }, at: 6 })
   seen.files[live] = forged
   seen.forged.push(forged) // a job after the turn's end: the watch did not record it
   await clock.advance(1000)
@@ -492,26 +597,50 @@ test('a line another hand wrote into the live file is never drawn, nor shown by 
   expect(verbs(seen).filter(v => v === 'line')).toHaveLength(2) // asked once a change, never drawn from the file
 })
 
-test('/frame-loop off runs the switch and shows its sentence; /frame-loop shows the line', async ($, on) => {
-  const { seen } = await world($, on, {
-    files: { [`${FOLDER}/live/s1.json`]: JSON.stringify({ line: 'One open.', tension: { open: 1 }, at: 1 }) },
-  })
+test('/frame-loop answers without the name the host already puts before a command answer', async ($, on) => {
+  const live = { line: 'One open.', tension: { open: 1 }, flags: {}, faults: [], at: 1 }
+  await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
+  for (const args of ['on', '', 'off', 'sideways']) {
+    const said = (await $.command.run(typed(args))).text ?? ''
+    expect(said.startsWith(LABELS.name)).toBe(false) // the screen read «frame-loop: frame-loop: The check is on.»
+  }
+})
+
+test('where frame-loop stands aside, /frame-loop shows the refusal as the Python side said it, in its one shape', async ($, on) => {
+  const aside = 'frame-loop: this folder: not a git repository, so frame-loop stands aside'
+  await world($, on, { aside })
+  expect((await $.command.run(typed(''))).text).toBe(aside.replace('frame-loop: ', '')) // the host names it; never wrapped
+})
+
+test('with no plan, a frame file left out still draws the band', async ($, on) => {
+  const left = 'frame-loop: .frame/frame.json: not JSON; left out until mended'
+  const live = { line: '', tension: {}, flags: { leftout: 1 }, faults: [left], at: 1 } // no row at all
+  const { clock } = await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
+  await clock.advance(1000)
+  expect((await band($)).text).toBe(`${LABELS.name} · 1 ${LABELS.flags.leftout[0]}`) // it drew nothing, and only /frame-loop said it
+})
+
+test('/frame-loop off runs the switch and shows its sentence; /frame-loop shows the line at rest and each standing fault', async ($, on) => {
+  const left = 'frame-loop: .frame/frame.json: not JSON; left out until mended'
+  const live = { line: 'One open.', tension: { open: 1 }, flags: { leftout: 1 }, faults: [left], at: 1 }
+  const { seen } = await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
   const off = await $.command.run(typed('off'))
-  expect(off.text).toBe('The check is now off.')
+  expect(off.text).toBe('The check is off. Commands still run.')
   expect(seen.ran.at(-1)).toEqual([HAND, 'switch', 'off'])
   const shown = await $.command.run(typed(''))
-  expect(shown.text).toBe(`${LABELS.name} · 0 ${LABELS.of} 1 ${LABELS.counts.fulfilled} · 1 ${LABELS.counts.open} · 0 ${LABELS.counts.rest} · 0 ${LABELS.counts.refused}\nOne open.`)
+  expect(shown.text).toBe(`1 ${LABELS.counts.open} · 1 ${LABELS.flags.leftout[0]}\n${left}`) // never the routine sentence
 })
 
 // What runs, as the hooks write it into the live file while a check goes on.
 const T0 = 1_800_000_000 // seconds since the epoch, where the band's clock starts in these tests
-const running = (at: number) => ({ said: 'checking 2 of 5', began: T0, at, until: T0 + 600, writer: 0, maker: 3, records: 12, tokens: 8214 })
+const running = (at: number) => ({ said: 'checking 2 of 5', began: T0, at, until: T0 + 600, spent: '8.2k tokens' })
 
 test('while a check goes on the band draws what runs in place of the rest, its spinner moving each second', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
   const { seen, clock } = await world($, on, { now: (T0 + 47) * 1000 })
-  const rest = { line: 'frame-loop: a Bash call is watched.', tension: { open: 1, fulfilled: 0, rest: 0, refused: 0 }, at: T0 }
-  seen.files[live] = JSON.stringify({ ...rest, now: running(T0 + 40) })
+  const rest = { line: '', tension: { open: 1, fulfilled: 0, rest: 0 }, at: T0 } // no turn has ended yet: no sentence
+  const units = { seconds: '{n} sec', minutes: '{n} min', both: '{m} min {n} sec' } // as handed: the band words none
+  seen.files[live] = JSON.stringify({ ...rest, now: running(T0 + 40), units })
   await clock.advance(1000)
   const drawn = async () => {
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -519,16 +648,16 @@ test('while a check goes on the band draws what runs in place of the rest, its s
     await ui.unmount()
     return texts
   }
-  expect(await drawn()).toEqual([`${LABELS.spinner[8]} ${LABELS.name} · 48 ${LABELS.seconds} · 8.2k ${LABELS.spend.tokens} · checking 2 of 5`])
+  expect(await drawn()).toEqual([`${LABELS.spinner[8]} ${LABELS.name} · checking 2 of 5 · 8.2k tokens · 48 sec`])
   await clock.advance(1000)
   const next = await drawn()
   expect(next[0]?.startsWith(`${LABELS.spinner[9]} `)).toBe(true) // the spinner moves, and the seconds with it
-  expect(next[0]).toContain(`49 ${LABELS.seconds}`)
+  expect(next[0]).toContain('49 sec') // a second on with nothing written: drawn from the templates last handed
   await clock.advance((STALE_SECONDS + 1) * 1000) // its hook silent: nothing written since
   expect(await drawn()).toEqual([`${LABELS.name} · checking 2 of 5 · ${LABELS.ended}`])
   seen.files[live] = JSON.stringify(rest) // the next event wrote its line, with nothing running
   await clock.advance(1000)
-  expect(await drawn()).toEqual([LABELS.name, ` · 0 ${LABELS.of} 1 ${LABELS.counts.fulfilled}`])
+  expect(await drawn()).toEqual([LABELS.name, ` · 1 ${LABELS.counts.open}`]) // nothing passed: no count of naught leads it
   expect(seen.reached).toEqual([])
 })
 
@@ -542,7 +671,7 @@ test('a line that tells a failure or an alert wraps whole, and is never cut at i
     await ui.unmount()
     return found.map((t: any) => [t.text, t.props.wrap])
   }
-  seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1, fulfilled: 0, rest: 0, refused: 0 }, at: T0, alert: failed })
+  seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1, fulfilled: 0, rest: 0 }, at: T0, alert: failed })
   await clock.advance(1000)
   expect(await warned()).toEqual([[failed, 'wrap']]) // the alert at rest
   seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1 }, at: T0, now: running(T0) })
@@ -555,19 +684,9 @@ test('a line that tells a failure or an alert wraps whole, and is never cut at i
   expect(await warned()).toEqual([[failed, 'wrap']])
 })
 
-test('an examination that answers nothing is a failure too, and never OK', async ($, on) => {
-  const { seen, propose } = await world($, on, { now: T0 * 1000, examine: () => ({ exitCode: 0, stdout: '', stderr: '' }) })
-  await propose() // no examination was kept: the picker shows the check failed
-  const { ui, lines } = await pane($)
-  expect(lines.some((l: string) => l.includes(LABELS.checkFailedLead))).toBe(true)
-  expect(await ui.find({ key: 'key-o' })).toBeUndefined()
-  await ui.unmount()
-  expect(seen.reached).toEqual([])
-})
-
 test('/frame-loop on and off are the person’s own: run by anyone else, nothing switches', async ($, on) => {
   const { seen } = await world($, on)
-  for (const kind of ['plugin', 'sdk', 'peer']) expect((await $.command.run(typed('on', kind))).text).toBe(LABELS.personOnly)
+  for (const kind of ['plugin', 'sdk', 'peer']) expect((await $.command.run(typed('on', kind))).text).toBe(LABELS.personOnly.replace(`${LABELS.name}: `, ''))
   expect(verbs(seen)).not.toContain('switch')
 })
 
@@ -575,14 +694,14 @@ test('the band keeps the word its own writes answer, and its look puts it back b
   const { seen, clock, propose } = await world($, on, { check: 'off' })
   await clock.advance(1000)
   expect((await $.prompt.submit(said('Hello.'))).context).toBeUndefined() // nothing kept, nothing held: nothing told
-  await propose()
+  await propose(QUIET)
   const { ui } = await pane($)
   await ui.press({ key: 'key-o' }) // the band's own write, whose sentence it submits as the next prompt
   await ui.unmount()
   const word = { ...seen.copies }
   const picker = `${LABELS.pickerNow} ${LABELS.pickerEmpty}.` // told at each prompt, once the session proposed
   expect(seen.contexts.at(-1)).toBeUndefined() // its own write is no change
-  expect(seen.submitted.at(-1)?.endsWith(`\n${picker}`)).toBe(true) // its own submit carries the picker in its text
+  expect(seen.submitted.at(-1)?.includes(LABELS.pickerNow)).toBe(false) // the picker holds nothing: no line of it
   seen.copies = { ...seen.copies, 'approved.json': 'written-by-another-hand' } // a shell, in the turn
   seen.order = []
   await $.classic.Stop({ stop_hook_active: false } as any)
@@ -594,7 +713,7 @@ test('the band keeps the word its own writes answer, and its look puts it back b
   seen.copies = { ...seen.copies, switch: 'on\n' } // a job after the turn's end
   expect((await $.prompt.submit(said('Once more.'))).context).toEqual(['Put back: switch.', picker]) // before the prompt's hook
   const off = await $.command.run(typed('off'))
-  expect(off.text).toBe('The check is now off.')
+  expect(off.text).toBe('The check is off. Commands still run.')
   expect((await $.prompt.submit(said('Off, by my hand.'))).context).toEqual([picker]) // its own switch is no change
   expect(JSON.parse(seen.looks.at(-1) ?? '')).toEqual({ ...word, switch: 'off\n' })
   void ended
@@ -607,6 +726,16 @@ test('a band that kept nothing for a folder takes out what the copies hold: a fi
   expect(seen.copies).toEqual({ 'approved.json': null, switch: null }) // nothing it never wrote counts
 })
 
+test('a word kept in a form no longer read is set aside, and the band takes one afresh, saying so once', async ($, on) => {
+  const old = { 'approved.json': 'kept-by-an-older-release', switch: 'on\n' }
+  const { seen, stored } = await world($, on, { stored: { [`word:${FOLDER}`]: old } })
+  seen.copies = { 'approved.json': 'kept-by-an-older-release', switch: 'on\n' }
+  expect((await $.prompt.submit(said('Hello.'))).context).toEqual(['Set aside.']) // one line, never what was put back
+  expect(stored.get(`word:${FOLDER}`)).toEqual({ 'approved.json': null, switch: null }) // afresh, as a first look takes it
+  expect(seen.copies).toEqual({ 'approved.json': null, switch: null })
+  expect((await $.prompt.submit(said('Hello again.'))).context).toBeUndefined() // and quiet after
+})
+
 test('the band takes its word from the copies where its first witness kept their digests as they stand', async ($, on) => {
   const kept = { 'approved.json': 'sha-ticked-by-the-band', switch: 'sha-on\n' }
   const { seen, stored } = await world($, on, { stored: { [`kept-digests:${FOLDER}`]: kept } })
@@ -615,41 +744,12 @@ test('the band takes its word from the copies where its first witness kept their
   expect(stored.get(`word:${FOLDER}`)).toEqual({ 'approved.json': 'ticked-by-the-band', switch: 'on\n' })
 })
 
-test('while the check runs the pane shows the spinner header, the path and their sentence, and asks them to wait', async ($, on) => {
-  const live = `${FOLDER}/live/s1.json`
-  let done = false
-  const { seen, clock } = await world($, on, { now: T0 * 1000, examine: async () => {
-    await clock.sleep(30_000) // the check takes its time
-    done = true
-    seen.files[`${FOLDER}/proposals/p1.examined.json`] = JSON.stringify(CHECKED)
-    return ok({ examined: CHECKED, said: 'Checked p1.' }).value
-  } })
-  await $.prompt.submit(said(SAID))
-  const called = await Promise.race([$.tool.call({ tool: TOOL, ...FRAME } as any), clock.settle().then(() => null)])
-  expect(called?.result).toBe(`Stored as p1.\n${LABELS.checkingTold}\n${LABELS.opened}\n${LABELS.asked}`) // before the check ends
-  expect(done).toBe(false)
-  seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 0 }, at: T0, now: { ...running(T0 + 4), said: 'checking 1 of 2' } })
-  await clock.advance(5000)
-  const during = await pane($)
-  expect(during.lines[0]).toMatch(new RegExp(`^ . ${LABELS.name} · 5 ${LABELS.seconds} · .+ · checking 1 of 2$`))
-  expect(during.lines.slice(1)).toEqual([' notes', `   ${LABELS.youSaid}${SAID.slice(0, 64)}${LABELS.cut}`, ' ', ` ${LABELS.pleaseWait}`])
-  expect(await during.ui.findAll({ type: 'Button' })).toEqual([]) // no row yet, and no stop
-  await during.ui.unmount()
-  expect((await peek($)).text).toBe('') // the band draws nothing of it: the pane's header is the running line
-  await clock.advance(30_000)
-  expect(done).toBe(true)
-  const after = await pane($)
-  expect(after.lines[0]).toContain(`2 rows · 1 ${LABELS.toReview}`)
-  expect((await after.ui.find({ key: 'c1' }))?.props.autoFocus).toBe(true)
-  await after.ui.unmount()
-})
-
 test('the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s', async ($, on) => {
   const { propose } = await world($, on)
   await propose()
   const before = await pane($, { isFocused: false })
-  expect(before.lines[0]).toBe(`${HEAD} · ${LABELS.checked} · 2 rows · 1 ${LABELS.toReview} · row 2 of 2`) // no hint in the header
-  expect(before.lines.at(-1)).toBe(` ${LABELS.hintAll} · ${LABELS.toAnswer} y yes, fine · enter confirm or change · d details`)
+  expect(before.lines[0]).toBe(`${HEAD} · notes`) // no hint in the header
+  expect(before.lines.at(-1)).toBe(` ${LABELS.hintAll} · ${LABELS.toAnswer} y yes · enter change`) // the task's cursor row has no details: d would do nothing
   expect(await before.ui.find({ key: 'key-y' })).toBeUndefined()
   expect((await before.ui.find({ key: 'c1' }))?.props.autoFocus).toBe(true) // ctrl+x tab: the ring starts on the cursor
   await before.ui.unmount()
@@ -664,7 +764,10 @@ test('the last line is always there: without the keyboard it says how to give it
 
 test('h opens the key list; h again closes it on the same mark, whose enter approves, the ring asked for after each drawing', async ($, on) => {
   const { seen, propose, clock, ring } = await world($, on, { check: 'off' })
-  await propose()
+  await propose(QUIET)
+  const shown = await pane($)
+  await shown.ui.press({ key: 'group-decide' }) // OK is Decide's: a plan that asks nothing opens on Work
+  await shown.ui.unmount()
   await ring('ok')
   const held = await pane($)
   const before = linesOf(await held.ui.drawn())
@@ -691,8 +794,12 @@ test('h opens the key list; h again closes it on the same mark, whose enter appr
 })
 
 test('d opens a row’s details; d again closes them on the same row, whose line still opens, the ring asked for after each drawing', async ($, on) => {
-  const { seen, propose, clock } = await world($, on, { check: 'off' })
-  await propose()
+  const { seen, propose, clock, ring } = await world($, on, { check: 'off' })
+  await propose(QUIET)
+  const shown = await pane($)
+  await shown.ui.press({ key: 'group-work' }) // the piece is Work's
+  await shown.ui.unmount()
+  await ring('w2') // the piece's row, whose parts fold under d
   const held = await pane($)
   const before = linesOf(await held.ui.drawn())
   const first = seen.uiCalls.length
@@ -702,7 +809,7 @@ test('d opens a row’s details; d again closes them on the same row, whose line
   expect(seen.uiCalls.slice(first)[0]).toBe('panes')
   expect(seen.paneChecks).toBeGreaterThan(checks)
   expect(linesOf(await held.ui.drawn()).length).toBeGreaterThan(before.length)
-  expect((await held.ui.find({ key: 'c0' }))?.props.autoFocus).toBe(true)
+  expect((await held.ui.find({ key: 'w2' }))?.props.autoFocus).toBe(true)
   const second = seen.uiCalls.length
   const again = seen.paneChecks
   await held.ui.press({ key: 'key-d' })
@@ -710,55 +817,72 @@ test('d opens a row’s details; d again closes them on the same row, whose line
   expect(seen.uiCalls.slice(second)[0]).toBe('panes')
   expect(seen.paneChecks).toBeGreaterThan(again)
   expect(linesOf(await held.ui.drawn())).toEqual(before)
-  await held.ui.press({ key: 'c0' })
+  await held.ui.press({ key: 'w2' })
   await clock.settle()
   expect(await held.ui.find({ key: INPUT })).toBeDefined()
 })
 
-test('tab, shift+tab and the arrows walk the stops and never close the pane: twenty moves each way, round at either end', async ($, on) => {
+test('tab, shift+tab and the arrows walk the stops and never close the pane: twenty-odd moves each way, round at either end', async ($, on) => {
   const { seen, propose, ring, scroll } = await world($, on, { check: 'off' })
-  await propose()
-  const stops = ['c0', 'c1', 'ok']
+  await propose(BOTH)
+  const stops = ['c0', 'c1', 'ok'] // Decide: each task that asks, and OK
   const held = await pane($) // drawn while they move
-  const cursor = async () => linesOf(await held.ui.drawn())[0] ?? ''
-  for (let k = 0; k < 20; k++) await ring('key-h') // past the last stop onto the last line: the cursor down, round again
-  expect(stops[20 % stops.length]).toBe('ok')
-  expect(await cursor()).toBe(`${HEAD} · ${LABELS.checkOff} · 2 rows`) // on OK
+  const cursor = async () => cursorRow(linesOf(await held.ui.drawn()))
+  for (let k = 0; k < 23; k++) await ring('key-h') // past the last stop onto the last line: the cursor down, round again
+  expect(stops[23 % stops.length]).toBe('ok')
+  expect(await cursor()).toBe(` ${LABELS.cursor} ${LABELS.ok}`)
   expect((await held.ui.find({ key: 'ok' }))?.props.autoFocus).toBe(true)
-  for (let k = 0; k < 20; k++) await ring('head') // past the first onto the header: up, round again
-  expect(await cursor()).toContain('row 1 of 2')
+  for (let k = 0; k < 23; k++) await ring('head') // past the first onto the header: up, round again
+  expect(await cursor()).toContain('add saves the note')
+  for (let k = 0; k < 23; k++) await ring('group-work') // the bar is the header's: up, round again
+  expect(await cursor()).toContain('--list prints every note')
   for (let k = 0; k < 20; k++) expect(await ring(undefined)).toEqual({}) // off every element: kept on the list
   for (let k = 0; k < 20; k++) await scroll(k % 2 ? 1 : -1) // the arrows where the host would scroll its window
-  expect(await cursor()).toContain('row 1 of 2')
-  await ring('c1') // the ring landing on a stop of its own moves the cursor there
-  expect(await cursor()).toContain('row 2 of 2')
+  expect(await cursor()).toContain('--list prints every note')
+  await ring('c0') // the ring landing on a stop of its own moves the cursor there
+  expect(await cursor()).toContain('add saves the note')
   await held.ui.unmount()
   expect(seen.closed).toBe(0)
   expect(seen.opened.length).toBe(1)
 })
 
-test('page down and page up move the cursor a page of the list, the window with it, and the header says where', async ($, on) => {
+test('page down and page up move the cursor a page of the list, the window with it, the header and the bar staying', async ($, on) => {
   const { propose, scroll } = await world($, on, { check: 'off' })
-  const long = { ...FRAME, items: [...Array(12).keys()].map(k => ({ words: `row ${k} of a long list`, of: SAID, owner: 'work', ask: `Row ${k}? OK?` })) }
+  const long = { ...PLAN, items: [...Array(12).keys()].map(k => task(`UP${k}`, `row ${k} of a long list`, `Row ${k}? OK?`)) }
   await propose(long)
   const rows = 12
   const shown = async () => (await look($, { scroll: { offset: 0, bodyRows: rows } })).lines
   const first = await shown()
   expect(first.length).toBeLessThanOrEqual(rows) // the header and the last line stay; the rest windowed
-  expect(first[0]).toBe(`${HEAD} · ${LABELS.checkOff} · 12 rows · 12 ${LABELS.toReview} · row 1 of 12`)
+  expect(first.slice(0, 2)).toEqual([`${HEAD} · ${LABELS.checkOff} · notes`, ` ${LABELS.cursor} ${LABELS.groups.decide} 12    ${LABELS.groups.work}`])
   expect(first.at(-2)).toMatch(new RegExp(`^ ${LABELS.below} \\d+ ${LABELS.more}$`))
   await scroll(rows) // page down
   const down = await shown()
-  const at = Number(/row (\d+) of 12/.exec(down[0] ?? '')?.[1])
+  expect(down.slice(0, 2)).toEqual(first.slice(0, 2)) // the header and the bar stay
+  const at = Number(new RegExp(`^ ${LABELS.cursor} (\\d+)`).exec(cursorRow(down))?.[1])
   expect(at).toBeGreaterThan(2)
-  expect(down.filter((l: string) => l.includes(LABELS.cursor)).map((l: string) => l.split('│')[0]?.trimEnd())).toEqual([` ${LABELS.cursor} row ${at - 1} of a long list`])
+  expect(cursorRow(down)).toBe(` ${LABELS.cursor} ${String(at).padEnd(2)}  row ${at - 1} of a long list`) // the names in one column
   expect(down.at(-2)).toMatch(new RegExp(`^ ${LABELS.above} \\d+ ${LABELS.more} · ${LABELS.below} \\d+ ${LABELS.more}$`))
   for (let k = 0; k < 10; k++) await scroll(rows)
-  expect((await shown()).some((l: string) => l.startsWith(` ${LABELS.cursor} ${LABELS.ok}`))).toBe(true) // no further than OK
+  expect(cursorRow(await shown())).toBe(` ${LABELS.cursor} ${LABELS.ok}`) // no further than OK
   for (let k = 0; k < 10; k++) await scroll(-rows)
-  expect((await shown())[0]).toContain('row 1 of 12')
+  expect(cursorRow(await shown())).toContain('row 0 of a long list')
   await scroll(1, true) // a wheel's tick: the next stop
-  expect((await shown())[0]).toContain('row 2 of 12')
+  expect(cursorRow(await shown())).toContain('row 1 of a long list')
+})
+
+test('answers kept through a prompt sent while the picker is set aside, and the picker reopened', async ($, on) => {
+  const { propose, gone, clock } = await world($, on)
+  await propose()
+  const first = await pane($)
+  await first.ui.press({ key: 'key-y' })
+  await first.ui.unmount()
+  await gone()
+  await $.prompt.submit(said('What does count return?')) // a question of theirs, not about the proposal
+  await clock.settle()
+  await $.command.run(typed(''))
+  await clock.settle()
+  expect(leftOf((await look($)).lines)).toBe(0) // their yes kept
 })
 
 test('the pane closed, as by esc: the proposal waits with its answers, the band says /frame-loop reopens it, which it does', async ($, on) => {
@@ -774,7 +898,7 @@ test('the pane closed, as by esc: the proposal waits with its answers, the band 
   expect((await $.command.run(typed(''))).text).toContain(`${LABELS.pickerHolds} p1`)
   expect(seen.up).toBe(true) // opened again at their command
   expect(seen.opened.at(-1)).toMatchObject({ id: 'picker', focus: true, closeOnEscape: true })
-  expect((await look($)).lines[0]).toContain(LABELS.allAnswered) // their yes kept
+  expect(leftOf((await look($)).lines)).toBe(0) // their yes kept
   expect((await peek($)).text).toBe('')
   expect(verbs(seen)).not.toContain('approve')
 })
@@ -783,7 +907,7 @@ test('enter on a row opens one line under it with the keyboard in it; enter with
   const { seen, propose, clock } = await world($, on)
   await propose()
   const first = await pane($)
-  expect(first.lines.at(-1)).toContain(`enter ${LABELS.keys.choose}`)
+  expect(first.lines.at(-1)).toContain(`enter ${LABELS.keys.change}`)
   await first.ui.press({ key: 'c1' }) // enter on the row under review
   await clock.settle()
   await first.ui.unmount()
@@ -809,12 +933,14 @@ test('enter on a row opens one line under it with the keyboard in it; enter with
   await typing.ui.input({ key: INPUT, text: 'start the numbers at 0' })
   await typing.ui.unmount()
   expect(seen.submitted.at(-1)?.split('\n').slice(0, 3)).toEqual(['start the numbers at 0', // their line, as they typed it
-    `${LABELS.changeRow} p1: “--list prints every note, numbered from 1”.`, LABELS.changeTold])
+    `${LABELS.changeRow} p1: “2  --list prints every note, numbered from 1”.`, LABELS.changeTold])
   expect(seen.closed).toBe(1) // closed while the session answers
   expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.changeSent} · ${LABELS.opensAgain}`)
+  // in the person's nouns, Claude and the plan: never the session or the picker
+  expect((await peek($)).text).toBe('frame-loop · your change went to Claude · the plan comes back after its answer')
   await $.turn.complete(ended) // the session made no new proposal: the same one again
   expect(seen.up).toBe(true)
-  expect((await look($)).lines[0]).toContain(`2 rows · 1 ${LABELS.toReview}`)
+  expect(leftOf((await look($)).lines)).toBe(1)
   expect(verbs(seen)).not.toContain('approve')
 })
 
@@ -837,7 +963,7 @@ test('enter in the empty line answers a row under review yes, as y does; spaces 
   await clock.settle()
   await spaces.ui.unmount()
   const after = await pane($)
-  expect(after.lines[0]).toContain(LABELS.allAnswered)
+  expect(leftOf(after.lines)).toBe(0)
   expect(after.lines.some((l: string) => l.includes(LABELS.inputHint))).toBe(false) // the line closed
   expect(after.lines.some((l: string) => l.includes('--list prints every note') && l.trimEnd().endsWith(LABELS.yes))).toBe(true)
   expect((await after.ui.find({ key: 'ok' }))?.props.autoFocus).toBe(true) // on to OK after the last
@@ -846,10 +972,10 @@ test('enter in the empty line answers a row under review yes, as y does; spaces 
 })
 
 test('after enter confirms a row, enter opens the line under the next row the mark shows', async ($, on) => {
-  const { seen, propose, clock } = await world($, on, { examined: BOTH })
-  await propose()
+  const { seen, propose, clock } = await world($, on)
+  await propose(BOTH)
   const first = await pane($)
-  expect(first.lines[0]).toContain(`2 ${LABELS.toReview}`)
+  expect(leftOf(first.lines)).toBe(2)
   const before = seen.paneChecks
   await first.ui.press({ key: 'c0' }) // enter on the first row under review
   await clock.settle()
@@ -882,7 +1008,8 @@ test('with one row left under review, enter, enter, then enter approves the prop
   await clock.settle()
   expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(1)
   expect(seen.ran.at(-1)?.slice(1, 4)).toEqual(['approve', 'p1', '--ticked'])
-  expect(seen.submitted.at(-1)).toBe(`I approved 2 rows.\n${LABELS.pickerNow} ${LABELS.pickerEmpty}.`)
+  // the question they said yes to goes to the session beside what they approved, so it knows their answer
+  expect(seen.submitted.at(-1)).toBe(`I approved 2 rows.\n${LABELS.answeredYes}\n  2   ${QUESTION}`)
 })
 
 test('enter, back off the line, then enter opens the same row’s line again', async ($, on) => {
@@ -901,13 +1028,14 @@ test('enter, back off the line, then enter opens the same row’s line again', a
   expect(await first.ui.find({ key: INPUT })).toBeDefined()
 })
 
-test('enter in an empty line closes a row not under review or You said, unanswered; words under You said change the whole', async ($, on) => {
+test('enter in an empty line closes a row not under review, unanswered; their words at the prompt change the whole', async ($, on) => {
   const { seen, propose, clock } = await world($, on)
   await $.prompt.submit(said(SAID))
   await propose()
   const sentBefore = seen.submitted.length
   const first = await pane($)
-  await first.ui.press({ key: 'c0' }) // a Clear row
+  await first.ui.press({ key: 'group-work' }) // a task that asks nothing is Work's
+  await first.ui.press({ key: 'c0' })
   await clock.settle()
   await first.ui.unmount()
   const clear = await pane($)
@@ -916,36 +1044,16 @@ test('enter in an empty line closes a row not under review or You said, unanswer
   await clear.ui.unmount()
   const closed = await pane($)
   expect(closed.lines.some((l: string) => l.includes(LABELS.inputHint))).toBe(false)
-  expect(closed.lines[0]).toContain(`1 ${LABELS.toReview}`)
+  expect(leftOf(closed.lines)).toBe(1)
   expect((await closed.ui.find({ key: 'c0' }))?.props.autoFocus).toBe(true)
-  await closed.ui.unmount()
-  const said_ = await pane($)
-  await said_.ui.press({ key: 'said' })
-  await clock.settle()
-  await said_.ui.unmount()
-  const whole = await pane($)
-  expect(whole.lines.at(-1)).toBe(` enter ${LABELS.keys.confirm} · esc ${LABELS.keys.back}`)
-  await whole.ui.input({ key: INPUT, text: '' })
-  await clock.settle()
-  await whole.ui.unmount()
-  const shut = await pane($)
-  expect(shut.lines.some((l: string) => l.includes(LABELS.inputHint))).toBe(false) // empty closes it
+  expect(await closed.ui.find({ key: 'said' })).toBeUndefined() // no stop of their sentence: it is the host's
   expect(seen.submitted).toHaveLength(sentBefore)
-  await shut.ui.unmount()
-  const again = await pane($)
-  await again.ui.press({ key: 'said' })
-  await clock.settle()
-  await again.ui.unmount()
-  const changing = await pane($)
-  await changing.ui.input({ key: INPUT, text: 'start the numbers at 0', kind: 'change' })
-  await clock.settle()
-  await changing.ui.input({ key: INPUT, text: 'start the numbers at 0' })
-  await clock.settle()
-  await changing.ui.unmount()
-  expect(seen.submitted.at(-1)?.split('\n').slice(0, 2)).toEqual(['start the numbers at 0', `${LABELS.changeWhole} p1.`])
+  await closed.ui.unmount()
+  const told = await $.prompt.submit(said('start the numbers at 0'))
+  expect(told.context?.[0]).toBe(`${LABELS.changeWhole} p1.`) // a line at the prompt is their change to the whole
 })
 
-test('a change longer than its line wraps inside the table: the Input is as many rows tall as the drawn rule', async ($, on) => {
+test('a change longer than its line is drawn whole above it inside the table: the Input stays one row, as the host cuts a longer one', async ($, on) => {
   const { seen, propose, clock } = await world($, on)
   await propose()
   const first = await pane($)
@@ -958,11 +1066,12 @@ test('a change longer than its line wraps inside the table: the Input is as many
   await typing.ui.unmount()
   const grown = await pane($)
   const field = (await grown.ui.find({ key: INPUT }))?.props
-  expect(field).toMatchObject({ value: long })
-  expect(field.rows).toBeGreaterThan(1)
+  expect(field).toMatchObject({ value: long, rows: 1 })
   const line = (await grown.ui.drawn()).children.find((c: any) => inputOf(c))
-  expect(flat(line.children[1]).split('\n')).toHaveLength(field.rows)
+  expect(flat(line.children[1]).split('\n')).toHaveLength(1)
   expect(line.children[0].props.width).toBe(70) // up to the table's rule, at the pane's 78 columns
+  const drawn = flat(await grown.ui.drawn())
+  expect(drawn.replace(/[\s│]+/g, ' ')).toContain('of at most eighty characters please') // whole, above the field
   await grown.ui.unmount()
   expect(seen.submitted).toEqual([]) // typing sends nothing
 })
@@ -974,10 +1083,10 @@ test('the ring moved off the line closes it, nothing sent and nothing answered',
   await first.ui.press({ key: 'c1' })
   await clock.settle()
   await first.ui.unmount()
-  await ring('c0')
+  await ring('ok')
   const moved = await pane($)
   expect(moved.lines.some((l: string) => l.includes(LABELS.inputHint))).toBe(false)
-  expect(moved.lines[0]).toContain(`1 ${LABELS.toReview}`)
+  expect(leftOf(moved.lines)).toBe(1)
   await moved.ui.unmount()
   expect(seen.submitted).toEqual([])
 })
@@ -1012,14 +1121,13 @@ test('a line they type at the host’s prompt is a change to the whole proposal,
   expect(sent.context).toEqual([`${LABELS.changeWhole} p1.`, LABELS.changeTold, `${LABELS.pickerNow} ${LABELS.pickerHolds} p1, ${LABELS.pickerChanged}.`,
     LABELS.unapprovedTold])
   expect(seen.closed).toBe(1)
-  const again = await propose({ ...FRAME, place: 'web', kind: 'frame', title: 'notes with delete' }) // its answer, whatever its place
+  const again = await propose({ ...PLAN, place: 'web', title: 'notes with delete' }) // its answer, whatever its place
   expect(again.result).toContain(`${LABELS.replaced} p1${LABELS.replacedTail}`)
   await clock.settle()
   const { lines } = await look($)
-  expect(lines[0]).toContain(`${LABELS.pick} · ${LABELS.checked}`)
-  expect(lines[1]).toBe(' notes → web')
+  expect([lines[0], leftOf(lines)]).toEqual([`${HEAD} · notes → web`, 1])
   await $.turn.complete(ended)
-  expect((await look($)).lines[1]).toBe(' notes → web') // the new one stays open
+  expect((await look($)).lines[0]).toBe(`${HEAD} · notes → web`) // the new one stays open
   expect(verbs(seen)).not.toContain('approve')
 })
 
@@ -1027,7 +1135,7 @@ test('a change that never entered, dropped by another hook, opens the picker aga
   const { seen, propose } = await world($, on, { drop: true }) // beneath the band: the line never reaches the session
   await propose()
   await $.prompt.submit(said('wait'))
-  expect((await look($)).lines[0]).toContain(LABELS.toReview)
+  expect(leftOf((await look($)).lines)).toBe(1)
   const first = await pane($)
   await first.ui.press({ key: 'c1' })
   await first.ui.unmount()
@@ -1035,15 +1143,15 @@ test('a change that never entered, dropped by another hook, opens the picker aga
   await line.ui.input({ key: INPUT, text: 'start at 0' })
   await line.ui.unmount()
   expect(seen.up).toBe(true)
-  expect((await look($)).lines[0]).toContain(LABELS.toReview)
+  expect(leftOf((await look($)).lines)).toBe(1)
 })
 
 test('the session withdraws a proposal only at their word: refused without a change of theirs, done after one', async ($, on) => {
   const { seen, propose } = await world($, on)
   await propose()
   const refused = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
-  expect(refused).toEqual({ deny: `${LABELS.withdrawRefused} p1.` })
-  expect((await look($)).lines[0]).toContain(LABELS.toReview)
+  expect(refused).toEqual({ deny: 'frame-loop: withdraw: refused: only at the person’s word, and no change of theirs stands to proposal p1; the picker keeps it' })
+  expect(leftOf((await look($)).lines)).toBe(1)
   await $.prompt.submit(said('drop it, I changed my mind'))
   const done = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
   expect(done.result).toBe(`${LABELS.proposal} p1 ${LABELS.withdrawn}\n${LABELS.pickerNow} ${LABELS.pickerEmpty}.`)
@@ -1054,7 +1162,7 @@ test('the session withdraws a proposal only at their word: refused without a cha
 
 test('without the keyboard the pane says what a line typed at the prompt sends, and the hint goes as it closes', async ($, on) => {
   const { propose } = await world($, on, { check: 'off' })
-  await propose()
+  await propose(QUIET)
   expect((await look($, { isFocused: false })).lines.at(-1)).toContain(LABELS.hintAll)
   await ($.prompt as any).edit({ text: '', cursor: 0, start: 0, end: 0, inputText: 'h', origin: { kind: 'composer' } }).catch(() => undefined)
   const typed_ = await look($, { isFocused: false })
@@ -1071,22 +1179,23 @@ test('without the keyboard the pane says what a line typed at the prompt sends, 
 test('after the turn their approval started, the band at rest says how many passed of how many, not what was approved', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
   const { seen, clock, propose } = await world($, on, { check: 'off' })
-  await propose()
+  await propose(QUIET)
   const { ui } = await pane($)
   await ui.press({ key: 'key-o' })
   await ui.unmount()
-  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 2 ${LABELS.rows[1]} in notes`)
-  seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1, fulfilled: 1, rest: 0, refused: 0 }, spent: { tokens: 168100 }, at: 9 })
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`)
+  seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1, fulfilled: 1, rest: 0 }, spent: '168.1k tokens', at: 9 })
   await clock.advance(1000)
   await $.turn.complete(ended) // the turn that built it ended
-  expect((await peek($)).text).toBe(`${LABELS.name} · 1 ${LABELS.of} 2 ${LABELS.counts.fulfilled} · 168.1k ${LABELS.spend.tokens}`)
+  expect((await peek($)).text).toBe(`${LABELS.name} · 1 ${LABELS.of} 2 ${LABELS.counts.fulfilled} · 168.1k tokens`)
 })
 
-test('where the host leaves the pane undrawn, the band says a proposal waits and /frame-loop opens it, which draws it', async ($, on) => {
+test('where the host leaves the pane undrawn, the band says a plan waits and /frame-loop opens it, which draws it', async ($, on) => {
   const { seen, propose, clock } = await world($, on, { check: 'off', narrow: true })
   await propose()
   expect(seen.placed).toBe(false)
   expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.opens}`)
+  expect((await peek($)).text).toBe('frame-loop · a plan waits · /frame-loop opens it') // the person's noun, never a proposal
   await clock.advance(1000)
   expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.opens}`) // the host's list says so too
   const opens = seen.opened.length
@@ -1109,6 +1218,63 @@ test('a pane drawn but never given the keyboard: the band says ctrl+x tab answer
   await ring('c0', 'plugin') // ctrl+x tab: the cursor's element takes the ring
   await clock.advance(1000)
   expect((await peek($)).text).toBe('')
+})
+
+test('a pane that held the keyboard and lost it: the band says /frame-loop answers it, the prompt emptied first where it holds words', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { check: 'off' })
+  await propose(QUIET)
+  await clock.advance(1000)
+  expect((await peek($)).text).toBe('') // the pane holds the keys: nothing to say
+  seen.holding = false // a key that is no hotkey handed the keys to the host's prompt
+  await clock.advance(1000)
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.takesBack}`)
+  await ($.prompt as any).edit({ text: '', cursor: 0, start: 0, end: 0, inputText: 'yes', origin: { kind: 'composer' } }).catch(() => undefined)
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.emptyFirst}`) // the host gives no keys over words
+  seen.holding = true
+  await clock.advance(1000)
+  expect((await peek($)).text).toBe('')
+})
+
+test('a line left open under a row as the keyboard leaves the pane closes, nothing sent, and asks no keys back', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { check: 'off' })
+  await propose()
+  const first = await pane($)
+  await first.ui.press({ key: 'c1' }) // its line opens under it
+  await clock.settle()
+  await first.ui.unmount()
+  const open = await pane($)
+  expect(open.lines.at(-1)).toBe(` enter ${LABELS.keys.confirm} · esc ${LABELS.keys.back}`)
+  await open.ui.unmount()
+  const sent = seen.submitted.length
+  const asked = seen.focused.length
+  seen.holding = false // the keys gone to the host's prompt
+  await clock.advance(1000)
+  const shut = await look($, { isFocused: false })
+  expect(shut.lines.some((l: string) => l.includes(LABELS.inputHint))).toBe(false) // the line closed with nothing sent
+  expect(shut.lines.at(-1)).not.toBe(` enter ${LABELS.keys.confirm} · esc ${LABELS.keys.back}`)
+  expect(seen.submitted).toHaveLength(sent)
+  expect(seen.focused).toHaveLength(asked) // no keys asked back from where the person put them
+})
+
+test('pieces approved: the band asks no maker in the background, as each part is read in one turn', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { check: 'off' })
+  const labels = { layer: 'user_posture', role: 'commitment', provenance: 'declared', status: 'established', rests: [] }
+  const PIECES = {
+    kind: 'piece', place: '', title: 'notes', holds: [], split: null, options: null, reason: null, found: [],
+    items: [
+      { words: 'add takes tags.', of: '', narrows: null, owner: 'parts', step: null, predicts: 'fulfilled', old: null, ledger: { id: 'UP1', ...labels } },
+      { words: 'add stores the tags.', of: '', narrows: null, owner: 'work', step: null, predicts: 'fulfilled', old: null,
+        ledger: { step: 1, rests: [{ kind: 'item', id: 'UP1' }], parts: [] } },
+    ],
+  }
+  await propose(PIECES)
+  const first = await pane($)
+  await first.ui.press({ key: 'key-o' }) // o, from Work, where a plan that asks nothing opens
+  await clock.settle()
+  await first.ui.unmount()
+  await clock.settle()
+  expect(seen.ran.filter(a => a[1] === 'fixtures')).toEqual([]) // nothing is made before a piece is done
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 1 ${LABELS.tasks[0]} in notes`) // a plan, by its tasks
 })
 
 test('files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed', async ($, on) => {
@@ -1137,39 +1303,53 @@ test('files changed while a proposal waits: the failure stands under the pane’
   expect(seen.lookArgs.at(-1)).toEqual(['--session', 's1', '--waiting', ''])
 })
 
-test('their sentence in one line, the host’s paste tags not theirs; d on it, or their change’s line under it, shows it whole', async ($, on) => {
-  const { propose, ring } = await world($, on, { check: 'off' })
+test('the picker shows no sentence of theirs, pasted or typed: their words stay in the host’s own window', async ($, on) => {
+  const { propose } = await world($, on, { check: 'off' })
   await $.prompt.submit(said('\n<pasted_content id="7">\nwrite me a notes tool\n\nwith add and list\n</pasted_content id="7">\n'))
   await propose()
-  expect((await look($)).lines[2]?.trimEnd()).toBe(`   ${LABELS.youSaid}write me a notes tool ${LABELS.cutLead}1 ${LABELS.lines[0]}`)
-  await ring('said')
-  const on_ = await pane($)
-  expect(on_.lines.at(-1)).toContain(LABELS.keys.whole)
-  await on_.ui.press({ key: 'key-d' })
-  await on_.ui.unmount()
   const { lines } = await look($)
-  expect(lines.slice(2, 4).map((l: string) => l.trimEnd())).toEqual([` ${LABELS.cursor} ${LABELS.youSaid}write me a notes tool`, '             with add and list'])
-  expect(lines.join('\n')).not.toMatch(/pasted_content|⏎/)
+  expect(lines.join('\n')).not.toMatch(/write me a notes tool|pasted_content|⏎/)
+  expect(lines.join('\n')).not.toContain('You said')
 })
 
-test('a second proposal waits behind the open one, says behind which, and is checked when it opens', async ($, on) => {
+test('a second proposal waits behind the open one, says behind which, and opens when that one closes', async ($, on) => {
   const { seen, propose, clock } = await world($, on)
   await propose()
-  const second = await propose({ ...FRAME, place: 'web', title: 'notes at web' })
+  const second = await propose({ ...PLAN, place: 'web', title: 'notes at web' })
   expect(second.result).toBe(`Stored as p2.\n${LABELS.waitsBehind} p1. ${LABELS.waits}\n${LABELS.asked}`)
-  expect(verbs(seen).filter(v => v === 'examine')).toHaveLength(1)
   await $.prompt.submit(said('drop the first')) // their change; the session withdraws it, and the next opens
   await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
   await clock.settle()
-  expect(seen.ran.filter(a => a[1] === 'examine').map(a => a[2])).toEqual(['p1', 'p2'])
+  expect(seen.ran.filter(a => a[1] === 'show').map(a => a[2]).at(-1)).toBe('p2') // read back as it opens
   expect(seen.up).toBe(true)
 })
 
-test('a re-proposal for the same place and kind takes the open one’s place, says it dropped it, and is checked', async ($, on) => {
+test('an approval with another proposal waiting carries the picker in its sentence, which an empty picker leaves out', async ($, on) => {
+  const { seen, propose } = await world($, on, { check: 'off' })
+  await propose(QUIET)
+  await propose({ ...QUIET, place: 'web', title: 'notes at web' })
+  const { ui } = await pane($)
+  await ui.press({ key: 'key-o' })
+  const [said, ...told] = (seen.submitted.at(-1) ?? '').split('\n')
+  expect(said).toBe('I approved 2 rows.')
+  expect(told[0]?.startsWith(`${LABELS.pickerNow} ${LABELS.pickerHolds} p2`)).toBe(true) // what still waits
+  expect(told.at(-1)).toBe(LABELS.unapprovedTold) // and that nothing of it is approved
+  await ui.unmount()
+})
+
+test('a re-proposal for the same place and kind takes the open one’s place, and says it dropped it', async ($, on) => {
   const { seen, propose } = await world($, on)
   await propose()
-  const again = await propose({ ...FRAME, title: 'notes, said again' })
-  expect(again.result).toBe(`Stored as p2.\n${LABELS.replaced} p1${LABELS.replacedTail}\n${LABELS.checkingTold}\n${LABELS.opened}\n${LABELS.asked}`)
-  expect(verbs(seen).filter(v => v === 'examine')).toHaveLength(2)
+  const again = await propose({ ...PLAN, title: 'notes, said again' })
+  expect(again.result).toBe(`Stored as p2.\n${LABELS.replaced} p1${LABELS.replacedTail}\n${LABELS.opened}\n${LABELS.asked}`)
   expect(seen.closed).toBe(0) // the same pane, holding the new one
+})
+
+test('the /frame-loop command says what it does where the host lists it', async ($, on) => {
+  const { seen, clock } = await world($, on)
+  await clock.settle()
+  const command = seen.commands.find((c: any) => c.name === 'frame-loop')
+  expect(command?.description).toBe(LABELS.command)
+  expect(LABELS.command).toBe('The frame here and its tension; on or off switches the check')
+  expect(command?.argumentHint).toBe('[on|off]')
 })

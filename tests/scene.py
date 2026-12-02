@@ -1,6 +1,5 @@
 """A made-up project for a test: a git repository in a temporary folder, frame files written into it, the person's
-ticks made through machine.approve as the band will make them, readings kept through machine's own writer, and
-the hooks driven in this process.
+ticks made through machine.approve as the band will make them, and the hooks driven in this process.
 """
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
@@ -16,7 +15,7 @@ import uuid
 from pathlib import Path
 from unittest import mock
 
-from frameloop import approval, claims, hooks, machine, reading, recoil, words, work
+from frameloop import approval, claims, hooks, ledger, machine, reading, recoil, words, work
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -24,19 +23,9 @@ STEP = {"maker": "a-made-up-maker", "lines": ["Each client has a count of its ow
 TURNED = ["A client shares a count with others.", "A request adds nothing to it."]
 PAIR = "the pair"  # a claim's step by default: STEP, and the claim reversed with TURNED, made for its own words
 OF = "Requests are counted per client and reset each day."
-# The made-up shop's claims: two at the root owned by their parts, and one at each of three parts.
+# The made-up shop's two pieces at the root.
 C = "Requests are counted per client."
 D = "Each client is shown its count."
-L = "Requests are counted for each client."
-A = "Each request names its client by one id."
-W = "A page shows a client its count."
-PARTS = ("", "limits", "auth", "web")
-# The levels a stand-in run is kept with, by the outcome the fixed rules read them to.
-LEVELS = {
-    "rests": {"baseline": "yes", "repeat": "yes", "ablation": "unclear", "input-inversion": "no"},
-    "gap": {"baseline": "no", "repeat": "no", "ablation": "unclear"},
-    "doubt": {"baseline": "yes", "repeat": "yes", "ablation": "yes"},
-}
 FILES = ("limits/count.py", "auth/client.py", "web/page.py", "README.md")
 
 
@@ -49,10 +38,14 @@ def _pattern(template):
     return re.compile("".join(r"\d+" if p == "{n}" else slot if p.startswith("{") else re.escape(p) for p in pieces))
 
 
-PATTERNS = [_pattern(template) for _, said in words.TOLD for template in said]
+# Every template of words.py that can be a line, and each fault whole as words.FAULTS declares it: never one said
+# only inside another (words.INSIDE), as the bare shape of a fault, which any line of two colons would match.
+PATTERNS = [_pattern(template) for _, said in words.TOLD for template in said if template not in words.INSIDE]
+PATTERNS += [_pattern(template) for template in words.FAULTS]
 
 
-BLOCK = words.BLOCK_HEAD.split("{")[0]  # how the person's block at a turn's end begins
+# How the person's block at a turn's end begins, where a check ran: its time and spend, or that a check failed.
+BLOCK = (f"{words.BLOCK_NAME}{words.SEP}",)
 
 
 def unmade(text):
@@ -65,13 +58,17 @@ def unmade(text):
     return [line for line in text.split("\n") if not made(line) and not all(map(made, line.split(words.SEP)))]
 
 
+def told_pieces(text):
+    """Every piece of a turn's end's text: the pieces of its line, joined by SEP, and each line after it, as each fault
+    is a line of its own."""
+    return [piece for line in text.splitlines() for piece in line.split(words.SEP)]
+
+
 def timeless(text):
     """A text with how long each run's spend took said as 0 s, so a test can hold the rest of it exactly."""
     took = r"\d+ m \d+ s|\d+ m|\d+ s"
-    for template in (words.TOOK_EXAMINED, words.TOOK_READING):
-        head, tail = template.split("{took}")[0], template.split("{took}")[1].split("{")[0]
-        text = re.sub(f"({re.escape(head)})(?:{took})({re.escape(tail)})", r"\g<1>0 s\g<2>", text)
-    return text
+    head, tail = words.TOOK_READING.split("{took}")[0], words.TOOK_READING.split("{took}")[1].split("{")[0]
+    return re.sub(f"({re.escape(head)})(?:{took})({re.escape(tail)})", r"\g<1>0 s\g<2>", text)
 
 
 def texts(out):
@@ -108,112 +105,99 @@ def under(place, said):
     return {"place": place, "words": said}
 
 
-def frame(place, held, holds=(), split=None, opens=()):
+def frame(place, held, holds=()):
+    """A frame of pieces, as version 2 of the frame file holds one: each row of its work a piece, or put with one."""
+    return {"version": claims.PIECES, "place": place, "claims": list(held), "holds": list(holds)}
+
+
+ASKED = "Keep the notes in the order they came, and check it all."  # the person's request a test ledger answers
+SEEN = {"how": "seen"}  # seen in the work, its check's words, which the reader is given, the item's own words
+
+
+def entry(
+    ident,
+    said,
+    check=SEEN,
+    rests=(),
+    role="implementation",
+    provenance="proposed",
+    status="proposed",
+    layer="implementation",
+    opening=False,
+):
+    """An item of a ledger as the session lays it out, by default proposed work seen in the work."""
     return {
-        "version": 1,
-        "place": place,
-        "claims": list(held),
-        "holds": list(holds),
-        "split": split,
-        "open": list(opens),
+        "id": ident,
+        "words": said,
+        "layer": layer,
+        "role": role,
+        "provenance": provenance,
+        "status": status,
+        "rests": list(rests),
+        "check": {**SEEN, "words": said} if check is SEEN else check,
+        "opening": opening,
     }
 
 
-def split(parts, holes=(), contracts=(), carried=True):
+def by_command(said, command):
+    return {"how": "command", "words": said, "command": command}
+
+
+def by_paths(said, paths):
+    return {"how": "untouched", "words": said, "paths": list(paths)}
+
+
+def on_item(ident):
+    return {"kind": "item", "id": ident}
+
+
+def declared(ident, said, rests=()):
+    """A commitment the person declared, as the session lays their request out."""
+    return entry(ident, said, None, rests, "commitment", "declared", "established", "user_posture")
+
+
+def lay(items, order, title="Notes", reason=None, asked=ASKED, laid=True):
+    """The band's draft of a ledger: the session's title, items, order and reason, the person's request, and the
+    digest of the prompt the band gave for it, or none where it gave none."""
     return {
-        "parts": list(parts),
-        "holes": list(holes),
-        "contracts": list(contracts),
-        "examined": {"carried": carried, "marks": []},
-    }
-
-
-def hole(place, said, parts):
-    return {"claim": claims.claim_id(place, said), "from": list(parts), "kind": "fulfils"}
-
-
-def contract(provides, depends, command="exit 0", name="CLIENT-ID-V1"):
-    return {
-        "id": name,
-        "words": "A client is named by one id.",
-        "provides": provides,
-        "depends": list(depends),
-        "command": command,
-    }
-
-
-def item(said, owner="work", narrows=None, predicts="fulfilled", step=PAIR, old=None):
-    """A claim as a proposal holds it, by default with the pair made for its own words."""
-    step = pair(said) if step == PAIR else step
-    return {"words": said, "of": OF, "narrows": narrows, "owner": owner, "step": step, "predicts": predicts, "old": old}
-
-
-def proposal(kind, place, items, holds=(), split_=None, options=None, reason=None):
-    return {
-        "kind": kind,
-        "place": place,
-        "title": "A made-up proposal",
+        "title": title,
         "items": list(items),
-        "holds": list(holds),
-        "split": split_,
-        "options": options,
+        "order": [{"words": said, "carries": list(carries)} for said, carries in order],
         "reason": reason,
+        "asked": asked,
+        "laid": ledger.laid_of(asked) if laid else None,
     }
 
 
-def part(place, *items, holds=()):
-    """A part of a crossing as a proposal lays it down: its place, its own claims and what must hold there."""
-    return {"place": place, "items": list(items), "holds": list(holds)}
+def plan(said=C, rest=D, command=None, reason=None):
+    """The smallest plan a test lays out, as the band's draft of its ledger: the piece `said` with the row `rest` put
+    with it and, given `command`, a check of the piece by it. Nothing it rests on is declared, so it is asked as
+    extra."""
+    items = [entry("Y", rest)]
+    if command is not None:
+        items.append(entry("K", "The tests pass.", by_command("Run them.", command)))
+    return lay(items, [(said, [each["id"] for each in items])], reason=reason)
 
 
-def shop_split(contracts=None):
-    """The made-up shop's crossing as a proposal lays it down: each part with its own claim, limits and auth under C
-    and web under D, each hole naming its claim by its words, and auth providing limits a contract."""
-    holes = [
-        {"claim": C, "from": ["limits", "auth"], "kind": "fulfils"},
-        {"claim": D, "from": ["web"], "kind": "fulfils"},
-    ]
-    parts = [
-        part("limits", item(L, narrows=under("", C))),
-        part("auth", item(A, narrows=under("", C))),
-        part("web", item(W, narrows=under("", D))),
-    ]
-    return {
-        "parts": parts,
-        "holes": holes,
-        "contracts": [contract("auth", ["limits"])] if contracts is None else list(contracts),
-    }
+def planned(*args, **more):
+    """The proposal `propose` builds from `plan`, and keeps."""
+    return ledger.proposal_of(plan(*args, **more))
 
 
-def shop_crossing(contracts=None, step=PAIR):
-    """The made-up shop's root split into its three parts, in one proposal: C and D above, owned by the parts."""
-    held = proposal(
-        "split",
-        "",
-        [item(C, owner="parts", step=step), item(D, owner="parts", step=step)],
-        split_=shop_split(contracts),
-    )
-    if step != PAIR:
-        for each in held["split"]["parts"]:
-            each["items"] = [{**one, "step": step} for one in each["items"]]
-    return held
+def shown(out) -> str:
+    """What the person is shown of a turn's end: its block, which at a turn held open is the reason the host shows."""
+    return out.get("reason", "") if out.get("decision") == "block" else out.get("systemMessage", "")
 
 
-def shop(scene, holds=(), contracts=None, carried=True, approve=True, on=True, opens=()):
-    """The made-up shop, committed: the root split into limits, auth and web, auth providing limits a contract;
-    every thing in it ticked by the person, and the reading on, unless asked otherwise."""
-    holes = [hole("", C, ["limits", "auth"]), hole("", D, ["web"])]
-    contracts = [contract("auth", ["limits"])] if contracts is None else contracts
-    parts = split(["limits", "auth", "web"], holes, contracts, carried)
-    scene.frame(frame("", [claim(C, owner="parts"), claim(D, owner="parts")], holds, parts, opens))
-    scene.frame(frame("limits", [claim(L, narrows=under("", C))]))
-    scene.frame(frame("auth", [claim(A, narrows=under("", C))]))
-    scene.frame(frame("web", [claim(W, narrows=under("", D))]))
+def shop(scene, holds=(), approve=True, on=True):
+    """The made-up shop, committed: a plan at the root of two pieces, C and D, each shown by its commands alone, with
+    the holds given; every thing in it ticked by the person, and the check on, unless asked otherwise."""
+    scene.frame(frame("", [claim(C, step=None), claim(D, step=None)], holds))
     for path in FILES:
         scene.write(path)
     scene.commit()
     if approve:
-        scene.approve(*PARTS)
+        scene.approve("")
     machine.set_switch(scene.where, on)
     return scene
 
@@ -255,11 +239,6 @@ class Scene:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", message)
 
-    def cover(self) -> None:
-        """The made-up shop's README moved into the web part, so no file of its work lies in no claim's place."""
-        self.git("mv", "README.md", "web/README.md")
-        self.commit("Every file in a claim's place")
-
     def approve(self, *places) -> None:
         """The person's ticks of each place, as the writer makes them: every thing in it, and it as a set."""
         tree = claims.load(self.project)
@@ -286,67 +265,32 @@ class Scene:
         )
         return done.stdout
 
-    def keep(self, place, said, outcome="rests", step=PAIR) -> dict:
-        """A reading of the work as it is now, kept by hand through machine's own writer, with evidence that stands:
-        a reading frame of the claim and records whose levels read again to the outcome. Its step is the claim's own
-        as the frame holds it, where it holds the claim; else the pair made for its words."""
-        tree, trees = claims.load(self.project), self.trees()
-        held = next((each for each in tree.frames.get(place, {"claims": []})["claims"] if each["words"] == said), None)
-        if step == PAIR:
-            step = held["step"] if held is not None and held["step"] is not None else pair(said)
-        cid, sides = claims.claim_id(place, said), recoil.across(tree, place, trees)
-        predicts = held["predicts"] if held is not None else "fulfilled"
-        stepped = claims.step_digest({"step": step})
-        spans = [
-            reading._span("s", "standing", "Made up before.", "a-made-up-empty-tree..a-made-up-tree"),
-            reading._span("a1", "account", "Made up.", f"a-made-up-tree..{trees.get(place)}"),
-        ]
-        interventions, allowed = {"repeat": True, "ablation": True}, {"ablation": ["no", "unclear"]}
-        if reading.inversion(step, said):
-            interventions["inputInversion"], allowed["inputInversion"] = reading.inversion(step, said), ["no"]
-        asked = reading.frame(
-            reading.reading_name(cid, stepped, trees.get(place), sides),
-            "read",
-            said,
-            spans,
-            ["a1"],
-            interventions,
-            allowed,
-            reading.kept_line(step, said),
-            most=2,
-        )
-        folder = self.where / "runs" / f"kept-{uuid.uuid4().hex}"
-        machine.keep_json(folder / "frame.json", asked)
-        (folder / "runs").mkdir()
-        levels = LEVELS[outcome]
-        (folder / "runs" / "1.jsonl").write_text(
-            "".join(json.dumps({"trial": trial, "observation": level}) + "\n" for trial, level in levels.items()),
-            "utf-8",
-        )
-        runs = (folder / "runs").relative_to(self.where).as_posix()
-        machine.keep_reading(
-            self.where,
-            cid,
-            stepped,
-            predicts,
-            trees.get(place),
-            sides,
-            outcome,
-            ["baseline carried"],
-            runs,
-            reading.evidence(self.where, folder),
-        )
-        return machine.readings(self.where)[-1]
-
     def told_unread(self, told, said, why, n=1, predicts="fulfilled") -> None:
         """A claim the change bears on that was not read, as a turn's end tells it: counted with why on the turn's own
-        line, n of them for that why; its own line kept from the person, and told to the session alone."""
+        line, n of them for that why, or, where the check could not run, as a fault line of its own after it; its own
+        line kept from the person, and told to the session alone."""
         lines = told if isinstance(told, list) else told.splitlines()
         own = words.read_line(said, "unread", predicts, why)
-        self.test.assertIn(words.not_read("nostep" if why == words.NO_STEP else why, n), lines[0].split(words.SEP))
+        if words.failed_check(why):
+            self.test.assertIn(words.check_failed(n, why), lines[1:])
+        else:
+            self.test.assertIn(words.not_read(why, n), lines[0].split(words.SEP))
         self.test.assertNotIn(own, lines)
         turn = [row for row in machine.logged(self.where) if row.get("event") == "turn"][-1]
         self.test.assertIn(own, turn.get("aside") or [])
+
+    def late(self, call, place="") -> str:
+        """What a late writer is told as, worked out from the change its calls were given, one call or a list of them:
+        the change's size, and each file's stretch of it by name and size, the largest first, named from the root of
+        the project."""
+        given = ""
+        for each in call if isinstance(call, list) else [call]:
+            text = each["stdin"]
+            start = text.index("\n", text.index("<<< the change ")) + 1
+            given += text[start : text.rindex("\n>>> the change ")]
+        pieces = re.split(r"(?m)^(?=diff --git )", given)[1:]
+        sized = [(re.match(r"diff --git a/(\S+) b/", piece).group(1), len(piece)) for piece in pieces]
+        return words.writer_late(place, len(given), sorted(sized, key=lambda each: (-each[1], each[0])))
 
     def standing(self, place, said) -> recoil.Standing:
         return hooks.see(self.project).shown[(place, claims.claim_id(place, said))]
@@ -368,7 +312,7 @@ class Scene:
         self.hook("UserPromptSubmit", prompt="Made up.")
         change()
         before = len(machine.logged(self.where)) if self.where.exists() else 0
-        out = self.hook("Stop", stop_hook_active=False).get("systemMessage", "")
+        out = shown(self.hook("Stop", stop_hook_active=False))
         rows = machine.logged(self.where)[before:] if self.where.exists() else []
         turns = [row for row in rows if row.get("event") == "turn"]
         return turns[-1].get("said", "") if turns and out.startswith(BLOCK) else out
@@ -376,7 +320,7 @@ class Scene:
     def ended(self, **more) -> str:
         """The turn's end hook alone; what it told in sentences, as `turn` gives them."""
         before = len(machine.logged(self.where)) if self.where.exists() else 0
-        out = self.hook("Stop", stop_hook_active=False, **more).get("systemMessage", "")
+        out = shown(self.hook("Stop", **{"stop_hook_active": False, **more}))
         rows = machine.logged(self.where)[before:] if self.where.exists() else []
         turns = [row for row in rows if row.get("event") == "turn"]
         return turns[-1].get("said", "") if turns and out.startswith(BLOCK) else out
@@ -385,7 +329,7 @@ class Scene:
         """A prompt, the change, and the turn's end; what the person read of it."""
         self.hook("UserPromptSubmit", prompt="Made up.")
         change()
-        return self.hook("Stop", stop_hook_active=False).get("systemMessage", "")
+        return shown(self.hook("Stop", stop_hook_active=False))
 
     def by_hand(self, *argv, marked=False, cwd=None, given=""):
         """`python3 -m frameloop`, run from the project as the band or the person runs it, or from `cwd`, with `given`
@@ -426,17 +370,6 @@ class Scene:
             "approve", ref, *rest, "--shown", shown["shown"] if code == 0 else "none:none", marked=marked
         )
 
-    def examine(self, ident, step=None, reversed_step=None, **readers) -> dict:
-        """The tool's own examination of a kept proposal, as a session asks for it in a shell call, with the reading
-        on as the person switched it and the stand-in maker making `step` and `reversed_step`: the result it kept."""
-        given = {"readers": {"alone-": "worded", "split-": "all", "contract-": "all", **readers}}
-        given.update({key: value for key, value in (("step", step), ("reversed_step", reversed_step)) if value})
-        self.fakes(gadfly=given)
-        machine.set_switch(self.where, True)
-        self.hook("UserPromptSubmit", prompt="Examine it.")
-        self.shell(f": frame-loop examine {ident}", call=f"examine-{ident}-{uuid.uuid4().hex[:6]}")
-        return json.loads((self.where / "proposals" / f"{ident}.examined.json").read_text("utf-8"))
-
     def pressed(self, *argv) -> dict:
         """The band's own write at the person's press: `approve` or `switch` run, and the word it answers kept as the
         band keeps it in the host's store."""
@@ -476,6 +409,13 @@ class Scene:
         given = {"command": command}
         self.hook("PreToolUse", tool_name="Bash", tool_use_id=call, tool_input=given)
         return self.hook("PostToolUse", tool_name="Bash", tool_use_id=call, tool_input=given, tool_response={})
+
+    def done(self, *said) -> None:
+        """The session's word that each piece of these words is done, a shell call each, as the session makes it."""
+        named = reading.handles(claims.load(self.project))
+        for each in said:
+            handle = named[("", claims.claim_id("", each))]
+            self.shell(f": frame-loop done {handle}", call=f"done-{handle}-{uuid.uuid4().hex[:6]}")
 
     def declare(self, place, said) -> dict:
         """The session's declaration that its work in this turn carries a claim, by the claim's handle."""
