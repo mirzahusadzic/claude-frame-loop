@@ -133,6 +133,27 @@ class OpenedTests(unittest.TestCase):
         self.assertTrue(any(change.name == watch.WATCH and change.kind == "watch" for change in looked.changes))
         self.assertEqual(set(looked.trust.ticks), ticked)
 
+    def test_a_watch_gone_beside_its_anchor_keeps_the_persons_filter_trust_and_never_a_forged_one(self):
+        scene = shop(Scene(self))
+        code, answer = scene.by_hand("filters", "on")
+        self.assertEqual(code, 0, answer)
+        scene.hook("SessionStart")  # takes the person's trust, and anchors it
+        (scene.where / watch.WATCH).unlink()
+        looked = watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
+        self.assertTrue(any(change.kind == "watch" for change in looked.changes))  # put back as the anchor kept it
+        self.assertTrue(looked.trust.filters)
+        self.assertTrue(machine.filters_on(scene.where))
+        code, answer = scene.by_hand("filters", "off")
+        self.assertEqual(code, 0, answer)
+        scene.hook("UserPromptSubmit", prompt="Made up.")  # takes the off
+        self.assertFalse(watch.trust(scene.where, take=False).filters)
+        machine.write_whole(scene.where / machine.FILTERS, "on\n")  # another hand
+        (scene.where / watch.WATCH).unlink()
+        looked = watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
+        self.assertTrue(any(change.kind == "watch-lost" for change in looked.changes))  # not as the anchor kept it
+        self.assertFalse(looked.trust.filters)
+        self.assertFalse(machine.filters_on(scene.where))
+
     def test_a_hook_tells_a_watch_its_anchor_no_longer_names(self):
         scene = shop(Scene(self))
         scene.hook("SessionStart")
@@ -189,6 +210,11 @@ class SoundTests(unittest.TestCase):
         last = sorted(bad["chain"], key=int)[-1]
         bad["chain"][last]["state"] = watch._state(bad)
         cases["ticks not a list"] = bad
+        bad = copy()
+        bad["kept"]["filters"] = "off"  # filter trust is kept only where it is on
+        last = sorted(bad["chain"], key=int)[-1]
+        bad["chain"][last]["state"] = watch._state(bad)
+        cases["filter trust kept off"] = bad
         for name, bad in cases.items():
             with self.subTest(case=name):
                 self.assertFalse(watch._sound(json.loads(json.dumps(bad))), name)

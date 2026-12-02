@@ -360,7 +360,7 @@ These keep [the checks never write into the repository](docs/trust.md#n33) and [
 - **Past the chain.** Work further back than `work.CHAIN_COMMITS`, or a head no commit here answers to, is not followed, and is told after the turn's line (`words.BASE_LOST`).
 - **No log row adds work,** nor any bound of the watch's entries; the base of a turn's end is the chain's.
 - **Filter commands.** Git takes a filter's command from its local, global and system configuration, not from the versioned `.gitattributes` alone (`work.FILTER_CONFIG`), so a filter runs as the person.
-- **Filter trust:** a snapshot refuses before `git add` where a clean or process filter is configured, a global one too, and `filters` is not `on`. The alert `words.FILTERS_UNTRUSTED` gives `hooks/hand.sh filters on` with the `installPath` of `claude plugin list --json`.
+- **Filter trust:** a snapshot refuses before `git add` where a clean or process filter is configured, a global one too, and trust is not the person's: `filters` says `on` and the watch took it from their hand (`machine.filters_on`, `watch.Trust.filters`). The alert `words.FILTERS_UNTRUSTED` gives `hooks/hand.sh filters on` with the `installPath` of `claude plugin list --json`.
 
 #### The watch
 

@@ -58,8 +58,8 @@ never does.
   since they are work all the same, but their content is never read for an account. A repository of its own inside the
   project counts by its last commit.
 - <a id="n34"></a>**Git filters run only where you trust them.** Where a project configures Git filters, frame-loop
-  stops before any snapshot and says why, until you run `hooks/hand.sh filters on` from the project. `filters off`
-  takes that trust back.
+  stops before any snapshot and says why, until you run `hooks/hand.sh filters on` from the project. A `filters` file
+  another program writes is no trust, and `filters off` takes yours back.
 - **Where a filter comes from.** Git takes a filter's command from your local, global and system configuration,
   not from the `.gitattributes` file alone. So a filter set up for your whole user account, as Git LFS sets one up,
   needs your trust too.

@@ -144,7 +144,7 @@ def set_filters(where: Path, on: bool, strict: bool = False) -> None:
 
     def write():
         write_whole(where / FILTERS, SWITCH_TEXT[on])
-        return watch.Wrote(None, [FILTERS])
+        return watch.Wrote(None, [FILTERS], filters=on)
 
     watch.hand(where, write, strict=strict)
 
@@ -183,7 +183,15 @@ def switch_read(where: Path) -> tuple[bool, Optional[str]]:
 
 
 def filters_on(where: Path) -> bool:
-    """Whether the person trusts configured Git filters in this project: absent or unclear, they are off."""
+    """Whether the person trusts configured Git filters in this project: only where the file says so and the watch
+    took it from their own hand both, so a file another hand wrote is no trust. Absent or unclear, they are off."""
+    from frameloop import watch
+
+    return filters_written(where) and watch.trust(where).filters
+
+
+def filters_written(where: Path) -> bool:
+    """The filter trust as its file says, whoever wrote it: absent or unclear, off."""
     try:
         return mine(where, FILTERS, 64).decode("utf-8").strip() == "on"
     except (OSError, ValueError, claims.NotPlain, claims.TooLarge):

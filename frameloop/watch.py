@@ -52,11 +52,13 @@ class Change(NamedTuple):
 
 
 class Trust(NamedTuple):
-    """The person's word as the tool took it from their own hand: ticks, sets by place, and the switch."""
+    """The person's word as the tool took it from their own hand: ticks, sets by place, the switch, and their trust in
+    the project's Git filters."""
 
     ticks: frozenset
     sets: dict
     switch: bool
+    filters: bool = False
 
 
 class Looked(NamedTuple):
@@ -67,13 +69,14 @@ class Looked(NamedTuple):
 
 class Wrote(NamedTuple):
     """What a write of the person's own hand did: its result, the files it wrote by the watch's names for them, and
-    what it ticked or switched."""
+    what it ticked or switched, and the filter trust it set."""
 
     result: object
     wrote: list
     ticked: list = []
     sets: Optional[dict] = None
     switch: Optional[bool] = None
+    filters: Optional[bool] = None
 
 
 def _empty() -> dict:
@@ -171,6 +174,7 @@ def hand(where: Path, write, project: Optional[Path] = None, strict: bool = Fals
             "ticked": sorted(done.ticked),
             "sets": done.sets or {},
             "switch": None if done.switch is None else ("on" if done.switch else "off"),
+            **({} if done.filters is None else {"filters": "on" if done.filters else "off"}),
             "during": sorted(held["calls"]),
             "at": time.time(),
         }
@@ -199,18 +203,13 @@ def witness(where: Path, word: dict, waiting: Optional[tuple] = None) -> list[st
         if how != "ok":
             held = _empty()  # a new chain, which the hooks find shorter than its anchors, and tell
         _age(held)
-        persons = _trust_of_word(word)
         taken = json.loads(json.dumps(held))
         _take(taken, "UserPromptSubmit", "")
+        persons = _trust_of_word(word)._replace(filters=trust_of(taken).filters)  # the band's word holds no filters
         if not held["calls"] and trust_of(taken) != persons:
-            if trust_of(held) != persons:  # the record itself, not only writes of the person's own writer waiting
+            if trust_of(held)._replace(filters=persons.filters) != persons:  # the record, not writes waiting
                 restored.append(WATCH)
-            held["kept"] = {
-                "ticks": sorted(persons.ticks),
-                "sets": persons.sets,
-                "switch": "on" if persons.switch else "off",
-                "upto": max(_numbers(held), default=held["kept"]["upto"]),
-            }
+            held["kept"] = _kept_of(persons, max(_numbers(held), default=held["kept"]["upto"]))
         stand = {name: machine._digest(where / name) for name in restored if name != WATCH}
         _append(
             held,
@@ -393,7 +392,14 @@ def anchor_of(held: dict) -> dict:
 
 def trust_of(held: dict) -> Trust:
     kept = held["kept"]
-    return Trust(frozenset(kept["ticks"]), dict(kept["sets"]), kept["switch"] == "on")
+    return Trust(frozenset(kept["ticks"]), dict(kept["sets"]), kept["switch"] == "on", kept.get("filters") == "on")
+
+
+def _kept_of(trust: Trust, upto: int) -> dict:
+    """What the watch keeps of the person's word: filter trust only where it is on, so a watch kept before it was
+    kept reads the same."""
+    kept = {"ticks": sorted(trust.ticks), "sets": trust.sets, "switch": "on" if trust.switch else "off", "upto": upto}
+    return {**kept, "filters": "on"} if trust.filters else kept
 
 
 # The chain.
@@ -415,15 +421,10 @@ def _opened(where: Path, project: Path, session: str, call: str, tool: str) -> t
     fresh["files"] = files(where, project)
     found = _found(where)
     if how == "absent":  # the first look: what is there is taken as it is
-        fresh["kept"] = {
-            "ticks": sorted(found.ticks),
-            "sets": found.sets,
-            "switch": "on" if found.switch else "off",
-            "upto": -1,
-        }
+        fresh["kept"] = _kept_of(found, -1)
         fresh["baseline"] = True
         return fresh, []
-    kept = {"ticks": sorted(found.ticks), "sets": found.sets, "switch": "on" if found.switch else "off", "upto": -1}
+    kept = _kept_of(found, -1)
     newest = max(anchors, key=lambda anchor: anchor["n"], default={})
     restored = newest.get("kept") == _kept_digest(kept)
     if restored:
@@ -440,9 +441,9 @@ def _records(where: Path) -> bool:
 
 
 def _found(where: Path) -> Trust:
-    """approved.json and the switch as they stand."""
+    """approved.json, the switch and the filter trust as they stand."""
     held = approval.read(where)
-    return Trust(frozenset(held.ticks), held.sets, machine.reading_on(where))
+    return Trust(frozenset(held.ticks), held.sets, machine.reading_on(where), machine.filters_written(where))
 
 
 def _read(where: Path) -> tuple[Optional[dict], str]:
@@ -482,7 +483,9 @@ def _sound(held) -> bool:
     if numbers and held["chain"][str(numbers[-1])].get("state") != _state(held):
         return False
     kept = held["kept"]
-    if set(kept) != {"ticks", "sets", "switch", "upto"} or kept["switch"] not in ("on", "off"):
+    if set(kept) - {"filters"} != {"ticks", "sets", "switch", "upto"} or kept["switch"] not in ("on", "off"):
+        return False
+    if kept.get("filters", "on") != "on":  # kept only where it is on
         return False
     if not isinstance(kept["ticks"], list) or not isinstance(kept["sets"], dict) or type(kept["upto"]) is not int:
         return False
@@ -573,6 +576,10 @@ def _take(held: dict, event: str, session: str) -> None:
             kept["sets"] = {**kept["sets"], **(entry.get("sets") or {})}
             if entry.get("switch") in ("on", "off"):
                 kept["switch"] = entry["switch"]
+            if entry.get("filters") == "on":
+                kept["filters"] = "on"
+            elif entry.get("filters") == "off":
+                kept.pop("filters", None)
         kept["upto"] = n
 
 
@@ -688,4 +695,5 @@ def _state(held: dict) -> str:
 
 
 def _kept_digest(kept: dict) -> str:
-    return claims.digest("watch-kept", sorted(kept["ticks"]), kept["sets"], kept["switch"])
+    filters = ("filters",) if kept.get("filters") == "on" else ()  # a watch kept before filter trust digests the same
+    return claims.digest("watch-kept", sorted(kept["ticks"]), kept["sets"], kept["switch"], *filters)

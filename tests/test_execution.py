@@ -10,7 +10,7 @@ from unittest import mock
 
 from scene import Scene, shop
 
-from frameloop import machine, words, work
+from frameloop import machine, watch, words, work
 
 FILTER = "execution-test"  # the clean filter this test configures in its own disposable repository
 TRACE = "limits/count.trace"  # a new file the filter's pattern meets, in a place the person's claims own
@@ -43,6 +43,33 @@ class CleanFilterTests(unittest.TestCase):
         with self.assertRaises(work.Filters):
             work.snapshot(scene.project, scene.where)
         self.assertFalse(marker.exists())
+        self.assertFalse(machine.filters_on(scene.where))
+
+    def test_a_filters_file_another_hand_wrote_lets_no_filter_run(self):
+        scene = shop(Scene(self), on=False)
+        marker = scene.outside / "clean-ran-foreign.txt"
+        clean(scene, marker)
+        marker.unlink(missing_ok=True)
+        scene.hook("SessionStart")  # the watch has looked: the trust is off, as the person left it
+        (scene.where / machine.FILTERS).write_text("on\n", "utf-8")  # another hand, never the person's own
+        told = scene.hook("UserPromptSubmit", prompt="Made up.").get("systemMessage", "")
+        scene.write(TRACE, WORDS)
+        scene.hook("Stop", stop_hook_active=False)
+        self.assertFalse(marker.exists())  # git ran no filter on a trust the person never gave
+        self.assertFalse(machine.filters_on(scene.where))
+        self.assertIn(words.FILTERS_UNTRUSTED, told)
+
+    def test_the_persons_own_trust_in_filters_outlives_the_bands_look(self):
+        scene = shop(Scene(self), on=False)
+        code, answer = scene.by_hand("filters", "on")
+        self.assertEqual(code, 0, answer)
+        word = machine.copies(scene.where)
+        self.assertEqual(watch.witness(scene.where, word), [])  # the band's word holds no filters, and puts none back
+        self.assertTrue(machine.filters_on(scene.where))
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        self.assertTrue(machine.filters_on(scene.where))
+        code, answer = scene.by_hand("filters", "off")
+        self.assertEqual(code, 0, answer)
         self.assertFalse(machine.filters_on(scene.where))
 
     def test_a_git_config_query_that_fails_refuses_the_snapshot(self):
