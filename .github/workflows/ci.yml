@@ -17,7 +17,7 @@ jobs:
   test:
     name: Python ${{ matrix.python }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 45  # the suite runs forward and then reversed, and a macOS runner passed 25
     env:
       PYTHONUTF8: "1"
     strategy:

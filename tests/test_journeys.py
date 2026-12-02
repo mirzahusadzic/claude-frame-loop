@@ -13,6 +13,8 @@ from frameloop import words
 
 
 class JourneyTests(unittest.TestCase):
+    maxDiff = None  # a frame that differs on a runner is printed whole, with the reason a part was not read
+
     def test_each_journey_shows_what_its_storyboard_says_and_its_record_is_made_now(self):
         bands = {}
         for name in journey.JOURNEYS:
