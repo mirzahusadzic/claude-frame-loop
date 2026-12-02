@@ -603,6 +603,7 @@ def turn(
     deadline: float,
     rows: list,
     judge: Optional[dict] = None,
+    opened: tuple = (frozenset(), frozenset()),
 ) -> tuple[list, dict, dict]:
     """The reading at a turn's end, under the reading's own lock, so two turn ends at once make each account and each
     reading once: the second finds what the first kept. Gives the lines for the session; by (place, claim id) each
@@ -614,7 +615,7 @@ def turn(
     try:
         with machine.waited(where, machine.READING_LOCK, deadline - 60, running.waiting):
             running.resumed()  # what the run reads, as it began, where it waited for the lock
-            return _turn(project, where, tree, ticks, now, held, session, deadline, rows, owed, judge)
+            return _turn(project, where, tree, ticks, now, held, session, deadline, rows, owed, judge, opened)
     except machine.Locked:
         asked = set(owed) | {  # what is owed stays owed
             (place, claims.claim_id(place, each["words"])) for place, each, *_ in _to_judge(tree, ticks, judge or {})
@@ -682,6 +683,7 @@ def _turn(
     rows: list,
     owed: set = frozenset(),
     judge: Optional[dict] = None,
+    opened: tuple = (frozenset(), frozenset()),
 ) -> tuple[list, dict, dict]:
     """Each open row of the person's of each piece to judge now, read part by part and kept through machine's own
     writer: those of each piece declared done in this turn whose commands held, and those owed a reading at the last
@@ -709,7 +711,7 @@ def _turn(
             unread[(place, claims.claim_id(place, claim["words"]))] = (said, told)
     # every task due with no reading at its address, at any turn's end: one whose piece was done in this turn, one
     # laid out again in new words, or one whose reading could not run before
-    for place, row, found, told in _aboves_due(project, where, tree, ticks, held, now, deadline):
+    for place, row, found, told in _aboves_due(project, where, tree, ticks, held, now, deadline, opened):
         lines.append(words.read_line(row["words"], found, row["predicts"], told))
         block.append((row["words"], found, told))
         if found == "unread":
@@ -723,12 +725,23 @@ def _turn(
 
 
 def _aboves_due(
-    project: Path, where: Path, tree: claims.Tree, ticks: set, held: work.Chain, now: str, deadline: float
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    ticks: set,
+    held: work.Chain,
+    now: str,
+    deadline: float,
+    opened: tuple = (frozenset(), frozenset()),
 ) -> list:
     """Each row above the pieces of the person's that is due now and has no reading at its address, read now: in its
     own words, the parts resting on it its lines, its reversal the code's, over the work of every piece resting on
-    it. Gives (place, row, outcome, why) for each read."""
-    state, found = pieces_now(project, where, tree, now, machine.readings(where), set(), True, deadline), []
+    it. `opened` is the pieces a command or a contract keeps open and those opened across a contract, as the hooks
+    see them, so a task is never read while a contract under it does not hold. Gives (place, row, outcome, why) for
+    each read."""
+    failing, across = opened
+    rows = machine.readings(where)
+    state, found = pieces_now(project, where, tree, now, rows, set(failing), True, deadline, set(across)), []
     pieced = piece.of(tree)
     for place, row, asked, keys in aboves(tree):
         mine = approval.claim_is_persons(ticks, place, tree.frames[place], row)

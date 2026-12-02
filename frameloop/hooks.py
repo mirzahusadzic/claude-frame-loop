@@ -408,7 +408,17 @@ def stop(event: dict, project: Path) -> tuple:
             said_, about = _reads(seen, where, judge)
             with running.running(where, session, said_, deadline, started, about) as run:
                 read, unread, block = reading.turn(
-                    project, where, seen.tree, seen.ticks, now, held, session, deadline, rows, judge=judge
+                    project,
+                    where,
+                    seen.tree,
+                    seen.ticks,
+                    now,
+                    held,
+                    session,
+                    deadline,
+                    rows,
+                    judge=judge,
+                    opened=_opened(seen.tree, _lasts_after(seen, done_checks, _done_words(seen, finished))),
                 )
             read = [*read, *unjudged]
             took = run.spent()
@@ -694,16 +704,8 @@ def see(
     pieced = {}
     if now is not None:
         until = deadline if deadline is not None else time.monotonic() + SEE_SECONDS
-        down = {commands[key] for key in lasts if key in commands}
-        crossed = {
-            (pacts[key], claims.claim_id(pacts[key], said))
-            for key in lasts
-            if key in pacts
-            for said in _crossed(lasts[key])
-        }
-        pieced = reading.pieces_now(
-            project, where, tree, now, machine.readings(where), down | crossed, on, until, crossed
-        )
+        down, crossed = _opened(tree, lasts)
+        pieced = reading.pieces_now(project, where, tree, now, machine.readings(where), down, on, until, crossed)
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
     return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced)
 
@@ -1005,6 +1007,24 @@ def _done_words(seen: Seen, finished: dict) -> frozenset:
     )
 
 
+def _opened(tree: claims.Tree, lasts: dict) -> tuple[frozenset, frozenset]:
+    """The pieces held open by what did not hold, as the last results keep them: each whose own command failed, and
+    each a plan's contract opened across it, with those across it apart. The turn's end's reading of tasks takes the
+    same, so a task is never due while a contract under it does not hold."""
+    commands = {
+        claims.hold_tick(key[0], each_hold): key for key, each in piece.of(tree).items() for each_hold in each["holds"]
+    }
+    pacts = {claims.hold_tick(place, thing): place for place, thing, _ in hold.pacts(tree)}
+    down = {commands[key] for key in lasts if key in commands}
+    crossed = frozenset(
+        (pacts[key], claims.claim_id(pacts[key], said))
+        for key in lasts
+        if key in pacts
+        for said in _crossed(lasts[key])
+    )
+    return frozenset(down | crossed), crossed
+
+
 def _crossed(last: dict) -> list:
     """The pieces a plan's contract that did not hold opened across it, as its last result keeps them."""
     held = last.get("across")
@@ -1015,6 +1035,14 @@ def _keep_lasts(seen: Seen, checks: list[tuple], done: frozenset = frozenset()) 
     """Keeps the last result of each check that ran and did not hold, and lets go of each that held, as the hooks'
     own write, which the watch records: a plan's contract's with the pieces it opens across it, by the pieces of it
     declared done."""
+    held = _lasts_after(seen, checks, done)
+    if held != machine.lasts(seen.where):
+        watch.kept(seen.where, (machine.LAST,), lambda: machine.keep_lasts(seen.where, held))
+
+
+def _lasts_after(seen: Seen, checks: list[tuple], done: frozenset = frozenset()) -> dict:
+    """The checks' last results as they stand once `checks` ran: each that did not hold kept, a plan's contract's
+    with the pieces it opens across it, and each that held let go."""
     held = dict(seen.lasts)
     pacts = {claims.hold_tick(place, thing): named for place, thing, named in hold.pacts(seen.tree)}
     for kind, name, result, _, key, place, *_ in checks:
@@ -1030,8 +1058,7 @@ def _keep_lasts(seen: Seen, checks: list[tuple], done: frozenset = frozenset()) 
             }
         else:
             held.pop(key, None)
-    if held != machine.lasts(seen.where):
-        watch.kept(seen.where, (machine.LAST,), lambda: machine.keep_lasts(seen.where, held))
+    return held
 
 
 def _unknown_lasts(project: Path, where: Path, trust: watch.Trust) -> None:

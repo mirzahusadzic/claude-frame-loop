@@ -799,6 +799,49 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(scene.standing("", RISKY).tension, "fulfilled")  # it holds again: nothing across it is open
         self.assertEqual(scene.standing("", user).tension, "fulfilled")
 
+    def test_a_task_is_never_read_while_a_contract_under_it_does_not_hold(self):
+        scene = Scene(self)
+        ok, fits = (shlex.quote(str(scene.outside / name)) for name in ("pass", "fits"))
+        (scene.outside / "pass").write_text("yes\n", "utf-8")  # the provider's work does not fit yet: no «fits»
+        user = "Saved notes load in the viewer."
+        contract = {"how": "contract", "words": "Run it.", "command": f"test -f {fits}", "provider": P}
+        items = [
+            declared("UP1", TASK),
+            declared("UP2", user),
+            entry("C", "The list tests pass.", by_command("Run them.", f"test -f {ok}"), [on_item("UP1")]),
+            entry("D", "The viewer tests pass.", by_command("Run those.", f"test -f {ok}"), [on_item("UP2")]),
+            entry("K", "The viewer reads the list's format.", {**contract, "dependents": [RISKY]}, [on_item("UP2")]),
+        ]
+        code, said = scene.approving(
+            scene.propose(lay(items, [(P, ["C"]), (RISKY, ["D"])]))["id"], "--ticked", "0,1,2,3"
+        )
+        self.assertEqual(code, 0, said)
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        named = reading.handles(claims.load(scene.project))
+        first, second = (named[("", claims.claim_id("", said_))] for said_ in (P, RISKY))
+
+        def turn(handle, files):
+            scene.hook("UserPromptSubmit", prompt="Go.")
+            for path, text in files.items():
+                scene.write(path, text)
+            for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
+                scene.shell(f": frame-loop {marker}", call=f"t-{len(scene.calls())}-{n}")
+            scene.hook("Stop", stop_hook_active=False)
+
+        def task_read() -> list:
+            return [f for f in asked(scene, "reading-") if f["inputs"][0]["text"] == reading.question(user)]
+
+        turn(first, {"list.py": "notes = 1\n"})
+        turn(second, {"view.py": "shown = 1\n"})  # its done runs the contract, which does not hold
+        self.assertEqual(task_read(), [])  # not due: never read while the contract under it fails
+        self.assertEqual(scene.standing("", user).tension, "open")
+        (scene.outside / "fits").write_text("yes\n", "utf-8")
+        turn(second, {"view.py": "shown = 2\n"})  # the contract holds now: the task is due, and read
+        self.assertEqual(len(task_read()), 1)
+        self.assertEqual(scene.standing("", user).tension, "fulfilled")
+
     def test_a_contract_names_steps_of_the_order(self):
         contract = {"how": "contract", "words": "Run it.", "command": "true", "provider": P, "dependents": ["nowhere"]}
         items = [declared("UP1", TASK), entry("R", R, rests=[on_item("UP1")]), entry("K", "A fits B.", contract)]
