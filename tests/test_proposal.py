@@ -632,6 +632,14 @@ class BoundTests(unittest.TestCase):
                 self.assertEqual(str(refused.exception), said or words.not_taken(left.faults[""]))
                 self.assertNotIn(C, [each["words"] for each in (left.frames.get("") or {"claims": []})["claims"]])
 
+    def test_a_plan_sent_whole_meets_the_id_rule_its_ledger_does(self):
+        scene = Scene(self)
+        first = scene.propose(lay([entry("Y1", D)], [(C, ["Y1"])]))["id"]
+        self.assertEqual(scene.approving(first, "--ticked", "0")[0], 0)
+        whole = ledger.proposal_of(lay([entry("Y1", "Other words.")], [("Notes can be exported.", ["Y1"])]))
+        said = scene.propose(whole)  # the plan itself, not its ledger, as a script may send it
+        self.assertEqual((said["id"], said["faults"]), (None, [words.ledger_id_taken("Y1", D)]))
+
     def test_a_plan_that_would_grow_the_frame_past_what_is_read_writes_nothing(self):
         scene = Scene(self)
         held = scene.propose(plan())["id"]

@@ -93,6 +93,8 @@ def propose(file: Path, again: bool = False) -> int:
         if isinstance(held, dict) and "kind" not in held:
             return _laid(project, held, again)
         found = proposal.faults(held) or _reason(project, held)
+        if not found and held["kind"] == "piece":  # a plan sent whole, in its form, meets every guard its ledger does
+            return _laid(project, {**held[proposal.LEDGER], "title": held["title"], "reason": held["reason"]}, again)
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
     return _kept(project, held, again)
