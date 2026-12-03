@@ -430,7 +430,10 @@ GADFLY_FAILED_SAID = "Gadfly exited with {code}: «{said}»"
 GADFLY_FAILED_LOGGED = "Gadfly exited with {code}: «{said}» (its error output: {log})"
 GADFLY_WITHHELD = "a line held back here, as it looked like a secret or the environment"
 ROUTER_REFUSED = "the router refused every call, and again when asked once more"
-READER_UNKNOWN = "FRAME_LOOP_READER «{reader}» is neither sonnet nor luna"
+READER_UNKNOWN = (
+    "FRAME_LOOP_READER «{reader}» is neither sonnet nor luna, so nothing is read; set it to one of them, or unset it, "
+    "and start Claude Code again"
+)
 SECRET_API_KEY = "an API key"
 SECRET_AWS_KEY = "an AWS key"
 SECRET_AWS_SECRET = "an AWS secret key"

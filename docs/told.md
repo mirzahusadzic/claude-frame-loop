@@ -261,7 +261,7 @@ Gadfly exited with {code}: «{said}»
 Gadfly exited with {code}: «{said}» (its error output: {log})
 a line held back here, as it looked like a secret or the environment
 the router refused every call, and again when asked once more
-FRAME_LOOP_READER «{reader}» is neither sonnet nor luna
+FRAME_LOOP_READER «{reader}» is neither sonnet nor luna, so nothing is read; set it to one of them, or unset it, and start Claude Code again
 an API key
 an AWS key
 an AWS secret key
