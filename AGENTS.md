@@ -93,7 +93,7 @@ The plan is the document, and what the person sees and what the session is told 
 - **One word for one thing.** The person meets five nouns: plan, task, command, the check and reader calls.
 - **A row they cannot read is refused** by the form (`ledger._readable`), and the reader is given the check's words, never shaping the row's (`reading.read_words`).
 - **Two views, never mixed.** A stop's reason is the person's block alone, the band and its alerts are drawn from the person's lines, and a row's words are theirs while the reader is given its check's.
-- **Keys that act.** The picker's last line holds only the keys that act at the cursor, and all of them fit one row of 81 columns.
+- **Keys that act.** The picker's last line holds only the keys that act at the cursor, and with the pane holding the keys they fit one row of 81 columns. Without the keys and with words in the prompt, it first says what enter sends and how to reach the keys, and may take a second row, each piece whole (`view.footPieces`).
 
 #### The parts and how they talk
 
@@ -190,12 +190,18 @@ These keep [the frame files](docs/trust.md#n30): what the person approved lies i
 - **A row** holds `words`, `of`, `narrows`, `owner`, `step`, `predicts` (`fulfilled` or `open`) and `state` (`open` or `rest`), with `ground` and `whose` (`person`) where closed and its `ledger` labels (`claims.check_claim`). A piece is a row of its work whose `narrows` is null, with the rows that narrow it.
 - **A task** is a row owned by `parts` with `narrows` null: a commitment the person declared, above the pieces.
 - **A hold** holds `words` and a `command` naming its `piece`, or `untouched`, a path rule; a contract names the pieces it joins (`claims.check_hold`).
+- **A path rule's paths** are written from the top of the project, never absolute nor climbing out with `..`, or it could meet nothing and always hold (`claims.rooted`).
 - **Found items** are never read and in no tick, and every item a row rests on is there (`claims._unpieced`).
 - **Known by place and words.** A row's id is the digest of its place and words alone (`claims.claim_id`), and a step's digest covers its reversal (`claims.step_digest`).
 - **What a tick covers:** the whole row with its labels and the version, or the whole hold (`claims.ticks`), so a state another hand sets, or a version set back, ticks nothing.
 - **Left out whole.** A file out of its form, or past `claims.FRAME_BYTES`, is left out with one sentence why, though a null `split` or an empty `open` of the builds before the release is read as absent (`claims.SET_ASIDE`). A version 1 file is left out too (`claims.earlier`), and no plan is written over it (`proposal._written`, [a frame before 0.3](docs/proposing.md#n10)).
+#### Words from outside
+
+A frame's words and the names the tool shows come from outside it, and are held to one line.
+
 - **One line a sentence.** Every string in a frame file is one line (`claims.one_line`), so every sentence filled with it stays one line.
 - **Names in a sentence** go through `words.inert`, and a fault begins with the tool's words, never a name.
+- **What shows nothing** is one list, `words.UNSHOWN` with stray variation selectors (`words.STRAY`), which `words.inert` escapes and the band's `view.shown` replaces; a selector after a letter outside ASCII shapes it and stays. A test holds both sides to one list.
 
 #### A ledger and the plan it builds
 
@@ -208,8 +214,14 @@ The session never writes a plan: `propose` builds it by code from the ledger the
 - **Words that stand alone.** Words that name an item by its id are a fault (`words-alone`, `ledger._names_an_id`).
 - **Words a person reads.** An item's and a step's words, and a question's, are held to `ledger._readable`: at most `ledger.ROW_CHARS` characters, one sentence, no path first, none of `ledger.OWN_WORDS`, and a question ending on its one question mark. Words that stand whole in the person's request, and a word of those they used, are spared.
 - **What the prompt asks.** `words.LAY_OUT` and `words.LAY_ANSWER` ask for a step as one claim, a row's words short and plain, a seen item's check as an account's line, and an open choice as a question. Past the form, the reader of the finished work checks these, no code.
+
+#### What propose holds a plan to
+
+Beyond its form, a plan is held to the frame it goes into, by whichever road it comes.
+
 - **One claim a row.** A row that looks like several claims is named with the faults (`words.several_row`, `proposal.several`), and the same draft sent again with `--again` is kept.
 - **Tried before it is offered.** `propose` sets the whole plan into the frame as the writer would (`proposal.left_out`), and sends back a plan that would leave it out as a fault of the form (`words.ledger_left_out`). Where the frame moved since, the writer refuses with the plan to ask for again (`words.plan_left_out`), never a file to mend.
+- **A plan sent whole.** A proposal of pieces sent to `propose` with its ledger goes through the ledger's own road, so it meets every guard a draft does.
 
 #### What the build makes
 
@@ -228,6 +240,7 @@ These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/propo
 - **Ticked whole.** A plan is written at the root alone, into a frame of pieces or a root with none yet, with `--ticked` naming every item (`proposal.tick`).
 - **Only what was shown.** `approve` reads the proposal once under the watch's lock, writes nothing unless its digest is the one `--shown` names, and holds the lock until the ticks are recorded.
 - **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault.
+- **A frame changed meanwhile.** Before it writes, the approval reads the frame again; where another hand changed it, it sets the plan anew on what is there, `proposal.AGAIN` times at most, then writes nothing (`words.UNWRITTEN`). One another hand left out meanwhile is refused, never written over.
 - **A command gives way** only to one of the same words and the same piece (`proposal._hold`).
 - **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A member gone or come opens the place, and a ticked hold gone from its file still runs.
 - **Its sentence** is `words.plan_approved`, in the person's voice; each piece's handle goes to the session alone.
