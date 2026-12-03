@@ -261,7 +261,7 @@ def _picked(proposal: dict, ticked: list[int]) -> list[dict]:
         raise Refused(words.NOTHING_TICKED)
     if any(not 0 <= n < len(items) for n in ticked):
         raise Refused(words.no_item(",".join(map(str, ticked))))
-    if sorted(set(ticked)) != list(range(len(items))):
+    if sorted(ticked) != list(range(len(items))):  # each item once: a list that names one twice is no whole
         raise Refused(words.PIECE_WHOLE)
     return list(items)
 

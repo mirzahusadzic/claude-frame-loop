@@ -295,7 +295,7 @@ class PieceProposalTests(unittest.TestCase):
     def test_a_piece_ticked_in_part_writes_nothing(self):
         scene = Scene(self)
         held = lay([declared("UP1", E), entry("R", R, rests=[on_item("UP1")])], [(P, ["R"])])  # a row above, a piece
-        for given in ("0", "1"):
+        for given in ("0", "1", "0,0,1"):  # in part, or one item named twice beside the whole
             with self.subTest(given=given):
                 self.assertEqual(
                     scene.picked(held, "--ticked", given), {"written": [], "approved": 0, "said": words.PIECE_WHOLE}
