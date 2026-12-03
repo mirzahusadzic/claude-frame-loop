@@ -292,6 +292,34 @@ class PieceProposalTests(unittest.TestCase):
                 path.write_text(json.dumps(frame), "utf-8")
                 self.assertEqual("" in claims.load(scene.project).faults, faulted)
 
+    def test_the_frame_check_counts_each_id_once_however_many_the_frame_holds(self):
+        class Counted(str):  # an id that counts each comparison made with it
+            asked = 0
+
+            def __eq__(self, other):
+                Counted.asked += 1
+                return str.__eq__(self, other)
+
+            __hash__ = str.__hash__
+
+        def compared(n):  # n items, each resting on the one before: how often their ids are compared
+            found = [
+                {"id": Counted(f"I{k}"), "words": f"Item {k}.", "rests": [{"kind": "item", "id": Counted(f"I{k - 1}")}]}
+                for k in range(1, n + 1)
+            ]
+            found[0]["rests"] = []
+            Counted.asked = 0
+            self.assertIsNone(claims._unpieced({"claims": [], "holds": [], "found": found}))
+            return Counted.asked
+
+        small, large = compared(300), compared(600)
+        self.assertLessEqual(large, 2 * small + 10, (small, large))  # as the frame grows, never as its square
+        found = [{"id": f"I{k}", "words": f"Item {k}.", "rests": []} for k in range(3)]
+        twice = [*found, {**found[1], "words": "Another."}]
+        self.assertEqual(
+            claims._unpieced({"claims": [], "holds": [], "found": twice}), (words.LEDGER_ID_TWICE, {"id": "I1"})
+        )
+
     def test_a_piece_ticked_in_part_writes_nothing(self):
         scene = Scene(self)
         held = lay([declared("UP1", E), entry("R", R, rests=[on_item("UP1")])], [(P, ["R"])])  # a row above, a piece

@@ -7,6 +7,7 @@ out so too, and a part's frame file below .frame, which such a release wrote, is
 
 from __future__ import annotations
 
+import collections
 import hashlib
 import json
 import os
@@ -358,13 +359,13 @@ def _unpieced(frame: dict) -> Optional[tuple[str, dict]]:
     resting = [(each["words"], each["ledger"]) for each in [*frame["claims"], *frame["holds"]] if "ledger" in each]
     resting += [(each["words"], each) for each in frame.get(FOUND, [])]
     resting += [(part["words"], part) for each in frame["claims"] for part in each.get("ledger", {}).get("parts", [])]
-    ids = [labels["id"] for _, labels in resting if "id" in labels]
-    for ident in ids:
-        if ids.count(ident) > 1:
-            return words.LEDGER_ID_TWICE, {"id": ident}
+    counted = collections.Counter(labels["id"] for _, labels in resting if "id" in labels)  # each id counted once
+    twice = [ident for ident, n in counted.items() if n > 1]
+    if twice:
+        return words.LEDGER_ID_TWICE, {"id": twice[0]}
     for said, labels in resting:
         for ref in labels["rests"]:
-            if ref["kind"] == "item" and ref["id"] not in ids:
+            if ref["kind"] == "item" and ref["id"] not in counted:
                 return words.LEDGER_REF_NONE, {"words": said, "id": ref["id"]}
     return None
 
