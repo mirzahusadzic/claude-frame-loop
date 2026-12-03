@@ -35,6 +35,15 @@ class CleanFilterTests(unittest.TestCase):
         self.assertEqual(told, words.FILTERS_UNTRUSTED)
         self.assertFalse(marker.exists())
 
+    def test_while_stopped_for_filters_the_bands_line_says_why(self):
+        scene = shop(Scene(self))  # the check on, and no line written before
+        marker = scene.outside / "clean-ran-band.txt"
+        clean(scene, marker)
+        scene.hook("SessionStart")
+        code, said = scene.by_hand("line", scene.session)
+        self.assertEqual((code, said["alert"]), (0, words.FILTERS_UNTRUSTED))  # drawn on the band and by /frame-loop
+        self.assertFalse(marker.exists())
+
     def test_a_configured_clean_filter_waits_for_the_persons_trust(self):
         scene = shop(Scene(self), on=False)
         marker = scene.outside / "clean-ran.txt"

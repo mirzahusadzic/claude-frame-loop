@@ -193,6 +193,24 @@ test('a name that holds the word ready stays on the band; the tool’s own ready
   assert.equal(lineOf(live('frame-loop: ready: nothing under the frame is open', { open: 0 })).line, '')
 })
 
+test('/frame-loop never answers with the tool’s name alone, whatever state its line is in', () => {
+  const states: Record<string, string> = {
+    'no line at all': '',
+    'a line with every count naught': live('', { open: 0, fulfilled: 0, rest: 0 }),
+    'stopped for the filters': live('frame-loop: Git filters: not trusted here.', {}, { alert: 'frame-loop: Git filters: not trusted here.' }),
+    'a fault alone': live('', {}, { faults: ['frame-loop: .frame/frame.json: not JSON; left out until mended'] }),
+    'a run going on': live('', {}, { now: NOW }),
+    'open tasks alone': live('', {}, { tasks: ['  · open  1  Notes can be exported.'] }),
+    'counts': live('Checked.', { open: 1, fulfilled: 1 }),
+  }
+  for (const [state, text] of Object.entries(states)) {
+    const said = answered(commandText(lineOf(text), 1000))
+    assert.ok(said.trim() && said.trim() !== LABELS.name, `${state}: «${said}»`)
+    assert.ok(!said.split('\n').some(row => row.trim() === LABELS.name), `${state}: a row of the name alone`)
+  }
+  assert.equal(answered(commandText(lineOf(''), 0)), LABELS.usage) // nothing to say: what can be typed
+})
+
 test('/frame-loop on and off switch only by the person’s hand', () => {
   assert.deepEqual(commandOf('', false), { kind: 'show' })
   assert.deepEqual(commandOf(' OFF ', true), { kind: 'switch', to: 'off' })

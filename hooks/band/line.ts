@@ -145,16 +145,19 @@ export const nowText = (now: Now, seconds: number, units: Units): string => {
 // «frame-loop: The check is now on.» reads «frame-loop: frame-loop: …» on the screen otherwise.
 export const answered = (text: string) => text.replace(new RegExp(`^${LABELS.name}(?:: | · )`), '')
 
-// /frame-loop: the line at rest, no count of naught in it, the alert where there is one, each standing fault's line,
-// never a turn's routine sentence, and what runs, where a run goes on.
-export const commandText = (l: Line, seconds: number) =>
-  [
-    restText(l),
+// /frame-loop: the line at rest where it counts anything, no count of naught in it, each open task, the alert where
+// there is one, each standing fault's line, never a turn's routine sentence, and what runs, where a run goes on; and
+// never the tool's name alone: with nothing else to say, what can be typed.
+export const commandText = (l: Line, seconds: number) => {
+  const said = [
+    ...(restTail(l) ? [restText(l)] : []),
     ...l.tasks, // each open task by its number and words, state first
     ...(l.alert ? [l.alert] : []),
     ...l.faults.filter(fault => fault !== l.alert),
     ...(l.now ? [nowText(l.now, seconds, l.units)] : []),
-  ].join('\n')
+  ]
+  return (said.length ? said : [LABELS.usage]).join('\n')
+}
 
 const WINDOWS_NAMES = new Set([
   'con', 'prn', 'aux', 'nul', 'clock$',

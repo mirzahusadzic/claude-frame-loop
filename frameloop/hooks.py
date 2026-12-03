@@ -1332,8 +1332,10 @@ def _band(
         unapproved = was if isinstance(was, dict) and set(was.get("proposals") or []) & set(waits) else None
     if seen is None:
         if not isinstance(held.get("tension"), dict):
-            seen = see(project)
-        tension = held["tension"] if seen is None else _tension(seen)
+            with contextlib.suppress(work.Filters):  # stopped before any snapshot: the line still says why
+                seen = see(project)
+        was = held.get("tension") if isinstance(held.get("tension"), dict) else dict.fromkeys(TENSION, 0)
+        tension = was if seen is None else _tension(seen)
         flags = (held.get("flags") if isinstance(held.get("flags"), dict) else {}) if seen is None else _flags(seen)
     else:
         tension, flags = _tension(seen), _flags(seen)
