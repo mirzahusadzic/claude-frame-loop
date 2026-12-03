@@ -101,12 +101,11 @@ def handles(tree: claims.Tree) -> dict:
         for place, frame in tree.frames.items()
         for each in frame["claims"]
     }
-    found = {}
-    for place, cid in ids:
-        size = 6
-        while any(other != cid and other.startswith(cid[:size]) for _, other in ids):
-            size += 1
-        found[(place, cid)] = cid[:size]
+    order, shared = sorted({cid for _, cid in ids}), {}
+    for left, right in zip(order, order[1:]):  # an id's longest prefix any other shares is one its neighbours share
+        common = len(os.path.commonprefix([left, right]))
+        shared[left], shared[right] = max(shared.get(left, 0), common), max(shared.get(right, 0), common)
+    found = {(place, cid): cid[: max(6, shared.get(cid, 0) + 1)] for place, cid in ids}
     owned = {
         (place, claims.claim_id(place, each["words"]))
         for place, frame in tree.frames.items()

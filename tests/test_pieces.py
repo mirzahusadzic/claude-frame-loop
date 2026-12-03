@@ -6,9 +6,11 @@ proposal is, approved whole, and written into a root of pieces alone."""
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import os
 import re
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scene import (
     Scene,
@@ -432,6 +434,40 @@ def approved(test):
 
 
 class DeclaredTests(unittest.TestCase):
+    def test_each_handle_is_the_shortest_prefix_no_other_id_shares_found_in_one_pass(self):
+        class Counted(str):  # an id that counts each comparison made with it
+            asked = 0
+
+            def startswith(self, *given):
+                Counted.asked += 1
+                return str.startswith(self, *given)
+
+            def __ne__(self, other):
+                Counted.asked += 1
+                return str.__ne__(self, other)
+
+            def __lt__(self, other):
+                Counted.asked += 1
+                return str.__lt__(self, other)
+
+        made = claims.claim_id
+
+        def compared(n):  # the handles of n pieces: how often their ids are compared
+            rows = [{"words": f"Notes keep order {k}.", "owner": "work", "narrows": None} for k in range(n)]
+            Counted.asked = 0
+            with mock.patch.object(claims, "claim_id", lambda place, said: Counted(made(place, said))):
+                found = reading.handles(claims.Tree(frames={"": {"claims": rows}}))
+            return found, Counted.asked
+
+        found, small = compared(200)
+        _, large = compared(400)
+        self.assertLessEqual(large, 3 * small, (small, large))  # near the frame's size, never its square
+        ids = sorted(cid for _, cid in found)
+        for (_, cid), handle in found.items():  # the fewest digits, at least six, that no other id begins with
+            self.assertEqual(
+                len(handle), max(6, *(len(os.path.commonprefix([cid, other])) + 1 for other in ids if other != cid))
+            )
+
     def test_only_a_piece_has_a_handle_and_a_row_of_it_declares_the_piece(self):
         scene, handle = approved(self)
         self.assertEqual(list(reading.handles(claims.load(scene.project))), [("", claims.claim_id("", P))])
