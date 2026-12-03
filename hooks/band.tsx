@@ -544,7 +544,7 @@ export const register: Register = on => {
       const ran = await run($, 'switch', [c.to], 15000)
       await keep($, ran)
       const o = (await read($, picker)).open
-      if (ran.exitCode === 0 && o) await refresh($, o)
+      if (ran.exitCode === 0 && o && !o.changed && !o.writing) await refresh($, o) // never under the writer
       return { text: answered(saidOf(ran, 'switch')) }
     }
     await tick($)

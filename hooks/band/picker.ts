@@ -118,7 +118,7 @@ export const step = (s: Picker, e: Event): Step => {
   const cursorIn = (x: Open, at: string) => (stopsOf(x).includes(at) ? at : firstCursor(x))
   switch (e.type) {
     case 'reshown': {
-      if (e.id !== o.id) return same_
+      if (e.id !== o.id || o.writing) return same_ // under the writer nothing changes: the write tells what it found
       const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, ...(e.reads ? { reads: e.reads } : {}) }
       if (e.shown !== o.shown) { // the plan itself changed: shown as it now stands, the answers given here gone
         const fresh = { ...next, answered: [], changing: '', typed: '', details: '' }

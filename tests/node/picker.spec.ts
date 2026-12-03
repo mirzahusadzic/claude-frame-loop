@@ -69,6 +69,9 @@ test('o approves the whole, offered only when nothing is left to review; enter o
   assert.deepEqual(run([{ type: 'press' }], all).effects, [{ kind: 'approve', id: '4', args }])
   const writing = run([{ type: 'approve' }, { type: 'move', by: 1 }, { type: 'approve' }], all)
   assert.equal(writing.effects.length, 1) // nothing changes under the writer
+  const p = read(PLAN)
+  const switched = run([{ type: 'reshown', id: '4', proposal: p, shown: 'other', check: 'off' }], writing.state)
+  assert.deepEqual([switched.state.open?.answered, switched.effects], [all.open?.answered, []]) // their yes kept for the write
 })
 
 test('a proposal changed under the open picker shows as it now stands, its answers gone', () => {
