@@ -761,8 +761,8 @@ HAND_LOCKED = (
 
 # The band's look: the person's word as the band keeps it in the host's own store, held to what this machine holds.
 RESTORED = (
-    "frame-loop: {what}: put back to the person's word as the band keeps it; what another hand wrote there counts for "
-    "nothing"
+    "frame-loop: your approvals and switch: put back to your word as you last gave it; what another hand wrote there "
+    "counts for nothing"
 )
 FAULTS += (RESTORED, WORD_SET_ASIDE)
 FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, NOTHING_TICKED, UNWRITTEN, NOT_SHOWN)
@@ -1977,8 +1977,9 @@ def changed_since_shown(ident: str) -> str:
 
 
 def restored(names: list[str]) -> str:
-    """What the band's look put back, by the files' own names, said once on the band's line and to the session."""
-    return RESTORED.format(what=names[0] if len(names) == 1 else f"{', '.join(names[:-1])} {AND} {names[-1]}")
+    """What the band's look put back, said once on the band's line and to the session as the person's own approvals
+    and switch, whichever of their files and record it was: no file of the tool's is named to them."""
+    return RESTORED
 
 
 def during_call(verb: str, tool: str) -> str:

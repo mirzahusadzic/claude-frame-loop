@@ -327,7 +327,7 @@ frame-loop: Git filters: not trusted here, so frame-loop stopped before running 
 ### The band's look, at each prompt, before each turn's end and as a session starts
 
 ````text
-frame-loop: {what}: put back to the person's word as the band keeps it; what another hand wrote there counts for nothing
+frame-loop: your approvals and switch: put back to your word as you last gave it; what another hand wrote there counts for nothing
 ````
 
 ### While a check runs, for the band
