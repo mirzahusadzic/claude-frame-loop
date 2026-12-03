@@ -18,7 +18,7 @@ from test_checked import counted, passing
 from test_footprint import CID, chain, work_on
 from test_pieces import P, R, S
 
-from frameloop import claims, hooks, ledger, machine, reading, words, work
+from frameloop import claims, hooks, ledger, machine, reading, recoil, words, work
 from frameloop import piece as pieces
 from frameloop import proposal as writer
 
@@ -128,6 +128,14 @@ class JudgedOnceTests(unittest.TestCase):
         work_on(scene, {})  # a turn that changes nothing: the piece is read as it was done
         self.assertEqual(len(asked(scene, "reading-")), 2)
         self.assertEqual(scene.standing("", P).tension, "fulfilled")
+
+    def test_the_reach_of_a_frame_is_built_once_however_many_tasks_it_holds(self):
+        scene, _ = tasked(self, also=("Notes can be exported.", "Notes can be shared."))
+        seen = hooks.see(scene.project)
+        with mock.patch.object(ledger, "reach", wraps=ledger.reach) as reach:
+            shown = recoil.standings(seen.tree, seen.ticks, True, seen.sets, pieces=seen.pieces)
+        self.assertEqual(len([key for key in shown if key[1] in {claims.claim_id("", TASK)}]), 1)
+        self.assertEqual(reach.call_count, 1)  # once for the frame, not once a task
 
     def test_the_bands_line_after_a_turns_end_carries_the_count_its_block_told(self):
         scene, handle = tasked(self)

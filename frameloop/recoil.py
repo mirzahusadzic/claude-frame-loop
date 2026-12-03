@@ -49,6 +49,7 @@ def standings(
     holds, and so does each place in `failing`, where a path rule did not hold at its last change, until it holds."""
     shown: dict = {}
     sets = sets or {}
+    reaches: dict = {}  # each frame's reach, built once however many rows above it holds
 
     def standing(place: str, frame: dict, claim: dict) -> Standing:
         cid = claims.claim_id(place, claim["words"])
@@ -59,7 +60,10 @@ def standings(
         if claims.drift(frame, sets.get(place)) or place in failing:
             return Standing("open", False)
         if claim["owner"] == "parts":
-            return above_standing((pieces or {}).get((place, cid)), on and due(place, frame, claim, pieces or {}))
+            if place not in reaches:
+                reaches[place] = ledger.reach(frame)
+            due_ = on and due(place, frame, claim, pieces or {}, reaches[place])
+            return above_standing((pieces or {}).get((place, cid)), due_)
         if (place, cid) in (pieces or {}):
             return piece_standing(pieces[(place, cid)], claim, on)
         return Standing("unread", False)  # no piece known: with the reading off, as no snapshot was made
@@ -119,11 +123,12 @@ def _passed(place: str, frame: dict, row: dict, pieces: dict) -> bool:
     return True
 
 
-def due(place: str, frame: dict, claim: dict, pieces: dict) -> bool:
+def due(place: str, frame: dict, claim: dict, pieces: dict, reach: Optional[dict] = None) -> bool:
     """A row above the pieces of a frame of pieces is due when one item of the work or more rests on it, at any
     depth, and no piece holds it open (`holding`): each part or command resting on it passed, whatever else its
     piece holds."""
-    ident, reach = (claim.get("ledger") or {}).get("id"), ledger.reach(frame)
+    ident = (claim.get("ledger") or {}).get("id")
+    reach = reach if reach is not None else ledger.reach(frame)  # built once by a caller that asks for many
     rows = [each for each in frame["claims"] if each["owner"] == "work" and each["narrows"] is None]
     resting = [
         each
