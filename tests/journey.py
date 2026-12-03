@@ -562,6 +562,7 @@ JOURNEYS = {
     "a-command-failed": lambda band: _two_tasks(band, failing=True),
     "work-not-declared": _two_tasks,
     "a-reader-in-doubt": lambda band: _two_tasks(band, readers={PARTS[1][0]: "stuck", PARTS[1][1]: "unclear"}),
+    "a-task-in-its-own-words": lambda band: _two_tasks(band, readers={TASKS[0]: "gap"}),
 }
 
 

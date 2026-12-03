@@ -103,7 +103,6 @@ FILE_MANY · test_pieces.DeclaredTests
 UNDECLARED_HOW · test_hooks.PromptTests
 PIECE_LINE · test_footprint.FootprintTests
 BLOCK_WHY_TWO · test_rest.PieceStateTests
-BLOCK_GAP · test_reading.OutcomeTests
 BLOCK_UNSPOKEN · test_reading.OutcomeTests
 BLOCK_DOUBT · test_reading.OutcomeTests
 BLOCK_DOUBT_UNSETTLED · test_judged.OneTurnTests

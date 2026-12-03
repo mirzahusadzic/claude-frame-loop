@@ -1701,6 +1701,610 @@ export const JOURNEYS: Record<string, any> = {
   ],
   "pending": false
  },
+ "a-task-in-its-own-words": {
+  "faults": [],
+  "frames": [
+   {
+    "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"folder\": \"/made-up/machine\"}\n"
+      },
+      "args": [],
+      "stdin": null,
+      "verb": "where"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"copies\": {\"approved.json\": null, \"switch\": null}, \"digests\": {\"approved.json\": null, \"switch\": null}}\n"
+      },
+      "args": [],
+      "stdin": "",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       ""
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":null}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": []}\n"
+      },
+      "args": [
+       "journey"
+      ],
+      "stdin": null,
+      "verb": "line"
+     }
+    ],
+    "draft": null,
+    "files": {
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[]}"
+    },
+    "saw": [],
+    "step": {
+     "kind": "start",
+     "text": ""
+    }
+   },
+   {
+    "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+      },
+      "args": [
+       "on"
+      ],
+      "stdin": null,
+      "verb": "switch"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": []}\n"
+      },
+      "args": [
+       "journey"
+      ],
+      "stdin": null,
+      "verb": "line"
+     }
+    ],
+    "draft": null,
+    "files": {
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[]}"
+    },
+    "saw": [],
+    "setup": true,
+    "step": {
+     "kind": "you type",
+     "setup": true,
+     "text": "/frame-loop on"
+    }
+   },
+   {
+    "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       ""
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": []}\n"
+      },
+      "args": [
+       "journey"
+      ],
+      "stdin": null,
+      "verb": "line"
+     }
+    ],
+    "draft": null,
+    "files": {
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[]}"
+    },
+    "saw": [],
+    "setup": true,
+    "step": {
+     "kind": "you type",
+     "setup": true,
+     "text": "Keep my notes in the order they came, and let me export them."
+    }
+   },
+   {
+    "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"id\": null, \"path\": null, \"faults\": [], \"lay\": \"Keep my notes in the order they came, and let me export them.\\n\\nLay everything you propose or find on these.\\n\\nLAYERS = user_posture, product_posture, sponsor_posture, architecture,\\n         implementation, evidence, uncertainty, consequence\\nROLES = commitment, interpretation, implementation, evidence, unknown, consequence\\nPROVENANCE = declared, source_supported, proposed, unverified\\nSTATUSES = established, observed, proposed, disputed, unknown, missing\\nREF_KINDS = lines, item, external\\n\\nGive each item an id, its layer, role, provenance and status, and what it rests on:\\na file with its lines, another item, or nothing. Leave out a layer that holds nothing.\\n\\nBeside each proposed item say how it is checked. Mark the ones that cannot be\\nchecked in one go as needing opening.\\n\\nClose with the order of work, each step naming the items it carries.\", \"laid\": \"d61705591a1098dc3719bd4bbd145f2eb17294eae4acdc824f1d0d2c540afd96\", \"said\": \"Nothing of this call is kept. Answer the prompt above in the next propose call, as its fields ask: the ledger, with a title and, where a mismatch brought it, the reason. frame-loop builds the proposal from it.\\n\\nA row's words are what the person reads in the picker. Write them as a good command-line tool speaks: one short plain sentence, at most 80 characters, that says what they get or see. No path, no id, and none of this ledger's own words. The same word for the same thing in every row. A question asks one thing they can answer with yes. A risk says what could go wrong for them. Their own words stay as they said them. The check's words are for the reader, and keep the rules below.\\n\\nBefore you send it, hold it to these rules. Its form checks some of them, and the reader of the finished work the rest:\\n- Word each step as one claim its work makes so, in plain words a line of the account could hold, never an activity nor a figure of speech such as «stays green», in words of your own that no item and no other step has: «The list keeps the order notes came in.» beside the declared «Notes are listed in the order they came.», never «Sorting the list».\\n- Word the check of each item checked seen as a line of the account of the finished change would say it: one thing a person using or running the software could then observe, as «The list shows notes in the order they came.», or one thing a page then tells, as «README.md tells how to sort the list.». How the code is built, what you do while you work and what anything costs are never seen: check them by a command, ask the person, or leave them out.\\n- A choice still open is a question for the person, never the words of an item.\\n- A declared commitment that no line of an account could show, as «Every change is checked.», keeps its words and takes a command that shows it, as the whole suite passing. A question would not do: its answer is read against the account too. Where no command can show it, it stays as declared, for the person to close once its work passes.\\n- An item's or a step's words stand alone: they name no item by its id, as UP1, and nothing only this ledger names. What an item rests on goes in its rests.\\n- Each item checked seen, command or person, each that needs opening, and each of the role unknown is carried by exactly one step, no earlier than the steps of the items it rests on. A declared commitment with no check, what you found, and an untouched rule are carried by none.\\n- Check by a command, never seen, an item that names an exact output, as a string, a number or a file's bytes, or that holds the program to how it was before: the account a seen item is read against says neither, so such an item is never also a part to read.\\n- Where one step's work provides what other steps use, as an interface, a file format or a message, check that they fit by a contract: how contract, a command that fails while they do not, the provider's step words and the dependents'. No step carries a contract, and its command runs as any step it joins is done.\\n- What you propose rests on the declared commitment it serves, and a declared commitment rests on nothing you propose.\\n- One claim a row: a row with a semicolon, a colon before a clause, or a list joined by commas and \\\"and\\\" comes back. Split it into rows of one claim each.\\n- A row speaks of the software and its files, never of \\\"the person\\\". A question asks them as \\\"you\\\".\\n- An item the person settles by a question says what the software then does, as «Results at 0 °C and above stay as they are.», never what a word means: it is read against what changed, as any part is.\\n- Last, for each item checked seen, write for yourself the line the account of the finished change would hold for it. An item with no such line is checked another way, or asked.\"}\n"
+      },
+      "args": [
+       "/made-up/plugin-data/drafts/journey.json"
+      ],
+      "stdin": null,
+      "verb": "propose"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": []}\n"
+      },
+      "args": [
+       "journey"
+      ],
+      "stdin": null,
+      "verb": "line"
+     }
+    ],
+    "draft": {
+     "asked": "Keep my notes in the order they came, and let me export them.",
+     "laid": null,
+     "title": "Notes in order, and exported"
+    },
+    "files": {
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[]}"
+    },
+    "saw": [],
+    "setup": true,
+    "step": {
+     "kind": "the session",
+     "setup": true,
+     "text": "lays the request out"
+    }
+   },
+   {
+    "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+      },
+      "args": [
+       "/made-up/plugin-data/drafts/journey.json"
+      ],
+      "stdin": null,
+      "verb": "propose"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"proposal\": {\"kind\": \"piece\", \"place\": \"\", \"title\": \"Notes in order, and exported\", \"items\": [{\"words\": \"Notes are listed in the order they came.\", \"of\": \"Notes are listed in the order they came.\", \"narrows\": null, \"owner\": \"parts\", \"step\": null, \"predicts\": \"fulfilled\", \"ledger\": {\"id\": \"UP1\", \"layer\": \"user_posture\", \"role\": \"commitment\", \"provenance\": \"declared\", \"status\": \"established\", \"rests\": []}}, {\"words\": \"Notes can be exported.\", \"of\": \"Notes can be exported.\", \"narrows\": null, \"owner\": \"parts\", \"step\": null, \"predicts\": \"fulfilled\", \"ledger\": {\"id\": \"UP2\", \"layer\": \"user_posture\", \"role\": \"commitment\", \"provenance\": \"declared\", \"status\": \"established\", \"rests\": []}}, {\"words\": \"The list keeps the order notes came in.\", \"of\": \"Notes are listed in the order they came.\", \"narrows\": null, \"owner\": \"work\", \"step\": {\"maker\": \"ledger\", \"lines\": [\"The list shows notes in the order they came.\", \"A new note appears last in the list.\", \"The README says the list keeps the order notes came in.\"], \"reversal\": {\"words\": \"It is not so that The list keeps the order notes came in.\", \"lines\": [\"It is not so that The list shows notes in the order they came.\", \"It is not so that A new note appears last in the list.\", \"It is not so that The README says the list keeps the order notes came in.\"]}}, \"predicts\": \"fulfilled\", \"ledger\": {\"step\": 1, \"rests\": [{\"kind\": \"item\", \"id\": \"UP1\"}], \"parts\": [{\"id\": \"IM11\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"UP1\"}], \"words\": \"The list shows notes in the order they came.\", \"check\": {\"how\": \"seen\", \"words\": \"The list shows notes in the order they came.\"}}, {\"id\": \"IM12\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"UP1\"}], \"words\": \"A new note appears last in the list.\", \"check\": {\"how\": \"seen\", \"words\": \"A new note appears last in the list.\"}}, {\"id\": \"IM13\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"UP1\"}], \"words\": \"The README says the list keeps the order notes came in.\", \"check\": {\"how\": \"seen\", \"words\": \"README.md tells that the list keeps the order notes came in.\"}}]}}, {\"words\": \"Notes leave as files.\", \"of\": \"Notes can be exported.\", \"narrows\": null, \"owner\": \"work\", \"step\": {\"maker\": \"ledger\", \"lines\": [\"The export writes one file per note.\", \"An export keeps a file that is already there.\"], \"reversal\": {\"words\": \"It is not so that Notes leave as files.\", \"lines\": [\"It is not so that The export writes one file per note.\", \"It is not so that An export keeps a file that is already there.\"]}}, \"predicts\": \"fulfilled\", \"ledger\": {\"step\": 2, \"rests\": [{\"kind\": \"item\", \"id\": \"UP2\"}], \"parts\": [{\"id\": \"IM21\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"UP2\"}], \"words\": \"The export writes one file per note.\", \"check\": {\"how\": \"seen\", \"words\": \"The export writes one file per note.\"}}, {\"id\": \"IM22\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"UP2\"}], \"words\": \"An export keeps a file that is already there.\", \"check\": {\"how\": \"seen\", \"words\": \"An export keeps a file that is already there.\"}}]}}], \"holds\": [{\"words\": \"The list tests pass.\", \"command\": \"test -f pass\", \"piece\": \"The list keeps the order notes came in.\", \"ledger\": {\"id\": \"EV1\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"IM11\"}]}}], \"reason\": null, \"found\": [], \"ledger\": {\"asked\": \"Keep my notes in the order they came, and let me export them.\", \"laid\": \"d61705591a1098dc3719bd4bbd145f2eb17294eae4acdc824f1d0d2c540afd96\", \"items\": [{\"id\": \"UP1\", \"words\": \"Notes are listed in the order they came.\", \"layer\": \"user_posture\", \"role\": \"commitment\", \"provenance\": \"declared\", \"status\": \"established\", \"rests\": [], \"check\": null, \"opening\": false}, {\"id\": \"UP2\", \"words\": \"Notes can be exported.\", \"layer\": \"user_posture\", \"role\": \"commitment\", \"provenance\": \"declared\", \"status\": \"established\", \"rests\": [], \"check\": null, \"opening\": false}, {\"id\": \"IM11\", \"words\": \"The list shows notes in the order they came.\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"UP1\"}], \"check\": {\"how\": \"seen\", \"words\": \"The list shows notes in the order they came.\"}, \"opening\": false}, {\"id\": \"IM12\", \"words\": \"A new note appears last in the list.\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"UP1\"}], \"check\": {\"how\": \"seen\", \"words\": \"A new note appears last in the list.\"}, \"opening\": false}, {\"id\": \"IM13\", \"words\": \"The README says the list keeps the order notes came in.\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"UP1\"}], \"check\": {\"how\": \"seen\", \"words\": \"README.md tells that the list keeps the order notes came in.\"}, \"opening\": false}, {\"id\": \"EV1\", \"words\": \"The list tests pass.\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"IM11\"}], \"check\": {\"how\": \"command\", \"words\": \"Run them.\", \"command\": \"test -f pass\"}, \"opening\": false}, {\"id\": \"IM21\", \"words\": \"The export writes one file per note.\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"UP2\"}], \"check\": {\"how\": \"seen\", \"words\": \"The export writes one file per note.\"}, \"opening\": false}, {\"id\": \"IM22\", \"words\": \"An export keeps a file that is already there.\", \"layer\": \"implementation\", \"role\": \"implementation\", \"provenance\": \"proposed\", \"status\": \"proposed\", \"rests\": [{\"kind\": \"item\", \"id\": \"UP2\"}], \"check\": {\"how\": \"seen\", \"words\": \"An export keeps a file that is already there.\"}, \"opening\": false}], \"order\": [{\"words\": \"The list keeps the order notes came in.\", \"carries\": [\"IM11\", \"IM12\", \"IM13\", \"EV1\"]}, {\"words\": \"Notes leave as files.\", \"carries\": [\"IM21\", \"IM22\"]}]}, \"id\": \"1\"}, \"shown\": \"018ca21d52dfcae3e387a1385b3c48cbcc97b2897aeaa1706ed0f9b0752cfa36\", \"check\": \"on\", \"settled\": [], \"reads\": {\"parts\": 5, \"tasks\": 2, \"calls\": 84}}\n"
+      },
+      "args": [
+       "1"
+      ],
+      "stdin": null,
+      "verb": "show"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": []}\n"
+      },
+      "args": [
+       "journey"
+      ],
+      "stdin": null,
+      "verb": "line"
+     }
+    ],
+    "draft": {
+     "asked": "Keep my notes in the order they came, and let me export them.",
+     "items": [
+      {
+       "check": null,
+       "id": "UP1",
+       "layer": "user_posture",
+       "opening": false,
+       "provenance": "declared",
+       "rests": [],
+       "role": "commitment",
+       "status": "established",
+       "words": "Notes are listed in the order they came."
+      },
+      {
+       "check": null,
+       "id": "UP2",
+       "layer": "user_posture",
+       "opening": false,
+       "provenance": "declared",
+       "rests": [],
+       "role": "commitment",
+       "status": "established",
+       "words": "Notes can be exported."
+      },
+      {
+       "check": {
+        "how": "seen",
+        "words": "The list shows notes in the order they came."
+       },
+       "id": "IM11",
+       "layer": "implementation",
+       "opening": false,
+       "provenance": "proposed",
+       "rests": [
+        {
+         "id": "UP1",
+         "kind": "item"
+        }
+       ],
+       "role": "implementation",
+       "status": "proposed",
+       "words": "The list shows notes in the order they came."
+      },
+      {
+       "check": {
+        "how": "seen",
+        "words": "A new note appears last in the list."
+       },
+       "id": "IM12",
+       "layer": "implementation",
+       "opening": false,
+       "provenance": "proposed",
+       "rests": [
+        {
+         "id": "UP1",
+         "kind": "item"
+        }
+       ],
+       "role": "implementation",
+       "status": "proposed",
+       "words": "A new note appears last in the list."
+      },
+      {
+       "check": {
+        "how": "seen",
+        "words": "README.md tells that the list keeps the order notes came in."
+       },
+       "id": "IM13",
+       "layer": "implementation",
+       "opening": false,
+       "provenance": "proposed",
+       "rests": [
+        {
+         "id": "UP1",
+         "kind": "item"
+        }
+       ],
+       "role": "implementation",
+       "status": "proposed",
+       "words": "The README says the list keeps the order notes came in."
+      },
+      {
+       "check": {
+        "command": "test -f pass",
+        "how": "command",
+        "words": "Run them."
+       },
+       "id": "EV1",
+       "layer": "implementation",
+       "opening": false,
+       "provenance": "proposed",
+       "rests": [
+        {
+         "id": "IM11",
+         "kind": "item"
+        }
+       ],
+       "role": "implementation",
+       "status": "proposed",
+       "words": "The list tests pass."
+      },
+      {
+       "check": {
+        "how": "seen",
+        "words": "The export writes one file per note."
+       },
+       "id": "IM21",
+       "layer": "implementation",
+       "opening": false,
+       "provenance": "proposed",
+       "rests": [
+        {
+         "id": "UP2",
+         "kind": "item"
+        }
+       ],
+       "role": "implementation",
+       "status": "proposed",
+       "words": "The export writes one file per note."
+      },
+      {
+       "check": {
+        "how": "seen",
+        "words": "An export keeps a file that is already there."
+       },
+       "id": "IM22",
+       "layer": "implementation",
+       "opening": false,
+       "provenance": "proposed",
+       "rests": [
+        {
+         "id": "UP2",
+         "kind": "item"
+        }
+       ],
+       "role": "implementation",
+       "status": "proposed",
+       "words": "An export keeps a file that is already there."
+      }
+     ],
+     "laid": "d61705591a1098dc3719bd4bbd145f2eb17294eae4acdc824f1d0d2c540afd96",
+     "order": [
+      {
+       "carries": [
+        "IM11",
+        "IM12",
+        "IM13",
+        "EV1"
+       ],
+       "words": "The list keeps the order notes came in."
+      },
+      {
+       "carries": [
+        "IM21",
+        "IM22"
+       ],
+       "words": "Notes leave as files."
+      }
+     ],
+     "reason": null,
+     "title": "Notes in order, and exported"
+    },
+    "ended": true,
+    "files": {
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[]}",
+     "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order, and exported\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"Notes can be exported.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP2\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\",\n     \"A new note appears last in the list.\",\n     \"The README says the list keeps the order notes came in.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\",\n      \"It is not so that A new note appears last in the list.\",\n      \"It is not so that The README says the list keeps the order notes came in.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM11\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     },\n     {\n      \"id\": \"IM12\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"A new note appears last in the list.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"A new note appears last in the list.\"\n      }\n     },\n     {\n      \"id\": \"IM13\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The README says the list keeps the order notes came in.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"README.md tells that the list keeps the order notes came in.\"\n      }\n     }\n    ]\n   }\n  },\n  {\n   \"words\": \"Notes leave as files.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The export writes one file per note.\",\n     \"An export keeps a file that is already there.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that Notes leave as files.\",\n     \"lines\": [\n      \"It is not so that The export writes one file per note.\",\n      \"It is not so that An export keeps a file that is already there.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 2,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM21\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"The export writes one file per note.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The export writes one file per note.\"\n      }\n     },\n     {\n      \"id\": \"IM22\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"An export keeps a file that is already there.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"An export keeps a file that is already there.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [],\n \"ledger\": {\n  \"asked\": \"Keep my notes in the order they came, and let me export them.\",\n  \"laid\": \"d61705591a1098dc3719bd4bbd145f2eb17294eae4acdc824f1d0d2c540afd96\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Notes can be exported.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM11\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM12\",\n    \"words\": \"A new note appears last in the list.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"A new note appears last in the list.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM13\",\n    \"words\": \"The README says the list keeps the order notes came in.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"README.md tells that the list keeps the order notes came in.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM21\",\n    \"words\": \"The export writes one file per note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The export writes one file per note.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM22\",\n    \"words\": \"An export keeps a file that is already there.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"An export keeps a file that is already there.\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM11\",\n     \"IM12\",\n     \"IM13\",\n     \"EV1\"\n    ]\n   },\n   {\n    \"words\": \"Notes leave as files.\",\n    \"carries\": [\n     \"IM21\",\n     \"IM22\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
+    },
+    "saw": [],
+    "setup": true,
+    "step": {
+     "kind": "the session",
+     "setup": true,
+     "text": "proposes its plan"
+    }
+   },
+   {
+    "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"written\": [\"/made-up/shop/.frame/frame.json\"], \"approved\": 5, \"said\": \"I approved the plan: 2 tasks and 1 command.\\n  1  Notes are listed in the order they came.\\n  2  Notes can be exported.\", \"word\": {\"approved.json\": \"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"144c68588f13c497b0244366b8c0f4a4711a2e710c7f9014873d35dea196c469\\\",\\n  \\\"424739f90e4a62dea17f46e8fa17cd11715a13bd0070d2caa485e8493a440790\\\",\\n  \\\"4f7d1e70f794623203484aef23088b2d4143ad5805507c1242a64841b04983f3\\\",\\n  \\\"bbeae6ba75ed5df2c024f868dd7ad7cc504560b6072a0421ee6c6318f7a05ce6\\\",\\n  \\\"dddf7b56ab3c28ef8b8ce0c1a3fd6ae40e276d8ba3791bb69b6af9e1146aab4d\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"Notes can be exported.\\\",\\n    \\\"The list keeps the order notes came in.\\\",\\n    \\\"Notes leave as files.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM11\\\"\\n       }\\n      ]\\n     }\\n    }\\n   ]\\n  }\\n }\\n}\\n\", \"switch\": \"on\\n\"}}\n"
+      },
+      "args": [
+       "1",
+       "--ticked",
+       "0,1,2,3",
+       "--shown",
+       "018ca21d52dfcae3e387a1385b3c48cbcc97b2897aeaa1706ed0f9b0752cfa36"
+      ],
+      "stdin": null,
+      "verb": "approve"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": []}\n"
+      },
+      "args": [
+       "journey"
+      ],
+      "stdin": null,
+      "verb": "line"
+     }
+    ],
+    "draft": null,
+    "files": {
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[]}"
+    },
+    "saw": [],
+    "setup": true,
+    "step": {
+     "kind": "you press",
+     "setup": true,
+     "text": "o"
+    }
+   },
+   {
+    "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       ""
+      ],
+      "stdin": "{\"approved.json\":\"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"144c68588f13c497b0244366b8c0f4a4711a2e710c7f9014873d35dea196c469\\\",\\n  \\\"424739f90e4a62dea17f46e8fa17cd11715a13bd0070d2caa485e8493a440790\\\",\\n  \\\"4f7d1e70f794623203484aef23088b2d4143ad5805507c1242a64841b04983f3\\\",\\n  \\\"bbeae6ba75ed5df2c024f868dd7ad7cc504560b6072a0421ee6c6318f7a05ce6\\\",\\n  \\\"dddf7b56ab3c28ef8b8ce0c1a3fd6ae40e276d8ba3791bb69b6af9e1146aab4d\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"Notes can be exported.\\\",\\n    \\\"The list keeps the order notes came in.\\\",\\n    \\\"Notes leave as files.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM11\\\"\\n       }\\n      ]\\n     }\\n    }\\n   ]\\n  }\\n }\\n}\\n\",\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       ""
+      ],
+      "stdin": "{\"approved.json\":\"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"144c68588f13c497b0244366b8c0f4a4711a2e710c7f9014873d35dea196c469\\\",\\n  \\\"424739f90e4a62dea17f46e8fa17cd11715a13bd0070d2caa485e8493a440790\\\",\\n  \\\"4f7d1e70f794623203484aef23088b2d4143ad5805507c1242a64841b04983f3\\\",\\n  \\\"bbeae6ba75ed5df2c024f868dd7ad7cc504560b6072a0421ee6c6318f7a05ce6\\\",\\n  \\\"dddf7b56ab3c28ef8b8ce0c1a3fd6ae40e276d8ba3791bb69b6af9e1146aab4d\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"Notes can be exported.\\\",\\n    \\\"The list keeps the order notes came in.\\\",\\n    \\\"Notes leave as files.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM11\\\"\\n       }\\n      ]\\n     }\\n    }\\n   ]\\n  }\\n }\\n}\\n\",\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"32 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 5, \"total\": 5, \"pieces\": 0}, \"faults\": []}\n"
+      },
+      "args": [
+       "journey"
+      ],
+      "stdin": null,
+      "verb": "line"
+     }
+    ],
+    "draft": null,
+    "ended": true,
+    "files": {
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"32 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":5,\"total\":5,\"pieces\":0},\"faults\":[]}"
+    },
+    "running": [
+     {
+      "calls": [
+       {
+        "answer": {
+         "exitCode": 0,
+         "stderr": "",
+         "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"writer\": 0, \"records\": 0, \"tokens\": null, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": []}"
+        },
+        "args": [
+         "journey"
+        ],
+        "stdin": null,
+        "verb": "line"
+       }
+      ],
+      "files": {
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"writer\":0,\"records\":0,\"tokens\":null,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[]}"
+      }
+     },
+     {
+      "calls": [
+       {
+        "answer": {
+         "exitCode": 0,
+         "stderr": "",
+         "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": {\"said\": \"reading\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"writer\": 0, \"records\": 0, \"tokens\": null, \"about\": 84, \"spent\": \"0 of about 84 calls\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": []}"
+        },
+        "args": [
+         "journey"
+        ],
+        "stdin": null,
+        "verb": "line"
+       }
+      ],
+      "files": {
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":{\"said\":\"reading\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"writer\":0,\"records\":0,\"tokens\":null,\"about\":84,\"spent\":\"0 of about 84 calls\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[]}"
+      }
+     }
+    ],
+    "saw": [
+     {
+      "from": "Stop",
+      "text": "frame-loop · 1 of 2 tasks passed · 0 s · 32 model calls\n  ✗ failed  1  Notes are listed in the order they came. · no line of what changed tells it\n  ✓ passed  2  Notes can be exported.\n  ✓ holds   Checks: 1 of 1\nClaude goes on with these."
+     }
+    ],
+    "see": [
+     {
+      "kind": "you see",
+      "owner": "band",
+      "text": "{spinner} frame-loop · running 1 command · {time}"
+     },
+     {
+      "kind": "you see",
+      "owner": "band",
+      "text": "{spinner} frame-loop · reading · {spent so far, where any} · {time}"
+     },
+     {
+      "kind": "you see",
+      "owner": "hooks",
+      "text": "frame-loop · 1 of 2 tasks passed · {time} · {spent}\n  ✗ failed  1  Notes are listed in the order they came. · no line of what changed tells it\n  ✓ passed  2  Notes can be exported.\n  ✓ holds   Checks: 1 of 1\nClaude goes on with these."
+     },
+     {
+      "kind": "at rest",
+      "owner": "band",
+      "text": "frame-loop · 1 of 2 tasks passed · 1 open · {spent}"
+     }
+    ],
+    "sent back": [
+     "frame-loop · 1 of 2 tasks passed · 0 s · 32 model calls\n  ✗ failed  1  Notes are listed in the order they came. · no line of what changed tells it\n  ✓ passed  2  Notes can be exported.\n  ✓ holds   Checks: 1 of 1\nClaude goes on with these."
+    ],
+    "step": {
+     "kind": "the session",
+     "text": "declares both pieces done, with the check on"
+    }
+   }
+  ],
+  "pending": false
+ },
  "some-passed": {
   "faults": [],
   "frames": [

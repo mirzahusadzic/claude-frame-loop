@@ -874,13 +874,18 @@ def _task_state(seen: Seen, tension: str, said: str, judged: dict, under: list, 
     """How a task of the person's stands at a turn's end, as (state, detail or none): closed by them; failed where a
     row under it did not hold or its own words were missing or not seen; not sure; passed; skipped with the check off;
     else open, and open since nothing of the work rests on it where nothing does."""
-    own = judged.get(said, ("rests", None))[0]
+    own, told = judged.get(said, ("rests", None))
+    why = words.block_why(own, told) or words.OUTCOME_WHYS.get(own)  # where its own words did not pass, why
     if tension == "rest":
         return "rest", None
-    if any(got in ("gap", "silent", "failed") for got, _ in under) or own in ("gap", "silent"):
+    if any(got in ("gap", "silent", "failed") for got, _ in under):
         return "failed", None
-    if any(got == "doubt" for got, _ in under) or own == "doubt":
+    if own in ("gap", "silent"):  # every row under it held, and its own words did not: why, after them
+        return "failed", why
+    if any(got == "doubt" for got, _ in under):
         return "doubt", None
+    if own == "doubt":
+        return "doubt", why
     if tension == "fulfilled":
         return "rests", None
     if not seen.on:

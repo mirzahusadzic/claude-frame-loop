@@ -528,7 +528,7 @@ class OneTurnTests(unittest.TestCase):
         held = next(line for line in person if line.endswith(other))
         self.assertTrue(held.lstrip().startswith(f"✗ {words.STATE_FAILED}"), held)
         self.assertEqual([row.endswith(S) for row in under("\n".join(person), other)], [True])  # under its own task
-        task_line = next(line for line in person if line.endswith(TASK))
+        task_line = next(line for line in person if TASK in line)
         self.assertTrue(task_line.lstrip().startswith(f"✓ {words.FULFILLED}"), task_line)
 
     def test_a_piece_left_open_is_sent_back_only_by_a_turn_that_changed_the_work_and_never_while_a_plan_waits(self):
@@ -611,7 +611,7 @@ class OneTurnTests(unittest.TestCase):
                 scene.fakes(claude={"result": SAID}, gadfly={"readers": readers})
                 out = done_turn(scene, handle)
                 self.assertEqual(out["decision"], "block")
-                row = next(line for line in out["reason"].splitlines() if line.endswith(TASK))
+                row = next(line for line in out["reason"].splitlines() if TASK in line)
                 self.assertTrue(row.lstrip()[2:].startswith(state), row)
         tags = "Every note keeps its tags."
         for reader, state in (("waver", words.STATE_NOT_SURE), ("unclear", words.STATE_NOT_SEEN)):
@@ -974,7 +974,7 @@ class OneTurnTests(unittest.TestCase):
         scene.write("README.md", "A list of notes, kept in order.\n")  # work of another file, nothing declared
         out = scene.hook("Stop", stop_hook_active=False)  # nothing read now: its doubt stands at its address
         self.assertEqual(out["decision"], "block", out)
-        row = next(line for line in out["reason"].splitlines() if line.endswith(TASK))
+        row = next(line for line in out["reason"].splitlines() if TASK in line)
         self.assertTrue(row.lstrip().startswith(f"? {words.STATE_NOT_SURE}"), row)  # its kept doubt, on its line
 
     def test_a_piece_whose_one_part_is_a_risk_taken_passes_by_its_command(self):
@@ -1021,17 +1021,23 @@ class OneTurnTests(unittest.TestCase):
         )  # a thinker talks itself out
 
     def test_a_task_whose_parts_passed_but_its_own_words_did_not_stays_open_and_says_why(self):
-        scene, handle = tasked(self)
-        task = claims.claim_id("", TASK)
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{task[:16]}": "gap"}})
-        scene.hook("UserPromptSubmit", prompt="Go.")
-        scene.write("list.py", "notes = sorted(notes)\n")
-        for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-            scene.shell(f": frame-loop {marker}", call=f"t-{n}")
-        person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
-        self.assertEqual(scene.standing("", TASK).tension, "open")  # what the parts together say falls short
-        row = next(line for line in person if line.endswith(TASK))
-        self.assertTrue(row.lstrip().startswith(f"✗ {words.STATE_FAILED}"), row)  # its own words fell short
+        whys = {"gap": words.BLOCK_GAP, "unclear": words.BLOCK_UNSPOKEN, "waver": words.BLOCK_DOUBT}
+        for reader, (state, why) in zip(whys, [(words.STATE_FAILED, each) for each in whys.values()]):
+            with self.subTest(reader=reader):  # missing, not seen, or not sure: why, after its words
+                scene, handle = tasked(self)
+                task = claims.claim_id("", TASK)
+                readers = {"reading-": "rests", f"reading-{task[:16]}": reader}
+                scene.fakes(claude={"result": SAID}, gadfly={"readers": readers})
+                scene.hook("UserPromptSubmit", prompt="Go.")
+                scene.write("list.py", "notes = sorted(notes)\n")
+                for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
+                    scene.shell(f": frame-loop {marker}", call=f"t-{n}")
+                person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
+                self.assertEqual(scene.standing("", TASK).tension, "open")  # what the parts together say falls short
+                row = next(line for line in person if TASK in line)
+                state = words.STATE_NOT_SURE if reader == "waver" else state
+                self.assertTrue(row.lstrip()[2:].startswith(state), row)  # its own words fell short
+                self.assertTrue(row.endswith(f"{TASK} · {why}"), row)  # and why, as a part's row says it
 
     def test_a_task_is_not_read_before_every_piece_resting_on_it_passed(self):
         scene, handle = tasked(self, passes=False)
