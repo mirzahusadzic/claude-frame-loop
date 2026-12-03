@@ -609,6 +609,10 @@ export const register: Register = on => {
     const done = await next(e)
     if (e.agentId === undefined) await dispatch($, { type: 'turned' })
     if (e.agentId === undefined && folder) await looked($)
+    if (e.agentId === undefined) { // the turn's end hook wrote last: its line asked again, whatever the file's text
+      lastLive = ''
+      await tick($)
+    }
     return done
   }).catch(($, e, next) => next(e))
 

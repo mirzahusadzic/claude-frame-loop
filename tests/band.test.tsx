@@ -619,6 +619,23 @@ test('a line another hand wrote into the live file is never drawn, nor shown by 
   expect(verbs(seen).filter(v => v === 'line')).toHaveLength(2) // asked once a change, never drawn from the file
 })
 
+test('as a main turn completes the band asks its line again, so it carries the count the turn’s end told', async ($, on) => {
+  const live = `${FOLDER}/live/s1.json`
+  const { seen, clock } = await world($, on)
+  seen.files[live] = JSON.stringify({ line: 'Checked.', tension: { open: 4, fulfilled: 2, rest: 0 }, at: 5 })
+  await clock.advance(1000)
+  const ended_ = JSON.stringify({ line: 'Checked.', tension: { open: 2, fulfilled: 4, rest: 0 }, at: 6 })
+  seen.files[live] = ended_
+  seen.forged.push(ended_) // the hook's last write, read before the watch recorded it
+  await clock.advance(1000)
+  seen.forged.splice(seen.forged.indexOf(ended_), 1) // recorded now, the file's text unchanged since
+  await clock.advance(1000)
+  await $.turn.complete(ended)
+  const shown = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await shown.findAll({ type: 'Text' })).map(t => t.text).join('')).toContain(`4 ${LABELS.of} 6`)
+  await shown.unmount()
+})
+
 test('/frame-loop answers without the name the host already puts before a command answer', async ($, on) => {
   const live = { line: 'One open.', tension: { open: 1 }, flags: {}, faults: [], at: 1 }
   await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })

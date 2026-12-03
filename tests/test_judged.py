@@ -129,6 +129,27 @@ class JudgedOnceTests(unittest.TestCase):
         self.assertEqual(len(asked(scene, "reading-")), 2)
         self.assertEqual(scene.standing("", P).tension, "fulfilled")
 
+    def test_the_bands_line_after_a_turns_end_carries_the_count_its_block_told(self):
+        scene, handle = tasked(self)
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        self.assertEqual(scene.standing("", TASK).tension, "fulfilled")
+        ok, worded = shlex.quote(str(scene.outside / "pass")), "Notes keep the order they were saved in."
+        items = [  # the task given new words in place, all under it as it was
+            declared("UP1", worded),
+            entry("R", R, rests=[on_item("UP1")]),
+            entry("S", S, rests=[on_item("UP1")]),
+            entry("C", "The list tests pass.", by_command("Run them.", f"test -f {ok}")),
+        ]
+        why = {"words": "Said more plainly.", "about": TASK}
+        ident = scene.propose(lay(items, [(P, ["R", "S", "C"])], reason=why))["id"]
+        code, said = scene.approving(ident, "--ticked", "0,1")
+        self.assertEqual(code, 0, said)
+        scene.hook("UserPromptSubmit", prompt="Thanks.")
+        person = shown(scene.hook("Stop", stop_hook_active=False))  # no change: the task is read in its new words
+        self.assertTrue(person.startswith("frame-loop · 1 of 1 task passed"), person)
+        code, drawn = scene.by_hand("line", scene.session)
+        self.assertEqual((code, drawn["tension"].get("fulfilled")), (0, 1), drawn["tension"])  # as the block counted
+
     def test_a_piece_whose_commands_did_not_hold_is_not_judged(self):
         scene, handle = judging(self, passes=False)
         said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
