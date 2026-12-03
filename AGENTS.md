@@ -357,6 +357,7 @@ These keep [the markers](docs/working.md#n11) of `carries` and `done`, and [work
 These keep [the checks never write into the repository](docs/trust.md#n33) and [filters run only where trusted](docs/trust.md#n34): the tool never commits, and writes nothing into the person's `.git`.
 
 - **The person's index.** `git status` rewrites the index, so the snapshot works on a copy in the machine folder.
+- **Never another repository.** Every git child runs without what the shell exported to point git elsewhere (`work.ELSEWHERE`), the person's own git settings kept.
 - **The snapshot's store.** Git runs on snapshots with `GIT_OBJECT_DIRECTORY` set to `objects/` and the project's objects as an alternate.
 - **Hidden work.** The snapshot clears assume-unchanged and skip-worktree in its copy, and adds what `.git/info/exclude` or an untracked `.gitignore` leave out, kept under `hidden/`. A repository of its own counts by its HEAD.
 - **The chain.** Each prompt's and turn's end's snapshot is committed on the one before (`work.mark`), its head in `snapshots`, and a piece's work is rebuilt from it alone.

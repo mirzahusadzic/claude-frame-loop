@@ -174,16 +174,37 @@ def ask(
         return None, b""
 
 
+# What would point a git child at another repository than the folder it runs in, from the environment it inherits.
+ELSEWHERE = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_PREFIX",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_NAMESPACE",
+    "GIT_CEILING_DIRECTORIES",
+)
+
+
 def git(cwd, *args: str, more: Optional[dict] = None, given: Optional[str] = None) -> Optional[str]:
     """git's answer, or None where it failed; `more` is set in its environment beside what this process has."""
-    env = {**os.environ, **more} if more else None
-    code, out = _spawn(["git", *args], Path(cwd), GIT_SECONDS, env, None if given is None else given.encode("utf-8"))
+    code, out = _spawn(
+        ["git", *args], Path(cwd), GIT_SECONDS, _git_env(more), None if given is None else given.encode("utf-8")
+    )
     return out.decode("utf-8", "surrogateescape") if code == 0 else None
+
+
+def _git_env(more: Optional[dict] = None) -> dict:
+    """The environment a git child runs in: this process's, less what would point it at another repository, so the
+    project is the one its folder lies in, and `more` set beside it. The person's own git settings stay."""
+    return {**{name: value for name, value in os.environ.items() if name not in ELSEWHERE}, **(more or {})}
 
 
 def _filter_commands(project: Path) -> bool:
     """Whether Git has a clean or process filter command configured for this project."""
-    code, out = _spawn(["git", "config", "--get-regexp", FILTER_CONFIG], project, GIT_SECONDS)
+    code, out = _spawn(["git", "config", "--get-regexp", FILTER_CONFIG], project, GIT_SECONDS, _git_env())
     if code not in (0, 1):
         raise GitFailed()
     return code == 0 and bool(out.strip())

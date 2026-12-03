@@ -364,7 +364,9 @@ class HandTests(unittest.TestCase):
             sorted(
                 [
                     "pinned = os.environ.get(PIN)",
-                    "env = {**os.environ, **more} if more else None",  # handed on to git, not read
+                    # handed on to git, less what would point it at another repository: no setting is read
+                    "return {**{name: value for name, value in os.environ.items() if name not in ELSEWHERE}, "
+                    "**(more or {})}",
                     "if os.environ.get(machine.IN_HOOK):",
                     "said = os.environ.get(READER_SETTING)",
                 ]

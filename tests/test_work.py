@@ -450,5 +450,20 @@ class RunLingerTests(unittest.TestCase):
         self.assertEqual((ran.code, ran.started, ran.lingers), (None, True, True))
 
 
+class ElsewhereTests(unittest.TestCase):
+    def test_a_git_dir_the_shell_exported_points_no_snapshot_or_command_at_another_repository(self):
+        scene = shop(Scene(self))
+        alone = work.snapshot(scene.project, scene.where)
+        other = scene.outside / "elsewhere"
+        other.mkdir()
+        subprocess.run(["git", "init", "-q", str(other)], check=True, capture_output=True)
+        exported = {"GIT_DIR": str(other / ".git"), "GIT_WORK_TREE": str(other), "GIT_INDEX_FILE": str(other / "x")}
+        with mock.patch.dict(os.environ, exported):
+            self.assertEqual(work.root(str(scene.project)), scene.project)
+            self.assertEqual(work.snapshot(scene.project, scene.where), alone)  # the same work as with none exported
+            code, said = scene.by_hand("status")
+        self.assertEqual(code, 0, said)  # never «not a git repository» for a folder in one
+
+
 if __name__ == "__main__":
     unittest.main()
