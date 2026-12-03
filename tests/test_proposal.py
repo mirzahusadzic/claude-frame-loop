@@ -13,7 +13,7 @@ from unittest import mock
 
 import hold_lock
 import link
-from scene import ASKED, ROOT, C, D, Scene, by_command, entry, lay, plan, planned, texts
+from scene import ASKED, ROOT, C, D, Scene, by_command, declared, entry, lay, plan, planned, texts
 
 from frameloop import approval, claims, host, ledger, machine, words
 from frameloop import proposal as proposal_
@@ -631,6 +631,29 @@ class BoundTests(unittest.TestCase):
                 left = claims.load(scene.project)
                 self.assertEqual(str(refused.exception), said or words.not_taken(left.faults[""]))
                 self.assertNotIn(C, [each["words"] for each in (left.frames.get("") or {"claims": []})["claims"]])
+
+    def test_an_approval_over_a_frame_another_hand_changed_names_the_change(self):
+        scene = Scene(self)
+        task, step, reworded = (
+            "Notes keep the order they came in.",
+            "The list has tests.",
+            "The list has its own tests.",
+        )
+        command = entry("K", "The list tests pass.", by_command("Run them.", "true"), [{"kind": "item", "id": "UP1"}])
+        laid = [declared("UP1", task), command]
+        first = scene.propose(lay(laid, [(step, ["K"])]))
+        self.assertEqual(scene.approving(first["id"], "--ticked", "0,1")[0], 0, first)
+        waiting = scene.propose(
+            lay([entry("Y2", "The export writes one file per note.")], [("Notes can be exported.", ["Y2"])])
+        )
+        path = scene.project / claims.file_of("")
+        path.write_text(path.read_text("utf-8").replace(step, reworded), "utf-8")  # another hand, between the two
+        self.assertEqual(claims.load(scene.project).faults, {})
+        code, answer = scene.approving(waiting["id"], "--ticked", "0")
+        self.assertEqual(code, 0, answer)
+        lines = answer["said"].splitlines()
+        self.assertIn(words.UNLIKE.format(file=claims.file_of("")), lines)  # named as the approval takes it in
+        self.assertIn(words.DRIFT_CAME.format(words=reworded), lines)
 
     def test_a_plan_sent_whole_meets_the_id_rule_its_ledger_does(self):
         scene = Scene(self)

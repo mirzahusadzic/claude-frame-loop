@@ -206,6 +206,8 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
             held = [hold for hold in tree.frames[""]["holds"] if "command" in hold]
             said = words.plan_approved(rows, len(held))
             said = f"{said}\n{words.kept_aside(done.aside)}" if done.aside else said  # told where the old one went
+            # another hand's change in the frame since the person last ticked it, named as the approval takes it in
+            said = f"{said}\n{words.unlike(claims.file_of(''), list(done.unlike))}" if done.unlike else said
             return _answer(
                 {
                     "written": [str(path) for path in done.written],

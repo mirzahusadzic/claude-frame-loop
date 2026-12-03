@@ -156,6 +156,7 @@ class Ticked(NamedTuple):
     written: list
     count: int
     aside: Optional[str] = None  # where a frame of a release before 0.3 is kept, from the project, where one was
+    unlike: tuple = ()  # what another hand changed in the frame since the person last ticked it, as claims.drift has it
 
 
 def tick(project: Path, where: Path, ref: str, ticked: list[int], seen: str, strict: bool = False) -> Ticked:
@@ -197,6 +198,7 @@ def _written(project: Path, where: Path, proposal: dict, ticked: list[int]) -> t
         tree = now
     else:  # changed each time it was read: nothing written
         raise Refused(words.UNWRITTEN)
+    unlike = tuple(claims.drift(tree.frames.get(place), approval.read(where).sets.get(place)))  # before it is written
     digests = _ticks(tree, after, frames, place, items, proposal)
     written = [project / claims.file_of(each) for each in sorted(frames)]
     for path in written:  # every folder first, so a link under the frame leaves nothing half-written
@@ -209,7 +211,7 @@ def _written(project: Path, where: Path, proposal: dict, ticked: list[int]) -> t
     sets = {each: approval.set_of(frames[each]) for each in frames}
     machine.write_whole(where / approval.FILE, approval.text_of(before.ticks | set(digests), {**before.sets, **sets}))
     kept = aside.relative_to(project).as_posix() if aside is not None else None
-    return Ticked(written, len(set(digests) - before.ticks), kept), digests, sets
+    return Ticked(written, len(set(digests) - before.ticks), kept, unlike), digests, sets
 
 
 def _framed(project: Path, tree: claims.Tree, proposal: dict, items: list) -> tuple[dict, claims.Tree]:
