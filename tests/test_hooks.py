@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -699,6 +700,30 @@ def set_back(scene):
     person's own path rules, as they ticked them, still held."""
     path = scene.project / ".frame" / "frame.json"
     path.write_text(json.dumps({**json.loads(path.read_text("utf-8")), "version": 1}), "utf-8")
+
+
+class ChainTests(unittest.TestCase):
+    def test_a_prompts_commit_and_a_turns_ends_at_once_each_stand_in_the_chain(self):
+        scene = shop(Scene(self))
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        tree, mark = work.snapshot(scene.project, scene.where), work.mark
+
+        def slow(*args, **more):  # its head written a moment late, as on a busy disk
+            made = mark(*args, **more)
+            time.sleep(0.3)
+            return made
+
+        with mock.patch.object(work, "mark", slow):
+            both = [
+                threading.Thread(target=hooks._mark, args=(scene.project, scene.where, tree, kind, session))
+                for kind, session in (("prompt", "a-prompt"), ("turn", "a-turns-end"))
+            ]
+            for each in both:
+                each.start()
+            for each in both:
+                each.join()
+        sessions = [snap.session for snap in work.chain(scene.project, scene.where).snaps]
+        self.assertTrue({"a-prompt", "a-turns-end"} <= set(sessions), sessions)  # neither left out of the chain
 
 
 class StopTests(unittest.TestCase):

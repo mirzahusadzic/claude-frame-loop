@@ -290,6 +290,7 @@ These keep [a piece checked once](docs/checking.md#n17) and [a pass that survive
 
 - **Its commands first,** at the turn's end that declares it done, before its turn is committed (`hold.done`). Each result is kept under `checked` by its tick and address, so one that held there holds again unrun (`piece.kept`), and one that failed stays in `holds.json`.
 - **One turn's end at a time** runs commands and commits, under `machine.COMMANDS_LOCK`, reading the chain again once it holds it (`hooks._commanding`). One that cannot have it in time runs none, each spent and run at the next done.
+- **One commit at a time.** Every snapshot's commit and the head's write take `machine.MARK_LOCK`, waited for `hooks.MARK_SECONDS`, so a prompt's and a turn's end's never leave one out of the chain.
 - **Then its parts.** Where all its commands held, each part a person could see or settled is read once, on its own (`reading._judged`, `reading.part_claims`); else the piece is told not judged (`piece.judged`).
 - **Read in one turn.** A part is read against the account with no step between, under `words.TURN_INSTRUCTION`, its question turned around by code (`reading.reversed_of`). Its trials' answers are judged by fixed rules (`reading.verdict`), and the piece takes the worst of its parts (`reading.WORST`).
 - **In its check's words.** A part seen in the work is read in its check's words (`reading.read_words`) and named by its own, so the person reads a row's words and the reader an account's line; `d` shows both.
@@ -518,7 +519,7 @@ Each file of the machine folder, as a rebuild must read and write it; [where you
 | `hidden/` | The paths a snapshot holds though git hides them; not watched. |
 | `live/<session id>.json` | The band's line, as the live file gives it. |
 | `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, and the digests of the last `watch.ROWS` log rows. |
-| `watch.lock`, `commands.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; and the reading's, held while it reads. Never deleted. |
+| `watch.lock`, `commands.lock`, `mark.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; the mark's, held while any snapshot is committed and the head written; and the reading's, held while it reads. Never deleted. |
 | `writer/`, `withhold.json` | Where the writer runs, and the patterns Gadfly withholds. |
 | `~/.frame/loop/claude/sessions/<session id>.json` | The last `machine.SESSION_PROJECTS` projects a session worked in, latest last. |
 | `drafts/<session id>.json`, in the host's data folder | The session's last ledger's fields, with the request and the prompt's digest, for `propose`; never deleted. |

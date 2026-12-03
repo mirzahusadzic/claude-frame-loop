@@ -1285,6 +1285,9 @@ def _began(held: work.Chain, session: str):
     return first
 
 
+MARK_SECONDS = 5  # how long a commit waits for another's: a commit takes a moment, a prompt's hook 30 s in all
+
+
 def _mark(
     project: Path,
     where: Path,
@@ -1298,9 +1301,14 @@ def _mark(
     checked: Optional[dict] = None,
     owners: Optional[dict] = None,
 ) -> str:
-    """A snapshot committed to the chain, and the chain's head written to name it, as the hooks' own write."""
-    commit = work.mark(project, where, tree, kind, session, began, carries, done, addresses, checked, owners)
-    watch.kept(where, (machine.SNAPSHOTS,), lambda: machine.write_whole(where / machine.SNAPSHOTS, commit + "\n"))
+    """A snapshot committed to the chain, and the chain's head written to name it, as the hooks' own write: one commit
+    at a time, the head read and written under a lock of their own, so a prompt's and a turn's end's at once never
+    leave one out of the chain. Held past MARK_SECONDS by another, it commits all the same, as it did before."""
+    with contextlib.ExitStack() as one:
+        with contextlib.suppress(machine.Locked):
+            one.enter_context(machine.waited(where, machine.MARK_LOCK, time.monotonic() + MARK_SECONDS))
+        commit = work.mark(project, where, tree, kind, session, began, carries, done, addresses, checked, owners)
+        watch.kept(where, (machine.SNAPSHOTS,), lambda: machine.write_whole(where / machine.SNAPSHOTS, commit + "\n"))
     return commit
 
 
