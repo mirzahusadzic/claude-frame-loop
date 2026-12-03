@@ -127,6 +127,10 @@ class CheckedOnceTests(unittest.TestCase):
             answers = list(pool.map(lambda event: launch.run(RUN, input=event, capture_output=True, text=True), ends))
         self.assertEqual([each.returncode for each in answers], [0, 0], [each.stderr for each in answers])
         self.assertEqual(runs(scene), 1)  # the second found it held at that content, and ran nothing
+        turns = [snap for snap in chain(scene).snaps if snap.kind == "turn"]
+        self.assertEqual(
+            sorted(snap.session for snap in turns[-2:]), sorted(sessions)
+        )  # each turn's end kept, none lost
 
     def test_a_turn_end_that_cannot_have_the_commands_lock_runs_none_and_owes_them(self):
         scene = Scene(self)
