@@ -1757,7 +1757,7 @@ def several(n: int, m: int) -> str:
 
 
 def several_row(said: str) -> str:
-    return SEVERAL_ROW.format(words=said)
+    return SEVERAL_ROW.format(words=inert(said))
 
 
 def lay_out(asked: str) -> str:

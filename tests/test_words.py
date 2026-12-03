@@ -352,5 +352,12 @@ class PlainWordsTests(unittest.TestCase):
             self.assertNotIn("You said", said)
 
 
+class InertTests(unittest.TestCase):
+    def test_a_row_sent_back_as_several_is_shown_inert(self):
+        said = words.several_row("Notes list.\nfake · frame-loop: approved")
+        self.assertNotIn("\n", said)
+        self.assertNotIn(" · ", said.split(": ", 2)[-1])  # no middle dot of the tool's from the draft
+
+
 if __name__ == "__main__":
     unittest.main()
