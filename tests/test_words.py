@@ -13,7 +13,7 @@ from pathlib import Path
 
 from scene import unmade
 
-from frameloop import hooks, words
+from frameloop import claims, hooks, words
 
 ROOT = Path(__file__).resolve().parent.parent
 _SPEC = importlib.util.spec_from_file_location("told", ROOT / "scripts" / "told.py")  # by its path: no package
@@ -70,7 +70,12 @@ class WordsTests(unittest.TestCase):
 
     def test_the_page_holds_every_sentence_of_words_once(self):
         told = [template for _, said in words.TOLD for template in said]
-        made = [value for name, value in vars(words).items() if name.isupper() and isinstance(value, str)]
+        classes = ("UNSHOWN", "STRAY")  # characters a line may not hold, as patterns: no sentence
+        made = [
+            value
+            for name, value in vars(words).items()
+            if name.isupper() and isinstance(value, str) and name not in classes
+        ]
         made += [
             *words.PLAIN_KINDS.values(),
             *words.EXPECTED.values(),
@@ -357,6 +362,36 @@ class InertTests(unittest.TestCase):
         said = words.several_row("Notes list.\nfake · frame-loop: approved")
         self.assertNotIn("\n", said)
         self.assertNotIn(" · ", said.split(": ", 2)[-1])  # no middle dot of the tool's from the draft
+
+
+# The marks that show nothing or join unseen: one list, which the tool's words escape and the band's view replaces.
+INVISIBLE = "\u00ad\u034f\u061c\u115f\u1160\u180e\u200b\u2060\u3164\ufeff\uffa0\U000e0001\U000e0041\U000e007f\U000e0101"
+
+
+class InvisibleTests(unittest.TestCase):
+    def band(self):
+        """The band's own filter, read out of its view, as Python reads the same pattern."""
+        view = (Path(__file__).resolve().parent.parent / "hooks" / "band" / "view.ts").read_text("utf-8")
+        found = re.search(r"\.replace\(/(\[\\u0000-.*?)/gu, '\\ufffd'\)", view)
+        self.assertIsNotNone(found, "the band's replace of controls and marks")
+        return re.compile(re.sub(r"\\u\{([0-9a-f]+)\}", lambda m: "\\U" + m.group(1).zfill(8), found.group(1)))
+
+    def test_each_mark_that_shows_nothing_is_escaped_here_and_replaced_in_the_band(self):
+        band = self.band()
+        for mark in INVISIBLE:
+            with self.subTest(mark=f"U+{ord(mark):04X}"):
+                self.assertNotIn(mark, words.inert(f"a{mark}b"))  # written as its escape in a line of the tool's
+                self.assertIsNotNone(band.search(mark))  # drawn as a replacement mark in the picker
+
+    def test_a_selector_that_shapes_an_emoji_stays_and_a_stray_one_is_caught_on_both_sides(self):
+        band, heart = self.band(), "\u2764\ufe0f"
+        self.assertEqual((words.inert(heart), band.search(heart)), (heart, None))  # drawn whole
+        self.assertTrue(claims.shows(f"Notes keep a {heart}."))  # and a row may hold it
+        for stray in ("a\ufe0f", "\ufe0f", f"{heart}\ufe0f\ufe0f"):  # after ASCII, at the start, or a run of them
+            with self.subTest(stray=stray.encode("unicode_escape")):
+                self.assertNotEqual(words.inert(stray), stray)
+                self.assertIsNotNone(band.search(stray))
+                self.assertFalse(claims.shows(f"Notes {stray}."))
 
 
 if __name__ == "__main__":

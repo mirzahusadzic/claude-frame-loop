@@ -71,7 +71,7 @@ PAST = re.compile(
 )
 QUOTED = re.compile(r'"[^"\n]+"|“[^”\n]+”|‘[^’\n]+’|(?<![\w’])\'[^\'\n]+\'(?!\w)')  # a literal, quoted
 BACKTICKED = re.compile(r"`[^`\n]*`")
-HIDES = re.compile(f"[{words.UNSHOWN}]")  # a control, a separator, or a mark that hides or turns text
+HIDES = re.compile(f"[{words.UNSHOWN}]|{words.STRAY}")  # a control, a separator, or a mark that hides or turns text
 EDGES = "\"'“”‘’«»`.,;:!?()[]{}<>"  # what a word of the person's is read without, at either end
 # What names a piece of code next to a word, as "the greet function" names greet.py's code by its file.
 CODE_NOUNS = r"(?:function|method|module|file|class|script|helper|routine|procedure|command|handler)s?"

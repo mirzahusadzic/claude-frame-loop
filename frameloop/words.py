@@ -14,10 +14,13 @@ from typing import Optional, Sequence
 # Characters no line of the tool's may hold: controls, line and paragraph separators, and marks that change the
 # direction of text or hide in it. The form refuses them in a frame's words; text from elsewhere shows them escaped.
 UNSHOWN = (
-    "\x00-\x1f\x7f-\x9f\xad\u061c\u180e\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb"
-    "\U000e0000-\U000e007f"
+    "\x00-\x1f\x7f-\x9f\xad\u034f\u061c\u115f\u1160\u180e\u2028\u2029\u200b-\u200f\u202a-\u202e\u2060-\u2069"
+    "\u3164\ufeff\uffa0\ufff9-\ufffb\U000e0000-\U000e007f\U000e0100-\U000e01ef"
 )
-_ESCAPED = re.compile(f"[\\\\{UNSHOWN}\u00b7\ud800-\udfff]")
+# A variation selector that follows no letter outside ASCII, or follows another: one after an emoji shapes it and is
+# kept; any other is a way to carry what no one sees, and is held as UNSHOWN is.
+STRAY = r"(?<![^\x00-\x7f\ufe00-\ufe0f])[\ufe00-\ufe0f]"
+_ESCAPED = re.compile(f"[\\\\{UNSHOWN}\u00b7\ud800-\udfff]|{STRAY}")
 
 # As a session starts, and as the person asks for the status.
 HEAD_OFF = (

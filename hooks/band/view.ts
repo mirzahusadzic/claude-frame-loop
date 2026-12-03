@@ -12,7 +12,7 @@ export const shown = (x: string) =>
   x
     .replace(/\r\n|[\n\r\u0085\u2028\u2029]/g, ' ⏎ ')
     .replace(/\t/g, ' ')
-    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '\ufffd')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\u3164\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]|(?<![^\u0000-\u007f\ufe00-\ufe0f])[\ufe00-\ufe0f]/gu, '\ufffd')
 
 // Words that already ask, ending in a question mark, take no question of the picker's after them.
 export const withAsk = (said: string, end: string): string => (said.trimEnd().endsWith('?') ? said : `${said} ${end}`)

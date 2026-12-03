@@ -394,7 +394,7 @@ def is_text(value) -> bool:
     return True
 
 
-UNSHOWN = re.compile(f"[{words.UNSHOWN}]")
+UNSHOWN = re.compile(f"[{words.UNSHOWN}]|{words.STRAY}")
 
 
 def shows(value) -> bool:
