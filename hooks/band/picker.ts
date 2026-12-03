@@ -207,7 +207,9 @@ export const step = (s: Picker, e: Event): Step => {
     case 'help':
       return set({ help: !o.help }, ring)
     case 'approve':
-      // from any group: Decide is shown, its OK saying the plan is being written, and any refusal under it
+      // from any group: Decide is shown, its OK saying the plan is being written, and any refusal under it; never
+      // while their change line holds words, which they have not sent
+      if (o.changing && o.typed.trim()) return same_
       return isOffered(o) ? { state: { ...s, open: { ...o, writing: true, failed: '', group: 'decide', cursor: 'ok', details: '', changing: '', typed: '' } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] } : same_
   }
   return same_

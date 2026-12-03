@@ -161,6 +161,10 @@ test('enter on a row opens one line under it with the keyboard in it; esc, or th
   assert.deepEqual([back.state.open?.changing, back.state.open?.cursor, back.effects], ['', 'c2p0', [{ kind: 'focus' }]]) // the ring back on the row
   const typing = run([{ type: 'typed', text: 'match case' }], pressed.state).state
   assert.deepEqual([typing.open?.cursor, typing.open?.changing, typing.open?.typed], ['c2p0', 'c2p0', 'match case'])
+  const unsent = run([{ type: 'yes' }, { type: 'yes' }, { type: 'yes' }, { type: 'focus', stop: 'c2p0' }, { type: 'press' },
+    { type: 'typed', text: 'one more' }], ready).state
+  assert.deepEqual([unsent.open?.changing, unsent.open?.typed], ['c2p0', 'one more'])
+  assert.deepEqual(run([{ type: 'approve' }], unsent).effects, []) // every row answered, and never over unsent words
   for (const off of [{ type: 'focus', stop: 'c2p2' }, { type: 'move', by: -1 }] as Event[]) { // off the line: closed, nothing answered
     const gone = run([off], pressed.state).state.open
     assert.deepEqual([gone?.changing, gone?.answered], ['', []])
