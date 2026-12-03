@@ -111,6 +111,9 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
     if draft.get("laid") != ledger.laid_of(asked):
         lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
         return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
+    if _past_bound(draft):  # what would go into the frame is past what a frame is read up to: no form work on it
+        why = words.ledger_left_out(words.TOO_LARGE.format(n=claims.FRAME_BYTES))
+        return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
     found = ledger.draft_faults(draft) or ledger.lines_faults(project, draft)
     if found:  # sent back for its form: the rows that look like several claims are named in the same answer
         found += [words.several_row(said) for said in ledger.shown_words(draft) if proposal.several(said)]
@@ -128,6 +131,13 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
     return _kept(project, held, again)
+
+
+def _past_bound(draft: dict) -> bool:
+    """Whether the items and steps of a ledger, what a plan writes into its frame, are already past the bound a frame
+    is read up to; the person's request, which no frame holds, is not counted."""
+    laid = json.dumps([draft.get("items"), draft.get("order")], ensure_ascii=False, indent=1)
+    return len(laid.encode("utf-8", "surrogatepass")) > claims.FRAME_BYTES
 
 
 def _kept(project: Path, held: dict, again: bool) -> int:

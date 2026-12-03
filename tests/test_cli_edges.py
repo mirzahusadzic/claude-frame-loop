@@ -7,10 +7,10 @@ import json
 import unittest
 from unittest import mock
 
-from scene import Scene, plan
+from scene import C, Scene, entry, lay, plan
 
 from frameloop import __main__ as command
-from frameloop import machine, proposal, watch, words, work
+from frameloop import claims, ledger, machine, proposal, watch, words, work
 
 
 def _called(func, *args, **given):
@@ -81,6 +81,31 @@ class CliEdgeTests(unittest.TestCase):
                 _called(command.propose, draft),
                 (1, {"id": None, "path": None, "faults": [], "said": words.FILTERS_UNTRUSTED}),
             )
+
+    def test_a_ledger_past_the_frames_bound_is_sent_back_before_any_work_on_its_form(self):
+        scene = Scene(self)
+        draft = scene.outside / "draft.json"
+        rows = [entry(f"Y{n}", f"Row {n} is shown in the list.") for n in range(40)]
+        asked = "Keep my notes in the order they came. " * 300  # a long request: no part of what the frame holds
+        draft.write_text(json.dumps(lay(rows, [(C, [f"Y{n}" for n in range(40)])], asked=asked)), "utf-8")
+        too_large = words.ledger_left_out(words.TOO_LARGE.format(n=600))
+        with (
+            mock.patch.object(command, "_project", return_value=(scene.project, None)),
+            mock.patch.object(claims, "FRAME_BYTES", 600),
+            mock.patch.object(ledger, "draft_faults", wraps=ledger.draft_faults) as form,
+        ):
+            code, said = _called(command.propose, draft)
+        self.assertEqual((code, said["faults"], form.call_count), (1, [too_large], 0))  # no form work done on it
+
+    def test_a_long_request_alone_never_sends_a_ledger_back_for_size(self):
+        scene = Scene(self)
+        draft = scene.outside / "draft.json"
+        draft.write_text(
+            json.dumps(lay([entry("Y", "Row one is shown.")], [(C, ["Y"])], asked="Keep it. " * 9000)), "utf-8"
+        )
+        with mock.patch.object(command, "_project", return_value=(scene.project, None)):
+            code, said = _called(command.propose, draft)
+        self.assertEqual((code, said["faults"]), (0, []))
 
     def test_line_outside_a_repository_stands_aside(self):
         scene = Scene(self)
