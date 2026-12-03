@@ -304,7 +304,7 @@ These keep [a piece checked once](docs/checking.md#n17) and [a pass that survive
 A row of a piece stands with its piece at the address the work holds now, and is counted for the band only where it is the person's own.
 
 - **How a row stands.** With its piece, never by itself (`recoil.piece_standing`, from `reading.pieces_now`).
-- **Passed.** Its piece is done, every command held there, and its reading at the address now rests. A piece with no step passes on its commands, and with the check off no row of a piece passes.
+- **Passed.** Its piece is done, every command held there, and its reading at the address now rests. A piece with no step passes on its commands where it has one, and with the check off no row of a piece passes.
 - **Its tension** in the band's line counts the person's own rows alone, as the picker numbers them (`hooks._tasks`).
 
 #### A task above its pieces

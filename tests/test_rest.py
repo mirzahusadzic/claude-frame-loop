@@ -243,7 +243,13 @@ class RestTests(unittest.TestCase):
             with self.subTest(case=case):
                 self.assertEqual(tuple(recoil.piece_standing(now, claim, on)), said)
         shown_by_commands = {  # a piece its commands alone show: no reading, it passes as they hold at its done
-            "done and checked": (recoil.Piece(True, False, True, False, None, False), True, ("fulfilled", False)),
+            "done and checked": (
+                recoil.Piece(True, False, True, False, None, False, held=(("The tests pass.", True),)),
+                True,
+                ("fulfilled", False),
+            ),
+            # a piece with no command at all shows nothing, so it never passes by its commands
+            "done, with no command": (recoil.Piece(True, False, True, False, None, False), True, ("unread", False)),
             "not done": (recoil.Piece(False, False, True, False, None, False), True, ("unread", False)),
             "done, not checked": (recoil.Piece(True, False, False, False, None, False), True, ("unread", False)),
             "the check off": (recoil.Piece(True, False, True, False, None, False), False, ("unread", False)),

@@ -18,7 +18,7 @@ from unittest import mock
 import hold_lock
 import launch
 import link
-from scene import FILES, C, D, Scene, claim, frame, plan, planned, shop, texts, told_pieces, unmade
+from scene import FILES, C, D, Scene, claim, frame, passing, plan, planned, shop, texts, told_pieces, unmade
 from test_footprint import work_on
 from test_judged import SAID, judging
 from test_pieces import P
@@ -61,7 +61,7 @@ class StartTests(unittest.TestCase):
 
     def test_with_the_reading_on_the_head_never_says_there_is_no_reader(self):
         # The first real run kept readings, and each session's start still said no reader was built yet.
-        scene = shop(Scene(self))
+        scene = shop(Scene(self), holds=passing(C))
         scene.turn(lambda: scene.done(C))
         told = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"].splitlines()
         self.assertEqual(told[0], words.HEAD_ON)
@@ -808,7 +808,7 @@ class StopTests(unittest.TestCase):
         scene = Scene(self)
         ok = scene.outside / "ok"
         hold_ = {"words": "The build is clean.", "command": f"test -f '{ok.as_posix()}'", "piece": C}
-        shop(scene, holds=[hold_])
+        shop(scene, holds=[hold_, *passing(D)])
         pieces = told_pieces(scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.done(C))))
         self.assertIn(words.CHECK_RESULT.format(words=hold_["words"], result=words.STATE_FAILED), pieces)
         self.assertNotIn(words.AT_REST, pieces)
@@ -822,7 +822,7 @@ class StopTests(unittest.TestCase):
         self.assertIn(words.still_failed("failed", hold_["words"]), said.splitlines())
         ok.write_text("built\n", "utf-8")
         pieces = scene.turn(lambda: (scene.write("limits/count.py", "changed again\n"), scene.done(C, D)))
-        self.assertIn(words.HELD.format(n=1), told_pieces(pieces))
+        self.assertIn(words.HELD.format(n=2), told_pieces(pieces))  # C's own, and the one D passes by
         self.assertIn(words.READY, hooks.frame_told(scene.project).splitlines())
         self.assertEqual(scene.turn(lambda: None), "")
 

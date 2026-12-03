@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scene import C, Scene, shop
+from scene import C, Scene, passing, shop
 
 from frameloop import machine, words, work
 
@@ -220,7 +220,7 @@ class SnapshotTests(unittest.TestCase):
         }
         for case, (hide, its_own) in cases.items():
             with self.subTest(case=case):
-                scene = shop(Scene(self))
+                scene = shop(Scene(self), holds=passing(C))
                 scene.turn(lambda scene=scene: (scene.write("limits/count.py", "counts per client\n"), scene.done(C)))
                 self.assertEqual(scene.standing("", C).tension, "fulfilled")
                 scene.hook("UserPromptSubmit", prompt="Made up.")

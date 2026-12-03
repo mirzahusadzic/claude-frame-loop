@@ -7,7 +7,7 @@ import json
 import unittest
 
 import link
-from scene import C, D, Scene, claim, frame, shop, told_pieces
+from scene import C, D, Scene, claim, frame, passing, shop, told_pieces
 from test_footprint import work_on
 from test_judged import judging
 from test_pieces import P
@@ -71,11 +71,15 @@ class ApprovalTests(unittest.TestCase):
 
     def test_a_hold_gone_from_a_ticked_frame_opens_its_place_and_holds_all_the_same(self):
         guard = {"words": "The payment code stays untouched.", "untouched": ["pay/**"]}
-        scene = shop(Scene(self), holds=[guard])
+        scene = shop(Scene(self), holds=[guard, *passing(C, D)])
         scene.turn(lambda: scene.done(C, D))
         self.assertIn(words.READY, hooks.frame_told(scene.project).splitlines())
         scene.hook("UserPromptSubmit", prompt="Made up.")
-        pulled(scene, ".frame/frame.json", lambda held: {**held, "holds": []})
+        pulled(
+            scene,
+            ".frame/frame.json",
+            lambda held: {**held, "holds": [each for each in held["holds"] if each != guard]},
+        )
         line, *more = scene.ended().split("\n")
         unlike = words.unlike(".frame/frame.json", [("went", guard["words"])])
         self.assertEqual(unlike.split("\n")[1], words.DRIFT_WENT.format(words=guard["words"]))  # one under the other
@@ -104,7 +108,7 @@ class ApprovalTests(unittest.TestCase):
         self.assertFalse(ran.exists())
 
     def test_a_row_gone_from_the_root_opens_the_rows_left(self):
-        scene = shop(Scene(self))
+        scene = shop(Scene(self), holds=passing(C))
         scene.turn(lambda: scene.done(C))
         self.assertEqual(scene.standing("", C).tension, "fulfilled")
         pulled(scene, ".frame/frame.json", lambda held: {**held, "claims": held["claims"][:1]})

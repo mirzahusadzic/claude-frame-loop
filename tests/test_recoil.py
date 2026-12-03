@@ -5,7 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
-from scene import C, D, Scene, shop
+from scene import C, D, Scene, passing, shop
 
 from frameloop import claims, hooks, recoil, words
 
@@ -13,9 +13,9 @@ RULE = {"words": "The payment code stays untouched.", "untouched": ["pay/**"]}
 
 
 def rested(test):
-    """The shop with a path rule, each of its pieces done in a turn of its own work, so each passes as its commands,
-    none, hold."""
-    scene = shop(Scene(test), holds=[RULE])
+    """The shop with a path rule, each of its pieces done in a turn of its own work, so each passes as its command
+    holds."""
+    scene = shop(Scene(test), holds=[RULE, *passing(C, D)])
     scene.turn(lambda: (scene.write("limits/count.py", "counts per client\n"), scene.done(C)))
     scene.turn(lambda: (scene.write("web/page.py", "shows the count\n"), scene.done(D)))
     return scene

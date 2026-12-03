@@ -158,8 +158,9 @@ def piece_standing(now: Piece, claim: dict, on: bool) -> Standing:
         return Standing("open", False)
     if now.moved:
         return Standing("opened", False)
-    if claim["step"] is None:  # a piece its commands alone show: it passes as they hold at its done, with no reading
-        return Standing("fulfilled" if on and now.done and now.checked else "unread", False)
+    if claim["step"] is None:  # a piece its commands alone show: it passes as they hold at its done, with no reading;
+        # one with no command shows nothing, so it never passes so
+        return Standing("fulfilled" if on and now.done and now.checked and now.held else "unread", False)
     if not on or not now.done or not now.checked or now.reading is None or now.reading["outcome"] == "unread":
         return Standing("unread", False)
     tension = "fulfilled" if now.reading["outcome"] == "rests" else "open"

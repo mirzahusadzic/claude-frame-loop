@@ -10,7 +10,7 @@ import os
 import time
 import unittest
 
-from scene import C, D, Scene, claim, frame, shop
+from scene import C, D, Scene, claim, frame, passing, shop
 from test_hooks import launched
 
 from frameloop import approval, claims, hold, machine, words
@@ -71,7 +71,7 @@ class WhoseWordTests(unittest.TestCase):
 
 class WorkTests(unittest.TestCase):
     def test_the_work_as_git_holds_it_opens_a_piece_and_nothing_else_does(self):
-        scene = shop(Scene(self))
+        scene = shop(Scene(self), holds=passing(C))
         scene.turn(lambda: (scene.write("limits/count.py", "half done\n"), scene.done(C)))
         self.assertEqual(scene.standing("", C).tension, "fulfilled")
         scene.git("stash", "-q")

@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scene import C, D, Scene, shop, texts, unmade
+from scene import C, D, Scene, passing, shop, texts, unmade
 from test_footprint import work_on
 from test_judged import TASK, judging, tasked
 
@@ -24,7 +24,7 @@ def line(scene, session=None):
 
 class BandTests(unittest.TestCase):
     def test_each_hook_event_writes_the_bands_line_and_only_a_turns_end_its_sentence(self):
-        scene = shop(Scene(self))
+        scene = shop(Scene(self), holds=passing(C))
         scene.turn(lambda: scene.done(C))
         tension = {"open": 1, "fulfilled": 1, "rest": 0}  # C done and passed, D not done: open
         ended = line(scene)["line"]  # the last turn's own line, which the events after it leave as it was

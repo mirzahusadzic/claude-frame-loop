@@ -189,6 +189,12 @@ def shown(out) -> str:
     return out.get("reason", "") if out.get("decision") == "block" else out.get("systemMessage", "")
 
 
+def passing(*pieces):
+    """A command for each piece named, that always holds: a piece its commands alone show passes only where it has
+    one, and every one held at its done."""
+    return [{"words": f"The checks of «{said}» pass.", "command": "true", "piece": said} for said in pieces]
+
+
 def shop(scene, holds=(), approve=True, on=True):
     """The made-up shop, committed: a plan at the root of two pieces, C and D, each shown by its commands alone, with
     the holds given; every thing in it ticked by the person, and the check on, unless asked otherwise."""
