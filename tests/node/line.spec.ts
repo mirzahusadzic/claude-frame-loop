@@ -187,6 +187,12 @@ test('/frame-loop shows the line at rest with no count of naught, the alert, eac
   assert.deepEqual(commandText(listed, 0).split('\n'), [restText(listed), '  · open  2  Notes can be exported.']) // each open task
 })
 
+test('a name that holds the word ready stays on the band; the tool’s own ready never does', () => {
+  assert.equal(lineOf(live('frame-loop · get-ready · 1 open', { open: 1 })).line, 'frame-loop · get-ready · 1 open')
+  assert.equal(lineOf(live('frame-loop · ready · 1 open', { open: 1 })).line, 'frame-loop · 1 open')
+  assert.equal(lineOf(live('frame-loop: ready: nothing under the frame is open', { open: 0 })).line, '')
+})
+
 test('/frame-loop on and off switch only by the person’s hand', () => {
   assert.deepEqual(commandOf('', false), { kind: 'show' })
   assert.deepEqual(commandOf(' OFF ', true), { kind: 'switch', to: 'off' })

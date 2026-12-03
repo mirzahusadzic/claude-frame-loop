@@ -77,8 +77,9 @@ export const lineOf = (text: string): Line => {
   } catch {
     // no file, or one in mid-write: nothing to show
   }
-  // never the word ready from a file: the band shows it by the counts alone, whatever a line says
-  const said = typeof v.line === 'string' ? v.line.split(' · ').filter(piece => !/\bready\b/i.test(piece)).join(' · ') : ''
+  // never the word ready from a file: the band shows it by the counts alone, whatever a line says; a name that holds
+  // it joined to another word, as get-ready, is a name and stays
+  const said = typeof v.line === 'string' ? v.line.split(' · ').filter(piece => !/(^|\s)ready(?![\w-])/i.test(piece)).join(' · ') : ''
   const alert = typeof v.alert === 'string' ? shown(v.alert) : ''
   return {
     line: shown(said), counts: KEYS.map(k => n(v.tension?.[k])), flags: FLAGS.map(k => n(v.flags?.[k])), alert, now: nowOf(v.now),
