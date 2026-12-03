@@ -24,6 +24,7 @@ KINDS = ("piece",)
 KEYS = ("kind", "place", "title", "items", "holds", "reason")
 ITEM_KEYS = ("words", "of", "narrows", "owner", "step", "predicts")
 ASK = "ask"  # an item's optional question of the session's own, where it says more, less or other than the person
+AGAIN = 3  # how many times an approval reads a frame another hand keeps changing before it writes nothing
 LEDGER = "ledger"  # an item's labels from the ledger it was built from, in a proposal of pieces
 PIECE_KEYS = ("found", "ledger")  # a proposal of pieces keeps the items found and the ledger it was built from
 NAMED = re.compile(r"(\d+)\.json")  # a proposal's own name
@@ -186,7 +187,16 @@ def _written(project: Path, where: Path, proposal: dict, ticked: list[int]) -> t
     if place in tree.faults and not earlier:
         raise Refused(words.not_taken(tree.faults[place]))
     items = _picked(proposal, ticked)
-    frames, after = _framed(project, tree, proposal, items)
+    for _ in range(AGAIN):  # a frame another hand changed while this was built is read again, and the plan set anew
+        frames, after = _framed(project, tree, proposal, items)
+        now = claims.load(project)
+        if (now.frames.get(place), now.faults.get(place)) == (tree.frames.get(place), tree.faults.get(place)):
+            break
+        if place in now.faults and not earlier:  # left out by another hand meanwhile: never written over
+            raise Refused(words.not_taken(now.faults[place]))
+        tree = now
+    else:  # changed each time it was read: nothing written
+        raise Refused(words.UNWRITTEN)
     digests = _ticks(tree, after, frames, place, items, proposal)
     written = [project / claims.file_of(each) for each in sorted(frames)]
     for path in written:  # every folder first, so a link under the frame leaves nothing half-written

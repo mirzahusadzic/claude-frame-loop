@@ -583,6 +583,55 @@ class SeveralTests(unittest.TestCase):
 
 
 class BoundTests(unittest.TestCase):
+    def test_a_frame_another_approval_changed_meanwhile_is_read_again_and_both_are_kept(self):
+        def plans(scene):  # the plan the person approves, and two others another hand approves meanwhile
+            first = scene.propose(lay([entry("Y1", D)], [(C, ["Y1"])]))["id"]
+            others = [
+                scene.propose(lay([entry(f"Y{n}", row)], [(task, [f"Y{n}"])]))["id"]
+                for n, task, row in (
+                    (2, "Notes can be exported.", "The export writes one file per note."),
+                    (3, "Notes can be shared.", "A shared note keeps its words."),
+                )
+            ]
+            kept = [json.loads((scene.where / "proposals" / f"{each}.json").read_text("utf-8")) for each in others]
+            return first, kept, scene.by_hand("show", first)[1]["shown"]
+
+        framed, built = proposal_._framed, []
+
+        def meanwhile(kept, changes, broken=False):  # another approval lands each time this one is built
+            def write(project, tree, proposal, items):
+                built.append(proposal["id"])
+                if len(built) <= changes:
+                    landed = kept[(len(built) - 1) % len(kept)]
+                    frames, _ = framed(project, claims.Tree(), landed, landed["items"])  # alone: always another
+                    text = "{" if broken else json.dumps(frames[""], ensure_ascii=False, indent=1) + "\n"
+                    machine.write_whole(project / claims.file_of(""), text, project)
+                return framed(project, tree, proposal, items)
+
+            return write
+
+        scene = Scene(self)
+        first, kept, shown = plans(scene)
+        with mock.patch.object(proposal_, "_framed", meanwhile(kept[:1], 1)):
+            proposal_.tick(scene.project, scene.where, first, [0], shown)
+        rows = [each["words"] for each in claims.load(scene.project).frames[""]["claims"]]
+        self.assertEqual((C in rows, "Notes can be exported." in rows, len(built)), (True, True, 2))  # built anew
+        for changes, broken, said in (
+            (proposal_.AGAIN, False, words.UNWRITTEN),  # a frame that will not hold still: nothing written
+            (1, True, None),  # left out by another hand meanwhile: never written over
+        ):
+            with self.subTest(broken=broken):
+                scene, built[:] = Scene(self), []
+                first, kept, shown = plans(scene)
+                with (
+                    mock.patch.object(proposal_, "_framed", meanwhile(kept, changes, broken)),
+                    self.assertRaises(proposal_.Refused) as refused,
+                ):
+                    proposal_.tick(scene.project, scene.where, first, [0], shown)
+                left = claims.load(scene.project)
+                self.assertEqual(str(refused.exception), said or words.not_taken(left.faults[""]))
+                self.assertNotIn(C, [each["words"] for each in (left.frames.get("") or {"claims": []})["claims"]])
+
     def test_a_plan_that_would_grow_the_frame_past_what_is_read_writes_nothing(self):
         scene = Scene(self)
         held = scene.propose(plan())["id"]
