@@ -354,6 +354,7 @@ def set_live(
     unapproved: Optional[dict] = None,
     parts: Optional[dict] = None,
     faults: Optional[list] = None,
+    tasks: Optional[list] = None,
 ) -> None:
     """The band's line for a session: the last sentence a hook said, the tension, what needs the person's eye
     counted (`flags`), the alert the band shows in their place, files changed while a proposal waited with nothing of
@@ -373,6 +374,7 @@ def set_live(
         **({"unapproved": unapproved} if unapproved else {}),
         **({"parts": parts} if parts else {}),
         **({"faults": faults} if faults else {}),  # each standing fault's line, for /frame-loop while it stands
+        **({"tasks": tasks} if tasks else {}),  # each open task of the person's, [number, words], for /frame-loop
         "at": at,
         **({"watch": anchor} if isinstance(anchor, dict) else {}),
     }

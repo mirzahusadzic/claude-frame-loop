@@ -554,7 +554,7 @@ export const register: Register = on => {
     if (nowOpen?.aside) await dispatch($, { type: 'resume' })
     else if (nowOpen && !nowOpen.changed) await paneOpen($, nowOpen)
     const now = await read($, picker)
-    return { text: answered([commandText(lineOf(await read($, live)), await seconds($)), ...(now.ever && now.open ? [pickerLine(now)] : [])].join('\n')) }
+    return { text: answered(commandText(lineOf(await read($, live)), await seconds($))) } // the pane says what waits
   })
 
   // As a session starts and before each turn's end hook: the band looks first, so the hooks read the person's word.

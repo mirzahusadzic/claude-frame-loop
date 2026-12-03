@@ -10,7 +10,7 @@ from unittest import mock
 
 from scene import C, D, Scene, shop, texts, unmade
 from test_footprint import work_on
-from test_judged import judging, tasked
+from test_judged import TASK, judging, tasked
 
 from frameloop import hooks, machine, words
 
@@ -163,6 +163,20 @@ class CountTests(unittest.TestCase):
         self.assertEqual(scene.by_hand("line", scene.session)[1]["flags"]["off"], 0)
 
 
+class ListedTests(unittest.TestCase):
+    def test_the_bare_command_lists_each_open_task_by_its_number_and_words_and_none_that_passed(self):
+        scene, handle = tasked(self, also=("Notes can be exported.",))
+        scene.turn(lambda: None)
+        code, said = scene.by_hand("line", scene.session)
+        self.assertEqual(
+            (code, said["tasks"]), (0, [words.open_task(1, TASK), words.open_task(2, "Notes can be exported.")])
+        )
+        self.assertEqual(said["tasks"][0], "  · open  1  Notes keep the order they came in.")  # as the block's row
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        code, said = scene.by_hand("line", scene.session)
+        self.assertEqual(said["tasks"], [words.open_task(2, "Notes can be exported.")])  # the one that passed is gone
+
+
 class DrawnTests(unittest.TestCase):
     """The band's line is the tool's: the hooks write it as their own write, which the watch records, `line` answers
     it only as recorded, and it never carries the word ready."""
@@ -186,6 +200,7 @@ class DrawnTests(unittest.TestCase):
                     "unapproved": None,
                     "parts": line(scene).get("parts"),
                     "faults": [],  # no fault stands
+                    "tasks": [words.open_task(1, C), words.open_task(2, D)],  # each open, as the block lists it
                 },
             ),
         )

@@ -182,6 +182,9 @@ test('/frame-loop shows the line at rest with no count of naught, the alert, eac
   const running = commandText(faulty, 1047).split('\n')
   assert.deepEqual(running, [restText(faulty), 'frame-loop: a hand changed it.', left, nowText(NOW, 1047, UNITS)])
   assert.ok((running[0] ?? '').endsWith(`1 ${LABELS.flags.leftout[0]}`), running[0]) // the flag at rest, while it stands
+  const open = ['  · open  2  Notes can be exported.', 3]
+  const listed = lineOf(live('A line.', { open: 1, fulfilled: 1 }, { tasks: open }))
+  assert.deepEqual(commandText(listed, 0).split('\n'), [restText(listed), '  · open  2  Notes can be exported.']) // each open task
 })
 
 test('/frame-loop on and off switch only by the person’s hand', () => {

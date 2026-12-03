@@ -1944,6 +1944,13 @@ def piece_unjudged(said: str) -> str:
     return PIECE_LINE.format(words=said, state=STATE_NOT_READ, why=BLOCK_PIECE_FAILED)
 
 
+def open_task(n: int, said: str) -> str:
+    """An open task of the person's as the bare /frame-loop lists it: as a row of the block, state first."""
+    return BLOCK_ROW.format(
+        mark=TASK_MARKS["open"], state=TASK_STATES["open"], gap="  ", words=BLOCK_TASK.format(n=n, words=inert(said))
+    )
+
+
 def exited(code: Optional[int]) -> Optional[str]:
     """How a command that failed ended, as the block's row tells it after its words: its exit code, where it ended
     with one. The command itself stands in the plan, under d."""

@@ -343,7 +343,7 @@ test('turning the check on while a proposal waits: /frame-loop reopens it, no lo
   await clock.settle()
   expect(seen.check).toBe('on')
   expect(verbs(seen)).not.toContain('examine')
-  expect((await $.command.run(typed(''))).text).toContain(`${LABELS.pickerHolds} p1`)
+  expect((await $.command.run(typed(''))).text).not.toContain(LABELS.pickerHolds) // the pane says what waits
   expect((await pane($)).lines[0]).not.toContain(LABELS.checkOff)
 })
 
@@ -933,7 +933,7 @@ test('the pane closed, as by esc: the proposal waits with its answers, the band 
   const aside = await peek($)
   expect(aside.text).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.reopens}`)
   expect(await aside.ui.find({ type: 'Button' }).catch(() => undefined)).toBeUndefined()
-  expect((await $.command.run(typed(''))).text).toContain(`${LABELS.pickerHolds} p1`)
+  expect((await $.command.run(typed(''))).text).not.toContain(LABELS.pickerHolds) // the pane says what waits
   expect(seen.up).toBe(true) // opened again at their command
   expect(seen.opened.at(-1)).toMatchObject({ id: 'picker', focus: true, closeOnEscape: true })
   expect(leftOf((await look($)).lines)).toBe(0) // their yes kept

@@ -313,6 +313,12 @@ def line(session: str) -> int:
         if isinstance(held.get("faults"), list)
         else []
     )
+    listed = held.get("tasks") if isinstance(held.get("tasks"), list) else []
+    tasks = [  # each open task as the block lists it, in the tool's own words: its mark, its state, its number
+        words.open_task(each[0], each[1])
+        for each in listed
+        if isinstance(each, list) and len(each) == 2 and type(each[0]) is int and isinstance(each[1], str)
+    ]
     return _answer(
         {
             "line": held["line"],
@@ -325,6 +331,7 @@ def line(session: str) -> int:
             "unapproved": unapproved,
             "parts": parts,
             "faults": faults,
+            "tasks": tasks,
         },
         0,
     )

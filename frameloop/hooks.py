@@ -1333,11 +1333,23 @@ def _band(
         parts = held.get("parts") if isinstance(held.get("parts"), dict) else None
         was = held.get("faults")
         faults = [each for each in was if isinstance(each, str)] if isinstance(was, list) else []
+        tasks = held.get("tasks") if isinstance(held.get("tasks"), list) else []
     else:
         parts, faults = _parts(seen), _open_faults(seen)  # each standing fault, for /frame-loop while it stands
+        tasks = _open_tasks(seen)
     if alert is AS_WAS:
         alert = held.get("alert") if isinstance(held.get("alert"), str) else None
-    machine.set_live(where, session, line, tension, time.time(), anchor, flags, alert, unapproved, parts, faults)
+    machine.set_live(where, session, line, tension, time.time(), anchor, flags, alert, unapproved, parts, faults, tasks)
+
+
+def _open_tasks(seen: Seen) -> list:
+    """The person's tasks that neither passed nor were closed by them, as the picker numbers them: [number, words],
+    for /frame-loop to list."""
+    return [
+        [n, said]
+        for n, _, said in _tasks(seen)[0]
+        if seen.shown[("", claims.claim_id("", said))].tension not in ("fulfilled", "rest")
+    ]
 
 
 def _said(project: Path, session: str) -> str:
