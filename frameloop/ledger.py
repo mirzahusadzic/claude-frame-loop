@@ -257,6 +257,8 @@ def _check(item: dict, where: str) -> None:
         run = check["how"] in ("command", "contract")
         claims.need(("command" in check) == run, f"{where}.check", "check-command", check)
         claims.need(("paths" in check) == (check["how"] == "untouched"), f"{where}.check", "check-paths", check)
+        for n, pattern in enumerate(check.get("paths") or []):  # each from the top of the project, or it meets nothing
+            claims.need(claims.rooted(str(pattern)), f"{where}.check.paths[{n}]", "ref-path", pattern)
         joins = all(key in check for key in CONTRACT_KEYS)
         claims.need(joins == (check["how"] == "contract"), f"{where}.check", "check-contract", check)
         claims.need(any(key in check for key in CONTRACT_KEYS) <= joins, f"{where}.check", "check-contract", check)

@@ -199,6 +199,22 @@ class PromptTests(unittest.TestCase):
 
 
 class FormTests(unittest.TestCase):
+    def test_a_path_rule_that_can_meet_no_path_of_the_project_is_refused_in_both_forms(self):
+        for pattern in ("/etc/hosts", "../outside/*", "vendor/../../up", "C:/Windows", "\\server\\share"):
+            with self.subTest(pattern=pattern):
+                rule = entry("SP1", "Nothing outside is touched.", by_paths("Nothing outside.", [pattern]))
+                held = lay([{**rule, "role": "commitment", "provenance": "declared", "status": "established"}], [])
+                found = ledger.form_faults({key: held[key] for key in ledger.KEYS})
+                self.assertIn(("ledger.items[0].check.paths[0]", "ref-path"), [(f.where, f.expect) for f in found])
+                hold = {"words": "Nothing outside is touched.", "untouched": [pattern]}
+                with self.assertRaises(claims.Unformed) as refused:
+                    claims.check_hold(hold, "holds[0]")
+                self.assertEqual(
+                    (refused.exception.where, refused.exception.expect), ("holds[0].untouched[0]", "ref-path")
+                )
+        for pattern in ("vendor/*", "src/api/**", "README.md"):  # from the top of the project: taken
+            self.assertTrue(claims.rooted(pattern), pattern)
+
     def test_each_way_a_ledger_is_out_of_its_form_is_named(self):
         r = entry("R", IM1)
         cmd = entry("C", IM2, by_command("Run them.", "exit 0"))

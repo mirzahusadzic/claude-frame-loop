@@ -397,6 +397,13 @@ def is_text(value) -> bool:
 UNSHOWN = re.compile(f"[{words.UNSHOWN}]|{words.STRAY}")
 
 
+def rooted(pattern: str) -> bool:
+    """Whether a path rule's pattern can meet a path of the project: written from its top, never absolute nor climbing
+    out of it, so it can never hold for want of anything to meet."""
+    parts = pattern.replace("\\", "/").split("/")
+    return not pattern.startswith(("/", "\\")) and re.match(r"[A-Za-z]:", pattern) is None and ".." not in parts
+
+
 def shows(value) -> bool:
     """Text a line of the tool's can hold: no control, line or paragraph separator, or mark that turns or hides text,
     and never the separator of the turn's line, which would forge a piece of it."""
@@ -517,3 +524,5 @@ def check_hold(hold, where: str) -> None:
         one_line(hold["command"], f"{where}.command")
     else:
         lines_of(hold["untouched"], f"{where}.untouched")
+        for n, pattern in enumerate(hold["untouched"]):
+            need(rooted(pattern), f"{where}.untouched[{n}]", "ref-path", pattern)
