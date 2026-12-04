@@ -41,8 +41,8 @@ from typing import NamedTuple, Optional, Sequence
 from frameloop import intent, machine, now, screen, watch, words, work
 
 MODEL = "claude-haiku-5-5"
-FORM = 7  # raised with every change to what faults or formed find
-FORM_SOURCE = "31b1ff7abe6f863690027af8484054c776649534df7c03028e2d52c5e0483a67"  # pinned by tests/test_account.py
+FORM = 8  # raised with every change to what faults or formed find
+FORM_SOURCE = "b9804630a342e137d880d7680572613872ba4e1668c43962990a324322302322"  # pinned by tests/test_account.py
 WRITER_SECONDS = 180  # the writer's own bound, or the turn's time left where that is shorter
 WRITERS = 8  # the writer calls of one account asked at once: the code's, and one for each section of the docs'
 SHAPE = 3  # raised with every change to how a change is cut into the writer's calls
@@ -90,6 +90,8 @@ NEGATED = re.compile(
 # A negation of the person's own words, with the word before it and the word after, as «does not show» in their «a
 # number --list does not show»: in a line's main clause it is theirs, no mark of what the change does not do.
 THEIR_NEGATION = re.compile(r"(?i)[\w'’-]+\s+(?:not|never|cannot)\s+[\w-]+|[\w-]+n['’]t\s+[\w-]+")
+# A contrast of the person's after a mark, as «such as 5, not 005»: «not 005» is theirs, whatever mark stands before it.
+THEIR_CONTRAST = re.compile(r"(?i)[^\w\s]\s*((?:not|never)\s+[\w-]+)")
 MADE = r"(?:project|repository|package|module|script|(?:source|python|documentation)\x20files?)"
 HOUSEKEEPING = re.compile(
     r"(?i)\bdoc\x20?strings?\b|\b(?:code|source|inline|header)\x20comments?\b|"
@@ -847,6 +849,7 @@ def formed(claims: list[str], diff: str, files: dict, asked: Sequence[str] = ())
 def _negations(asked: Sequence[str]) -> list[str]:
     """Each negation of the person's requirements as they wrote it, with a word on each side, longest first."""
     found = {each.group().lower() for said in asked for each in THEIR_NEGATION.finditer(said)}
+    found |= {each.group(1).lower() for said in asked for each in THEIR_CONTRAST.finditer(said)}
     return sorted(found, key=lambda each: (-len(each), each))
 
 

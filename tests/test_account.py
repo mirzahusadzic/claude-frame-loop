@@ -993,6 +993,15 @@ class AccountTests(unittest.TestCase):
         self.assertNotIn(dropped, live)
         self.assertNotIn(dropped, told)
 
+    def test_a_contrast_of_the_persons_own_after_a_mark_is_theirs_and_no_negative(self):
+        row = "Early in the year, --doy prints a plain number such as 5, not 005."
+        line = (
+            "Running the clock program with help shows the --doy option as printing today's day of the year as a "
+            "plain number from 1 to 366, such as 5, not 005."
+        )
+        self.assertEqual(account.formed([line], "", {}, [row]), [])  # their «not 005», in a line of what it does
+        self.assertIn("negative", [fault for _, fault in account.formed([line], "", {}, [])])  # not theirs: at fault
+
     def test_the_form_number_is_pinned_to_the_sources_of_its_check(self):
         self.assertEqual(
             form_source(),
