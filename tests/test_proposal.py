@@ -53,6 +53,15 @@ def _schema_description(field):
 
 
 class ProposeTests(unittest.TestCase):
+    def test_a_part_word_is_a_row_word_across_plans_too(self):
+        scene = Scene(self)
+        part = "The same detail is shown."
+        first = lay([entry("A1", part)], [("The first list works.", ["A1"])])
+        second = lay([entry("B1", part)], [("The second list works.", ["B1"])])
+        self.assertIsNotNone(scene.picked(first, "--ticked", "0")["written"])
+        said = scene.propose(second)
+        self.assertIsNone(said["id"], said)
+
     def test_propose_keeps_a_plan_in_its_form_under_a_new_id(self):
         scene = Scene(self)
         said = scene.propose(plan())

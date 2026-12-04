@@ -49,6 +49,8 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   how many plans are still open. Finish one, or close its tasks, and approve again.
 - **A new plan starts fresh.** A plan approved after one left does not take up its rows by their words: the same words
   laid out again are a new row, read again.
+- **Words stand once while a plan stays.** A row or part whose words another plan in the frame already holds is sent
+  back to the agent, since a reason names the row or part it is about by those words. Commands may repeat.
 - **Laid out again, its own rows alone.** A plan proposed again with a reason replaces only the rows of its own plan,
   leaving other plans as they stand (see [when the check finds a mismatch](#when-the-check-finds-a-mismatch)). Rows it
   no longer lays out under a task it lays out again are kept with what left, and the picker shows each to leave out. A

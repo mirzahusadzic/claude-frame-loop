@@ -700,10 +700,26 @@ def taken(frame: Optional[dict], built: dict) -> list[str]:
         return []
     free = _reworded(frame, built["reason"]["about"]) if built.get("reason") is not None else set()
     held, mine = _named(frame), _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
-    return [
+    found = [
         words.ledger_id_taken(ident, held[ident][1])
         for ident, named in mine.items()
         if held.get(ident, named) != named and ident not in free
+    ]
+    return found
+
+
+def words_once(frame: Optional[dict], built: dict) -> list[str]:
+    """Each row or part of a new plan whose words the frame holds under another id: a reason names its subject by
+    those words, so while another plan stays they stand once. A plan laid out again keeps its own words, and a
+    command may repeat."""
+    if frame is None or built.get("reason") is not None:
+        return []
+    held, mine = _named(frame), _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
+    spoken = {named[1] for named in held.values() if named[0] in ("row", "part")}
+    return [
+        words.unformed(claims.Unformed(f"items[{ident}].words", "unique", named[1]))
+        for ident, named in mine.items()
+        if named[0] in ("row", "part") and named[1] in spoken and ident not in held
     ]
 
 

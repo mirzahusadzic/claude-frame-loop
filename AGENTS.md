@@ -223,6 +223,7 @@ The session never writes a plan: `propose` builds it by code from the ledger the
 Beyond its form, a plan is held to the frame it goes into, by whichever road it comes.
 
 - **A task closed as it stands.** A reason alone names tasks in `about`, with no items, and `proposal.closing` builds their close from the frame, each task asking `words.CLOSE_ASK` alone, as the reason stands once above. Its approval writes only each named task's state, ground and whose (`proposal._closed_frame`), so nothing under it moves or owes a reading; pieces without the task are refused by `words.reason_alone`.
+- **Words stand once while a plan stays.** A row's or part's words another plan in the frame holds are refused (`ledger.words_once`); commands may repeat.
 - **One claim a row.** A row that looks like several claims is named with the faults (`words.several_row`, `proposal.several`), and the same draft sent again with `--again` is kept.
 - **Tried before it is offered.** `propose` sets the whole plan into the frame under its plan id as the writer would (`proposal.left_out`), a new plan under zeros. A plan that would leave it out comes back as a fault of the form (`words.ledger_left_out`); where the frame moved since, the writer refuses with the plan to ask for again (`words.plan_left_out`), never a file to mend.
 - **A plan sent whole.** A proposal of pieces sent to `propose` with its ledger goes through the ledger's own road, so it meets every guard a draft does.
