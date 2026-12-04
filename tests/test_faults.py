@@ -115,7 +115,10 @@ class TurnFaultTests(unittest.TestCase):
         self.assertNotIn(line, person.splitlines())  # the person reads it as a row of the block
         self.assertTrue(any(row.endswith("The build is clean. · exit 1") for row in person.splitlines()), person)
         self.assertEqual(person.splitlines()[0], "frame-loop · none of 2 tasks passed")  # one line a task follows it
-        self.assertIn("✗ failed  1  Extra: Requests are counted per client.", person)  # its check failed
+        rows = [row.split() for row in person.splitlines()]
+        self.assertIn(
+            ["✗", "failed", "1", "Extra:", "Requests", "are", "counted", "per", "client."], [r[:9] for r in rows]
+        )
         told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Next.")))
         self.assertIn(line, told.splitlines())  # the session reads no block: the line, at its next prompt
 

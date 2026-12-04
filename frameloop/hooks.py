@@ -902,6 +902,7 @@ def _pieces_block(
             got, state = parts.get(said) or [], _piece_state(seen, said, judged, moved)
             shown_ = [(outcome, part) for part, outcome, _ in got if outcome != "rests"]
             mine = shown_ or ([(state[0], said)] if state and not got else [])
+            shown_ = shown_ or [row for row in mine if row[0] == "undone"]  # carried, not done: said under it
         now = seen.pieces.get(_row_key(seen, said))
         kept = None if said in judged else ((now.reading if now else None) or {}).get("outcome")
         state, detail = _task_state(
