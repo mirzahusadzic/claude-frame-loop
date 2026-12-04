@@ -1,10 +1,15 @@
-"""How many writer calls a turn makes for one line, two thousand lines in one file, and three hundred files."""
+"""How many writer calls a turn makes for one line, two thousand lines in one file, and more files than are asked at
+once whose change passes SECTION_CHARS as a whole."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
 import scale
+
+from frameloop import account
+
+FILES = 3 * account.WRITERS  # more files than the writer asks at once
 
 
 def one_line(scene):
@@ -15,9 +20,13 @@ def two_thousand_lines(scene):
     scene.write("many.py", "".join(f"value_{line} = {line}\n" for line in range(2_000)))
 
 
-def three_hundred_files(scene):
-    for number in range(300):
-        scene.write(f"pkg/file_{number:03}.py", f"value_{number} = {number}\n")
+def many_files(scene):
+    """FILES files, each short of SECTION_CHARS, the change as a whole twice past it: so a call a file."""
+    for number in range(FILES):
+        text, line = "", 0
+        while len(text) <= 2 * account.SECTION_CHARS // FILES:
+            text, line = text + f"value_{number}_{line} = {line}\n", line + 1
+        scene.write(f"pkg/file_{number:03}.py", text)
 
 
 class WriterCallTests(unittest.TestCase):
@@ -39,7 +48,7 @@ class WriterCallTests(unittest.TestCase):
         found = {
             "1 line": (self.turn(one_line), 1),
             "2,000 lines in one file": (self.turn(two_thousand_lines), 1),
-            "300 files": (self.turn(three_hundred_files), 300),
+            f"{FILES} files": (self.turn(many_files), FILES),
         }
         print("writer calls:", ", ".join(f"{name}={calls}" for name, (calls, _) in found.items()))
         for name, (calls, wanted) in found.items():
