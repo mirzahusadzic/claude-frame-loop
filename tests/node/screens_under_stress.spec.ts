@@ -132,7 +132,7 @@ test('picker widths 30 through 250 keep every drawn row inside the effective wid
       const ruled = sc.lines.flatMap((l, i) => (['row', 'note', 'detail', 'input', 'typed'].includes(l.kind) && lines[i]!.includes('│') ? [i] : []));
       if (ruled.length > 1) {
         const cols = ruled.map((i) => cells(lines[i]!.slice(0, lines[i]!.indexOf('│'))));
-        for (const c of cols) assert.equal(c, cols[0], `${width} ${g} rule column moved: ${lines[ruled[0]]} vs ${cols.join(',')}`);
+        for (const c of cols) assert.equal(c, cols[0], `${width} ${g} rule column moved: ${lines[ruled[0]!]} vs ${cols.join(',')}`);
         assert.equal(cells('│'), 1, 'rule is one cell column');
       }
       const bar = sc.lines.find((l) => l.kind === 'groups');
