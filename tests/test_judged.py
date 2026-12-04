@@ -548,6 +548,24 @@ class OneTurnTests(unittest.TestCase):
         self.assertTrue(row.lstrip().startswith(f"· {words.OPEN}"), row)
         self.assertTrue(row.endswith(f"{alone} · {words.BLOCK_UNCARRIED}"), row)  # why, on its own row
 
+    def test_a_risk_taken_opens_again_where_its_plan_laid_out_again_gives_it_a_command(self):
+        scene, _ = tasked(self, risky=True)
+        ok = shlex.quote(str(scene.outside / "pass"))
+        items = [
+            declared("UP1", TASK),
+            entry("R", R, rests=[on_item("UP1")]),
+            entry("S", S, rests=[on_item("UP1")]),
+            entry("C", "The list tests pass.", by_command("Run them.", f"test -f {ok}")),
+            entry("UN", UNKNOWN, None, [on_item("UP1")], "unknown", "unverified", "unknown", "uncertainty"),
+            entry("C2", "The speed check passes.", by_command("Time it.", f"test -f {ok}")),
+        ]
+        reason = {"words": "A command can time a big file now.", "about": RISKY}
+        ident = scene.propose(lay(items, [(P, ["R", "S", "C"]), (RISKY, ["UN", "C2"])], reason=reason))["id"]
+        code, said = scene.approving(ident, "--ticked", "0,1,2")
+        self.assertEqual(code, 0, said)
+        row = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == RISKY)
+        self.assertEqual((row["state"], row.get("ground")), ("open", None))  # its command checks it now
+
     def test_a_piece_of_unknowns_alone_is_closed_by_the_person_and_its_task_passes_by_the_others(self):
         scene, handle = tasked(self, risky=True)
         row = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == RISKY)

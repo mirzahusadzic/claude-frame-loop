@@ -282,7 +282,12 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
     closed = {}  # the rows the person closed, kept closed where the plan lays them out again in the same words
     if proposal["reason"] is not None:  # a reframe: it takes the place of what it re-lays
         rows = claims.only(frame, plan)["claims"]
-        closed = {c["words"]: c["ground"] for c in rows if c["state"] == "rest" and c.get("whose") == "person"}
+        # a risk taken stays closed only where the plan still lays it out as one (`_risks`), never on its old ground
+        closed = {
+            c["words"]: c["ground"]
+            for c in rows
+            if c["state"] == "rest" and c.get("whose") == "person" and c.get("ground") != words.RISK_TAKEN
+        }
         omitted = _omitted(frame, proposal, plan)
         if claims.plans(omitted):
             leaving[plan] = _joined(leaving.get(plan), omitted)
