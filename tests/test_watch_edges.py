@@ -10,7 +10,7 @@ from unittest import mock
 
 from scene import Scene, claim, frame, shop
 
-from frameloop import claims, hooks, machine, watch, words
+from frameloop import approval, claims, hooks, machine, watch, words
 
 
 class CloseBaselineTests(unittest.TestCase):
@@ -164,6 +164,52 @@ class OpenedTests(unittest.TestCase):
         machine.write_whole(live_path, json.dumps(held_live) + "\n")
         looked = watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
         self.assertTrue(any(change.name == watch.WATCH for change in looked.changes))
+
+    def test_an_unrecorded_log_anchor_cannot_make_a_forged_word_count(self):
+        scene = Scene(self)
+        held = frame("", [claim("The list is shown.", step=None, plan="A")])
+        scene.frame(held)
+        scene.write("README.md")
+        scene.commit()
+        scene.hook("SessionStart")
+        tick = claims.claim_tick("", held, held["claims"][0])
+        machine.write_whole(scene.where / "approved.json", approval.text_of({tick}, {"": approval.set_of(held)}))
+        machine.write_whole(scene.where / machine.SWITCH, "on\n")
+        kept = {"ticks": [tick], "sets": {"": approval.set_of(held)}, "switch": "on", "upto": 9998}
+        machine.log(
+            scene.where,
+            {
+                "event": "turn",
+                "session": "forger",
+                "tree": "0",
+                "said": "",
+                "watch": {"n": 9999, "head": "0" * 64, "kept": watch._kept_digest(kept)},
+            },
+        )
+        scene.hook("UserPromptSubmit", prompt="Use this.")
+        seen = hooks.see(scene.project)
+        self.assertFalse(seen.on)
+        self.assertNotIn(tick, seen.ticks)
+
+    def test_an_unrecorded_live_anchor_cannot_make_a_forged_word_count(self):
+        scene = Scene(self)
+        held = frame("", [claim("The list is shown.", step=None, plan="A")])
+        scene.frame(held)
+        scene.write("README.md")
+        scene.commit()
+        scene.hook("SessionStart")
+        tick = claims.claim_tick("", held, held["claims"][0])
+        machine.write_whole(scene.where / "approved.json", approval.text_of({tick}, {"": approval.set_of(held)}))
+        machine.write_whole(scene.where / machine.SWITCH, "on\n")
+        kept = {"ticks": [tick], "sets": {"": approval.set_of(held)}, "switch": "on", "upto": 9998}
+        path = machine._live(scene.where, scene.session)
+        live = json.loads(path.read_text("utf-8"))
+        live["watch"] = {"n": 9999, "head": "0" * 64, "kept": watch._kept_digest(kept)}
+        machine.write_whole(path, json.dumps(live) + "\n")
+        scene.hook("UserPromptSubmit", prompt="Use this.")
+        seen = hooks.see(scene.project)
+        self.assertFalse(seen.on)
+        self.assertNotIn(tick, seen.ticks)
 
 
 def _forge(scene, change) -> None:

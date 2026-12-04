@@ -395,7 +395,7 @@ def trust(where: Path, take: bool = True) -> Trust:
     held, how = _read(where)
     if how == "absent":
         return _found(where)._replace(filters=False)  # filter trust needs the hand's recorded write, never a file alone
-    anchors = _anchors(where, "")
+    anchors = _anchors(where, "", held if how == "ok" else None)
     if how != "ok" or not _anchored(held, anchors) or not _licensed(held, anchors):
         return Trust(frozenset(), {}, False)
     if take:
@@ -437,7 +437,7 @@ def _opened(where: Path, project: Path, session: str, call: str, tool: str) -> t
     while an anchor is there, cut shorter than one, or rewritten is told, and begun again; what the person ticked is
     kept only where approved.json and the switch are as the anchors last kept them."""
     held, how = _read(where)
-    anchors = _anchors(where, session)
+    anchors = _anchors(where, session, held if how == "ok" else None)
     if how == "ok" and not (_anchored(held, anchors) and _licensed(held, anchors)):
         how = "broken"
     if how == "absent" and (anchors or _records(where)):
@@ -452,7 +452,7 @@ def _opened(where: Path, project: Path, session: str, call: str, tool: str) -> t
         fresh["baseline"] = True
         return fresh, []
     kept = _kept_of(found, -1)
-    newest = max(anchors, key=lambda anchor: anchor["n"], default={})
+    newest = max((anchor for anchor in anchors if anchor["_recorded"]), key=lambda anchor: anchor["n"], default={})
     restored = newest.get("kept") == _kept_digest(kept)
     if restored:
         fresh["kept"] = kept
@@ -533,11 +533,22 @@ def _sound(held) -> bool:
     )
 
 
-def _anchors(where: Path, session: str) -> list[dict]:
-    """The heads of the chain as kept elsewhere: in this session's live file, and in the log's last row."""
-    found = [machine.live(where, session).get("watch")]
+def _anchors(where: Path, session: str, held: Optional[dict] = None) -> list[dict]:
+    """The heads of the chain as kept elsewhere: this session's live file, where the watch recorded it, and the log's
+    last row, where the watch recorded that row. With no sound watch, only the live file can anchor a recovery."""
+    path = machine._live(where, session)
+    name = path.relative_to(where).as_posix()
+    live = machine.live(where, session).get("watch")
+    found = (
+        [{**live, "_recorded": held is None or held["files"].get(name) == machine._digest(path)}]
+        if isinstance(live, dict)
+        else []
+    )
     rows = machine.tail(where, ANCHOR_BYTES)
-    found += [rows[-1].get("watch")] if rows else []
+    if rows and isinstance(rows[-1].get("watch"), dict):
+        found.append(
+            {**rows[-1]["watch"], "_recorded": held is not None and claims.digest("row", rows[-1]) in held["rows"]}
+        )
     return [
         each
         for each in found
