@@ -211,13 +211,11 @@ def hand(where: Path, write, project: Optional[Path] = None, strict: bool = Fals
 
 def witness(where: Path, word: dict, waiting: Optional[tuple] = None) -> list[str]:
     """The band's look: approved.json and the switch put back to the person's word as the band keeps it in the host's
-    own store, wherever they say other than it, and the watch's record of that word set back to it at once where
-    another hand changed the record, so what the band does not hold counts at no later event. A difference the
-    person's own pending writes explain is left to be taken at the next prompt, as any write of theirs is; while a
-    call is out the record is left as it is. The look is an entry of its own, which the hooks tell nothing of: the
-    band tells it. `waiting`, where given, is (session, ids): the proposals that session's picker holds, none of them
-    approved, kept with the entry for the turn's end to read. Gives what was put back: the files' names, and
-    watch.json for the record. Raises machine.Locked."""
+    own store, wherever they say other than it. The watch's own record is never changed from the word on stdin: only a
+    recorded write of the hand, or a recorded anchor's recovery, may set what counts. The look is an entry of its own,
+    which the hooks tell nothing of: the band tells it. `waiting`, where given, is (session, ids): the proposals that
+    session's picker holds, none of them approved, kept with the entry for the turn's end to read. Gives the copies put
+    back. Raises machine.Locked."""
     with machine._locked(where):
         found, restored = machine.copies(where), []
         for name in OWN:
@@ -229,13 +227,6 @@ def witness(where: Path, word: dict, waiting: Optional[tuple] = None) -> list[st
         if how != "ok":
             held = _empty()  # a new chain, which the hooks find shorter than its anchors, and tell
         _age(held)
-        taken = json.loads(json.dumps(held))
-        _take(taken, "UserPromptSubmit", "")
-        persons = _trust_of_word(word)._replace(filters=trust_of(taken).filters)  # the band's word holds no filters
-        if not held["calls"] and trust_of(taken) != persons:
-            if trust_of(held)._replace(filters=persons.filters) != persons:  # the record, not writes waiting
-                restored.append(WATCH)
-            held["kept"] = _kept_of(persons, max(_numbers(held), default=held["kept"]["upto"]))
         stand = {name: machine._digest(where / name) for name in restored if name != WATCH}
         _append(
             held,
@@ -282,15 +273,6 @@ def _same(name: str, copy: Optional[str], text: Optional[str]) -> bool:
     """Whether a copy says the word: the text itself, or, where the band keeps nothing, no file or one that says
     nothing ticked or the reading off."""
     return copy == text if text is not None else copy in (None, _NOTHING[name])
-
-
-def _trust_of_word(word: dict) -> Trust:
-    held = approval.parse(word[approval.FILE]) if word.get(approval.FILE) is not None else None
-    return Trust(
-        frozenset(held.ticks if held else ()),
-        dict(held.sets if held else {}),
-        word.get(machine.SWITCH) == machine.SWITCH_TEXT[True],
-    )
 
 
 def word_in_form(word) -> bool:

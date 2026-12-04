@@ -465,12 +465,12 @@ def line(session: str) -> int:
 
 def look(given: str, waiting: Optional[tuple] = None) -> int:
     """The band's look. The band keeps the person's word, approved.json's text and the switch's as its own writes
-    left them, in the host's own store, and sends it here as it looks: where a copy on this machine, or the watch's
-    record of the word, says other than it, it is put back, and what was put back is said, for the band to tell. It
-    names too the proposals its session's picker holds, none of them approved, and the look keeps them with its
-    entry. A word not in its form, as one an older release kept, is set aside: nothing is written, and the answer
-    says `dropped`, for the band to take a word afresh as a first look does. With nothing sent, the copies as they
-    stand and their digests, and nothing is written."""
+    left them, in the host's own store, and sends it here as it looks: where a copy on this machine says other than
+    it, it is put back, and what was put back is said, for the band to tell. The watch's own record is never changed
+    from this input. It names too the proposals its session's picker holds, none of them approved, and the look keeps
+    them with its entry. A word not in its form, as one an older release kept, is set aside: nothing is written, and
+    the answer says `dropped`, for the band to take a word afresh as a first look does. With nothing sent, the copies
+    as they stand and their digests, and nothing is written."""
     project, refused = _project()
     refused = _refused(refused, "look")
     if refused is not None:

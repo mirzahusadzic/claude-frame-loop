@@ -5,11 +5,13 @@ record of the word among it, before any hook decides by them."""
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import os
+import subprocess
 import time
 import unittest
 from pathlib import Path
 
-from scene import Scene, claim, frame, texts
+from scene import ROOT, Scene, claim, frame, texts
 
 from frameloop import approval, claims, hooks, machine, watch, words
 
@@ -73,8 +75,8 @@ class WordTests(unittest.TestCase):
             self.assertIn(words.watch_changed(True, words.WHEN_DURING.format(tool="Bash")), said)  # the hook tells it
             self.assertNotIn(claims.hold_tick("", self.forged), hooks.see(scene.project).ticks)  # before the band looks
             code, said = scene.look()  # the band's look, before the turn's end hook
-            self.assertEqual((code, said["restored"]), (0, [approval.FILE, watch.WATCH]))
-            self.assertEqual(said["said"], words.restored([approval.FILE, watch.WATCH]))
+            self.assertEqual((code, said["restored"]), (0, [approval.FILE]))
+            self.assertEqual(said["said"], words.restored([approval.FILE]))
             put_back = "frame-loop: your approvals and switch: put back to your word as you last gave it;"
             self.assertEqual(said["said"], put_back + " what another hand wrote there counts for nothing")  # one shape
             self.assertNotIn(".json", said["said"])  # no file of the tool's named to the person
@@ -111,7 +113,7 @@ class WordTests(unittest.TestCase):
                     live.unlink()
 
             scene.call(shell, call="forge")
-            self.assertEqual(scene.look()[1]["restored"], [approval.FILE, watch.WATCH])  # the record was lost too
+            self.assertEqual(scene.look()[1]["restored"], [approval.FILE])  # the record waits for its anchors
             scene.write("count.py", "count = 1\n")
             scene.done(L)  # its piece done: only a command the person ticked runs
             scene.hook("Stop")
@@ -175,7 +177,7 @@ class WordTests(unittest.TestCase):
         self.assertEqual(scene.look()[1]["restored"], [approval.FILE, machine.SWITCH])
         self.assertEqual(machine.copies(scene.where), scene.word)
         nothing = {approval.FILE: None, machine.SWITCH: None}  # a band that never wrote here keeps nothing
-        self.assertEqual(scene.look(nothing)[1]["restored"], [approval.FILE, machine.SWITCH, watch.WATCH])
+        self.assertEqual(scene.look(nothing)[1]["restored"], [approval.FILE, machine.SWITCH])
         seen = hooks.see(scene.project)
         self.assertEqual((seen.ticks, seen.on), (set(), False))
         self.assertEqual(scene.look(nothing)[1], {"restored": []})  # nothing kept, nothing held: as it should be
@@ -212,9 +214,34 @@ class WordTests(unittest.TestCase):
         self.assertEqual(machine.copies(scene.where), scene.word)
         self.assertFalse(hooks.see(scene.project).on)  # the copy says off, so the reading is off all the same
 
+    def test_the_public_look_cannot_make_its_input_the_persons_word(self):
+        scene = Scene(self)
+        held = frame("", [claim(L)])
+        scene.frame(held)
+        scene.write("count.py", "count = {}\n")
+        scene.commit()
+        scene.hook("SessionStart")
+        tick = claims.claim_tick("", held, held["claims"][0])
+        word = {
+            approval.FILE: approval.text_of({tick}, {"": approval.set_of(held)}),
+            machine.SWITCH: "on\n",
+        }
+        done = subprocess.run(
+            [str(ROOT / "hooks" / "hand.sh"), "look"],
+            cwd=scene.project,
+            input=json.dumps(word),
+            capture_output=True,
+            text=True,
+            env={**os.environ},
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        seen = hooks.see(scene.project)
+        self.assertFalse(seen.on)
+        self.assertNotIn(tick, seen.ticks)
+
     def test_a_watch_gone_beside_its_records_is_never_a_silent_first_look(self):
         scene = self.framed()
-        tick = next(iter(hooks.see(scene.project).ticks))
+        self.assertTrue(hooks.see(scene.project).ticks)
         (scene.where / watch.WATCH).unlink()
         for live in (scene.where / machine.LIVE).glob("*.json"):
             live.unlink()
@@ -223,8 +250,8 @@ class WordTests(unittest.TestCase):
         out = scene.call(lambda: None, call="after")
         self.assertIn(words.watch_changed(True, words.when("during", "Bash")), "\n".join(texts(out)))
         self.assertEqual(hooks.see(scene.project).ticks, set())  # nothing counts until the band looks
-        self.assertEqual(scene.look()[1]["restored"], [watch.WATCH])
-        self.assertIn(tick, hooks.see(scene.project).ticks)
+        self.assertEqual(scene.look()[1]["restored"], [])
+        self.assertEqual(hooks.see(scene.project).ticks, set())  # a public look never becomes their word
 
 
 if __name__ == "__main__":

@@ -155,7 +155,7 @@ These keep [your ticks and your switch](docs/trust.md#n29) and [your word put ba
 - **Where they refuse.** `approve`, `switch` and `filters` refuse inside a hook, which marks every command it runs with `FRAME_LOOP_IN_HOOK`, and while a call is out, looked for again under the watch's lock (`watch.hand` with `strict`).
 - **A call let go.** A call whose later hook never comes is let go as its turn ends, or after `watch.CALL_SECONDS` for an agent's (`watch.AGENTS`).
 - **The word.** The band keeps the text of `approved.json` and the switch under `word:<folder>` in the host's store, as `approve` and `switch` answer it. It looks as a session starts, at each prompt, before each turn's end hook and as each main turn completes.
-- **A look** puts back each copy that differs from the word, and the watch's record where another hand changed it; while a call is out, the copies alone.
+- **A look** puts back each copy that differs from the word, never the watch's record, and tells what it put back. The record heals only through a hook's recorded hand or a recorded anchor.
 - **A first look** takes the copies as the word only where the digests under `kept-digests:<folder>` are theirs; else the word is nothing, and the copies are emptied.
 - **A word no longer read** is set aside (`words.WORD_SET_ASIDE`), and the band takes one afresh as a first look does.
 - **A frame of a release before 0.3** (`claims.earlier`) is kept beside the first plan the person approves (`machine.keep_aside`, `claims.EARLIER_ASIDE`): a second name through the held folder, never over a file there, nothing deleted, and told in the approval's answer. Any other frame left out is still refused, so an agent cannot break a frame to have the person's press retire its rows.
