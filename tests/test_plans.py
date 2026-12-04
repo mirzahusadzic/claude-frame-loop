@@ -78,6 +78,19 @@ def lefted(scene):
 
 
 class FinishedPlanTests(unittest.TestCase):
+    def test_a_finished_plan_with_a_failed_check_is_not_retired(self):
+        scene = Scene(self)
+        guard = {"words": "The payment files are not changed.", "untouched": ["pay/*"], "plan": "A"}
+        scene.frame(frame("", [closed_task(A)], holds=[guard]))
+        scene.write("README.md")
+        scene.commit()
+        scene.approve("")
+        scene.turn(lambda: scene.write("pay/bill.py", "changed\n"))
+        approve(scene, command_plan("Export", PB, "B1", F))
+        held = scene.framed()
+        self.assertIn(A, [claim["words"] for claim in held["claims"]])
+        self.assertIn(guard, held["holds"])
+
     def test_a_finished_plan_leaves_at_the_next_approval_and_not_before(self):
         scene = Scene(self)
         scene.frame(finished_frame(A))

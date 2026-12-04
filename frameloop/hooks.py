@@ -826,10 +826,15 @@ def finished(seen: Seen) -> set:
     for _, _, said in numbered:
         claim = by_words[said]
         rows.setdefault(claims.plan_of(claim), []).append(claim)
+    failed = {
+        claims.plan_of(thing) for place, _, thing, key in hold.applying(seen.tree, seen.sets) if key in seen.lasts
+    }
     return {
         plan
         for plan, owned in rows.items()
-        if owned and all(seen.shown[("", claims.row_id("", claim))].tension in ("fulfilled", "rest") for claim in owned)
+        if owned
+        and plan not in failed
+        and all(seen.shown[("", claims.row_id("", claim))].tension in ("fulfilled", "rest") for claim in owned)
     }
 
 
