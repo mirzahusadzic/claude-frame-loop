@@ -35,7 +35,7 @@ def _persons(ticks: set[str], now: Callable[[str], bool], place: str, hold: dict
     return lambda: approval.hold_is_persons(ticks, place, hold) and now(claims.hold_tick(place, hold))
 
 
-def due(tree: claims.Tree, addresses: dict, kept: set) -> list[tuple]:
+def due(tree: claims.Tree, addresses: dict, kept: set, sets: Optional[dict] = None) -> list[tuple]:
     """The commands of each piece declared done in this turn, by `addresses`, and of each contract joining one, in
     order, as (place, the hold, its key, the digest of where it is checked, whether it held there before): one that
     held at the same content, as `kept` knows, holds and is not run again."""
@@ -45,10 +45,10 @@ def due(tree: claims.Tree, addresses: dict, kept: set) -> list[tuple]:
         checked = piece.checked_at(place, thing, *at)
         found.append((place, thing, claims.hold_tick(place, thing), checked, checked in kept))
 
-    for (place, cid), each in sorted(piece.of(tree).items()):
+    for (place, cid), each in sorted(piece.of(tree, sets).items()):
         for thing in each["holds"] if cid in addresses else []:
             once(place, thing, addresses[cid])
-    for place, thing, named in pacts(tree):  # each contract joining a piece done in this turn, run once
+    for place, thing, named in pacts(tree, sets):  # each contract joining a piece done in this turn, run once
         plan = claims.plan_of(thing)  # a contract names its pieces inside its own plan
         done = sorted(
             addresses[claims.claim_id(place, said, plan)]
@@ -90,15 +90,16 @@ def done(
     return checks, results
 
 
-def pacts(tree: claims.Tree) -> list[tuple]:
+def pacts(tree: claims.Tree, sets: Optional[dict] = None) -> list[tuple]:
     """Each contract of a frame of pieces, as (place, the hold, the words of the pieces it joins: its provider first,
     then those that depend on it)."""
-    return [
-        (place, thing, [thing["contract"]["provider"], *thing["contract"]["dependents"]])
-        for place, frame in sorted(tree.frames.items())
-        for thing in frame["holds"]
-        if "contract" in thing
-    ]
+    found, sets = [], sets or {}
+    for place, frame in sorted(tree.frames.items()):
+        gone = [hold for hold in sets.get(place, {"holds": []})["holds"] if hold not in frame["holds"]]
+        for thing in [*frame["holds"], *gone]:
+            if "contract" in thing:
+                found.append((place, thing, [thing["contract"]["provider"], *thing["contract"]["dependents"]]))
+    return found
 
 
 def across(named: list[str], done: set) -> list[str]:

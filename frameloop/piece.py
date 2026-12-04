@@ -26,10 +26,11 @@ def _nobody(tag) -> bool:
     return tag == UNSAID or (isinstance(tag, str) and tag.startswith(PENDING))
 
 
-def of(tree: claims.Tree) -> dict:
+def of(tree: claims.Tree, sets: Optional[dict] = None) -> dict:
     """Each piece of the tree's frames of pieces, by (place, its claim id): its words, its rows with its own first,
-    and the commands that name it."""
+    and the commands that name it. With `sets`, a command the person ticked and another hand took out is kept too."""
     found: dict = {}
+    sets = sets or {}
     for place, frame in tree.frames.items():
         for claim in frame["claims"]:
             piece = claims.piece_of(frame, claim)
@@ -38,10 +39,12 @@ def of(tree: claims.Tree) -> dict:
             key = (place, claims.claim_id(place, piece, claims.plan_of(claim)))
             found.setdefault(key, {"words": piece, "rows": [], "holds": []})
             found[key]["rows"].append(claim)
-        for hold in frame["holds"]:
+        gone = [hold for hold in sets.get(place, {"holds": []})["holds"] if hold not in frame["holds"]]
+        for hold in [*frame["holds"], *gone]:
             if "piece" in hold:  # a hold names its piece inside its own plan
                 key = (place, claims.claim_id(place, hold["piece"], claims.plan_of(hold)))
-                found[key]["holds"].append(hold)
+                if key in found:
+                    found[key]["holds"].append(hold)
     for piece in found.values():
         piece["rows"].sort(key=lambda claim: claim["narrows"] is not None)  # its own row first, the rest in order
     return found
@@ -305,13 +308,21 @@ def done_addresses(
 
 
 def unmoved(
-    project: Path, where: Path, tree: claims.Tree, held: work.Chain, changed: list, now: str, owners: dict, finished
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    held: work.Chain,
+    changed: list,
+    now: str,
+    owners: dict,
+    finished,
+    sets: Optional[dict] = None,
 ) -> dict:
     """Each piece done in an earlier turn, with commands, whose files this turn changed and whose address is still
     its last done's, as no line of its own moved: by claim id, that address. Its commands run again now, since a
     change to lines that are not its own may still break it."""
     found, touched = {}, set(changed)
-    for (place, cid), each in sorted(of(tree).items()):
+    for (place, cid), each in sorted(of(tree, sets).items()):
         done = last_done(held, cid)
         if done is None or (place, cid) in finished or not each["holds"]:
             continue
@@ -512,12 +523,14 @@ def kept(held: work.Chain) -> set:
     return {key for snap in held.snaps for key, result in snap.checked if result == "held"}
 
 
-def judged(tree: claims.Tree, addresses: dict, checks: list[tuple]) -> tuple[dict, list[str]]:
+def judged(
+    tree: claims.Tree, addresses: dict, checks: list[tuple], sets: Optional[dict] = None
+) -> tuple[dict, list[str]]:
     """Of the pieces declared done in this turn, by `addresses`, those to judge now, each by (place, claim id) with
     its address: every command of it held. And for each other one, the line that says it is not judged."""
     results = {check[4]: check[2] for check in checks}
     judge, lines = {}, []
-    for (place, cid), each in sorted(of(tree).items()):
+    for (place, cid), each in sorted(of(tree, sets).items()):
         if cid not in addresses:
             continue
         if all(results.get(claims.hold_tick(place, hold)) == "held" for hold in each["holds"]):

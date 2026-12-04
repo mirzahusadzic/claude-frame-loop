@@ -381,7 +381,9 @@ def stop(event: dict, project: Path) -> tuple:
             else (None, (), {})
         )
         addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners, adopted)
-        again = piece.unmoved(project, where, seen.tree, held, changed, now, owners, finished) if owners else {}
+        again = (
+            piece.unmoved(project, where, seen.tree, held, changed, now, owners, finished, seen.sets) if owners else {}
+        )
 
         def ticked(digest: str) -> bool:  # each command's tick as approved.json holds it at that moment
             return digest in trust.ticks and digest in approval.approved(where)
@@ -390,19 +392,21 @@ def stop(event: dict, project: Path) -> tuple:
         # so do those of a piece whose files this turn changed outside its own lines, since that may still break it
         rerun = {
             piece.checked_at(place, hold, again[cid])
-            for (place, cid), each in piece.of(seen.tree).items()
+            for (place, cid), each in piece.of(seen.tree, seen.sets).items()
             if cid in again
             for hold in each["holds"]
         }
         with contextlib.ExitStack() as one:  # one turn's end at a time runs commands and commits its turn
             until = _commanding(one, where, deadline)
             kept = piece.kept(work.chain(project, where) if until else held)  # what one that held the lock kept
-            due = hold.due(seen.tree, {**again, **addresses}, kept - rerun)
+            due = hold.due(seen.tree, {**again, **addresses}, kept - rerun, seen.sets)
             runs = hold.to_run(due) if until else 0  # where any will run, the band says how many while they do
             told = running.running(where, session, words.now_commands(runs), deadline, started)
             with told if runs else contextlib.nullcontext():
                 done_checks, results = hold.done(due, seen.ticks, project, until, ticked)
-            judge, unjudged = piece.judged(seen.tree, addresses, done_checks)  # judged once, where its checks held
+            judge, unjudged = piece.judged(
+                seen.tree, addresses, done_checks, seen.sets
+            )  # judged once, where its checks held
             commit = _mark(
                 project,
                 where,
@@ -433,7 +437,7 @@ def stop(event: dict, project: Path) -> tuple:
                     deadline,
                     rows,
                     judge=judge,
-                    opened=_opened(seen.tree, _lasts_after(seen, done_checks, _done_words(seen, finished))),
+                    opened=_opened(seen.tree, _lasts_after(seen, done_checks, _done_words(seen, finished)), seen.sets),
                 )
             read = [*read, *unjudged]
             took = run.spent()
@@ -725,18 +729,18 @@ def see(
     # a piece's command that did not hold keeps its own piece open, not its place
     commands = {
         claims.hold_tick(at, hold): key
-        for key, each in piece.of(tree).items()
+        for key, each in piece.of(tree, sets).items()
         for at in [key[0]]
         for hold in each["holds"]
     }
     pacts = {
-        claims.hold_tick(place, thing): (place, claims.plan_of(thing)) for place, thing, _ in hold.pacts(tree)
+        claims.hold_tick(place, thing): (place, claims.plan_of(thing)) for place, thing, _ in hold.pacts(tree, sets)
     }  # opens pieces, no place
     failing = frozenset(each["place"] for key, each in lasts.items() if key not in commands and key not in pacts)
     pieced = {}
     if now is not None:
         until = deadline if deadline is not None else time.monotonic() + SEE_SECONDS
-        down, crossed = _opened(tree, lasts)
+        down, crossed = _opened(tree, lasts, sets)
         pieced = reading.pieces_now(project, where, tree, now, machine.readings(where, plans), down, on, until, crossed)
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
     return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced)
@@ -1020,7 +1024,7 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         outcome = ((now.reading if now else None) or {}).get("outcome")
         if seen.on and row["words"] not in told and row["state"] == "open" and outcome in KEPT_MISSES:
             return True
-    for place, thing, _ in hold.pacts(seen.tree):  # a contract that did not hold: the pieces across it open
+    for place, thing, _ in hold.pacts(seen.tree, seen.sets):  # a contract that did not hold: the pieces across it open
         sides = _crossed(seen.lasts.get(claims.hold_tick(place, thing), {}))
         if sides and (seen.on or claims.hold_tick(place, thing) in failed):
             return True
@@ -1098,14 +1102,18 @@ def _done_words(seen: Seen, finished: dict) -> frozenset:
     )
 
 
-def _opened(tree: claims.Tree, lasts: dict) -> tuple[frozenset, frozenset]:
+def _opened(tree: claims.Tree, lasts: dict, sets: Optional[dict] = None) -> tuple[frozenset, frozenset]:
     """The pieces held open by what did not hold, as the last results keep them: each whose own command failed, and
     each a plan's contract opened across it, with those across it apart. The turn's end's reading of tasks takes the
     same, so a task is never due while a contract under it does not hold."""
     commands = {
-        claims.hold_tick(key[0], each_hold): key for key, each in piece.of(tree).items() for each_hold in each["holds"]
+        claims.hold_tick(key[0], each_hold): key
+        for key, each in piece.of(tree, sets).items()
+        for each_hold in each["holds"]
     }
-    pacts = {claims.hold_tick(place, thing): (place, claims.plan_of(thing)) for place, thing, _ in hold.pacts(tree)}
+    pacts = {
+        claims.hold_tick(place, thing): (place, claims.plan_of(thing)) for place, thing, _ in hold.pacts(tree, sets)
+    }
     down = {commands[key] for key in lasts if key in commands}
     crossed = frozenset(
         (place, claims.claim_id(place, said, plan))
@@ -1136,7 +1144,7 @@ def _lasts_after(seen: Seen, checks: list[tuple], done: frozenset = frozenset())
     """The checks' last results as they stand once `checks` ran: each that did not hold kept, a plan's contract's
     with the pieces it opens across it, and each that held let go."""
     held = dict(seen.lasts)
-    pacts = {claims.hold_tick(place, thing): named for place, thing, named in hold.pacts(seen.tree)}
+    pacts = {claims.hold_tick(place, thing): named for place, thing, named in hold.pacts(seen.tree, seen.sets)}
     for kind, name, result, _, key, place, *_ in checks:
         if result in machine.RISES:
             sides = hold.across(pacts[key], done) if key in pacts else []  # a plan's contract: the pieces across it

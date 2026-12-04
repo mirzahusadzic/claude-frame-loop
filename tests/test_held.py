@@ -11,7 +11,9 @@ import time
 import unittest
 
 from scene import C, D, Scene, claim, frame, passing, shop
+from test_footprint import work_on
 from test_hooks import launched
+from test_judged import judging
 
 from frameloop import approval, claims, hold, machine, words
 
@@ -113,6 +115,15 @@ class DeviceTests(unittest.TestCase):
 
 
 class HoldChecksTests(unittest.TestCase):
+    def test_a_ticked_command_taken_out_of_the_frame_still_runs(self):
+        scene, handle = judging(self)
+        path = scene.project / claims.file_of("")
+        held = json.loads(path.read_text("utf-8"))
+        held["holds"] = [each for each in held["holds"] if "command" not in each]
+        path.write_text(json.dumps(held, indent=1) + "\n", "utf-8")
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        self.assertTrue((scene.outside / "runs.log").exists())
+
     def test_a_path_hold_nobody_ticked_that_a_change_touches_is_left_unticked_with_what_it_touched(self):
         guard = {"words": "The payment code stays untouched.", "untouched": ["pay/**"]}
         scene = Scene(self)
