@@ -5,6 +5,7 @@ here calls a model; git is asked through work, on the hooks' own snapshots."""
 from __future__ import annotations
 
 import difflib
+import json
 from pathlib import Path
 from typing import Optional
 
@@ -122,13 +123,30 @@ def address_now(
     project: Path, where: Path, held: work.Chain, tree: str, place: str, piece: dict, paths: list, owners=None
 ) -> str:
     """The piece's address at a snapshot, to hold against what its last done kept: where that done kept the address
-    the release before this one made, and nothing moved under that release's rule since, that same address, so an
-    upgrade opens no piece and asks for no reading again. A piece done under this release has its own address."""
+    the release before this one made, that same address while the piece's own lines stand as they stood at that done,
+    by this release's rule, so an upgrade opens no piece and asks for no reading again, nor does a line outside every
+    piece. A piece done under this release has its own address."""
     found = address(project, where, tree, place, piece, paths, owners)
     done = last_done(held, claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0])))
     if done is None or done[1] in (None, found):
         return found
-    return done[1] if legacy_address(project, where, tree, place, piece, paths, owners) == done[1] else found
+    then = _translated(project, where, held.snaps[done[0]].tree, place, piece, paths)
+    return done[1] if then == (done[1], found) else found
+
+
+_THEN: dict = {}  # by snapshot, piece and footprint: its address then by the rule before and by this one
+
+
+def _translated(project: Path, where: Path, tree: str, place: str, piece: dict, paths: list) -> tuple[str, str]:
+    """A piece's address at the snapshot of a done, by the rule of the release before this one and by this one's: the
+    first to know a done that release kept, the second to hold the piece's own lines now against."""
+    key = (str(where), tree, place, piece["words"], json.dumps(piece["rows"], sort_keys=True), tuple(paths))
+    if key not in _THEN:
+        _THEN[key] = (
+            legacy_address(project, where, tree, place, piece, paths),
+            address(project, where, tree, place, piece, paths),
+        )
+    return _THEN[key]
 
 
 def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> Optional[frozenset]:

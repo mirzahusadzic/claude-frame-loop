@@ -147,6 +147,8 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(tensions(scene), before)  # at the first load under this release
         windowed(scene)  # and after a turn
         self.assertEqual(tensions(scene), before)
+        windowed(scene, ("shared.py", "a = 0\nb = 1\nc = 2\nd = 3\n"))  # and a line outside every piece
+        self.assertEqual(tensions(scene), before)
 
     def test_a_piece_main_read_in_a_file_with_a_line_outside_it_is_read_again_never(self):
         scene, handle = obeying(self)
@@ -160,6 +162,9 @@ class UpgradeTests(unittest.TestCase):
         steps(scene)  # a turn's end under this release, nothing changed
         self.assertEqual(tensions(scene), before)
         self.assertEqual(len(asked(scene, "reading-")), asked_)  # no reader asked again
+        steps(scene, ("list.py", "notes = []\nnotes = sorted(notes)\n" + MINE + "x = 1\n"))  # a line outside it
+        self.assertEqual(tensions(scene), before)
+        self.assertEqual(len(asked(scene, "reading-")), asked_)
 
 
 class AgentTests(unittest.TestCase):
