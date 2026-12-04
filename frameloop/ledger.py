@@ -860,19 +860,45 @@ def reach(frame: dict) -> dict:
     among them where it is one: each row above, each part of a piece, each command and each item found, by the
     labels the frame keeps. A reference to an id the frame does not hold leads nowhere."""
     by_id = _items(frame)
-    found = {}
+    rests = {
+        ident: [ref["id"] for ref in labels.get("rests") or [] if ref.get("kind") == "item" and ref["id"] in by_id]
+        for ident, labels in by_id.items()
+    }  # each item's rests read once, so the walk grows with the frame, not with its square
+    found: dict = {}
     for ident in by_id:
-        roots, seen, queue = set(), set(), [ident]
-        while queue:
-            at = queue.pop(0)
-            if at in seen or at not in by_id:
+        if ident not in found:
+            _reach_from(by_id, rests, ident, found)
+    return {ident: set(found[ident]) for ident in by_id}
+
+
+def _reach_from(by_id: dict, rests: dict, start: str, found: dict) -> None:
+    """Each item reached from `start` given its declared commitments in `found`, one walk of the items it rests on
+    that takes each group of items resting on one another, a loop a frame made by hand may hold, as one."""
+    index, low, stack, walk = {start: 0}, {start: 0}, [start], [(start, iter(rests[start]))]
+    while walk:
+        at, ahead = walk[-1]
+        for each in ahead:
+            if each in found:
                 continue
-            seen.add(at)
-            if declared(by_id[at]):
-                roots.add(at)
-            queue += [ref["id"] for ref in by_id[at].get("rests") or [] if ref.get("kind") == "item"]
-        found[ident] = roots
-    return found
+            if each not in index:
+                index[each] = low[each] = len(index)
+                stack.append(each)
+                walk.append((each, iter(rests[each])))
+                break
+            low[at] = min(low[at], index[each])  # reached and in no group yet: on the walk's stack
+        else:
+            walk.pop()
+            if walk:
+                low[walk[-1][0]] = min(low[walk[-1][0]], low[at])
+            if low[at] == index[at]:
+                group = []
+                while not group or group[-1] != at:
+                    group.append(stack.pop())
+                roots = {each for each in group if declared(by_id[each])}
+                for each in {under for member in group for under in rests[member]} - set(group):
+                    roots |= found[each]
+                for each in group:
+                    found[each] = roots
 
 
 def above_parts(frame: dict, claim: dict) -> list[str]:

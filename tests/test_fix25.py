@@ -1,5 +1,6 @@
 """A plan laid out again keeps its own words but takes none another plan holds, and a reason in words two plans
-hold binds neither."""
+hold binds neither. The walk to the declared commitments reads each item's rests a bounded number of times, and
+finds what the walk from every item afresh found."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -10,7 +11,7 @@ import unittest
 from scene import Scene, by_command, declared, entry, lay, on_item
 from test_pieces import ROOT, P
 
-from frameloop import claims, words
+from frameloop import claims, ledger, words
 
 TASK = "Notes keep the order they came in."
 LISTED = "The list shows notes in order."
@@ -116,6 +117,110 @@ class OtherPlansWordsTests(unittest.TestCase):
         (plan,) = self.plan_of(ORDER)
         kept = json.loads((self.scene.where / "proposals" / f"{said['id']}.json").read_text("utf-8"))
         self.assertEqual(kept.get("plan"), plan)
+
+
+def reach_before(frame: dict) -> dict:
+    """The walk as it stood, from every item afresh: what the walk must still find."""
+    by_id = ledger._items(frame)
+    found = {}
+    for ident in by_id:
+        roots, seen, queue = set(), set(), [ident]
+        while queue:
+            at = queue.pop(0)
+            if at in seen or at not in by_id:
+                continue
+            seen.add(at)
+            if ledger.declared(by_id[at]):
+                roots.add(at)
+            queue += [ref["id"] for ref in by_id[at].get("rests") or [] if ref.get("kind") == "item"]
+        found[ident] = roots
+    return found
+
+
+class Counted(dict):
+    """An item's labels that count each read of its rests."""
+
+    reads = 0
+
+    def get(self, key, default=None):
+        Counted.reads += key == "rests"
+        return super().get(key, default)
+
+    def __getitem__(self, key):
+        Counted.reads += key == "rests"
+        return super().__getitem__(key)
+
+
+def item(ident: str, rests=(), commitment=False) -> Counted:
+    labels = entry(ident, f"Item {ident} holds.", rests=[on_item(each) for each in rests])
+    if commitment:
+        labels = declared(ident, f"Item {ident} holds.", [on_item(each) for each in rests])
+    return Counted(labels)
+
+
+def framed(*rows, parts=(), holds=(), found=()) -> dict:
+    """A frame of the items given: rows above, parts of one piece, commands and items found."""
+    claims_ = [{"words": each["words"], "ledger": each} for each in rows]
+    claims_.append({"words": "The piece.", "ledger": {"parts": list(parts)}})
+    return {"claims": claims_, "holds": [{"ledger": each} for each in holds], "found": list(found)}
+
+
+def chain(n: int) -> dict:
+    """n items, each resting on the next, the last a declared commitment, every kind of item among them."""
+    items = [item(f"I{k}", [f"I{k + 1}"] if k + 1 < n else [], commitment=k + 1 == n) for k in range(n)]
+    third = n // 3
+    return framed(*items[:third], parts=items[third : 2 * third], holds=items[2 * third : -1], found=items[-1:])
+
+
+class ReachTests(unittest.TestCase):
+    def same(self, frame: dict) -> None:
+        got, want = ledger.reach(frame), reach_before(frame)
+        self.assertEqual(got, want)
+        self.assertEqual(list(got), list(want))
+
+    def test_the_walk_finds_what_the_walk_from_every_item_found(self):
+        self.same(chain(1))
+        self.same(chain(30))
+        tree = [item("T", commitment=True), item("A", ["T"]), item("B", ["T"]), item("A1", ["A"]), item("B1", ["B"])]
+        self.same(framed(*tree[:2], parts=tree[2:4], holds=tree[4:]))
+        diamond = [
+            item("U1", commitment=True),
+            item("U2", ["U1"], commitment=True),
+            item("L", ["U1"]),
+            item("R", ["U2", "U1"]),
+            item("D", ["L", "R", "D"]),
+        ]
+        self.same(framed(*diamond[:2], parts=diamond[2:], found=[item("F", ["D", "NOWHERE"])]))
+        unknown = [item("X", ["GONE", "ALSO-GONE"]), item("Y", ["X", "GONE"], commitment=True)]
+        self.same(framed(*unknown))
+        self.same(framed(item("Z", ["Z"])))
+        self.same(framed(parts=[item("Q", [], commitment=True)]))
+
+    def test_the_walk_ends_on_a_loop_a_frame_made_by_hand_may_hold(self):
+        loop = [
+            item("A", ["B"], commitment=True),
+            item("B", ["C"]),
+            item("C", ["A", "D"]),
+            item("D", ["E"]),
+            item("E", ["D", "UP"]),
+            item("UP", [], commitment=True),
+            item("IN", ["B"]),
+            item("OUT", ["E", "C"], commitment=True),
+        ]
+        for turned in range(len(loop)):  # every item first, so the walk meets the loops from every side
+            order = loop[turned:] + loop[:turned]
+            self.same(framed(*order[:3], parts=order[3:5], holds=order[5:7], found=order[7:]))
+        self.assertEqual(ledger.reach(framed(*loop))["IN"], {"A", "UP"})
+
+    def test_the_walk_reads_each_items_rests_a_bounded_number_of_times(self):
+        reads = {}
+        for n in (100, 200, 400):
+            frame = chain(n)
+            Counted.reads = 0
+            ledger.reach(frame)
+            reads[n] = Counted.reads
+        for n, count in reads.items():
+            self.assertLessEqual(count, 2 * n, reads)
 
 
 if __name__ == "__main__":
