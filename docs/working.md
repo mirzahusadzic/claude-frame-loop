@@ -28,8 +28,8 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 The lines the agent changes while it works on a piece are that piece's own, and frame-loop follows them through later
 changes. This is how a piece is known again later.
 
-- **Lines of no piece.** A line changed after a piece is done, or outside any piece's work, belongs to none. A later
-  change made outside every piece's work opens each piece that holds its file.
+- **Lines of no piece.** A line changed after a piece is done, or outside any piece's work, belongs to none. A change
+  made outside every piece's work opens only a piece whose own lines it changes or comes between.
 - **A piece that owns no line** holds whole each file its turns changed, as where its work was never said to be for it.
 - **Followed through later changes.** A line left as it was keeps its piece. A file frame-loop cannot follow line by
   line, such as one that is not text or is larger than 256 KiB, is held by the piece whole.
@@ -38,8 +38,9 @@ changes. This is how a piece is known again later.
 - <a id="n13"></a>**A piece's work is known by its own lines, and a change to them opens it again.** When a later turn
   changes the lines of a piece that was done, the piece is "open again", with the files that moved it. Its rows wait for
   it to be declared done again.
-- **A change beside it.** When another piece's work changes other lines of its files, the piece is not opened again. Its
-  commands run again at that turn's end all the same, since a change beside a piece's lines may still break it.
+- **A change beside it.** When a change touches other lines of its files, in another piece's work or in none, the piece
+  is not opened again. Its commands run again at that turn's end all the same, since a change beside a piece's lines
+  may still break it.
 - **A file two pieces hold whole.** Any change there opens each of them, and it is told.
 
 A pass says something only about the work it read. When that work changes the pass no longer stands, and a change

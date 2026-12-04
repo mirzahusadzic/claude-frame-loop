@@ -114,8 +114,8 @@ Only what you ticked runs at a turn's end: path rules against every change, and 
 - **What may outlive it.** If it ended but left something it started still holding its output, frame-loop
   stops it with its group as best it can, and tells what is left running. Something that closes its output or leaves
   its group may keep running.
-- **Until it holds.** A command that did not hold keeps its piece open until it holds. It is told to you where it first
-  fails, then stands on the band, and the agent is told it at every turn's end.
+- **Until it holds.** A command that did not hold keeps its piece and the tasks above it open until it holds. It is
+  told to you where it first fails, then stands on the band, and the agent is told it at every turn's end.
 - <a id="n16"></a>**Path rules hold against every change.** A rule that paths stay untouched is held at every turn's
   end, whichever piece the work was for. A change that touches one of its paths fails it and names the paths, and until
   it holds again the place stays open.

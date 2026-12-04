@@ -30,7 +30,7 @@ Talk and questions get none, and nothing stops work done with no plan.
 - **With no plan yet,** frame-loop checks nothing. The work is not read, and neither the band nor a turn's end tells
   anything of it.
 - **With a plan approved,** work the agent declares for no piece is told as files changed outside the plan, and the band
-  shows it as an alert, then counts it until declared work or a later plan covers it. None of it is read, and each piece whose files it touched is open again.
+  shows it as an alert, then counts it until declared work or a later plan covers it. None of it is read, and each piece whose own lines it touched is open again.
 - **While a plan waits in the picker,** work done all the same is a failure (see [approving it](#n6)).
 - **If you wanted a plan and got none,** ask for one in your next message, as «lay out a plan for this first». Work
   already done is then read only as what stood before the plan's first piece.

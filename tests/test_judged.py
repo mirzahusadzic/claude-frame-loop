@@ -15,7 +15,7 @@ from unittest import mock
 
 from scene import Scene, by_command, declared, entry, lay, on_item, shown
 from test_checked import counted, passing
-from test_footprint import CID, chain, work_on
+from test_footprint import CID, chain, windowed, work_on
 from test_pieces import P, R, S
 
 from frameloop import claims, hooks, ledger, machine, reading, recoil, words, work
@@ -1147,6 +1147,112 @@ class OneTurnTests(unittest.TestCase):
                 )
                 self.assertEqual(scene.standing("", TASK).tension, tension)  # its own words, never its commands'
                 self.assertEqual(task_claim(scene)["step"]["lines"], [TASK])  # no part under it: its words its line
+
+
+ONE_FILE = (  # three tasks, each with one piece whose work lies in the one file the project holds
+    ("Notes keep the order they came in.", "The list keeps notes in order.", "Listing shows the oldest note first."),
+    ("A note can be taken out again.", "The list drops a note on request.", "Dropping a note leaves the rest."),
+    ("The notes can be counted.", "The list says how many notes it holds.", "Counting gives the number of notes."),
+)
+ONE_FILE_LINES = (
+    "def ordered(notes):\n    return list(notes)\n",
+    "def drop(notes, note):\n    notes.remove(note)\n",
+    "def count(notes):\n    return len(notes)\n",
+)
+
+
+def one_file(test):
+    """A project of one file, app.py, and three tasks of the person's, each with one piece whose work is a stretch of
+    that file, read by a part and checked by a command of its own; each piece worked in its own window and done in one
+    turn, every reading resting. The scene, and the file as that turn left it."""
+    scene = Scene(test)
+    items, order = [], []
+    for n, (task, said, part) in enumerate(ONE_FILE, 1):
+        ok = scene.outside / f"ok-{n}"
+        ok.write_text("yes\n", "utf-8")
+        items += [
+            declared(f"UP{n}", task),
+            entry(f"R{n}", part, rests=[on_item(f"UP{n}")]),
+            entry(f"C{n}", f"Check {n} passes.", by_command("Run it.", f"test -f {shlex.quote(str(ok))}")),
+        ]
+        order.append((said, [f"R{n}", f"C{n}"]))
+    ident = scene.propose(lay(items, order))["id"]
+    code, said = scene.approving(ident, "--ticked", ",".join(str(n) for n in range(2 * len(ONE_FILE))))
+    assert code == 0, said
+    machine.set_switch(scene.where, True)
+    scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
+    scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+    handles = reading.handles(claims.load(scene.project))
+    steps, text = [], ""
+    for (_, said, _), lines in zip(ONE_FILE, ONE_FILE_LINES):
+        handle = handles[("", claims.claim_id("", said))]
+        text += lines
+        steps += [f"carries {handle}", ("app.py", text), f"done {handle}"]
+    windowed(scene, *steps)
+    return scene, text
+
+
+def checked_again(scene, said):
+    """What the piece's command gave at this turn's end, at the piece's address now; None where it did not run."""
+    cid = claims.claim_id("", said)
+    each = pieces.of(claims.load(scene.project))[("", cid)]
+    held = chain(scene)
+    at = pieces.address(
+        scene.project,
+        scene.where,
+        held.snaps[-1].tree,
+        "",
+        each,
+        pieces.footprint(scene.project, scene.where, held, cid),
+    )
+    return dict(held.snaps[-1].checked).get(pieces.checked_at("", each["holds"][0], at))
+
+
+class OneFileTests(unittest.TestCase):
+    """In a project whose pieces all live in one file, a change opens only the piece whose own lines it touches, and
+    the task above it; a line outside every piece's own lines opens none, and nothing is read again."""
+
+    def test_a_line_outside_every_pieces_own_lines_opens_no_piece_and_no_task(self):
+        scene, text = one_file(self)
+        for task, _, _ in ONE_FILE:
+            self.assertEqual(scene.standing("", task).tension, "fulfilled", task)
+        read = len(asked(scene, "reading-"))
+        self.assertEqual(read, 2 * len(ONE_FILE))  # each part, then each task, once
+        said = windowed(scene, ("app.py", "# The notes, kept in a list.\n" + text))  # in no piece's window
+        self.assertFalse(any(words.STATE_OPEN_AGAIN in line for line in said), said)
+        for task, piece_words, _ in ONE_FILE:
+            self.assertEqual(scene.standing("", task).tension, "fulfilled", task)
+            self.assertEqual(scene.standing("", piece_words).tension, "fulfilled", piece_words)
+        self.assertEqual(len(asked(scene, "reading-")), read)  # no reading made again
+        self.assertEqual([checked_again(scene, said) for _, said, _ in ONE_FILE], ["held"] * len(ONE_FILE))
+
+    def test_a_command_that_no_longer_holds_opens_its_piece_and_its_task_alone(self):
+        scene, text = one_file(self)
+        read = len(asked(scene, "reading-"))
+        (scene.outside / "ok-1").unlink()  # the first piece's command no longer holds
+        windowed(scene, ("app.py", "# The notes, kept in a list.\n" + text))  # its files changed: run again
+        (task, piece_words, _), *rest = ONE_FILE
+        self.assertEqual(checked_again(scene, piece_words), "failed")
+        self.assertNotEqual(scene.standing("", task).tension, "fulfilled")
+        self.assertNotEqual(scene.standing("", piece_words).tension, "fulfilled")
+        for task, piece_words, _ in rest:
+            self.assertEqual(scene.standing("", task).tension, "fulfilled", task)
+            self.assertEqual(scene.standing("", piece_words).tension, "fulfilled", piece_words)
+        self.assertEqual(len(asked(scene, "reading-")), read)
+
+    def test_a_change_inside_one_pieces_own_lines_opens_it_and_its_task_alone(self):
+        scene, text = one_file(self)
+        read = len(asked(scene, "reading-"))
+        said = windowed(scene, ("app.py", text.replace("len(notes)", "len(notes) + 0")))  # the third piece's line
+        (task, piece_words, _), *_ = ONE_FILE[2:]
+        reopened = [line for line in said if words.BLOCK_REOPENED.split("{")[0] in line]
+        self.assertEqual(reopened, [words.piece_reopened(piece_words, ["app.py"])])
+        self.assertNotEqual(scene.standing("", task).tension, "fulfilled")
+        self.assertNotEqual(scene.standing("", piece_words).tension, "fulfilled")
+        for task, piece_words, _ in ONE_FILE[:2]:
+            self.assertEqual(scene.standing("", task).tension, "fulfilled", task)
+            self.assertEqual(scene.standing("", piece_words).tension, "fulfilled", piece_words)
+        self.assertEqual(len(asked(scene, "reading-")), read)  # an opened piece waits for its done to be read again
 
 
 if __name__ == "__main__":

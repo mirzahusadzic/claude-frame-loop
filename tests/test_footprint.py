@@ -212,8 +212,8 @@ def kept(scene, said):
 
 class WindowTests(unittest.TestCase):
     """A piece's own lines are those its windows changed, from its `carries` to its next marker: a sibling's window
-    that changes other lines of a shared file leaves it where it was, its commands run again; any other change to
-    the file, or to its own lines, opens it."""
+    that changes other lines of a shared file leaves it where it was, its commands run again, and so does a change
+    outside every window; a change to its own lines, or a line put between two of them, opens it."""
 
     def test_a_fix_in_one_pieces_window_opens_no_sibling_whose_lines_it_left(self):
         scene, handle = windows(self)
@@ -247,7 +247,7 @@ class WindowTests(unittest.TestCase):
         )
         self.assertIn(words.piece_reopened(P, ["shared.py"]), said)
 
-    def test_a_change_outside_every_window_opens_each_piece_that_holds_the_file(self):
+    def test_a_change_outside_every_window_opens_only_the_piece_whose_own_lines_it_touches(self):
         scene, handle = windows(self)
         windowed(
             scene,
@@ -258,8 +258,13 @@ class WindowTests(unittest.TestCase):
             ("shared.py", "a = 1\nb = 2\n"),
             f"done {handle[Q]}",
         )
-        said = windowed(scene, ("shared.py", "a = 1\nb = 5\n"))  # no piece's window: no piece's line
-        self.assertIn(words.piece_reopened(P, ["shared.py"]), said)
+        first = {said: address(scene, claims.claim_id("", said)) for said in (P, Q)}
+        said = windowed(scene, ("shared.py", "# notes\na = 1\nb = 2\n"))  # no piece's window, and no piece's line
+        self.assertFalse(any(words.BLOCK_REOPENED.split("{")[0] in line for line in said), said)
+        self.assertEqual({said: address(scene, claims.claim_id("", said)) for said in (P, Q)}, first)
+        self.assertEqual([dict(chain(scene).snaps[-1].checked).get(kept(scene, said)) for said in (P, Q)], ["held"] * 2)
+        said = windowed(scene, ("shared.py", "# notes\na = 1\nb = 5\n"))  # Q's own line, in no piece's window
+        self.assertNotIn(words.piece_reopened(P, ["shared.py"]), said)
         self.assertIn(words.piece_reopened(Q, ["shared.py"]), said)
 
     def test_a_sibling_left_where_it_was_is_open_where_its_command_fails_again(self):

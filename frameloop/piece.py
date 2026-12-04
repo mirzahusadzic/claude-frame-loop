@@ -10,7 +10,7 @@ from typing import Optional
 
 from frameloop import claims, ledger, words, work
 
-UNSAID = "?"  # the owner of a line changed outside every piece's window: no piece's, and in every footprint's address
+UNSAID = "?"  # the owner of a line changed outside every piece's window: no piece's, and in no piece's address
 
 
 def of(tree: claims.Tree) -> dict:
@@ -65,9 +65,9 @@ def address(
 ) -> str:
     """The piece's address at a snapshot: its claim id, each row's id and step digest, and each path of its
     footprint. Where the piece owns lines (`owners_at`, or `owners` as this turn's end leaves them), a path is the
-    text of its own lines, run by run, and of every line no piece's window changed, so a sibling's window that changes
-    other lines of a shared file leaves it where it was. Else, or for a path whose lines are not followed, a path is
-    its object there, a path gone as none. The same address is the same content under the same question."""
+    text of its own lines, run by run, so a change to other lines of a shared file, a sibling's window or one outside
+    every window, leaves it where it was. Else, or for a path whose lines are not followed, a path is its object
+    there, a path gone as none. The same address is the same content under the same question."""
     ids = work.trees(project, where, tree, list(paths)) if paths else {}
     rows = sorted([claims.claim_id(place, each["words"]), claims.step_digest(each)] for each in piece["rows"])
     cid = claims.claim_id(place, piece["words"])
@@ -81,7 +81,9 @@ def address(
         if tags == work.UNREAD or text == work.UNREAD or len(text) != len(tags):
             found.append([path, ids.get(path)])
             continue
-        found.append([path, "lines", _texts(text, tags, cid), _texts(text, tags, UNSAID)])
+        # the place an earlier build kept the lines no window changed: empty, so an address it kept where there were
+        # none stands, and a line outside every window opens no piece
+        found.append([path, "lines", _texts(text, tags, cid), []])
     return claims.digest("piece", place, cid, rows, found)
 
 

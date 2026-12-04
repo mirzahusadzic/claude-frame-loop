@@ -85,10 +85,10 @@ def _items(frame: dict, row: dict) -> list[tuple]:
 
 def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict) -> set:
     """The ids of the rows above that a piece holds open, by its items: each that an item of it rests on, where
-    the piece is not done or moved since its done, or that item did not pass there. A part read passes where its
-    reading rests, a command where it held; a part that needs opening passes nothing, and a risk the person took
-    holds nothing. A row above it rests on through no item of its own, it holds until every row of it passed, as a
-    piece whole. None where the person closed the piece, as a risk they took."""
+    the piece is not done, moved since its done or failing a command, or that item did not pass there. A part read
+    passes where its reading rests, a command where it held; a part that needs opening passes nothing, and a risk the
+    person took holds nothing. A row above it rests on through no item of its own, it holds until every row of it
+    passed, as a piece whole. None where the person closed the piece, as a risk they took."""
     if row["state"] == "rest":
         return set()
     now = pieces.get((place, claims.claim_id(place, row["words"])))
@@ -102,7 +102,7 @@ def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict) -> se
             ok = False  # it needs opening into rows that can be checked
         else:
             ok = outcome.get(item["words"]) == "rests" if is_part else held.get(item["words"], False)
-        if now is None or not now.done or now.moved or now.across or not ok:  # opened across: all of it
+        if now is None or not now.done or now.moved or now.across or now.failing or not ok:  # opened: all of it
             found |= reach.get(ident, set())
     whole = _rests(row) - reached
     return found | (whole if whole and not _passed(place, frame, row, pieces) else set())

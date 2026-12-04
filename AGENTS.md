@@ -279,8 +279,8 @@ These keep [a piece's own lines](docs/working.md#n13): which work is a piece's o
 - **Where a turn begins** is its session's first prompt since its last turn's end (`hooks._began`), so a prompt in mid-work moves nothing.
 - **The address** is the piece's claim id, each row's id and step digest, and each path of its footprint (`piece.address`): the same content under the same question, the same address.
 - **Its own lines.** Each noted `carries` or `done` marker keeps a snapshot (`hooks._window`), and the turn's end gives each stretch between them to the piece carried there, under `owners` (`piece.turn_owners`).
-- **A path in it** is the text of the piece's own lines and of every line no window changed. Where it owns none, or a file is past `work.TEXT_BYTES`, not text or out of step, it is its object.
-- **A sibling's window** changing other lines of a shared file leaves a piece where it was, its commands run again (`piece.unmoved`). A line put between two of its own, any change to them, or one outside every window opens it.
+- **A path in it** is the text of the piece's own lines, run by run. Where it owns none, or a file is past `work.TEXT_BYTES`, not text or out of step, it is its object.
+- **A change beside it,** to other lines of a shared file in a sibling's window or in none, leaves a piece where it was, its commands run again (`piece.unmoved`). A line put between two of its own, or any change to them, opens it.
 - **Kept with the done.** A piece declared done has its address committed under `addresses` beside `done` (`piece.done_addresses`).
 - **Open again, and overlaps.** A turn's end tells each piece done before whose address its change moved, and each overlap, files two pieces hold whole (`piece.told`). An overlap is the session's alone.
 
@@ -312,7 +312,7 @@ A row of a piece stands with its piece at the address the work holds now, and is
 These keep [a task in its own words](docs/checking.md#n21): the person's own commitment, read in their words once the work under it has passed.
 
 - **Due** where one item or more rests on it, at any depth, and each passed (`recoil.due`, `ledger.reach`); then it is read at its pieces' addresses as one (`reading._aboves_due`, `reading.above_address`).
-- **An item passed** is a part read at its piece's done, or a command held there, the piece not moved since. A part that needs opening never passes, and a risk taken holds nothing.
+- **An item passed** is a part read at its piece's done, or a command held there, the piece not moved since and no command of it failing (`recoil.holding`). A part that needs opening never passes, and a risk taken holds nothing.
 - **Whole, where no item reaches it.** A task a piece rests on through no item of its own waits for every row of that piece.
 - **Its reading** is its own words, in one turn, over all its pieces' work (`reading.above_claim`, `recoil.above_standing`), read once due, at a piece's done, at the task laid out again, or after a reading that could not run.
 - **Never by its pieces alone.** Where its pieces hold no part to read, its own words are its one line, so what its commands show is never taken for them.
@@ -364,7 +364,7 @@ These keep [the markers](docs/working.md#n11) of `carries` and `done`, and [work
 - **A turn that declares nothing** in a root of pieces it changed gets one line, `words.outside_plan`, with the files no piece was declared for, the band's alert too (`hooks._undeclared`). How to declare goes to the session alone (`words.UNDECLARED_HOW`).
 - **A marker's answer** is the session's alone; the person sees after the call only what another hand changed.
 - **Told until covered.** The turn's row keeps those files under `outside`, with the plan's pieces then, and each later turn's end tells them again, the band counting them as `unplanned` (`hooks._outside_kept`). A turn that changes one while it declares a piece covers it, and a plan approved after them, a piece the row did not know, covers all; nothing read turns on them.
-- **Whose change.** A change before the prompt is no turn's (`hooks._turned`), counted in the same line, though a piece whose files it touched is told open again.
+- **Whose change.** A change before the prompt is no turn's (`hooks._turned`), counted in the same line, though a piece whose own lines it touched is told open again.
 
 #### The snapshot and the chain
 
