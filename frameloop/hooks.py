@@ -932,16 +932,17 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
             shown_ = shown_ or [row for row in mine if row[0] == "undone"]  # carried, not done: said under it
         now = seen.pieces.get(_row_key(seen, said))
         kept = None if said in judged else ((now.reading if now else None) or {}).get("outcome")
-        state, detail = _task_state(
-            seen, tension, said, {**judged, **({said: (kept, None)} if kept else {})}, mine, n in carried or extra_
-        )
+        judged_ = {**judged, **({said: (kept, None)} if kept else {})}
+        state, detail = _task_state(seen, tension, said, judged_, mine, n in carried or extra_, extra_)
         if extra_ and state == "open" and any(got == "reopened" for got, _ in mine):  # on its own line, as it has none
             detail = words.STATE_OPEN_AGAIN
         found.append((n, extra_, said, state, detail, shown_))
     return found
 
 
-def _task_state(seen: Seen, tension: str, said: str, judged: dict, under: list, carried: bool) -> tuple:
+def _task_state(
+    seen: Seen, tension: str, said: str, judged: dict, under: list, carried: bool, extra: bool = False
+) -> tuple:
     """How a task of the person's stands at a turn's end, as (state, detail or none): closed by them; failed where a
     row under it did not hold or its own words were missing or not seen; not sure; passed; skipped with the check off;
     open, read at the next turn's end, where it is due and not read yet; else open, and where nothing of the work
@@ -964,7 +965,7 @@ def _task_state(seen: Seen, tension: str, said: str, judged: dict, under: list, 
         return "off", words.BLOCK_SKIPPED
     if own == "unread" and told:  # its own words could not be read now: why, and the way on
         return "open", why
-    if tension == "unread":  # due, every piece under it passed: its own words are read at the next turn's end
+    if tension == "unread" and not extra:  # due, every piece under it passed: read at the next turn's end
         return "open", words.BLOCK_DUE
     return "open", None if carried else words.BLOCK_SETTLE  # from an older frame or one made by hand: the way on
 
