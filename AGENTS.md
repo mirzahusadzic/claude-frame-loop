@@ -397,8 +397,8 @@ These keep the watch of [the record](docs/trust.md#n31): a change by another han
 - **A hook's own write** goes through `watch.kept`, recorded only where the file stood as the watch last left it. The plain `machine.log` records nothing, as another hand's append would.
 - **Rows by digest.** A log row is told, or taken as a marker, only where the watch recorded its digest (`watch.ROWS`). A log anchor is read only where that row's digest was recorded.
 - **No look.** A hook's entry is no look, so `watch.close` takes no change it finds as the event's own.
-- **The band's look** is silent to the hooks, sets a record back at once, and keeps under `waiting` the proposals its picker held.
-- **A broken watch,** gone, cut short or rewritten, is told and never a first look. The person's ticks then stand only where the copies are as its newest recorded anchor kept them, until the band's look sets the record back. With no watch at all, a first look takes the copies but never filter trust, which needs a recorded write of the hand.
+- **The band's look** is silent to the hooks, puts the copies back but never the record, and keeps under `waiting` the proposals its picker held.
+- **A broken watch,** gone, cut short or rewritten, is told and never a first look. Its ticks stand only where the copies match its newest recorded anchor, and with no watch at all the first look takes copies but never filter trust.
 - **The word borne out.** Each entry keeps the digest of the word kept after it under `word`, and a hook's look names the writes it took under `took`. Past the newest anchor the word changes only where a look took a write of the person's hand or the band's look set it (`watch._licensed`), else the watch is broken.
 - **A write inside a call** is never taken, whatever its `during` says, where the chain shows the call begun and not ended or the calls kept show it out (`watch._in_call`).
 - **The chain's bound.** It keeps the last `watch.KEEP` entries, never dropping the person's hand or the band's look before a hook takes it, nor a write the newest look took.
