@@ -15,7 +15,7 @@ import hold_lock
 import link
 from scene import ASKED, ROOT, C, D, Scene, by_command, declared, entry, lay, plan, planned, texts
 
-from frameloop import approval, claims, host, ledger, machine, words
+from frameloop import approval, claims, hooks, host, ledger, machine, words
 from frameloop import proposal as proposal_
 from frameloop.proposal import ITEM_KEYS
 
@@ -634,6 +634,30 @@ class BoundTests(unittest.TestCase):
                 self.assertEqual(str(refused.exception), said or words.not_taken(left.faults[""]))
                 self.assertNotIn(C, [each["words"] for each in (left.frames.get("") or {"claims": []})["claims"]])
 
+    def test_a_row_and_a_command_another_hand_changed_in_their_settings_are_each_named_once(self):
+        scene = Scene(self)
+        task, step = "Notes keep the order they came in.", "The list has tests."
+        command = entry("K", "The list tests pass.", by_command("Run them.", "true"), [{"kind": "item", "id": "UP1"}])
+        first = scene.propose(lay([declared("UP1", task), command], [(step, ["K"])]))
+        self.assertEqual(scene.approving(first["id"], "--ticked", "0,1")[0], 0, first)
+        path = scene.project / claims.file_of("")
+        held = json.loads(path.read_text("utf-8"))
+        row = next(each for each in held["claims"] if each["words"] == step)
+        row["predicts"] = "open" if row["predicts"] == "fulfilled" else "fulfilled"  # its words as they were
+        hold = next(each for each in held["holds"] if "command" in each)
+        hold["command"] = "false"
+        path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")  # another hand
+        self.assertEqual(claims.load(scene.project).faults, {})
+        told = hooks.frame_told(scene.project).splitlines()
+        self.assertIn(words.drift_row("changed", step), told)  # named, not only counted
+        named = [
+            line
+            for line in told
+            if line.endswith(hold["words"])
+            and line in {words.drift_row(way, hold["words"]) for way in ("went", "came", "changed")}
+        ]
+        self.assertEqual(named, [words.drift_row("changed", hold["words"])])  # once, as changed
+
     def test_an_approval_over_a_frame_another_hand_changed_names_the_change(self):
         scene = Scene(self)
         task, step, reworded = (
@@ -655,7 +679,7 @@ class BoundTests(unittest.TestCase):
         self.assertEqual(code, 0, answer)
         lines = answer["said"].splitlines()
         self.assertIn(words.UNLIKE.format(file=claims.file_of("")), lines)  # named as the approval takes it in
-        self.assertIn(words.DRIFT_CAME.format(words=reworded), lines)
+        self.assertIn(words.drift_row("came", reworded), lines)
 
     def test_a_plan_sent_whole_meets_the_id_rule_its_ledger_does(self):
         scene = Scene(self)

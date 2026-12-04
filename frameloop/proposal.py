@@ -211,7 +211,8 @@ def _written(project: Path, where: Path, proposal: dict, ticked: list[int], plan
         tree = now
     else:  # changed each time it was read: nothing written
         raise Refused(words.UNWRITTEN)
-    unlike = tuple(claims.drift(tree.frames.get(place), approval.read(where).sets.get(place)))  # before it is written
+    word = approval.read(where)  # before it is written
+    unlike = tuple(claims.drift(tree.frames.get(place), word.sets.get(place), word.ticks, place))
     digests = _ticks(tree, after, frames, place, items, proposal, plan)
     written = [project / claims.file_of(each) for each in sorted(frames)]
     left = _left_texts(leaving)

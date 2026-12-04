@@ -82,7 +82,7 @@ class ApprovalTests(unittest.TestCase):
         )
         line, *more = scene.ended().split("\n")
         unlike = words.unlike(".frame/frame.json", [("went", guard["words"])])
-        self.assertEqual(unlike.split("\n")[1], words.DRIFT_WENT.format(words=guard["words"]))  # one under the other
+        self.assertEqual(unlike.split("\n")[1], words.drift_row("went", guard["words"]))  # one under the other
         self.assertNotIn(unlike, told_pieces(line))  # never a piece of the turn's line: a fault line after it
         self.assertEqual(more, unlike.split("\n"))  # the person reads what is not as they ticked it
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]

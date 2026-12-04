@@ -1151,7 +1151,8 @@ def _drift_told(seen: Seen, place: str) -> list[str]:
     """What of a place is not as the person ticked it, and each of their holds gone from its file, held still. A
     place whose file is left out is told as left out, not as each of its things gone."""
     file = claims.file_of(place)
-    drift = [] if place in seen.tree.faults else claims.drift(seen.tree.frames.get(place), seen.sets.get(place))
+    frame, sets = seen.tree.frames.get(place), seen.sets.get(place)
+    drift = [] if place in seen.tree.faults else claims.drift(frame, sets, seen.ticks, place)
     if not drift:
         return [words.hold_gone(file, each) for each in seen.sets[place]["holds"]] if place in seen.tree.faults else []
     frame = seen.tree.frames.get(place) or claims.empty_pieces(place)
@@ -1168,7 +1169,7 @@ def _open_faults(seen: Seen, ran: frozenset = frozenset()) -> list[str]:
     ]
     found += [seen.tree.faults[place] for place in sorted(seen.tree.faults)]
     for place in sorted(set(seen.sets) - set(seen.tree.faults)):
-        drift = claims.drift(seen.tree.frames.get(place), seen.sets[place])
+        drift = claims.drift(seen.tree.frames.get(place), seen.sets[place], seen.ticks, place)
         if drift:
             found.append(words.unlike(claims.file_of(place), drift))
     return found
@@ -1448,7 +1449,8 @@ def _flags(seen: Seen) -> dict:
     found["unlike"] = sum(
         1
         for place in seen.sets
-        if place not in seen.tree.faults and claims.drift(seen.tree.frames.get(place), seen.sets[place])
+        if place not in seen.tree.faults
+        and claims.drift(seen.tree.frames.get(place), seen.sets[place], seen.ticks, place)
     )
     return found
 

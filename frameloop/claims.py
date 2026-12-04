@@ -208,9 +208,13 @@ def ticks(place: str, frame: dict) -> list[str]:
     return found + [hold_tick(place, hold) for hold in frame["holds"]]
 
 
-def drift(frame: Optional[dict], ticked: Optional[dict]) -> list[tuple[str, str]]:
-    """How a place stands against the set the person last ticked there, as ("went" or "came", words): each claim and
-    hold gone from it or come into it by another hand. None where no set was ticked, or where all is as ticked."""
+def drift(
+    frame: Optional[dict], ticked: Optional[dict], ticks: Optional[set] = None, place: str = ""
+) -> list[tuple[str, str]]:
+    """How a place stands against the set the person last ticked there, as ("went", "came" or "changed", words): each
+    claim and hold gone from it or come into it by another hand, and, with the person's `ticks`, each row of the same
+    words whose settings another hand changed, its tick gone. A hold changed so is named once, as changed. None where
+    no set was ticked, or where all is as ticked."""
     if ticked is None:
         return []
     now = (
@@ -220,8 +224,17 @@ def drift(frame: Optional[dict], ticked: Optional[dict]) -> list[tuple[str, str]
     )
     found = [("went", said) for said in ticked["claims"] if said not in now["claims"]]
     found += [("came", said) for said in now["claims"] if said not in ticked["claims"]]
-    found += [("went", hold["words"]) for hold in ticked["holds"] if hold not in now["holds"]]
-    return found + [("came", hold["words"]) for hold in now["holds"] if hold not in ticked["holds"]]
+    if ticks is not None and frame:  # the same words, and no longer the row the person ticked
+        found += [
+            ("changed", claim["words"])
+            for claim in frame["claims"]
+            if claim["words"] in ticked["claims"] and claim_tick(place, frame, claim) not in ticks
+        ]
+    went = [hold["words"] for hold in ticked["holds"] if hold not in now["holds"]]
+    came = [hold["words"] for hold in now["holds"] if hold not in ticked["holds"]]
+    both = set(went) & set(came)  # a hold of the same words in other settings: changed, named once
+    found += [("went", said) for said in went if said not in both]
+    return found + [("changed" if said in both else "came", said) for said in came]
 
 
 def inside(path: str, place: str) -> bool:

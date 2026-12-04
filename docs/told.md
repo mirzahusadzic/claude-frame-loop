@@ -29,8 +29,7 @@ frame-loop: {file}: not as the person ticked it; what rests on it is open
 frame-loop: {file}: a hold the person ticked is gone from the file, and held all the same: «{words}» ({detail})
 frame-loop: check «{words}»: {result} at its last run, so its place stays open until it holds
 not known, as another hand changed the record of it
-  - {words}
-  + {words}
+  {mark} {words}
   and {n} more
 Nothing under the frame is open: it is at rest, and ready at the person's word.
 Every row rests, but files nobody asked for lie in the work, so the frame is not at rest: {paths}

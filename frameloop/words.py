@@ -68,8 +68,8 @@ UNTOUCHED = "untouched: {paths}"
 UNLIKE = "frame-loop: {file}: not as the person ticked it; what rests on it is open"
 # Under it, what the person ticked against what stands, one under the other, as a block's rows are: a row that went,
 # a row that came, and the rest counted past SHOWN.
-DRIFT_WENT = "  - {words}"
-DRIFT_CAME = "  + {words}"
+DRIFT_ROW = "  {mark} {words}"
+DRIFT_MARKS = {"went": "-", "came": "+", "changed": "~"}  # what another hand did to a row, by its glyph
 DRIFT_MORE = "  and {n} more"
 HOLD_GONE = (
     "frame-loop: {file}: a hold the person ticked is gone from the file, and held all the same: «{words}» ({detail})"
@@ -933,8 +933,7 @@ TOLD = (
         + (HOLD_PATH, UNTOUCHED, UNLIKE, HOLD_GONE, LAST_FAILED)
         + (
             RESULT_UNKNOWN,
-            DRIFT_WENT,
-            DRIFT_CAME,
+            DRIFT_ROW,
             DRIFT_MORE,
             READY,
             UNCOVERED_HERE,
@@ -1433,10 +1432,15 @@ def base(gone: str) -> str:
     return (BASE_LOST if gone.startswith("lost") else BASE_GONE).format(base=against)
 
 
+def drift_row(way: str, said: str) -> str:
+    """One row another hand changed, under the place not as the person ticked it: went, came or changed."""
+    return DRIFT_ROW.format(mark=DRIFT_MARKS[way], words=said)
+
+
 def unlike(file: str, pairs: list[tuple[str, str]]) -> str:
     """A place not as the person ticked it, by its frame file, then what went from it and what came into it by
-    another hand, a row each under it, the first SHOWN named and the rest counted."""
-    rows = [(DRIFT_WENT if way == "went" else DRIFT_CAME).format(words=said) for way, said in pairs[:SHOWN]]
+    another hand, or changed in its settings, a row each under it, the first SHOWN named and the rest counted."""
+    rows = [drift_row(way, said) for way, said in pairs[:SHOWN]]
     more = [DRIFT_MORE.format(n=len(pairs) - SHOWN)] if len(pairs) > SHOWN else []
     return "\n".join([UNLIKE.format(file=inert(file)), *rows, *more])
 

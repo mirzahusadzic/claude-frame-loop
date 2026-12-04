@@ -22,8 +22,7 @@ UNLIKE · test_faults.TurnFaultTests
 HOLD_GONE · test_approval.ApprovalTests
 LAST_FAILED · test_hooks.StopTests
 RESULT_UNKNOWN · unassigned
-DRIFT_WENT · test_approval.ApprovalTests
-DRIFT_CAME · unassigned
+DRIFT_ROW · test_approval.ApprovalTests
 DRIFT_MORE · unassigned
 READY · test_approval.ApprovalTests
 UNCOVERED_HERE · unassigned
