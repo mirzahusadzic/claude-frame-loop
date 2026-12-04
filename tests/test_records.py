@@ -8,6 +8,7 @@ the band to draw. The `now` goldens are this tree's alone, and a person has not 
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import itertools
 import json
 import os
 import shutil
@@ -19,7 +20,7 @@ from unittest import mock
 
 import launch
 
-from frameloop import approval, claims, hooks, ledger, machine, words
+from frameloop import approval, claims, hooks, ledger, machine, watch, words
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -152,6 +153,57 @@ class Installed:
         done = self.hand("approve", ident, "--ticked", ticked, "--shown", shown["shown"])
         self.test.assertEqual(done.returncode, 0, done.stderr[-400:])
         return json.loads(done.stdout)
+
+
+def unlike(status: str) -> list[str]:
+    """Each line a status tells of what is not as the person ticked it: the place's, and each row named under it."""
+    lines, found = status.splitlines(), []
+    for n, line in enumerate(lines):
+        if "not as the person ticked it" in line:
+            found.append(line)
+            found += [each for each in itertools.takewhile(lambda each: each.startswith("  "), lines[n + 1 :])]
+    return found
+
+
+class UpgradeTests(unittest.TestCase):
+    """main's machine folder, its watch kept with no bytes of the hooks' writes as main kept it, under this release:
+    whichever comes first, a hook's write or the band's look, every tick stands and nothing reads as not ticked."""
+
+    def of_main(self) -> Installed:
+        project = Installed(self, "main-left")
+        held = json_of(project.where / watch.WATCH)
+        held.pop(watch.CONTENT, None)  # main kept no record of the bytes its hooks wrote
+        machine.write_whole(project.where / watch.WATCH, json.dumps(held, sort_keys=True) + "\n")
+        ticks = approval.read(project.where).ticks
+        self.assertTrue(ticks)
+        return project, ticks, machine.copies(project.where)  # the band's word, as main's band last kept it
+
+    def stands(self, project, ticks):
+        seen = project.seen()
+        self.assertTrue(ticks <= seen.ticks and seen.on)  # every tick of the person's, and their switch
+        recorded = (RECORDS / "main-left" / "status.txt").read_text("utf-8")
+        # only the row another hand changed before the record, which main counted unnamed: none by the upgrade
+        self.assertEqual(unlike(project.status()), unlike(recorded))
+        self.assertEqual(len(unlike(recorded)), 2)
+
+    def looks(self, project, word):
+        done = project.hand("look", given=json.dumps(word))
+        self.assertEqual((done.returncode, json.loads(done.stdout)["restored"]), (0, []))  # nothing to put back
+
+    def test_a_hooks_write_first_keeps_every_tick_of_main(self):
+        project, ticks, word = self.of_main()
+        project.prompt("Go on with the clock.")  # a hook's look, and its own writes
+        self.stands(project, ticks)
+        self.looks(project, word)
+        project.prompt("And the next thing.")
+        self.stands(project, ticks)
+
+    def test_the_bands_look_first_keeps_every_tick_of_main(self):
+        project, ticks, word = self.of_main()
+        self.looks(project, word)
+        self.stands(project, ticks)
+        project.prompt("Go on with the clock.")
+        self.stands(project, ticks)
 
 
 class StateTests(unittest.TestCase):
