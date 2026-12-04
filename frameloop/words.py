@@ -1600,7 +1600,9 @@ def files(name: str, touched: dict, cut: Optional[str]) -> str:
         return name if path == "" else path if name == "" else f"{name}/{path}"
 
     said = "; ".join(
-        KINDS[kind].format(paths=", ".join(map(rooted, touched[kind]))) for kind in KINDS if touched.get(kind)
+        KINDS[kind].format(paths=", ".join(inert(rooted(path)) for path in touched[kind]))
+        for kind in KINDS
+        if touched.get(kind)
     )
     if cut:
         return FILES_CUT.format(place=place(name), files=said, kind=SECRETS.get(cut, SECRET_ASSIGNED))
