@@ -247,11 +247,11 @@ def cost(rows: list, pieces: Optional[set] = None) -> tuple[int, int, int]:
         for row in rows
         if row["owner"] == "work" and row["narrows"] is None and (pieces is None or row["words"] in pieces)
     ]
-    names = {row["words"] for row in chosen}
+    named = {ref.get("id") for row in chosen for ref in (row.get("ledger") or {}).get("rests") or []}
     tasks = sum(
         1
         for row in rows
-        if row["owner"] == "parts" and row["narrows"] is None and names & set(ledger.above_parts({"claims": rows}, row))
+        if row["owner"] == "parts" and row["narrows"] is None and (row.get("ledger") or {}).get("id") in named
     )
     parts = sum(len(part_claims(row)) for row in chosen)
     return parts, tasks, (parts + tasks) * READING_CALLS

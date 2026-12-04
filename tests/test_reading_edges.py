@@ -108,6 +108,41 @@ class ReadEdgeTests(unittest.TestCase):
         self.assertEqual(found, ("unread", [], why, None))
         account.assert_called_once()
 
+
+class CostTests(unittest.TestCase):
+    def test_the_reader_call_count_does_not_scan_every_piece_for_each_task(self):
+        class Counted(str):
+            asked = 0
+
+            def __eq__(self, other):
+                Counted.asked += 1
+                return str.__eq__(self, other)
+
+            __hash__ = str.__hash__
+
+        def rows(n):
+            found = []
+            for i in range(n):
+                ident = Counted(f"T{i}")
+                found.append({"words": f"Task {i}.", "owner": "parts", "narrows": None, "ledger": {"id": ident}})
+                found.append(
+                    {
+                        "words": f"Piece {i}.",
+                        "owner": "work",
+                        "narrows": None,
+                        "ledger": {"rests": [{"kind": "item", "id": ident}], "parts": []},
+                    }
+                )
+            return found
+
+        def count(n):
+            Counted.asked = 0
+            reading.cost(rows(n), {f"Piece {i}." for i in range(n)})
+            return Counted.asked
+
+        small, large = count(100), count(200)
+        self.assertLessEqual(large, 2 * small + 20, (small, large))
+
     def test_a_context_without_an_account_is_unread_with_its_reason(self):
         why = words.NO_TIME
         with (
