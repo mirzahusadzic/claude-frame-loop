@@ -555,7 +555,7 @@ def _form(proposal) -> None:
     claims.need(proposal["kind"] in KINDS, "kind", "kind", proposal["kind"])
     claims.need(claims.is_place(proposal["place"]), "place", "place", proposal["place"])
     claims.need(proposal["place"] == "", "place", "piece-root", proposal["place"])  # flat work: a piece at the root
-    if "plan" in proposal:
+    if "plan" in proposal and proposal["plan"] != "":  # the joined plan, of a frame an earlier release wrote, is ""
         claims.one_line(proposal["plan"], "plan")
     claims.one_line(proposal["title"], "title")
     claims.need(

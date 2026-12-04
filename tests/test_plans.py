@@ -13,6 +13,7 @@ from unittest import mock
 
 from scene import ROOT, Scene, by_command, claim, declared, entry, frame, lay
 from test_footprint import work_on
+from test_judged import relaid, tasked
 
 from frameloop import __main__ as command
 from frameloop import approval, claims, hooks, machine, proposal, reading, watch, words
@@ -427,6 +428,22 @@ class JoinedPlanTests(unittest.TestCase):
         self.assertIn(words.claim("rest", A, "fulfilled", False, held["claims"][0]), start)
         self.assertIn(D, status)
         self.assertNotIn(".frame/retired/", start + status)
+        self.assertTrue(all("plan" not in each for each in claims.load(scene.project).frames[""]["claims"]))
+
+    def test_a_joined_frame_laid_out_again_with_a_reason_is_kept_and_written(self):
+        other = "Every note keeps its tags."
+        scene, _ = tasked(self, second=other)
+        path = scene.project / claims.file_of("")
+        held = json.loads(path.read_text("utf-8"))
+        for key in ("claims", "holds", "found"):  # the frame as the release before wrote it: one plan, unnamed
+            held[key] = [{k: v for k, v in each.items() if k != "plan"} for each in held.get(key, [])]
+        path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        scene.approve("")
+        kept = scene.propose(relaid(scene, other, {"words": "Not sure of it.", "about": other}))
+        self.assertIsNotNone(kept["id"], kept)  # kept at propose, as before the upgrade
+        code, said = scene.approving(kept["id"], "--ticked", "0,1,2")
+        self.assertEqual(code, 0, said)
+        self.assertEqual(scene.standing("", other).tension, "rest")  # the task it names, closed by the person
         self.assertTrue(all("plan" not in each for each in claims.load(scene.project).frames[""]["claims"]))
 
     def test_a_joined_frame_leaves_whole_once_finished(self):
