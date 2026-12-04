@@ -271,7 +271,11 @@ def _kept(project: Path, held: dict, again: bool, asked: Optional[str] = None, t
     if not isinstance(asked, str) or not ledger.sent(asked, hooks.prompts(where)):
         # kept only for a request the person sent: a long row is spared the length rule only as their own words
         return _answer({"id": None, "path": None, "faults": [], "said": words.LAY_NO_REQUEST}, 1)
-    name, path = proposal.keep(where, held)
+    try:
+        name, path = proposal.keep(where, held)
+    except claims.TooLarge:
+        why = words.ledger_left_out(words.TOO_LARGE.format(n=proposal.PROPOSAL_BYTES))
+        return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
     if tree:
         try:
             watch.kept(where, (), rows=({"event": "proposal", "id": name, "tree": tree},))

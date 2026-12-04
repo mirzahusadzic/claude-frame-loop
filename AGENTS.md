@@ -227,6 +227,7 @@ Beyond its form, a plan is held to the frame it goes into, by whichever road it 
 - **Words stand once while a plan stays.** A row's or part's words another plan in the frame holds are refused (`ledger.words_once`); commands may repeat.
 - **One claim a row.** A row that looks like several claims is named with the faults (`words.several_row`, `proposal.several`), and the same draft sent again with `--again` is kept.
 - **Tried before it is offered.** `propose` sets the whole plan into the frame under its plan id as the writer would (`proposal.left_out`), a new plan under zeros. A plan that would leave it out comes back as a fault of the form (`words.ledger_left_out`); where the frame moved since, the writer refuses with the plan to ask for again (`words.plan_left_out`), never a file to mend.
+- **Kept only when readable.** `proposal.keep` writes no proposal whose own bytes would pass `proposal.PROPOSAL_BYTES`, and `propose` names its size in the form's one fault, so nothing is kept that `proposal.read` cannot open.
 - **A plan sent whole.** A proposal of pieces sent to `propose` with its ledger goes through the ledger's own road, so it meets every guard a draft does.
 
 #### What the build makes

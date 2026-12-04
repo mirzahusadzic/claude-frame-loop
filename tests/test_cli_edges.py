@@ -116,6 +116,15 @@ class CliEdgeTests(unittest.TestCase):
             code, said = _called(command.propose, draft)
         self.assertEqual((code, said["faults"]), (0, []))
 
+    def test_a_request_that_would_put_the_proposal_past_its_read_bound_is_not_kept(self):
+        scene = Scene(self)
+        asked = "Keep this line whole. " + "a" * 1_100_000
+        said = scene.propose(lay([entry("Y", "The list is shown.")], [(C, ["Y"])], asked=asked))
+        self.assertEqual((said["id"], said["said"]), (None, words.NOT_PROPOSED))
+        self.assertEqual(said["faults"], [words.ledger_left_out(words.TOO_LARGE.format(n=proposal.PROPOSAL_BYTES))])
+        folder = scene.where / machine.PROPOSALS
+        self.assertFalse(folder.exists() and any(folder.iterdir()))
+
     def test_line_outside_a_repository_stands_aside(self):
         scene = Scene(self)
         self.assertEqual(

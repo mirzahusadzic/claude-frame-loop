@@ -65,6 +65,7 @@ frame-loop keeps your words as you sent them, as the request any plan must answe
 | Its messages | Each one you sent since your last plan was approved or withdrawn, oldest first, but a change sent while the picker is open. |
 | How much | Your newest twenty messages or 4 KB, and how many earlier ones were left out. |
 | A paste | A message of more than ten lines is kept as its first line and how many lines it held. |
+| Too much to keep | A request that would make the kept proposal larger than its read limit is sent back, never kept where the picker cannot open it. |
 | A plan brought back | It is laid out under the request it was approved under, never a line you typed since. |
 
 #### How to read a row

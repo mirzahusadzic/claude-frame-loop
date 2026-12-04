@@ -85,22 +85,25 @@ def abouts(reason: Optional[dict]) -> list[str]:
 
 def keep(where: Path, proposal: dict) -> tuple[str, Path]:
     """Keeps a proposal under the next id, made whole beside it first, so no reader meets half of one, and recorded
-    in the watch as the tool's own write, so that only a change by another hand is told."""
+    in the watch as the tool's own write, so that only a change by another hand is told. A proposal past
+    `PROPOSAL_BYTES` once written is refused, since no reader would take it back."""
     from frameloop import watch  # it reads the machine's files, so it is reached only when asked
 
     folder = machine.folders(where / machine.PROPOSALS)
     taken = [int(match.group(1)) for match in map(NAMED.fullmatch, machine.names(folder)) if match]
     number = max(taken, default=0) + 1
 
-    def link(number: int) -> None:
-        # a name no other writer has, so one a dead process left is never taken for a proposal that took the id
-        machine.write_new(  # fails where another propose took the id first
-            folder / f"{number}.json", json.dumps({**proposal, "id": str(number)}, ensure_ascii=False, indent=1) + "\n"
-        )
-
     while True:
+        text = json.dumps({**proposal, "id": str(number)}, ensure_ascii=False, indent=1) + "\n"
+        if len(text.encode("utf-8")) > PROPOSAL_BYTES:
+            raise claims.TooLarge()
+
+        def link(ident: int = number, kept: str = text) -> None:
+            # a name no other writer has, so one a dead process left is never taken for a proposal that took the id
+            machine.write_new(folder / f"{ident}.json", kept)  # fails where another propose took the id first
+
         try:
-            watch.kept(where, (f"{machine.PROPOSALS}/{number}.json",), lambda number=number: link(number))
+            watch.kept(where, (f"{machine.PROPOSALS}/{number}.json",), link)
         except FileExistsError:
             number += 1
             continue
