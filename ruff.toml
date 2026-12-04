@@ -1,5 +1,6 @@
 target-version = "py39"
 line-length = 120
+extend-exclude = ["tests/records"]  # a real project's files as recorded, held byte for byte
 
 [lint]
 select = ["E", "W", "F", "I", "B"]

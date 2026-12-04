@@ -19,7 +19,7 @@ from unittest import mock
 
 import launch
 
-from frameloop import approval, claims, hooks, ledger, machine, proposal, words
+from frameloop import approval, claims, hooks, ledger, machine, words
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
