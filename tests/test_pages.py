@@ -356,6 +356,14 @@ class PagesTests(unittest.TestCase):
         self.assertIn("A new plan starts fresh", part)  # claims.claim_id covers the plan
         self.assertIn("Rows it no longer lays out under a task it lays out again are kept", part)  # proposal._omitted
 
+    def test_the_proposing_page_says_a_reason_alone_closes_named_tasks(self):
+        rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
+        part = rows.split("### When the check finds a mismatch", 1)[1]
+        self.assertIn("Closed from the reason alone", part)  # proposal.closing reads the frame
+        self.assertIn("with no items", part)
+        self.assertIn("only those tasks closed by you", part)  # proposal._closed_frame moves no other row
+        self.assertIn("Items are still a reframe", part)  # a ledger with items keeps its road
+
     def test_the_trust_page_says_frame_is_the_persons_to_commit_and_holds_no_tick(self):
         trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ")
         self.assertIn("frame-loop writes no ignore rule for `.frame/`", trust)
@@ -399,13 +407,13 @@ class PagesTests(unittest.TestCase):
                     target = f"{relative(page)}#{promise})"
                     self.assertTrue(target in guide or f"#{promise}" in unjustified, target)
 
-    def test_a_plan_kept_while_one_is_open_takes_its_place_as_one_kind_of_proposal_is(self):
+    def test_a_plan_kept_while_one_is_open_takes_its_place_as_a_proposal_of_its_kind_is(self):
         from frameloop import proposal
 
         rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
         self.assertIn("Another plan kept while one is open takes its place", rows)
-        # the picker lets a proposal of another place or kind wait; one kind at the root alone makes none wait
-        self.assertEqual(proposal.KINDS, ("piece",))
+        # the picker lets a proposal of another place or kind wait; a plan and a close are the two kinds here
+        self.assertEqual(proposal.KINDS, ("piece", "close"))
 
     def test_a_plan_first_is_said_as_asked_of_the_agent_never_as_held(self):
         readme = (ROOT / "README.md").read_text("utf-8").replace("\n  ", " ").replace("\n", " ")

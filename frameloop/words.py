@@ -384,10 +384,10 @@ SETTLE = (
     "with the part reframed, or checked by a command where no account of what a person sees can show it. A part not "
     "sure: make what changed show it plainly, or propose it checked by a command. A piece open again, not done, or "
     "whose check failed: finish it and declare it done again. A task that did not pass in its own words: propose the "
-    "plan again with the task reframed. To let the person close a task as it stands, propose that task alone with "
-    "all that rests on it, in the words, parts and checks they stand in, and the reason about it: approved, it is "
-    "closed by them; tasks left out stay, and one proposal closes one task. One proposal may reframe every row at "
-    "once, its reason about one of them."
+    "plan again with the task reframed. To close tasks as they stand, send the reason alone: a title and reason "
+    "whose `about` names their words, no items. frame-loop lays each out from the frame, one closing question "
+    "each; their yes closes it by them, never as passed; other rows stay. A ledger with items is a reframe and "
+    "may lay out every row at once; a task left out stays."
 )
 AS_WHY = ", as {why}"  # a state and why in a sentence the session reads, as the block lays them side by side
 BLOCK_CHECKS = "Checks: {n} of {m}"
@@ -636,7 +636,7 @@ EXPECTED = {
     "kept-true": "true, where frame-loop found the plan stands as it is, and absent elsewhere",
     "whose": '"person"',
     "hold": "words with one of command or untouched",
-    "kind": '"piece", the one kind a ledger builds',
+    "kind": '"piece", a plan a ledger builds, or "close", the reason-alone close of tasks',
     "piece-root": '"" for the root, where a piece stands for now',
     "asked": "the person's request as the band saw it, the first line of the prompt that laid it out",
     "laid": "the digest of the prompt the band gave for this request, as the band sends it",
@@ -700,7 +700,10 @@ KEYS_MAYBE = "an object of {keys}, and maybe {maybe}"
 GOT_KEYS = "an object of {keys}"
 GOT_EMPTY = "an empty object"
 GOT_CUT = "{shown}…"
-REASON_UNKNOWN = "`reason.about`: expected the words of a claim at {place} as the frame stands, got «{about}»"
+REASON_UNKNOWN = (
+    "`reason.about`: expected the words of a claim at {place} as the frame stands, got «{about}»; to close a task as "
+    "it stands, send the reason alone"
+)
 PROPOSED = "Proposal {id} is kept on this machine, for the person to pick from."
 NOT_PROPOSED = "frame-loop: propose: not kept; mend what its faults name, and propose it again"
 FAULTS += (NOT_PROPOSED,)
@@ -1782,6 +1785,13 @@ def _got(value) -> str:
 
 def reason_unknown(about: str, at_place: str) -> str:
     return proposal_fault(REASON_UNKNOWN.format(about=inert(about), place=place(at_place)))
+
+
+def reason_alone(about: str, at_place: str) -> str:
+    """A task's pieces without its own words: a reason alone closes it from the frame."""
+    return proposal_fault(
+        REASON_UNKNOWN.format(about=inert(f"the task's pieces alone, not {about}"), place=place(at_place))
+    )
 
 
 def several(n: int, m: int) -> str:

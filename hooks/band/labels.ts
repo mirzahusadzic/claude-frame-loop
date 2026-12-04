@@ -195,22 +195,23 @@ export const LABELS = {
     'words one line asking them. A rule that paths stay unchanged is "untouched", with its `paths`, and no step ' +
     'carries it. What cannot be checked in one go has `opening` true, and stays open until it is opened. What ' +
     'nothing here can show, such as how it runs on another operating system, has the role "unknown": the person ' +
-    'takes it as a risk as they approve, and it keeps nothing open. A step carries each that needs opening, which ' +
-    'keeps that piece open, and each unknown. A commitment the person declared that no step carries stands above ' +
+    'takes it as a risk as they approve, and it keeps nothing open. A step carries each that needs opening and each ' +
+    'unknown. A commitment the person declared that no step carries stands above ' +
     'the pieces, and is read in its own words once the pieces resting on it pass. What you found, with no check, is shown under each row resting on it and never read. `rests`: ' +
     '{ kind: "lines", path, from, to } for lines of a file of the project, { kind: "item", id } for another item, ' +
     '{ kind: "external", words } for anything else; none for nothing. A proposed item says how it is checked or needs ' +
     'opening, and each item to work is carried by one step, no earlier than the steps of the items it rests on. ' +
     '`status` is what you say of it now; frame-loop works out its own. `reason` null, or { words, about } where a ' +
-    'mismatch brought it back. A ledger in full: {"title":"Notes","items":[{"id":"UP1","words":"Notes are listed in ' +
-    'the order they came.","layer":"user_posture","role":"commitment","provenance":"declared","status":' +
-    '"established","rests":[],"check":null,"opening":false},{"id":"IM1","words":"The list sorts notes by when they ' +
-    'were added.","layer":"implementation","role":"implementation","provenance":"proposed","status":"proposed",' +
-    '"rests":[{"kind":"item","id":"UP1"}],"check":{"how":"seen","words":"The list prints the oldest note first."},' +
-    '"opening":false},{"id":"IM2","words":"The sort tests pass.","layer":"evidence","role":"evidence","provenance":' +
-    '"proposed","status":"proposed","rests":[{"kind":"item","id":"IM1"}],"check":{"how":"command","words":"Run ' +
-    'them.","command":"python3 -m unittest test_sort"},"opening":false}],"order":[{"words":"The list keeps the ' +
-    'order notes came in.","carries":["IM1","IM2"]}],"reason":null}. frame-loop checks its form: faults come back as ' +
+    'mismatch brought it back. `about` is one task\'s words or a list; to close tasks as they stand, send the ' +
+    'reason alone, no items. A ledger in full: {"title":"Notes","items":[{"id":"UP1","words":"Notes stay in ' +
+    'order.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established","rests":[],' +
+    '"check":null,"opening":false},{"id":"IM1","words":"The list sorts notes.","layer":"implementation","role":' +
+    '"implementation","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"UP1"}],"check":{' +
+    '"how":"seen","words":"The list shows notes in order."},"opening":false},{"id":"IM2","words":"Tests pass.",' +
+    '"layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{"kind":"item",' +
+    '"id":"IM1"}],"check":{"how":"command","words":"Run them.","command":"test -f pass"},"opening":false}],' +
+    '"order":[{"words":"The list keeps its order.","carries":["IM1","IM2"]}],"reason":null}. frame-loop checks ' +
+    'its form: faults come back as ' +
     'this tool’s error saying expected and got, to mend and send again. A row looking like several claims comes back ' +
     'once the same way: split it, or send the same ledger again to keep it as written. With no faults, the picker ' +
     'opens at once in a pane of its own, with nothing more checked before the person approves; run nothing. ' +
@@ -283,7 +284,12 @@ export const SCHEMA = {
         required: ['words', 'carries'],
       },
     },
-    reason: { type: ['object', 'null'], description: '{ words, about }: the mismatch that brought it back, and the words of the row it is about; else null' },
+    reason: {
+      type: ['object', 'null'],
+      description: '{ words, about }: the mismatch that brought it back, and the words of the task it is about, or a list of tasks to close as they stand; else null',
+      properties: { words: text, about: { type: ['string', 'array'], items: text } },
+      required: ['words', 'about'],
+    },
   },
   required: ['title'],
 } as const

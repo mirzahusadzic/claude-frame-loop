@@ -87,6 +87,11 @@ test('a stored proposal of any shape reads as texts and lists', () => {
   ])
 })
 
+test('a close keeps each task its reason names, as one word or a list', () => {
+  const proposal = proposalOf({ kind: 'close', place: '', items: [], holds: [], reason: { words: 'As they stand.', about: ['A.', 'B.'] } }, 'x')
+  assert.deepEqual(proposal?.reason, { words: 'As they stand.', about: ['A.', 'B.'] })
+})
+
 test('propose answers with the prompt that lays a request out, and keeps nothing', () => {
   assert.deepEqual(proposedOf(ran({ id: null, path: null, faults: [], lay: 'Lay it out.', laid: 'abc', said: 'Nothing kept.' })),
     { kind: 'lay', lay: 'Lay it out.', laid: 'abc', said: 'Nothing kept.' })

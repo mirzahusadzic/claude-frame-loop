@@ -17,7 +17,7 @@ from test_judged import TASK, relaid, tasked
 from test_pieces import P, S
 
 from frameloop import __main__ as command
-from frameloop import approval, claims, hooks, machine, proposal, reading, watch, words
+from frameloop import approval, claims, hooks, ledger, machine, proposal, reading, watch, words
 
 E = "Counts are kept for a year."
 F = "Each client sees its own count."
@@ -26,6 +26,8 @@ B = "Notes can be exported."
 D = "Each client is shown its count."
 PA = "The list keeps the order notes came in."
 PB = "Notes leave as files."
+SECOND_TASK = "Every note keeps its tags."
+THIRD_TASK = "The list can be searched."
 
 
 def row(scene, said, place=""):
@@ -532,6 +534,197 @@ class JoinedPlanTests(unittest.TestCase):
         (left,) = lefted(scene).values()
         self.assertEqual(left["plan"], "")
         self.assertEqual(left["claims"], held["claims"])
+
+
+class ClosingReasonOnlyTests(unittest.TestCase):
+    """A reason alone closes the tasks it names from the frame, without laying their rows out again."""
+
+    reason_words = "You take the named tasks as they stand."
+
+    def reason(self, about):
+        return {"words": self.reason_words, "about": about}
+
+    def draft(self, about, items=None, order=None):
+        held = {
+            "title": "Close tasks",
+            "reason": self.reason(about),
+            "asked": TASK,
+            "laid": ledger.laid_of(TASK),
+        }
+        if items is not None:
+            held["items"] = items
+        if order is not None:
+            held["order"] = order
+        return held
+
+    def scene_for(self, tasks):
+        scene, _ = tasked(self, second=tasks[1] if len(tasks) > 1 else None, also=tuple(tasks[2:]))
+        return scene
+
+    def joined(self, scene):
+        path = scene.project / claims.file_of("")
+        held = json.loads(path.read_text("utf-8"))
+        for key in ("claims", "holds", "found"):
+            held[key] = [{k: value for k, value in each.items() if k != "plan"} for each in held.get(key, [])]
+        path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        scene.approve("")
+        return scene
+
+    def approve(self, scene, about):
+        kept = scene.propose(self.draft(about))
+        self.assertIsNotNone(kept["id"], kept)
+        code, shown = scene.by_hand("show", kept["id"])
+        self.assertEqual(code, 0, shown)
+        self.assertEqual(shown["reads"], {"parts": 0, "tasks": 0, "calls": 0})
+        tasks = [item for item in shown["proposal"]["items"] if item["owner"] == "parts"]
+        named = [about] if isinstance(about, str) else about
+        self.assertEqual([item["words"] for item in tasks], named)
+        ask = words.RECOIL_DISMISS.format(words=self.reason_words.rstrip("."))
+        self.assertEqual([item.get("ask") for item in tasks], [ask] * len(named))
+        code, said = scene.approving(kept["id"], "--ticked", ",".join(map(str, range(len(shown["proposal"]["items"])))))
+        self.assertEqual(code, 0, said)
+        counted = f"{len(named)} tasks" if len(named) > 1 else "1 task"
+        self.assertEqual(said["said"].splitlines()[0], f"I approved the plan: {counted}.")
+        self.assertEqual(scene.calls(), [])
+        return shown
+
+    def unchanged(self, before, after, named):
+        held = {each["words"]: each for each in before["claims"]}
+        now = {each["words"]: each for each in after["claims"]}
+        self.assertEqual(set(now), set(held))
+        ground = words.RECOIL_DISMISSED.format(words=self.reason_words)
+        for said, before_row in held.items():
+            expected = (
+                {**before_row, "state": "rest", "ground": ground, "whose": "person"} if said in named else before_row
+            )
+            self.assertEqual(now[said], expected)
+        self.assertEqual(after["holds"], before["holds"])
+        self.assertEqual(after.get(claims.FOUND, []), before.get(claims.FOUND, []))
+
+    def closes(self, scene, about):
+        before = json.loads((scene.project / claims.file_of("")).read_text("utf-8"))
+        named = [about] if isinstance(about, str) else about
+        self.approve(scene, about)
+        self.unchanged(before, scene.framed(), named)
+
+    def test_the_reason_alone_closes_one_task_on_a_plan(self):
+        self.closes(self.scene_for([TASK]), TASK)
+
+    def test_the_reason_alone_closes_one_task_on_a_joined_frame(self):
+        self.closes(self.joined(self.scene_for([TASK])), TASK)
+
+    def test_the_reason_alone_closes_three_tasks_on_a_plan(self):
+        self.closes(self.scene_for([TASK, SECOND_TASK, THIRD_TASK]), [TASK, SECOND_TASK, THIRD_TASK])
+
+    def test_the_reason_alone_closes_three_tasks_on_a_joined_frame(self):
+        scene = self.joined(self.scene_for([TASK, SECOND_TASK, THIRD_TASK]))
+        self.closes(scene, [TASK, SECOND_TASK, THIRD_TASK])
+
+    def test_items_of_the_named_task_alone_close_it(self):
+        for joined in (False, True):
+            with self.subTest(joined=joined):
+                scene = self.scene_for([TASK])
+                task = row(scene, TASK)
+                item = {**task["ledger"], "id": "ONLY", "words": TASK, "check": None, "opening": False}
+                if joined:
+                    scene = self.joined(scene)
+                kept = scene.propose(self.draft(TASK, [item], []))
+                self.assertIsNotNone(kept["id"], kept)
+                code, shown = scene.by_hand("show", kept["id"])
+                self.assertEqual(code, 0, shown)
+                ticked = ",".join(map(str, range(len(shown["proposal"]["items"]))))
+                code, said = scene.approving(kept["id"], "--ticked", ticked)
+                self.assertEqual(code, 0, said)
+                self.assertEqual((row(scene, TASK)["state"], row(scene, TASK)["whose"]), ("rest", "person"))
+
+    def test_a_close_leaves_a_finished_plan_beside_it(self):
+        scene = self.scene_for([TASK])
+        path = scene.project / claims.file_of("")
+        before = json.loads(path.read_text("utf-8"))
+        old = closed_task("An older task is closed.", plan="OLD")
+        held = {**before, "claims": [*before["claims"], old]}
+        path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        scene.approve("")
+        self.closes(scene, TASK)
+        self.assertIn(old, scene.framed()["claims"])
+        self.assertEqual(scene.lefted(), [])
+
+    def test_a_reason_alone_names_only_tasks_the_frame_holds(self):
+        scene = Scene(self)
+        scene.frame(frame("", [claim(TASK, owner="parts", step=None)]))
+        for about, faults in (("Missing.", [words.reason_unknown("Missing.", "")]), ([], [])):
+            with self.subTest(about=about):
+                said = scene.propose(self.draft(about))
+                self.assertIsNone(said["id"])
+                self.assertTrue(said["faults"])
+                if faults:
+                    self.assertEqual(said["faults"], faults)
+
+    def test_a_close_is_built_from_a_reason_and_never_sent_whole(self):
+        scene = self.scene_for([TASK])
+        held = proposal.closing(scene.framed(), "Close tasks", self.reason(TASK))
+        said = scene.propose(held)
+        self.assertEqual((said["id"], said["faults"]), (None, [words.NOT_PROPOSED]))
+        broken = proposal.faults({**held, "reason": None})
+        self.assertTrue(broken and all(fault.startswith("frame-loop: propose:") for fault in broken), broken)
+
+    def test_a_close_writes_nothing_where_the_frame_moves_after_it_was_shown(self):
+        for changed in ("work", "hold", "found"):
+            with self.subTest(changed=changed):
+                scene = self.scene_for([TASK])
+                path = scene.project / claims.file_of("")
+                before = json.loads(path.read_text("utf-8"))
+                if changed == "found":
+                    task = next(each for each in before["claims"] if each["words"] == TASK)
+                    props = task["ledger"]["id"]
+                    labels = ledger.kept_labels(
+                        entry(
+                            "FD1",
+                            "A note is kept in a file.",
+                            None,
+                            [on_item(props)],
+                            "evidence",
+                            "source_supported",
+                            "observed",
+                        )
+                    )
+                    found = {"words": "A note is kept in a file.", **labels}
+                    if claims.plan_of(task):
+                        found["plan"] = claims.plan_of(task)
+                    before["found"] = [found]
+                    path.write_text(json.dumps(before, ensure_ascii=False, indent=1) + "\n", "utf-8")
+                    scene.approve("")
+                kept = scene.propose(self.draft(TASK))
+                self.assertIsNotNone(kept["id"], kept)
+                code, shown = scene.by_hand("show", kept["id"])
+                self.assertEqual(code, 0, shown)
+                held = json.loads(path.read_text("utf-8"))
+                if changed == "work":
+                    row = next(each for each in held["claims"] if each["words"] == P)
+                    row["predicts"] = "open"
+                elif changed == "hold":
+                    held["holds"][0]["command"] = "false"
+                else:
+                    held["found"][0]["words"] = "A note is kept elsewhere."
+                path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
+                ticked = ",".join(map(str, range(len(shown["proposal"]["items"]))))
+                code, said = scene.approving(kept["id"], "--ticked", ticked)
+                self.assertEqual((code, said["said"]), (1, words.UNWRITTEN))
+                self.assertEqual(json.loads(path.read_text("utf-8")), held)
+
+    def test_pieces_with_the_named_task_left_out_are_sent_back(self):
+        scene = self.scene_for([TASK])
+        folder = scene.where / machine.PROPOSALS
+        before = len(list(folder.iterdir())) if folder.exists() else 0
+        draft = lay(
+            [entry("R2", S)],
+            [("The list shows its notes.", ["R2"])],
+            reason=self.reason(TASK),
+        )
+        said = scene.propose(draft)
+        self.assertIsNone(said["id"])
+        self.assertTrue(any("send the reason alone" in fault for fault in said["faults"]), said)
+        self.assertEqual(len(list(folder.iterdir())) if folder.exists() else 0, before)
 
 
 class FrameEdgeTests(unittest.TestCase):

@@ -92,7 +92,10 @@ def propose(file: Path, again: bool = False) -> int:
     else:
         if isinstance(held, dict) and "kind" not in held:
             return _laid(project, held, again)
-        found = proposal.faults(held) or _reason(project, held)
+        closing = isinstance(held, dict) and held.get("kind") == proposal.CLOSE
+        found = proposal.faults(held) or ([] if closing else _reason(project, held))
+        if not found and closing:
+            found = [words.NOT_PROPOSED]
         if not found:  # in its form it is a plan sent whole (`proposal.KINDS`), and meets every guard its ledger does
             return _laid(project, {**held[proposal.LEDGER], "title": held["title"], "reason": held["reason"]}, again)
     return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
@@ -109,14 +112,19 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
     if draft.get("laid") != ledger.laid_of(asked):
         lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
         return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
+    tree = claims.load(project)
+    root = tree.frames.get("")
+    if _close_draft(draft, root):  # the frame already holds every row the named tasks need
+        return _close_laid(project, draft, root, again)
+    if _task_left_out(draft, root):  # pieces without the task they serve are neither a reframe nor a close
+        why = words.reason_alone(", ".join(proposal.abouts(draft["reason"])), "")
+        return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
     if _past_bound(draft):  # what would go into the frame is past what a frame is read up to: no form work on it
         why = words.ledger_left_out(words.TOO_LARGE.format(n=claims.FRAME_BYTES))
         return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
     found = ledger.draft_faults(draft) or ledger.lines_faults(project, draft)
     if found:  # sent back for its form: the rows that look like several claims are named in the same answer
         found += [words.several_row(said) for said in ledger.shown_words(draft) if proposal.several(said)]
-    tree = claims.load(project)
-    root = tree.frames.get("")
     if not found:
         reason = draft["reason"]
         if isinstance(reason, dict):  # whether a plan stands as it is is the tool's to tell, never the draft's
@@ -140,7 +148,55 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         found = found or proposal.left_out(project, held, hooks.finished(hooks.see(project)))
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
-    return _kept(project, held, again)
+    return _kept(project, held, again, draft["asked"])
+
+
+def _close_draft(draft: dict, root: Optional[dict]) -> bool:
+    """Whether a draft closes only the tasks its reason names: no items, or one item a named task as it stands."""
+    reason = draft.get("reason")
+    if not isinstance(reason, dict):
+        return False
+    about = proposal.abouts(reason)
+    items, order = draft.get("items"), draft.get("order")
+    if items in (None, []) and order in (None, []):
+        return True
+    tasks = proposal._tasks(root or {"claims": []})
+    named = [item.get("words") for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+    return (
+        bool(about)
+        and all(each in tasks for each in about)
+        and isinstance(items, list)
+        and order in (None, [])
+        and len(named) == len(about)
+        and len(set(named)) == len(named)
+        and set(named) == set(about)
+    )
+
+
+def _task_left_out(draft: dict, root: Optional[dict]) -> bool:
+    """Whether items and a reason name tasks that the items leave out, as pieces alone do."""
+    reason = draft.get("reason")
+    items = draft.get("items")
+    if not isinstance(reason, dict) or not isinstance(items, list) or not items:
+        return False
+    about = proposal.abouts(reason)
+    tasks = proposal._tasks(root or {"claims": []})
+    if not about or not all(each in tasks for each in about):
+        return False
+    words_ = {item.get("words") for item in items if isinstance(item, dict)}
+    ids = {item.get("id") for item in items if isinstance(item, dict)}
+    return any(each not in words_ and (tasks[each].get("ledger") or {}).get("id") not in ids for each in about)
+
+
+def _close_laid(project: Path, draft: dict, root: Optional[dict], again: bool) -> int:
+    """A reason-only draft, or one naming only its tasks, kept as the close of the tasks the frame holds."""
+    found = proposal.close_faults(draft, root)
+    if not found:
+        held = proposal.closing(root or {"claims": [], "holds": [], claims.FOUND: []}, draft["title"], draft["reason"])
+        found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(hooks.see(project)))
+    if found:
+        return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
+    return _kept(project, held, again, draft["asked"])
 
 
 def _anew(project: Path, items: list) -> set:
@@ -163,9 +219,9 @@ def _past_bound(draft: dict) -> bool:
     return len(laid.encode("utf-8", "surrogatepass")) > claims.FRAME_BYTES
 
 
-def _kept(project: Path, held: dict, again: bool) -> int:
+def _kept(project: Path, held: dict, again: bool, asked: Optional[str] = None) -> int:
     """A proposal in its form kept, but where rows look like several claims and it was not sent again as it was."""
-    rows = [] if again else proposal.several_rows(held)
+    rows = [] if again or held.get("kind") == proposal.CLOSE else proposal.several_rows(held)
     if rows:
         return _answer(
             {
@@ -184,7 +240,7 @@ def _kept(project: Path, held: dict, again: bool) -> int:
         return _answer({"id": None, "path": None, "faults": [], "said": words.FILTERS_UNTRUSTED}, 1)
     except (work.GitFailed, OSError):  # kept all the same, and its wait counts every change
         tree = None
-    asked = (held.get(proposal.LEDGER) or {}).get("asked")
+    asked = asked if asked is not None else (held.get(proposal.LEDGER) or {}).get("asked")
     if not isinstance(asked, str) or not ledger.sent(asked, hooks.prompts(where)):
         # kept only for a request the person sent: a long row is spared the length rule only as their own words
         return _answer({"id": None, "path": None, "faults": [], "said": words.LAY_NO_REQUEST}, 1)
@@ -249,9 +305,12 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
             refused = words.UNWRITTEN
         else:
             tree = claims.load(project)
-            scoped = claims.only(tree.frames[""], done.plan)
-            rows, _ = piece.numbered(claims.Tree(frames={"": scoped}))
-            held = [hold for hold in scoped["holds"] if "command" in hold]
+            if done.kind == proposal.CLOSE:
+                rows, held = list(done.tasks), []
+            else:
+                scoped = claims.only(tree.frames[""], done.plan)
+                rows, _ = piece.numbered(claims.Tree(frames={"": scoped}))
+                held = [hold for hold in scoped["holds"] if "command" in hold]
             said = words.plan_approved(rows, len(held), done.retired)
             said = f"{said}\n{words.kept_aside(done.aside)}" if done.aside else said  # told where the old one went
             # another hand's change in the frame since the person last ticked it, named as the approval takes it in

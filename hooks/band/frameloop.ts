@@ -252,6 +252,7 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
   const ledger: Ledger = new Map(list(obj(p.ledger).items).map(obj).map(each => [str(each.id), each]))
   const above = new Set(list(p.items).map(obj).filter(each => str(each.owner) === 'parts').map(each => str(obj(each.ledger).id)))
   const r = p.reason === null || typeof p.reason !== 'object' ? null : obj(p.reason)
+  const about = r ? (Array.isArray(r.about) ? list(r.about).map(str) : str(r.about)) : ''
   const found = list(p.found).map(obj)
   const ids = new Set(found.map(each => str(each.id)))
   const resting = (x: unknown) => list(x).map(obj).filter(r => r.kind === 'item' && ids.has(str(r.id))).map(r => str(r.id))
@@ -260,7 +261,7 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
     ...list(p.holds).flatMap(h => resting(obj(obj(h).ledger).rests)), ...found.flatMap(f => resting(f.rests))])
   return {
     id, kind: str(p.kind), place: str(p.place), items: list(p.items).map(each => itemOf(each, ledger, above, resting)),
-    holds: list(p.holds).map(holdOf), reason: r && { words: str(r.words), about: str(r.about) },
+    holds: list(p.holds).map(holdOf), reason: r && { words: str(r.words), about },
     found: found.map(f => ({
       lid: str(f.id), words: str(f.words), declared: f.provenance === 'declared', rested: rested.has(str(f.id)),
       // the files it rests on, by the lines of them it names

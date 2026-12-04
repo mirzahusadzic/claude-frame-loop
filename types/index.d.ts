@@ -1,6 +1,6 @@
 // A proposal as the band shows it: the stored file read back and made safe to draw
-// (hooks/band/frameloop.ts, proposalOf). Every text is a string, every list a list. Every proposal is a plan of
-// pieces, built by code from the session's ledger.
+// (hooks/band/frameloop.ts, proposalOf). Every text is a string, every list a list. A proposal is a plan of pieces,
+// built by code from the session's ledger, or a close of tasks already in the frame.
 // A part of a piece, with its question: `under`, the row above its question belongs under; `kind`: what it asks, a
 // question of the session's, an extra, that it stays open, or a risk the person takes; '' where it asks nothing.
 // `read`: whether the check reads it at its piece's done, seen in the work or settled by the person. `checked`: for a part seen in
@@ -23,7 +23,7 @@ export type Proposal = {
   place: string
   items: Item[]
   holds: Hold[]
-  reason: { words: string; about: string } | null
+  reason: { words: string; about: string | string[] } | null
   found: Found[]
 }
 

@@ -200,12 +200,19 @@ class WordsTests(unittest.TestCase):
 
     def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
         for told in (
-            "propose that task alone with all that rests on it",  # no other task needed
-            "in the words, parts and checks they stand in",  # its words, never ids it cannot see
-            "tasks left out stay",
-            "one proposal closes one task",
+            "send the reason alone",  # the frame already holds the rows
+            "a title and reason whose `about` names their words, no items",
+            "one closing question each",
+            "never as passed",
+            "other rows stay",
         ):
             self.assertIn(told, words.SETTLE)
+
+    def test_the_propose_schema_lets_a_reason_name_one_task_or_several(self):
+        source = told.LABELS.read_text("utf-8")
+        schema = told.block(source, "SCHEMA")
+        self.assertIn("about: { type: ['string', 'array'], items: text }", schema)
+        self.assertIn("reason alone, no items", source)
 
     def test_a_check_whose_writer_broke_every_rule_says_the_way_on_and_promises_no_run(self):
         said = words.check_failed(1, words.WRITER_FAULTED)
