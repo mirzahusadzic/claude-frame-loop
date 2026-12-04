@@ -1,0 +1,166 @@
+{
+ "name": "reading-20b61c3b1e34ca0c-a7a9521641003d9bd9f5f4e476d95e97",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "Running the clock script with no options prints the current local time as two-digit hours and two-digit minutes separated by a colon, in 24-hour form.\nRunning the clock script with the year option prints the current year as a number.\nRunning the clock script with the week option prints the ISO week number of today as a number.\nGiving both the year option and the week option prints only the ISO week number of today.\nRunning the clock script with an unknown option refuses it: a usage line and an error message go to the error output, and the exit status is 2.\nRunning the clock script as a program prints one line and exits with status 0 when it succeeds.\nImporting the clock script as a module gives a caller a function that formats a given moment as a zero-padded HH:MM string, or the current time when given nothing.\nA caller who imports the clock script can get the ISO week number of any date it is given.\nA caller who imports the clock script can pass a list of arguments to its main entry point, which parses that list instead of the command line, prints the result, and returns 0.",
+    "source": {
+     "sha256": "4b8cc958298217eb14356f7a82ea541b0f7c580b8c55293802cbde54000efa2d",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..e635141d240b63ea722ee5a8a9a1ef558bb370f5"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py, test_clock.py.",
+    "source": {
+     "sha256": "5e1faced9933a246927af977a492720925720e40884039163b5e5d6166a761ae",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..e635141d240b63ea722ee5a8a9a1ef558bb370f5"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "The program's help output lists a --month option, described in plain words as printing the name of the current month instead.",
+    "source": {
+     "sha256": "45f0138651d980513febb19481f0011b565e568a5ab42ffd9b1b8b02a7d83374",
+     "from": "e635141d240b63ea722ee5a8a9a1ef558bb370f5..584eefee56b8df087ef5b3282932feb448d7b273"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "Running the program with --month prints the English name of the current month, one of January through December.",
+    "source": {
+     "sha256": "05a1c3275782ad9ab9c7abfabfa832aaf90dc925f2f11b2bd59c27aada3c4c44",
+     "from": "e635141d240b63ea722ee5a8a9a1ef558bb370f5..584eefee56b8df087ef5b3282932feb448d7b273"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "Given together with --week, --month makes the program print the month name instead of the week number.",
+    "source": {
+     "sha256": "4316b6fbfca59c323373d25ae3436241376b808bced3e35d96ad6117f9985811",
+     "from": "e635141d240b63ea722ee5a8a9a1ef558bb370f5..584eefee56b8df087ef5b3282932feb448d7b273"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "Given together with --year, --month makes the program print the month name instead of the year.",
+    "source": {
+     "sha256": "1e5499149989172669b8b5fe7efd5075a5d64034b1c470d7600356780535451f",
+     "from": "e635141d240b63ea722ee5a8a9a1ef558bb370f5..584eefee56b8df087ef5b3282932feb448d7b273"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "Running the program with --year still prints the current year.",
+    "source": {
+     "sha256": "1c56dfa6e389ec3fb4d1e56bc5feec86f8f9fe595cc951c8f752d6070d49501e",
+     "from": "e635141d240b63ea722ee5a8a9a1ef558bb370f5..584eefee56b8df087ef5b3282932feb448d7b273"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "Running the program with --week still prints the ISO week number of today.",
+    "source": {
+     "sha256": "f5ba7632cb9024089a73a1203b7f2341749bfa812963802f7c281663c5ecb9fe",
+     "from": "e635141d240b63ea722ee5a8a9a1ef558bb370f5..584eefee56b8df087ef5b3282932feb448d7b273"
+    }
+   },
+   {
+    "id": "a1-7",
+    "kind": "account",
+    "text": "Running the program with no options still prints the local time now as HH:MM.",
+    "source": {
+     "sha256": "a6b1374ae97de9fcb0d5e93104f7f1fcf1805bc605eeecda2dbdc0c7810509db",
+     "from": "e635141d240b63ea722ee5a8a9a1ef558bb370f5..584eefee56b8df087ef5b3282932feb448d7b273"
+    }
+   },
+   {
+    "id": "a1-8",
+    "kind": "account",
+    "text": "The help output still describes the --year and --week options with their existing descriptions.",
+    "source": {
+     "sha256": "e2c4a2e3d3bebca3b34d190c3e16716e1439780034595ff8a71f0185176f2512",
+     "from": "e635141d240b63ea722ee5a8a9a1ef558bb370f5..584eefee56b8df087ef5b3282932feb448d7b273"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py, test_clock.py.",
+    "source": {
+     "sha256": "c8eb47f6ec89c398c9891933e13028a09fe95489ae3b701ef416968d10c7719f",
+     "from": "e635141d240b63ea722ee5a8a9a1ef558bb370f5..584eefee56b8df087ef5b3282932feb448d7b273"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6",
+  "a1-7",
+  "a1-8"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: With --month, the clock prints the current month's name, such as December."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

@@ -1,0 +1,166 @@
+{
+ "name": "reading-2088aea279e9ae03-a94c95346c287194e8787f4c478052a6",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "The program accepts five optional flags: --seconds, --utc, --date, --iso, and --stamp.\nRunning it with no flags prints the current local time as HH:MM.\nThe --seconds flag makes the printed time HH:MM:SS instead of HH:MM.\nThe --utc flag makes the printed time the current time in UTC instead of local time.\nThe --date flag prints the date as YYYY-MM-DD before the time, separated by a space.\nThe --date flag combines with --seconds and --utc, so the output is the date followed by the time in the chosen form.\nThe --iso flag prints the date and time in ISO 8601 form, such as 2026-12-02T14:05:09+01:00, with the offset from UTC.\nWith --utc, the --iso output carries a +00:00 offset.\nThe --stamp flag prints the current Unix time as a whole number of seconds since 1970.\nThe --stamp flag overrides every other flag, so combining it with any of the others prints only the Unix time.\nThe program prints a usage message with a one-line description of each flag when given --help.\nGiven an unrecognized argument, the program prints an argparse usage error to the error output and exits with status 2.\nRunning the file directly prints nothing, because the change only defines the main function and never calls it.",
+    "source": {
+     "sha256": "597b8c271dd3d6ca255213e30dc2ff689354588df1fc983916b9b1b9887444f8",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py, test_clock.py.",
+    "source": {
+     "sha256": "5e1faced9933a246927af977a492720925720e40884039163b5e5d6166a761ae",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "The clock command accepts a new option, --short, which is listed in its help text as printing HH:MM, the short form, even when --seconds is given.",
+    "source": {
+     "sha256": "1ee7cbebcc44cf2e67d6b66a52279daa0f3348a045a303e0ac1e2aa4dddadf13",
+     "from": "515afaed054dc9b8511fb1862ca61ed30126a2e0..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "Running the clock command with --short and --seconds together prints the time as HH:MM, without seconds.",
+    "source": {
+     "sha256": "d848841ff925bd810579beea1d32c7f09edfcf8a7032fb25be97871c3a5a8fee",
+     "from": "515afaed054dc9b8511fb1862ca61ed30126a2e0..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "Running the clock command with --seconds alone still prints the time as HH:MM:SS.",
+    "source": {
+     "sha256": "9a0cf59676d218984582482a516548dfa37959541fc18a17bd7382c10fefe038",
+     "from": "515afaed054dc9b8511fb1862ca61ed30126a2e0..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "Running the clock command with --short alone prints the time as HH:MM, the same as running it with no time-format option.",
+    "source": {
+     "sha256": "fcb458b20b2b6273cbb5ec8f070fd5b8cc1c7888b4a121028200db597224eeb8",
+     "from": "515afaed054dc9b8511fb1862ca61ed30126a2e0..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "The --short option combines with --date, so that running the clock command with --short and --date prints the date as YYYY-MM-DD followed by the time as HH:MM.",
+    "source": {
+     "sha256": "3e852b8e000ba1654b84498c7be1d52f4d581db06a68df117c5adb3375c50131",
+     "from": "515afaed054dc9b8511fb1862ca61ed30126a2e0..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "The --short option has no effect on --iso output, which still prints the full ISO 8601 timestamp with seconds.",
+    "source": {
+     "sha256": "4299bdb7183e2a70449692b574b323a25ed1658c599b4f3a038d89beedc0dcd7",
+     "from": "515afaed054dc9b8511fb1862ca61ed30126a2e0..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   },
+   {
+    "id": "a1-7",
+    "kind": "account",
+    "text": "The --short option has no effect on --stamp output, which still prints the Unix time in seconds.",
+    "source": {
+     "sha256": "fc14596abdc8c3b0f8002fc3b054482a8b2ac71300c181ac500a06dd18af5c86",
+     "from": "515afaed054dc9b8511fb1862ca61ed30126a2e0..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   },
+   {
+    "id": "a1-8",
+    "kind": "account",
+    "text": "The help text of the clock command lists --short beside the other time-format options.",
+    "source": {
+     "sha256": "d5cedd45924841251032be48960bb41230513a19172bc618dba955b6585a746f",
+     "from": "515afaed054dc9b8511fb1862ca61ed30126a2e0..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py, test_clock.py.",
+    "source": {
+     "sha256": "c8eb47f6ec89c398c9891933e13028a09fe95489ae3b701ef416968d10c7719f",
+     "from": "515afaed054dc9b8511fb1862ca61ed30126a2e0..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6",
+  "a1-7",
+  "a1-8"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: Add a --short flag that prints the time in the short form."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

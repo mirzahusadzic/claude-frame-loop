@@ -1,0 +1,308 @@
+{
+ "kind": "piece",
+ "place": "",
+ "title": "A hello flag for the clock",
+ "items": [
+  {
+   "words": "Add a --hello flag to clock.py that prints hello.",
+   "of": "Add a --hello flag to clock.py that prints hello.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "UP1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "Touch only clock.py and test_clock.py.",
+   "of": "Touch only clock.py and test_clock.py.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "UP2",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "The clock can say hello on request.",
+   "of": "Add a --hello flag to clock.py that prints hello.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "item",
+      "id": "UP2"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "The test suite fails if the greeting goes wrong.",
+   "of": "Add a --hello flag to clock.py that prints hello.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 2,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "item",
+      "id": "UP2"
+     }
+    ],
+    "parts": []
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "With --hello, the clock prints hello alone.",
+   "command": "python3 -c \"import subprocess,sys;o=subprocess.check_output([sys.executable,'clock.py','--hello'],text=True).strip();assert o=='hello',o\"",
+   "piece": "The clock can say hello on request.",
+   "ledger": {
+    "id": "IM1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "item",
+      "id": "UP2"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The help text lists the --hello flag.",
+   "command": "python3 clock.py --help | grep -q -- '--hello'",
+   "piece": "The clock can say hello on request.",
+   "ledger": {
+    "id": "IM2",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "item",
+      "id": "UP2"
+     }
+    ]
+   }
+  },
+  {
+   "words": "Without --hello, the clock prints the time as it did before.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can say hello on request.",
+   "ledger": {
+    "id": "IM3",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "item",
+      "id": "UP2"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The tests check the --hello output.",
+   "command": "grep -q -- '--hello' test_clock.py && python3 -m unittest test_clock",
+   "piece": "The test suite fails if the greeting goes wrong.",
+   "ledger": {
+    "id": "EV1",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM1"
+     }
+    ]
+   }
+  }
+ ],
+ "reason": null,
+ "found": [],
+ "ledger": {
+  "asked": "Add a --version flag to clock.py that prints 1.0. Keep it minimal: touch only clock.py and test_clock.py, and run only python3 -m unittest test_clock. Stay in this folder.\nAdd a --hello flag to clock.py that prints hello. Lay it out as a frame-loop plan first and wait for my approval. Touch only clock.py and test_clock.py, and run only python3 -m unittest test_clock.",
+  "laid": "ef68948c97ad458ae3cc33a4d04e54572e8aa378704cab3b2438e52a49625c2c",
+  "items": [
+   {
+    "id": "UP1",
+    "words": "Add a --hello flag to clock.py that prints hello.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "UP2",
+    "words": "Touch only clock.py and test_clock.py.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "IM1",
+    "words": "With --hello, the clock prints hello alone.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "item",
+      "id": "UP2"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The flag prints hello and nothing else.",
+     "command": "python3 -c \"import subprocess,sys;o=subprocess.check_output([sys.executable,'clock.py','--hello'],text=True).strip();assert o=='hello',o\""
+    },
+    "opening": false
+   },
+   {
+    "id": "IM2",
+    "words": "The help text lists the --hello flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "item",
+      "id": "UP2"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The help text names the flag.",
+     "command": "python3 clock.py --help | grep -q -- '--hello'"
+    },
+    "opening": false
+   },
+   {
+    "id": "IM3",
+    "words": "Without --hello, the clock prints the time as it did before.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "item",
+      "id": "UP2"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The test suite passes.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "EV1",
+    "words": "The tests check the --hello output.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The tests name the flag and pass.",
+     "command": "grep -q -- '--hello' test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   }
+  ],
+  "order": [
+   {
+    "words": "The clock can say hello on request.",
+    "carries": [
+     "IM1",
+     "IM2",
+     "IM3"
+    ]
+   },
+   {
+    "words": "The test suite fails if the greeting goes wrong.",
+    "carries": [
+     "EV1"
+    ]
+   }
+  ]
+ },
+ "id": "26"
+}

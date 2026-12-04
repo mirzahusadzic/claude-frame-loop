@@ -1,0 +1,78 @@
+{
+ "name": "reading-e72b7a8a0a23aa28-251cbd20a18aaadb5d15c7e0d99cfdcb",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "The change makes the software do nothing new that its writer reads: it changes tests, comments, docstrings or hidden files alone.",
+    "source": {
+     "sha256": "ccaf9262d11c485a3459883a08983a06ce886f680ed6553a8b2fe3e8bd6d7564",
+     "from": "4bfd2922dec4697b4383a728b2e1776826efa4ad..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified test_clock.py.",
+    "source": {
+     "sha256": "924998baa73f7159b5e9c0b116c246f83a504c04f8fa179fef1ca0bce27d0646",
+     "from": "4bfd2922dec4697b4383a728b2e1776826efa4ad..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: The new flag has a test."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

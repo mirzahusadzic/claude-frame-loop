@@ -1,0 +1,253 @@
+{
+ "kind": "piece",
+ "place": "",
+ "title": "Close the year flag as it stands",
+ "items": [
+  {
+   "words": "The clock prints the current year when run with --year.",
+   "of": "The clock prints the current year when run with --year.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "T1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "The clock can be asked for the year alone, in local time.",
+   "of": "The clock prints the current year when run with --year.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "The year flag has tests that run with all the rest.",
+   "of": "The clock prints the current year when run with --year.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 2,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "parts": []
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "With --year, the clock prints the current year alone.",
+   "command": "python3 -c \"import subprocess,sys;from datetime import date as D;b=D.today().year;o=int(subprocess.check_output([sys.executable,'clock.py','--year'],text=True).strip());a=D.today().year;assert o in (b,a),(o,b,a)\"",
+   "piece": "The clock can be asked for the year alone, in local time.",
+   "ledger": {
+    "id": "Y1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "Without --year, the clock prints the time as it did before.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can be asked for the year alone, in local time.",
+   "ledger": {
+    "id": "Y2",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The help text lists the --year flag.",
+   "command": "python3 clock.py --help | grep -q -- '--year'",
+   "piece": "The clock can be asked for the year alone, in local time.",
+   "ledger": {
+    "id": "Y3",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The tests check the --year output.",
+   "command": "grep -q -- '--year' test_clock.py && python3 -m unittest test_clock",
+   "piece": "The year flag has tests that run with all the rest.",
+   "ledger": {
+    "id": "Y4",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "Y1"
+     }
+    ]
+   }
+  }
+ ],
+ "reason": {
+  "words": "You take this task as it stands and want no more work on it.",
+  "about": "The clock prints the current year when run with --year."
+ },
+ "found": [],
+ "ledger": {
+  "asked": "Close one task as it stands: «The clock prints the current year when run with --year.» I take it as it is and want no more work on it. Stay in this folder and read no source. Send frame-loop one proposal whose reason is about that task: lay out again only that task and all that rests on it, with the same ids, words, parts and checks as the frame told you; leave every other task out.",
+  "laid": "b131479e574e35d61b7848d0b28e5cf094b6bb0b0d6e44cb5fa3c03bd1c14812",
+  "items": [
+   {
+    "id": "T1",
+    "words": "The clock prints the current year when run with --year.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "Y1",
+    "words": "With --year, the clock prints the current year alone.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The year printed is this year.",
+     "command": "python3 -c \"import subprocess,sys;from datetime import date as D;b=D.today().year;o=int(subprocess.check_output([sys.executable,'clock.py','--year'],text=True).strip());a=D.today().year;assert o in (b,a),(o,b,a)\""
+    },
+    "opening": false
+   },
+   {
+    "id": "Y2",
+    "words": "Without --year, the clock prints the time as it did before.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The test suite passes.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "Y3",
+    "words": "The help text lists the --year flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The help text names the flag.",
+     "command": "python3 clock.py --help | grep -q -- '--year'"
+    },
+    "opening": false
+   },
+   {
+    "id": "Y4",
+    "words": "The tests check the --year output.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "Y1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The tests name the flag and pass.",
+     "command": "grep -q -- '--year' test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   }
+  ],
+  "order": [
+   {
+    "words": "The clock can be asked for the year alone, in local time.",
+    "carries": [
+     "Y1",
+     "Y2",
+     "Y3"
+    ]
+   },
+   {
+    "words": "The year flag has tests that run with all the rest.",
+    "carries": [
+     "Y4"
+    ]
+   }
+  ]
+ },
+ "plan": "",
+ "id": "25"
+}

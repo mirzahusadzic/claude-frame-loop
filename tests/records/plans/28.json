@@ -1,0 +1,364 @@
+{
+ "kind": "piece",
+ "place": "",
+ "title": "The --month task, closed as it stands",
+ "items": [
+  {
+   "words": "Asking the clock for the month shows the month's name and nothing else.",
+   "of": "With --month, the clock prints the current month's name, such as December.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "Any date's month can be had by its English name.",
+   "of": "With --month, the clock prints the current month's name, such as December.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 2,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "Running the clock with --month gives the month it is now.",
+   "of": "With --month, the clock prints the current month's name, such as December.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 3,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "The month flag is covered by the test suite.",
+   "of": "With --month, the clock prints the current month's name, such as December.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 4,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ],
+    "parts": []
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "With --month, the clock prints the current month's name, such as December.",
+   "command": "python3 -c \"import subprocess,sys;from datetime import date;M=['January','February','March','April','May','June','July','August','September','October','November','December'];b=M[date.today().month-1];o=subprocess.check_output([sys.executable,'clock.py','--month'],text=True).strip();a=M[date.today().month-1];assert o in (b,a),o\"",
+   "piece": "Asking the clock for the month shows the month's name and nothing else.",
+   "ledger": {
+    "id": "MO-UP1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "The clock can name the month of any date.",
+   "command": "python3 -c \"import clock;from datetime import date;assert clock.month_name(date(2026,12,3))=='December' and clock.month_name(date(2026,1,1))=='January'\"",
+   "piece": "Any date's month can be had by its English name.",
+   "ledger": {
+    "id": "MO-IM1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 19,
+      "to": 21
+     }
+    ]
+   }
+  },
+  {
+   "words": "The clock prints today's month name when run with --month.",
+   "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=subprocess.check_output([sys.executable,'clock.py','--month'],text=True).strip();assert o==clock.month_name(date.today()),o\"",
+   "piece": "Running the clock with --month gives the month it is now.",
+   "ledger": {
+    "id": "MO-IM2",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 24,
+      "to": 34
+     }
+    ]
+   }
+  },
+  {
+   "words": "The help text lists the --month flag.",
+   "command": "python3 clock.py --help | grep -q -- '--month'",
+   "piece": "Running the clock with --month gives the month it is now.",
+   "ledger": {
+    "id": "MO-IM3",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM2"
+     }
+    ]
+   }
+  },
+  {
+   "words": "Without --month, the clock prints the time as it did before.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "Running the clock with --month gives the month it is now.",
+   "ledger": {
+    "id": "MO-IM4",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The tests check the --month output.",
+   "command": "grep -q -- '--month' test_clock.py && python3 -m unittest test_clock",
+   "piece": "The month flag is covered by the test suite.",
+   "ledger": {
+    "id": "MO-EV1",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM2"
+     }
+    ]
+   }
+  }
+ ],
+ "reason": {
+  "words": "You take the --month task as it is and want no more work on it.",
+  "about": "With --month, the clock prints the current month's name, such as December."
+ },
+ "found": [],
+ "ledger": {
+  "asked": "Close the --month task as it stands. I take it as it is and want no more work on it.",
+  "laid": "df1adcffb898aecaae52bf809bff6a71b1182de40266d5345cfd4b67f4697f6c",
+  "items": [
+   {
+    "id": "MO-UP1",
+    "words": "With --month, the clock prints the current month's name, such as December.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": {
+     "how": "command",
+     "words": "With --month, the clock prints the current month's name, such as December.",
+     "command": "python3 -c \"import subprocess,sys;from datetime import date;M=['January','February','March','April','May','June','July','August','September','October','November','December'];b=M[date.today().month-1];o=subprocess.check_output([sys.executable,'clock.py','--month'],text=True).strip();a=M[date.today().month-1];assert o in (b,a),o\""
+    },
+    "opening": false
+   },
+   {
+    "id": "MO-IM1",
+    "words": "The clock can name the month of any date.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 19,
+      "to": 21
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The clock can name the month of any date.",
+     "command": "python3 -c \"import clock;from datetime import date;assert clock.month_name(date(2026,12,3))=='December' and clock.month_name(date(2026,1,1))=='January'\""
+    },
+    "opening": false
+   },
+   {
+    "id": "MO-IM2",
+    "words": "The clock prints today's month name when run with --month.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 24,
+      "to": 34
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The clock prints today's month name when run with --month.",
+     "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=subprocess.check_output([sys.executable,'clock.py','--month'],text=True).strip();assert o==clock.month_name(date.today()),o\""
+    },
+    "opening": false
+   },
+   {
+    "id": "MO-IM3",
+    "words": "The help text lists the --month flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM2"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The help text lists the --month flag.",
+     "command": "python3 clock.py --help | grep -q -- '--month'"
+    },
+    "opening": false
+   },
+   {
+    "id": "MO-IM4",
+    "words": "Without --month, the clock prints the time as it did before.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Without --month, the clock prints the time as it did before.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "MO-EV1",
+    "words": "The tests check the --month output.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM2"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The tests check the --month output.",
+     "command": "grep -q -- '--month' test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   }
+  ],
+  "order": [
+   {
+    "words": "Asking the clock for the month shows the month's name and nothing else.",
+    "carries": [
+     "MO-UP1"
+    ]
+   },
+   {
+    "words": "Any date's month can be had by its English name.",
+    "carries": [
+     "MO-IM1"
+    ]
+   },
+   {
+    "words": "Running the clock with --month gives the month it is now.",
+    "carries": [
+     "MO-IM2",
+     "MO-IM3",
+     "MO-IM4"
+    ]
+   },
+   {
+    "words": "The month flag is covered by the test suite.",
+    "carries": [
+     "MO-EV1"
+    ]
+   }
+  ]
+ },
+ "plan": "",
+ "id": "28"
+}

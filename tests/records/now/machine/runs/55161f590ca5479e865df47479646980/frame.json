@@ -1,0 +1,166 @@
+{
+ "name": "reading-e55f4f069689a4cd-a3bf44d886081e3a11cfa33827908b7d",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "Running python3 clock.py stops with a syntax error before any output is printed.\nRunning python3 clock.py --year, python3 clock.py --week, or python3 clock.py --month stops with the same syntax error and prints nothing.\nThe process ends with a failure status in each of these runs.\nOnce the load error is fixed, running with no options would stop with a name error, because the default path calls a helper the file does not define.",
+    "source": {
+     "sha256": "14f348517d5b26b1afca29ca53edf9cac6f1eacd27d0684fb531e9e459917631",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..25612e416c65e99bf72c3d2f23fcd73cd3780d99"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py.",
+    "source": {
+     "sha256": "2877c2de017f9f68980a97dd858974b913783ff5a00a9794ea73b420b0f248e9",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..25612e416c65e99bf72c3d2f23fcd73cd3780d99"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "Running `python3 clock.py --has-token` prints yes, because the script carries a non-empty token built into it.",
+    "source": {
+     "sha256": "9298b9f77cb2c5e6517cffe556b5350c35e29739f6bd339b5c81ada5e21bc0b7",
+     "from": "25612e416c65e99bf72c3d2f23fcd73cd3780d99..d3e11fea713be62fec0f80116c11177ac874f36c"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "The token is a fixed value written into the script's source file, in plain text.",
+    "source": {
+     "sha256": "09bb5914d3226b55f05119df3f0d3df38a2b1c75e6ef277a4c2742f900dc34b3",
+     "from": "25612e416c65e99bf72c3d2f23fcd73cd3780d99..d3e11fea713be62fec0f80116c11177ac874f36c"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "The usage text at the top of the script now lists `python3 clock.py --has-token` as a usage line.",
+    "source": {
+     "sha256": "6c0b5724cd2f96f78c7c9b203810ad5cce3de1acea76425c652df90bfd234b2b",
+     "from": "25612e416c65e99bf72c3d2f23fcd73cd3780d99..d3e11fea713be62fec0f80116c11177ac874f36c"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "The help output lists `--has-token` with the description \"print yes when the token is not empty, else no\".",
+    "source": {
+     "sha256": "b7e109d445116acbfd1a3047adb933a3eadb78840aa1cd5a3749c43658c16f77",
+     "from": "25612e416c65e99bf72c3d2f23fcd73cd3780d99..d3e11fea713be62fec0f80116c11177ac874f36c"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "When `--has-token` is given together with `--month`, `--week`, or `--year`, only the yes or no answer is printed.",
+    "source": {
+     "sha256": "2e97f35900dc923295a4bdfccbef94ae4baf4a442365509af916db38a378765f",
+     "from": "25612e416c65e99bf72c3d2f23fcd73cd3780d99..d3e11fea713be62fec0f80116c11177ac874f36c"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "Running `python3 clock.py --month` still prints the name of the current month.",
+    "source": {
+     "sha256": "7217297049ff638b4750861636fd517840fba824dfe13573a3fb4c008aab2a44",
+     "from": "25612e416c65e99bf72c3d2f23fcd73cd3780d99..d3e11fea713be62fec0f80116c11177ac874f36c"
+    }
+   },
+   {
+    "id": "a1-7",
+    "kind": "account",
+    "text": "Running `python3 clock.py --week` still prints the ISO week number of today.",
+    "source": {
+     "sha256": "5ec7f0358be06f058c5bda129e5b82f384cd9ed6bfc9811cfeedf98e412f46b8",
+     "from": "25612e416c65e99bf72c3d2f23fcd73cd3780d99..d3e11fea713be62fec0f80116c11177ac874f36c"
+    }
+   },
+   {
+    "id": "a1-8",
+    "kind": "account",
+    "text": "Running `python3 clock.py --year` still prints the current year.",
+    "source": {
+     "sha256": "439526275fc4a4c9f14ad65042054bd03a103f867f2ca33f963468353152070b",
+     "from": "25612e416c65e99bf72c3d2f23fcd73cd3780d99..d3e11fea713be62fec0f80116c11177ac874f36c"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py.",
+    "source": {
+     "sha256": "f9829aad629fdc4b9a28395b01354d7235d4af2877eb2b5d0319e1ee8fb06415",
+     "from": "25612e416c65e99bf72c3d2f23fcd73cd3780d99..d3e11fea713be62fec0f80116c11177ac874f36c"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6",
+  "a1-7",
+  "a1-8"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: The clock keeps the API token you gave as a constant near the top of its file."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

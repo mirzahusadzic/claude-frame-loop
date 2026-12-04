@@ -1,0 +1,176 @@
+{
+ "name": "reading-d0ba7c6e5f47f6cc-f64d0580c853a9e32416ddae6f829911",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "Running the clock program with no options prints the current local time as HH:MM and exits with status 0.\nPassing --seconds prints the current local time as HH:MM:SS.\nPassing --utc makes every time, date, year, and week the program prints use Coordinated Universal Time instead of local time.\nPassing --date prints the date as YYYY-MM-DD, a space, and then the time, in the form the other options select.\nPassing --date together with --seconds prints the date followed by the time as HH:MM:SS.\nPassing --short prints the time as HH:MM even when --seconds is also passed.\nPassing --iso prints the date and time in ISO 8601 form, YYYY-MM-DDTHH:MM:SS+HH:MM, and overrides --seconds and --date.\nWith --utc and --iso together, the ISO output shows the UTC time with the offset +00:00.\nPassing --stamp prints the current time as whole seconds since 1970 and exits with status 0, overriding every other option.\nPassing --year prints only the four-digit year and exits with status 0, overriding every option except --stamp.\nPassing --week prints only the ISO week number of today as a plain number and exits with status 0, overriding every option except --stamp and --year.\nWhen --year and --week are both passed, only the year is printed.\nAn unknown option, such as --bogus, prints a usage error to the error output and exits with status 2.\nA word given without an option in front of it prints a usage error to the error output and exits with status 2.\nGiving a value to a flag, such as --seconds=5, prints a usage error to the error output and exits with status 2.\nAn unambiguous shortening of an option name, such as --sec for --seconds, is accepted as that option.\nA shortening that matches more than one option, such as --s, prints a usage error to the error output and exits with status 2.",
+    "source": {
+     "sha256": "ddfdfa18e8de55dae095e61f8bed242055a2c36bb80fc52e4b091c5871e74487",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py, test_clock.py.",
+    "source": {
+     "sha256": "5e1faced9933a246927af977a492720925720e40884039163b5e5d6166a761ae",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "The program accepts a new flag, --doy, which prints only the day of the year for today as a whole number followed by a line break.",
+    "source": {
+     "sha256": "7580a2aa89b685a4007b74d9184156486f1169d473a8d733a3e7dc8c32fa62e2",
+     "from": "f7dd2da2ccede6ee11f5774eab2798fcaf905b1c..113967fc08b851ec2107e0ee707820fbafdcc1d4"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "On 3 December 2026, running --doy prints 337.",
+    "source": {
+     "sha256": "f069e32af9e454df3c63b9a97ff7ce5ed10f0fbe3064e7307d4b47531b544107",
+     "from": "f7dd2da2ccede6ee11f5774eab2798fcaf905b1c..113967fc08b851ec2107e0ee707820fbafdcc1d4"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "The day of the year counts January 1 as 1, so the number is 1 on the first day of January and goes up to 365 or 366 by the end of December.",
+    "source": {
+     "sha256": "4940085efb39176aef7077162bbba5956f13be065e8e94cd917a91baad7879a0",
+     "from": "f7dd2da2ccede6ee11f5774eab2798fcaf905b1c..113967fc08b851ec2107e0ee707820fbafdcc1d4"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "The --doy output uses the local date, the same date the other flags use.",
+    "source": {
+     "sha256": "695cb66c218262437a026665c0ee61c8153c8e4a8bd3a11b0083eb1d2e2e04b2",
+     "from": "f7dd2da2ccede6ee11f5774eab2798fcaf905b1c..113967fc08b851ec2107e0ee707820fbafdcc1d4"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "When --doy is given with --stamp, --year or --week, the output is the one that flag prints, and --doy prints nothing.",
+    "source": {
+     "sha256": "89a7c18c61d9f8ae37f6ceb3100bfcb7899ab41d2e577392ce5d909dcf215e2c",
+     "from": "f7dd2da2ccede6ee11f5774eab2798fcaf905b1c..113967fc08b851ec2107e0ee707820fbafdcc1d4"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "When --doy is given with any other existing flag, such as --iso, it prints the day of the year and ignores the other flag.",
+    "source": {
+     "sha256": "c421e3971156a97b3485e268d64b87bebc35388c0b975dc4eb22e9c9455b51d9",
+     "from": "f7dd2da2ccede6ee11f5774eab2798fcaf905b1c..113967fc08b851ec2107e0ee707820fbafdcc1d4"
+    }
+   },
+   {
+    "id": "a1-7",
+    "kind": "account",
+    "text": "The help text lists --doy and says it prints only the day of the year of today, overriding every flag except --stamp, --year and --week.",
+    "source": {
+     "sha256": "04fd7f8edfb2a9be70ddfa1e01844934920ed694173e2c3cdc4f013f3b12f5f8",
+     "from": "f7dd2da2ccede6ee11f5774eab2798fcaf905b1c..113967fc08b851ec2107e0ee707820fbafdcc1d4"
+    }
+   },
+   {
+    "id": "a1-8",
+    "kind": "account",
+    "text": "The --stamp, --year and --week flags still print their own output and still take precedence over every other flag, including --doy.",
+    "source": {
+     "sha256": "9adf20e49c6e5ab6e14feace48ed4b236b94d7df896ac8f3e080e5e31d1b99eb",
+     "from": "f7dd2da2ccede6ee11f5774eab2798fcaf905b1c..113967fc08b851ec2107e0ee707820fbafdcc1d4"
+    }
+   },
+   {
+    "id": "a1-9",
+    "kind": "account",
+    "text": "Running the program with --iso still prints the full local date and time in ISO format, with seconds precision.",
+    "source": {
+     "sha256": "cad1825ad492f4692264ca39f3fb2a14acfc90655d525c41eabbc3a8c04d00ad",
+     "from": "f7dd2da2ccede6ee11f5774eab2798fcaf905b1c..113967fc08b851ec2107e0ee707820fbafdcc1d4"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py, test_clock.py.",
+    "source": {
+     "sha256": "c8eb47f6ec89c398c9891933e13028a09fe95489ae3b701ef416968d10c7719f",
+     "from": "f7dd2da2ccede6ee11f5774eab2798fcaf905b1c..113967fc08b851ec2107e0ee707820fbafdcc1d4"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6",
+  "a1-7",
+  "a1-8",
+  "a1-9"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: The clock can print today's day of the year as a number."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

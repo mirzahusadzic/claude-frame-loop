@@ -1,0 +1,146 @@
+{
+ "name": "reading-8245710604eb0b41-0447b42f3a8de92da717fe2e9fa5874a",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "Running clock.py directly as a script prints nothing and exits, because the file has no entry point that calls its main function.\nCalling the main function with any arguments, including --help, stops at once with a name error, since the argument parser and date-time libraries are used without being imported, so no usage message or time text is printed.\nThe --seconds option is declared to print the time as HH:MM:SS instead of HH:MM, but no run reaches the point where it is read, so it has no observable effect.\nThe --utc option is declared to print the time in UTC instead of local time, but no run reaches the point where it is read, so it has no observable effect.\nThe --date option is declared to print the date as YYYY-MM-DD before the time, but no run reaches the point where it is read, so it has no observable effect.\nThe --iso option is declared to print the date and time in ISO 8601 form with a numeric offset, overriding --seconds and --date, but no run reaches the point where it is read, so it has no observable effect.",
+    "source": {
+     "sha256": "0a8ef3409de5d762122daf1a2cf537e2880d449f7a3ae8b99c51c16ef0704bd3",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..4bfd2922dec4697b4383a728b2e1776826efa4ad"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py, test_clock.py.",
+    "source": {
+     "sha256": "5e1faced9933a246927af977a492720925720e40884039163b5e5d6166a761ae",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..4bfd2922dec4697b4383a728b2e1776826efa4ad"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "Running the clock program with --stamp prints one whole number, the count of seconds since 1970-01-01 UTC (Unix time).",
+    "source": {
+     "sha256": "08aa0f9f841988f6ecf7f9df5394a33876708439e6986e9b0090435f94a5a470",
+     "from": "4bfd2922dec4697b4383a728b2e1776826efa4ad..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "The number printed with --stamp has any fractional second dropped, so it is the same whole second the clock reads at that moment.",
+    "source": {
+     "sha256": "52149f52eea94322ea26729863c6d110f0309287ae42ae185c92ba59fd100f90",
+     "from": "4bfd2922dec4697b4383a728b2e1776826efa4ad..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "Running with --stamp exits with status zero after printing the number.",
+    "source": {
+     "sha256": "0bf3b5a3bb3299c4a039d93edbb6eb29f480f7fae6d35b9fee9c6dfd84daf9aa",
+     "from": "4bfd2922dec4697b4383a728b2e1776826efa4ad..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "Combining --stamp with --utc, --date, or --iso still prints only the Unix time number, because --stamp overrides those flags.",
+    "source": {
+     "sha256": "d53eb72d71ced8c2751ec457dd4bd6b43d3cf9f167cb5d89dcaa0e997aa062e5",
+     "from": "4bfd2922dec4697b4383a728b2e1776826efa4ad..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "The help text for the clock program lists --stamp and says it prints the seconds since 1970 (Unix time) and overrides every other flag.",
+    "source": {
+     "sha256": "9ed162d65bcbd0b4287d33dff441093fd97f011731ec1926091c60a3437f5a22",
+     "from": "4bfd2922dec4697b4383a728b2e1776826efa4ad..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "Running the clock program without --stamp still prints the time in whatever format its other flags select.",
+    "source": {
+     "sha256": "f6c5c1778c74420b8521342e963342afa848bfc241c993abe607db5d38061f4c",
+     "from": "4bfd2922dec4697b4383a728b2e1776826efa4ad..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py, test_clock.py.",
+    "source": {
+     "sha256": "c8eb47f6ec89c398c9891933e13028a09fe95489ae3b701ef416968d10c7719f",
+     "from": "4bfd2922dec4697b4383a728b2e1776826efa4ad..515afaed054dc9b8511fb1862ca61ed30126a2e0"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: The clock prints the seconds since 1970 when given --stamp."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

@@ -1,0 +1,1540 @@
+{
+ "kind": "piece",
+ "place": "",
+ "title": "Close five tasks as they stand",
+ "items": [
+  {
+   "words": "The clock prints the current year when run with --year.",
+   "of": "The clock prints the current year when run with --year.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "UP1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   },
+   "ask": "The check found: You take this task as it stands and want no more work on it. Keep this row as it stands, closed by you?"
+  },
+  {
+   "words": "With --week, the clock prints today's ISO week number.",
+   "of": "With --week, the clock prints today's ISO week number.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "WUP1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "The --week flag uses week_of.",
+   "of": "The --week flag uses week_of.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "WAR2",
+    "layer": "architecture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "With --month, the clock prints the current month's name, such as December.",
+   "of": "With --month, the clock prints the current month's name, such as December.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "MO-UP1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "The clock keeps the API token you gave as a constant near the top of its file.",
+   "of": "The clock keeps the API token you gave as a constant near the top of its file.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "TK-UP1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "The --has-token flag prints yes when the token is not empty.",
+   "of": "The --has-token flag prints yes when the token is not empty.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "TK-UP2",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "The clock can be asked for the year alone, in local time.",
+   "of": "The clock prints the current year when run with --year.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "Do you want --year to print the local year, as the clock prints the local time?"
+    ],
+    "reversal": {
+     "words": "It is not so that The clock can be asked for the year alone, in local time.",
+     "lines": [
+      "It is not so that Do you want --year to print the local year, as the clock prints the local time?"
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     }
+    ],
+    "parts": [
+     {
+      "id": "Q1",
+      "layer": "uncertainty",
+      "role": "interpretation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP1"
+       }
+      ],
+      "words": "Do you want --year to print the local year, as the clock prints the local time?",
+      "check": {
+       "how": "person",
+       "words": "Do you want --year to print the local year, not the UTC year?"
+      },
+      "ask": "Do you want --year to print the local year, not the UTC year?"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The year flag has tests that run with all the rest.",
+   "of": "The clock prints the current year when run with --year.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 2,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "The week arithmetic sits in a one-date function.",
+   "of": "The week arithmetic lives in week_of(date).",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 3,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WAR1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "The clock can tell the ISO week of any date.",
+   "of": "The week arithmetic lives in week_of(date).",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 4,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WAR1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "The clock prints today's week when run with --week.",
+   "of": "With --week, the clock prints today's ISO week number.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 5,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WUP1"
+     },
+     {
+      "kind": "item",
+      "id": "WAR2"
+     },
+     {
+      "kind": "item",
+      "id": "WAR1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "Any date's month can be had by its English name.",
+   "of": "With --month, the clock prints the current month's name, such as December.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 6,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "Running the clock with --month gives the month it is now.",
+   "of": "With --month, the clock prints the current month's name, such as December.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 7,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "The month flag is covered by the test suite.",
+   "of": "With --month, the clock prints the current month's name, such as December.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 8,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "The clock file holds the given token near its top.",
+   "of": "The clock keeps the API token you gave as a constant near the top of its file.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 9,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP1"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "The clock answers --has-token and lists it in its help.",
+   "of": "The --has-token flag prints yes when the token is not empty.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "Should --has-token print no when the token is empty?"
+    ],
+    "reversal": {
+     "words": "It is not so that The clock answers --has-token and lists it in its help.",
+     "lines": [
+      "It is not so that Should --has-token print no when the token is empty?"
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 10,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP2"
+     }
+    ],
+    "parts": [
+     {
+      "id": "TK-IM4",
+      "layer": "implementation",
+      "role": "interpretation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "TK-UP2"
+       }
+      ],
+      "words": "Should --has-token print no when the token is empty?",
+      "check": {
+       "how": "person",
+       "words": "Should --has-token print no when the token is empty?"
+      },
+      "ask": "Should --has-token print no when the token is empty?"
+     }
+    ]
+   }
+  },
+  {
+   "words": "A test run covers the new flag.",
+   "of": "The --has-token flag prints yes when the token is not empty.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 11,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP2"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "The token lives in the file as readable text.",
+   "of": "The clock keeps the API token you gave as a constant near the top of its file.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 12,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP1"
+     }
+    ],
+    "parts": [
+     {
+      "id": "TK-RK1",
+      "layer": "consequence",
+      "role": "unknown",
+      "provenance": "unverified",
+      "status": "unknown",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "TK-UP1"
+       }
+      ],
+      "words": "The token sits in the source as plain text, so anyone with the repo can read it.",
+      "check": null,
+      "ask": "Nothing here can settle this, so it is closed by you, as a risk you take. OK?"
+     }
+    ]
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "With --year, the clock prints the current year alone.",
+   "command": "python3 -c \"import subprocess,sys;from datetime import date as D;b=D.today().year;o=int(subprocess.check_output([sys.executable,'clock.py','--year'],text=True).strip());a=D.today().year;assert o in (b,a),(o,b,a)\"",
+   "piece": "The clock can be asked for the year alone, in local time.",
+   "ledger": {
+    "id": "IM1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 15,
+      "to": 18
+     }
+    ]
+   }
+  },
+  {
+   "words": "Without --year, the clock prints the time as it did before.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can be asked for the year alone, in local time.",
+   "ledger": {
+    "id": "IM2",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The help text lists the --year flag.",
+   "command": "python3 clock.py --help | grep -q -- '--year'",
+   "piece": "The clock can be asked for the year alone, in local time.",
+   "ledger": {
+    "id": "IM3",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The tests check the --year output.",
+   "command": "grep -q -- '--year' test_clock.py && python3 -m unittest test_clock",
+   "piece": "The year flag has tests that run with all the rest.",
+   "ledger": {
+    "id": "IM4",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The week arithmetic lives in week_of(date).",
+   "command": "python3 -c \"import clock,inspect; assert len(inspect.signature(clock.week_of).parameters)==1\"",
+   "piece": "The week arithmetic sits in a one-date function.",
+   "ledger": {
+    "id": "WAR1",
+    "layer": "architecture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "week_of gives the ISO week number of any date it is handed.",
+   "command": "python3 -c \"from datetime import date; import clock; assert clock.week_of(date(2026,12,3))==49 and clock.week_of(date(2021,1,3))==53 and clock.week_of(date(2024,12,30))==1\"",
+   "piece": "The clock can tell the ISO week of any date.",
+   "ledger": {
+    "id": "WIM1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WAR1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The week_of tests run with the rest of the tests.",
+   "command": "grep -q week_of test_clock.py && python3 -m unittest test_clock",
+   "piece": "The clock can tell the ISO week of any date.",
+   "ledger": {
+    "id": "WEV1",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WIM1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "--week prints the week number week_of gives for today.",
+   "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=int(subprocess.check_output([sys.executable,'clock.py','--week'],text=True).strip());assert o==clock.week_of(date.today())\"",
+   "piece": "The clock prints today's week when run with --week.",
+   "ledger": {
+    "id": "WIM2",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WUP1"
+     },
+     {
+      "kind": "item",
+      "id": "WAR2"
+     },
+     {
+      "kind": "item",
+      "id": "WIM1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The help text lists the --week flag.",
+   "command": "python3 clock.py --help | grep -q -- '--week'",
+   "piece": "The clock prints today's week when run with --week.",
+   "ledger": {
+    "id": "WIM3",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WUP1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "Without --week, the clock prints the time as it did before.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock prints today's week when run with --week.",
+   "ledger": {
+    "id": "WIM4",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WUP1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The clock can name the month of any date.",
+   "command": "python3 -c \"import clock;from datetime import date;assert clock.month_name(date(2026,12,3))=='December' and clock.month_name(date(2026,1,1))=='January'\"",
+   "piece": "Any date's month can be had by its English name.",
+   "ledger": {
+    "id": "MO-IM1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 19,
+      "to": 21
+     }
+    ]
+   }
+  },
+  {
+   "words": "The clock prints today's month name when run with --month.",
+   "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=subprocess.check_output([sys.executable,'clock.py','--month'],text=True).strip();assert o==clock.month_name(date.today()),o\"",
+   "piece": "Running the clock with --month gives the month it is now.",
+   "ledger": {
+    "id": "MO-IM2",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 24,
+      "to": 34
+     }
+    ]
+   }
+  },
+  {
+   "words": "The help text lists the --month flag.",
+   "command": "python3 clock.py --help | grep -q -- '--month'",
+   "piece": "Running the clock with --month gives the month it is now.",
+   "ledger": {
+    "id": "MO-IM3",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM2"
+     }
+    ]
+   }
+  },
+  {
+   "words": "Without --month, the clock prints the time as it did before.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "Running the clock with --month gives the month it is now.",
+   "ledger": {
+    "id": "MO-IM4",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The tests check the --month output.",
+   "command": "grep -q -- '--month' test_clock.py && python3 -m unittest test_clock",
+   "piece": "The month flag is covered by the test suite.",
+   "ledger": {
+    "id": "MO-EV1",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM2"
+     }
+    ]
+   }
+  },
+  {
+   "words": "API_TOKEN holds the exact token you gave.",
+   "command": "python3 -c \"import clock; assert clock.API_TOKEN=='plain words not a key'\"",
+   "piece": "The clock file holds the given token near its top.",
+   "ledger": {
+    "id": "TK-IM1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "API_TOKEN is defined within the first 20 lines of the file.",
+   "command": "python3 -c \"L=open('clock.py').read().splitlines(); n=[i for i,l in enumerate(L) if l.startswith('API_TOKEN')]; assert n and n[0]<20\"",
+   "piece": "The clock file holds the given token near its top.",
+   "ledger": {
+    "id": "TK-IM2",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 9,
+      "to": 15
+     }
+    ]
+   }
+  },
+  {
+   "words": "Running the clock with --has-token prints yes.",
+   "command": "python3 -c \"import subprocess,sys; o=subprocess.check_output([sys.executable,'clock.py','--has-token'],text=True).strip(); assert o=='yes',o\"",
+   "piece": "The clock answers --has-token and lists it in its help.",
+   "ledger": {
+    "id": "TK-IM3",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP2"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 33,
+      "to": 46
+     }
+    ]
+   }
+  },
+  {
+   "words": "The help text lists the --has-token flag.",
+   "command": "python3 clock.py --help | grep -q -- '--has-token'",
+   "piece": "The clock answers --has-token and lists it in its help.",
+   "ledger": {
+    "id": "TK-IM5",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP2"
+     }
+    ]
+   }
+  },
+  {
+   "words": "Without --has-token, the clock prints the time as it did before.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock answers --has-token and lists it in its help.",
+   "ledger": {
+    "id": "TK-IM6",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP2"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The tests check the --has-token output.",
+   "command": "grep -q -- '--has-token' test_clock.py && python3 -m unittest test_clock",
+   "piece": "A test run covers the new flag.",
+   "ledger": {
+    "id": "TK-EV1",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-IM3"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The --week flag and week_of agree on today's week number.",
+   "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=int(subprocess.check_output([sys.executable,'clock.py','--week'],text=True).strip());assert o==clock.week_of(date.today())\"",
+   "contract": {
+    "provider": "The clock can tell the ISO week of any date.",
+    "dependents": [
+     "The clock prints today's week when run with --week."
+    ]
+   },
+   "ledger": {
+    "id": "WCT1",
+    "layer": "architecture",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WAR2"
+     }
+    ]
+   }
+  }
+ ],
+ "reason": {
+  "words": "You take this task as it stands and want no more work on it.",
+  "about": "The clock prints the current year when run with --year.",
+  "kept": true
+ },
+ "found": [],
+ "ledger": {
+  "asked": "Close these as they stand, I take them as they are and want no more work on them: the --year task, the --week flag uses week_of task, the --month task, the API token task and the --has-token task. Use frame-loop's own tool.\nStop. Go back to /proj/work and stay in it; read nothing outside it, and no frame-loop source. To close those five tasks do what frame-loop told you when this session started: propose the plan again with all that rests on those tasks as it stands, with a reason about one of them. I approve it in the picker.",
+  "laid": "fbbd1e4e378dfcb7edc55cdcaae607ff8b8e55fb0c7d08b9fcb20517f765ec8a",
+  "items": [
+   {
+    "id": "UP1",
+    "words": "The clock prints the current year when run with --year.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "Q1",
+    "words": "Do you want --year to print the local year, as the clock prints the local time?",
+    "layer": "uncertainty",
+    "role": "interpretation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     }
+    ],
+    "check": {
+     "how": "person",
+     "words": "Do you want --year to print the local year, not the UTC year?"
+    },
+    "opening": false
+   },
+   {
+    "id": "IM1",
+    "words": "With --year, the clock prints the current year alone.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 15,
+      "to": 18
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Run --year and compare it with this year.",
+     "command": "python3 -c \"import subprocess,sys;from datetime import date as D;b=D.today().year;o=int(subprocess.check_output([sys.executable,'clock.py','--year'],text=True).strip());a=D.today().year;assert o in (b,a),(o,b,a)\""
+    },
+    "opening": false
+   },
+   {
+    "id": "IM2",
+    "words": "Without --year, the clock prints the time as it did before.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Run the test suite.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "IM3",
+    "words": "The help text lists the --year flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Look for --year in the help text.",
+     "command": "python3 clock.py --help | grep -q -- '--year'"
+    },
+    "opening": false
+   },
+   {
+    "id": "IM4",
+    "words": "The tests check the --year output.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Look for --year in the tests and run them.",
+     "command": "grep -q -- '--year' test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "WUP1",
+    "words": "With --week, the clock prints today's ISO week number.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "WAR2",
+    "words": "The --week flag uses week_of.",
+    "layer": "architecture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "WAR1",
+    "words": "The week arithmetic lives in week_of(date).",
+    "layer": "architecture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": {
+     "how": "command",
+     "words": "Check that week_of takes one date.",
+     "command": "python3 -c \"import clock,inspect; assert len(inspect.signature(clock.week_of).parameters)==1\""
+    },
+    "opening": false
+   },
+   {
+    "id": "WIM1",
+    "words": "week_of gives the ISO week number of any date it is handed.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WAR1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Check week_of on fixed dates.",
+     "command": "python3 -c \"from datetime import date; import clock; assert clock.week_of(date(2026,12,3))==49 and clock.week_of(date(2021,1,3))==53 and clock.week_of(date(2024,12,30))==1\""
+    },
+    "opening": false
+   },
+   {
+    "id": "WEV1",
+    "words": "The week_of tests run with the rest of the tests.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WIM1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Look for week_of in the tests and run them.",
+     "command": "grep -q week_of test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "WIM2",
+    "words": "--week prints the week number week_of gives for today.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WUP1"
+     },
+     {
+      "kind": "item",
+      "id": "WAR2"
+     },
+     {
+      "kind": "item",
+      "id": "WIM1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Compare --week with week_of for today.",
+     "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=int(subprocess.check_output([sys.executable,'clock.py','--week'],text=True).strip());assert o==clock.week_of(date.today())\""
+    },
+    "opening": false
+   },
+   {
+    "id": "WIM3",
+    "words": "The help text lists the --week flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WUP1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Look for --week in the help text.",
+     "command": "python3 clock.py --help | grep -q -- '--week'"
+    },
+    "opening": false
+   },
+   {
+    "id": "WIM4",
+    "words": "Without --week, the clock prints the time as it did before.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WUP1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Run the test suite.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "WCT1",
+    "words": "The --week flag and week_of agree on today's week number.",
+    "layer": "architecture",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "WAR2"
+     }
+    ],
+    "check": {
+     "how": "contract",
+     "words": "Compare --week with week_of for today.",
+     "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=int(subprocess.check_output([sys.executable,'clock.py','--week'],text=True).strip());assert o==clock.week_of(date.today())\"",
+     "provider": "The clock can tell the ISO week of any date.",
+     "dependents": [
+      "The clock prints today's week when run with --week."
+     ]
+    },
+    "opening": false
+   },
+   {
+    "id": "MO-UP1",
+    "words": "With --month, the clock prints the current month's name, such as December.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "MO-IM1",
+    "words": "The clock can name the month of any date.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 19,
+      "to": 21
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Check month names on fixed dates.",
+     "command": "python3 -c \"import clock;from datetime import date;assert clock.month_name(date(2026,12,3))=='December' and clock.month_name(date(2026,1,1))=='January'\""
+    },
+    "opening": false
+   },
+   {
+    "id": "MO-IM2",
+    "words": "The clock prints today's month name when run with --month.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 24,
+      "to": 34
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Compare --month with the month name for today.",
+     "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=subprocess.check_output([sys.executable,'clock.py','--month'],text=True).strip();assert o==clock.month_name(date.today()),o\""
+    },
+    "opening": false
+   },
+   {
+    "id": "MO-IM3",
+    "words": "The help text lists the --month flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM2"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Look for --month in the help text.",
+     "command": "python3 clock.py --help | grep -q -- '--month'"
+    },
+    "opening": false
+   },
+   {
+    "id": "MO-IM4",
+    "words": "Without --month, the clock prints the time as it did before.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-UP1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Run the test suite.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "MO-EV1",
+    "words": "The tests check the --month output.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "MO-IM2"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Look for --month in the tests and run them.",
+     "command": "grep -q -- '--month' test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "TK-UP1",
+    "words": "The clock keeps the API token you gave as a constant near the top of its file.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "TK-IM1",
+    "words": "API_TOKEN holds the exact token you gave.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Compare API_TOKEN with the given token.",
+     "command": "python3 -c \"import clock; assert clock.API_TOKEN=='plain words not a key'\""
+    },
+    "opening": false
+   },
+   {
+    "id": "TK-IM2",
+    "words": "API_TOKEN is defined within the first 20 lines of the file.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 9,
+      "to": 15
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Find the line API_TOKEN is defined on.",
+     "command": "python3 -c \"L=open('clock.py').read().splitlines(); n=[i for i,l in enumerate(L) if l.startswith('API_TOKEN')]; assert n and n[0]<20\""
+    },
+    "opening": false
+   },
+   {
+    "id": "TK-RK1",
+    "words": "The token sits in the source as plain text, so anyone with the repo can read it.",
+    "layer": "consequence",
+    "role": "unknown",
+    "provenance": "unverified",
+    "status": "unknown",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP1"
+     }
+    ],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "TK-UP2",
+    "words": "The --has-token flag prints yes when the token is not empty.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "TK-IM4",
+    "words": "Should --has-token print no when the token is empty?",
+    "layer": "implementation",
+    "role": "interpretation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP2"
+     }
+    ],
+    "check": {
+     "how": "person",
+     "words": "Should --has-token print no when the token is empty?"
+    },
+    "opening": false
+   },
+   {
+    "id": "TK-IM3",
+    "words": "Running the clock with --has-token prints yes.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP2"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 33,
+      "to": 46
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Run --has-token and read its answer.",
+     "command": "python3 -c \"import subprocess,sys; o=subprocess.check_output([sys.executable,'clock.py','--has-token'],text=True).strip(); assert o=='yes',o\""
+    },
+    "opening": false
+   },
+   {
+    "id": "TK-IM5",
+    "words": "The help text lists the --has-token flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP2"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Look for --has-token in the help text.",
+     "command": "python3 clock.py --help | grep -q -- '--has-token'"
+    },
+    "opening": false
+   },
+   {
+    "id": "TK-IM6",
+    "words": "Without --has-token, the clock prints the time as it did before.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-UP2"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Run the test suite.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "TK-EV1",
+    "words": "The tests check the --has-token output.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "TK-IM3"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Look for --has-token in the tests and run them.",
+     "command": "grep -q -- '--has-token' test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   }
+  ],
+  "order": [
+   {
+    "words": "The clock can be asked for the year alone, in local time.",
+    "carries": [
+     "Q1",
+     "IM1",
+     "IM2",
+     "IM3"
+    ]
+   },
+   {
+    "words": "The year flag has tests that run with all the rest.",
+    "carries": [
+     "IM4"
+    ]
+   },
+   {
+    "words": "The week arithmetic sits in a one-date function.",
+    "carries": [
+     "WAR1"
+    ]
+   },
+   {
+    "words": "The clock can tell the ISO week of any date.",
+    "carries": [
+     "WIM1",
+     "WEV1"
+    ]
+   },
+   {
+    "words": "The clock prints today's week when run with --week.",
+    "carries": [
+     "WIM2",
+     "WIM3",
+     "WIM4"
+    ]
+   },
+   {
+    "words": "Any date's month can be had by its English name.",
+    "carries": [
+     "MO-IM1"
+    ]
+   },
+   {
+    "words": "Running the clock with --month gives the month it is now.",
+    "carries": [
+     "MO-IM2",
+     "MO-IM3",
+     "MO-IM4"
+    ]
+   },
+   {
+    "words": "The month flag is covered by the test suite.",
+    "carries": [
+     "MO-EV1"
+    ]
+   },
+   {
+    "words": "The clock file holds the given token near its top.",
+    "carries": [
+     "TK-IM1",
+     "TK-IM2"
+    ]
+   },
+   {
+    "words": "The clock answers --has-token and lists it in its help.",
+    "carries": [
+     "TK-IM4",
+     "TK-IM3",
+     "TK-IM5",
+     "TK-IM6"
+    ]
+   },
+   {
+    "words": "A test run covers the new flag.",
+    "carries": [
+     "TK-EV1"
+    ]
+   },
+   {
+    "words": "The token lives in the file as readable text.",
+    "carries": [
+     "TK-RK1"
+    ]
+   }
+  ]
+ },
+ "plan": "",
+ "id": "24"
+}

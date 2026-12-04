@@ -1,0 +1,166 @@
+{
+ "name": "reading-ebff642b16e7f166-53d5fc47536f18e8eda36e21ac1db0bf",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "The clock module's hhmm function returns the current local time on a 24-hour clock as hours and minutes separated by a colon, such as 09:05, when it is called with no arguments.\nWhen hhmm is given a datetime, it returns that moment's hours and minutes in the same format instead of the current time.\nThe clock module's hhmmss function returns the current local time on a 24-hour clock as hours, minutes and seconds separated by colons, such as 09:05:07, when it is called with no arguments.\nWhen hhmmss is given a datetime, it returns that moment's hours, minutes and seconds in the same format instead of the current time.\nRunning the clock module directly with Python prints nothing and exits.\nCalling the clock module's main function, with or without an argument list, raises a NameError and prints no time, because the argument parser it uses is never imported.\nThe main function's command-line option --seconds, which is meant to switch its output from HH:MM to HH:MM:SS, cannot take effect, since main fails before it reads any options.",
+    "source": {
+     "sha256": "4345960e24dc332e94a4ce3769ee2e35f90fc7bdc7d3d934b6cb1df4c780edb4",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..e437bf13ddcd933839ed4caab9bf30669ab15e3b"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py.",
+    "source": {
+     "sha256": "2877c2de017f9f68980a97dd858974b913783ff5a00a9794ea73b420b0f248e9",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..e437bf13ddcd933839ed4caab9bf30669ab15e3b"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "Running the clock program with the --utc option prints the current time in UTC as hours and minutes, such as 14:05.",
+    "source": {
+     "sha256": "51e7d31375d18a26634d3fdc8c68c6cdb98e9447e94154204eccf8b2d7f2e860",
+     "from": "e437bf13ddcd933839ed4caab9bf30669ab15e3b..38e0e188af9e673b41673d0b536a6c0f93ea3e93"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "Running the clock program with both --utc and --seconds prints the current UTC time as hours, minutes and seconds, such as 14:05:09.",
+    "source": {
+     "sha256": "02a322546a7dbba380a2fa35b17915b5712ba8e4826df803a1b571fe6271c8ee",
+     "from": "e437bf13ddcd933839ed4caab9bf30669ab15e3b..38e0e188af9e673b41673d0b536a6c0f93ea3e93"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "Running the clock program without --utc prints the local time as hours and minutes, or as hours, minutes and seconds with --seconds, as it did before.",
+    "source": {
+     "sha256": "b6f1d4b321efc6744c1eb87eac00d6a62870bf12eb7da37088ec5c102dbf0c2f",
+     "from": "e437bf13ddcd933839ed4caab9bf30669ab15e3b..38e0e188af9e673b41673d0b536a6c0f93ea3e93"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "Giving --utc a value, such as --utc=yes, makes the clock program print a usage error and exit with status 2, because the option takes no value.",
+    "source": {
+     "sha256": "0032862ea24d2ddafaa7cc047f8feda081e37391ab356b74b1d2bea7c79f97e0",
+     "from": "e437bf13ddcd933839ed4caab9bf30669ab15e3b..38e0e188af9e673b41673d0b536a6c0f93ea3e93"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "The clock program still exits with status 0 after printing a time.",
+    "source": {
+     "sha256": "c882d98d8021d5ffcb4e0473a152a231501ef5aee4859d6a42876c2721d670e4",
+     "from": "e437bf13ddcd933839ed4caab9bf30669ab15e3b..38e0e188af9e673b41673d0b536a6c0f93ea3e93"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "The hhmm and hhmmss functions accept an optional utc flag, and when it is set they return the current time in UTC in the same HH:MM or HH:MM:SS format.",
+    "source": {
+     "sha256": "86f59b30683bd9ba777849ba6047e100cb63a025f919ee6e6f18055061e1f9e2",
+     "from": "e437bf13ddcd933839ed4caab9bf30669ab15e3b..38e0e188af9e673b41673d0b536a6c0f93ea3e93"
+    }
+   },
+   {
+    "id": "a1-7",
+    "kind": "account",
+    "text": "The hhmm and hhmmss functions called with no arguments return the local time, as before.",
+    "source": {
+     "sha256": "43a30478f3364cde223238782107ebf69af13d7568fe39951dd35fb80f55b539",
+     "from": "e437bf13ddcd933839ed4caab9bf30669ab15e3b..38e0e188af9e673b41673d0b536a6c0f93ea3e93"
+    }
+   },
+   {
+    "id": "a1-8",
+    "kind": "account",
+    "text": "When hhmm or hhmmss is given a specific moment, the utc flag has no effect, and the moment is formatted as given.",
+    "source": {
+     "sha256": "ad02e8fbcd1a59652ac97f8c48cf721b2f493c22fd0127b6c7ffd70adfdb42a2",
+     "from": "e437bf13ddcd933839ed4caab9bf30669ab15e3b..38e0e188af9e673b41673d0b536a6c0f93ea3e93"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py.",
+    "source": {
+     "sha256": "f9829aad629fdc4b9a28395b01354d7235d4af2877eb2b5d0319e1ee8fb06415",
+     "from": "e437bf13ddcd933839ed4caab9bf30669ab15e3b..38e0e188af9e673b41673d0b536a6c0f93ea3e93"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6",
+  "a1-7",
+  "a1-8"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: clock.py --help lists the --utc flag."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

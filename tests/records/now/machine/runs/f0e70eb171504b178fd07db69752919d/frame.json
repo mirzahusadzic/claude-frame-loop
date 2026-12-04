@@ -1,0 +1,146 @@
+{
+ "name": "reading-147dab6fb86b3a32-a12033a9a846d8f49b6a68948fe651e5",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "Running the new clock program with no arguments prints the current local time as hours and minutes separated by a colon, such as 14:05, and exits with status 0.\nRunning the clock program with the option --year prints the current calendar year as a number instead of the time.\nRunning the clock program with --help prints a usage summary whose description says it prints the local time now as HH:MM, lists the --year option with its explanation, and exits without printing a time.\nImporting the clock module gives a helper that formats a given date and time as HH:MM, and when called without a moment it formats the current local time.\nThe helper pads hours and minutes to two digits, so midnight is shown as 00:00.",
+    "source": {
+     "sha256": "6b8cd7a783859857536f426db769e888eafaa6e453938e2298eee573262ecd6b",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..1ccf68e1c9e5231ef9e19fa708159933c7c42ee4"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py, test_clock.py.",
+    "source": {
+     "sha256": "5e1faced9933a246927af977a492720925720e40884039163b5e5d6166a761ae",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..1ccf68e1c9e5231ef9e19fa708159933c7c42ee4"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "The clock program accepts a new option, --week, which prints the ISO week number of today's date as a bare number.",
+    "source": {
+     "sha256": "d68eea49773725dfa4c97166a22af1a03c1b1c22b82110ab359719549c21918e",
+     "from": "1ccf68e1c9e5231ef9e19fa708159933c7c42ee4..a18ac47bfac3560cdcf10d1923548342ec66579b"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "The help output for the clock program lists --week as an option that prints the ISO week number of today instead of the time.",
+    "source": {
+     "sha256": "cd67aa1534e76ee3fe477f4465645c10c7c02ac7a202dd085e4ad4629c8bcf4e",
+     "from": "1ccf68e1c9e5231ef9e19fa708159933c7c42ee4..a18ac47bfac3560cdcf10d1923548342ec66579b"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "Running the clock program with --week prints only the week number, on one line, with no time.",
+    "source": {
+     "sha256": "0da5e51c6aa436b5764a893fd25463e6a7abdacc20b351e012690c3287c75131",
+     "from": "1ccf68e1c9e5231ef9e19fa708159933c7c42ee4..a18ac47bfac3560cdcf10d1923548342ec66579b"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "Running the clock program with both --week and --year prints only the week number.",
+    "source": {
+     "sha256": "2fab103d1a9cee741e794a744b45644a0192fafe9a52ee55b801f1198446e165",
+     "from": "1ccf68e1c9e5231ef9e19fa708159933c7c42ee4..a18ac47bfac3560cdcf10d1923548342ec66579b"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "Running the clock program with no options still prints the local time as HH:MM.",
+    "source": {
+     "sha256": "8e1e1182b1f8ce10ea709ca951bb155421a6bede131db3a93eb02b82df1f4c4c",
+     "from": "1ccf68e1c9e5231ef9e19fa708159933c7c42ee4..a18ac47bfac3560cdcf10d1923548342ec66579b"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "Running the clock program with --year still prints the current year.",
+    "source": {
+     "sha256": "bea5dad73c861b9716608ef09a8f2d21a7e7b59bc0d6a9bcfd71b110b72c641c",
+     "from": "1ccf68e1c9e5231ef9e19fa708159933c7c42ee4..a18ac47bfac3560cdcf10d1923548342ec66579b"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py, test_clock.py.",
+    "source": {
+     "sha256": "c8eb47f6ec89c398c9891933e13028a09fe95489ae3b701ef416968d10c7719f",
+     "from": "1ccf68e1c9e5231ef9e19fa708159933c7c42ee4..a18ac47bfac3560cdcf10d1923548342ec66579b"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: The --week flag uses week_of."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

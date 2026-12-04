@@ -1,0 +1,186 @@
+{
+ "name": "reading-75df695eb1ddd166-5cb5a0ea4effd5a17d877587156ebfe3",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "Running the clock program with no options prints the current local time as hours and minutes on the 24-hour clock, such as 14:05.\nThe option --seconds makes the program print hours, minutes and seconds, such as 14:05:09.\nThe option --short makes the program print hours and minutes only, even when --seconds is also given.\nThe option --utc makes the program print the current time in UTC instead of local time.\nThe option --date makes the program print the date as year, month and day separated by hyphens, placed before the time, such as 2026-12-02 14:05.\nWith --utc, the date shown by --date is the UTC date.\nThe option --iso makes the program print the local date and time in ISO 8601 form with seconds and the UTC offset, such as 2026-12-02T14:05:09+01:00.\nThe option --iso takes precedence over --seconds and --date, so combining them prints the ISO 8601 form.\nWith --utc, the --iso form ends in +00:00 instead of the local offset.\nThe option --stamp makes the program print the whole number of seconds since 1 January 1970 UTC, as a plain integer.\nThe option --stamp takes precedence over every other option, so combining it with any other option prints only the seconds since 1970.\nThe option --year makes the program print only the four-digit year, such as 2026.\nThe option --year takes precedence over every option except --stamp, and with --utc it prints the UTC year.\nAsking for help with -h or --help prints a usage summary that lists every option with its description, under the description Print the local time now.\nOptions can be combined, so --date with --seconds prints the date followed by hours, minutes and seconds.\nWhen the program finishes printing, it exits with status 0.\nOther Python code that imports the clock program can call its hours-and-minutes formatter or its hours-minutes-and-seconds formatter with a given time, and each returns that time as text, ignoring the UTC setting.",
+    "source": {
+     "sha256": "e4933422943d1bf9ee4e18c541b3ead6363516399b7ef3ca2479ef3663b22b13",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py, test_clock.py.",
+    "source": {
+     "sha256": "5e1faced9933a246927af977a492720925720e40884039163b5e5d6166a761ae",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "The program accepts a new option, --week, which takes no value.",
+    "source": {
+     "sha256": "7dc7b9db402d3fc324aa16f269a394d3c56325d4f3cf382c9209e2af01c6f671",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "Running the program with --week prints only the ISO 8601 week number of the current date, as a plain integer from 1 to 53, and exits with status zero.",
+    "source": {
+     "sha256": "bdcc30c6238a12817e4a0270bacc82e687e6ea11d2beb81a32f1887349b36474",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "With --week and --utc together, the week number is taken from the current UTC date.",
+    "source": {
+     "sha256": "5f2f288969d191b05b04a8b65b7670abef084a07f8aa70bae468b5cbcf2aacfb",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "With --week and --stamp together, the program prints the Unix time, as it does with --stamp alone.",
+    "source": {
+     "sha256": "8522a67e7f37ee10f959819487dcc6f21833075b76df12c53aab7fcc05d45727",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "With --week and --year together, the program prints only the four-digit year, as it does with --year alone.",
+    "source": {
+     "sha256": "17b2b441ebdcc98d6eaa51992361c87cf6877a81a0ea20aa02f0373aac0bb008",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "With --week together with --iso, --seconds, or --date, the program prints only the week number, ignoring those options.",
+    "source": {
+     "sha256": "2471531bb97bb082759a06e3a2eaf1dad1d66898416fbea6d9f01d21e5d4f4ab",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1-7",
+    "kind": "account",
+    "text": "Giving --week a value, such as --week 3, is rejected with a usage error that names the unexpected argument.",
+    "source": {
+     "sha256": "dfb178f8d7b6fcf2d3398097ca1d889f47b1d7e4d94664331294dfbb6e56e5c0",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1-8",
+    "kind": "account",
+    "text": "The help text for the program lists --week and describes it as printing only the ISO week number of today, overriding every flag except --stamp and --year.",
+    "source": {
+     "sha256": "716044a05fec7261ba2205d660fd4bb64b20211796ebfa51afd18dce2fa7cb7a",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1-9",
+    "kind": "account",
+    "text": "The clock module gains a function that, given a date, returns its ISO week number as an integer.",
+    "source": {
+     "sha256": "456a5ab46f13a29ac744b02972f1213e5e19f34c95767785dd3b6c8d0315fe65",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1-10",
+    "kind": "account",
+    "text": "Running the program with no --week flag, or with its other flags, prints the same output as before.",
+    "source": {
+     "sha256": "5dfd501d81a5af2ecbcefe240a98059813da5e44a0ef34597dd42fb6c2e3b933",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py, test_clock.py.",
+    "source": {
+     "sha256": "c8eb47f6ec89c398c9891933e13028a09fe95489ae3b701ef416968d10c7719f",
+     "from": "60f982c2391f12686975461b73d8b9af99083a03..f7dd2da2ccede6ee11f5774eab2798fcaf905b1c"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6",
+  "a1-7",
+  "a1-8",
+  "a1-9",
+  "a1-10"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: The week arithmetic lives in a function called week_of."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

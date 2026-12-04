@@ -1,0 +1,176 @@
+{
+ "name": "reading-c6823952b54bf363-e2952f3fa951dc44c6ceef932101bd2b",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "The change adds a command-line tool that prints the current time to the terminal.\nRunning it with no options prints the current local time as hours and minutes, in the form HH:MM.\nRunning it with --seconds prints the current local time as hours, minutes and seconds, in the form HH:MM:SS.\nRunning it with --date prints the date in the form YYYY-MM-DD, followed by a space and the time.\nRunning it with --short prints hours and minutes even when --seconds is also given.\nRunning it with --iso prints the date and time in ISO 8601 form, with the date, a T, the time to the second, and the offset from UTC, and this overrides --seconds and --date.\nRunning it with --iso and --utc prints an offset of zero, since the time is in UTC.\nRunning it with --stamp prints the number of seconds since 1970, which is Unix time, and this overrides every other option.\nRunning it with --help prints a description saying the tool prints the local time now, followed by a line for each of the six options with its explanation.\nEvery run that prints a time ends with exit status zero.",
+    "source": {
+     "sha256": "0d3d79c64e0cbf20bbc7c77c5ee7dc379e939ab543da00cf2e7100ee95ff3cf6",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py.",
+    "source": {
+     "sha256": "2877c2de017f9f68980a97dd858974b913783ff5a00a9794ea73b420b0f248e9",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..9ed0bf9d9a3209acdb60e650eb157811b14be650"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "Running clock with --year prints only the current year as four digits, such as 2026, and then exits.",
+    "source": {
+     "sha256": "e87d8d40f7ce1bef2a77f87c941d7e864eca931c6006f07e5bbb9ada5b71b06c",
+     "from": "9ed0bf9d9a3209acdb60e650eb157811b14be650..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "The year printed with --year comes from local time, or from UTC when --utc is also given.",
+    "source": {
+     "sha256": "e0e97e9f2ece672cf699236d6d7e03755e24a899d013eabb85993ca57eb7199f",
+     "from": "9ed0bf9d9a3209acdb60e650eb157811b14be650..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "Running clock with --year and --seconds prints only the year.",
+    "source": {
+     "sha256": "46fe97d0c117eb6486ffa7272e3bc6c2f1f62aafb876671e353dc915e4546ac5",
+     "from": "9ed0bf9d9a3209acdb60e650eb157811b14be650..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "Running clock with --year and --date prints only the year.",
+    "source": {
+     "sha256": "5bfcb8ae92657aa9d11480237e45caf5aa6332aa2d021e66ce0435495ab77af4",
+     "from": "9ed0bf9d9a3209acdb60e650eb157811b14be650..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "Running clock with --year and --short prints only the year.",
+    "source": {
+     "sha256": "26cfcc1fbeeeefe59fc4f715143cb2cdbdcae8da72f89f27fdd6e4eadd6a77fa",
+     "from": "9ed0bf9d9a3209acdb60e650eb157811b14be650..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "Running clock with --year and --stamp prints the seconds since 1970 as a whole number, as --stamp alone does.",
+    "source": {
+     "sha256": "e1c5848f711ae219bd9d15e22b698a4de4e2df17de6b6e9bb570e5a82aec3576",
+     "from": "9ed0bf9d9a3209acdb60e650eb157811b14be650..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "a1-7",
+    "kind": "account",
+    "text": "The help listing for clock now includes a --year entry, which says it prints only the year as YYYY and overrides every flag except --stamp.",
+    "source": {
+     "sha256": "ea3bc98c3c073cd12bc3fe4d00423341844f5b9e6ef661454a3c331f86067f41",
+     "from": "9ed0bf9d9a3209acdb60e650eb157811b14be650..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "a1-8",
+    "kind": "account",
+    "text": "Running clock with --iso alone still prints the date and time in ISO 8601 form, with the offset for the time zone shown.",
+    "source": {
+     "sha256": "53b67538469284a7a80744645155e6ec7875ca152888642535010f2283082868",
+     "from": "9ed0bf9d9a3209acdb60e650eb157811b14be650..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "a1-9",
+    "kind": "account",
+    "text": "Running clock with --seconds, --date, --short, or --utc, and without --year, still produces its usual output.",
+    "source": {
+     "sha256": "5118857ed000382bd3f5874e05ae415c9262ee0efe2c417e26655619f9adbcac",
+     "from": "9ed0bf9d9a3209acdb60e650eb157811b14be650..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py.",
+    "source": {
+     "sha256": "f9829aad629fdc4b9a28395b01354d7235d4af2877eb2b5d0319e1ee8fb06415",
+     "from": "9ed0bf9d9a3209acdb60e650eb157811b14be650..60f982c2391f12686975461b73d8b9af99083a03"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6",
+  "a1-7",
+  "a1-8",
+  "a1-9"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: With --year, the clock prints only the year, even with --seconds or --date."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

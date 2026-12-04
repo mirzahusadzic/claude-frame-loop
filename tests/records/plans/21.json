@@ -1,0 +1,557 @@
+{
+ "kind": "piece",
+ "place": "",
+ "title": "时钟的 --quarter 选项",
+ "items": [
+  {
+   "words": "给时钟加一个 --quarter 选项，打印当前季度。",
+   "of": "给时钟加一个 --quarter 选项，打印当前季度。",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "QUP1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "为 --quarter 选项写一个测试。",
+   "of": "为 --quarter 选项写一个测试。",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "QUP2",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "季度由一个只看日期的函数算出。",
+   "of": "给时钟加一个 --quarter 选项，打印当前季度。",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     },
+     {
+      "kind": "item",
+      "id": "QUP2"
+     }
+    ],
+    "parts": []
+   }
+  },
+  {
+   "words": "时钟回答当下是一年中的第几个季度。",
+   "of": "给时钟加一个 --quarter 选项，打印当前季度。",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "12 月里用 --quarter 运行时钟，打印 Q4。"
+    ],
+    "reversal": {
+     "words": "It is not so that 时钟回答当下是一年中的第几个季度。",
+     "lines": [
+      "It is not so that 12 月里用 --quarter 运行时钟，打印 Q4。"
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 2,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     },
+     {
+      "kind": "item",
+      "id": "QUP2"
+     }
+    ],
+    "parts": [
+     {
+      "id": "QIN1",
+      "layer": "product_posture",
+      "role": "interpretation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "QUP1"
+       }
+      ],
+      "words": "12 月里用 --quarter 运行时钟，打印 Q4。",
+      "check": {
+       "how": "person",
+       "words": "--quarter 打印成 Q4 这样的形式可以吗?"
+      },
+      "ask": "--quarter 打印成 Q4 这样的形式可以吗?"
+     }
+    ]
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "时钟能说出任意日期所在的季度。",
+   "command": "python3 -c \"import clock;from datetime import date;assert [clock.quarter_of(date(2026,m,15)) for m in range(1,13)]==[1,1,1,2,2,2,3,3,3,4,4,4];assert clock.quarter_of(date(2026,3,31))==1 and clock.quarter_of(date(2026,4,1))==2 and clock.quarter_of(date(2026,12,31))==4\"",
+   "piece": "季度由一个只看日期的函数算出。",
+   "ledger": {
+    "id": "QIM1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     },
+     {
+      "kind": "item",
+      "id": "QFD1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "测试检查几个日期各在哪个季度。",
+   "command": "grep -q quarter_of test_clock.py && python3 -m unittest test_clock",
+   "piece": "季度由一个只看日期的函数算出。",
+   "ledger": {
+    "id": "QEV1",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP2"
+     },
+     {
+      "kind": "item",
+      "id": "QIM1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "用 --quarter 运行时钟，打印现在所在的季度。",
+   "command": "python3 -c \"import subprocess,sys;from datetime import date;b='Q%d'%((date.today().month-1)//3+1);o=subprocess.check_output([sys.executable,'clock.py','--quarter'],text=True).strip();a='Q%d'%((date.today().month-1)//3+1);assert o in (b,a),o\"",
+   "piece": "时钟回答当下是一年中的第几个季度。",
+   "ledger": {
+    "id": "QIM2",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     },
+     {
+      "kind": "item",
+      "id": "QIN1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "帮助文本列出 --quarter 选项。",
+   "command": "python3 clock.py --help | grep -q -- '--quarter'",
+   "piece": "时钟回答当下是一年中的第几个季度。",
+   "ledger": {
+    "id": "QIM3",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "不带 --quarter 时，时钟照旧打印时间。",
+   "command": "python3 -m unittest test_clock",
+   "piece": "时钟回答当下是一年中的第几个季度。",
+   "ledger": {
+    "id": "QIM4",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 61,
+      "to": 62
+     }
+    ]
+   }
+  },
+  {
+   "words": "测试检查 --quarter 的输出。",
+   "command": "grep -q -- '--quarter' test_clock.py && python3 -m unittest test_clock",
+   "piece": "时钟回答当下是一年中的第几个季度。",
+   "ledger": {
+    "id": "QEV2",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP2"
+     },
+     {
+      "kind": "item",
+      "id": "QIM2"
+     }
+    ]
+   }
+  },
+  {
+   "words": "--quarter 打印的季度与那个日期函数给出的一致。",
+   "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;b='Q%d'%clock.quarter_of(date.today());o=subprocess.check_output([sys.executable,'clock.py','--quarter'],text=True).strip();a='Q%d'%clock.quarter_of(date.today());assert o in (b,a),o\"",
+   "contract": {
+    "provider": "季度由一个只看日期的函数算出。",
+    "dependents": [
+     "时钟回答当下是一年中的第几个季度。"
+    ]
+   },
+   "ledger": {
+    "id": "QCT1",
+    "layer": "architecture",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QIM1"
+     },
+     {
+      "kind": "item",
+      "id": "QIM2"
+     }
+    ]
+   }
+  }
+ ],
+ "reason": null,
+ "found": [
+  {
+   "words": "时钟的其他选项各从一个只看日期的函数取值。",
+   "id": "QFD1",
+   "layer": "architecture",
+   "role": "implementation",
+   "provenance": "source_supported",
+   "status": "observed",
+   "rests": [
+    {
+     "kind": "lines",
+     "path": "clock.py",
+     "from": 29,
+     "to": 62
+    }
+   ]
+  }
+ ],
+ "ledger": {
+  "asked": "给时钟加一个 --quarter 选项，打印当前季度 🎉，并且为它写一个测试 ❤️",
+  "laid": "ad83527ebe311ee7d52274adcd2f95e0e07d7a08f366c9dd31dbc4dd7b1d3c4f",
+  "items": [
+   {
+    "id": "QUP1",
+    "words": "给时钟加一个 --quarter 选项，打印当前季度。",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "QUP2",
+    "words": "为 --quarter 选项写一个测试。",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     }
+    ],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "QFD1",
+    "words": "时钟的其他选项各从一个只看日期的函数取值。",
+    "layer": "architecture",
+    "role": "implementation",
+    "provenance": "source_supported",
+    "status": "observed",
+    "rests": [
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 29,
+      "to": 62
+     }
+    ],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "QIN1",
+    "words": "12 月里用 --quarter 运行时钟，打印 Q4。",
+    "layer": "product_posture",
+    "role": "interpretation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     }
+    ],
+    "check": {
+     "how": "person",
+     "words": "--quarter 打印成 Q4 这样的形式可以吗?"
+    },
+    "opening": false
+   },
+   {
+    "id": "QIM1",
+    "words": "时钟能说出任意日期所在的季度。",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     },
+     {
+      "kind": "item",
+      "id": "QFD1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "1 至 3 月为 1，10 至 12 月为 4，季度交界的日子也对。",
+     "command": "python3 -c \"import clock;from datetime import date;assert [clock.quarter_of(date(2026,m,15)) for m in range(1,13)]==[1,1,1,2,2,2,3,3,3,4,4,4];assert clock.quarter_of(date(2026,3,31))==1 and clock.quarter_of(date(2026,4,1))==2 and clock.quarter_of(date(2026,12,31))==4\""
+    },
+    "opening": false
+   },
+   {
+    "id": "QIM2",
+    "words": "用 --quarter 运行时钟，打印现在所在的季度。",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     },
+     {
+      "kind": "item",
+      "id": "QIN1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "输出与按今天月份另算的 Q1 至 Q4 相符。",
+     "command": "python3 -c \"import subprocess,sys;from datetime import date;b='Q%d'%((date.today().month-1)//3+1);o=subprocess.check_output([sys.executable,'clock.py','--quarter'],text=True).strip();a='Q%d'%((date.today().month-1)//3+1);assert o in (b,a),o\""
+    },
+    "opening": false
+   },
+   {
+    "id": "QIM3",
+    "words": "帮助文本列出 --quarter 选项。",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "帮助文本里能找到 --quarter。",
+     "command": "python3 clock.py --help | grep -q -- '--quarter'"
+    },
+    "opening": false
+   },
+   {
+    "id": "QIM4",
+    "words": "不带 --quarter 时，时钟照旧打印时间。",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 61,
+      "to": 62
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "原有测试全部通过。",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "QCT1",
+    "words": "--quarter 打印的季度与那个日期函数给出的一致。",
+    "layer": "architecture",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QIM1"
+     },
+     {
+      "kind": "item",
+      "id": "QIM2"
+     }
+    ],
+    "check": {
+     "how": "contract",
+     "words": "选项的输出就是函数对今天给出的季度。",
+     "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;b='Q%d'%clock.quarter_of(date.today());o=subprocess.check_output([sys.executable,'clock.py','--quarter'],text=True).strip();a='Q%d'%clock.quarter_of(date.today());assert o in (b,a),o\"",
+     "provider": "季度由一个只看日期的函数算出。",
+     "dependents": [
+      "时钟回答当下是一年中的第几个季度。"
+     ]
+    },
+    "opening": false
+   },
+   {
+    "id": "QEV1",
+    "words": "测试检查几个日期各在哪个季度。",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP2"
+     },
+     {
+      "kind": "item",
+      "id": "QIM1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "测试文件用到 quarter_of，且全部测试通过。",
+     "command": "grep -q quarter_of test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "QEV2",
+    "words": "测试检查 --quarter 的输出。",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "QUP2"
+     },
+     {
+      "kind": "item",
+      "id": "QIM2"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "测试文件用到 --quarter，且全部测试通过。",
+     "command": "grep -q -- '--quarter' test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   }
+  ],
+  "order": [
+   {
+    "words": "季度由一个只看日期的函数算出。",
+    "carries": [
+     "QIM1",
+     "QEV1"
+    ]
+   },
+   {
+    "words": "时钟回答当下是一年中的第几个季度。",
+    "carries": [
+     "QIN1",
+     "QIM2",
+     "QIM3",
+     "QIM4",
+     "QEV2"
+    ]
+   }
+  ]
+ },
+ "id": "21"
+}

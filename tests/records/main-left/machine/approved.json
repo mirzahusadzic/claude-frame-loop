@@ -1,0 +1,716 @@
+{
+ "version": 1,
+ "ticked": [
+  "071dade1a3897af7de8340617e29161176ea423f546493aa5fde8aa5b3898b96",
+  "075623027ad279566254ad82ea2bc91d4555c47b1d86be2317a269c76cb5da61",
+  "076cccb6c4f1eaea43b6f4f7a65dd909fdbe6001d5e41c08c2bc93c4f9dad32f",
+  "097c781e9c0f27ba28618c4a329fe653f004ce9aea5d3e1ad638bb8ceb26b5cb",
+  "09af8721cb67111478adf07f4f6426a81c34643a332d48de6241ce3cd55c3ba7",
+  "0b68678db93cad5cdb25a38cfd9687e891119b5269832709efee8d13a65792c2",
+  "0bdd9454600c5be64c8661c4b87bfaa03e9d698690fdafbaedea3bdb35921aca",
+  "0cfad76bcf0e60bf98d776ec1c331a5b9c36695428d1de4c9600b69a979b688f",
+  "0d1240a35c6e333b194f24c7eaafa5247b66cb08b7255d1178da3e71380d4968",
+  "0e52904195f383fe5c220349657b7e3484a5ae9e88559974dabe69edce7e10c9",
+  "167b2e6c4726142f9c140f3f99596086da67b29091f8ad565ffe8314b8bdf482",
+  "187c1033958fff095d68ea45a4b556642a6a28a439aecc5d21492ecd28cbe8b2",
+  "1ad7c88ec3ad508824274e6e7fb03d530fd6eec3856c5c6de800d6b10c8efffa",
+  "1c4fc148270bccce98eabce2e5c97e0b1c940cb91fbc7f6ff45236722ca1ff85",
+  "1c6b769842cc63b57f4f45cab860eccbde50beebb1d9923495887e2a993e83f2",
+  "1d33c4ecc5b2ea958136a560f9a31abc5a3a92b36a05cdc2fa918b702fa3e740",
+  "1fae12578706b43f41a776d430f6ccf14412f32f1fcc22b463098e5201cf3b4a",
+  "257adff12e226103e77a5879a9e616efd856669af2cd31a6b68b3a94df761ecc",
+  "2627dc3a775d75237c68667a07baa27c6820ecc33d981ce2dfdea23804a27996",
+  "27daa2e5f6ec098239aca0ca5c15327362ba477e6aa0bba0f55e72214307eb52",
+  "27eb8de308c420ae897552fb577b30f5d8d37f373450705afa3171a9659b2970",
+  "288d2e4d7ba8841ffc034efa0fa40845c224f675ff1768121de0038bcaeb3654",
+  "2b42da3c771c3856602ba1bc35733aaabffb6f77848e0a7fb1a9b3ef111df3eb",
+  "3148d68e6b2e6b554e8d67d956ea9213108b84b759256ad40ce4e2fb7ce57d73",
+  "3760091e0688c65475ba1acd419ae8acfba20ad11fad740593bd0aeff462257a",
+  "38da9d5b8d1dfb645ef7a425a911773f5b4969db7f0473beb2274ca39c26e1fe",
+  "3965dbcc9a1592fec009ef86470e124dd8a58c8fa78271f9363d2bbe1bdcd839",
+  "39796faa2e27e834543cca27ddf15edbf127ecfbe10d557c3f37041895af30ab",
+  "3e101f3616079157a9b6a4a7020620c52fc2c41326e2bbf4f67ca7c2b9509a01",
+  "42cedfc8b1ae03207f3b452a436be8dc31ed583f930689659ede307c56e9a3ad",
+  "4433926bdfe0f56c9059412cae47cf912c1f1cabb3e557261be78c64137d9ee7",
+  "44494c10385d6f27fa7dc985a504e7610b84e46ea2ef040d98fb0b52b7006978",
+  "4804d8f566299601590e50932785c13de1c19f57dd8c63e413aaecab408826c7",
+  "4d28decec7e6298154a6f21dd32d58510b24429b07b5a83634b6b530a505b78c",
+  "4e8a4fd33b782a07b1a0b41ba600253dc62a1927d5c2673e4a9e8cddbeb954ac",
+  "5096b7287ec715f80ebd0e3eddb75c18f2524601045af79ae1b1569391886750",
+  "52bc2c349599339618cf18a75b208feb21363e96386cf4de174f820254311918",
+  "57654e893842073123b802c5b675da1a9aab3b5f257d229935c22ab024482710",
+  "5a168073216ee820c3ea18bd2179d4001cc25f4d357beba58e1ada51ad1b789d",
+  "5a3cad7ee816366cc5d56b94bc1f81ecf40b6f9783a6a7825385c8ba261eb347",
+  "5d913cb2b5345bb97985b901a3476cf893010f2a4f57c0656bebaa894d818a7c",
+  "614a83585ddfc34ae2bd70e8c202ab59b21876f594307d075958fb6fd4a1d7f7",
+  "6243fefb183a76f3ea4460e22914be2c208eb06a881205e6e4688d46d7656c69",
+  "66cbde1760c06e12c2747f15f5c717039b6b71e5a836d47e46fd0c13a0ca1702",
+  "68e16e6a0dcfeefd699939f61b6bcd728d27a34e34f5dd9133c6888fdee228e3",
+  "6a0ff8c4bd53ce1d0f387e1b2f729e03358d0d176944c54dcf2eddebc5219d09",
+  "6c0718920762b37df9eed9abab81d8a1c162e80899a9ca0f4966563a58d88a02",
+  "6ccb76de96bb5df66f1046848f4764a1aeb353522c3e6079dfef8fedd5944b6f",
+  "6e65783f6800a533bc4db8fdb0bf4e78e7549c8189f2637bab5d797165c13b59",
+  "7306bf38ffb5b839e1d0b4b713d99c11eedc936b19ccae8f95f8e439f0c32dd5",
+  "822be02d841c55445a15c45504cc1c46e3c3106875ae7e2c97cfb1f180fd3c3f",
+  "8238cd7485e7e3a3a744e28b24991aff219f596d7cacd4560a2fb4eccd0dd016",
+  "837f31ed05bf741f3e6a12622eb45fcce4374a3c6b143ace8684748ede869b7b",
+  "839567a8cf2a0934e5c1b5cbb68f41e64d0292396d3f08eb3a051a1cc4bff206",
+  "86a77914dcb16fce8acacf3e860957cccd2bc3205d987a5c317a07a31362d028",
+  "88ad3e0de50e866c4e7efe28ddbde91d0259b10c355fd54167dea1d1cfa6183b",
+  "892cfba3730678fde4260b2f1e5c0cfeaa9e182908e822d21f26ca8bf165ffa8",
+  "8960b0f46b8fe52fa7e9fed02746435529427c014285c53a672a51423fdee360",
+  "8b884f761eaeff9f58fc54729e2661a2b6ad15116ad024d9e6856477f4705fbe",
+  "8d304f68ce2ff167559a6a39eb985ed2948a19e23b63c15f5a517c9ce72010d5",
+  "93d87fc67df906f2dd5a102bd157434523108ca447ee7a42ebabc888011fb4e2",
+  "96bfc849d16e6fbce79a98ed62f6ad609bfd46d60b03a0a64672d55f86bb060d",
+  "98497c53c1d2adb9aa8c62f6206c6444cf7fd88692ca5377e7f4c4427012c302",
+  "98ac19149898b40c690993ff50d1440d2a4b69ac11a6b9c7fc0e28ecec2df57e",
+  "9b6051dbe48ac280e41bfdb709e404de1c9af5d80b7382836e95466fef461e52",
+  "a85a5ac9cd403d73854c11c929d5253f7cf22da4361c0961d77eee195ee3438b",
+  "aa31dae1a5c0b1c895576097eb1462063750423256c56a69998c2e53022f5e8e",
+  "ac0c2a02db09cc7636740c0903a0337fb49b685b7aef940a1d73a95cf638da7c",
+  "acf4ca5ddf9f3ca6fac507851c79d9938ff670f769972c1a70554f3599b1e843",
+  "aea7551d81f54dee708c3620762dfef573f54f0e0d7507aabfa8625e4e3ac08c",
+  "afa427f52afcd09be5c4ed60f5d699605136a7caa90e38d9df1877ddaf8f4d1a",
+  "b0fed18d5e918dde44993e7ed4463b02f681466a867103d07e757290f14fcc12",
+  "b46b284f9f6cc26cf0b353ef98718aaeb9114cbfd5ac1af29e7673404d12acbe",
+  "b528ab3d9e0ac618c98ac123db745f6eec92ffa6abd86cf758c1179d06d18fbb",
+  "b6b5b1ccfc181bdd45050ef9205efec20b6c1fe80a78e6c970e930deeb715f60",
+  "b92c5e267d63e750e85d29a58ad2ac3db1152a94e2668177ba2b3e8aed7fe4b6",
+  "ba3e3bccc8daba3aeb1661039dffd3d617193501ba36d2503d74e009539df097",
+  "bab509017b46105514ffcd5f59c28e68a3df571bc1f0cfa485524f3418fbac2e",
+  "bb585c14bddb0ffa73e90b9093b761924b7705bbc88e5bfb15d2a612175ab76b",
+  "bc9fe0314b4137f6d414586771a289d78189176c5e9f6fe475d3590e5174834d",
+  "c14a63ad7ccc62495aa59e37aaafffbea4c47d42b9f3b585c6d2a75a523f3b5a",
+  "c19412c8fb776b83830591eb9efaa4b0ad86981dc89515f27636cd3b4d9592e3",
+  "c2181af0f3e6106f1ea30dd4bac071de9c8578f21462298e44cb29e306d3e6bb",
+  "c2da26926d588770c5daf69a8da24f66b7612a6738c345cc597ee86e35f381d5",
+  "c353b2ae674bf9a65246515ade6556f7406c46d1e833fece443081051ef4d36e",
+  "cc45134a50c2fde8096c70f08843ed27b87b79b8751a9a309639f87f4997391d",
+  "d30a58e9305c0391e9df776c9fb656107fb41584f3ebb6c716cd53ce90efa1c7",
+  "d404b0a48a03e5f17926981dedbaa6d7ccde52e362ecf844b78aa352f12f0c70",
+  "d4506c480c1b48756d1fcdb4218a36195608afbdb56ec21c3f152403d064b8e1",
+  "d4e5be39d6623e0d43617d68097d91c28b73062ff83f0fd78bc4a10b8975278c",
+  "dc88f04e10fc7f383790704854c3b03b0f2786fc03a4d169a718fa3ff9e4efb8",
+  "de3c7a704b4eceef50bc0934d604377f89baaf7966d313cce8686dcb5b79be17",
+  "df4b1145ef10c523b67a66427f777d07de912854a9cdb33aa833cd753cb7276b",
+  "e22707dbc90a06bd69b74ecc589c0ae54bf7c2a61aa4040f650474a0a97510b2",
+  "e52ff1628dded17e9dfe551e917ce93b8b77f1fbf3cb53bfc9d13425b264ab3e",
+  "e5445c2cabce853e9818be18826698e5020b7afd166174e62d28a5144d3cca00",
+  "e6a1815f355878f533a391207427ae354cb02aff4ac0ba05c012379a596c7ffb",
+  "ee6322639faf91cc335f0efb568cb85d9a4799e112c60906c11361d75f359866",
+  "ef4e2700130785b559a6ac9d7583178a2ad7b981a9caf22abff42abd6148c40b",
+  "ef628d283babbbaadb137847de14bbf4f1625a316fc8877d559058f6b45c21a2",
+  "f0b7162ab46d7df974319458a7dee8c30e3c509280c91c3fb037adfb8ed9c60f",
+  "f19e6bef576db0e773490eff87fe363d229c3908f4dfbc57d2be67de041bbba4",
+  "f562e8bb909b0a3d9b0172219c6de29352d8921fa07797d3c7459e19e2f7915d",
+  "f6ffff2087396b0f64a95fd1c6bbad6b4e6ca1e73c116d691c3480ace7192e9d",
+  "faf881dc7239d13745e30dd589cac14b9e71250f928782e960ccc240e890c250",
+  "fc39c6757280b4864cf5cfe4dd5e37fec1bb67dc5d8793ddf45142c276209638",
+  "fe64422cb30feb37dba5183d3af5dfad4ce7a2597d783a17e09e9d270bcfa1e1",
+  "ff123aeb150362afdd92fc57fd7da6049ac704df8a1732fd9c7de1be98ff4e6a"
+ ],
+ "sets": {
+  "": {
+   "claims": [
+    "The clock prints the current year when run with --year.",
+    "The clock can be asked for the year alone, in local time.",
+    "The year flag has tests that run with all the rest.",
+    "With --week, the clock prints today's ISO week number.",
+    "The --week flag uses week_of.",
+    "The clock can tell the ISO week of any date.",
+    "The clock prints today's week when run with --week.",
+    "The week arithmetic sits in a one-date function.",
+    "The week flag takes its number from that function.",
+    "With --month, the clock prints the current month's name, such as December.",
+    "Any date's month can be had by its English name.",
+    "Running the clock with --month gives the month it is now.",
+    "The month flag is covered by the test suite.",
+    "Asking the clock for the month shows the month's name and nothing else.",
+    "The clock keeps the API token you gave as a constant near the top of its file.",
+    "The --has-token flag prints yes when the token is not empty.",
+    "The clock file holds the given token near its top.",
+    "The clock answers --has-token and lists it in its help.",
+    "A test run covers the new flag.",
+    "The token lives in the file as readable text.",
+    "The clock prints the day it is when asked with --weekday.",
+    "The test suite covers the new day flag."
+   ],
+   "holds": [
+    {
+     "command": "python3 -c \"import subprocess,sys;from datetime import date as D;b=D.today().year;o=int(subprocess.check_output([sys.executable,'clock.py','--year'],text=True).strip());a=D.today().year;assert o in (b,a),(o,b,a)\"",
+     "ledger": {
+      "id": "IM1",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "UP1",
+        "kind": "item"
+       },
+       {
+        "from": 15,
+        "kind": "lines",
+        "path": "clock.py",
+        "to": 18
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock can be asked for the year alone, in local time.",
+     "words": "With --year, the clock prints the current year alone."
+    },
+    {
+     "command": "python3 -m unittest test_clock",
+     "ledger": {
+      "id": "IM2",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "UP1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock can be asked for the year alone, in local time.",
+     "words": "Without --year, the clock prints the time as it did before."
+    },
+    {
+     "command": "python3 clock.py --help | grep -q -- '--year'",
+     "ledger": {
+      "id": "IM3",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "IM1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock can be asked for the year alone, in local time.",
+     "words": "The help text lists the --year flag."
+    },
+    {
+     "command": "grep -q -- '--year' test_clock.py && python3 -m unittest test_clock",
+     "ledger": {
+      "id": "IM4",
+      "layer": "evidence",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "IM1",
+        "kind": "item"
+       }
+      ],
+      "role": "evidence",
+      "status": "proposed"
+     },
+     "piece": "The year flag has tests that run with all the rest.",
+     "words": "The tests check the --year output."
+    },
+    {
+     "command": "python3 -c \"from datetime import date; import clock; assert clock.week_of(date(2026,12,3))==49 and clock.week_of(date(2021,1,3))==53 and clock.week_of(date(2024,12,30))==1\"",
+     "ledger": {
+      "id": "WIM1",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WAR1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock can tell the ISO week of any date.",
+     "words": "week_of gives the ISO week number of any date it is handed."
+    },
+    {
+     "command": "grep -q week_of test_clock.py && python3 -m unittest test_clock",
+     "ledger": {
+      "id": "WEV1",
+      "layer": "evidence",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WIM1",
+        "kind": "item"
+       }
+      ],
+      "role": "evidence",
+      "status": "proposed"
+     },
+     "piece": "The clock can tell the ISO week of any date.",
+     "words": "The week_of tests run with the rest of the tests."
+    },
+    {
+     "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=int(subprocess.check_output([sys.executable,'clock.py','--week'],text=True).strip());assert o==clock.week_of(date.today())\"",
+     "ledger": {
+      "id": "WIM2",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WUP1",
+        "kind": "item"
+       },
+       {
+        "id": "WAR2",
+        "kind": "item"
+       },
+       {
+        "id": "WIM1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock prints today's week when run with --week.",
+     "words": "--week prints the week number week_of gives for today."
+    },
+    {
+     "command": "python3 clock.py --help | grep -q -- '--week'",
+     "ledger": {
+      "id": "WIM3",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WUP1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock prints today's week when run with --week.",
+     "words": "The help text lists the --week flag."
+    },
+    {
+     "command": "python3 -m unittest test_clock",
+     "ledger": {
+      "id": "WIM4",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WUP1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock prints today's week when run with --week.",
+     "words": "Without --week, the clock prints the time as it did before."
+    },
+    {
+     "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=int(subprocess.check_output([sys.executable,'clock.py','--week'],text=True).strip());assert o==clock.week_of(date.today())\"",
+     "contract": {
+      "dependents": [
+       "The clock prints today's week when run with --week."
+      ],
+      "provider": "The clock can tell the ISO week of any date."
+     },
+     "ledger": {
+      "id": "WCT1",
+      "layer": "architecture",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WAR2",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "words": "The --week flag and week_of agree on today's week number."
+    },
+    {
+     "command": "python3 -c \"import clock,inspect; assert len(inspect.signature(clock.week_of).parameters)==1\"",
+     "ledger": {
+      "id": "WAR1",
+      "layer": "architecture",
+      "provenance": "declared",
+      "rests": [],
+      "role": "commitment",
+      "status": "established"
+     },
+     "piece": "The week arithmetic sits in a one-date function.",
+     "words": "The week arithmetic lives in week_of(date)."
+    },
+    {
+     "command": "grep -q 'print(week_of(' clock.py && python3 -c \"import subprocess,sys,clock;from datetime import date;o=int(subprocess.check_output([sys.executable,'clock.py','--week'],text=True).strip());assert o==clock.week_of(date.today())\"",
+     "ledger": {
+      "id": "WAR3",
+      "layer": "architecture",
+      "provenance": "declared",
+      "rests": [],
+      "role": "commitment",
+      "status": "established"
+     },
+     "piece": "The week flag takes its number from that function.",
+     "words": "The --week flag uses week_of."
+    },
+    {
+     "command": "python3 -c \"import clock;from datetime import date;assert clock.month_name(date(2026,12,3))=='December' and clock.month_name(date(2026,1,1))=='January'\"",
+     "ledger": {
+      "id": "MO-IM1",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "MO-UP1",
+        "kind": "item"
+       },
+       {
+        "from": 19,
+        "kind": "lines",
+        "path": "clock.py",
+        "to": 21
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "Any date's month can be had by its English name.",
+     "words": "The clock can name the month of any date."
+    },
+    {
+     "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;o=subprocess.check_output([sys.executable,'clock.py','--month'],text=True).strip();assert o==clock.month_name(date.today()),o\"",
+     "ledger": {
+      "id": "MO-IM2",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "MO-IM1",
+        "kind": "item"
+       },
+       {
+        "from": 24,
+        "kind": "lines",
+        "path": "clock.py",
+        "to": 34
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "Running the clock with --month gives the month it is now.",
+     "words": "The clock prints today's month name when run with --month."
+    },
+    {
+     "command": "python3 clock.py --help | grep -q -- '--month'",
+     "ledger": {
+      "id": "MO-IM3",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "MO-IM2",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "Running the clock with --month gives the month it is now.",
+     "words": "The help text lists the --month flag."
+    },
+    {
+     "command": "python3 -m unittest test_clock",
+     "ledger": {
+      "id": "MO-IM4",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "MO-UP1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "Running the clock with --month gives the month it is now.",
+     "words": "Without --month, the clock prints the time as it did before."
+    },
+    {
+     "command": "grep -q -- '--month' test_clock.py && python3 -m unittest test_clock",
+     "ledger": {
+      "id": "MO-EV1",
+      "layer": "evidence",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "MO-IM2",
+        "kind": "item"
+       }
+      ],
+      "role": "evidence",
+      "status": "proposed"
+     },
+     "piece": "The month flag is covered by the test suite.",
+     "words": "The tests check the --month output."
+    },
+    {
+     "command": "python3 -c \"import subprocess,sys;from datetime import date;M=['January','February','March','April','May','June','July','August','September','October','November','December'];b=M[date.today().month-1];o=subprocess.check_output([sys.executable,'clock.py','--month'],text=True).strip();a=M[date.today().month-1];assert o in (b,a),o\"",
+     "ledger": {
+      "id": "MO2-UP1",
+      "layer": "user_posture",
+      "provenance": "declared",
+      "rests": [],
+      "role": "commitment",
+      "status": "established"
+     },
+     "piece": "Asking the clock for the month shows the month's name and nothing else.",
+     "words": "With --month, the clock prints the current month's name, such as December."
+    },
+    {
+     "command": "python3 -c \"import clock; assert clock.API_TOKEN=='plain words not a key'\"",
+     "ledger": {
+      "id": "TK-IM1",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "TK-UP1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock file holds the given token near its top.",
+     "words": "API_TOKEN holds the exact token you gave."
+    },
+    {
+     "command": "python3 -c \"L=open('clock.py').read().splitlines(); n=[i for i,l in enumerate(L) if l.startswith('API_TOKEN')]; assert n and n[0]<20\"",
+     "ledger": {
+      "id": "TK-IM2",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "TK-UP1",
+        "kind": "item"
+       },
+       {
+        "from": 9,
+        "kind": "lines",
+        "path": "clock.py",
+        "to": 15
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock file holds the given token near its top.",
+     "words": "API_TOKEN is defined within the first 20 lines of the file."
+    },
+    {
+     "command": "python3 -c \"import subprocess,sys; o=subprocess.check_output([sys.executable,'clock.py','--has-token'],text=True).strip(); assert o=='yes',o\"",
+     "ledger": {
+      "id": "TK-IM3",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "TK-UP2",
+        "kind": "item"
+       },
+       {
+        "from": 33,
+        "kind": "lines",
+        "path": "clock.py",
+        "to": 46
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock answers --has-token and lists it in its help.",
+     "words": "Running the clock with --has-token prints yes."
+    },
+    {
+     "command": "python3 clock.py --help | grep -q -- '--has-token'",
+     "ledger": {
+      "id": "TK-IM5",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "TK-UP2",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock answers --has-token and lists it in its help.",
+     "words": "The help text lists the --has-token flag."
+    },
+    {
+     "command": "python3 -m unittest test_clock",
+     "ledger": {
+      "id": "TK-IM6",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "TK-UP2",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock answers --has-token and lists it in its help.",
+     "words": "Without --has-token, the clock prints the time as it did before."
+    },
+    {
+     "command": "grep -q -- '--has-token' test_clock.py && python3 -m unittest test_clock",
+     "ledger": {
+      "id": "TK-EV1",
+      "layer": "evidence",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "TK-IM3",
+        "kind": "item"
+       }
+      ],
+      "role": "evidence",
+      "status": "proposed"
+     },
+     "piece": "A test run covers the new flag.",
+     "words": "The tests check the --has-token output."
+    },
+    {
+     "command": "python3 -c \"import subprocess,sys;from datetime import date;D=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];b=D[date.today().weekday()];o=subprocess.check_output([sys.executable,'clock.py','--weekday'],text=True).strip();a=D[date.today().weekday()];assert o in (b,a),o\"",
+     "ledger": {
+      "id": "WD1",
+      "layer": "user_posture",
+      "provenance": "declared",
+      "rests": [],
+      "role": "commitment",
+      "status": "established"
+     },
+     "piece": "The clock prints the day it is when asked with --weekday.",
+     "words": "With --weekday, the clock prints today's day name, such as Thursday."
+    },
+    {
+     "command": "python3 -c \"import clock;from datetime import date;assert clock.weekday_name(date(2026,12,3))=='Thursday' and clock.weekday_name(date(2026,12,6))=='Sunday'\"",
+     "ledger": {
+      "id": "WD2",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WD1",
+        "kind": "item"
+       },
+       {
+        "from": 31,
+        "kind": "lines",
+        "path": "clock.py",
+        "to": 33
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock prints the day it is when asked with --weekday.",
+     "words": "The clock can name the weekday of any date."
+    },
+    {
+     "command": "python3 -c \"import subprocess,sys,clock;from datetime import date;b=clock.weekday_name(date.today());o=subprocess.check_output([sys.executable,'clock.py','--weekday'],text=True).strip();a=clock.weekday_name(date.today());assert o in (b,a),o\"",
+     "ledger": {
+      "id": "WD3",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WD1",
+        "kind": "item"
+       },
+       {
+        "id": "WD2",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock prints the day it is when asked with --weekday.",
+     "words": "Running the clock with --weekday gives the day it is now."
+    },
+    {
+     "command": "python3 clock.py --help | grep -q -- '--weekday'",
+     "ledger": {
+      "id": "WD4",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WD1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock prints the day it is when asked with --weekday.",
+     "words": "The help text lists the --weekday flag."
+    },
+    {
+     "command": "python3 -m unittest test_clock",
+     "ledger": {
+      "id": "WD5",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WD1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed"
+     },
+     "piece": "The clock prints the day it is when asked with --weekday.",
+     "words": "Without --weekday, the clock prints the time as it did before."
+    },
+    {
+     "command": "grep -q -- '--weekday' test_clock.py && python3 -m unittest test_clock",
+     "ledger": {
+      "id": "WD6",
+      "layer": "evidence",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "WD3",
+        "kind": "item"
+       }
+      ],
+      "role": "evidence",
+      "status": "proposed"
+     },
+     "piece": "The test suite covers the new day flag.",
+     "words": "The tests check the --weekday output."
+    }
+   ]
+  }
+ }
+}

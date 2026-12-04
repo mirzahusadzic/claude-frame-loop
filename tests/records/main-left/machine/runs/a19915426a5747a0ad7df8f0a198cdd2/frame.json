@@ -1,0 +1,67 @@
+{
+ "name": "which-ca37a5a9000247c0594cb69e81368262",
+ "relation": "each line of the account of the work serves one of the person's claims, or none of them",
+ "locus": "the person's claims, and one line of the account of the work",
+ "role": "a reader without reasoning, naming the claim a line of the account serves",
+ "grain": "one line of the account of one change",
+ "purpose": "tell which of the person's claims each thing the work did serves, or that it serves none",
+ "trajectory": "the claims, the line, the reader's answer",
+ "crossing": "work nobody asked for, told to the person, and the lines each claim is read against",
+ "promise": "a line serves a claim only by what the line says, never by the session's word",
+ "baseline": "the claims and the line as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "c1",
+    "kind": "claim",
+    "text": "claim-1, at the root: Run with no arguments, clock.py prints the local time as HH:MM."
+   },
+   {
+    "id": "c2",
+    "kind": "claim",
+    "text": "claim-2, at the root: Run with --seconds, clock.py prints the local time as HH:MM:SS."
+   }
+  ]
+ },
+ "anchors": [
+  "c1",
+  "c2"
+ ],
+ "inputs": [
+  {
+   "id": "l1",
+   "text": "The clock test now checks that the script prints HH:MM with no options and HH:MM:SS with the seconds option, each in the expected shape and within a second's turn of the current time."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "claim-1",
+   "claim-2",
+   "none",
+   "unclear"
+  ],
+  "instruction": "You are given two parts, parted by a line of dashes: first the claims a person holds about their software, each after its label; then one line of an account of a code change, saying one thing the change made the software do, or, where it begins «The implementer says», what the one who made the change said of it. Which claim does the line serve: which claim does what it tells bear on, as work that makes the claim true or that makes it false? A test or a document of what a claim names serves that claim. Answer with that claim's label. Answer none where the line serves no claim listed, as work nobody asked for, and where no claim is listed. Answer unclear where it serves more than one claim, or where you cannot say. Judge by the words only, never by what you know or guess about the project."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true
+ },
+ "allowed": {
+  "ablation": [
+   "none",
+   "unclear"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 1
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "anthropic/claude-sonnet-5-5",
+  "reasoning": "none",
+  "fallback": "none"
+ }
+}

@@ -1,0 +1,156 @@
+{
+ "name": "reading-75a6e475547bdcb3-b1f775056a2051839f778d3cad2e6507",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "Running the script from a terminal prints the current local time as a two-digit hour and two-digit minute on a 24-hour clock, such as 09:05 or 23:47.\nThe printed output contains no seconds and no date.\nThe script prints one line and exits with status zero.\nExtra words typed after the script's name are ignored, and the output is the same as with no extra words.\nImporting the script and calling its time-formatting function with no argument returns the current local time as text in the same two-digit 24-hour form.\nCalling that function with a specific date and time returns that moment's hour and minute as text in the same form, with seconds and date dropped.",
+    "source": {
+     "sha256": "33de7717cbf0da812b4cd8b5b0d1fa43e8e1358a5c7fe722d866a9204f9a18a2",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..b1381fa1bc50d2290544e5fcb2602b57c897402c"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py, test_clock.py.",
+    "source": {
+     "sha256": "5e1faced9933a246927af977a492720925720e40884039163b5e5d6166a761ae",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..b1381fa1bc50d2290544e5fcb2602b57c897402c"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "Running the clock program with no options prints the current local time as hours and minutes separated by a colon.",
+    "source": {
+     "sha256": "49ae127f833e3684a046062018178b5c8ca3b40323bfa8d9143739ab3fcf43d9",
+     "from": "b1381fa1bc50d2290544e5fcb2602b57c897402c..1ccf68e1c9e5231ef9e19fa708159933c7c42ee4"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "The year option may be shortened to any form that no other option starts with, such as its first two letters after the dashes, and it still works.",
+    "source": {
+     "sha256": "f535d7e3d9039fe1bc2c75f8587eb990785098f325294eb951000c144b8512f5",
+     "from": "b1381fa1bc50d2290544e5fcb2602b57c897402c..1ccf68e1c9e5231ef9e19fa708159933c7c42ee4"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "Running the clock program with the help option prints a short usage line and a description saying the program prints the local time now as hours and minutes.",
+    "source": {
+     "sha256": "e3aff50451b2da8f8b4b32181e779de0bf75767032c0e7f81af61b9101b9e19c",
+     "from": "b1381fa1bc50d2290544e5fcb2602b57c897402c..1ccf68e1c9e5231ef9e19fa708159933c7c42ee4"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "Running the clock program with the help option lists the year option, with a note that it prints the current year instead.",
+    "source": {
+     "sha256": "4d58dbb6ea83856429ebc850dbf3b203a66e4bffee5060900fd8b75f877fcf8e",
+     "from": "b1381fa1bc50d2290544e5fcb2602b57c897402c..1ccf68e1c9e5231ef9e19fa708159933c7c42ee4"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "Running the clock program with the help option exits without printing the time.",
+    "source": {
+     "sha256": "c6cefc673d64f99eda704eaef36e6b7e8aa8c43fdd636214f13635cafbe74b06",
+     "from": "b1381fa1bc50d2290544e5fcb2602b57c897402c..1ccf68e1c9e5231ef9e19fa708159933c7c42ee4"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "A caller that runs the clock program's main routine from other code can pass it a list of options directly.",
+    "source": {
+     "sha256": "3ed0c764d120391156a0464919a53ee224a9c3726bd80765ecba71699ea1c9e6",
+     "from": "b1381fa1bc50d2290544e5fcb2602b57c897402c..1ccf68e1c9e5231ef9e19fa708159933c7c42ee4"
+    }
+   },
+   {
+    "id": "a1-7",
+    "kind": "account",
+    "text": "When a caller passes no list of options to the clock program's main routine, the options are read from the command line, as before.",
+    "source": {
+     "sha256": "4c3e5110aed0b29928b63d5aab662266bf671086be3aeb5b6f7399215c9d16d3",
+     "from": "b1381fa1bc50d2290544e5fcb2602b57c897402c..1ccf68e1c9e5231ef9e19fa708159933c7c42ee4"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py, test_clock.py.",
+    "source": {
+     "sha256": "c8eb47f6ec89c398c9891933e13028a09fe95489ae3b701ef416968d10c7719f",
+     "from": "b1381fa1bc50d2290544e5fcb2602b57c897402c..1ccf68e1c9e5231ef9e19fa708159933c7c42ee4"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6",
+  "a1-7"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: The clock prints the current year when run with --year."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

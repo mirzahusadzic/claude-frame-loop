@@ -1,0 +1,521 @@
+{
+ "kind": "piece",
+ "place": "",
+ "title": "The clock tells the day of the year",
+ "items": [
+  {
+   "words": "The clock has a --doy flag that prints the day of the year as a number.",
+   "of": "The clock has a --doy flag that prints the day of the year as a number.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "DOY.UP1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "The clock reports how far into the year today is when asked with --doy.",
+   "of": "The clock has a --doy flag that prints the day of the year as a number.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "Early in the year, --doy prints a plain number such as 5, not 005."
+    ],
+    "reversal": {
+     "words": "It is not so that The clock reports how far into the year today is when asked with --doy.",
+     "lines": [
+      "It is not so that Early in the year, --doy prints a plain number such as 5, not 005."
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP1"
+     }
+    ],
+    "parts": [
+     {
+      "id": "DOY.IP1",
+      "layer": "user_posture",
+      "role": "interpretation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "DOY.UP1"
+       }
+      ],
+      "words": "Early in the year, --doy prints a plain number such as 5, not 005.",
+      "check": {
+       "how": "person",
+       "words": "Should --doy print January 5 as 5 rather than 005?"
+      },
+      "ask": "Should --doy print January 5 as 5 rather than 005?"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The test suite fails if the day-of-year answer goes wrong.",
+   "of": "The --doy flag has a test.",
+   "narrows": null,
+   "owner": "work",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 2,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP2"
+     },
+     {
+      "kind": "item",
+      "id": "DOY.UP1"
+     }
+    ],
+    "parts": []
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "The clock can tell the day of the year of any date.",
+   "command": "python3 -c \"import clock;from datetime import date;assert clock.day_of_year(date(2026,1,1))==1 and clock.day_of_year(date(2026,12,4))==338 and clock.day_of_year(date(2024,12,31))==366\"",
+   "piece": "The clock reports how far into the year today is when asked with --doy.",
+   "ledger": {
+    "id": "DOY.IM1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP1"
+     },
+     {
+      "kind": "item",
+      "id": "DOY.FD1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "Running the clock with --doy gives today's day of the year.",
+   "command": "python3 -c \"import subprocess,sys;from datetime import date;b=date.today().timetuple().tm_yday;o=subprocess.check_output([sys.executable,'clock.py','--doy'],text=True).strip();a=date.today().timetuple().tm_yday;assert o in (str(b),str(a)),o\"",
+   "piece": "The clock reports how far into the year today is when asked with --doy.",
+   "ledger": {
+    "id": "DOY.IM2",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP1"
+     },
+     {
+      "kind": "item",
+      "id": "DOY.IM1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The --doy output carries no leading zeros.",
+   "command": "python3 -c \"import clock,io,contextlib,datetime as d;clock.date=type('D',(d.date,),{'today':classmethod(lambda c:d.date(2026,1,5))});s=io.StringIO();r=contextlib.redirect_stdout(s);r.__enter__();clock.main(['--doy']);r.__exit__(None,None,None);assert s.getvalue().strip()=='5',repr(s.getvalue())\"",
+   "piece": "The clock reports how far into the year today is when asked with --doy.",
+   "ledger": {
+    "id": "DOY.IM3",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.IP1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The help text lists the --doy flag.",
+   "command": "python3 clock.py --help | grep -q -- '--doy'",
+   "piece": "The clock reports how far into the year today is when asked with --doy.",
+   "ledger": {
+    "id": "DOY.IM4",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "Without --doy, the clock prints the time as it did before.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock reports how far into the year today is when asked with --doy.",
+   "ledger": {
+    "id": "DOY.IM5",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 61,
+      "to": 62
+     }
+    ]
+   }
+  },
+  {
+   "words": "The --doy flag has a test.",
+   "command": "grep -q -- '--doy' test_clock.py && python3 -m unittest test_clock",
+   "piece": "The test suite fails if the day-of-year answer goes wrong.",
+   "ledger": {
+    "id": "DOY.UP2",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "The tests pin the day of the year for fixed dates.",
+   "command": "grep -q day_of_year test_clock.py && python3 -m unittest test_clock",
+   "piece": "The test suite fails if the day-of-year answer goes wrong.",
+   "ledger": {
+    "id": "DOY.IM6",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP2"
+     },
+     {
+      "kind": "item",
+      "id": "DOY.IM1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "The tests reach the clock's day-of-year function by its name.",
+   "command": "python3 -c \"import clock;assert callable(clock.day_of_year)\" && python3 -m unittest test_clock",
+   "contract": {
+    "provider": "The clock reports how far into the year today is when asked with --doy.",
+    "dependents": [
+     "The test suite fails if the day-of-year answer goes wrong."
+    ]
+   },
+   "ledger": {
+    "id": "DOY.CT1",
+    "layer": "architecture",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.IM1"
+     }
+    ]
+   }
+  }
+ ],
+ "reason": null,
+ "found": [
+  {
+   "words": "Each date flag hands today's date to a function that takes one date.",
+   "id": "DOY.FD1",
+   "layer": "evidence",
+   "role": "evidence",
+   "provenance": "source_supported",
+   "status": "observed",
+   "rests": [
+    {
+     "kind": "lines",
+     "path": "clock.py",
+     "from": 53,
+     "to": 60
+    }
+   ]
+  }
+ ],
+ "ledger": {
+  "asked": "Add a --doy flag to clock.py that prints the day of the year as a number, and a test for it.",
+  "laid": "07e9e7cf88c6eeedcb4e0b0a2f08836eb4e83323b79d53dcb70b1a622eac2ae9",
+  "items": [
+   {
+    "id": "DOY.UP1",
+    "words": "The clock has a --doy flag that prints the day of the year as a number.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "DOY.UP2",
+    "words": "The --doy flag has a test.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": {
+     "how": "command",
+     "words": "The tests name --doy and pass.",
+     "command": "grep -q -- '--doy' test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "DOY.FD1",
+    "words": "Each date flag hands today's date to a function that takes one date.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "source_supported",
+    "status": "observed",
+    "rests": [
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 53,
+      "to": 60
+     }
+    ],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "DOY.IP1",
+    "words": "Early in the year, --doy prints a plain number such as 5, not 005.",
+    "layer": "user_posture",
+    "role": "interpretation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP1"
+     }
+    ],
+    "check": {
+     "how": "person",
+     "words": "Should --doy print January 5 as 5 rather than 005?"
+    },
+    "opening": false
+   },
+   {
+    "id": "DOY.IM1",
+    "words": "The clock can tell the day of the year of any date.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP1"
+     },
+     {
+      "kind": "item",
+      "id": "DOY.FD1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The function's answers for fixed dates match the calendar.",
+     "command": "python3 -c \"import clock;from datetime import date;assert clock.day_of_year(date(2026,1,1))==1 and clock.day_of_year(date(2026,12,4))==338 and clock.day_of_year(date(2024,12,31))==366\""
+    },
+    "opening": false
+   },
+   {
+    "id": "DOY.IM2",
+    "words": "Running the clock with --doy gives today's day of the year.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP1"
+     },
+     {
+      "kind": "item",
+      "id": "DOY.IM1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The flag's output matches today's day of the year.",
+     "command": "python3 -c \"import subprocess,sys;from datetime import date;b=date.today().timetuple().tm_yday;o=subprocess.check_output([sys.executable,'clock.py','--doy'],text=True).strip();a=date.today().timetuple().tm_yday;assert o in (str(b),str(a)),o\""
+    },
+    "opening": false
+   },
+   {
+    "id": "DOY.IM3",
+    "words": "The --doy output carries no leading zeros.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.IP1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "With today set to January 5, the flag prints 5.",
+     "command": "python3 -c \"import clock,io,contextlib,datetime as d;clock.date=type('D',(d.date,),{'today':classmethod(lambda c:d.date(2026,1,5))});s=io.StringIO();r=contextlib.redirect_stdout(s);r.__enter__();clock.main(['--doy']);r.__exit__(None,None,None);assert s.getvalue().strip()=='5',repr(s.getvalue())\""
+    },
+    "opening": false
+   },
+   {
+    "id": "DOY.IM4",
+    "words": "The help text lists the --doy flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The help output names --doy.",
+     "command": "python3 clock.py --help | grep -q -- '--doy'"
+    },
+    "opening": false
+   },
+   {
+    "id": "DOY.IM5",
+    "words": "Without --doy, the clock prints the time as it did before.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 61,
+      "to": 62
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The existing tests still pass.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "DOY.IM6",
+    "words": "The tests pin the day of the year for fixed dates.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.UP2"
+     },
+     {
+      "kind": "item",
+      "id": "DOY.IM1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The tests call the function and pass.",
+     "command": "grep -q day_of_year test_clock.py && python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "DOY.CT1",
+    "words": "The tests reach the clock's day-of-year function by its name.",
+    "layer": "architecture",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "DOY.IM1"
+     }
+    ],
+    "check": {
+     "how": "contract",
+     "words": "The function the tests import exists and the suite passes.",
+     "command": "python3 -c \"import clock;assert callable(clock.day_of_year)\" && python3 -m unittest test_clock",
+     "provider": "The clock reports how far into the year today is when asked with --doy.",
+     "dependents": [
+      "The test suite fails if the day-of-year answer goes wrong."
+     ]
+    },
+    "opening": false
+   }
+  ],
+  "order": [
+   {
+    "words": "The clock reports how far into the year today is when asked with --doy.",
+    "carries": [
+     "DOY.IP1",
+     "DOY.IM1",
+     "DOY.IM2",
+     "DOY.IM3",
+     "DOY.IM4",
+     "DOY.IM5"
+    ]
+   },
+   {
+    "words": "The test suite fails if the day-of-year answer goes wrong.",
+    "carries": [
+     "DOY.UP2",
+     "DOY.IM6"
+    ]
+   }
+  ]
+ },
+ "id": "23"
+}
