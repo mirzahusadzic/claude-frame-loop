@@ -749,6 +749,8 @@ RISK_TAKEN = "taken as a risk at approval, since nothing here could settle it"  
 LEDGER_EXTRA = "Nothing you asked for rests under this row, so it is extra. Keep it?"
 # A plan proposed again with a task kept in its own words and the reason about it: the person may dismiss the mismatch.
 RECOIL_DISMISS = "The check found: {words}. Keep this row as it stands, closed by you?"
+# A task the person asked to close by the reason alone: nothing was found by a check, and the reason stands above.
+CLOSE_ASK = "Keep this row as it stands, closed by you?"
 RECOIL_DISMISSED = "dismissed at approval: {words}"  # the ground of a task so closed
 # The writer's refusals, in the one shape of a fault: nothing is written but what the person was shown and ticked.
 NO_PROPOSAL = "frame-loop: approve: nothing written: there is no proposal {id} in its form here"
@@ -1188,6 +1190,7 @@ TOLD = (
             RISK_TAKEN,
             LEDGER_EXTRA,
             RECOIL_DISMISS,
+            CLOSE_ASK,
             RECOIL_DISMISSED,
             NO_PROPOSAL,
             NOTHING_TICKED,

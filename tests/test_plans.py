@@ -579,8 +579,7 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         tasks = [item for item in shown["proposal"]["items"] if item["owner"] == "parts"]
         named = [about] if isinstance(about, str) else about
         self.assertEqual([item["words"] for item in tasks], named)
-        ask = words.RECOIL_DISMISS.format(words=self.reason_words.rstrip("."))
-        self.assertEqual([item.get("ask") for item in tasks], [ask] * len(named))
+        self.assertEqual([item.get("ask") for item in tasks], [words.CLOSE_ASK] * len(named))  # the reason stands above
         code, said = scene.approving(kept["id"], "--ticked", ",".join(map(str, range(len(shown["proposal"]["items"])))))
         self.assertEqual(code, 0, said)
         counted = f"{len(named)} tasks" if len(named) > 1 else "1 task"

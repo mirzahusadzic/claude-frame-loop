@@ -210,8 +210,8 @@ the check found, and the row or part it is about. The picker shows the reason ab
 - **Kept as it stands.** The picker then asks you «The check found: …. Keep this row as it stands, closed by you?», and
   approving closes that task as dismissed by you.
 - **Closed from the reason alone.** To close one or more tasks as they stand, the agent sends a title and a reason
-  whose `about` names them, with no items. frame-loop lays them out from the frame, asks one closing question a task,
-  and writes only those tasks closed by you.
+  whose `about` names them, with no items. frame-loop lays them out from the frame, asks «Keep this row as it stands,
+  closed by you?» of each task, and writes only those tasks closed by you.
 - **Items are still a reframe.** A ledger with items and a reason is a reframe as before. Pieces without their named
   task go back with the fault that asks for the reason alone.
 - **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a

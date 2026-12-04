@@ -602,8 +602,7 @@ def closing(frame: dict, title: str, reason: dict) -> dict:
     named = list(dict.fromkeys(abouts(reason)))
     tasks = _tasks(frame)
     under = _resting(frame, ledger.reach(frame), set(named))
-    ask = words.RECOIL_DISMISS.format(words=reason["words"].rstrip("."))
-    items = [{**_bare(tasks[each]), "ask": ask} for each in named]
+    items = [{**_bare(tasks[each]), "ask": words.CLOSE_ASK} for each in named]  # the reason stands once, above
     items += [_bare(each) for each in frame["claims"] if each not in tasks.values() and under(each)]
     return {
         "kind": CLOSE,
@@ -753,9 +752,8 @@ def _close_form(proposal: dict) -> None:
     named = abouts(proposal["reason"])
     tasks = [item for item in proposal["items"] if item["owner"] == "parts" and item["narrows"] is None]
     claims.need([item["words"] for item in tasks] == named, "items", "claims", [item["words"] for item in tasks])
-    ask = words.RECOIL_DISMISS.format(words=proposal["reason"]["words"].rstrip("."))
     for item in tasks:
-        claims.need(item.get(ASK) == ask, f"items.{item['words']}.{ASK}", "line", item.get(ASK))
+        claims.need(item.get(ASK) == words.CLOSE_ASK, f"items.{item['words']}.{ASK}", "line", item.get(ASK))
     found = proposal.get(claims.FOUND, [])
     claims.need(isinstance(found, list), claims.FOUND, "list", found)
     for n, each in enumerate(found):

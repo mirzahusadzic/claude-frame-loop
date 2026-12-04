@@ -448,6 +448,7 @@ Nothing here can settle this, so it is closed by you, as a risk you take. OK?
 taken as a risk at approval, since nothing here could settle it
 Nothing you asked for rests under this row, so it is extra. Keep it?
 The check found: {words}. Keep this row as it stands, closed by you?
+Keep this row as it stands, closed by you?
 dismissed at approval: {words}
 frame-loop: approve: nothing written: there is no proposal {id} in its form here
 frame-loop: approve: nothing written: no item of the proposal is ticked
