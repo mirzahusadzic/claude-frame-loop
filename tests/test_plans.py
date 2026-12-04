@@ -619,6 +619,14 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         scene = self.joined(self.scene_for([TASK, SECOND_TASK, THIRD_TASK]))
         self.closes(scene, [TASK, SECOND_TASK, THIRD_TASK])
 
+    def test_the_reason_alone_closes_a_task_nothing_rests_on(self):
+        scene, _ = tasked(self, also=(THIRD_TASK,))  # set in by hand, as only an older frame holds one now
+        rows = scene.framed()["claims"]
+        lone = next(each for each in rows if each["words"] == THIRD_TASK)["ledger"]["id"]
+        rests = [ref.get("id") for each in rows for ref in (each.get("ledger") or {}).get("rests", [])]
+        self.assertNotIn(lone, rests)  # nothing of the work rests on it
+        self.closes(scene, THIRD_TASK)
+
     def test_items_of_the_named_task_alone_close_it(self):
         for joined in (False, True):
             with self.subTest(joined=joined):
