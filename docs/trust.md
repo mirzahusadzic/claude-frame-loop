@@ -74,6 +74,8 @@ never does.
   for the project's folder and a digest of its path, private to your user account.
 - **Each finished plan keeps its own records.** Its readings live under `readings/`, by a digest of the plan, and its
   accounts under `accounts/`; the joined plan's records stay flat, and nothing is deleted.
+- **An account counts only as frame-loop's own hook wrote it.** An account another program writes or changes, well
+  formed or not, is left in place but never read, and the change is told again by the writer.
 - **A folder that could travel.** A project that holds its own machine folder, as a repository at your home would, is
   refused outright, since your ticks there could arrive by a pull.
 

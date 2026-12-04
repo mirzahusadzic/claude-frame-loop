@@ -360,6 +360,7 @@ These keep the writer's part of [who does what](docs/checking.md#who-does-what),
 - **The writer never sees them,** so the check never reads its echo, and the cut for secrets runs before the check. The words are those approved when the account was written.
 - **Its rules.** `account.FORM` is raised with every change to what `faults` or `formed` find, pinned by `tests/test_account.py`. `account.RULES` hashes the writer's asks, model and `FORM`, and names the account's file.
 - **Other rules.** Only an account of the rules that stand now is read, of the joined plan or of a plan in the frame (`account.current`); another is left in place, never deleted, and written again when a reading needs it.
+- **The writer's own bytes.** An account or a part's answer is read only where its bytes are those a hook's write left (`watch.own`), kept by name apart from the chain (`watch.CONTENT`). Another hand's is never read, and the writer is asked again; an older release's watch adopts its accounts at its first write, and with no watch, as a measure's folder, every account counts.
 
 #### Notices and markers
 
@@ -530,7 +531,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `hidden/` | The paths a snapshot holds though git hides them; not watched. |
 | `retired/<hash>.json` | The person's ticks of a retired plan, out of `approved.json`, under the name of its file in `.frame/retired/`. Never read by the check. |
 | `live/<session id>.json` | The band's line, as the live file gives it. |
-| `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, and the digests of the last `watch.ROWS` log rows. |
+| `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, the digests of the last `watch.ROWS` log rows, and of the bytes each hook write of an account left. |
 | `watch.lock`, `commands.lock`, `mark.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; the mark's, held while any snapshot is committed and the head written; and the reading's, held while it reads. Never deleted. |
 | `writer/`, `withhold.json` | Where the writer runs, and the patterns Gadfly withholds. |
 | `~/.frame/loop/claude/sessions/<session id>.json` | The last `machine.SESSION_PROJECTS` projects a session worked in, latest last, and under `started` the one its last start was in: every later event of the session takes that project, wherever its shell has moved (`machine.session_started`). |

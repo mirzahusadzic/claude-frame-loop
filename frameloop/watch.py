@@ -14,6 +14,7 @@ and the switch as the tool took them, so a tick another hand wrote into approved
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -39,6 +40,10 @@ KINDS = ("foreign", "hand", "hand-in-call", "proposal", "frame", "watch", "watch
 ENDS = ("PostToolUse", "PostToolUseFailure")  # the events that end a call
 LET_GO = ("Stop", "UserPromptSubmit", "SessionEnd")  # the events that let a session's calls go, as `_calls` does
 KEPT = "kept"  # the event of an entry that records a hook's own write in the middle of its event, which is no look
+# The bytes each hook write of an account left, by its path from the machine folder, kept apart from the entries as the
+# rows are, so no bound of the chain ages an account out of being the hooks' own. Absent from a watch an older release
+# kept, until its first hook write adopts the accounts as it last left them.
+CONTENT = "content"
 WHENS = ("since", "before", "during")
 
 
@@ -90,6 +95,7 @@ def _empty() -> dict:
         "calls": {},
         "kept": {"ticks": [], "sets": {}, "switch": "off", "upto": -1},
         "rows": [],
+        CONTENT: {},
     }
 
 
@@ -305,12 +311,18 @@ def kept(where: Path, names: tuple, write=None, rows: tuple = (), optional: bool
                 machine.log(where, row)
             if how != "ok":
                 return True
+            if CONTENT not in held:  # kept by an older release: its records as it last left them are the hooks' own
+                held[CONTENT] = _adopted(where, held)
             for name in watched:
                 if held["files"].get(name) == was[name]:
                     held["files"].pop(name, None)
                     now = machine._digest(where / name)
                     if now is not None:
                         held["files"][name] = now
+                if name.startswith(f"{machine.ACCOUNTS}/"):  # the bytes it left, the hook's own whoever wrote before
+                    written = _content(where, name)
+                    held[CONTENT].pop(name, None)
+                    held[CONTENT].update({name: written} if written is not None else {})
             _append(
                 held,
                 {
@@ -390,6 +402,39 @@ def recorded(where: Path) -> set:
     no turn of many calls loses its rows: a row any other hand appended is none of them."""
     held, how = _read(where)
     return set(held["rows"]) if how == "ok" else set()
+
+
+def own(where: Path, name: str, data: Optional[bytes] = None) -> bool:
+    """Whether a record of the machine folder holds the bytes a hook's own write left there, by its path from the
+    machine folder. Where no watch is kept, as in a measure's own folder, or where an older release kept it before any
+    bytes were recorded, every record counts as it did; where the watch is broken, none does. `data`, where given, is
+    the file's bytes as its caller read them, so the answer and what the caller acts on cannot part."""
+    held, how = _read(where)
+    if how != "ok":
+        return how == "absent"
+    if CONTENT not in held:
+        return True
+    found = hashlib.sha256(data).hexdigest() if data is not None else _content(where, name)
+    return found is not None and held[CONTENT].get(name) == found
+
+
+def _adopted(where: Path, held: dict) -> dict:
+    """The bytes of each account a watch of an older release kept, as it last left them, taken once as the hooks' own,
+    so an upgrade writes no account again."""
+    found = {}
+    for name, state in held["files"].items():
+        if name.startswith(f"{machine.ACCOUNTS}/") and machine._digest(where / name) == state:
+            written = _content(where, name)
+            found.update({name: written} if written is not None else {})
+    return found
+
+
+def _content(where: Path, name: str) -> Optional[str]:
+    """The digest of a record's bytes, read as every record here is; None where it is no plain file of the folder."""
+    try:
+        return hashlib.sha256(machine.mine(where, name, machine.RECORD_BYTES)).hexdigest()
+    except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
+        return None
 
 
 def anchor_of(held: dict) -> dict:
@@ -477,12 +522,13 @@ def _read(where: Path) -> tuple[Optional[dict], str]:
 def _sound(held) -> bool:
     """A chain that hangs together: each entry numbered as it is keyed, in a run, carrying the digest of the one
     before; the last one's state the state the file holds; the calls and what is kept in their form."""
-    if not isinstance(held, dict) or set(held) not in (
-        {"chain", "files", "calls", "kept"},
-        {"chain", "files", "calls", "kept", "rows"},
-    ):
+    base = {"chain", "files", "calls", "kept"}
+    if not isinstance(held, dict) or not base <= set(held) <= {*base, "rows", CONTENT}:
         return False
     held.setdefault("rows", [])  # a watch kept before its rows were kept apart
+    content = held.get(CONTENT, {})  # absent from a watch an older release kept, and so left
+    if not isinstance(content, dict) or not all(isinstance(each, str) for each in content.values()):
+        return False
     if not isinstance(held["rows"], list) or not all(isinstance(row, str) for row in held["rows"]):
         return False
     if not all(isinstance(held[key], dict) for key in ("chain", "files", "calls", "kept")):
@@ -779,7 +825,7 @@ def _kept_from(held: dict) -> float:
 
 
 def _write(where: Path, held: dict) -> None:
-    held = {key: held[key] for key in ("chain", "files", "calls", "kept", "rows")}
+    held = {key: held[key] for key in ("chain", "files", "calls", "kept", "rows", CONTENT) if key in held}
     machine.write_whole(where / WATCH, json.dumps(held, ensure_ascii=False, sort_keys=True) + "\n")
 
 

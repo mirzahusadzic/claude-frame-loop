@@ -30,6 +30,50 @@ class KeptTests(unittest.TestCase):
 
 
 class WatchTests(unittest.TestCase):
+    def test_own_follows_the_bytes_a_hooks_write_left_and_nothing_else(self):
+        scene = Scene(self)
+        name = f"{machine.ACCOUNTS}/made-up.json"
+        machine.folders(scene.where)
+        machine.keep_json(scene.where / name, {"claims": ["Counted."]})
+        self.assertTrue(watch.own(scene.where, name))  # no watch kept here, as in a measure's own folder: as before
+        scene.hook("SessionStart")
+        self.assertFalse(watch.own(scene.where, name))  # watched from now on: no hook wrote these bytes
+        watch.kept(scene.where, (name,), lambda: machine.keep_json(scene.where / name, {"claims": ["Counted."]}))
+        self.assertTrue(watch.own(scene.where, name))
+        machine.keep_json(scene.where / name, {"claims": ["Changed."]})  # another hand, well formed
+        self.assertFalse(watch.own(scene.where, name))
+        machine.keep_json(scene.where / watch.WATCH, {})
+        self.assertFalse(watch.own(scene.where, name))  # a broken watch vouches for nothing
+
+    def test_an_account_stays_the_hooks_own_past_the_chains_bound(self):
+        scene = Scene(self)
+        scene.hook("SessionStart")
+        name = f"{machine.ACCOUNTS}/made-up.json"
+        watch.kept(scene.where, (name,), lambda: machine.keep_json(scene.where / name, {"claims": ["Counted."]}))
+        for _ in range(watch.KEEP + 4):  # every entry that recorded the write is trimmed away
+            watch.kept(scene.where, ())
+        held = json.loads((scene.where / watch.WATCH).read_text("utf-8"))
+        self.assertLessEqual(len(held["chain"]), watch.KEEP)
+        self.assertTrue(watch.own(scene.where, name))  # so no writer is paid to write it again
+
+    def test_an_upgrade_takes_the_accounts_an_older_watch_left_and_writes_none_again(self):
+        scene = Scene(self)
+        scene.hook("SessionStart")
+        kept_, moved = f"{machine.ACCOUNTS}/kept.json", f"{machine.ACCOUNTS}/moved.json"
+        for name in (kept_, moved):
+            write = lambda name=name: machine.keep_json(scene.where / name, {"claims": [name]})  # noqa: E731
+            watch.kept(scene.where, (name,), write)
+        held = json.loads((scene.where / watch.WATCH).read_text("utf-8"))
+        held.pop(watch.CONTENT)  # as an older release kept it, with no bytes recorded
+        machine.write_whole(scene.where / watch.WATCH, json.dumps(held, sort_keys=True) + "\n")
+        self.assertTrue(watch.own(scene.where, kept_))  # read as it was before the upgrade
+        machine.keep_json(scene.where / moved, {"claims": ["Another hand."]})  # changed since the watch last saw it
+        other = f"{machine.ACCOUNTS}/other.json"
+        watch.kept(scene.where, (other,), lambda: machine.keep_json(scene.where / other, {"claims": ["New."]}))
+        self.assertTrue(watch.own(scene.where, kept_))  # adopted as the older watch left it
+        self.assertFalse(watch.own(scene.where, moved))  # another hand's since then is no hook's
+        self.assertTrue(watch.own(scene.where, other))
+
     def test_an_account_another_hand_changes_during_a_call_is_told_as_another_hands(self):
         scene = shop(Scene(self))
         name = f"{machine.ACCOUNTS}/made-up.json"

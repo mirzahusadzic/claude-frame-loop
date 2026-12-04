@@ -38,7 +38,7 @@ import time
 from pathlib import Path
 from typing import NamedTuple, Optional, Sequence
 
-from frameloop import intent, machine, now, screen, watch, words, work
+from frameloop import claims, intent, machine, now, screen, watch, words, work
 
 MODEL = "claude-haiku-5-5"
 FORM = 8  # raised with every change to what faults or formed find
@@ -170,10 +170,22 @@ def empty(project: Path, where: Path) -> str:
 
 def kept(where: Path, before: str, after: str, scope: Optional[Scope] = None, plan: str = "") -> Optional[dict]:
     """The account of the rules that stand now, kept for these two tree ids and this scope; None where there is none
-    of those rules in its form. An account of other rules, or an old name with no rules in it, is left where it is and
-    never read as this account. With a plan, the account kept under that plan's own folder of accounts."""
-    held = machine.read_json(where, where / _name(before, after, RULES, scope, plan))
+    of those rules in its form, or none a hook wrote. An account of other rules, or an old name with no rules in it, is
+    left where it is and never read as this account. With a plan, the account kept under that plan's own folder of
+    accounts."""
+    held = _read(where, where / _name(before, after, RULES, scope, plan))
     return held if _held(held, before, after, RULES) and held.get("scope") == _scoped(scope) else None
+
+
+def _read(where: Path, path: Path) -> Optional[dict]:
+    """A record of the writer's read once, as every record here is, and only where the bytes read are those a hook's
+    own write left (`watch.own`): one another hand wrote, well formed or not, is left where it is and never read."""
+    name = path.relative_to(where).as_posix()
+    try:
+        raw = machine.mine(where, name, machine.RECORD_BYTES)
+        return claims.strict(raw.decode("utf-8")) if watch.own(where, name, raw) else None
+    except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
+        return None
 
 
 def _scoped(scope: Optional[Scope]) -> Optional[list]:
@@ -204,7 +216,7 @@ def _current_in(where: Path, folder: Path, plan: str) -> list[dict]:
     for path in sorted(folder.glob("*.json")):
         if not path.name.endswith(f"-{RULES[:12]}.json"):
             continue
-        held = machine.read_json(where, path)
+        held = _read(where, path)
         if isinstance(held, dict):
             before, after = held.get("before"), held.get("after")
             if (
@@ -599,7 +611,7 @@ def _part_name(before: str, after: str, instruction: str, part: str, asked: Sequ
 
 def _part_kept(where: Path, key: str) -> Optional[tuple]:
     """One call's answer kept by an earlier reading, as `_written` gives it; None where there is none in its form."""
-    held = machine.read_json(where, where / key)
+    held = _read(where, where / key)
     if not (isinstance(held, dict) and set(held) == {"said", "calls", "dropped"}):
         return None
     said, calls, dropped = held["said"], held["calls"], held["dropped"]
