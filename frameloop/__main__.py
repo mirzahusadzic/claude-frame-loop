@@ -164,6 +164,10 @@ def _kept(project: Path, held: dict, again: bool) -> int:
         return _answer({"id": None, "path": None, "faults": [], "said": words.FILTERS_UNTRUSTED}, 1)
     except (work.GitFailed, OSError):  # kept all the same, and its wait counts every change
         tree = None
+    asked = (held.get(proposal.LEDGER) or {}).get("asked")
+    if not isinstance(asked, str) or not ledger.sent(asked, hooks.prompts(where)):
+        # kept only for a request the person sent: a long row is spared the length rule only as their own words
+        return _answer({"id": None, "path": None, "faults": [], "said": words.LAY_NO_REQUEST}, 1)
     name, path = proposal.keep(where, held)
     if tree:
         try:

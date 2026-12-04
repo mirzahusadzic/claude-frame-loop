@@ -266,7 +266,10 @@ def prompt(event: dict, project: Path) -> tuple:
     now = work.snapshot(project, where)
     commit = _mark(project, where, now, "prompt", session)  # where this session's turn begins, in the chain
     closed, late = _close(
-        where, project, event, lambda late: {"event": "prompt", "session": session, "tree": now, "commit": commit}
+        where,
+        project,
+        event,
+        lambda late: {"event": "prompt", "session": session, "tree": now, "commit": commit, **_asked(event)},
     )
     out = _context("UserPromptSubmit", words.landed(told_since)) if told_since else {}
     out = _told_too(out, "UserPromptSubmit", [*lines, *late])
@@ -1387,6 +1390,20 @@ def _band(
     if alert is AS_WAS:
         alert = held.get("alert") if isinstance(held.get("alert"), str) else None
     machine.set_live(where, session, line, tension, time.time(), anchor, flags, alert, unapproved, parts, faults, tasks)
+
+
+def _asked(event: dict) -> dict:
+    """The digest of the person's message as the band keeps it in their request, so a ledger answers only a request
+    they sent (`ledger.sent`); nothing where the prompt is not text."""
+    said = event.get("prompt")
+    return {"asked": ledger.asked_digest(ledger.folded(said))} if isinstance(said, str) and said.strip() else {}
+
+
+def prompts(where: Path) -> set:
+    """The digests of the messages the person sent, as the prompt hook kept them in rows the watch recorded."""
+    return {
+        row["asked"] for row in _recorded(where) if row.get("event") == "prompt" and isinstance(row.get("asked"), str)
+    }
 
 
 def as_it_stands(project: Path) -> Optional[dict]:

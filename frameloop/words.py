@@ -2050,3 +2050,19 @@ def silent_no_line(lost: int) -> str:
     if not lost:
         return SILENT_NO_LINE
     return (SILENT_LOST_ONE if lost == 1 else SILENT_LOST).format(said=SILENT_NO_LINE, n=lost)
+
+
+# The band's own fold of the person's request (hooks/band/frameloop.ts, labels `pastedLines` and `earlierLeftOut`),
+# mirrored only to hold a ledger's request to the messages the person sent: no sentence of the tool's.
+_pasted = "{first} \u2026 ({n} lines pasted)"
+_left_out = re.compile(r"\(\d+ earlier lines? left out\)")
+
+
+def pasted(first: str, n: int) -> str:
+    """A paste in the person's request as the band keeps it: its first line, and how many lines it held."""
+    return _pasted.format(first=first, n=n)
+
+
+def left_out_note(line: str) -> bool:
+    """Whether a line of the person's request is the band's own count of the earlier lines it left out."""
+    return _left_out.fullmatch(line) is not None

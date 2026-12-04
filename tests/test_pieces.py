@@ -445,6 +445,7 @@ def approved(test):
     """A scene with the piece P approved at its root, P its one row with a handle."""
     scene = Scene(test)
     scene.picked(piece(), "--ticked", "0")
+    scene.hook("UserPromptSubmit", prompt="I approved the plan.")  # the band's own submit, as an approval ends
     return scene, handle_for(scene, P)
 
 

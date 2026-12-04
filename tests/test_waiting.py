@@ -10,7 +10,7 @@ import os
 import unittest
 from unittest import mock
 
-from scene import Scene, plan, unmade
+from scene import ASKED, Scene, plan, unmade
 
 from frameloop import __main__ as command
 from frameloop import hooks, machine, watch, words, work
@@ -52,6 +52,7 @@ class WaitingTests(unittest.TestCase):
         )
 
     def kept_with_no_work_noted(self, patched):
+        self.scene.sent(ASKED)  # the person's request, as they sent it
         self.scene.hook("UserPromptSubmit", prompt="Just build it.")
         self.scene.write("jot.py", "print('notes')\n")
         file = self.scene.outside / "proposal.json"

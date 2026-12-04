@@ -362,10 +362,22 @@ class Scene:
             return done.returncode, done.stdout.rstrip("\n")
 
     def propose(self, held) -> dict:
-        """A proposal written to a file of the agent's and passed to `propose`; what `propose` answered."""
+        """A proposal written to a file of the agent's and passed to `propose`; what `propose` answered. A ledger's
+        request is first sent by the person, each message the prompt hook has not kept yet."""
+        ledger_ = held.get(proposal.LEDGER) if isinstance(held, dict) and held.get("kind") == "piece" else held
+        if isinstance(ledger_, dict) and "kind" not in ledger_ and isinstance(ledger_.get("asked"), str):
+            self.sent(ledger_["asked"])
         file = self.outside / "proposal.json"
         file.write_text(held if isinstance(held, str) else json.dumps(held), "utf-8")
         return self.by_hand("propose", str(file))[1]
+
+    def sent(self, asked: str) -> None:
+        """Each message of a request, sent by the person through the prompt hook, where it was not kept already."""
+        kept = hooks.prompts(self.where)
+        for line in [each for each in asked.split("\n") if each.strip() and not words.left_out_note(each)]:
+            if ledger.asked_digest(line) not in kept:
+                self.hook("UserPromptSubmit", prompt=line)
+                kept = hooks.prompts(self.where)
 
     def picked(self, held, *ticked_and_more) -> dict:
         """A proposal kept, and what the person picked of it written by the writer; what `approve` answered, less the

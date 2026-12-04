@@ -103,6 +103,7 @@ class CliEdgeTests(unittest.TestCase):
         draft.write_text(
             json.dumps(lay([entry("Y", "Row one is shown.")], [(C, ["Y"])], asked="Keep it. " * 9000)), "utf-8"
         )
+        scene.sent("Keep it. " * 9000)  # the person's long request, as they sent it
         with mock.patch.object(command, "_project", return_value=(scene.project, None)):
             code, said = _called(command.propose, draft)
         self.assertEqual((code, said["faults"]), (0, []))

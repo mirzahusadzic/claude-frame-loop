@@ -70,6 +70,31 @@ ID = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,31}")
 LINES_BYTES = 1 << 24  # a file a reference names is read up to this to count its lines, and none past it
 
 
+# The person's request as the band keeps it (hooks/band/frameloop.ts): a line for each message of theirs, each folded
+# as the band folds it, with how many earlier lines were left out said first. The prompt hook keeps the digest of each
+# message so folded, and a ledger answers only a request whose every line is one of them.
+PASTE_LINES = 10  # the band's PASTE_LINES: a message of more lines is a paste, kept as its first line and a count
+
+
+def folded(text: str) -> str:
+    """A message as the band keeps it in the person's request: its lines joined, or a paste as its first and a count."""
+    lines = [line.strip() for line in text.split("\n") if line.strip()]
+    return " ".join(lines) if len(lines) <= PASTE_LINES else words.pasted(lines[0], len(lines))
+
+
+def asked_digest(line: str) -> str:
+    """The digest the prompt hook keeps of one message, folded, for a ledger's request to be held to."""
+    return claims.digest("asked", line)
+
+
+def sent(asked: str, kept: set) -> bool:
+    """Whether a ledger's request is one the person sent: each of its lines, past the band's line of those left out,
+    a message whose folded digest the prompt hook kept."""
+    lines = [line for line in asked.split("\n") if line.strip()]
+    lines = lines[1:] if lines and words.left_out_note(lines[0]) else lines
+    return bool(lines) and all(asked_digest(line.strip()) in kept for line in lines)  # folded lines are trimmed
+
+
 def laid_of(asked: str) -> str:
     """The digest of the prompt as it was given for this request: a ledger answers only the prompt it names."""
     return claims.digest("laid", words.lay_out(asked))

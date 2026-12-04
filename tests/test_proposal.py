@@ -527,6 +527,7 @@ class SeveralTests(unittest.TestCase):
         two = "The store is a file, written by the tool and checked by its tests."
         checked = entry("K", "The tests pass; the linter too.", by_command("Run them.", "true"))
         held = lay([entry("Y", D), checked], [(two, ["Y", "K"])])
+        scene.sent(ASKED)  # the person's request, as they sent it
         file = scene.outside / "proposal.json"
         file.write_text(json.dumps(held), "utf-8")
         code, said = scene.by_hand("propose", str(file))

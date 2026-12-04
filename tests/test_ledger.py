@@ -11,6 +11,7 @@ from pathlib import Path
 
 from scene import (
     ASKED,
+    ROOT,
     Scene,
     by_command,
     by_paths,
@@ -196,6 +197,54 @@ class PromptTests(unittest.TestCase):
         path = scene.outside / "draft.json"
         path.write_text(json.dumps(held), "utf-8")
         return path
+
+
+class SentTests(unittest.TestCase):
+    """A ledger answers only a request the person sent: each line of it a message the prompt hook kept, folded as
+    the band keeps it, so the length rule spares only words they really wrote."""
+
+    def draft(self, asked):
+        return lay(
+            [entry("Y1", "The list keeps the order notes came in.")], [("Notes keep their order.", ["Y1"])], asked=asked
+        )
+
+    def proposed(self, scene, held) -> dict:
+        """`propose` as a session may call it by hand, with no message of the person's sent for it first."""
+        file = scene.outside / "proposal.json"
+        file.write_text(json.dumps(held), "utf-8")
+        return scene.by_hand("propose", str(file))
+
+    def test_the_fold_is_the_bands_own(self):
+        band = (ROOT / "hooks" / "band" / "frameloop.ts").read_text("utf-8")
+        labels = (ROOT / "hooks" / "band" / "labels.ts").read_text("utf-8")
+        self.assertIn(f"export const PASTE_LINES = {ledger.PASTE_LINES}\n", band)
+        self.assertIn("return `${lines[0]} \u2026 (${lines.length} ${LABELS.pastedLines})`", band)
+        self.assertIn("pastedLines: 'lines pasted',", labels)
+        self.assertIn("earlierLeftOut: ['earlier line left out', 'earlier lines left out'],", labels)
+
+    def test_a_request_no_message_of_the_persons_holds_is_not_kept(self):
+        scene = Scene(self)
+        scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        code, said = self.proposed(scene, self.draft("Keep my notes in order, and every long row of mine is spared."))
+        self.assertEqual((code, said["id"], said["said"]), (1, None, words.LAY_NO_REQUEST))
+
+    def test_a_request_of_several_messages_is_kept(self):
+        scene = Scene(self)
+        for said in ("Keep my notes in order.", "And let me search them."):
+            scene.hook("UserPromptSubmit", prompt=said)
+        code, said = self.proposed(scene, self.draft("Keep my notes in order.\nAnd let me search them."))
+        self.assertEqual(code, 0, said)
+        self.assertIsNotNone(said["id"], said)
+
+    def test_a_message_with_a_long_paste_is_held_as_the_band_folds_it(self):
+        scene = Scene(self)
+        pasted = "Sort these as I pasted them:\n" + "\n".join(f"note {n}" for n in range(16))
+        scene.hook("UserPromptSubmit", prompt=pasted)
+        kept = ledger.folded(pasted)
+        self.assertEqual(kept, "Sort these as I pasted them: \u2026 (17 lines pasted)")  # as the band keeps it
+        code, said = self.proposed(scene, self.draft(f"(1 earlier line left out)\n{kept}"))
+        self.assertEqual(code, 0, said)
+        self.assertIsNotNone(said["id"], said)
 
 
 class FormTests(unittest.TestCase):

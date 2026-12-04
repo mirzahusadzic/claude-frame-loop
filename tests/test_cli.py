@@ -19,7 +19,7 @@ from unittest import mock
 
 import launch
 import link
-from scene import ROOT, C, Scene, declared, entry, lay, on_item, plan, shop
+from scene import ASKED, ROOT, C, Scene, declared, entry, lay, on_item, plan, shop
 from test_judged import tasked
 from test_pieces import one
 
@@ -233,6 +233,7 @@ class HandTests(unittest.TestCase):
 
         held = scene.outside / "draft.json"
         held.write_text(json.dumps(plan(command="exit 0")), "utf-8")
+        scene.sent(ASKED)  # the person's request, as they sent it
         self.assertEqual(by_launcher("propose", str(held))[0], 0)
         nothing = by_launcher("approve", "1", "--ticked", "")  # as the band sends it with nothing ticked
         self.assertEqual(nothing, (1, {"written": [], "approved": 0, "said": words.NOTHING_TICKED}))
@@ -260,6 +261,7 @@ class HandTests(unittest.TestCase):
             return done.returncode, json.loads(done.stdout)
 
         hook("SessionStart")
+        scene.sent(ASKED)  # the person's request, as they sent it
         code, said = by_launcher("propose", str(draft))
         self.assertEqual(code, 0, said)
         shown = by_launcher("show", said["id"])[1]["shown"]
