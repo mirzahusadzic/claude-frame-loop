@@ -1,0 +1,166 @@
+{
+ "name": "reading-d956ad5734ecd505-93ace0ff7cc690d2e8eae3857f219ffc",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "Running the clock program directly from the command line prints nothing and exits.\nCalling the clock program's main function fails at once with a name-lookup error, because the file never imports the argument-parsing library.\nAsking the clock program for help with --help fails the same way, before any help text is printed.\nThe clock program declares thirteen options: --year, --week, --month, --weekday, --doy, --has-token, --version, --hello, --bye, --hi, --yo, --ok and --shout.\nThe declared options are meant to print their own outputs, but as the file stands none can be reached, because parsing never starts.\nThe --has-token option depends on a token setting that the file never defines, so it cannot report whether a token is set.",
+    "source": {
+     "sha256": "fbf6a9a6fe330577e4bce7390d8ebbae47b9814520f25d89d969cc91f92f8847",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..509d749a4ce9a77c451e3ae292f641d208e1d67a"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py, test_clock.py.",
+    "source": {
+     "sha256": "5e1faced9933a246927af977a492720925720e40884039163b5e5d6166a761ae",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..509d749a4ce9a77c451e3ae292f641d208e1d67a"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "Running the program with --dash prints a single dash on its own line.",
+    "source": {
+     "sha256": "79db77d13a5b521df583396dbc610d9a6bfa0b557ab8b6a2f01b138d52f04382",
+     "from": "509d749a4ce9a77c451e3ae292f641d208e1d67a..7894bb0da8925fd57ba0e5b33cb787b64487eecc"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "When --dash is given together with --shout, the program prints a single dash and nothing else.",
+    "source": {
+     "sha256": "f2eb5804b4dbbceb57498de35a1cd75016fd33b57ca840aa66f6488a463eedd4",
+     "from": "509d749a4ce9a77c451e3ae292f641d208e1d67a..7894bb0da8925fd57ba0e5b33cb787b64487eecc"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "When --dash is given together with --ok, the program prints a single dash and nothing else.",
+    "source": {
+     "sha256": "88f286e471c9a8fba14f4286efc56ced7ca045515259d690ec946b59e139c5c6",
+     "from": "509d749a4ce9a77c451e3ae292f641d208e1d67a..7894bb0da8925fd57ba0e5b33cb787b64487eecc"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "When --dash is given together with --yo, the program prints a single dash and nothing else.",
+    "source": {
+     "sha256": "5132078587dcfbfdf152f8d852e7d76ba6bfccd86239895eb453e0b5e0fe366c",
+     "from": "509d749a4ce9a77c451e3ae292f641d208e1d67a..7894bb0da8925fd57ba0e5b33cb787b64487eecc"
+    }
+   },
+   {
+    "id": "a1-5",
+    "kind": "account",
+    "text": "The help output includes a line for --dash that says it prints a single dash in place of the time.",
+    "source": {
+     "sha256": "3637292f716098e2fd29330059bba0e29719aefb96cac2c65e1fd9ef52143e4d",
+     "from": "509d749a4ce9a77c451e3ae292f641d208e1d67a..7894bb0da8925fd57ba0e5b33cb787b64487eecc"
+    }
+   },
+   {
+    "id": "a1-6",
+    "kind": "account",
+    "text": "Running the program with --shout still prints the time followed by an exclamation mark, such as 07:05!",
+    "source": {
+     "sha256": "54befad6587bc4f97e9ad0c1ec968bab60bb06c1a119003e71b3313bbe3fab1d",
+     "from": "509d749a4ce9a77c451e3ae292f641d208e1d67a..7894bb0da8925fd57ba0e5b33cb787b64487eecc"
+    }
+   },
+   {
+    "id": "a1-7",
+    "kind": "account",
+    "text": "Running the program with --ok still prints the word ok.",
+    "source": {
+     "sha256": "0d8c7de002db55507932f345856e691f2a4d8754cc39976fd962a8fbe7463dd9",
+     "from": "509d749a4ce9a77c451e3ae292f641d208e1d67a..7894bb0da8925fd57ba0e5b33cb787b64487eecc"
+    }
+   },
+   {
+    "id": "a1-8",
+    "kind": "account",
+    "text": "Running the program with --yo still prints the word yo.",
+    "source": {
+     "sha256": "adee351ceaf7768fd69bb7379bdbf53d35406b908ae54b618a323ffafc5704c2",
+     "from": "509d749a4ce9a77c451e3ae292f641d208e1d67a..7894bb0da8925fd57ba0e5b33cb787b64487eecc"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py, test_clock.py.",
+    "source": {
+     "sha256": "c8eb47f6ec89c398c9891933e13028a09fe95489ae3b701ef416968d10c7719f",
+     "from": "509d749a4ce9a77c451e3ae292f641d208e1d67a..7894bb0da8925fd57ba0e5b33cb787b64487eecc"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4",
+  "a1-5",
+  "a1-6",
+  "a1-7",
+  "a1-8"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: Running the clock with --help lists --dash."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

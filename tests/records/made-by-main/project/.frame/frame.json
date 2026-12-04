@@ -1,0 +1,281 @@
+{
+ "version": 2,
+ "place": "",
+ "claims": [
+  {
+   "words": "The clock can shout the time.",
+   "of": "--shout prints the time followed by an exclamation mark.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "The help for the clock lists the --shout flag.",
+     "The usage lines at the top of the clock show the --shout flag."
+    ],
+    "reversal": {
+     "words": "It is not so that The clock can shout the time.",
+     "lines": [
+      "It is not so that The help for the clock lists the --shout flag.",
+      "It is not so that The usage lines at the top of the clock show the --shout flag."
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "state": "open",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     }
+    ],
+    "parts": [
+     {
+      "id": "IM2",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP1"
+       },
+       {
+        "kind": "lines",
+        "path": "clock.py",
+        "from": 57,
+        "to": 69
+       }
+      ],
+      "words": "The help for the clock lists the --shout flag.",
+      "check": {
+       "how": "seen",
+       "words": "Running the clock with --help lists --shout."
+      }
+     },
+     {
+      "id": "IM3",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP1"
+       },
+       {
+        "kind": "lines",
+        "path": "clock.py",
+        "from": 1,
+        "to": 15
+       }
+      ],
+      "words": "The usage lines at the top of the clock show the --shout flag.",
+      "check": {
+       "how": "seen",
+       "words": "The usage at the top of the script shows python3 clock.py --shout."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "words": "The clock can print a dash.",
+   "of": "--dash prints a single dash.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "The help for the clock lists the --dash flag.",
+     "The usage lines at the top of the clock show the --dash flag."
+    ],
+    "reversal": {
+     "words": "It is not so that The clock can print a dash.",
+     "lines": [
+      "It is not so that The help for the clock lists the --dash flag.",
+      "It is not so that The usage lines at the top of the clock show the --dash flag."
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "state": "open",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP2"
+     }
+    ],
+    "parts": [
+     {
+      "id": "IM5",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP2"
+       },
+       {
+        "kind": "lines",
+        "path": "clock.py",
+        "from": 58,
+        "to": 71
+       }
+      ],
+      "words": "The help for the clock lists the --dash flag.",
+      "check": {
+       "how": "seen",
+       "words": "Running the clock with --help lists --dash."
+      }
+     },
+     {
+      "id": "IM6",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP2"
+       },
+       {
+        "kind": "lines",
+        "path": "clock.py",
+        "from": 1,
+        "to": 16
+       }
+      ],
+      "words": "The usage lines at the top of the clock show the --dash flag.",
+      "check": {
+       "how": "seen",
+       "words": "The usage at the top of the script shows python3 clock.py --dash."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "--shout prints the time followed by an exclamation mark.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can shout the time.",
+   "ledger": {
+    "id": "UP1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "Running the clock with --shout prints HH:MM! on one line.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can shout the time.",
+   "ledger": {
+    "id": "IM1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 55,
+      "to": 93
+     }
+    ]
+   }
+  },
+  {
+   "words": "Every existing clock test still passes.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can shout the time.",
+   "ledger": {
+    "id": "EV1",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM1"
+     }
+    ]
+   }
+  },
+  {
+   "words": "--dash prints a single dash.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can print a dash.",
+   "ledger": {
+    "id": "UP2",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "Running the clock with --dash prints - alone on one line.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can print a dash.",
+   "ledger": {
+    "id": "IM4",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP2"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 56,
+      "to": 97
+     }
+    ]
+   }
+  },
+  {
+   "words": "Every other clock test still passes.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can print a dash.",
+   "ledger": {
+    "id": "EV2",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM4"
+     }
+    ]
+   }
+  }
+ ],
+ "found": []
+}

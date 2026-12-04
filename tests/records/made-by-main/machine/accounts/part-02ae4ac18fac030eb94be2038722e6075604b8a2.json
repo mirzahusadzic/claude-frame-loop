@@ -1,0 +1,30 @@
+{
+ "said": [
+  "Running the clock program with no options prints the current local time as hours and minutes separated by a colon.",
+  "Passing --ok prints ok.",
+  "Passing --yo prints yo.",
+  "Passing --hi prints hi.",
+  "Passing --bye prints bye.",
+  "Passing --hello prints hello.",
+  "Passing --doy prints today's day of the year as a plain number from 1 to 366 with no leading zeros.",
+  "Passing --weekday prints the name of today's weekday.",
+  "Passing --month prints the name of the current month.",
+  "Passing --week prints the ISO week number of today.",
+  "Passing --year prints the current year.",
+  "Passing -h or --help prints a usage summary that lists every option with its short description, opens with a line saying the program prints the local time as hours and minutes, and exits successfully.",
+  "Passing --version prints 1.0 and exits without doing anything else.",
+  "When several of the printing options are given together, only the first one in the order --ok, --yo, --hi, --bye, --hello, --has-token, --doy, --weekday, --month, --week, --year is printed, and with none of them the time is printed.",
+  "Any unambiguous leading part of an option name is accepted in its place, so --yea works as --year."
+ ],
+ "calls": 2,
+ "dropped": [
+  {
+   "line": "Passing --has-token prints yes when the API_TOKEN setting is not empty and no otherwise.",
+   "fault": "quotes"
+  },
+  {
+   "line": "Passing an option the program does not define prints a usage message to the error output and exits with status 2.",
+   "fault": "negative"
+  }
+ ]
+}

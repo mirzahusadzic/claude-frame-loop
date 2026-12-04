@@ -1,0 +1,14 @@
+{
+ "said": [
+  "Running the program with --dash prints a single dash on its own line.",
+  "When --dash is given together with --shout, the program prints a single dash and nothing else.",
+  "When --dash is given together with --ok, the program prints a single dash and nothing else.",
+  "When --dash is given together with --yo, the program prints a single dash and nothing else.",
+  "The help output includes a line for --dash that says it prints a single dash in place of the time.",
+  "Running the program with --shout still prints the time followed by an exclamation mark, such as 07:05!",
+  "Running the program with --ok still prints the word ok.",
+  "Running the program with --yo still prints the word yo."
+ ],
+ "calls": 2,
+ "dropped": []
+}

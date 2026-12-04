@@ -1,0 +1,276 @@
+{
+ "kind": "piece",
+ "place": "",
+ "title": "Add a --dash flag to clock.py",
+ "items": [
+  {
+   "words": "The clock can print a dash.",
+   "of": "--dash prints a single dash.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "The help for the clock lists the --dash flag.",
+     "The usage lines at the top of the clock show the --dash flag."
+    ],
+    "reversal": {
+     "words": "It is not so that The clock can print a dash.",
+     "lines": [
+      "It is not so that The help for the clock lists the --dash flag.",
+      "It is not so that The usage lines at the top of the clock show the --dash flag."
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP2"
+     }
+    ],
+    "parts": [
+     {
+      "id": "IM5",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP2"
+       },
+       {
+        "kind": "lines",
+        "path": "clock.py",
+        "from": 58,
+        "to": 71
+       }
+      ],
+      "words": "The help for the clock lists the --dash flag.",
+      "check": {
+       "how": "seen",
+       "words": "Running the clock with --help lists --dash."
+      }
+     },
+     {
+      "id": "IM6",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP2"
+       },
+       {
+        "kind": "lines",
+        "path": "clock.py",
+        "from": 1,
+        "to": 16
+       }
+      ],
+      "words": "The usage lines at the top of the clock show the --dash flag.",
+      "check": {
+       "how": "seen",
+       "words": "The usage at the top of the script shows python3 clock.py --dash."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "--dash prints a single dash.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can print a dash.",
+   "ledger": {
+    "id": "UP2",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "Running the clock with --dash prints - alone on one line.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can print a dash.",
+   "ledger": {
+    "id": "IM4",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP2"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 56,
+      "to": 97
+     }
+    ]
+   }
+  },
+  {
+   "words": "Every other clock test still passes.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can print a dash.",
+   "ledger": {
+    "id": "EV2",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM4"
+     }
+    ]
+   }
+  }
+ ],
+ "reason": null,
+ "found": [],
+ "ledger": {
+  "asked": "Leave that row as it is. New request: add a --dash flag to clock.py that prints a single dash. Lay it out as a frame-loop plan and wait for my approval.",
+  "laid": "ea6e28915ff0c4981670c71c334d6c21fb86d60b45d504ba569791c02960810a",
+  "items": [
+   {
+    "id": "UP2",
+    "words": "--dash prints a single dash.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": {
+     "how": "command",
+     "words": "The suite fails while --dash does not print a single dash.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "IM4",
+    "words": "Running the clock with --dash prints - alone on one line.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP2"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 56,
+      "to": 97
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "A test of --dash output fails while it is not a lone dash on one line.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "IM5",
+    "words": "The help for the clock lists the --dash flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP2"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 58,
+      "to": 71
+     }
+    ],
+    "check": {
+     "how": "seen",
+     "words": "Running the clock with --help lists --dash."
+    },
+    "opening": false
+   },
+   {
+    "id": "IM6",
+    "words": "The usage lines at the top of the clock show the --dash flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP2"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 1,
+      "to": 16
+     }
+    ],
+    "check": {
+     "how": "seen",
+     "words": "The usage at the top of the script shows python3 clock.py --dash."
+    },
+    "opening": false
+   },
+   {
+    "id": "EV2",
+    "words": "Every other clock test still passes.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM4"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The whole suite passes.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   }
+  ],
+  "order": [
+   {
+    "words": "The clock can print a dash.",
+    "carries": [
+     "UP2",
+     "IM4",
+     "IM5",
+     "IM6",
+     "EV2"
+    ]
+   }
+  ]
+ },
+ "id": "3"
+}

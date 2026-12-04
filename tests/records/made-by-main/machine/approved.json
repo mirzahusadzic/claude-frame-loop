@@ -1,0 +1,133 @@
+{
+ "version": 1,
+ "ticked": [
+  "1994dd9d94290b0a3ffa5e2982adb91aeb3ccbaaf891a9b1d87e003b3ba921c0",
+  "413b39008e37e9cf779af6e24d8cb09c3498ad7df471d23a6e16cf5535697a14",
+  "58a797a18fa2618ce08a6d266e0deead3e893d50763fa0bd8f4b25b059259055",
+  "6b9d6a05abc292fbcf8c408f35639639910db5c8b48222f5a79b81a16cd5ab1e",
+  "acf2f271b8194c1cbfe76e86e8097b37d397be800b88624f24aa91770741ecb3",
+  "c6608a3d84e03aecb58c92d3979917832fa2c53fd9f42759d75b77007f1ccad0",
+  "d7c6abe5412d03c84b64690efb9cad18eea9ff2210f26e84d59e749bcaea8777",
+  "d8c4b5facb1e79eed5b5783819ade6768617f38ac8c3d0e84ad49be9453f4dc4"
+ ],
+ "sets": {
+  "": {
+   "claims": [
+    "The clock can shout the time.",
+    "The clock can print a dash."
+   ],
+   "holds": [
+    {
+     "words": "--shout prints the time followed by an exclamation mark.",
+     "command": "python3 -m unittest test_clock",
+     "piece": "The clock can shout the time.",
+     "ledger": {
+      "id": "UP1",
+      "layer": "user_posture",
+      "role": "commitment",
+      "provenance": "declared",
+      "status": "established",
+      "rests": []
+     }
+    },
+    {
+     "words": "Running the clock with --shout prints HH:MM! on one line.",
+     "command": "python3 -m unittest test_clock",
+     "piece": "The clock can shout the time.",
+     "ledger": {
+      "id": "IM1",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP1"
+       },
+       {
+        "kind": "lines",
+        "path": "clock.py",
+        "from": 55,
+        "to": 93
+       }
+      ]
+     }
+    },
+    {
+     "words": "Every existing clock test still passes.",
+     "command": "python3 -m unittest test_clock",
+     "piece": "The clock can shout the time.",
+     "ledger": {
+      "id": "EV1",
+      "layer": "evidence",
+      "role": "evidence",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "IM1"
+       }
+      ]
+     }
+    },
+    {
+     "words": "--dash prints a single dash.",
+     "command": "python3 -m unittest test_clock",
+     "piece": "The clock can print a dash.",
+     "ledger": {
+      "id": "UP2",
+      "layer": "user_posture",
+      "role": "commitment",
+      "provenance": "declared",
+      "status": "established",
+      "rests": []
+     }
+    },
+    {
+     "words": "Running the clock with --dash prints - alone on one line.",
+     "command": "python3 -m unittest test_clock",
+     "piece": "The clock can print a dash.",
+     "ledger": {
+      "id": "IM4",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP2"
+       },
+       {
+        "kind": "lines",
+        "path": "clock.py",
+        "from": 56,
+        "to": 97
+       }
+      ]
+     }
+    },
+    {
+     "words": "Every other clock test still passes.",
+     "command": "python3 -m unittest test_clock",
+     "piece": "The clock can print a dash.",
+     "ledger": {
+      "id": "EV2",
+      "layer": "evidence",
+      "role": "evidence",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "IM4"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ }
+}

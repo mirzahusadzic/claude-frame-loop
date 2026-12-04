@@ -1,0 +1,48 @@
+{
+ "version": 2,
+ "before": "1cda6179e84d63ed4c50f122669157a1bc80449a",
+ "after": "509d749a4ce9a77c451e3ae292f641d208e1d67a",
+ "rules": "a909a9914896295c0e4da9db88084762dcfb1e8cf8056e3360524645f6a4800e",
+ "claims": [
+  "The clock script accepts a new option, typed as --shout, which prints the current time followed by an exclamation mark, such as 07:05!.",
+  "Running the clock script with --ok and no --shout still prints ok.",
+  "Running the clock script with --yo and no --shout still prints yo.",
+  "The help output for the clock script lists --shout, described as printing the time followed by an exclamation mark."
+ ],
+ "pages": [
+  null,
+  null,
+  null,
+  null
+ ],
+ "scope": [
+  [
+   "clock.py",
+   "test_clock.py"
+  ],
+  null
+ ],
+ "files": {
+  "modified": [
+   "clock.py",
+   "test_clock.py"
+  ]
+ },
+ "cut": null,
+ "model": "claude-haiku-5-5",
+ "calls": 2,
+ "dropped": [
+  {
+   "line": "When --shout is given together with --ok or --yo, the time with an exclamation mark is printed and the word ok or yo is not.",
+   "fault": "negative"
+  }
+ ],
+ "stripped": {
+  "exact": [
+   "clock.py"
+  ]
+ },
+ "untold": [
+  "test_clock.py"
+ ]
+}

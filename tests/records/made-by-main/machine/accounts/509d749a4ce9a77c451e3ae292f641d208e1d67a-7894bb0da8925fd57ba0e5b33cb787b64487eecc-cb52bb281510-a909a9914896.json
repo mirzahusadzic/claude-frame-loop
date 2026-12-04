@@ -1,0 +1,51 @@
+{
+ "version": 2,
+ "before": "509d749a4ce9a77c451e3ae292f641d208e1d67a",
+ "after": "7894bb0da8925fd57ba0e5b33cb787b64487eecc",
+ "rules": "a909a9914896295c0e4da9db88084762dcfb1e8cf8056e3360524645f6a4800e",
+ "claims": [
+  "Running the program with --dash prints a single dash on its own line.",
+  "When --dash is given together with --shout, the program prints a single dash and nothing else.",
+  "When --dash is given together with --ok, the program prints a single dash and nothing else.",
+  "When --dash is given together with --yo, the program prints a single dash and nothing else.",
+  "The help output includes a line for --dash that says it prints a single dash in place of the time.",
+  "Running the program with --shout still prints the time followed by an exclamation mark, such as 07:05!",
+  "Running the program with --ok still prints the word ok.",
+  "Running the program with --yo still prints the word yo."
+ ],
+ "pages": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "scope": [
+  [
+   "clock.py",
+   "test_clock.py"
+  ],
+  null
+ ],
+ "files": {
+  "modified": [
+   "clock.py",
+   "test_clock.py"
+  ]
+ },
+ "cut": null,
+ "model": "claude-haiku-5-5",
+ "calls": 2,
+ "dropped": [],
+ "stripped": {
+  "exact": [
+   "clock.py"
+  ]
+ },
+ "untold": [
+  "test_clock.py"
+ ]
+}

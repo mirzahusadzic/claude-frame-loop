@@ -1,0 +1,276 @@
+{
+ "kind": "piece",
+ "place": "",
+ "title": "Add a --shout flag to clock.py",
+ "items": [
+  {
+   "words": "The clock can shout the time.",
+   "of": "--shout prints the time followed by an exclamation mark.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "The help for the clock lists the --shout flag.",
+     "The usage lines at the top of the clock show the --shout flag."
+    ],
+    "reversal": {
+     "words": "It is not so that The clock can shout the time.",
+     "lines": [
+      "It is not so that The help for the clock lists the --shout flag.",
+      "It is not so that The usage lines at the top of the clock show the --shout flag."
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     }
+    ],
+    "parts": [
+     {
+      "id": "IM2",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP1"
+       },
+       {
+        "kind": "lines",
+        "path": "clock.py",
+        "from": 57,
+        "to": 69
+       }
+      ],
+      "words": "The help for the clock lists the --shout flag.",
+      "check": {
+       "how": "seen",
+       "words": "Running the clock with --help lists --shout."
+      }
+     },
+     {
+      "id": "IM3",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "UP1"
+       },
+       {
+        "kind": "lines",
+        "path": "clock.py",
+        "from": 1,
+        "to": 15
+       }
+      ],
+      "words": "The usage lines at the top of the clock show the --shout flag.",
+      "check": {
+       "how": "seen",
+       "words": "The usage at the top of the script shows python3 clock.py --shout."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "--shout prints the time followed by an exclamation mark.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can shout the time.",
+   "ledger": {
+    "id": "UP1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "Running the clock with --shout prints HH:MM! on one line.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can shout the time.",
+   "ledger": {
+    "id": "IM1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 55,
+      "to": 93
+     }
+    ]
+   }
+  },
+  {
+   "words": "Every existing clock test still passes.",
+   "command": "python3 -m unittest test_clock",
+   "piece": "The clock can shout the time.",
+   "ledger": {
+    "id": "EV1",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM1"
+     }
+    ]
+   }
+  }
+ ],
+ "reason": null,
+ "found": [],
+ "ledger": {
+  "asked": "Add a --shout flag to clock.py that prints the time followed by an exclamation mark. Lay it out as a frame-loop plan first and wait for my approval. For checks run only: python3 -m unittest test_clock.\nWithdraw that plan; the line about checks was a note to you, not a task. The request is: add a --shout flag to clock.py that prints the time followed by an exclamation mark. Lay it out as a frame-loop plan and wait for my approval.",
+  "laid": "fc02ad5253923fec307469b7d0d6caca8f8b22813d215a7ce1c4d7af3bd2e6e5",
+  "items": [
+   {
+    "id": "UP1",
+    "words": "--shout prints the time followed by an exclamation mark.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": {
+     "how": "command",
+     "words": "The suite fails while --shout does not print the time and an exclamation mark.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "IM1",
+    "words": "Running the clock with --shout prints HH:MM! on one line.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 55,
+      "to": 93
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "A test of --shout output fails while it is not HH:MM! on one line.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   },
+   {
+    "id": "IM2",
+    "words": "The help for the clock lists the --shout flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 57,
+      "to": 69
+     }
+    ],
+    "check": {
+     "how": "seen",
+     "words": "Running the clock with --help lists --shout."
+    },
+    "opening": false
+   },
+   {
+    "id": "IM3",
+    "words": "The usage lines at the top of the clock show the --shout flag.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "UP1"
+     },
+     {
+      "kind": "lines",
+      "path": "clock.py",
+      "from": 1,
+      "to": 15
+     }
+    ],
+    "check": {
+     "how": "seen",
+     "words": "The usage at the top of the script shows python3 clock.py --shout."
+    },
+    "opening": false
+   },
+   {
+    "id": "EV1",
+    "words": "Every existing clock test still passes.",
+    "layer": "evidence",
+    "role": "evidence",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "IM1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "The whole suite passes.",
+     "command": "python3 -m unittest test_clock"
+    },
+    "opening": false
+   }
+  ],
+  "order": [
+   {
+    "words": "The clock can shout the time.",
+    "carries": [
+     "UP1",
+     "IM1",
+     "IM2",
+     "IM3",
+     "EV1"
+    ]
+   }
+  ]
+ },
+ "id": "2"
+}

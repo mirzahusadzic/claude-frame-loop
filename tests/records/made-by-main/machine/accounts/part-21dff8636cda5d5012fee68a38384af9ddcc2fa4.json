@@ -1,0 +1,15 @@
+{
+ "said": [
+  "The clock script accepts a new option, typed as --shout, which prints the current time followed by an exclamation mark, such as 07:05!.",
+  "Running the clock script with --ok and no --shout still prints ok.",
+  "Running the clock script with --yo and no --shout still prints yo.",
+  "The help output for the clock script lists --shout, described as printing the time followed by an exclamation mark."
+ ],
+ "calls": 2,
+ "dropped": [
+  {
+   "line": "When --shout is given together with --ok or --yo, the time with an exclamation mark is printed and the word ok or yo is not.",
+   "fault": "negative"
+  }
+ ]
+}

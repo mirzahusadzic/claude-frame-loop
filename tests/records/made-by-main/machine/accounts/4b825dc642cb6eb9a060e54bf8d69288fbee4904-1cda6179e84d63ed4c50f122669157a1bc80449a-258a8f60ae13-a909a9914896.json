@@ -1,0 +1,74 @@
+{
+ "version": 2,
+ "before": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+ "after": "1cda6179e84d63ed4c50f122669157a1bc80449a",
+ "rules": "a909a9914896295c0e4da9db88084762dcfb1e8cf8056e3360524645f6a4800e",
+ "claims": [
+  "Running the clock program with no options prints the current local time as hours and minutes separated by a colon.",
+  "Passing --ok prints ok.",
+  "Passing --yo prints yo.",
+  "Passing --hi prints hi.",
+  "Passing --bye prints bye.",
+  "Passing --hello prints hello.",
+  "Passing --doy prints today's day of the year as a plain number from 1 to 366 with no leading zeros.",
+  "Passing --weekday prints the name of today's weekday.",
+  "Passing --month prints the name of the current month.",
+  "Passing --week prints the ISO week number of today.",
+  "Passing --year prints the current year.",
+  "Passing -h or --help prints a usage summary that lists every option with its short description, opens with a line saying the program prints the local time as hours and minutes, and exits successfully.",
+  "Passing --version prints 1.0 and exits without doing anything else.",
+  "When several of the printing options are given together, only the first one in the order --ok, --yo, --hi, --bye, --hello, --has-token, --doy, --weekday, --month, --week, --year is printed, and with none of them the time is printed.",
+  "Any unambiguous leading part of an option name is accepted in its place, so --yea works as --year."
+ ],
+ "pages": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "scope": [
+  [
+   "clock.py",
+   "test_clock.py"
+  ],
+  "509d749a4ce9a77c451e3ae292f641d208e1d67a"
+ ],
+ "files": {
+  "added": [
+   "clock.py",
+   "test_clock.py"
+  ]
+ },
+ "cut": null,
+ "model": "claude-haiku-5-5",
+ "calls": 2,
+ "dropped": [
+  {
+   "line": "Passing --has-token prints yes when the API_TOKEN setting is not empty and no otherwise.",
+   "fault": "quotes"
+  },
+  {
+   "line": "Passing an option the program does not define prints a usage message to the error output and exits with status 2.",
+   "fault": "negative"
+  }
+ ],
+ "stripped": {
+  "exact": [
+   "clock.py"
+  ]
+ },
+ "untold": [
+  "test_clock.py"
+ ]
+}

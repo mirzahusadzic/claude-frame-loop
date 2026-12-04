@@ -1,0 +1,126 @@
+{
+ "name": "reading-a08ab6b2c8f03fc2-5feab49d9e5010887306eb7f19a72d1e",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "s",
+    "kind": "standing",
+    "text": "Running the clock program with no options prints the current local time as hours and minutes separated by a colon.\nPassing --ok prints ok.\nPassing --yo prints yo.\nPassing --hi prints hi.\nPassing --bye prints bye.\nPassing --hello prints hello.\nPassing --doy prints today's day of the year as a plain number from 1 to 366 with no leading zeros.\nPassing --weekday prints the name of today's weekday.\nPassing --month prints the name of the current month.\nPassing --week prints the ISO week number of today.\nPassing --year prints the current year.\nPassing -h or --help prints a usage summary that lists every option with its short description, opens with a line saying the program prints the local time as hours and minutes, and exits successfully.\nPassing --version prints 1.0 and exits without doing anything else.\nWhen several of the printing options are given together, only the first one in the order --ok, --yo, --hi, --bye, --hello, --has-token, --doy, --weekday, --month, --week, --year is printed, and with none of them the time is printed.\nAny unambiguous leading part of an option name is accepted in its place, so --yea works as --year.",
+    "source": {
+     "sha256": "c21a80dde48161ae2525c9095eb2c1f91fab1c6a455d7c4c62e3e74fcac30999",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..1cda6179e84d63ed4c50f122669157a1bc80449a"
+    }
+   },
+   {
+    "id": "sf",
+    "kind": "files",
+    "text": "Files of the change in the root: added clock.py, test_clock.py.",
+    "source": {
+     "sha256": "5e1faced9933a246927af977a492720925720e40884039163b5e5d6166a761ae",
+     "from": "4b825dc642cb6eb9a060e54bf8d69288fbee4904..1cda6179e84d63ed4c50f122669157a1bc80449a"
+    }
+   },
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "The clock script accepts a new option, typed as --shout, which prints the current time followed by an exclamation mark, such as 07:05!.",
+    "source": {
+     "sha256": "00b2617613a984fed8773cceca263313f501497b1db77f2f27b719f0280cbb7d",
+     "from": "1cda6179e84d63ed4c50f122669157a1bc80449a..509d749a4ce9a77c451e3ae292f641d208e1d67a"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "Running the clock script with --ok and no --shout still prints ok.",
+    "source": {
+     "sha256": "95e44ffb2b32eda379c45ddf555e9c9ba6408e9e8b9327aa236cbf7f1671a90c",
+     "from": "1cda6179e84d63ed4c50f122669157a1bc80449a..509d749a4ce9a77c451e3ae292f641d208e1d67a"
+    }
+   },
+   {
+    "id": "a1-3",
+    "kind": "account",
+    "text": "Running the clock script with --yo and no --shout still prints yo.",
+    "source": {
+     "sha256": "97f49d3ac078c254c71bb3bbb2ac5320069c44ef327050133aff7bed960f7976",
+     "from": "1cda6179e84d63ed4c50f122669157a1bc80449a..509d749a4ce9a77c451e3ae292f641d208e1d67a"
+    }
+   },
+   {
+    "id": "a1-4",
+    "kind": "account",
+    "text": "The help output for the clock script lists --shout, described as printing the time followed by an exclamation mark.",
+    "source": {
+     "sha256": "fce1995823ceedff619c963d6a4b49bcb42d55c5ad3c20d69f47667675bfa1cb",
+     "from": "1cda6179e84d63ed4c50f122669157a1bc80449a..509d749a4ce9a77c451e3ae292f641d208e1d67a"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: modified clock.py, test_clock.py.",
+    "source": {
+     "sha256": "c8eb47f6ec89c398c9891933e13028a09fe95489ae3b701ef416968d10c7719f",
+     "from": "1cda6179e84d63ed4c50f122669157a1bc80449a..509d749a4ce9a77c451e3ae292f641d208e1d67a"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2",
+  "a1-3",
+  "a1-4"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: The usage at the top of the script shows python3 clock.py --shout."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

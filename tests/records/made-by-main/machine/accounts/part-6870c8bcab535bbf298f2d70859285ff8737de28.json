@@ -1,0 +1,12 @@
+{
+ "said": [
+  "Running the clock program directly from the command line prints nothing and exits.",
+  "Calling the clock program's main function fails at once with a name-lookup error, because the file never imports the argument-parsing library.",
+  "Asking the clock program for help with --help fails the same way, before any help text is printed.",
+  "The clock program declares thirteen options: --year, --week, --month, --weekday, --doy, --has-token, --version, --hello, --bye, --hi, --yo, --ok and --shout.",
+  "The declared options are meant to print their own outputs, but as the file stands none can be reached, because parsing never starts.",
+  "The --has-token option depends on a token setting that the file never defines, so it cannot report whether a token is set."
+ ],
+ "calls": 1,
+ "dropped": []
+}

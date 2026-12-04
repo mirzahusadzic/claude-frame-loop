@@ -166,14 +166,19 @@ def unlike(status: str) -> list[str]:
 
 
 class UpgradeTests(unittest.TestCase):
-    """main's machine folder, its watch kept with no bytes of the hooks' writes as main kept it, under this release:
-    whichever comes first, a hook's write or the band's look, every tick stands and nothing reads as not ticked."""
+    """A machine folder and frame the public main made on the host, its own watch with no bytes of the hooks' writes
+    recorded, under this release: whichever comes first, a hook's write or the band's look, every tick and the switch
+    stand, every command stays ticked, nothing reads as not ticked, and no reader is asked."""
 
     def of_main(self) -> Installed:
-        project = Installed(self, "main-left")
+        project = Installed(self, "made-by-main")
         held = json_of(project.where / watch.WATCH)
-        held.pop(watch.CONTENT, None)  # main kept no record of the bytes its hooks wrote
-        machine.write_whole(project.where / watch.WATCH, json.dumps(held, sort_keys=True) + "\n")
+        self.assertNotIn(watch.CONTENT, held)  # main's watch, as main kept it
+        # a copy cannot keep a file's change time: each file stands as main left it, so the watch says so of the copy
+        held["files"] = {name: machine._digest(project.where / name) or state for name, state in held["files"].items()}
+        last = str(max(int(n) for n in held["chain"]))
+        held["chain"][last]["state"] = watch._state(held)
+        machine.write_whole(project.where / watch.WATCH, json.dumps(held, ensure_ascii=False, sort_keys=True) + "\n")
         ticks = approval.read(project.where).ticks
         self.assertTrue(ticks)
         return project, ticks, machine.copies(project.where)  # the band's word, as main's band last kept it
@@ -181,10 +186,12 @@ class UpgradeTests(unittest.TestCase):
     def stands(self, project, ticks):
         seen = project.seen()
         self.assertTrue(ticks <= seen.ticks and seen.on)  # every tick of the person's, and their switch
-        recorded = (RECORDS / "main-left" / "status.txt").read_text("utf-8")
-        # only the row another hand changed before the record, which main counted unnamed: none by the upgrade
-        self.assertEqual(unlike(project.status()), unlike(recorded))
-        self.assertEqual(len(unlike(recorded)), 2)
+        status = project.status()
+        self.assertEqual(unlike(status), [])  # nothing reads as not ticked
+        ticked = [line for line in status.splitlines() if line.startswith("- must hold, by command, ticked by")]
+        self.assertEqual(len(ticked), 6)  # the six commands main's person ticked, ticked still
+        self.assertIsNone(project.line()["alert"])  # no other hand told, by the upgrade alone
+        self.assertEqual(reader_calls(project.calls), [])
 
     def looks(self, project, word):
         done = project.hand("look", given=json.dumps(word))
