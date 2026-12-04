@@ -74,6 +74,19 @@ def pieced(scene):
 
 
 class JudgedOnceTests(unittest.TestCase):
+    def test_a_mid_prompt_does_not_disown_work_before_the_first_carries(self):
+        scene, handle = judging(self)
+        scene.hook("UserPromptSubmit", prompt="Start this piece.")
+        scene.write("list.py", "FIRST = 1\n")
+        scene.hook("UserPromptSubmit", prompt="A remark in the middle of the work.")
+        scene.shell(f": frame-loop carries {handle}", call="mid-prompt-carry")
+        scene.write("list.py", "FIRST = 1\nSECOND = 2\n")
+        scene.shell(f": frame-loop done {handle}", call="mid-prompt-done")
+        out = scene.hook("Stop", stop_hook_active=False)
+        writer = "\n".join(call["stdin"] for call in scene.calls("claude"))
+        self.assertIn("FIRST = 1", writer)
+        self.assertNotIn(words.outside_plan(1).split("{")[0], json.dumps(out))
+
     def test_each_part_is_read_once_on_its_own_as_the_piece_is_done_and_at_no_other_turn(self):
         scene, handle = judging(self, stood={"list.py": "notes = []\n"})  # its file, as it stands before the piece
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")

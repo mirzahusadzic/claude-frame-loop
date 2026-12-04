@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Optional
 
-from frameloop import claims, ledger, words, work
+from frameloop import claims, ledger, watch, words, work
 
 UNSAID = "?"  # the owner of a line changed outside every piece's window: outside the plan, no piece's for good
 PENDING = "+"  # before a plan's id: a line changed after that plan was approved while none of its pieces was carried
@@ -430,13 +430,16 @@ def turn_owners(
     adopted: dict = {}
     mine = [row for row in rows[last + 1 :] if row.get("session") == session and isinstance(row.get("tree"), str)]
     markers = [row for row in mine if row.get("event") == "marker"]
-    prompts = [row for row in (mine[: mine.index(markers[0])] if markers else mine) if row.get("event") == "prompt"]
+    boundary = watch.request_boundary(where)
+    found = [row for row in (mine[: mine.index(markers[0])] if markers else mine) if row.get("event") == "prompt"]
+    current = [row for row in found if watch.after(row, boundary)]
+    prompts = found if boundary is None else current or found[-1:]
     owner: Optional[str] = UNSAID
     if prompts:  # what changed before the turn's prompt is no turn's
-        owners, paths = _followed(project, where, owners, tree, prompts[-1]["tree"], UNSAID)
+        owners, paths = _followed(project, where, owners, tree, prompts[0]["tree"], UNSAID)
         strayed |= set(paths)
-        tree, owner = prompts[-1]["tree"], idle
-    since = _pending_since(held, idle, prompts[-1].get("commit") if prompts else None)
+        tree, owner = prompts[0]["tree"], idle
+    since = _pending_since(held, idle, prompts[0].get("commit") if prompts else None)
     for row in markers:
         owners, paths = _followed(project, where, owners, tree, row["tree"], owner)
         strayed |= set(paths) if _nobody(owner) else set()

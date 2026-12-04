@@ -437,6 +437,25 @@ def _content(where: Path, name: str) -> Optional[str]:
         return None
 
 
+def request_boundary(where: Path) -> Optional[int]:
+    """The watch's entry for the newest approval, where the person's hand set a place whole: the request before it is
+    finished. None where the watch is absent or broken, or no approval is kept there."""
+    held, how = _read(where)
+    if how != "ok":
+        return None
+    for n in reversed(_numbers(held)):
+        entry = held["chain"][str(n)]
+        if entry["by"] == "hand" and entry.get("sets"):
+            return n
+    return None
+
+
+def after(row: dict, boundary: Optional[int]) -> bool:
+    """Whether a recorded row was written after the watch entry numbered `boundary`; all are, where none is kept."""
+    anchor = row.get("watch")
+    return boundary is None or (isinstance(anchor, dict) and type(anchor.get("n")) is int and anchor["n"] > boundary)
+
+
 def anchor_of(held: dict) -> dict:
     numbers = _numbers(held)
     if not numbers:
