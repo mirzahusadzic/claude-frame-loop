@@ -63,7 +63,7 @@ const ok = (out: unknown, exitCode = 0): { value: Ran } => ({ value: { exitCode,
 const world = async ($: any, on: any, given: Given = {}) => {
   const seen = {
     ran: [] as string[][], inits: [] as any[], commands: [] as any[], files: { ...given.files } as Record<string, string>,
-    submitted: [] as string[], reached: [] as string[], focused: [] as any[],
+    submitted: [] as string[], origins: [] as any[], reached: [] as string[], focused: [] as any[],
     uiCalls: [] as string[],
     copies: { 'approved.json': null, switch: null } as Record<string, string | null>, contexts: [] as (readonly string[] | undefined)[],
     order: [] as string[], looks: [] as (string | undefined)[], forged: [] as string[], check: given.check ?? 'on',
@@ -183,14 +183,16 @@ const world = async ($: any, on: any, given: Given = {}) => {
     return e.origin === undefined ? { value: answer } : answer
   })
   on('ui.scroll', (_: unknown, e: any) => (e.origin === undefined ? { value: {} } : {})) // the host's window, which the band moves itself
-  on('prompt.submit', (_: unknown, e: { text: string; context?: readonly string[] }) => {
+  on('prompt.submit', (_: unknown, e: { text: string; context?: readonly string[]; origin?: unknown }) => {
     if (given.drop) return { drop: 'not now' } // a hook beneath the band's: the line never enters
     seen.submitted.push(e.text)
+    seen.origins.push(e.origin)
     seen.contexts.push(e.context)
     return { text: e.text, ...(e.context ? { context: e.context } : {}) }
   })
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
+  on('classic.UserPromptSubmit', () => ({})) // the prompt's hooks beneath the band
   on('classic.Stop', () => { // the turn's end hook, beneath the band: it reads the copies as the band left them
     seen.order.push('Stop hook')
     return {}
@@ -989,8 +991,14 @@ test('enter on a row opens one line under it with the keyboard in it; enter with
   expect(seen.submitted).toEqual([]) // nothing sent until they press enter there
   await typing.ui.input({ key: INPUT, text: 'start the numbers at 0' })
   await typing.ui.unmount()
-  expect(seen.submitted.at(-1)?.split('\n').slice(0, 3)).toEqual(['start the numbers at 0', // their line, as they typed it
+  expect(seen.submitted.at(-1)).toBe('start the numbers at 0') // their line alone, as they typed it: all they see of it
+  expect(seen.origins.at(-1)).toMatchObject({ kind: 'plugin', asUser: true }) // read bare, as their own words
+  // the session's own channel: the classic prompt event the engine raises for their words adds what it changes
+  const raised = await $.classic.UserPromptSubmit({ hook_event_name: 'UserPromptSubmit', prompt: 'start the numbers at 0' } as any)
+  expect((raised as any).additionalContext?.slice(0, 2)).toEqual([
     `${LABELS.changeRow} p1: “2  --list prints every note, numbered from 1”.`, LABELS.changeTold])
+  const again = await $.classic.UserPromptSubmit({ hook_event_name: 'UserPromptSubmit', prompt: 'start the numbers at 0' } as any)
+  expect((again as any).additionalContext ?? []).toEqual([]) // told once
   expect(seen.closed).toBe(1) // closed while the session answers
   expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.changeSent} · ${LABELS.opensAgain}`)
   // in the person's nouns, Claude and the plan: never the session or the picker

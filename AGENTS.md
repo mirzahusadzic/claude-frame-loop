@@ -504,7 +504,7 @@ How proposals wait, how one closes, and what the session and the band's line say
 - **The queue.** One proposal is open, the rest wait, and a re-proposal for the same place and kind, or any while the person's change stands, takes the older one's place.
 - **A change.** A line sent while the picker is open reaches the session as the person's change (`picker.changeTold`), and the picker is closed until the main turn ends (`turned`). `withdraw` works only while that change stands.
 - **Closing.** OK, a change and esc close it, esc first backing out one layer (`regain`); closed by esc, it waits with its answers until `/frame-loop` (`Open.aside`).
-- **What each prompt says** once a session has proposed: what the picker holds, that nothing of it is approved, and to build nothing toward it. The band's own submit carries that in its text.
+- **What each prompt says** once a session has proposed: what the picker holds, that nothing of it is approved, and to build nothing toward it. The band's own submit of a change sends the person's words alone, with `asUser`, and its `classic.UserPromptSubmit` hook adds the rest for that prompt alone, as a plugin's own `prompt.submit` hook does not see its own submit.
 - **The band's line** draws the first state that applies, or nothing, and the `propose` call is one quiet line in the transcript (`ToolUse`).
 
 #### Gadfly and the writer

@@ -292,6 +292,10 @@ const regain = async ($: $) => {
 // Their change, as they typed it in the line under a row: the picker closes while the session answers, and the session is told it as their change with the picker as it stands. Enter on nothing, or spaces alone,
 // confirms a row under review or closes the line, and sends nothing. A line that never entered, as one another hook
 // dropped, opens the picker again at once.
+// Their words go as their own, read bare, and they see nothing else of it. What the change is to, and the picker as
+// it stands, reach the session as the classic prompt event's added context, which the engine raises for that prompt:
+// a plugin's own prompt.submit hook does not see its own submit.
+let pendingChange: { text: string; told: string[] } | null = null
 const sendChange = async ($: $, typed: string) => {
   const o = (await read($, picker)).open
   if (!o || !o.changing || o.aside || o.changed) return
@@ -300,8 +304,12 @@ const sendChange = async ($: $, typed: string) => {
   await dispatch($, { type: 'submit', text: typed })
   const now = pickerTold(await read($, picker))
   if (now.length) await dispatch($, { type: 'told' })
-  const done = await $.prompt.submit({ text: [typed, ...told, ...now].join('\n') }).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
-  if ('drop' in done) await dispatch($, { type: 'reopen' })
+  pendingChange = { text: typed, told: [...told, ...now] } // taken by the classic prompt event of this text, once
+  const done = await $.prompt.submit({ text: typed, asUser: true }).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
+  if ('drop' in done) {
+    pendingChange = null // it never entered: nothing to tell
+    await dispatch($, { type: 'reopen' })
+  }
 }
 // Page down and page up: the cursor a page of the list away, and the window with it, so it stays where it was.
 const paged = async ($: $, by: 1 | -1) => {
@@ -564,6 +572,15 @@ export const register: Register = on => {
     const now = await read($, picker)
     return { text: answered(commandText(l, await seconds($))) } // the pane says what waits
   })
+
+  // The prompt of a change typed under a row: what it changes, told to the session alone, beside their words.
+  on('classic.UserPromptSubmit', async ($, e, next) => {
+    const done = await next(e)
+    const mine = pendingChange
+    if (!mine || (e as { prompt?: unknown }).prompt !== mine.text) return done
+    pendingChange = null
+    return { ...done, additionalContext: [...(done.additionalContext ?? []), ...mine.told] }
+  }).catch(($, e, next) => next(e))
 
   // As a session starts and before each turn's end hook: the band looks first, so the hooks read the person's word.
   on('classic.SessionStart', async ($, e, next) => {

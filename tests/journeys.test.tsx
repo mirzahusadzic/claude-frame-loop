@@ -52,11 +52,11 @@ const says = (said: string, shown: string, flow = false) => {
 }
 
 type Journey = { pending: boolean; faults: string[]; frames: Frame[] }
-// What the session was told that only the band's own text holds, by the step that says it: held against the texts
-// the band submitted in the frame.
-const TOLD: Record<string, (submitted: string[]) => boolean> = {
-  "is told the change once, about the row of the person's words": submitted =>
-    submitted.filter(text => text.includes(LABELS.changeRow) && text.includes(LABELS.yourWords)).length === 1,
+// What the session was told that only the band holds, by the step that says it: held against what the session was told
+// in the frame, the texts the band submitted and the context the classic prompt event added to them, never shown.
+const TOLD: Record<string, (told: string[]) => boolean> = {
+  "is told the change once, about the row of the person's words": told =>
+    told.filter(text => text.includes(LABELS.changeRow) && text.includes(LABELS.yourWords)).length === 1,
 }
 
 for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>)) {
@@ -71,6 +71,7 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
     const owed = new Map<string, number>() // each write or look the record holds, by frame and key, still to be asked
     const unasked: string[] = []
     const submitted: string[] = []
+    const added: string[] = [] // what the classic prompt event added for the session alone
     const queue = (k: number) => {
       const held = new Map<string, Call[]>()
       for (const call of frames[k]!.calls) held.set(keyOf(call.verb, call.args, call.stdin), [...(held.get(keyOf(call.verb, call.args, call.stdin)) ?? []), call])
@@ -129,6 +130,7 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
     on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
     on('classic.SessionStart', () => ({}))
     on('classic.Stop', () => ({}))
+    on('classic.UserPromptSubmit', () => ({}))
     on('ui.render', ($: any, e: any) => {
       const { Text } = $.ui.resolve(e)
       return <Text>engine</Text>
@@ -160,6 +162,7 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
       const shown: string[] = []
       let answered = '' // a command's answer, a paragraph the host wraps
       const before = submitted.length
+      const addedBefore = added.length
       const { kind, text } = frame.step
       try { // a step the band cannot take is a miss of its frame, as a line it does not draw is
       if (kind === 'start') {
@@ -174,6 +177,9 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
         await ui.input({ key: INPUT, text, kind: 'change' })
         await ui.input({ key: INPUT, text })
         await ui.unmount()
+        // the engine raises the classic prompt event for the words the band submitted: what it adds is the session's alone
+        const raised = await $.classic.UserPromptSubmit({ hook_event_name: 'UserPromptSubmit', prompt: text } as any)
+        added.push(...((raised as { additionalContext?: string[] }).additionalContext ?? []))
         line = false
       } else if (kind === 'you type') {
         await $.prompt.submit({ text, wait: false, origin: { kind: 'composer' } } as any)
@@ -216,7 +222,7 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
       await clock.advance(1000) // the band's clock: the live file read, and `line` asked where it changed
       const rest = await drawn(BAND)
       for (const step of frame.see ?? []) {
-        if (step.owner === 'told' && !TOLD[step.text]?.(submitted.slice(before))) misses.push(`frame ${k}: the session ${step.text}: not so in what the band submitted`)
+        if (step.owner === 'told' && !TOLD[step.text]?.([...submitted.slice(before), ...added.slice(addedBefore)])) misses.push(`frame ${k}: the session ${step.text}: not so in what it was told`)
         if (step.owner === 'nothing' && rest !== was) misses.push(`frame ${k} (${text}): nothing new, but the band went from\n${was}\nto\n${rest}`)
         if (step.owner !== 'band') continue
         const against = step.kind === 'at rest' ? [rest] : [...shown, rest]
