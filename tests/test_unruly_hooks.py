@@ -33,7 +33,7 @@ def turn_end(scene) -> str:
 
 
 class LateTests(unittest.TestCase):
-    def test_work_left_undeclared_for_one_turn_is_not_taken_by_the_next_turns_carries_and_done(self):
+    def test_work_left_undeclared_for_one_turn_is_taken_by_the_plans_next_piece_carried(self):
         scene, handle = tasked(self)
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.write("outside.py", "outside = 1\n")
@@ -47,12 +47,12 @@ class LateTests(unittest.TestCase):
         scene.write("inside.py", "inside = 1\n")
         scene.shell(f": frame-loop done {handle}", call="late-done")
         second = turn_end(scene)
-        self.assertIn(words.outside_plan(1), second)
+        self.assertNotIn(words.outside_plan(1), second)  # done after the approval, it waited for the plan's piece
         self.assertIn(words.BLOCK_STATES["rests"], second)
 
         given = "\n".join(call.get("stdin", "") for call in scene.calls())
         self.assertIn("inside.py", given)
-        self.assertNotIn("outside.py", given)
+        self.assertIn("outside.py", given)
 
 
 class NeverTests(unittest.TestCase):
