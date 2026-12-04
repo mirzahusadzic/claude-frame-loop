@@ -184,7 +184,7 @@ def _task_left_out(draft: dict, root: Optional[dict]) -> bool:
     if not isinstance(reason, dict) or not isinstance(items, list) or not items:
         return False
     about = proposal.abouts(reason)
-    tasks = proposal._tasks(root or {"claims": []})
+    tasks = proposal._tasks(root or {"claims": []}, extras=False)  # an extra laid out again is a reframe of its piece
     if not about or not all(each in tasks for each in about):
         return False
     words_ = {item.get("words") for item in items if isinstance(item, dict)}

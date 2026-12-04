@@ -643,14 +643,14 @@ def closing(frame: dict, title: str, reason: dict) -> dict:
     }
 
 
-def _tasks(frame: dict) -> dict[str, dict]:
-    """Each row of a frame a close may name, by its words: each task, and each extra, a piece the person kept that
-    rests on no task, as the picker numbers them both."""
+def _tasks(frame: dict, extras: bool = True) -> dict[str, dict]:
+    """Each row of a frame a close may name, by its words: each task, and, with `extras`, each extra, a piece the
+    person kept that rests on no task, as the picker numbers them both."""
     rows = [claim for claim in frame.get("claims", []) if claim.get("narrows") is None]
     tasks = [claim for claim in rows if claim.get("owner") == "parts"]
     under = {said for task in tasks for said in ledger.above_parts(frame, task)}
-    extras = [claim for claim in rows if claim.get("owner") == "work" and claim["words"] not in under]
-    return {claim["words"]: claim for claim in [*tasks, *extras]}
+    kept = [claim for claim in rows if extras and claim.get("owner") == "work" and claim["words"] not in under]
+    return {claim["words"]: claim for claim in [*tasks, *kept]}
 
 
 def _bare(row: dict) -> dict:
