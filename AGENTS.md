@@ -192,7 +192,7 @@ These keep [the frame files](docs/trust.md#n30): what the person approved lies i
 - **A row** holds `words`, `of`, `narrows`, `owner`, `step`, `predicts` (`fulfilled` or `open`) and `state` (`open` or `rest`), with `ground` and `whose` (`person`) where closed and its `ledger` labels (`claims.check_claim`). A piece is a row of its work whose `narrows` is null, with the rows that narrow it.
 - **A task** is a row owned by `parts` with `narrows` null: a commitment the person declared, above the pieces.
 - **A hold** holds `words` and a `command` naming its `piece`, or `untouched`, a path rule; a contract names the pieces it joins, each in its own plan (`claims.check_hold`, `claims._unpieced`).
-- **A path rule's paths** are written from the top of the project, never absolute nor climbing out with `..`, or it could meet nothing and always hold (`claims.rooted`).
+- **A path rule's paths** are written from the top of the project, never absolute nor climbing out with `..`. A pattern with `.` or empty steps, or `\\`, is read in git's one form so it can meet a path (`claims.path_pattern`, `hold._untouched`).
 - **Found items** are never read and in no tick; an id twice anywhere is a fault, and every rest names an id in its own plan (`claims._unpieced`).
 - **Known by place, words and plan.** A row's id is the digest of its place, words and plan (`claims.row_id`, `claims.plan_of`); the joined plan keeps no `plan` key and its old id (`claims.claim_id`). A step's digest covers its reversal (`claims.step_digest`).
 - **What a tick covers:** the whole row with its labels and the version, or the whole hold (`claims.ticks`), so a state another hand sets, or a version set back, ticks nothing.

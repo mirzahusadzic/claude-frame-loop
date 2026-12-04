@@ -261,8 +261,11 @@ class FormTests(unittest.TestCase):
                 self.assertEqual(
                     (refused.exception.where, refused.exception.expect), ("holds[0].untouched[0]", "ref-path")
                 )
-        for pattern in ("vendor/*", "src/api/**", "README.md"):  # from the top of the project: taken
+        for pattern in ("vendor/*", "src/api/**", "README.md", "./pay/*", "pay//*", "pay/./*", "vendor\\*"):
             self.assertTrue(claims.rooted(pattern), pattern)
+        for pattern in (".", "./", "pay/.."):  # no path of the project
+            self.assertFalse(claims.rooted(pattern), pattern)
+        self.assertIsNone(claims.path_pattern(None))
 
     def test_each_way_a_ledger_is_out_of_its_form_is_named(self):
         r = entry("R", IM1)

@@ -120,6 +120,8 @@ Only what you ticked runs at a turn's end: path rules against every change, and 
 - <a id="n16"></a>**Path rules hold against every change.** A rule that paths stay untouched is held at every turn's
   end, whichever piece the work was for. A change that touches one of its paths fails it and names the paths, and until
   it holds again the place stays open.
+- **How a path is written.** A rule's pattern is read from the top of the project: a leading `./` and repeated
+  separators are read as the same path, and a pattern that climbs out of the project is refused.
 - **A contract** joins a step whose work other steps use to those steps, with one command. It runs as any piece it
   joins is done, and where it fails, the pieces across it are open again until it holds.
 

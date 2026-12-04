@@ -10,7 +10,7 @@ import os
 import time
 import unittest
 
-from scene import C, D, Scene, claim, frame, passing, shop
+from scene import C, D, Scene, by_paths, claim, entry, frame, lay, passing, shop, told_pieces
 from test_footprint import work_on
 from test_hooks import launched
 from test_judged import judging
@@ -123,6 +123,25 @@ class HoldChecksTests(unittest.TestCase):
         path.write_text(json.dumps(held, indent=1) + "\n", "utf-8")
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         self.assertTrue((scene.outside / "runs.log").exists())
+
+    def test_a_dot_segment_in_a_path_rule_is_read_from_the_top_and_holds(self):
+        scene = Scene(self)
+        scene.write("README.md")
+        scene.commit()
+        said = "The payment files are not changed."
+        rule = entry(
+            "P",
+            said,
+            by_paths(said, ["./pay/*"]),
+            role="commitment",
+            provenance="declared",
+            status="established",
+            layer="sponsor_posture",
+        )
+        work = entry("W", "The list is shown.")
+        scene.picked(lay([rule, work], [("The list works.", ["W"])]), "--ticked", "0")
+        told = scene.turn(lambda: scene.write("pay/bill.py", "changed\n"))
+        self.assertIn(words.TOUCHED.format(words=said, paths="pay/bill.py"), told_pieces(told))
 
     def test_a_path_hold_nobody_ticked_that_a_change_touches_is_left_unticked_with_what_it_touched(self):
         guard = {"words": "The payment code stays untouched.", "untouched": ["pay/**"]}

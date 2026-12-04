@@ -470,8 +470,24 @@ UNSHOWN = re.compile(f"[{words.UNSHOWN}]|{words.STRAY}")
 def rooted(pattern: str) -> bool:
     """Whether a path rule's pattern can meet a path of the project: written from its top, never absolute nor climbing
     out of it, so it can never hold for want of anything to meet."""
-    parts = pattern.replace("\\", "/").split("/")
-    return not pattern.startswith(("/", "\\")) and re.match(r"[A-Za-z]:", pattern) is None and ".." not in parts
+    return path_pattern(pattern) is not None
+
+
+def path_pattern(pattern: str) -> Optional[str]:
+    """A path rule's pattern as git names a path from the top of the project: separators in one form, no empty or `.`
+    steps, and no step that could climb out. None where it names no path of the project."""
+    if not is_text(pattern):
+        return None
+    pattern = pattern.replace("\\", "/")
+    if pattern.startswith("/") or re.match(r"[A-Za-z]:", pattern) is not None:
+        return None
+    parts = []
+    for part in pattern.split("/"):
+        if part == "..":
+            return None
+        if part not in ("", "."):
+            parts.append(part)
+    return "/".join(parts) or None
 
 
 def shows(value) -> bool:

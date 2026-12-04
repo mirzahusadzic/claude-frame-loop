@@ -124,7 +124,8 @@ def applying(tree: claims.Tree, sets: Optional[dict] = None) -> list[tuple]:
 
 
 def _untouched(hold: dict, changed: list[str], persons: bool) -> list[tuple]:
-    broken = [path for path in changed if any(fnmatch.fnmatchcase(path, glob) for glob in hold["untouched"])]
+    patterns = [pattern for glob in hold["untouched"] if (pattern := claims.path_pattern(glob)) is not None]
+    broken = [path for path in changed if any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)]
     if not persons:
         return [("path", hold["words"], "unticked", broken)] if broken else []
     return [("path", hold["words"], "failed" if broken else "held", broken)]
