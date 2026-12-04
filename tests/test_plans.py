@@ -13,8 +13,8 @@ from unittest import mock
 
 from scene import ROOT, Scene, by_command, claim, declared, entry, frame, lay, on_item
 from test_footprint import work_on
-from test_judged import TASK, relaid, tasked
-from test_pieces import P, S
+from test_judged import TASK, judging, relaid, tasked
+from test_pieces import P, S, piece
 
 from frameloop import __main__ as command
 from frameloop import approval, claims, hooks, ledger, machine, proposal, reading, watch, words
@@ -209,6 +209,14 @@ class FinishedPlanTests(unittest.TestCase):
 
 
 class SameWordsTests(unittest.TestCase):
+    def test_a_new_plan_in_the_words_of_a_finished_plan_counts_its_reader_calls(self):
+        scene, handle = judging(self)
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        kept = scene.propose(piece())
+        code, shown = scene.by_hand("show", kept["id"])
+        self.assertEqual(code, 0, shown)
+        self.assertGreater(shown["reads"]["calls"], 0)
+
     def test_a_new_task_in_the_words_of_a_closed_task_is_new(self):
         scene = Scene(self)
         scene.frame(finished_frame(A))

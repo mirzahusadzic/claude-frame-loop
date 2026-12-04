@@ -199,12 +199,17 @@ def _close_laid(project: Path, draft: dict, root: Optional[dict], again: bool) -
     return _kept(project, held, again, draft["asked"])
 
 
-def _anew(project: Path, items: list) -> set:
+def _anew(project: Path, items: list, proposal: Optional[dict] = None, finished=frozenset()) -> set:
     """The pieces of a plan its approval will have read anew: each that the frame does not hold in the same words
     with the same step. A piece laid out again as it stands keeps its readings, and a task closed as it stands reads
     nothing."""
     root = claims.load(project).frames.get("")
-    held = {(row["words"], claims.step_digest(row)) for row in (root or {}).get("claims", []) if row["narrows"] is None}
+    gone = set(finished) - {(proposal or {}).get("plan")}
+    held = {
+        (row["words"], claims.step_digest(row))
+        for row in (root or {}).get("claims", [])
+        if row["narrows"] is None and claims.plan_of(row) not in gone
+    }
     return {
         row["words"]
         for row in items
@@ -338,8 +343,12 @@ def show(ref: str) -> int:
     if held is None:
         return _answer({"proposal": None, "said": refused or words.no_proposal(ref)}, 1)
     where = machine.folder(project)
-    items = held[0].get("items") if held[0].get("kind") == "piece" else None
-    parts, tasks, calls = reading.cost(items, _anew(project, items)) if isinstance(items, list) else (0, 0, 0)
+    items = held[0]["items"]
+    if held[0].get("kind") == proposal.CLOSE:  # a close writes states alone, and asks no reader anything
+        parts, tasks, calls = 0, 0, 0
+    else:
+        finished = hooks.finished(hooks.see(project))
+        parts, tasks, calls = reading.cost(items, _anew(project, items, held[0], finished))
     return _answer(
         {
             "proposal": held[0],
