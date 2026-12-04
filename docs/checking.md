@@ -86,8 +86,9 @@ So no one of them says both what changed and whether it meets a row.
   unless you choose Sonnet (see [setup](setup.md#the-reader)).
 - **Gadfly.** It asks the reader each question in fixed trials, and keeps every record on your machine. It reads those
   records again with no model call.
-- **Whole or not at all.** A change to one file past 400,000 characters is not read, never read in part. Its rows stay
-  not read at each turn's end until the change is split or the row is checked by a command.
+- **Read whole, in parts where it is long.** A long change to one file is read in parts, every line of it. Only a line
+  longer than 400,000 characters is not read; its rows stay not read at each turn's end until that line is split or
+  the row is checked by a command.
 - **frame-loop's code.** It snapshots the work, runs your commands, and settles each outcome by fixed rules. Code builds
   every row you read, from what the agent laid out and from the readings.
 - **A reading's pass.** A part passes when the readings found it in the account.

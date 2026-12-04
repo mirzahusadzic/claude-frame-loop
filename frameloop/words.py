@@ -416,7 +416,9 @@ NOT_KEPT = "its records could not be kept, so the check counts for nothing"
 GIT_UNSHOWN = "git could not show the change here, as with a repository of its own there"
 SECRET = "it looks like a secret ({kind}), so nothing was sent"
 # A file's change past what the check reads of one file: refused whole, never cut, and owed as a secret's refusal is.
-CHANGE_TOO_LARGE = "{path}: its change is {size} characters, more than the {limit} the check reads of one file"
+CHANGE_TOO_LARGE = (
+    "{path}: one line of its change makes a part of {size} characters, more than the {limit} one call reads"
+)
 WRITER_MISSING = "no claude command, so the change's writer could not start"
 WRITER_LATE = "the change's writer did not answer in time"
 # A late writer, told with what it was given: the change's size in characters and its largest files, each by its name

@@ -50,7 +50,7 @@ REGION_LINES = 30  # around a change in code that is neither Python nor a page, 
 SECTION_CHARS = 16_000  # a page of the docs past this is told in sections, a call each, split at its headings
 # Where a page's change may be cut into sections: before a heading, kept, added or taken out, or a hunk of the diff.
 HEADING = re.compile(r"^(?:[-+\x20]#{1,6}\x20|@@)")
-LIMIT = 400000  # a file's change past this is not told at all, never cut: no reading rests on part of a file
+LIMIT = 400000  # a writer's call is given no more of a file's change than this: a longer one is read in parts
 FOLDER, WRITER_FOLDER = machine.ACCOUNTS, "writer"
 NUMBERED = re.compile(r"^\s*\d{1,3}[.)]\s+(\S.*?)\s*$")
 # A program a person runs by its interpreter, as they type it: the interpreter, then the file it runs.
@@ -571,14 +571,17 @@ def _page_spans(lines: list, changed: list) -> list:
 
 def _sections(text: str) -> list:
     """A page's change as its writer is given it: whole where it is short; else in sections of about SECTION_CHARS,
-    each beginning at a heading or a hunk, with the page's own lines before its first hunk at the head of each."""
+    each beginning at a heading or a hunk, with the page's own lines before its first hunk at the head of each. A
+    stretch with no heading that would pass LIMIT is cut at a line, so a large new file is read in parts, all of it;
+    only one line past LIMIT stays whole, and is refused."""
     if len(text) <= SECTION_CHARS:
         return [text]
     lines = text.splitlines(keepends=True)
     start = next((n for n, line in enumerate(lines) if line.startswith("@@")), len(lines))
+    head = sum(len(line) for line in lines[:start])
     found, now, size = [], [], 0
     for line in lines[start:]:
-        if size >= SECTION_CHARS and HEADING.match(line):
+        if now and (size >= SECTION_CHARS and HEADING.match(line) or head + size + len(line) > LIMIT):
             found, now, size = found + [now], [], 0
         now, size = now + [line], size + len(line)
     return ["".join(lines[:start] + each) for each in [*found, now]]

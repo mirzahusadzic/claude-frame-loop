@@ -576,10 +576,22 @@ class LateWriterTests(unittest.TestCase):
         self.assertNotIn('"row"', why)  # by name and size alone, never what a file holds
         scene.told_unread(told, P, why)
 
-    def test_a_files_change_past_what_the_check_reads_is_refused_whole_never_cut_and_nothing_passes(self):
+    def test_a_files_change_past_what_one_call_reads_is_read_in_parts_all_of_it(self):
         scene, handle = judging(self)
         before = len(scene.calls("claude"))
         big = "x = 1\n" * 300  # past the limit set below, as a generated file past 400,000 characters is
+        with mock.patch.object(account, "LIMIT", 1000), mock.patch.object(account, "SECTION_CHARS", 500):
+            changes = {"data/big.py": big, "list.py": "notes = sorted(notes)\n"}
+            work_on(scene, changes, f"carries {handle}", f"done {handle}")
+        asked_ = [call["stdin"] for call in scene.calls("claude")[before:] if "data/big.py" in call["stdin"]]
+        self.assertGreater(len(asked_), 1)  # in parts
+        self.assertEqual(sum(each.count("+x = 1") for each in asked_), 300)  # every line, once
+        self.assertEqual(scene.standing("", P).tension, "fulfilled")
+
+    def test_one_line_past_what_one_call_reads_is_refused_whole_and_nothing_passes(self):
+        scene, handle = judging(self)
+        before = len(scene.calls("claude"))
+        big = "x = '" + "a" * 1200 + "'\n"  # one line no cut can part
         with mock.patch.object(account, "LIMIT", 1000), mock.patch.object(account, "SECTION_CHARS", 500):
             changes = {"data/big.py": big, "list.py": "notes = sorted(notes)\n"}
             told = work_on(scene, changes, f"carries {handle}", f"done {handle}")
@@ -596,8 +608,8 @@ class LateWriterTests(unittest.TestCase):
         line = next(each for each in told if each.startswith("frame-loop: check: could not run"))
         self.assertRegex(
             line,
-            r"^frame-loop: check: could not run for 1 row: data/big\.py: its change is [\d,]+ characters, more than "
-            r"the 1,000 the check reads of one file; it runs again at the next turn's end$",
+            r"^frame-loop: check: could not run for 1 row: data/big\.py: one line of its change makes a part of [\d,]+ "
+            r"characters, more than the 1,000 one call reads; it runs again at the next turn's end$",
         )
 
 

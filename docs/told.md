@@ -244,7 +244,7 @@ a folder on the way to its records is a link, so nothing was written
 its records could not be kept, so the check counts for nothing
 git could not show the change here, as with a repository of its own there
 it looks like a secret ({kind}), so nothing was sent
-{path}: its change is {size} characters, more than the {limit} the check reads of one file
+{path}: one line of its change makes a part of {size} characters, more than the {limit} one call reads
 no claude command, so the change's writer could not start
 the change's writer did not answer in time
 the change's writer did not answer in time ({size} characters, the largest {files})
