@@ -411,7 +411,10 @@ PIECE_LINE = "frame-loop: the piece «{words}»: {state}, as {why}."
 PIECES_OVERLAP = "frame-loop: the pieces {pieces} each changed {files}, so a change there opens each of them again."
 
 # Why a claim was not read.
-NO_WORK = "no work in its place since it was ticked"
+NO_WORK = (
+    "no work of its own changed while a piece of it was carried: do the work again with that piece carried, or close "
+    "the task as it stands"
+)
 # The person's switch off while a check ran: it stops there, no call starts after it and the one in flight is
 # stopped; no failure, and nothing is owed for it.
 STOPPED = "stopped, as the person switched the check off"

@@ -237,7 +237,7 @@ no part is one a person could see or the person settled, so none is read
 ### Why a row was not read
 
 ````text
-no work in its place since it was ticked
+no work of its own changed while a piece of it was carried: do the work again with that piece carried, or close the task as it stands
 no time was left in the turn
 stopped, as the person switched the check off
 stopped, as another hand than the person's switched the check off

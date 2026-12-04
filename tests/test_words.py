@@ -10,6 +10,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 from scene import unmade
 
@@ -189,6 +190,13 @@ class WordsTests(unittest.TestCase):
                     counts = [said.index(slot) for slot in ("{k}", "{n}") if slot in said]
                     self.assertLess(max(counts, default=-1), said.index("«"), said)
         self.assertEqual(words.NOW_CALLS.format(n=12, about=40), "12 of about 40 calls")
+
+    def test_a_task_open_for_want_of_work_says_why_and_the_way_on(self):
+        seen = SimpleNamespace(on=True)
+        said = "Add a --hello flag to clock.py that prints hello."
+        state = hooks._task_state(seen, "open", said, {said: ("unread", words.NO_WORK)}, [], True)
+        self.assertEqual(state, ("open", words.NO_WORK))  # never a bare «open»
+        self.assertIn("close the task as it stands", words.NO_WORK)
 
     def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
         for told in (

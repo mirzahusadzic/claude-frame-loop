@@ -933,6 +933,8 @@ def _task_state(seen: Seen, tension: str, said: str, judged: dict, under: list, 
         return "rests", None
     if not seen.on:
         return "off", words.BLOCK_SKIPPED
+    if own == "unread" and told:  # its own words could not be read now: why, and the way on
+        return "open", why
     return "open", None if carried else words.BLOCK_UNCARRIED
 
 
