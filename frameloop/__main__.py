@@ -193,14 +193,32 @@ def _task_left_out(draft: dict, root: Optional[dict]) -> bool:
 
 
 def _close_laid(project: Path, draft: dict, root: Optional[dict], again: bool) -> int:
-    """A reason-only draft, or one naming only its tasks, kept as the close of the tasks the frame holds."""
-    found = proposal.close_faults(draft, root)
+    """A reason-only draft, or one naming only its tasks, kept as the close of the tasks the frame holds. A task that
+    has passed is left as it is, and the answer says so; where every task named has passed, nothing is kept."""
+    found, passed = proposal.close_faults(draft, root), []
     if not found:
-        held = proposal.closing(root or {"claims": [], "holds": [], claims.FOUND: []}, draft["title"], draft["reason"])
-        found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(hooks.see(project)))
+        seen = hooks.see(project)
+        named = proposal.abouts(draft["reason"])
+        passed = [said for said in named if _passed(seen, said)]
+        if len(passed) == len(named):
+            return _answer({"id": None, "path": None, "faults": [], "said": _told_passed(passed)}, 1)
+        reason = {**draft["reason"], "about": [said for said in named if said not in passed]}
+        held = proposal.closing(root or {"claims": [], "holds": [], claims.FOUND: []}, draft["title"], reason)
+        found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(seen))
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
-    return _kept(project, held, again, draft["asked"])
+    return _kept(project, held, again, draft["asked"], _told_passed(passed))
+
+
+def _passed(seen: hooks.Seen, said: str) -> bool:
+    """Whether the root's task of these words stands passed."""
+    root = seen.tree.frames.get("") or {"claims": []}
+    rows = [claim for claim in root["claims"] if claim["words"] == said and claim["narrows"] is None]
+    return any(seen.shown[("", claims.row_id("", claim))].tension == "fulfilled" for claim in rows)
+
+
+def _told_passed(passed: list) -> str:
+    return "\n".join(words.close_passed(said) for said in passed)
 
 
 def _anew(project: Path, items: list, proposal: Optional[dict] = None, finished=frozenset()) -> set:
@@ -228,7 +246,7 @@ def _past_bound(draft: dict) -> bool:
     return len(laid.encode("utf-8", "surrogatepass")) > claims.FRAME_BYTES
 
 
-def _kept(project: Path, held: dict, again: bool, asked: Optional[str] = None) -> int:
+def _kept(project: Path, held: dict, again: bool, asked: Optional[str] = None, told: str = "") -> int:
     """A proposal in its form kept, but where rows look like several claims and it was not sent again as it was."""
     rows = [] if again or held.get("kind") == proposal.CLOSE else proposal.several_rows(held)
     if rows:
@@ -259,7 +277,9 @@ def _kept(project: Path, held: dict, again: bool, asked: Optional[str] = None) -
             watch.kept(where, (), rows=({"event": "proposal", "id": name, "tree": tree},))
         except (machine.Locked, OSError):  # kept all the same, and its wait counts every change
             pass
-    return _answer({"id": name, "path": str(path), "faults": [], "said": words.proposed(name)}, 0)
+    return _answer(
+        {"id": name, "path": str(path), "faults": [], "said": "\n".join(filter(None, [words.proposed(name), told]))}, 0
+    )
 
 
 def _reason(project: Path, held: dict) -> list[str]:

@@ -285,6 +285,7 @@ RISK_TAKEN · test_judged.OneTurnTests
 LEDGER_EXTRA · test_ledger.BuildTests
 RECOIL_DISMISS · test_judged.OneTurnTests
 CLOSE_ASK · test_plans.ClosingReasonOnlyTests
+CLOSE_PASSED · test_plans.ClosingReasonOnlyTests
 RECOIL_DISMISSED · test_judged.OneTurnTests
 NO_PROPOSAL · test_proposal.ProposeTests
 NOTHING_TICKED · test_faults.RefusalTests

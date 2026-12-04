@@ -687,6 +687,21 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         self.assertEqual([item["words"] for item in shown["items"]], [TASK, P])  # the task, and the piece on it
         self.assertEqual([item.get("ask") for item in shown["items"]], [words.CLOSE_ASK, None])  # one question
 
+    def test_a_close_leaves_a_passed_task_as_it_is_and_says_it_passed(self):
+        scene, handle = tasked(self, also=(THIRD_TASK,))
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        self.assertEqual(scene.standing("", TASK).tension, "fulfilled")
+        before = (scene.project / claims.file_of("")).read_bytes()
+        alone = scene.propose(self.draft(TASK))  # only a task that passed: nothing to close
+        self.assertEqual((alone["id"], alone["said"]), (None, words.close_passed(TASK)))
+        kept = scene.propose(self.draft([TASK, THIRD_TASK]))  # the passed one left out, the other closed
+        self.assertIsNotNone(kept["id"], kept)
+        self.assertEqual(kept["said"].splitlines()[1:], [words.close_passed(TASK)])
+        shown = scene.by_hand("show", kept["id"])[1]["proposal"]
+        self.assertEqual([item["words"] for item in shown["items"] if item.get("ask")], [THIRD_TASK])
+        self.assertEqual((scene.project / claims.file_of("")).read_bytes(), before)
+        self.assertEqual(scene.standing("", TASK).tension, "fulfilled")  # still passed, never closed by the person
+
     def test_the_reason_alone_closes_a_task_nothing_rests_on(self):
         scene, _ = tasked(self, also=(THIRD_TASK,))  # set in by hand, as only an older frame holds one now
         rows = scene.framed()["claims"]

@@ -707,6 +707,7 @@ REASON_UNKNOWN = (
     "it stands, send the reason alone"
 )
 PROPOSED = "Proposal {id} is kept on this machine, for the person to pick from."
+CLOSE_PASSED = "frame-loop: «{words}» has passed, so the close leaves it as it is"  # a task a close names
 NOT_PROPOSED = "frame-loop: propose: not kept; mend what its faults name, and propose it again"
 FAULTS += (NOT_PROPOSED,)
 # Rows that may say more than one thing: a head with how many, and a line a row; one next step for them all.
@@ -1175,6 +1176,7 @@ TOLD = (
             GOT_CUT,
             REASON_UNKNOWN,
             PROPOSED,
+            CLOSE_PASSED,
             NOT_PROPOSED,
             SEVERAL,
             SEVERAL_ROW,
@@ -1793,6 +1795,10 @@ def _got(value) -> str:
 
 def reason_unknown(about: str, at_place: str) -> str:
     return proposal_fault(REASON_UNKNOWN.format(about=inert(about), place=place(at_place)))
+
+
+def close_passed(said: str) -> str:
+    return CLOSE_PASSED.format(words=inert(said))
 
 
 def reason_alone(about: str, at_place: str) -> str:

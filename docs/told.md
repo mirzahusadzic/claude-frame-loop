@@ -427,6 +427,7 @@ an empty object
 {shown}…
 `reason.about`: expected the words of a claim at {place} as the frame stands, got «{about}»; to close a task as it stands, send the reason alone
 Proposal {id} is kept on this machine, for the person to pick from.
+frame-loop: «{words}» has passed, so the close leaves it as it is
 frame-loop: propose: not kept; mend what its faults name, and propose it again
 frame-loop: propose: not kept yet: {n} of {m} rows may say more than one thing; split each into rows of one claim, or send the same proposal again to keep it as written
 frame-loop: propose: «{words}»: may say more than one thing
