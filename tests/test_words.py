@@ -190,6 +190,12 @@ class WordsTests(unittest.TestCase):
                     self.assertLess(max(counts, default=-1), said.index("«"), said)
         self.assertEqual(words.NOW_CALLS.format(n=12, about=40), "12 of about 40 calls")
 
+    def test_a_check_whose_writer_broke_every_rule_says_the_way_on_and_promises_no_run(self):
+        said = words.check_failed(1, words.WRITER_FAULTED)
+        self.assertNotIn("runs again", said)  # the same work gives the same answer, kept
+        self.assertIn("check the row by a command or change the work", said)
+        self.assertIn("runs again", words.check_failed(1, words.WRITER_LATE))  # a late writer may answer next time
+
     def test_a_line_past_what_one_call_reads_says_its_size_and_the_limit(self):
         said = words.change_too_large("data/big.json", 512300, 400000)
         self.assertEqual(

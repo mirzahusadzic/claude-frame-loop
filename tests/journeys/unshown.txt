@@ -278,6 +278,7 @@ LEDGER_PAST_END · test_faults.ProposeTests
 LEDGER_ID_TAKEN · unassigned
 PLAN_EXTRA · test_pieces.DeclaredTests
 FRAME_FULL · test_plans.FinishedPlanTests
+CHECK_STUCK · test_words.WordsTests
 PIECE_WHOLE · test_pieces.PieceProposalTests
 LEDGER_OPENING · test_ledger.BuildTests
 LEDGER_UNKNOWN · test_ledger.BuildTests

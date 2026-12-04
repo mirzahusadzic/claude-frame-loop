@@ -149,6 +149,7 @@ of {n} the change touches: {counts}
 {n} of them wait for their piece to be declared done
 {n} of them not read: {why}
 frame-loop: check: could not run for {rows}: {why}; it runs again at the next turn's end
+frame-loop: check: could not run for {rows}: {why}; the same work gives the same answer, so check the row by a command or change the work
 1 row
 {n} rows
 frame-loop: check: stopped, as you switched it off while it ran; no call to a model started after it

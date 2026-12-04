@@ -287,6 +287,11 @@ NOT_READ_WHY = "{n} of them not read: {why}"
 # A check that could not run, in the one shape of a fault: a line after the turn's, and the band's alert; and the
 # person's own off, which stopped it, on the band alone.
 CHECK_FAILED = "frame-loop: check: could not run for {rows}: {why}; it runs again at the next turn's end"
+# Where every line the writer wrote broke its rules: asked again, the same work gives the same answer, kept.
+CHECK_STUCK = (
+    "frame-loop: check: could not run for {rows}: {why}; the same work gives the same answer, so check the row by a "
+    "command or change the work"
+)
 ROW, ROWS = "1 row", "{n} rows"
 STOPPED_ALERT = "frame-loop: check: stopped, as you switched it off while it ran; no call to a model started after it"
 AGAINST = "{n} against their prediction"
@@ -1006,7 +1011,7 @@ TOLD = (
             NOT_READ_UNDONE,
             NOT_READ_WHY,
         )
-        + (CHECK_FAILED, ROW, ROWS)
+        + (CHECK_FAILED, CHECK_STUCK, ROW, ROWS)
         + (STOPPED_ALERT,)
         + (AGAINST, AT_REST, MORE, UNAPPROVED_WORK, UNAPPROVED_FILE, UNAPPROVED_FILES)
         + (UNAPPROVED_PROPOSAL, UNAPPROVED_PROPOSALS),
@@ -1390,8 +1395,10 @@ def failed_check(why: str) -> bool:
 
 
 def check_failed(n: int, why: str) -> str:
-    """A check that could not run for n rows, and why: a fault line after the turn's, and the band's alert."""
-    return CHECK_FAILED.format(rows=ROW if n == 1 else ROWS.format(n=n), why=why)
+    """A check that could not run for n rows, and why: a fault line after the turn's, and the band's alert; where the
+    writer's every line broke its rules, the way on in place of a run that would give the same."""
+    stuck = why == WRITER_FAULTED
+    return (CHECK_STUCK if stuck else CHECK_FAILED).format(rows=ROW if n == 1 else ROWS.format(n=n), why=why)
 
 
 def _unapproved_slots(files: int, proposals: list[str]) -> dict:
