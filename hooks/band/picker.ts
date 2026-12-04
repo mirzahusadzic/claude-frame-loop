@@ -218,8 +218,14 @@ export const step = (s: Picker, e: Event): Step => {
 // What the session is told beside the person's approval, in their voice: each question they said yes to, under its
 // number in the picker, without the picker's own words around it, as their plan numbers their rows.
 export const answersTold = (o: Open): string[] => {
-  const yes = rowsOf(o).filter(r => o.answered.includes(r.id)).map(numberedYes)
+  const told = o.proposal.kind === 'close' ? numberedClosed : numberedYes // a close asks each task the same question
+  const yes = rowsOf(o).filter(r => o.answered.includes(r.id)).map(told)
   return yes.length ? [LABELS.answeredYes, ...yes] : []
+}
+// A task the person closed as it stands: its own words, and that it is closed by them, as the picker numbered it.
+const numberedClosed = (r: RowView): string => {
+  const [, number, text] = NUMBERED.exec(r.text) ?? ['', '', r.text]
+  return `  ${number.padEnd(4)}${text.trim()} · ${LABELS.counts.rest}`
 }
 const NUMBERED = /^\s*(\d+[a-z]?)\s+([\s\S]*)$/
 const ASKED_LEAD = [LABELS.extra, LABELS.staysOpen]

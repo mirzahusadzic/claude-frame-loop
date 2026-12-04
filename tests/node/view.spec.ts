@@ -794,3 +794,17 @@ test('a plan laid out again shows each row that would leave, one line a row', ()
   assert.equal(isOffered(answered), true)
   assert.deepEqual(answersTold(answered), [LABELS.answeredYes, ...left.map(each => `      ${LABELS.leftOut}${each}`)])
 })
+
+test('a close tells the session each task the person closed by its own words, never the question alone', () => {
+  const asked = 'Keep this row as it stands, closed by you?' // the one question a close puts to every task it names
+  const task = (words: string, id: string) => ({ words, of: words, narrows: null, owner: 'parts', step: null, predicts: 'fulfilled', ask: asked,
+    ledger: { id, layer: 'user_posture', role: 'commitment', provenance: 'declared', status: 'established', rests: [] } })
+  const o = opened({ id: 'c1', kind: 'close', place: '', title: 'Close tasks', split: null, options: null, found: [], holds: [],
+    reason: { words: 'You take them as they stand.', about: ['Notes keep their order.', 'Notes keep their tags.'] },
+    items: [task('Notes keep their order.', 'UP1'), task('Notes keep their tags.', 'UP2')] })
+  const review = rowsOf(o).filter(r => r.status === 'Review').map(r => r.id)
+  assert.equal(review.length, 2)
+  const answered = at(o, ...review.flatMap(stop => [{ type: 'go', stop } as const, { type: 'yes' } as const]))
+  assert.deepEqual(answersTold(answered), [LABELS.answeredYes,
+    `  1   Notes keep their order. · ${LABELS.counts.rest}`, `  2   Notes keep their tags. · ${LABELS.counts.rest}`])
+})
