@@ -100,7 +100,10 @@ export const rowsOf = (o: Open): RowView[] => {
   })
   for (const e of pieces.filter(e => !e.it.under.some(id => lids.has(id)))) { // what rests on nothing they asked for
     k += 1
-    rows.push(row(`c${e.n}`, `${k}  ${LABELS.extra}${shown(e.it.words)} ${LABELS.keepIt}`, [], linesOf(e.it), true))
+    // kept or not; in a close that names it, the close's own question under it, as a task's is
+    const closing = p.kind === 'close' && e.it.ask ? [shown(e.it.ask)] : []
+    const text = `${k}  ${LABELS.extra}${shown(e.it.words)}${closing.length ? '' : ` ${LABELS.keepIt}`}`
+    rows.push(row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length))
     rows.push(...under(k, questions.filter(q => !q.to && q.n === e.n)))
   }
   // what the session found: under the details of each row resting on it; and what the person said that became no

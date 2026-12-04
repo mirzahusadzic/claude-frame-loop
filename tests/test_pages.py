@@ -361,7 +361,7 @@ class PagesTests(unittest.TestCase):
         part = rows.split("### When the check finds a mismatch", 1)[1]
         self.assertIn("Closed from the reason alone", part)  # proposal.closing reads the frame
         self.assertIn("with no items", part)
-        self.assertIn("only those tasks closed by you", part)  # proposal._closed_frame moves no other row
+        self.assertIn("writes only those closed by you", part)  # proposal._closed_frame moves no other row
         self.assertIn("Items are still a reframe", part)  # a ledger with items keeps its road
 
     def test_the_trust_page_says_frame_is_the_persons_to_commit_and_holds_no_tick(self):

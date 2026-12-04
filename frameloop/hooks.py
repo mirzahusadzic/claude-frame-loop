@@ -889,10 +889,10 @@ def _pieces_block(
             for said_, ok in getattr(seen.pieces.get(_row_key(seen, said)), "held", ())
         ]
     found = _task_rows(seen, rows, reopened, parts)
-    settled = [  # where the person reads the way on, an extra aside: a close by reason alone takes tasks alone
+    settled = [  # where the person reads the way on, the session's: a close by reason alone, of a task or an extra
         words.close_way(said, words.TASK_STATES[state])
-        for _, extra_, said, state, detail, _ in found
-        if not extra_ and ((state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_SETTLE)
+        for _, _, said, state, detail, _ in found
+        if (state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_SETTLE
     ]
     return words.pieces_block(took, found, holds, read=bool(parts or rows), held_open=held_open), settled
 

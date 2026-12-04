@@ -816,3 +816,16 @@ test('a close tells the session each task the person closed by its own words, ne
   assert.deepEqual(answersTold(answered), [LABELS.answeredYes,
     `  1   Notes keep their order. · ${LABELS.counts.rest}`, `  2   Notes keep their tags. · ${LABELS.counts.rest}`])
 })
+
+test('a close asks an extra it names its own question, and tells it closed as an extra', () => {
+  const asked = 'Keep this row as it stands, closed by you?'
+  const o = opened({ id: 'c2', kind: 'close', place: '', title: 'Close an extra', split: null, options: null, found: [], holds: [],
+    reason: { words: 'You take it as it stands.', about: ['The list prints in colour.'] },
+    items: [{ words: 'The list prints in colour.', of: 'The list prints in colour.', narrows: null, owner: 'work', step: null,
+      predicts: 'fulfilled', ask: asked, ledger: { step: 1, rests: [], parts: [] } }] })
+  const [only] = rowsOf(o)
+  assert.deepEqual([only!.text, only!.notes, only!.status], [`1  ${LABELS.extra}The list prints in colour.`, [asked], 'Review'])
+  assert.ok(!only!.text.includes(LABELS.keepIt)) // the close's question, never «Keep it?» beside it
+  const answered = at(o, { type: 'go', stop: only!.id }, { type: 'yes' })
+  assert.deepEqual(answersTold(answered), [LABELS.answeredYes, `  1   ${LABELS.extra}The list prints in colour. · ${LABELS.counts.rest}`])
+})

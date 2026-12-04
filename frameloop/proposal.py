@@ -265,10 +265,10 @@ def _written(
     left_paths = [project / claims.FRAME / claims.RETIRED / name for _, name, _ in left]
     retired = sum(1 for each, _, _ in left if each != plan)  # a plan laid out again leaves rows, and retires not
     gave = tuple(sorted(before.ticks & gone))
-    tasks = tuple(
-        (n, False, item["words"])
+    tasks = tuple(  # what a close closed: each task or extra it asked of, an extra said so
+        (n, item["owner"] != "parts", item["words"])
         for n, item in enumerate(proposal["items"], 1)
-        if proposal["kind"] == CLOSE and item["owner"] == "parts" and item["narrows"] is None
+        if proposal["kind"] == CLOSE and ASK in item
     )
     done = Ticked(
         [*written, *left_paths],
@@ -644,12 +644,13 @@ def closing(frame: dict, title: str, reason: dict) -> dict:
 
 
 def _tasks(frame: dict) -> dict[str, dict]:
-    """Each task of a frame by its words."""
-    return {
-        claim["words"]: claim
-        for claim in frame.get("claims", [])
-        if claim.get("owner") == "parts" and claim.get("narrows") is None
-    }
+    """Each row of a frame a close may name, by its words: each task, and each extra, a piece the person kept that
+    rests on no task, as the picker numbers them both."""
+    rows = [claim for claim in frame.get("claims", []) if claim.get("narrows") is None]
+    tasks = [claim for claim in rows if claim.get("owner") == "parts"]
+    under = {said for task in tasks for said in ledger.above_parts(frame, task)}
+    extras = [claim for claim in rows if claim.get("owner") == "work" and claim["words"] not in under]
+    return {claim["words"]: claim for claim in [*tasks, *extras]}
 
 
 def _bare(row: dict) -> dict:
@@ -776,9 +777,12 @@ def _form(proposal) -> None:
 
 
 def _close_form(proposal: dict) -> None:
-    """A closing proposal asks one question on each task it names, and carries every other row as it stands."""
+    """A closing proposal asks one question on each task or extra it names, and carries every other row as it
+    stands: no other task, and no question elsewhere."""
     named = abouts(proposal["reason"])
-    tasks = [item for item in proposal["items"] if item["owner"] == "parts" and item["narrows"] is None]
+    tasks = [
+        item for item in proposal["items"] if ASK in item or (item["owner"] == "parts" and item["narrows"] is None)
+    ]
     claims.need([item["words"] for item in tasks] == named, "items", "claims", [item["words"] for item in tasks])
     for item in tasks:
         claims.need(item.get(ASK) == words.CLOSE_ASK, f"items.{item['words']}.{ASK}", "line", item.get(ASK))

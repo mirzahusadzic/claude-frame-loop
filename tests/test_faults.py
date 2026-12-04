@@ -121,6 +121,8 @@ class TurnFaultTests(unittest.TestCase):
         )
         told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Next.")))
         self.assertIn(line, told.splitlines())  # the session reads no block: the line, at its next prompt
+        extra = "Requests are counted per client."  # an extra that failed: the session's way to close it too
+        self.assertIn(words.close_way(extra, words.STATE_FAILED), told.splitlines())
 
     def test_a_command_that_timed_out_has_no_code_and_says_so(self):
         scene = Scene(self)

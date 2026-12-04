@@ -202,7 +202,7 @@ export const LABELS = {
     '{ kind: "external", words } for anything else; none for nothing. A proposed item says how it is checked or needs ' +
     'opening, and each item to work is carried by one step, no earlier than the steps of the items it rests on. ' +
     '`status` is what you say of it now; frame-loop works out its own. `reason` null, or { words, about } where a ' +
-    'mismatch brought it back. `about` is one task\'s words or a list; to close tasks as they stand, send the ' +
+    'mismatch brought it back. `about` is one task\'s or extra\'s words or a list; to close them as they stand, send the ' +
     'reason alone, no items. A ledger in full: {"title":"Notes","items":[{"id":"UP1","words":"Notes stay in ' +
     'order.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established","rests":[],' +
     '"check":null,"opening":false},{"id":"IM1","words":"The list sorts notes.","layer":"implementation","role":' +
@@ -286,7 +286,7 @@ export const SCHEMA = {
     },
     reason: {
       type: ['object', 'null'],
-      description: '{ words, about }: the mismatch that brought it back, and the words of the task it is about, or a list of tasks to close as they stand; else null',
+      description: '{ words, about }: the mismatch that brought it back, and the words of the task it is about, or a list of tasks or extras to close as they stand; else null',
       properties: { words: text, about: { type: ['string', 'array'], items: text } },
       required: ['words', 'about'],
     },

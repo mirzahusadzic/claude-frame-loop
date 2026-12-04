@@ -387,8 +387,8 @@ SETTLE = (
     "with the part reframed, or checked by a command where no account of what a person sees can show it. A part not "
     "sure: make what changed show it plainly, or propose it checked by a command. A piece open again, not done, or "
     "whose check failed: finish it and declare it done again. A task that did not pass in its own words: propose the "
-    "plan again with the task reframed. To close tasks as they stand, send the reason alone: a title and reason "
-    "whose `about` names their words, no items. frame-loop lays each out from the frame, one closing question "
+    "plan again with the task reframed. To close tasks or extras as they stand, send the reason alone: a title and "
+    "reason whose `about` names their words, no items. frame-loop lays each out from the frame, one closing question "
     "each; their yes closes it by them, never as passed; other rows stay. A ledger with items is a reframe and "
     "may lay out every row at once; a task left out stays."
 )

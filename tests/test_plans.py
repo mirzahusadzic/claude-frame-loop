@@ -688,6 +688,32 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         self.assertEqual([item["words"] for item in shown["items"]], [TASK, P])  # the task, and the piece on it
         self.assertEqual([item.get("ask") for item in shown["items"]], [words.CLOSE_ASK, None])  # one question
 
+    def test_a_close_takes_an_extra_the_person_kept_as_it_does_a_task(self):
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        extra = "The list prints in colour."
+        items = [
+            declared("UP1", TASK),
+            entry("R", S, rests=[on_item("UP1")]),
+            entry("C", "The list tests pass.", by_command("Run them.", "true"), [on_item("R")]),
+            entry("X", extra),  # work the person kept as extra, resting on no task
+        ]
+        approve(scene, lay(items, [(P, ["R", "C"]), ("The list shows notes in colour.", ["X"])]), "0,1,2")
+        step = "The list shows notes in colour."  # the extra's piece, as the build words it
+        before = {each["words"]: each for each in scene.framed()["claims"]}
+        kept = scene.propose(self.draft(step))
+        self.assertIsNotNone(kept["id"], kept)
+        shown = scene.by_hand("show", kept["id"])[1]
+        self.assertEqual(
+            [(item["words"], item.get("ask")) for item in shown["proposal"]["items"]], [(step, words.CLOSE_ASK)]
+        )
+        self.assertEqual(shown["reads"], {"parts": 0, "tasks": 0, "calls": 0})
+        code, said = scene.approving(kept["id"], "--ticked", "0")
+        self.assertEqual(code, 0, said)
+        after = {each["words"]: each for each in scene.framed()["claims"]}
+        self.assertEqual((after[step]["state"], after[step]["whose"]), ("rest", "person"))  # closed by the person
+        self.assertEqual({k: v for k, v in after.items() if k != step}, {k: v for k, v in before.items() if k != step})
+
     def test_a_close_leaves_a_passed_task_as_it_is_and_says_it_passed(self):
         scene, handle = tasked(self, also=(THIRD_TASK,))
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
