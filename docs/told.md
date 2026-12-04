@@ -221,7 +221,6 @@ exit {code}
 {n}  Extra: {words}
 skipped
 the check is off
-no piece of the work rests on it, so it stays open
 {n} closed by you
 Claude goes on with these.
 ask Claude to fix it or close it

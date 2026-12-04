@@ -747,7 +747,6 @@ LEDGER_EXTRA = "Nothing you asked for rests under this row, so it is extra. Keep
 # A plan proposed again with a task kept in its own words and the reason about it: the person may dismiss the mismatch.
 RECOIL_DISMISS = "The check found: {words}. Keep this row as it stands, closed by you?"
 RECOIL_DISMISSED = "dismissed at approval: {words}"  # the ground of a task so closed
-BLOCK_UNCARRIED = "no piece of the work rests on it, so it stays open"  # a task of the person's, at a turn's end
 # The writer's refusals, in the one shape of a fault: nothing is written but what the person was shown and ticked.
 NO_PROPOSAL = "frame-loop: approve: nothing written: there is no proposal {id} in its form here"
 NOTHING_TICKED = "frame-loop: approve: nothing written: no item of the proposal is ticked"
@@ -1068,7 +1067,6 @@ TOLD = (
             BLOCK_EXTRA_TASK,
             STATE_SKIPPED,
             BLOCK_SKIPPED,
-            BLOCK_UNCARRIED,
             BLOCK_CLOSED,
             BLOCK_GOES_ON,
             BLOCK_SETTLE,

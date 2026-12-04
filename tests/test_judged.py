@@ -560,7 +560,7 @@ class OneTurnTests(unittest.TestCase):
         self.assertTrue(person[0].startswith("frame-loop · 1 of 2 tasks passed"), person[0])
         row = next(line for line in person if alone in line)
         self.assertTrue(row.lstrip().startswith(f"· {words.OPEN}"), row)
-        self.assertTrue(row.endswith(f"{alone} · {words.BLOCK_UNCARRIED}"), row)  # why, on its own row
+        self.assertTrue(row.endswith(f"{alone} · {words.BLOCK_SETTLE}"), row)  # the way on, on its own row
 
     def test_a_risk_taken_opens_again_where_its_plan_laid_out_again_gives_it_a_command(self):
         scene, _ = tasked(self, risky=True)
