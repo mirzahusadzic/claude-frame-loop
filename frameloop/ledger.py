@@ -709,17 +709,23 @@ def taken(frame: Optional[dict], built: dict) -> list[str]:
 
 
 def words_once(frame: Optional[dict], built: dict) -> list[str]:
-    """Each row or part of a new plan whose words the frame holds under another id: a reason names its subject by
-    those words, so while another plan stays they stand once. A plan laid out again keeps its own words, and a
-    command may repeat."""
-    if frame is None or built.get("reason") is not None:
+    """Each row or part of a plan whose words the frame holds under another id, or for a plan laid out again in
+    another plan: a reason names its subject by those words, so while another plan stays they stand once. A plan
+    laid out again keeps its own words, and a command may repeat."""
+    if frame is None:
         return []
+    again = built.get("reason") is not None
+    if again:  # its own plan's words are its to keep; every other plan's stand as they are
+        frame = {
+            key: [thing for thing in frame.get(key) or [] if claims.plan_of(thing) != built.get("plan")]
+            for key in ("claims", "holds", claims.FOUND)
+        }
     held, mine = _named(frame), _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
     spoken = {named[1] for named in held.values() if named[0] in ("row", "part")}
     return [
         words.unformed(claims.Unformed(f"items[{ident}].words", "unique", named[1]))
         for ident, named in mine.items()
-        if named[0] in ("row", "part") and named[1] in spoken and ident not in held
+        if named[0] in ("row", "part") and named[1] in spoken and (again or ident not in held)
     ]
 
 

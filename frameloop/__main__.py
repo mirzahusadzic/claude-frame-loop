@@ -130,7 +130,11 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         if isinstance(reason, dict):  # whether a plan stands as it is is the tool's to tell, never the draft's
             draft = {**draft, "reason": {key: value for key, value in reason.items() if key != "kept"}}
         held = ledger.proposal_of(draft)
-        target = _about_plan(root, held["reason"]["about"]) if held["reason"] is not None else None
+        about = held["reason"]["about"] if held["reason"] is not None else None
+        if about is not None and len(_about_plans(root, about)) > 1:  # words two plans hold bind neither
+            why = words.unformed(claims.Unformed("reason.about", "unique", about))
+            return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
+        target = _about_plan(root, about) if about is not None else None
         held = _plan_at(held, target)
         scope = claims.only(root, target) if root is not None and target is not None else root
         if held["reason"] is not None and scope is not None and not ledger.stands(scope, held, held["reason"]["about"]):
@@ -148,7 +152,7 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         found = (
             found
             or proposal.left_out(project, held, hooks.finished(hooks.see(project)))
-            or ledger.words_once(scope, held)
+            or ledger.words_once(root, held)
         )
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
@@ -299,16 +303,23 @@ def _reason(project: Path, held: dict) -> list[str]:
     return [] if reason["about"] in known else [words.reason_unknown(reason["about"], held["place"])]
 
 
-def _about_plan(frame: Optional[dict], about: str) -> Optional[str]:
-    """The plan of the row or part the words `about` name; None where no row or part of the frame has them."""
+def _about_plans(frame: Optional[dict], about: str) -> set:
+    """The plans of the rows and parts the words `about` name; none where no row or part of the frame has them."""
     if frame is None:
-        return None
-    for claim in frame["claims"]:
-        if claim["words"] == about or any(
-            part["words"] == about for part in (claim.get("ledger") or {}).get("parts", [])
-        ):
-            return claims.plan_of(claim)
-    return None
+        return set()
+    return {
+        claims.plan_of(claim)
+        for claim in frame["claims"]
+        if claim["words"] == about
+        or any(part["words"] == about for part in (claim.get("ledger") or {}).get("parts", []))
+    }
+
+
+def _about_plan(frame: Optional[dict], about: str) -> Optional[str]:
+    """The plan of the row or part the words `about` name; None where no row or part of the frame has them, or
+    rows and parts of more than one plan do, since those words bind neither."""
+    plans = _about_plans(frame, about)
+    return next(iter(plans)) if len(plans) == 1 else None
 
 
 def _plan_at(held: dict, plan: Optional[str]) -> dict:
