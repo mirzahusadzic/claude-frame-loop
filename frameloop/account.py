@@ -42,7 +42,7 @@ from frameloop import intent, machine, now, screen, watch, words, work
 
 MODEL = "claude-haiku-5-5"
 FORM = 8  # raised with every change to what faults or formed find
-FORM_SOURCE = "b9804630a342e137d880d7680572613872ba4e1668c43962990a324322302322"  # pinned by tests/test_account.py
+FORM_SOURCE = "af2ce9fa8ca12026499c1b301685f38b6d61bc57adb389fbe07e1cb35ee69d7d"  # pinned by tests/test_account.py
 WRITER_SECONDS = 180  # the writer's own bound, or the turn's time left where that is shorter
 WRITERS = 8  # the writer calls of one account asked at once: the code's, and one for each section of the docs'
 SHAPE = 3  # raised with every change to how a change is cut into the writer's calls

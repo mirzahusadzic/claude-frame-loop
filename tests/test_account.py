@@ -82,7 +82,8 @@ def name(before, after, rules=None):
 
 
 def form_source():
-    """The digest of the sources of faults, formed and every function, pattern and fixed word they use."""
+    """The digest of the sources of faults, formed and every function, pattern and fixed word they use, a function's
+    own local names and arguments aside, as one named `kept` is no use of account.kept."""
     whole = inspect.getsource(account)
     assigned, nodes = {}, {}
     for node in ast.parse(whole).body:
@@ -107,8 +108,10 @@ def form_source():
         held = getattr(account, said)
         found[said] = inspect.getsource(held) if inspect.isfunction(held) else assigned[said]
         source = ast.parse(found[said]) if inspect.isfunction(held) else nodes[said]
+        local = {node.id for node in ast.walk(source) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)}
+        local |= {node.arg for node in ast.walk(source) if isinstance(node, ast.arg)}  # its own, never the module's
         for node in ast.walk(source):
-            if not isinstance(node, ast.Name) or not hasattr(account, node.id) or node.id in found:
+            if not isinstance(node, ast.Name) or not hasattr(account, node.id) or node.id in found or node.id in local:
                 continue
             used = getattr(account, node.id)
             if inspect.isfunction(used) or isinstance(used, re.Pattern) or type(used) in (str, int, tuple):
