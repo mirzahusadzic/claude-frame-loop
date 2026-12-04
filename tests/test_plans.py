@@ -17,7 +17,8 @@ from test_judged import TASK, judging, relaid, tasked
 from test_pieces import P, S, piece
 
 from frameloop import __main__ as command
-from frameloop import approval, claims, hooks, ledger, machine, proposal, reading, watch, words
+from frameloop import approval, claims, hold, hooks, ledger, machine, proposal, reading, watch, words
+from frameloop import piece as pieces
 
 E = "Counts are kept for a year."
 F = "Each client sees its own count."
@@ -183,6 +184,28 @@ class FinishedPlanTests(unittest.TestCase):
         approve(scene, command_plan("Export", PB, "B1", F))
         self.assertIn(PA, [each["words"] for each in scene.framed()["claims"]])
         self.assertFalse((scene.project / ".frame" / "retired").exists())
+
+    def test_a_retired_plans_command_leaves_with_its_ticks_and_never_runs(self):
+        scene = Scene(self)
+        held = finished_frame(A)
+        held["claims"][0]["ledger"] = ledger.kept_labels(declared("UP1", A))
+        under = {"step": 1, "rests": [on_item("UP1")], "parts": []}
+        held["claims"].append({**claim(PB, plan="A"), "of": A, "ledger": under})  # its piece, under the closed task
+        held["holds"] = [{"words": "The old list check.", "command": "true", "piece": PB, "plan": "A"}]
+        scene.frame(held)
+        scene.write("README.md")
+        scene.commit()
+        scene.approve("")
+        old = claims.hold_tick("", held["holds"][0])
+        self.assertIn(old, approval.approved(scene.where))
+        self.assertIn("A", hooks.finished(hooks.see(scene.project)))
+        approve(scene, command_plan("Count", PA, "A1", "The command passes."))
+        self.assertEqual(len(lefted(scene)), 1)  # plan A retired beside the frame
+        self.assertNotIn(old, approval.approved(scene.where))  # its tick left with it
+        seen = hooks.see(scene.project)
+        runs = [each for _, _, each, _ in hold.applying(seen.tree, seen.sets)]
+        runs += [each for one in pieces.of(seen.tree, seen.sets).values() for each in one["holds"]]
+        self.assertNotIn("The old list check.", [each["words"] for each in runs])  # not as one taken out by a hand
 
     def test_a_finished_plan_is_retired_whole_in_frame_retired(self):
         scene = Scene(self)
