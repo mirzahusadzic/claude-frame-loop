@@ -67,4 +67,6 @@ At the root:
 - must hold, by command, ticked by the person: The help text lists the --weekday flag. (python3 clock.py --help | grep -q -- '--weekday')
 - must hold, by command, ticked by the person: Without --weekday, the clock prints the time as it did before. (python3 -m unittest test_clock)
 - must hold, by command, ticked by the person: The tests check the --weekday output. (grep -q -- '--weekday' test_clock.py && python3 -m unittest test_clock)
+frame-loop: .frame/frame.json: not as the person ticked it; what rests on it is open
+  ~ The year flag has tests that run with all the rest.
 The person's ticks are kept on this machine, never in a frame file: a frame file with no tick in it is as it should be.
