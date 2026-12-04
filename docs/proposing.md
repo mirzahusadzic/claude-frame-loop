@@ -176,6 +176,8 @@ The keys, while the pane holds the keyboard:
   task, each read once.
 - **The agent is told.** It is told in your voice what you approved: the plan in one count, each of your tasks as the
   picker numbered it, and each question you said yes to.
+- **A plan changed under the press.** If a plan the approval would retire changes while it is written, nothing is
+  written: approve it again from what now stands.
 - <a id="n6"></a>**Nothing is built toward a plan before you approve it.** While a plan waits in the picker, every
   prompt tells the agent that nothing of it is approved and to build nothing toward it. Files changed while it waits
   open that turn's end with a failure, which the band shows as an alert until the plan is approved or withdrawn.

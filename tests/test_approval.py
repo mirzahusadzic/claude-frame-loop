@@ -9,7 +9,7 @@ import unittest
 from unittest import mock
 
 import link
-from scene import C, D, Scene, claim, frame, passing, shop, told_pieces
+from scene import C, D, Scene, claim, frame, passing, plan, shop, told_pieces
 from test_footprint import work_on
 from test_judged import judging
 from test_pieces import P, one
@@ -32,6 +32,49 @@ def pulled(scene, path, edit):
 
 
 class ApprovalTests(unittest.TestCase):
+    def test_a_finished_plan_changed_after_it_is_read_is_not_retired(self):
+        scene = Scene(self)
+        old = "The old task is closed."
+        closed = claim(
+            old,
+            owner="parts",
+            state="rest",
+            step=None,
+            ground="closed by the person",
+            whose="person",
+            plan="A",
+        )
+        scene.frame(frame("", [closed]))
+        scene.write("README.md")
+        scene.commit()
+        scene.approve("")
+        kept = scene.propose(plan())["id"]
+        code, shown = scene.by_hand("show", kept)
+        self.assertEqual(code, 0, shown)
+        path = scene.project / claims.file_of("")
+        real = hooks.finished
+
+        def finished_then_changed(seen):
+            found = real(seen)
+            held = json.loads(path.read_text("utf-8"))
+            held["claims"][0].pop("ground")
+            held["claims"][0].pop("whose")
+            held["claims"][0]["state"] = "open"
+            path.write_text(json.dumps(held, indent=1) + "\n", "utf-8")
+            return found
+
+        out = io.StringIO()
+        with (
+            mock.patch.object(command, "_project", return_value=(scene.project, None)),
+            mock.patch.object(command, "_out", return_value=None),
+            mock.patch.object(hooks, "finished", side_effect=finished_then_changed),
+            mock.patch.object(command.sys, "stdout", out),
+        ):
+            code = command.approve(kept, [0], shown["shown"])
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(out.getvalue())["said"], words.UNWRITTEN)
+        self.assertIn(old, [row["words"] for row in claims.load(scene.project).frames[""]["claims"]])
+
     def test_a_claim_arriving_in_a_file_with_no_approval_here_is_never_read_as_the_persons(self):
         scene = shop(Scene(self), approve=False)
         self.assertEqual(scene.standing("", C).tension, "project")
@@ -205,8 +248,12 @@ class ApprovalTests(unittest.TestCase):
 
         def readings_name(scene):
             """The plan's own readings file, as keep_reading wrote it."""
-            for plan in sorted(claims.plans(scene.framed())):
-                name = machine.READINGS if plan == "" else f"{machine.READINGS_DIR}/{machine.plan_folder(plan)}.jsonl"
+            for plan_name in sorted(claims.plans(scene.framed())):
+                name = (
+                    machine.READINGS
+                    if plan_name == ""
+                    else f"{machine.READINGS_DIR}/{machine.plan_folder(plan_name)}.jsonl"
+                )
                 if (scene.where / name).exists():
                     return name
             return machine.READINGS

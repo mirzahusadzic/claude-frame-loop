@@ -183,6 +183,7 @@ def tick(
     seen: str,
     strict: bool = False,
     finished=frozenset(),
+    finished_from: Optional[dict] = None,
 ) -> Ticked:
     """Writes what the person picked of a proposal into the frame file, with the proposal's holds, and ticks it all
     as theirs, all of it under the watch's lock, so that nothing is read here that another hand changes before it is
@@ -199,20 +200,30 @@ def tick(
         if seen != shown(raw):
             raise Refused(words.changed_since_shown(proposal["id"]))
         plan = proposal["plan"] if "plan" in proposal else shown(raw)[:16]
-        done, digests, sets = _written(project, where, proposal, ticked, plan, set(finished))
+        done, digests, sets = _written(project, where, proposal, ticked, plan, set(finished), finished_from)
         wrote = [path.relative_to(project).as_posix() for path in done.written] + [approval.FILE]
         return watch.Wrote(done, wrote, digests, sets, unticked=list(done.unticked))
 
     return watch.hand(where, write, project, strict)
 
 
-def _written(project: Path, where: Path, proposal: dict, ticked: list[int], plan: str, finished: set) -> tuple:
+def _written(
+    project: Path,
+    where: Path,
+    proposal: dict,
+    ticked: list[int],
+    plan: str,
+    finished: set,
+    finished_from: Optional[dict] = None,
+) -> tuple:
     place, tree = proposal["place"], claims.load(project)
     earlier = place == "" and claims.earlier(tree) is not None  # kept beside the plan, never written over
-    if place in tree.faults and not earlier:
-        raise Refused(words.not_taken(tree.faults[place]))
     items = _picked(proposal, ticked)
     for _ in range(AGAIN):  # a frame another hand changed while this was built is read again, and the plan set anew
+        if place in tree.faults and not earlier:
+            raise Refused(words.not_taken(tree.faults[place]))
+        if not _finished_still(tree, place, finished, finished_from):
+            raise Refused(words.UNWRITTEN)
         frames, after, leaving = _framed(project, tree, proposal, items, plan, finished)
         now = claims.load(project)
         if (now.frames.get(place), now.faults.get(place)) == (tree.frames.get(place), tree.faults.get(place)):
@@ -268,6 +279,14 @@ def _written(project: Path, where: Path, proposal: dict, ticked: list[int], plan
         tasks=tasks,
     )
     return done, digests, sets
+
+
+def _finished_still(tree: claims.Tree, place: str, finished: set, before: Optional[dict]) -> bool:
+    """Whether every plan the approval read as finished has the same frame as it had then."""
+    if before is None:
+        return True
+    now = tree.frames.get(place) or claims.empty_pieces(place)
+    return all(claims.only(now, plan) == claims.only(before, plan) for plan in finished)
 
 
 def _retired_ticks(where: Path, leaving: dict, left: list, ticked: set) -> set:

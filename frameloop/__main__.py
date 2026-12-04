@@ -300,10 +300,18 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
     if refused is None:
         where = machine.folder(project)
         try:
-            finished = hooks.finished(
-                hooks.see(project)
-            )  # before the watch's lock: a finished plan is not read as done
-            done = proposal.tick(project, where, ref, ticked, seen, strict=True, finished=finished)
+            seen_ = hooks.see(project)  # before the watch's lock: a finished plan is not read as done
+            finished = hooks.finished(seen_)
+            done = proposal.tick(
+                project,
+                where,
+                ref,
+                ticked,
+                seen,
+                strict=True,
+                finished=finished,
+                finished_from=seen_.tree.frames.get(""),
+            )
         except proposal.Refused as refusal:
             refused = refusal.args[0]
         except watch.CallOut as out:
