@@ -242,7 +242,8 @@ class SameWordsTests(unittest.TestCase):
     def test_a_new_plan_in_the_words_of_a_finished_plan_counts_its_reader_calls(self):
         scene, handle = judging(self)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
-        kept = scene.propose(piece())
+        kept = scene.propose(piece(), current=True)  # a new plan answers a request sent since the approval
+        self.assertIsNotNone(kept["id"], kept)
         code, shown = scene.by_hand("show", kept["id"])
         self.assertEqual(code, 0, shown)
         self.assertGreater(shown["reads"]["calls"], 0)
