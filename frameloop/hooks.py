@@ -1191,7 +1191,8 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
             unticked += 1
             continue
         if tasks.get(claim["words"], ("rests",))[0] not in ("rests", "rest"):
-            lines.append(words.task_told(claim["words"], *tasks[claim["words"]]))
+            against = claim["predicts"] if standing.mismatch else None
+            lines.append(words.task_told(claim["words"], *tasks[claim["words"]], against))
         else:
             lines.append(words.claim(standing.tension, claim["words"], claim["predicts"], standing.mismatch, claim))
         lines += [words.handle(handles[key])] if key in handles else []

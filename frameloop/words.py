@@ -2027,9 +2027,13 @@ def open_task(n: int, said: str, state: str = "open", detail: Optional[str] = No
     return _row(slots, _task_whys(state, detail))
 
 
-def task_told(said: str, state: str, detail: Optional[str]) -> str:
-    """A task of the person's not passed nor closed, as the status tells it: the block's state, why and way on."""
-    return CLAIM.format(tension=TASK_STATES[state], words=SEP.join([said, *_task_whys(state, detail)]))
+def task_told(said: str, state: str, detail: Optional[str], against: Optional[str] = None) -> str:
+    """A task of the person's not passed nor closed, as the status tells it: the block's state, why and way on, and
+    where its reading went `against` its prediction, that prediction."""
+    told = SEP.join([said, *_task_whys(state, detail)])
+    if against is not None:
+        return MISMATCH.format(tension=TASK_STATES[state], predicts=TENSIONS[against], words=told)
+    return CLAIM.format(tension=TASK_STATES[state], words=told)
 
 
 def _task_whys(state: str, detail: Optional[str]) -> list[str]:
