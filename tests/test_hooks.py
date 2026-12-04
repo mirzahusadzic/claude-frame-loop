@@ -56,8 +56,8 @@ class StartTests(unittest.TestCase):
         self.assertEqual(told[0], words.HEAD_OFF)
         self.assertEqual(told[-2:], [words.PROPOSE, words.SETTLE])  # how to propose, and how to settle a held turn
         self.assertIn(words.at(""), told)
-        self.assertIn(words.claim("unread", C, "fulfilled", False, {}), told)
-        self.assertIn(words.claim("unread", D, "fulfilled", False, {}), told)
+        self.assertIn(words.task_told(C, "off", words.BLOCK_SKIPPED), told)  # as the block tells it, check off
+        self.assertIn(words.task_told(D, "off", words.BLOCK_SKIPPED), told)
 
     def test_with_the_reading_on_the_head_never_says_there_is_no_reader(self):
         # The first real run kept readings, and each session's start still said no reader was built yet.
@@ -88,7 +88,7 @@ class StartBoundTests(unittest.TestCase):
         tree = claims.load(scene.project)
         machine.approve(scene.where, [claims.claim_tick("", tree.frames[""], tree.frames[""]["claims"][0])])
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertIn(words.claim("unread", C, "fulfilled", False, {}), told)
+        self.assertIn(words.task_told(C, "off", words.BLOCK_SKIPPED), told)
         self.assertIn(words.projects_here(40, ".frame/frame.json"), told)
         self.assertFalse([line for line in told if "never ticked" in line])
         # Ticked, a frame of many long claims is told up to the bound, and then counted.
@@ -99,8 +99,8 @@ class StartBoundTests(unittest.TestCase):
         scene.commit()
         scene.approve("")
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
-        self.assertLess(len(told), hooks.START_CHARS + 2000)
         lines = told.splitlines()
+        self.assertLessEqual(len("\n".join(lines[:-4])), hooks.START_CHARS)  # the frame's lines, up to the bound
         self.assertEqual(lines[-2:], [words.PROPOSE, words.SETTLE])
         self.assertEqual(lines[-3], words.TICKS_HERE)
         self.assertRegex(lines[-4], unmade_pattern(words.MORE_LINES))
@@ -814,7 +814,7 @@ class StopTests(unittest.TestCase):
         self.assertNotIn(words.AT_REST, pieces)
         told = hooks.frame_told(scene.project).splitlines()
         self.assertIn(words.last_failed("failed", hold_["words"]), told)
-        self.assertIn(words.claim("open", C, "fulfilled", False, {}), told)
+        self.assertIn(words.task_told(C, "failed", None), told)  # failed, with the way on; the check's own line above
         self.assertNotIn(words.READY, told)
         line = scene.turn(lambda: None)  # no work changed: the failure stands, told to the session all the same
         self.assertEqual(line, "")  # the person: nothing new, as it is on the band
