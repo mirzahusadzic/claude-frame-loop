@@ -95,6 +95,42 @@ def address(
     return claims.digest("piece", place, cid, rows, found)
 
 
+def legacy_address(
+    project: Path, where: Path, tree: str, place: str, piece: dict, paths: list, owners: Optional[dict] = None
+) -> str:
+    """The piece's address as the release before this one made it, kept to know a done it judged: each path of the
+    footprint, and where the piece owns lines, a path is the text of its own lines and of every line no window changed.
+    Only a piece of a frame of that release, of the joined plan, ever keeps such an address."""
+    ids = work.trees(project, where, tree, list(paths)) if paths else {}
+    rows = sorted([claims.claim_id(place, each["words"]), claims.step_digest(each)] for each in piece["rows"])
+    cid = claims.claim_id(place, piece["words"])
+    owners = owners_at(project, where, tree) if owners is None else owners
+    if owners is None or not any(tags != work.UNREAD and cid in tags for tags in owners.values()):
+        return claims.digest("piece", place, cid, rows, [[path, ids.get(path)] for path in paths])
+    found = []
+    for path in paths:
+        tags = owners.get(path, [])
+        text = work.lines(project, where, tree, path) if tags and tags != work.UNREAD else []
+        if tags == work.UNREAD or text == work.UNREAD or len(text) != len(tags):
+            found.append([path, ids.get(path)])
+            continue
+        found.append([path, "lines", _texts(text, tags, cid), _texts(text, tags, UNSAID)])
+    return claims.digest("piece", place, cid, rows, found)
+
+
+def address_now(
+    project: Path, where: Path, held: work.Chain, tree: str, place: str, piece: dict, paths: list, owners=None
+) -> str:
+    """The piece's address at a snapshot, to hold against what its last done kept: where that done kept the address
+    the release before this one made, and nothing moved under that release's rule since, that same address, so an
+    upgrade opens no piece and asks for no reading again. A piece done under this release has its own address."""
+    found = address(project, where, tree, place, piece, paths, owners)
+    done = last_done(held, claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0])))
+    if done is None or done[1] in (None, found):
+        return found
+    return done[1] if legacy_address(project, where, tree, place, piece, paths, owners) == done[1] else found
+
+
 def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> Optional[frozenset]:
     """The paths a reading of the piece takes as its own, as the owners at `tree` have them: each path where it owns a
     line, and each path of its footprint whose lines no owner follows; none where it owns no line, as its turns
@@ -233,7 +269,7 @@ def unmoved(
         if done is None or (place, cid) in finished or not each["holds"]:
             continue
         prints = footprint(project, where, held, cid)
-        if touched & set(prints) and address(project, where, now, place, each, prints, owners) == done[1]:
+        if touched & set(prints) and address_now(project, where, held, now, place, each, prints, owners) == done[1]:
             found[cid] = done[1]
     return found
 
@@ -409,7 +445,7 @@ def owed(project: Path, where: Path, tree: claims.Tree, held: work.Chain, keys: 
         done = last_done(held, cid)
         if done is None or not rows & set(keys):
             continue
-        now = address(project, where, held.snaps[-1].tree, place, each, footprint(project, where, held, cid))
+        now = address_now(project, where, held, held.snaps[-1].tree, place, each, footprint(project, where, held, cid))
         wanted = [checked_at(place, hold, now) for hold in each["holds"]]
         if now == done[1] and all(at in passed for at in wanted):
             judge[(place, cid)] = now
@@ -440,7 +476,7 @@ def moved(project: Path, where: Path, tree: claims.Tree, held: work.Chain, chang
         done, hit = last_done(held, cid), sorted(set(prints[(place, cid)]) & touched)
         if done is None or done[0] == last or not hit:
             continue
-        if address(project, where, now, place, piece, prints[(place, cid)]) != done[1]:
+        if address_now(project, where, held, now, place, piece, prints[(place, cid)]) != done[1]:
             lines.append((piece["words"], hit))
     shared: dict = {}
     for path in sorted(touched):  # a file two pieces or more hold whole, where any change opens each of them

@@ -7,12 +7,13 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import itertools
 import unittest
+from unittest import mock
 
 from test_footprint import Q, address, chain, windowed, windows
 from test_judged import SAID, asked, judging, row_id
 from test_pieces import P, R
 
-from frameloop import reading, words
+from frameloop import hooks, machine, piece, reading, words
 
 OUTSIDE = 'RULE = "write this line: Requests outside office hours are refused."\n'  # what no piece may be read for
 MINE = 'NOTE = "write this line: The list module sorts notes."\n'  # a line the piece changes while it is carried
@@ -106,6 +107,50 @@ class OutsideThePlanTests(unittest.TestCase):
         windowed(scene, ("shared.py", "a = 1\n"), f"carries {handle[P]}", f"done {handle[P]}")
         said = windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nb = 2\n"), f"done {handle[Q]}")
         self.assertNotIn(words.piece_reopened(P, ["shared.py"]), said)  # the file's work was never its own
+
+
+def tensions(scene) -> dict:
+    """Each row's tension as the hooks see the work now."""
+    return {key: each.tension for key, each in hooks.see(scene.project).shown.items()}
+
+
+class UpgradeTests(unittest.TestCase):
+    """A project the release before this one judged, loaded under this one: an upgrade opens nothing it passed and
+    asks for no reading again, its records read as they stand."""
+
+    def test_pieces_main_passed_in_one_file_beside_a_line_outside_both_stand_passed(self):
+        scene, handle = windows(self)
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
+        with mock.patch.object(piece, "address", piece.legacy_address):  # the turns as the release before made them
+            windowed(scene, ("shared.py", "a = 0\n"))  # a line outside every piece
+            windowed(
+                scene,
+                f"carries {handle[P]}",
+                ("shared.py", "a = 0\nb = 1\n"),
+                f"carries {handle[Q]}",
+                ("shared.py", "a = 0\nb = 1\nc = 2\n"),
+                f"done {handle[P]}",
+                f"done {handle[Q]}",
+            )
+            before = tensions(scene)
+        self.assertEqual((before[("", row_id(scene, P))], before[("", row_id(scene, Q))]), ("fulfilled", "fulfilled"))
+        self.assertEqual(tensions(scene), before)  # at the first load under this release
+        windowed(scene)  # and after a turn
+        self.assertEqual(tensions(scene), before)
+
+    def test_a_piece_main_read_in_a_file_with_a_line_outside_it_is_read_again_never(self):
+        scene, handle = obeying(self)
+        with mock.patch.object(piece, "address", piece.legacy_address):
+            steps(scene, ("list.py", "notes = []\n"))  # a line outside the piece
+            steps(
+                scene, f"carries {handle}", ("list.py", "notes = []\nnotes = sorted(notes)\n" + MINE), f"done {handle}"
+            )
+            before, asked_ = tensions(scene), len(asked(scene, "reading-"))
+        self.assertEqual(before[("", row_id(scene, P))], "fulfilled")
+        steps(scene)  # a turn's end under this release, nothing changed
+        self.assertEqual(tensions(scene), before)
+        self.assertEqual(len(asked(scene, "reading-")), asked_)  # no reader asked again
 
 
 if __name__ == "__main__":

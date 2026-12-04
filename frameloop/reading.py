@@ -371,7 +371,7 @@ def pieces_now(
     meanings = ledger.settled(tree.frames[""])
     addresses = {}
     for (place, cid), each in sorted(pieced.items()):
-        address = piece.address(project, where, now, place, each, piece.footprint(project, where, held, cid))
+        address = piece.address_now(project, where, held, now, place, each, piece.footprint(project, where, held, cid))
         addresses[(place, cid)] = address
         done = piece.last_done(held, cid)
         wanted = [piece.checked_at(place, hold, address) for hold in each["holds"]]
@@ -765,7 +765,7 @@ def _aboves_due(
 
 def _address_of(project: Path, where: Path, tree: claims.Tree, now: str, key: tuple) -> str:
     each, held = piece.of(tree)[key], work.chain(project, where)
-    return piece.address(project, where, now, key[0], each, piece.footprint(project, where, held, key[1]))
+    return piece.address_now(project, where, held, now, key[0], each, piece.footprint(project, where, held, key[1]))
 
 
 def _bodies(project: Path, where: Path, held: work.Chain, cids: list) -> tuple:
