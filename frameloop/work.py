@@ -202,9 +202,15 @@ def git(cwd, *args: str, more: Optional[dict] = None, given: Optional[str] = Non
             ["git", *args], Path(cwd), GIT_SECONDS, _git_env(more), None if given is None else given.encode("utf-8")
         )
         said = out.decode("utf-8", "surrogateescape") if code == 0 else None
-    if key is not None and said is not None:  # a failure is never kept: the object may yet be written
+    if key is not None and said is not None and not _lacks(args, said):  # nor a failure: it may yet be written
         _KEPT[key] = said
     return said
+
+
+def _lacks(args: tuple, said: str) -> bool:
+    """Whether a batch answer found an object missing, which is not kept, as it may yet be written within the event;
+    a blob whose bytes hold such a line is asked again too, which costs a lookup and nothing else."""
+    return args in (("cat-file", "--batch"), ("cat-file", "--batch-check")) and " missing\n" in said
 
 
 # What an event asks git again and again, kept for the rest of it: each answer that is a function of object ids

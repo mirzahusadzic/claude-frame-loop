@@ -293,6 +293,17 @@ class ServedTests(unittest.TestCase):
         later = self.blob("written later\n")
         self.same("cat-file", "blob", later)
 
+    def test_a_batch_answer_that_found_an_object_missing_is_not_kept(self):
+        text = "written within the event\n"
+        oid = spawned(self.project, "hash-object", "--stdin", given=text).strip()  # its id, not yet written
+        for whole in ("--batch", "--batch-check"):
+            with self.subTest(whole):
+                self.assertIn(" missing\n", work.git(self.project, "cat-file", whole, given=f"{self.x}\n{oid}\n"))
+        self.blob(text)  # the event writes it
+        for whole in ("--batch", "--batch-check"):
+            with self.subTest(whole):
+                self.same("cat-file", whole, given=f"{self.x}\n{oid}\n")
+
     def test_a_reader_that_ended_or_gives_no_answer_leaves_each_question_to_git(self):
         with mock.patch.object(work, "BATCH_CHECK", ("cat-file", "--no-such-option")):
             self.same("cat-file", "-s", f"{self.t}:a.txt", served=False)
