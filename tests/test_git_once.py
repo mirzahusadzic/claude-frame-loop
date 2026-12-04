@@ -237,6 +237,7 @@ class ServedTests(unittest.TestCase):
     def test_a_trees_listings_are_gits_own(self):
         for tree in (self.t, self.u, self.v):
             self.same("ls-tree", "-z", tree)
+            self.same("ls-tree", "-r", "-z", tree)
             self.same("ls-tree", "-r", "-z", "--name-only", tree)
             self.same("ls-tree", "-r", "-t", "-z", tree)
         commit = spawned(self.project, "commit-tree", self.t, "-m", "made up").strip()
@@ -415,6 +416,22 @@ class BlankTests(unittest.TestCase):
         with mock.patch.object(work, "git", side_effect=short):
             with self.assertRaises(work.GitFailed):
                 work.blank(scene.project, scene.where, tree, ["shop.py"])
+
+    def test_no_path_asked_reaches_gits_command_line_where_git_itself_answers(self):
+        scene = Scene(self)
+        paths = [f"pkg/file_{n:03}.py" for n in range(40)]
+        for path in paths:
+            scene.write(path, " \n" if path.endswith("0.py") else "value = 1\n")
+        tree = work.snapshot(scene.project, scene.where)
+        work.forget()
+        self.addCleanup(work.forget)
+        refused = ("cat-file", "--no-such-option")  # no batch reader answers: git itself answers each question
+        with mock.patch.object(work, "BATCH", refused), mock.patch.object(work, "BATCH_CHECK", refused):
+            with mock.patch.object(work, "_spawn", wraps=work._spawn) as spawn:
+                found = work.blank(scene.project, scene.where, tree, paths)
+        self.assertEqual(found, {path for path in paths if path.endswith("0.py")})
+        given = {arg for call in spawn.call_args_list for arg in call.args[0]}
+        self.assertEqual(given & set(paths), set())  # however many paths, the command line holds none of them
 
 
 class ChainTests(unittest.TestCase):

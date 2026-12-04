@@ -226,6 +226,7 @@ NAME = re.compile(r"([0-9a-f]{40}(?:[0-9a-f]{24})?)(?::(.+)|\^\{commit\})?", re.
 CAT = {"-s": "check", "-e": "check", "blob": "batch"}  # each lookup by name, and the reader that answers it
 LISTINGS = {
     ("ls-tree", "-z"): "plain",
+    ("ls-tree", "-r", "-z"): "files",
     ("ls-tree", "-r", "-z", "--name-only"): "names",
     ("ls-tree", "-r", "-t", "-z"): "trees",
 }
@@ -868,11 +869,14 @@ def blank(project: Path, where: Path, tree: str, paths: list[str]) -> set[str]:
     if not wanted:
         return set()
     objects = store(project, where)
-    files = {
-        path: oid
-        for path, (mode, oid) in entries(project, where, tree, sorted(wanted)).items()
-        if path in wanted and mode in ("100644", "100755")
-    }
+    # the whole tree listed, never the paths asked: a change of many files would pass the command line's limit
+    # where git itself answers, and the event's reader has most of its trees read already
+    files = {}
+    for entry in filter(None, _must(git(project, "ls-tree", "-r", "-z", tree, more=objects)).split("\0")):
+        meta, path = entry.split("\t", 1)
+        mode, kind, oid = meta.split(" ")
+        if path in wanted and kind == "blob" and mode in ("100644", "100755"):
+            files[path] = oid
     sizes = _sizes(project, objects, sorted(set(files.values())))
     small = {path: (oid, sizes[oid]) for path, oid in files.items() if oid in sizes and sizes[oid] <= BLANK_BYTES}
     found = {path for path, (_, size) in small.items() if size == 0}
