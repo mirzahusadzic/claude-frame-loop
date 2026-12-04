@@ -512,6 +512,7 @@ class FormTests(unittest.TestCase):
             "never what a word means",  # a question's item says what the software does, so what changed can show it
             "as a line of the account of the finished change would say it",  # one grammar with the writer's
             "what you do while you work",  # the worker's own conduct is never seen
+            "what a help text, a message or a comment says",  # quoted, it is dropped from the account; a comment unseen
             "a question for the person",  # a choice still open
             "by its id",
             "write for yourself the line",  # the nudge to read each seen item once more
