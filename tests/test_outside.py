@@ -162,5 +162,34 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(len(asked(scene, "reading-")), asked_)  # no reader asked again
 
 
+class AgentTests(unittest.TestCase):
+    """A background agent's own changes count as any change does, by where they land: inside a piece's window, for
+    that piece; after its session's turn ended, for no piece."""
+
+    def test_an_agents_change_inside_a_pieces_window_counts_for_that_piece(self):
+        scene, handle = obeying(self)
+
+        def change():
+            scene.shell(f": frame-loop carries {handle}", call="agent-0")
+            agent = lambda: scene.write("list.py", "notes = sorted(notes)\n" + MINE)  # noqa: E731
+            scene.call(agent, tool="Agent", call="agent-1")
+            scene.shell(f": frame-loop done {handle}", call="agent-2")
+
+        said = scene.turn(change).splitlines()
+        self.assertNotIn(words.outside_plan(1), said)
+        self.assertIn("The list module sorts notes.", given(scene))
+
+    def test_an_agents_change_landing_after_its_turn_ended_is_no_pieces(self):
+        scene, handle = obeying(self)
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="agent-3")
+        scene.hook("PreToolUse", tool_name="Agent", tool_use_id="agent-4", tool_input={})  # it runs on
+        scene.hook("Stop", stop_hook_active=False)  # the turn ends while the agent runs
+        scene.write("rules.py", OUTSIDE)  # what the agent changes after that end
+        scene.hook("PostToolUse", tool_name="Agent", tool_use_id="agent-4", tool_input={}, tool_response={})
+        steps(scene, f"carries {handle}", f"done {handle}")
+        self.assertNotIn("office hours", given(scene))
+
+
 if __name__ == "__main__":
     unittest.main()
