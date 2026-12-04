@@ -1,0 +1,289 @@
+"""The records of one real project: its frame and machine folder at the public main, the work done after it, and the
+plans real sessions sent under this branch. The tests load each state where the tool expects it, then use the public
+command line and hooks. No writer or reader is asked: the stand-ins in tests/bin answer, and the calls are read back.
+
+`main-left/status.txt` and `band.txt` were made once from commit 456ce2b; each `line.json` is this tree's answer for
+the band to draw. The `now` goldens are this tree's alone, and a person has not read them.
+"""
+
+import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
+
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import launch
+
+from frameloop import approval, claims, hooks, ledger, machine, proposal, words
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+RECORDS = HERE / "records"
+PLANS = RECORDS / "plans"
+HAND = ROOT / "hooks" / "hand.sh"
+SESSION = "11111111-1111-4111-8111-111111111111"
+
+
+def json_of(path: Path):
+    return json.loads(path.read_text("utf-8"))
+
+
+def reader_calls(path: Path) -> list[dict]:
+    """Each call the stand-ins kept that asks a reader, or the person's own writer, to say anything."""
+    try:
+        rows = [json.loads(line) for line in path.read_text("utf-8").splitlines() if line]
+    except OSError:
+        return []
+    return [row for row in rows if row.get("program") == "claude" or row.get("argv", [""])[0] in ("firm", "run")]
+
+
+class Installed:
+    """One of the recorded states, under a temporary project and the suite's pinned home."""
+
+    def __init__(self, test, name: str):
+        self.test = test
+        self.held = tempfile.TemporaryDirectory(prefix=f"record-{name}-")
+        test.addCleanup(self.held.cleanup)
+        self.outside = Path(self.held.name)
+        self.project = self.outside / "clock"
+        shutil.copytree(RECORDS / name / "project", self.project)
+        subprocess.run(
+            ["git", "init", "-q", "-b", "main"],
+            cwd=self.project,
+            check=True,
+            capture_output=True,
+            env={**os.environ},
+        )
+        subprocess.run(["git", "add", "-A"], cwd=self.project, check=True, capture_output=True, env={**os.environ})
+        subprocess.run(
+            ["git", "commit", "-q", "-m", "Work"],
+            cwd=self.project,
+            check=True,
+            capture_output=True,
+            env={**os.environ},
+        )
+        self.where = machine.folder(self.project)
+        self.where.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(RECORDS / name / "machine", self.where)
+        if not (self.where / machine.WATCH).exists():  # the person's word, recorded before the first hook looks
+            word = approval.read(self.where)
+            machine.approve(self.where, sorted(word.ticks), word.sets)
+            machine.set_switch(self.where, True)
+        self.calls = self.outside / "calls.jsonl"
+        fakes = mock.patch.dict(os.environ, {"FAKE_LOG": str(self.calls), "FAKE_CLAUDE": "", "FAKE_GADFLY": ""})
+        fakes.start()
+        self.test.addCleanup(fakes.stop)
+
+    def hand(self, *argv, given=None):
+        return launch.run(
+            HAND,
+            *argv,
+            cwd=self.project,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            input=given,
+            env={**os.environ},
+        )
+
+    def status(self) -> str:
+        done = self.hand("status")
+        self.test.assertEqual(done.returncode, 0, done.stderr[-400:])
+        return done.stdout.rstrip("\n")
+
+    def line(self) -> dict:
+        done = self.hand("line", SESSION)
+        self.test.assertEqual(done.returncode, 0, done.stderr[-400:])
+        return json.loads(done.stdout)
+
+    def prompt(self, said: str) -> None:
+        event = {"hook_event_name": "UserPromptSubmit", "cwd": str(self.project), "session_id": SESSION, "prompt": said}
+        hooks.respond(json.dumps(event))
+
+    def turn(self) -> str:
+        event = {"hook_event_name": "Stop", "cwd": str(self.project), "session_id": SESSION, "stop_hook_active": False}
+        out = json.loads(hooks.respond(json.dumps(event)) or "{}")
+        return out.get("reason") if out.get("decision") == "block" else out.get("systemMessage", "")
+
+    def seen(self):
+        return hooks.see(self.project)
+
+    def frame(self) -> dict:
+        return claims.load(self.project).frames[""]
+
+    def send(self, asked: str) -> None:
+        for line in (each for each in asked.split("\n") if each.strip() and not words.left_out_note(each)):
+            if ledger.asked_digest(line.strip()) not in hooks.prompts(self.where):
+                self.prompt(line)
+
+    def draft(self, number: int) -> dict:
+        held = json_of(PLANS / f"{number}.json")
+        draft = {key: held["ledger"][key] for key in ("asked", "items", "order")}
+        draft["title"] = held["title"]
+        draft["reason"] = held["reason"]
+        if isinstance(draft["reason"], dict):
+            draft["reason"] = {key: value for key, value in draft["reason"].items() if key != "kept"}
+        # The digest is of the prompt this tree gives now, not the session's content: the ledger is the session's.
+        draft["laid"] = ledger.laid_of(draft["asked"])
+        return draft
+
+    def replay(self, number: int) -> tuple[dict, dict]:
+        draft = self.draft(number)
+        self.send(draft["asked"])
+        path = self.outside / f"proposal-{number}.json"
+        path.write_text(json.dumps(draft, ensure_ascii=False), "utf-8")
+        done = self.hand("propose", str(path))
+        return draft, json.loads(done.stdout)
+
+    def show(self, ident: str) -> dict:
+        done = self.hand("show", ident)
+        self.test.assertEqual(done.returncode, 0, done.stderr[-400:])
+        return json.loads(done.stdout)
+
+    def approve(self, ident: str) -> dict:
+        shown = self.show(ident)
+        count = len(shown["proposal"]["items"])
+        ticked = ",".join(str(n) for n in range(count))
+        done = self.hand("approve", ident, "--ticked", ticked, "--shown", shown["shown"])
+        self.test.assertEqual(done.returncode, 0, done.stderr[-400:])
+        return json.loads(done.stdout)
+
+
+class StateTests(unittest.TestCase):
+    def test_main_left_status_is_what_the_public_main_prints(self):
+        project = Installed(self, "main-left")
+        status = project.status()
+        self.assertEqual(status, (RECORDS / "main-left" / "status.txt").read_text("utf-8").rstrip("\n"))
+        self.assertEqual(reader_calls(project.calls), [])  # no writer and no reader is called
+
+    def test_main_left_line_data_is_kept_for_the_band(self):
+        project = Installed(self, "main-left")
+        line = project.line()
+        self.assertEqual(line, json_of(RECORDS / "main-left" / "line.json"))
+        self.assertEqual(reader_calls(project.calls), [])  # no writer and no reader is called
+
+    def test_a_comment_at_the_end_of_clock_keeps_the_counts_and_opens_no_piece(self):
+        project = Installed(self, "main-left")
+        before, before_line = project.seen(), project.line()
+        project.prompt("A comment for later.")
+        with (project.project / "clock.py").open("a", encoding="utf-8") as file:
+            file.write("\n# a note for later\n")
+        told = project.turn()
+        after = project.seen()
+        after_line = project.line()
+        self.assertEqual(after_line["tension"], before_line["tension"], told)
+        self.assertEqual(after_line["parts"], before_line["parts"], told)
+        before_moved = {key for key, each in before.pieces.items() if each.moved}
+        after_moved = {key for key, each in after.pieces.items() if each.moved}
+        self.assertEqual(after_moved, before_moved, told)
+        self.assertEqual(reader_calls(project.calls), [])
+
+    def test_now_status_and_line_are_kept_for_a_person_to_read(self):
+        project = Installed(self, "now")
+        status, line = project.status(), project.line()
+        self.assertEqual(status, (RECORDS / "now" / "status.txt").read_text("utf-8").rstrip("\n"))
+        self.assertEqual(line, json_of(RECORDS / "now" / "line.json"))
+        self.assertEqual(reader_calls(project.calls), [])
+
+
+class PlanTests(unittest.TestCase):
+    def after_23(self) -> Installed:
+        project = Installed(self, "main-left")
+        _, kept = project.replay(23)
+        self.assertIsNotNone(kept["id"], kept)
+        project.approve(kept["id"])
+        return project
+
+    def after_25(self) -> Installed:
+        project = self.after_23()
+        _, kept = project.replay(25)
+        self.assertIsNotNone(kept["id"], kept)
+        project.approve(kept["id"])
+        return project
+
+    def kept(self, project: Installed, number: int):
+        draft, said = project.replay(number)
+        self.assertEqual(said["faults"], [], said)
+        self.assertIsNotNone(said["id"], said)
+        shown = project.show(said["id"])
+        held, before = shown["proposal"], project.frame()
+        named = {item["words"] for item in held["items"]}
+        named |= {part["words"] for item in held["items"] for part in (item.get("ledger") or {}).get("parts", [])}
+        named |= {hold["words"] for hold in held["holds"]}
+        self.assertFalse(set(shown["leaves"]) & named, shown["leaves"])
+        tasks = [claim for claim in before["claims"] if claim["owner"] == "parts" and claim["narrows"] is None]
+        laid = {item["words"] for item in held["items"] if item["owner"] == "parts" and item["narrows"] is None}
+        allowed = {
+            word
+            for task in tasks
+            if task["words"] in laid
+            for word in [task["words"], *ledger.above_parts(before, task)]
+        }
+        self.assertTrue(set(shown["leaves"]) <= allowed, shown["leaves"])
+        frame_words = {claim["words"] for claim in before["claims"]}
+        frame_words |= {
+            part["words"] for claim in before["claims"] for part in (claim.get("ledger") or {}).get("parts", [])
+        }
+        frame_words |= {hold["words"] for hold in before["holds"]}
+        frame_words |= {each["words"] for each in before.get(claims.FOUND, [])}
+        plan_words = named
+        reason = held.get("reason")
+        if isinstance(reason, dict) and plan_words <= frame_words:
+            task = next(
+                (
+                    item
+                    for item in held["items"]
+                    if item["owner"] == "parts" and item["narrows"] is None and item["words"] == reason["about"]
+                ),
+                None,
+            )
+            if task is None:
+                rows = "\n".join(f"{n}  Extra: {item['words']} Keep it?" for n, item in enumerate(held["items"], 1))
+                self.fail(f"the picker asks no closing question for {reason['about']}; it shows:\n{rows}")
+            self.assertEqual(task.get("ask"), words.RECOIL_DISMISS.format(words=reason["words"].rstrip(".")))
+        if held.get("reason") is None:
+            self.assertEqual(shown["leaves"], [])
+        project.approve(said["id"])
+        after = project.frame()
+        after_rows = {claims.row_id("", claim): claim for claim in after["claims"]}
+        for claim in before["claims"]:
+            if claim["words"] not in named:
+                self.assertEqual(after_rows.get(claims.row_id("", claim)), claim)
+        removed = [hold for hold in before["holds"] if hold["words"] not in named and hold not in after["holds"]]
+        self.assertEqual(removed, [])
+
+    def test_plan_20_is_left_out_because_its_frame_was_not_kept(self):
+        self.skipTest("the frame proposal 20 was sent against is not among the records")
+
+    def test_plan_21_of_chinese_and_emoji_is_kept_without_rewriting_another_row(self):
+        self.kept(Installed(self, "main-left"), 21)
+
+    def test_plan_22_after_a_typed_change_is_kept_without_rewriting_another_row(self):
+        self.kept(Installed(self, "main-left"), 22)
+
+    def test_plan_23_of_the_day_of_year_is_kept_without_rewriting_another_row(self):
+        self.kept(Installed(self, "main-left"), 23)
+
+    def test_plan_24_asks_to_close_its_task_and_leaves_no_other_task_out(self):
+        self.kept(self.after_23(), 24)
+
+    def test_plan_25_asks_to_close_the_year_task_it_lays_out(self):
+        self.kept(self.after_23(), 25)
+
+    def test_plan_26_of_the_hello_flag_is_kept_without_rewriting_another_row(self):
+        self.kept(self.after_25(), 26)
+
+    def test_plan_27_after_the_typed_change_is_kept_without_rewriting_another_row(self):
+        self.kept(self.after_25(), 27)
+
+    def test_plan_28_asks_to_close_the_month_task_it_lays_out(self):
+        self.kept(Installed(self, "now"), 28)
+
+
+if __name__ == "__main__":
+    unittest.main()
