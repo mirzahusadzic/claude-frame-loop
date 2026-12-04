@@ -178,6 +178,7 @@ frame-loop · {n} {files} changed outside the plan · not checked
 file
 files
 frame-loop: this turn changed files while no piece was carried, so that work is no piece's: declare the piece it works for with `: frame-loop carries <handle>`, in a shell call of its own, before you change its files.
+frame-loop: «{words}» {state}: fix it, or to close it as it stands propose a title and a reason whose `about` is these words, with no items
 frame-loop: the piece «{words}»: {state}, as {why}.
 frame-loop: the pieces {pieces} each changed {files}, so a change there opens each of them again.
 ````

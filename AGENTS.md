@@ -271,6 +271,7 @@ These keep [when the check cannot run](docs/checking.md#n24), [what holds withou
 - **A check that could not run is a failure** (`words.failed_check`): told, the band's alert, and owed to the next turn's end (`reading.owed_of`), as is a piece done with the switch off.
 - **The session's own.** What is for the session alone goes under the turn row's `aside`, told at its next prompt, never in the person's `systemMessage` or the band's line.
 - **The person's block** is `words.pieces_block`, one line a task (`hooks._task_state`) and under it each row that did not hold, as the ledger's reach places it (`hooks._pieces_block`). Pieces and parts stand under `d`, never in it.
+- **The way to close, the session's.** Each task whose row tells the person to ask Claude to fix or close it (`words.BLOCK_SETTLE`) is told to the session aside as `words.CLOSE_WAY`: fix it, or propose the reason alone. An extra gets none, as the close takes tasks alone.
 - **Work while a proposal waits.** Files changed while the session's newest look names a waiting proposal (`watch.waiting`) lead the turn's line and alert (`words.unapproved_work`). The band draws them, as `unapproved` (`hooks._band`), only while its picker holds one of those proposals.
 - **Ready is the whole work's.** The frame is told ready only where no row it holds is open
   (`recoil.ready`) and no file lies in no row's place (`hooks._holes`), a blank file being no work (`work.blank`). What left is kept but never read.

@@ -377,6 +377,11 @@ BLOCK_SKIPPED = "the check is off"  # beside a task not read, as the check is of
 BLOCK_CLOSED = "{n} closed by you"  # after the head's count, the tasks the person closed: settled, not passed
 BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held open, in every state
 BLOCK_SETTLE = "ask Claude to fix it or close it"  # after a task failed or not sure, where the turn ends on it
+# The same task as the session is told it, at its next prompt: the way on, and the close by the reason alone.
+CLOSE_WAY = (
+    "frame-loop: «{words}» {state}: fix it, or to close it as it stands propose a title and a reason whose `about` "
+    "is these words, with no items"
+)
 # How to settle what a turn held open lists, told to the session once, as it starts: never again at a stop.
 SETTLE = (
     "When a turn's end holds the turn open, its block lists under each task what did not hold, and the turn goes on "
@@ -1044,6 +1049,7 @@ TOLD = (
             FILE_ONE,
             FILE_MANY,
             UNDECLARED_HOW,
+            CLOSE_WAY,
             PIECE_LINE,
             PIECES_OVERLAP,
         ),
@@ -1998,6 +2004,10 @@ def outside_plan(n: int) -> str:
 
 def piece_unjudged(said: str) -> str:
     return PIECE_LINE.format(words=said, state=STATE_NOT_READ, why=BLOCK_PIECE_FAILED)
+
+
+def close_way(said: str, state: str) -> str:
+    return CLOSE_WAY.format(words=inert(said), state=state)
 
 
 def open_task(n: int, said: str) -> str:

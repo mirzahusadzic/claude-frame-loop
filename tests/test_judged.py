@@ -561,6 +561,21 @@ class OneTurnTests(unittest.TestCase):
         row = next(line for line in person if alone in line)
         self.assertTrue(row.lstrip().startswith(f"· {words.OPEN}"), row)
         self.assertTrue(row.endswith(f"{alone} · {words.BLOCK_SETTLE}"), row)  # the way on, on its own row
+        context = scene.hook("UserPromptSubmit", prompt="Next.").get("hookSpecificOutput", {})
+        told = context.get("additionalContext", "")  # the session's own, at its next prompt
+        self.assertIn(words.close_way(alone, words.OPEN), told.splitlines())
+        self.assertNotIn(words.close_way(alone, words.OPEN), "\n".join(person))  # never the person's
+
+    def test_a_task_that_failed_where_the_turn_ends_on_it_tells_the_session_how_to_close_it(self):
+        scene, handle = tasked(self, passes=False)  # the piece's command fails, so its task fails
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="c-0")
+        scene.write("list.py", "notes = sorted(notes)\n")
+        scene.shell(f": frame-loop done {handle}", call="c-1")
+        person = shown(scene.hook("Stop", stop_hook_active=True))  # the turn already went on once: it ends here
+        self.assertIn(f"{TASK} · {words.BLOCK_SETTLE}", person)
+        context = scene.hook("UserPromptSubmit", prompt="Next.").get("hookSpecificOutput", {})
+        self.assertIn(words.close_way(TASK, words.STATE_FAILED), context.get("additionalContext", "").splitlines())
 
     def test_a_risk_taken_opens_again_where_its_plan_laid_out_again_gives_it_a_command(self):
         scene, _ = tasked(self, risky=True)

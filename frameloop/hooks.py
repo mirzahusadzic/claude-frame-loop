@@ -503,7 +503,8 @@ def stop(event: dict, project: Path) -> tuple:
             person = "\n".join([own, *read, *moved, *failing, *_fresh(faults, told_before)])
             held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
             if block["rows"] or _pieced(seen):  # in a plan, a turn's end that changed the work: one line a task
-                person = _pieces_block(seen, took, block["rows"], holds, reopened, block.get("parts"), held_open)
+                person, ways = _pieces_block(seen, took, block["rows"], holds, reopened, block.get("parts"), held_open)
+                aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
                 rowed = _turn_faults(seen, checks, gone, hidden, rowed=True)
                 waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work done while one waited, first
                 person = "\n".join([person, *waited, *_fresh(rowed, told_before)])  # faults last, a standing one once
@@ -537,7 +538,8 @@ def stop(event: dict, project: Path) -> tuple:
             held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
             if block["rows"] or (_pieced(seen) and (finished or held_open)):  # a piece done again, no work changed
                 held_ = _held_rows(seen, done_checks)
-                person = _pieces_block(seen, took, block["rows"], held_, [], block.get("parts"), held_open)
+                person, ways = _pieces_block(seen, took, block["rows"], held_, [], block.get("parts"), held_open)
+                aside = [*aside, *ways]
                 rowed = [*words.check_faults(done_checks, rowed=True), *_open_faults(seen, ran)]
                 away = words.outside_plan(len(unplanned)) if unplanned else None  # still outside the plan
                 person = "\n".join([person, *filter(None, [away]), *_fresh(rowed, told_before)])  # faults, last
@@ -866,10 +868,11 @@ def _pieces_block(
     reopened: list,
     parts: Optional[dict] = None,
     held_open: bool = False,
-) -> str:
+) -> tuple[str, list[str]]:
     """The person's block at a turn's end in a root of pieces, one line a task of theirs: its state, and under it each
     row that did not hold, a part read now that did not pass, or a piece open again, failed, not done or not passing
-    by its last reading; then the checks, those of the pieces read where no check ran in the turn."""
+    by its last reading; then the checks, those of the pieces read where no check ran in the turn. Beside it, for
+    the session alone, the way to close each task the block tells the person to ask Claude to fix or close."""
     tasks, keeps = _tasks(seen)
     carried = {n for numbers in keeps.values() for n in numbers}
     judged = {said: (outcome, told) for said, outcome, told in rows}
@@ -911,7 +914,12 @@ def _pieces_block(
         if extra_ and state == "open" and any(got == "reopened" for got, _ in mine):  # on its own line, as it has none
             detail = words.STATE_OPEN_AGAIN
         found.append((n, extra_, said, state, detail, shown_))
-    return words.pieces_block(took, found, holds, read=bool(parts or rows), held_open=held_open)
+    settled = [  # where the person reads the way on, an extra aside: a close by reason alone takes tasks alone
+        words.close_way(said, words.TASK_STATES[state])
+        for _, extra_, said, state, detail, _ in found
+        if not extra_ and ((state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_SETTLE)
+    ]
+    return words.pieces_block(took, found, holds, read=bool(parts or rows), held_open=held_open), settled
 
 
 def _task_state(seen: Seen, tension: str, said: str, judged: dict, under: list, carried: bool) -> tuple:
