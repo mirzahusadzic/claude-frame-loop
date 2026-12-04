@@ -65,7 +65,7 @@ Before you send it, hold it to these rules. Its form checks some of them, and th
 - A choice still open is a question for the person, never the words of an item.
 - A declared commitment that no line of an account could show, as «Every change is checked.», keeps its words and takes a command that shows it, as the whole suite passing. A question would not do: its answer is read against the account too. Where no command can show it, it stays as declared, for the person to close once its work passes.
 - An item's or a step's words stand alone: they name no item by its id, as UP1, and nothing only this ledger names. What an item rests on goes in its rests.
-- Each item checked seen, command or person, each that needs opening, and each of the role unknown is carried by exactly one step, no earlier than the steps of the items it rests on. A declared commitment with no check, what you found, and an untouched rule are carried by none.
+- Each item checked seen, command or person, each that needs opening, and each of the role unknown is carried by exactly one step, no earlier than the steps of the items it rests on. A declared commitment with no check, what you found, and an untouched rule are carried by none, but an item some step carries rests on each such commitment, at any depth: with none, nothing could ever pass it.
 - Check by a command, never seen, an item that names an exact output, as a string, a number or a file's bytes, or that holds the program to how it was before: the account a seen item is read against says neither, so such an item is never also a part to read.
 - Where one step's work provides what other steps use, as an interface, a file format or a message, check that they fit by a contract: how contract, a command that fails while they do not, the provider's step words and the dependents'. No step carries a contract, and its command runs as any step it joins is done.
 - What you propose rests on the declared commitment it serves, and a declared commitment rests on nothing you propose.
@@ -417,7 +417,7 @@ words that no item and no other step has
 a list of the ids of the items the step carries, one or more
 the id of an item to work: checked by a command, in the work or by the person, needing opening, or an unknown
 an id that no other step carries
-carried by a step of the order of work, as every item to work is
+carried by a step of the order of work, as every item to work is, or for a declared commitment with no check, under an item a step carries, at any depth, since nothing else could ever pass it
 an item carried in a step no earlier than those of the items it rests on
 an item that does not rest on itself through others
 the rows and checks its ledger builds, as frame-loop builds them
@@ -448,7 +448,6 @@ It cannot be checked in one go, so it stays open until it is opened into rows th
 Nothing here can settle this, so it is closed by you, as a risk you take. OK?
 taken as a risk at approval, since nothing here could settle it
 Nothing you asked for rests under this row, so it is extra. Keep it?
-No step of the work rests on this, so it stays open. OK?
 The check found: {words}. Keep this row as it stands, closed by you?
 dismissed at approval: {words}
 frame-loop: approve: nothing written: there is no proposal {id} in its form here

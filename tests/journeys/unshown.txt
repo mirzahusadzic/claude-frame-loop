@@ -260,7 +260,7 @@ words that no item and no other step has · unassigned
 a list of the ids of the items the step carries, one or more · unassigned
 the id of an item to work: checked by a command, in the work or by the person, needing opening, or an unknown · unassigned
 an id that no other step carries · unassigned
-carried by a step of the order of work, as every item to work is · unassigned
+carried by a step of the order of work, as every item to work is, or for a declared commitment with no check, under an item a step carries, at any depth, since nothing else could ever pass it · test_ledger.FormTests
 an item carried in a step no earlier than those of the items it rests on · unassigned
 an item that does not rest on itself through others · unassigned
 the rows and checks its ledger builds, as frame-loop builds them · unassigned
@@ -284,7 +284,6 @@ LEDGER_OPENING · test_ledger.BuildTests
 LEDGER_UNKNOWN · test_ledger.BuildTests
 RISK_TAKEN · test_judged.OneTurnTests
 LEDGER_EXTRA · test_ledger.BuildTests
-LEDGER_UNCARRIED · test_ledger.BuildTests
 RECOIL_DISMISS · test_judged.OneTurnTests
 RECOIL_DISMISSED · test_judged.OneTurnTests
 NO_PROPOSAL · test_proposal.ProposeTests

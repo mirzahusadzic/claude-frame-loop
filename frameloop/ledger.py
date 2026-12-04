@@ -114,7 +114,8 @@ def form_faults(ledger, where: str = "ledger") -> list:
     """Every fault of a ledger's form, each a claims.Unformed, in the order of its fields, so one mending mends them
     all: each item's labels, its references to a file, an item or something outside, and how it is checked, every
     proposed item saying how; words, an item's or a step's, that name no item by its id; each step's, every item to
-    work carried by one step, no step before what it rests on;
+    work carried by one step, every declared commitment with no check under work so carried, no step before what it
+    rests on;
     and no item resting on itself at any depth. A fault of the whole, its keys, request or list of items, is told
     alone, and so are an item's, as what comes after reads every item whole."""
     try:
@@ -361,6 +362,10 @@ def _order(ledger: dict, where: str, found: list) -> None:
             "uncarried",
             item["id"],
         )
+    rested = {ident for each in carried for ident in _under(by_id, each)}
+    for n, item in enumerate(items):  # a task the person declared that no work rests on would stay open for good
+        idle = declared(item) and not worked(item) and item["check"] is None
+        _told(found, claims.need, not idle or item["id"] in rested, f"{where}.items[{n}]", "uncarried", item["id"])
     for item in items:
         for ref in item["rests"]:
             late = ref["kind"] == "item" and item["id"] in carried and carried.get(ref["id"], -1) > carried[item["id"]]
@@ -446,15 +451,14 @@ def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
     by_id = {item["id"]: item for item in items}
     carried = {ident for step in order for ident in step["carries"]}
     reach = [list(dict.fromkeys(root for ident in step["carries"] for root in _roots(by_id, ident))) for step in order]
-    pieced = {root for each in reach for root in each}
     above = [
         _row(
             item,
             item["words"],
             None,
             "parts",
-            "fulfilled" if item["id"] in pieced else "open",
-            None if item["id"] in pieced else words.LEDGER_UNCARRIED,
+            "fulfilled",  # rest by parts: the form holds that some work rests on it
+            None,
         )
         for item in items
         if declared(item) and item["check"] is None and item["id"] not in carried

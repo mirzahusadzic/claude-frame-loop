@@ -13,7 +13,7 @@ import time
 import unittest
 from unittest import mock
 
-from scene import Scene, by_command, declared, entry, lay, on_item, shown
+from scene import Scene, by_command, claim, declared, entry, lay, on_item, shown
 from test_checked import counted, passing
 from test_footprint import chain, windowed, work_on
 from test_pieces import P, R, S
@@ -347,11 +347,12 @@ UNKNOWN = "How long a big file takes is not measured here."
 
 def tasked(test, passes=True, also=(), risky=False, second=None, opening=False, meant=None, seen=None):
     """A task of the person's, TASK, and the piece P resting on it: its parts R and S on the task and its command,
-    which holds where `passes`; with `also`, more tasks that nothing rests on; with `risky`, the piece RISKY on the
-    task too, its one part the unknown UNKNOWN; with `second`, a task of those words that S rests on in TASK's
-    place; with `opening`, a consequence of P that needs opening, so P predicts it may stay open; approved with the
-    check off, then the check on and every reading resting; with `meant`, a meaning the person settles, a part
-    of P that R rests on; with `seen`, the words R's check is read in, where they are not R's own. P's handle."""
+    which holds where `passes`; with `also`, more tasks that nothing rests on, set in by hand; with `risky`, the
+    piece RISKY on the task too, its one part the unknown UNKNOWN; with `second`, a task of those words that S rests
+    on in TASK's place; with `opening`, a consequence of P that needs opening, so P predicts it may stay open;
+    approved with the check off, then the check on and every reading resting; with `meant`, a meaning the person
+    settles, a part of P that R rests on; with `seen`, the words R's check is read in, where they are not R's own.
+    P's handle."""
     scene = Scene(test)
     scene.write("README.md", "A list of notes.\n")
     ok = shlex.quote(str(scene.outside / "pass"))
@@ -360,7 +361,6 @@ def tasked(test, passes=True, also=(), risky=False, second=None, opening=False, 
     items = [
         declared("UP1", TASK),
         *([declared("UP9", second)] if second else []),
-        *(declared(f"UP{n}", said) for n, said in enumerate(also, 2)),
         entry(
             "R",
             R,
@@ -391,9 +391,23 @@ def tasked(test, passes=True, also=(), risky=False, second=None, opening=False, 
         items.append(unknown)
         order.append((RISKY, ["UN"]))
     ident = scene.propose(lay(items, order))["id"]
-    above = 1 + bool(second) + len(also)
+    above = 1 + bool(second)
     code, said = scene.approving(ident, "--ticked", ",".join(str(n) for n in range(above + len(order))))
     assert code == 0, said
+    if also:  # tasks nothing rests on, which only an older frame or one made by hand holds: set after the tasks
+        held = claims.load(scene.project).frames[""]
+        plan = claims.plan_of(next(each for each in held["claims"] if each["words"] == TASK))
+        lone = [
+            {
+                **claim(said_, owner="parts", predicts="open", step=None, plan=plan),
+                "of": said_,
+                "ledger": ledger.kept_labels(declared(f"UP{n}", said_)),
+            }
+            for n, said_ in enumerate(also, 2)
+        ]
+        held["claims"][above:above] = lone
+        scene.frame(held)
+        scene.approve("")
     machine.set_switch(scene.where, True)
     scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
     scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})

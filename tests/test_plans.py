@@ -204,7 +204,10 @@ class SameWordsTests(unittest.TestCase):
         approve(scene, command_plan("Export", PB, "C1", F))
         self.assertEqual(claims.plans(scene.framed()), {claims.plan_of(row(scene, PB))})
         draft = lay(
-            [declared("UP9", A), entry("IM9", "A new note can be listed.", by_command("Run it.", "true"))],
+            [
+                declared("UP9", A),
+                entry("IM9", "A new note can be listed.", by_command("Run it.", "true"), [on_item("UP9")]),
+            ],
             [("The new list works.", ["IM9"])],
             title="The list again",
         )
@@ -238,7 +241,10 @@ class SameWordsTests(unittest.TestCase):
         )
         approve(scene, command_plan("Export", PB, "C1", F))
         draft = lay(
-            [declared("UP9", A), entry("IM9", "A new note can be listed.", by_command("Run it.", "true"))],
+            [
+                declared("UP9", A),
+                entry("IM9", "A new note can be listed.", by_command("Run it.", "true"), [on_item("UP9")]),
+            ],
             [("The new list works.", ["IM9"])],
             title="The list again",
         )
@@ -284,7 +290,7 @@ class LaidOutAgainTests(unittest.TestCase):
 
     def relaid(self):
         return lay(
-            [declared("UP9", A), entry("IM9", "A new check passes.", by_command("Run it.", "true"))],
+            [declared("UP9", A), entry("IM9", "A new check passes.", by_command("Run it.", "true"), [on_item("UP9")])],
             [("The list is checked again.", ["IM9"])],
             title="The list again",
             reason={"words": "The old check was wrong.", "about": A},

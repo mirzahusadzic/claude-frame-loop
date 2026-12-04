@@ -124,7 +124,7 @@ class RelaidTests(unittest.TestCase):
         again = lay(
             [
                 declared("A1", TASK),
-                entry("CA1", CHECK, by_command("Run it.", "true"), rests=[on_item("A1")]),
+                entry("CA1", CHECK, by_command("Run it.", "true"), rests=[on_item("A1"), on_item("B9")]),
                 declared("B9", OTHER_TASK),
             ],
             [(PIECE, ["CA1"])],

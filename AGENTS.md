@@ -213,6 +213,7 @@ The session never writes a plan: `propose` builds it by code from the ledger the
 - **Laid out first.** Where `laid` is not `ledger.laid_of(asked)`, `propose` keeps nothing and answers the prompt `words.LAY_OUT`; with no request it refuses (`words.LAY_NO_REQUEST`).
 - **Its form.** One answer names every fault (`ledger.form_faults`), its line references held to the project as it stands. The rules go beside the brief, in `words.LAY_ANSWER`, since the brief stays the person's.
 - **The way `rests` points.** Work rests on the commitment it serves, so a declared commitment resting on a proposed item is a fault (`ref-served`).
+- **No task without work.** A declared commitment with no check that no item a step carries rests on, at any depth, is a fault (`uncarried`, as an item to work no step carries), since nothing could ever pass it.
 - **Words that stand alone.** Words that name an item by its id are a fault (`words-alone`, `ledger._names_an_id`).
 - **Words a person reads.** An item's and a step's words, and a question's, are held to `ledger._readable`: at most `ledger.ROW_CHARS` characters, one sentence, no path first, none of `ledger.OWN_WORDS`, and a question ending on its one question mark. Words that stand whole in the person's request, and a word of those they used, are spared.
 - **What the prompt asks.** `words.LAY_OUT` and `words.LAY_ANSWER` ask for a step as one claim, a row's words short and plain, a seen item's check as an account's line, and an open choice as a question. Past the form, the reader of the finished work checks these, no code.

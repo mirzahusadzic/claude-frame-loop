@@ -59,7 +59,7 @@ STEP3 = "The list shows its notes in colour."
 
 
 def full():
-    """A ledger with each kind of item: two commitments the person declared, one of them carried by no work; work
+    """A ledger with each kind of item: two commitments the person declared, the second resting under a command; work
     seen in the work, a command, a question to the person, an unknown, a path rule, evidence found, work that rests
     on nothing declared, and work that needs opening, resting on something outside the project too."""
     items = [
@@ -88,7 +88,7 @@ def full():
             "IM2",
             IM2,
             by_command("Run the list tests.", "python3 -m unittest test_list"),
-            [on_item("IM1"), on_item("UP3")],
+            [on_item("IM1"), on_item("UP3"), on_item("UP2")],
         ),
         entry("UN1", UN1, None, [on_item("EV1")], "unknown", "unverified", "unknown", "uncertainty"),
         entry("XT1", XT1),
@@ -317,8 +317,8 @@ class FormTests(unittest.TestCase):
                 fault("ledger.items[0].rests[0].id", "ref-item", "Z"),
             ),
             "a declared commitment resting on its own work": (  # the work rests on what it serves
-                [r, declared("D", UP1, [on_item("R")])],
-                [(STEP1, ["R"])],
+                [r, declared("D", UP1, [on_item("R")]), {**cmd, "rests": [on_item("D")]}],
+                [(STEP1, ["R", "C"])],
                 fault("ledger.items[1].rests[0].id", "ref-served", "R"),
             ),
             "an item resting on itself": (
@@ -387,6 +387,11 @@ class FormTests(unittest.TestCase):
                 fault("ledger.order[1].carries[0]", "carried-once", "R"),
             ),
             "work no step carries": ([r, cmd], [(STEP1, ["R"])], fault("ledger.items[1]", "uncarried", "C")),
+            "a task no work rests on": (  # it would stay open for good, so the session lays it out again
+                [r, declared("D", UP2), {**cmd, "rests": [on_item("D")]}, declared("E", UP1)],
+                [(STEP1, ["R", "C"])],
+                fault("ledger.items[3]", "uncarried", "E"),
+            ),
             "a step before what it rests on": (
                 [{**r, "rests": [on_item("C")]}, cmd],
                 [(STEP1, ["R"]), (STEP2, ["C"])],
@@ -470,6 +475,7 @@ class FormTests(unittest.TestCase):
             "no item and no other step has",
             "never an activity",
             "carried by exactly one step",
+            "an item some step carries rests on each such commitment",  # else nothing could pass it
             "a semicolon",
             "never of",
             "an exact output",  # a command's, as an account says no string and nothing of before
@@ -611,7 +617,7 @@ class BuildTests(unittest.TestCase):
             [(each["owner"], each["narrows"], each["predicts"], each.get("ask")) for each in rows.values()],
             [
                 ("parts", None, "fulfilled", None),  # the work rests on it
-                ("parts", None, "open", words.LEDGER_UNCARRIED),  # no work rests on it
+                ("parts", None, "fulfilled", None),  # the list tests rest on it
                 ("work", None, "fulfilled", None),
                 ("work", None, "open", None),  # a part needs opening, another is an unknown
                 ("work", None, "fulfilled", words.LEDGER_EXTRA),  # nothing declared under it
@@ -632,7 +638,7 @@ class BuildTests(unittest.TestCase):
             rows[STEP1]["ledger"],
             {
                 "step": 1,
-                "rests": [on_item("UP1")],
+                "rests": [on_item("UP1"), on_item("UP2")],  # UP2 under the list tests it carries
                 "parts": [
                     {
                         **ledger.kept_labels(full()["items"][2]),

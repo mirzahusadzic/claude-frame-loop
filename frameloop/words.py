@@ -159,7 +159,8 @@ LAY_ANSWER = (
     "names. What an item rests on goes in its rests.\n"
     "- Each item checked seen, command or person, each that needs opening, and each of the role unknown is carried "
     "by exactly one step, no earlier than the steps of the items it rests on. A declared commitment with no check, "
-    "what you found, and an untouched rule are carried by none.\n"
+    "what you found, and an untouched rule are carried by none, but an item some step carries rests on each such "
+    "commitment, at any depth: with none, nothing could ever pass it.\n"
     "- Check by a command, never seen, an item that names an exact output, as a string, a number or a file's bytes, "
     "or that holds the program to how it was before: the account a seen item is read against says neither, so such "
     "an item is never also a part to read.\n"
@@ -686,7 +687,10 @@ EXPECTED = {
         "the id of an item to work: checked by a command, in the work or by the person, needing opening, or an unknown"
     ),
     "carried-once": "an id that no other step carries",
-    "uncarried": "carried by a step of the order of work, as every item to work is",
+    "uncarried": (
+        "carried by a step of the order of work, as every item to work is, or for a declared commitment with no check, "
+        "under an item a step carries, at any depth, since nothing else could ever pass it"
+    ),
     "before": "an item carried in a step no earlier than those of the items it rests on",
     "cycle": "an item that does not rest on itself through others",
     "built": "the rows and checks its ledger builds, as frame-loop builds them",
@@ -740,7 +744,6 @@ LEDGER_OPENING = "It cannot be checked in one go, so it stays open until it is o
 LEDGER_UNKNOWN = "Nothing here can settle this, so it is closed by you, as a risk you take. OK?"
 RISK_TAKEN = "taken as a risk at approval, since nothing here could settle it"  # the ground of a piece so closed
 LEDGER_EXTRA = "Nothing you asked for rests under this row, so it is extra. Keep it?"
-LEDGER_UNCARRIED = "No step of the work rests on this, so it stays open. OK?"
 # A plan proposed again with a task kept in its own words and the reason about it: the person may dismiss the mismatch.
 RECOIL_DISMISS = "The check found: {words}. Keep this row as it stands, closed by you?"
 RECOIL_DISMISSED = "dismissed at approval: {words}"  # the ground of a task so closed
@@ -1183,7 +1186,6 @@ TOLD = (
             LEDGER_UNKNOWN,
             RISK_TAKEN,
             LEDGER_EXTRA,
-            LEDGER_UNCARRIED,
             RECOIL_DISMISS,
             RECOIL_DISMISSED,
             NO_PROPOSAL,
