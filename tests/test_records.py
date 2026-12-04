@@ -257,6 +257,30 @@ class PlanTests(unittest.TestCase):
         removed = [hold for hold in before["holds"] if hold["words"] not in named and hold not in after["holds"]]
         self.assertEqual(removed, [])
 
+    def closed(self, project: Installed, number: int):
+        """The close a session meant by plan `number`, sent as the reason alone: its title, reason and request, with
+        no items. Each task it names asks the plain closing question, and approving closes it alone."""
+        held = project.draft(number)
+        draft = {key: held[key] for key in ("title", "reason", "asked", "laid")}
+        project.send(draft["asked"])
+        path = project.outside / f"close-{number}.json"
+        path.write_text(json.dumps(draft, ensure_ascii=False), "utf-8")
+        said = json.loads(project.hand("propose", str(path)).stdout)
+        self.assertEqual(said["faults"], [], said)
+        self.assertIsNotNone(said["id"], said)
+        items = project.show(said["id"])["proposal"]["items"]
+        tasks = [(item["words"], item.get("ask")) for item in items if item["owner"] == "parts" and not item["narrows"]]
+        self.assertEqual(tasks, [(held["reason"]["about"], words.CLOSE_ASK)])
+        before = project.frame()
+        project.approve(said["id"])
+        after = {claim["words"]: claim for claim in project.frame()["claims"]}
+        for claim in before["claims"]:
+            if claim["words"] == held["reason"]["about"]:
+                self.assertEqual((after[claim["words"]]["state"], after[claim["words"]]["whose"]), ("rest", "person"))
+            else:
+                self.assertEqual(after[claim["words"]], claim)  # nothing else moves
+        self.assertEqual(project.frame()["holds"], before["holds"])
+
     def test_plan_20_is_left_out_because_its_frame_was_not_kept(self):
         self.skipTest("the frame proposal 20 was sent against is not among the records")
 
@@ -272,8 +296,9 @@ class PlanTests(unittest.TestCase):
     def test_plan_24_asks_to_close_its_task_and_leaves_no_other_task_out(self):
         self.kept(self.after_23(), 24)
 
-    def test_plan_25_asks_to_close_the_year_task_it_lays_out(self):
-        self.kept(self.after_23(), 25)
+    def test_plan_25_sent_as_the_reason_alone_closes_the_year_task(self):
+        # as recorded, it laid the plan out again without the year piece's interpretation, a reframe by the rule
+        self.closed(self.after_23(), 25)
 
     def test_plan_26_of_the_hello_flag_is_kept_without_rewriting_another_row(self):
         self.kept(self.after_25(), 26)
@@ -281,8 +306,11 @@ class PlanTests(unittest.TestCase):
     def test_plan_27_after_the_typed_change_is_kept_without_rewriting_another_row(self):
         self.kept(self.after_25(), 27)
 
-    def test_plan_28_asks_to_close_the_month_task_it_lays_out(self):
-        self.kept(Installed(self, "now"), 28)
+    def test_plan_28_as_recorded_is_kept_and_sent_as_the_reason_alone_closes_the_month_task(self):
+        project = Installed(self, "now")
+        _, said = project.replay(28)  # as recorded: the task given a command of its own, a reframe by the rule
+        self.assertEqual((said["faults"], said["id"] is not None), ([], True), said)
+        self.closed(Installed(self, "now"), 28)
 
 
 if __name__ == "__main__":
