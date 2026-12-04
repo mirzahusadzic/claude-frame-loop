@@ -102,6 +102,23 @@ class FinishedPlanTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Next.")  # the watch takes the approval's write
         self.assertEqual(watch.witness(scene.where, machine.copies(scene.where)), [])  # and gave up A's ticks too
 
+    def test_a_retired_copy_already_there_never_blocks_the_approval(self):
+        copies = []
+        for _ in range(2):  # the second as an approval cut short before it wrote the frame left it
+            scene = Scene(self)
+            scene.frame(finished_frame(A))
+            scene.write("README.md")
+            scene.commit()
+            scene.approve("")
+            folder = scene.project / claims.FRAME / claims.RETIRED
+            for name, text in copies:
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / name).write_text(text, "utf-8")
+            approve(scene, command_plan("Export", PB, "B1", F))
+            copies = [(path.name, path.read_text("utf-8")) for path in sorted(folder.glob("*.json"))]
+        self.assertEqual(len(copies), 1)
+        self.assertEqual(claims.plans(scene.framed()), {claims.plan_of(row(scene, PB))})
+
     def test_an_approval_past_the_frames_bound_counts_the_open_plans(self):
         scene = Scene(self)
         approve(scene, command_plan("Count", PA, "A1", "The command passes."))

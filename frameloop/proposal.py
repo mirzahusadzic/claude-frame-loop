@@ -221,7 +221,8 @@ def _written(project: Path, where: Path, proposal: dict, ticked: list[int], plan
     machine.folders(where)
     aside = machine.keep_aside(written[0], claims.EARLIER_ASIDE, project) if earlier else None
     for _, name, text in left:  # beside the frame, and never over a file already there
-        machine.write_new(project / claims.FRAME / claims.RETIRED / name, text, project)
+        if not _kept_already(project / claims.FRAME / claims.RETIRED / name, text):  # an approval cut short, repeated
+            machine.write_new(project / claims.FRAME / claims.RETIRED / name, text, project)
     for each, path in zip(sorted(frames), written):
         machine.write_whole(path, json.dumps(frames[each], ensure_ascii=False, indent=1) + "\n", project)
     before = approval.read(where)
@@ -322,6 +323,15 @@ def leaving(project: Path, proposal: dict) -> list[str]:
     _, left = _composed(tree, proposal, list(proposal["items"]), plan, set())
     frame = left.get(plan) or {"claims": [], "holds": []}
     return [each["words"] for each in [*frame["claims"], *frame["holds"]]]
+
+
+def _kept_already(path: Path, text: str) -> bool:
+    """Whether a retired plan's copy stands already as this text, as an approval cut short before it wrote the frame
+    left it: the same name holds the same text, so the approval goes on over it."""
+    try:
+        return path.is_file() and not path.is_symlink() and path.read_text("utf-8") == text
+    except (OSError, UnicodeDecodeError):
+        return False
 
 
 def _left_texts(leaving: dict) -> list[tuple[str, str, str]]:
