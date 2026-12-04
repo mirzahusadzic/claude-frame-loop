@@ -23,7 +23,7 @@ from scene import Scene, shop
 from test_footprint import work_on
 from test_judged import judging
 
-from frameloop import account, machine, words, work
+from frameloop import account, claims, machine, words, work
 
 KEY = "AKIA" + "ABCDEFGHIJKLMNOP"
 SAID = "1. Each client's requests are counted.\n2. A test checks the count.\nNo number here."
@@ -983,7 +983,7 @@ class AccountTests(unittest.TestCase):
             gadfly={"readers": {"reading-": "rests"}},
         )
         work_on(scene, {"list.py": "counts per client\n"}, f"carries {handle}", f"done {handle}")
-        held = next(each for each in account.current(scene.where) if each["dropped"])
+        held = next(each for each in account.current(scene.where, claims.plans(scene.framed())) if each["dropped"])
         self.assertEqual(held["dropped"], [{"line": dropped, "fault": "quotes"}])
         self.assertNotIn(dropped, held["claims"])
         frames = [call["frame"] for call in scene.calls("gadfly")]
@@ -1093,7 +1093,7 @@ class FormTests(unittest.TestCase):
 
     def test_a_tests_only_change_answered_in_one_line_with_no_number_is_its_account(self):
         alone = f"{words.NOTHING_NEW}: it adds only a test, which checks that a count starts at one."
-        for said, claims in (
+        for said, claims_ in (
             (f"\n{alone}\n", [alone]),  # one line, as the instruction asks for one: a writer leaves it unnumbered
             (f"{alone}\nA second line.", None),  # two lines with no number: no account
             ("The change counts requests.", None),  # one line with no number, saying something new: no account
@@ -1103,8 +1103,8 @@ class FormTests(unittest.TestCase):
                 scene.fakes(claude={"result": said})
                 before, after = place_trees(scene)
                 held, why = made(scene, before, after)
-                self.assertEqual((held or {}).get("claims"), claims)
-                self.assertEqual(why, None if claims else words.WRITER_FAILED)
+                self.assertEqual((held or {}).get("claims"), claims_)
+                self.assertEqual(why, None if claims_ else words.WRITER_FAILED)
 
 
 class PageWordTests(unittest.TestCase):

@@ -15,7 +15,7 @@ import uuid
 from pathlib import Path
 from unittest import mock
 
-from frameloop import approval, claims, hooks, ledger, machine, reading, recoil, words, work
+from frameloop import approval, claims, hooks, ledger, machine, proposal, reading, recoil, words, work
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -298,8 +298,13 @@ class Scene:
         sized = [(re.match(r"diff --git a/(\S+) b/", piece).group(1), len(piece)) for piece in pieces]
         return words.writer_late(place, len(given), sorted(sized, key=lambda each: (-each[1], each[0])))
 
-    def standing(self, place, said) -> recoil.Standing:
-        return hooks.see(self.project).shown[(place, claims.claim_id(place, said))]
+    def row(self, place, said) -> dict:
+        """The frame's row of these words."""
+        return next(each for each in claims.load(self.project).frames[place]["claims"] if each["words"] == said)
+
+    def standing(self, place, said, plan=None) -> recoil.Standing:
+        plan = claims.plan_of(self.row(place, said)) if plan is None else plan
+        return hooks.see(self.project).shown[(place, claims.claim_id(place, said, plan))]
 
     def hook(self, name, **more) -> dict:
         event = {"hook_event_name": name, "cwd": str(self.project), "session_id": self.session, **more}
@@ -416,14 +421,41 @@ class Scene:
         self.hook("PreToolUse", tool_name="Bash", tool_use_id=call, tool_input=given)
         return self.hook("PostToolUse", tool_name="Bash", tool_use_id=call, tool_input=given, tool_response={})
 
-    def done(self, *said) -> None:
+    def done(self, *said, plan=None) -> None:
         """The session's word that each piece of these words is done, a shell call each, as the session makes it."""
         named = reading.handles(claims.load(self.project))
         for each in said:
-            handle = named[("", claims.claim_id("", each))]
+            plan_ = claims.plan_of(self.row("", each)) if plan is None else plan
+            handle = named[("", claims.claim_id("", each, plan_))]
             self.shell(f": frame-loop done {handle}", call=f"done-{handle}-{uuid.uuid4().hex[:6]}")
 
-    def declare(self, place, said) -> dict:
+    def lefted(self) -> list:
+        """The files kept beside the frame for finished plans, by name, in order."""
+        folder = self.project / claims.FRAME / claims.RETIRED
+        try:
+            return sorted(path.name for path in folder.iterdir() if path.is_file())
+        except OSError:
+            return []
+
+    def framed(self, place="") -> dict:
+        """The frame of one place as the tool reads it."""
+        return claims.load(self.project).frames[place]
+
+    def with_plan(self, held, plan) -> dict:
+        """A frame with every row, hold and found item marked by one plan."""
+        found = dict(held)
+        found["claims"] = [{**row, "plan": plan} for row in held.get("claims", [])]
+        found["holds"] = [{**hold, "plan": plan} for hold in held.get("holds", [])]
+        if claims.FOUND in held:
+            found[claims.FOUND] = [{**each, "plan": plan} for each in held.get(claims.FOUND, [])]
+        return found
+
+    def ticked(self, ref, ticked, seen, finished=frozenset()):
+        """An approval written by the writer with the finished plans given, beside the finished ones."""
+        return proposal.tick(self.project, self.where, ref, list(ticked), seen, finished=set(finished))
+
+    def declare(self, place, said, plan=None) -> dict:
         """The session's declaration that its work in this turn carries a claim, by the claim's handle."""
-        handle = reading.handles(claims.load(self.project))[(place, claims.claim_id(place, said))]
+        plan = claims.plan_of(self.row(place, said)) if plan is None else plan
+        handle = reading.handles(claims.load(self.project))[(place, claims.claim_id(place, said, plan))]
         return self.shell(f": frame-loop carries {handle}", call=f"declare-{handle}")

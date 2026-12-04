@@ -71,7 +71,8 @@ class Looked(NamedTuple):
 
 class Wrote(NamedTuple):
     """What a write of the person's own hand did: its result, the files it wrote by the watch's names for them, and
-    what it ticked or switched, and the filter trust it set."""
+    what it ticked or switched, and the filter trust it set; and what of the person's it took out, as an approval
+    does of a plan it retires."""
 
     result: object
     wrote: list
@@ -79,6 +80,7 @@ class Wrote(NamedTuple):
     sets: Optional[dict] = None
     switch: Optional[bool] = None
     filters: Optional[bool] = None
+    unticked: list = []
 
 
 def _empty() -> dict:
@@ -91,10 +93,26 @@ def _empty() -> dict:
     }
 
 
+def _active(project: Path) -> Optional[set]:
+    """The plans the frame still names, the joined plan included, across every place; None where the frame cannot be
+    read, so every own record on disk still counts as kept."""
+    try:
+        tree = claims.load(project)
+    except Exception:
+        return None
+    if tree.faults:
+        return None
+    found = set()
+    for frame in tree.frames.values():
+        found |= claims.plans(frame)
+    return found
+
+
 def files(where: Path, project: Path) -> dict:
     """The state of each file the tool decides by, from its entry alone: the machine folder's records and proposals,
-    and every frame file of the project."""
-    return machine._hashes(where, project)
+    and every frame file of the project. Only the plans the frame still names are kept; a finished plan's records
+    beside them."""
+    return machine._hashes(where, project, _active(project))
 
 
 def look(where: Path, project: Path, event: str, session: str, call: str = "", tool: str = "") -> Looked:
@@ -102,11 +120,14 @@ def look(where: Path, project: Path, event: str, session: str, call: str = "", t
     own writes taken where the turn allows it; and an entry of this event appended. Raises machine.Locked."""
     with machine._locked(where):
         held, changes = _opened(where, project, session, call, tool)
-        now = files(where, project)
+        plans = _active(project)
+        now = machine._hashes(where, project, plans)
         if held.get("baseline"):
             held.pop("baseline")
         else:
-            found = _changed(held, now, "before" if event == "PreToolUse" else "during" if call else "since", tool)
+            found = _changed(
+                held, now, "before" if event == "PreToolUse" else "during" if call else "since", tool, plans
+            )
             if not held["files"] and not any(entry["by"] == "hook" for entry in held["chain"].values()):
                 found = [change for change in found if change.name in OWN]  # the first look after the hand's alone
             changes += found
@@ -127,8 +148,9 @@ def close(where: Path, project: Path, event: str, session: str, row_of) -> Looke
     made (`kept`), so no change found here is taken for the tool's own."""
     with machine._locked(where):
         held, late = _opened(where, project, session, "", "")
+        plans = _active(project)
         if held.pop("baseline", False) is False:
-            late += _changed(held, files(where, project), "since", "")
+            late += _changed(held, machine._hashes(where, project, plans), "since", "", plans)
         row = {**row_of(late), "watch": anchor_of(held)}
         machine.log(where, row)
         machine.trim_log(where)  # the tool's own write, recorded with the row
@@ -175,6 +197,7 @@ def hand(where: Path, write, project: Optional[Path] = None, strict: bool = Fals
             "by": "hand",
             "wrote": stand,
             "ticked": sorted(done.ticked),
+            **({"unticked": sorted(done.unticked)} if done.unticked else {}),
             "sets": done.sets or {},
             "switch": None if done.switch is None else ("on" if done.switch else "off"),
             **({} if done.filters is None else {"filters": "on" if done.filters else "off"}),
@@ -441,7 +464,16 @@ def _opened(where: Path, project: Path, session: str, call: str, tool: str) -> t
 
 def _records(where: Path) -> bool:
     """Whether the machine folder holds any record the tool keeps beside its watch, as no first look finds it."""
-    return any(os.path.lexists(where / name) for name in machine.WATCHED)
+    if any(os.path.lexists(where / name) for name in machine.WATCHED):
+        return True
+    for folder in (machine.READINGS_DIR, machine.ACCOUNTS):
+        try:
+            with os.scandir(where / folder) as held:
+                if any(not entry.is_symlink() for entry in held):
+                    return True
+        except OSError:
+            continue
+    return False
 
 
 def _found(where: Path) -> Trust:
@@ -588,19 +620,24 @@ def _anchored(held: dict, anchors: list[dict]) -> bool:
     return True
 
 
-def _changed(held: dict, now: dict, when: str, tool: str) -> list[Change]:
+def _changed(held: dict, now: dict, when: str, tool: str, plans=None) -> list[Change]:
     """Each file whose state is not the one the tool last recorded, with whose the change was: the person's own
-    hand's, as it recorded it, in a call or out of one; a proposal's or a frame file's; or another hand's."""
+    hand's, as it recorded it, in a call or out of one; a proposal's or a frame file's; or another hand's. A plan no
+    longer in the frame is no longer kept, silently: its own records gone since are no change."""
     was, found = held["files"], []
     hands = [entry for entry in _since_hook(held) if entry["by"] == "hand"]
+    wanted = None if plans is None else {machine.plan_folder(plan) for plan in plans if plan}
     for name in sorted(set(was) | set(now)):
         if was.get(name) == now.get(name):
             continue
-        if not machine.watched(name) and FRAME_FILE.fullmatch(name) is None:
+        digest = machine._plan_digest(name)
+        if digest is not None and wanted is not None and digest not in wanted:
+            continue  # a plan no longer in the frame is no longer kept: silent
+        if not machine.watched(name, plans) and FRAME_FILE.fullmatch(name) is None:
             continue  # a file no longer kept, as an older release's watch recorded it, such as an examination's
         if name.startswith(f"{machine.PROPOSALS}/"):
             kind = "proposal"  # propose's own write is recorded, so one changed is another hand's
-        elif not machine.watched(name):
+        elif not machine.watched(name, plans):
             writer = next((entry for entry in reversed(hands) if name in entry.get("wrote", {})), None)
             if writer is not None and writer["wrote"][name] == now.get(name) and not writer["during"]:
                 continue  # written by the person's own writer as it ticked it, which the band tells
@@ -639,7 +676,8 @@ def _take(held: dict, event: str, session: str) -> list[int]:
             if n > start:
                 break
             took += [] if entry.get("look") else [n]
-            kept["ticks"] = sorted(set(kept["ticks"]) | set(entry.get("ticked", [])))
+            gone = set(entry.get("unticked", []))  # a retired plan's ticks, out of approved.json by the same hand
+            kept["ticks"] = sorted((set(kept["ticks"]) - gone) | set(entry.get("ticked", [])))
             kept["sets"] = {**kept["sets"], **(entry.get("sets") or {})}
             if entry.get("switch") in ("on", "off"):
                 kept["switch"] = entry["switch"]

@@ -102,6 +102,14 @@ class QuietTests(unittest.TestCase):
                 self.assertEqual(run.said, "next")
             self.assertEqual(run.said, "first")
 
+    def test_a_run_that_waited_resumes_what_it_first_said(self):
+        scene = Scene(self)
+        with now.running(scene.where, scene.session, "first", time.monotonic() + 60) as run:
+            run.write(force=True)
+            run.said = "next"
+            now.resumed()
+            self.assertEqual(run.said, "first")
+
     def test_running_with_no_session_writes_nothing_but_counts_all_the_same(self):
         scene = Scene(self)
         with mock.patch.object(machine, "set_now") as spy:

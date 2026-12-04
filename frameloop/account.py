@@ -42,7 +42,7 @@ from frameloop import intent, machine, now, screen, watch, words, work
 
 MODEL = "claude-haiku-5-5"
 FORM = 7  # raised with every change to what faults or formed find
-FORM_SOURCE = "710086c4bb849753da675f5463751524703d6185f7f453f5b5a606fa94634943"  # pinned by tests/test_account.py
+FORM_SOURCE = "31b1ff7abe6f863690027af8484054c776649534df7c03028e2d52c5e0483a67"  # pinned by tests/test_account.py
 WRITER_SECONDS = 180  # the writer's own bound, or the turn's time left where that is shorter
 WRITERS = 8  # the writer calls of one account asked at once: the code's, and one for each section of the docs'
 SHAPE = 3  # raised with every change to how a change is cut into the writer's calls
@@ -166,11 +166,11 @@ def empty(project: Path, where: Path) -> str:
     return _git(project, where, "mktree", given="").strip()
 
 
-def kept(where: Path, before: str, after: str, scope: Optional[Scope] = None) -> Optional[dict]:
+def kept(where: Path, before: str, after: str, scope: Optional[Scope] = None, plan: str = "") -> Optional[dict]:
     """The account of the rules that stand now, kept for these two tree ids and this scope; None where there is none
     of those rules in its form. An account of other rules, or an old name with no rules in it, is left where it is and
-    never read as this account."""
-    held = machine.read_json(where, where / _name(before, after, RULES, scope))
+    never read as this account. With a plan, the account kept under that plan's own folder of accounts."""
+    held = machine.read_json(where, where / _name(before, after, RULES, scope, plan))
     return held if _held(held, before, after, RULES) and held.get("scope") == _scoped(scope) else None
 
 
@@ -179,11 +179,23 @@ def _scoped(scope: Optional[Scope]) -> Optional[list]:
     return None if scope is None else [sorted(scope.paths), scope.near]
 
 
-def current(where: Path) -> list[dict]:
+def current(where: Path, plans=None) -> list[dict]:
     """Every account of the rules that stand now kept in a machine folder, by its name, in name order. An account of
     other rules, or of version 1 with none in its name, is not read here: it stays for the record and for a maintainer's
-    inspection, while the next reading that needs that work writes the current account beside it."""
-    folder = where / FOLDER
+    inspection, while the next reading that needs that work writes the current account beside it. With no plans given,
+    the joined plan's flat accounts alone; with plans, the flat ones where "" is among them and each named plan's own
+    accounts/<digest>/*.json, so only records of plans still in the frame are read."""
+    if plans is None:
+        return _current_in(where, where / FOLDER, "")
+    found = _current_in(where, where / FOLDER, "") if "" in plans else []
+    for plan in sorted({each for each in plans if each}):
+        found += _current_in(where, where / FOLDER / machine.plan_folder(plan), plan)
+    return found
+
+
+def _current_in(where: Path, folder: Path, plan: str) -> list[dict]:
+    """Every account of the rules that stand now kept directly under `folder`, which holds the joined plan's flat
+    accounts or one plan's own, by name, in name order."""
     if not folder.is_dir() or folder.is_symlink():
         return []
     found = []
@@ -196,7 +208,7 @@ def current(where: Path) -> list[dict]:
             if (
                 isinstance(before, str)
                 and isinstance(after, str)
-                and path.name == Path(_name(before, after, RULES, _scope_of(held.get("scope")))).name
+                and path.name == Path(_name(before, after, RULES, _scope_of(held.get("scope")), plan)).name
                 and _held(held, before, after, RULES)
             ):
                 found.append(held)
@@ -213,11 +225,12 @@ def _scope_of(kept) -> Optional[Scope]:
     return Scope(tuple(paths), near)
 
 
-def filename(held: dict) -> str:
-    """The path of an account from a machine folder, by the rules its own field names."""
+def filename(held: dict, plan: str = "") -> str:
+    """The path of an account from a machine folder, by the rules its own field names; with a plan, under that
+    plan's own folder of accounts."""
     held_rules = held.get("rules")
     rules = held_rules if isinstance(held_rules, str) and re.fullmatch(r"[0-9a-f]{64}", held_rules) else None
-    return _name(held.get("before"), held.get("after"), rules, _scope_of(held.get("scope")) if rules else None)
+    return _name(held.get("before"), held.get("after"), rules, _scope_of(held.get("scope")) if rules else None, plan)
 
 
 def lost(held: dict) -> int:
@@ -281,10 +294,13 @@ def _held(held, before: str, after: str, rules: str) -> bool:
     return lines and paged and isinstance(held.get("files"), dict) and (old_dropped or new_dropped)
 
 
-def refused(project: Path, where: Path, before: str, after: str, scope: Optional[Scope] = None) -> Optional[str]:
+def refused(
+    project: Path, where: Path, before: str, after: str, scope: Optional[Scope] = None, plan: str = ""
+) -> Optional[str]:
     """The kind of the secret that keeps the change between two tree ids, within its scope where it has one, from
-    being sent at all, as make would find it; None where it may be sent, or its account is kept already."""
-    if kept(where, before, after, scope) is not None:
+    being sent at all, as make would find it; None where it may be sent, or its account is kept already. With a plan,
+    the account kept under that plan's own folder of accounts."""
+    if kept(where, before, after, scope, plan) is not None:
         return None
     try:
         old, new = _objects(project, where, before, after)
@@ -313,13 +329,14 @@ def make(
     asked: Sequence[str] = (),
     place: str = "",
     scope: Optional[Scope] = None,
+    plan: str = "",
 ) -> tuple[Optional[dict], Optional[str]]:
     """The account of the change between two tree ids of a place under the rules that stand now: kept, or written now.
     An account of other rules is left where it is. Where there is none, why, in words: a writer late, with the
     change's size and its largest files under `place`. `asked` are the words of the requirements the person approved
     at the place: a word of theirs in a line is never a quote of code. With a `scope`, only its paths are told, each
     near the change its `near` tree ends: a reading's context, which grows with the change and not the project."""
-    held = kept(where, before, after, scope)
+    held = kept(where, before, after, scope, plan)
     if held is not None:
         return held, None
     try:
@@ -369,7 +386,9 @@ def make(
 
     # Each call's answer is kept by what it was given, so a turn's end that runs out of time keeps what it was told,
     # and the next asks only the rest. They are kept here, one by one, once every call has returned.
-    keys = [_part_name(before, after, instruction, context + part, asked) for part, instruction, _, context in parts]
+    keys = [
+        _part_name(before, after, instruction, context + part, asked, plan) for part, instruction, _, context in parts
+    ]
     answers = [_part_kept(where, key) for key in keys]
     todo = [n for n, answer in enumerate(answers) if answer is None]
     with concurrent.futures.ThreadPoolExecutor(max_workers=WRITERS) as pool:
@@ -409,7 +428,7 @@ def make(
         "stripped": read["stripped"],
         "untold": read["untold"],
     }
-    name = _name(before, after, RULES, scope)
+    name = _name(before, after, RULES, scope, plan)
     watch.kept(where, (name,), lambda: machine.keep_json(where / name, account))  # the hook's own, recorded
     return account, None
 
@@ -565,11 +584,12 @@ def _sections(text: str) -> list:
     return ["".join(lines[:start] + each) for each in [*found, now]]
 
 
-def _part_name(before: str, after: str, instruction: str, part: str, asked: Sequence[str]) -> str:
+def _part_name(before: str, after: str, instruction: str, part: str, asked: Sequence[str], plan: str = "") -> str:
     """Where one call's answer is kept: by the rules, the two trees, its instruction, what it was given and the
-    person's words its lines were held against."""
+    person's words its lines were held against; with a plan, under that plan's own folder of accounts."""
     held = json.dumps([RULES, before, after, instruction, part, sorted(asked)], ensure_ascii=False)
-    return f"{FOLDER}/part-{hashlib.sha256(held.encode('utf-8')).hexdigest()[:40]}.json"
+    name = f"part-{hashlib.sha256(held.encode('utf-8')).hexdigest()[:40]}.json"
+    return f"{FOLDER}/{name}" if plan == "" else f"{FOLDER}/{machine.plan_folder(plan)}/{name}"
 
 
 def _part_kept(where: Path, key: str) -> Optional[tuple]:
@@ -717,15 +737,18 @@ def _free(claims: list[str], found: list[tuple[str, str]]) -> int:
     return len(claims) - len(found)
 
 
-def _name(before: str, after: str, rules: Optional[str], scope: Optional[Scope] = None) -> str:
+def _name(before: str, after: str, rules: Optional[str], scope: Optional[Scope] = None, plan: str = "") -> str:
     """Where an account is kept: by its two tree ids, the first twelve hex of its scope's digest where it has one, and
-    the first twelve hex of its rules. An account from before rules were kept has the old name, with no rules."""
+    the first twelve hex of its rules. An account from before rules were kept has the old name, with no rules. With a
+    plan, under that plan's own folder of accounts."""
     if rules is None:
-        return f"{FOLDER}/{before}-{after}.json"
-    if scope is None:
-        return f"{FOLDER}/{before}-{after}-{rules[:12]}.json"
-    digest = hashlib.sha256(json.dumps(_scoped(scope)).encode("utf-8")).hexdigest()
-    return f"{FOLDER}/{before}-{after}-{digest[:12]}-{rules[:12]}.json"
+        base = f"{before}-{after}.json"
+    elif scope is None:
+        base = f"{before}-{after}-{rules[:12]}.json"
+    else:
+        digest = hashlib.sha256(json.dumps(_scoped(scope)).encode("utf-8")).hexdigest()
+        base = f"{before}-{after}-{digest[:12]}-{rules[:12]}.json"
+    return f"{FOLDER}/{base}" if plan == "" else f"{FOLDER}/{machine.plan_folder(plan)}/{base}"
 
 
 def faults(claims: list[str], diff: str, files: dict, asked: Sequence[str] = ()) -> list[tuple[str, str]]:

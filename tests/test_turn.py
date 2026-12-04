@@ -16,11 +16,28 @@ from test_pieces import E, P, one, piece
 
 from frameloop import claims, hooks, machine, reading, watch, words, work
 
+
+def row_id(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def handle_for(scene, said, place=""):
+    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+
+
+def plan_of(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.plan_of(row)
+
+
 SAID = "1. Each client's requests are counted.\n2. A test checks the count."
 
 
 def handle_of(scene, said):
-    return reading.handles(claims.load(scene.project))[("", claims.claim_id("", said))]
+    return handle_for(scene, said)
 
 
 class HandleTests(unittest.TestCase):
@@ -117,7 +134,7 @@ class MarkerTests(unittest.TestCase):
     def test_an_examination_is_no_marker_now_so_nothing_runs_and_nothing_is_kept_beside_the_plan(self):
         scene = Scene(self)
         scene.hook("SessionStart")
-        ident = scene.propose(plan())["id"]
+        ident = scene.propose(plan(E))["id"]
         out = scene.shell(f": frame-loop examine {ident}")
         self.assertEqual(texts(out), [])  # a shell command like any other: no marker, and nothing to tell
         self.assertFalse((scene.where / "proposals" / f"{ident}.examined.json").exists())
@@ -156,7 +173,7 @@ class MarkerTests(unittest.TestCase):
 
     def test_a_call_denied_in_a_turn_is_let_go_as_the_turn_ends_so_the_person_can_approve(self):
         scene = Scene(self)
-        ident = scene.propose(plan())["id"]
+        ident = scene.propose(plan(E))["id"]
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="denied", tool_input={"command": "rm -f $nothing"})
         self.assertTrue(watch.is_out(scene.where, "denied"))  # no hook after it comes: the host denied it
@@ -168,7 +185,7 @@ class MarkerTests(unittest.TestCase):
     def test_a_marker_runs_with_its_call_out_so_the_persons_hand_refuses_meanwhile(self):
         scene = shop(Scene(self))
         handle = handle_of(scene, C)
-        ident = scene.propose(plan())["id"]
+        ident = scene.propose(plan(E))["id"]
         seen = {}
 
         def during(*args):
@@ -190,9 +207,9 @@ class MarkerTests(unittest.TestCase):
         scene.hook("SessionStart")
         scene.picked(plan(), "--ticked", "0")
         scene.hook("UserPromptSubmit", prompt="I approved it.")  # the person's ticks count from here
-        scene.propose(plan())  # the same plan, laid out again
+        scene.propose(plan(E))  # another proposal, kept while the marker runs
         self.assertEqual(scene.shell("true", call="first"), {})  # the watch has looked once
-        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", C))]
+        handle = handle_of(scene, C)
         out = scene.shell(f": frame-loop carries {handle}", call="carries")
         self.assertEqual(out["hookSpecificOutput"]["additionalContext"].splitlines(), [words.carries_noted("", C)])
         out = scene.shell(f": frame-loop done {handle}", call="done")

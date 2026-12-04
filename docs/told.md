@@ -442,6 +442,7 @@ frame-loop: propose: «{words}»: may say more than one thing
 I approved the plan: {counted}.
   {n}  {words}
   {n}  Extra: {words}
+frame-loop: approve: refused: the frame is full with {open}; finish or close one
 frame-loop: approve: nothing written: a piece is approved whole, every row with every check; to have a row changed, say what should be different
 It cannot be checked in one go, so it stays open until it is opened into rows that can. OK?
 Nothing here can settle this, so it is closed by you, as a risk you take. OK?
@@ -604,7 +605,6 @@ d  the details of the row: its pieces, their parts and their checks
 h  this list; h again closes it
 esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it
 a plan waits
-/frame-loop reopens it
 /frame-loop opens it
 ctrl+x tab answers it
 /frame-loop answers it

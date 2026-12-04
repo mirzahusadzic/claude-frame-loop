@@ -656,8 +656,9 @@ class WrittenTests(unittest.TestCase):
             for each in asked
         ]
         self.assertEqual([each["ledger"] for each in held["claims"]], unasked)  # a part's question is the picker's
-        self.assertEqual(held["found"], built["found"])
-        self.assertEqual(held["holds"], built["holds"])
+        plan = claims.plan_of(held["claims"][0])
+        self.assertEqual(held["found"], [{**each, "plan": plan} for each in built["found"]])
+        self.assertEqual(held["holds"], [{**each, "plan": plan} for each in built["holds"]])
         self.assertTrue(all("ask" not in each for each in held["claims"]))  # a question is the picker's alone
         self.assertEqual(approval.approved(scene.where), set(claims.ticks("", held)))
         piece = held["claims"][2]
@@ -671,14 +672,16 @@ class WrittenTests(unittest.TestCase):
         fresh.write("notes.py", "notes = []\nadded = {}\n")
         self.assertEqual(fresh.by_hand("show", fresh.propose(full())["id"])[1]["settled"], [])  # nothing approved yet
         scene, _ = written(self)
-        self.assertEqual(scene.by_hand("show", scene.propose(full())["id"])[1]["settled"], [asked])
+        relaid = {**full(), "reason": {"words": "The readers did not agree.", "about": UP1}}
+        self.assertEqual(scene.by_hand("show", scene.propose(relaid)["id"])[1]["settled"], [asked])
         about = {**full(), "reason": {"words": "The readers did not agree.", "about": UP3}}
         self.assertEqual(scene.by_hand("show", scene.propose(about)["id"])[1]["settled"], [])  # asked again on purpose
         (scene.where / "approved.json").write_text(json.dumps({"ticks": [], "sets": {}}), "utf-8")
-        self.assertEqual(scene.by_hand("show", scene.propose(full())["id"])[1]["settled"], [])  # not ticked: asked
+        self.assertEqual(scene.by_hand("show", scene.propose(relaid)["id"])[1]["settled"], [])  # not ticked: asked
         steps = [(STEP1, ["UP3", "IM1", "IM2"]), (STEP2, ["UN1"]), (STEP3, ["XT1", "CQ1"])]
         risky, _ = written(self, lay(full()["items"], steps))  # UN1 a risk alone in its piece, CQ1 opening another
-        again = risky.by_hand("show", risky.propose(lay(full()["items"], steps))["id"])[1]["settled"]
+        drafted = lay(full()["items"], steps, reason={"words": "The readers did not agree.", "about": UP2})
+        again = risky.by_hand("show", risky.propose(drafted)["id"])[1]["settled"]
         self.assertEqual(again, [asked, [UN1, words.LEDGER_UNKNOWN]])  # the risk taken, and the question
 
     def test_a_piece_and_its_rows_have_handles_and_a_row_above_them_none(self):
@@ -686,7 +689,7 @@ class WrittenTests(unittest.TestCase):
         named = {
             said
             for (_, cid), _ in reading.handles(claims.load(scene.project)).items()
-            for said in [next(each["words"] for each in held["claims"] if claims.claim_id("", each["words"]) == cid)]
+            for said in [next(each["words"] for each in held["claims"] if claims.row_id("", each) == cid)]
         }
         self.assertEqual(named, {STEP1, STEP2, STEP3})
         out = scene.shell(f": frame-loop carries {UP2}", call="carries-above")
@@ -707,11 +710,8 @@ class WrittenTests(unittest.TestCase):
             [("Old notes are kept in order.", ["R1"])],
         )
         said = scene.propose(same)
-        self.assertEqual(said["faults"], [])
-        code, answer = scene.approving(said["id"], "--ticked", "0,1")
-        self.assertEqual(code, 0, answer)
-        held = claims.load(scene.project).frames[""]
-        self.assertEqual([each["words"] for each in held["claims"]].count(UP1), 1)
+        self.assertIsNone(said["id"])  # its words already stand in a plan still in the frame
+        self.assertTrue(said["faults"])
 
     def test_a_pieces_parts_and_its_checks_are_the_persons_own_words_to_the_account_check(self):
         scene, _ = written(self)
@@ -758,7 +758,12 @@ class FrameTests(unittest.TestCase):
                 {**base, "found": [ledger.kept_labels(entry("E", EV1))]},
                 words.unformed_file(
                     ".frame/frame.json",
-                    claims.Unformed("found[0]", "keys", ledger.kept_labels(entry("E", EV1)), (ledger.FOUND_KEYS, ())),
+                    claims.Unformed(
+                        "found[0]",
+                        "keys",
+                        ledger.kept_labels(entry("E", EV1)),
+                        (ledger.FOUND_KEYS, ledger.FOUND_MAYBE),
+                    ),
                 ),
             ),
         }

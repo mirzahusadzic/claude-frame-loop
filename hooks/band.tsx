@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { argvOf, digestsOf, droppedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { argvOf, digestsOf, droppedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Ran, Word } from './band/frameloop'
 import { LABELS, SCHEMA } from './band/labels'
 import { answered, askAgain, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restTail } from './band/line'
@@ -198,7 +198,9 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
       const under = requestOf(await read($, asked))
       await update($, approvedAsked, () => under)
     }
-    return dispatch($, done.type === 'written' && held ? { ...done, closing: closingOf(held) } : done)
+    const retired = retiredOf(ran) // the finished plans this approval retired, said at the line's end
+    const closing = held ? `${closingOf(held)}${retired ? ` · ${retired}` : ''}` : ''
+    return dispatch($, done.type === 'written' && held ? { ...done, closing } : done)
   }
   if (fx.kind === 'load') {
     const got = await show($, fx.id)
@@ -785,7 +787,7 @@ export const register: Register = on => {
     if (o) {
       const placed = where_.id === o.id ? where_.seat : ''
       const away = placed === 'away' ? ((await read($, drafted)) ? LABELS.emptyFirst : LABELS.takesBack) : ''
-      const opens = o.aside ? LABELS.reopens : placed === 'undrawn' ? LABELS.opens : placed === 'unheld' ? LABELS.answers : away
+      const opens = o.aside ? LABELS.opens : placed === 'undrawn' ? LABELS.opens : placed === 'unheld' ? LABELS.answers : away
       const line = o.changed ? `${LABELS.name} · ${LABELS.changeSent} · ${LABELS.opensAgain}` : opens ? `${LABELS.name} · ${LABELS.waiting} · ${opens}` : ''
       const warned = unapproved || (w ? shown(w) : '') || alert
       if (!line && !warned) return next(e)

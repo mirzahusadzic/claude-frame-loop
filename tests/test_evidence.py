@@ -41,7 +41,10 @@ def stands(scene, row, said, again=True):
 
 def appended(scene, row):
     """A row a shell appends through the tool's own writer, which records it as the tool's."""
-    watch.kept(scene.where, (machine.READINGS,), lambda: machine._append(scene.where / machine.READINGS, row))
+    plans = claims.plans(scene.framed())
+    plan = next(iter(plans))
+    name = machine.READINGS if plan == "" else f"{machine.READINGS_DIR}/{machine.plan_folder(plan)}.jsonl"
+    watch.kept(scene.where, (name,), lambda: machine._append(scene.where / name, row))
 
 
 class EvidenceTests(unittest.TestCase):
@@ -112,6 +115,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(len(pieced(scene)), 2)
         out = scene.hook("PostToolUse", **other, tool_response={})
         self.assertNotIn(machine.READINGS, json.dumps(out))
+        self.assertNotIn(machine.READINGS_DIR + "/", json.dumps(out))
         self.assertEqual(scene.standing("", P).tension, "fulfilled")
 
     def test_an_account_another_hand_changes_is_told_and_the_readings_own_is_not(self):
@@ -119,11 +123,13 @@ class EvidenceTests(unittest.TestCase):
         empty = reading.account.empty(scene.project, scene.where)
         (account, *_) = [
             each
-            for each in sorted((scene.where / "accounts").glob("*.json"))
+            for each in sorted(
+                [*(scene.where / "accounts").glob("*.json"), *(scene.where / "accounts").glob("*/*.json")]
+            )
             if not each.name.startswith("part-")  # a writer call's kept answer beside the accounts
             and json.loads(each.read_text("utf-8"))["before"] != empty
         ]
-        name = f"accounts/{account.name}"
+        name = account.relative_to(scene.where).as_posix()
         self.assertEqual(scene.call(lambda: None), {})
         out = scene.call(
             lambda: account.write_text(account.read_text("utf-8").replace("kept", "lost"), "utf-8"), call="call-2"

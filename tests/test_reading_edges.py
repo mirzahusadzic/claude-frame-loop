@@ -118,7 +118,8 @@ class ReadEdgeTests(unittest.TestCase):
                 Path("project"), Path("machine"), "", claim(L), [], None, {}, soon(), ("nothing", "base"), (), None
             )
         self.assertEqual(found, ("unread", [], why, None))
-        self.assertEqual(account.call_args.args[-1], reading.account.Scope((), "base"))  # nothing to tell of, near it
+        self.assertEqual(account.call_args.args[-2], reading.account.Scope((), "base"))  # nothing to tell of, near it
+        self.assertEqual(account.call_args.args[-1], "")  # the joined plan, as the row names none
 
     def test_a_change_whose_paths_git_cannot_tell_touches_none(self):
         scene = Scene(self)
@@ -153,7 +154,9 @@ class TurnEdgeTests(unittest.TestCase):
         with mock.patch.object(reading, "_folder", side_effect=first_is_deep):
             lines = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         scene.told_unread(lines, P, words.NOT_KEPT)
-        self.assertEqual(len(machine.readings(scene.where)), 1)  # the other part's, kept whole
+        self.assertEqual(
+            len(machine.readings(scene.where, claims.plans(scene.framed()))), 1
+        )  # the other part's, kept whole
         self.assertEqual(len(reading_frames(scene)), 2)
 
 

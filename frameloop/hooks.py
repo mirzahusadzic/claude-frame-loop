@@ -274,7 +274,7 @@ def prompt(event: dict, project: Path) -> tuple:
     started = reading.start(where, seen.tree, seen.ticks, commit)
     named = {cid: handle for (_, cid), handle in reading.handles(seen.tree).items()}
     owned = {
-        claims.claim_id(place, each["words"]): each["words"]
+        claims.row_id(place, each): each["words"]
         for place, frame in seen.tree.frames.items()
         for each in frame["claims"]
     }
@@ -445,7 +445,7 @@ def stop(event: dict, project: Path) -> tuple:
             if seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
                 pieces_of = piece.of(seen.tree)
                 rows_done = {
-                    (place, claims.claim_id(place, row["words"]))
+                    (place, claims.row_id(place, row))
                     for place, cid in judge
                     for row in pieces_of[(place, cid)]["rows"]
                 }
@@ -701,7 +701,9 @@ def see(
         if fault
     )
     noted += tuple(words.mine_not_plain(name, kind) for name, kind in machine.mine_faults(where))
-    if on or machine.readings(where):  # off, a kept reading is still held to the work, to tell what a change opened
+    plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
+    if on or machine.readings(where, plans):  # off, a kept reading is still held to the work, to tell what a change
+        # opened
         now = now or work.snapshot(project, where)
     ticked = {
         key for place, _, thing, key in hold.applying(tree, sets) if approval.hold_is_persons(ticks, place, thing)
@@ -714,13 +716,15 @@ def see(
         for at in [key[0]]
         for hold in each["holds"]
     }
-    pacts = {claims.hold_tick(place, thing): place for place, thing, _ in hold.pacts(tree)}  # opens pieces, no place
+    pacts = {
+        claims.hold_tick(place, thing): (place, claims.plan_of(thing)) for place, thing, _ in hold.pacts(tree)
+    }  # opens pieces, no place
     failing = frozenset(each["place"] for key, each in lasts.items() if key not in commands and key not in pacts)
     pieced = {}
     if now is not None:
         until = deadline if deadline is not None else time.monotonic() + SEE_SECONDS
         down, crossed = _opened(tree, lasts)
-        pieced = reading.pieces_now(project, where, tree, now, machine.readings(where), down, on, until, crossed)
+        pieced = reading.pieces_now(project, where, tree, now, machine.readings(where, plans), down, on, until, crossed)
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
     return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced)
 
@@ -774,7 +778,7 @@ def owed_pieces(tree: claims.Tree, where: Path) -> list[str]:
     return [
         each["words"]
         for (place, _), each in piece.of(tree).items()
-        if any((place, claims.claim_id(place, row["words"])) in owed for row in each["rows"])
+        if any((place, claims.row_id(place, row)) in owed for row in each["rows"])
     ]
 
 
@@ -789,11 +793,38 @@ def _tasks(seen: Seen) -> tuple[list, dict]:
     return piece.numbered(seen.tree)
 
 
+def _row_key(seen: Seen, said: str) -> tuple:
+    """The key a root row's words are read by: the root's place with the row's plan-scoped id."""
+    claim = next(each for each in seen.tree.frames[""]["claims"] if each["words"] == said)
+    return ("", claims.row_id("", claim))
+
+
+def finished(seen: Seen) -> set:
+    """Each plan the person finished: the root frame names at least one numbered row of it (`piece.numbered`),
+    and every numbered row of it stands fulfilled or rest in `seen.shown`. A plan with no numbered row never counts."""
+    frame = seen.tree.frames.get("")
+    if frame is None:
+        return set()
+    numbered, _ = piece.numbered(seen.tree)
+    if not numbered:
+        return set()
+    by_words = {claim["words"]: claim for claim in frame["claims"]}
+    rows: dict = {}
+    for _, _, said in numbered:
+        claim = by_words[said]
+        rows.setdefault(claims.plan_of(claim), []).append(claim)
+    return {
+        plan
+        for plan, owned in rows.items()
+        if owned and all(seen.shown[("", claims.row_id("", claim))].tension in ("fulfilled", "rest") for claim in owned)
+    }
+
+
 def _piece_state(seen: Seen, said: str, judged: dict, reopened: dict) -> Optional[tuple]:
     """How a piece stands for the person's block, as (outcome, why or none), or none where it passed: open again
     where its files changed since its done, failed where a check of it did not hold, as this turn's reading of it
     found, not done, or as its last reading found."""
-    key = ("", claims.claim_id("", said))
+    key = _row_key(seen, said)
     if seen.shown[key].tension in ("fulfilled", "rest"):  # passed, or closed by the person as a risk they took
         return None
     now = seen.pieces.get(key)
@@ -850,17 +881,17 @@ def _pieces_block(
         holds = [
             (said_, "held" if ok else "failed", None, (), False)
             for said in parts
-            for said_, ok in getattr(seen.pieces.get(("", claims.claim_id("", said))), "held", ())
+            for said_, ok in getattr(seen.pieces.get(_row_key(seen, said)), "held", ())
         ]
     found = []
     for n, extra_, said in tasks:
-        tension = seen.shown[("", claims.claim_id("", said))].tension
+        tension = seen.shown[_row_key(seen, said)].tension
         mine = shown_ = under.get(n, [])
         if extra_:  # a piece the person kept as extra: its parts under it, its own state on its line alone
             got, state = parts.get(said) or [], _piece_state(seen, said, judged, moved)
             shown_ = [(outcome, part) for part, outcome, _ in got if outcome != "rests"]
             mine = shown_ or ([(state[0], said)] if state and not got else [])
-        now = seen.pieces.get(("", claims.claim_id("", said)))
+        now = seen.pieces.get(_row_key(seen, said))
         kept = None if said in judged else ((now.reading if now else None) or {}).get("outcome")
         state, detail = _task_state(
             seen, tension, said, {**judged, **({said: (kept, None)} if kept else {})}, mine, n in carried or extra_
@@ -940,7 +971,7 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         if not seen.on and row["words"] not in failing:  # the check off: a command that failed now, alone
             continue
         state = _piece_state(seen, row["words"], {}, {})
-        now = seen.pieces.get(("", claims.claim_id("", row["words"])))
+        now = seen.pieces.get(("", claims.row_id("", row)))
         unchecked = state and state[0] == "unread" and now is not None and now.done and not now.checked
         held = recoil.holding("", frame, row, seen.pieces, reach)
         above = [ident for ident in sorted(held) if ident in tasks and tasks[ident]["state"] == "open"]
@@ -948,7 +979,7 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         if left and above and row["predicts"] != "open":
             return True
     for row in tasks.values():  # a task whose own reading, kept at its address and not read now, did not pass
-        now = seen.pieces.get(("", claims.claim_id("", row["words"])))
+        now = seen.pieces.get(("", claims.row_id("", row)))
         outcome = ((now.reading if now else None) or {}).get("outcome")
         if seen.on and row["words"] not in told and row["state"] == "open" and outcome in KEPT_MISSES:
             return True
@@ -1026,7 +1057,7 @@ def _done_words(seen: Seen, finished: dict) -> frozenset:
         claim["words"]
         for place, frame in seen.tree.frames.items()
         for claim in frame["claims"]
-        if (place, claims.claim_id(place, claim["words"])) in finished
+        if (place, claims.row_id(place, claim)) in finished
     )
 
 
@@ -1037,12 +1068,13 @@ def _opened(tree: claims.Tree, lasts: dict) -> tuple[frozenset, frozenset]:
     commands = {
         claims.hold_tick(key[0], each_hold): key for key, each in piece.of(tree).items() for each_hold in each["holds"]
     }
-    pacts = {claims.hold_tick(place, thing): place for place, thing, _ in hold.pacts(tree)}
+    pacts = {claims.hold_tick(place, thing): (place, claims.plan_of(thing)) for place, thing, _ in hold.pacts(tree)}
     down = {commands[key] for key in lasts if key in commands}
     crossed = frozenset(
-        (pacts[key], claims.claim_id(pacts[key], said))
+        (place, claims.claim_id(place, said, plan))
         for key in lasts
         if key in pacts
+        for (place, plan) in [pacts[key]]
         for said in _crossed(lasts[key])
     )
     return frozenset(down | crossed), crossed
@@ -1100,7 +1132,7 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
     frame = seen.tree.frames[place]
     lines, unticked = [words.at(place)], 0
     for claim in frame["claims"]:
-        key = (place, claims.claim_id(place, claim["words"]))
+        key = (place, claims.row_id(place, claim))
         standing = seen.shown[key]
         if standing.tension == "project":
             unticked += 1
@@ -1170,7 +1202,7 @@ def _why_unread(seen: Seen, key: tuple, unread: dict) -> Optional[str]:
     if key in seen.pieces and not seen.pieces[key].done:
         return "undone"  # a row of a piece waits for its piece to be done
     place, cid = key
-    claim = next(each for each in seen.tree.frames[place]["claims"] if claims.claim_id(place, each["words"]) == cid)
+    claim = next(each for each in seen.tree.frames[place]["claims"] if claims.row_id(place, each) == cid)
     why = unread[key][1] if key in unread else None
     if claim["owner"] == "parts":
         return why or "undone"  # a task above its pieces: read once due, at a piece's done
@@ -1362,7 +1394,7 @@ def _open_tasks(seen: Seen) -> list:
     return [
         [n, said]
         for n, _, said in _tasks(seen)[0]
-        if seen.shown[("", claims.claim_id("", said))].tension not in ("fulfilled", "rest")
+        if seen.shown[_row_key(seen, said)].tension not in ("fulfilled", "rest")
     ]
 
 
@@ -1446,11 +1478,11 @@ def _counted(seen: Seen) -> list:
     """The rows the band counts: the person's own, every row but those of a piece a row above keeps."""
     _, keeps = _tasks(seen)
     pieces = piece.of(seen.tree)
-    left = {
-        ("", claims.claim_id("", row["words"]))
-        for said in keeps
-        for row in pieces[("", claims.claim_id("", said))]["rows"]
-    }
+    by_words = {each["words"]: key for key, each in pieces.items()}
+    left = set()
+    for said in keeps:
+        place, _ = by_words[said]
+        left |= {(place, claims.row_id(place, row)) for row in pieces[by_words[said]]["rows"]}
     return [key for key in seen.shown if key not in left]
 
 

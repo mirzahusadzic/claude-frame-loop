@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from frameloop import account, host, machine, words, work  # noqa: E402  (after the source root is on the path)
+from frameloop import account, claims, host, machine, words, work  # noqa: E402  (after the source root is on the path)
 
 
 def main(argv: list) -> int:
@@ -32,7 +32,11 @@ def main(argv: list) -> int:
     if machine.held_by(project) or not where.is_dir():
         print(words.ACCOUNTS_NO_FOLDER.format(project=project))
         return 1
-    found = account.current(where)
+    plans = set()
+    for frame in claims.load(project).frames.values():
+        plans |= claims.plans(frame)
+    # A project with no frame names no plans; its records are the joined plan's flat ones, as before.
+    found = account.current(where, plans or None)
     if not found:
         print(words.ACCOUNTS_NONE.format(project=project))
         return 0

@@ -85,7 +85,6 @@ CHECK_FAILED · test_judged.JudgedOnceTests
 ROW · test_judged.JudgedOnceTests
 ROWS · test_judged.JudgedOnceTests
 STOPPED_ALERT · test_now.SwitchedOffTests
-AT_REST · test_band.DrawnTests
 MORE · test_faults.ListTests
 UNAPPROVED_WORK · test_faults.RefusalTests
 UNAPPROVED_FILE · test_waiting.WaitingTests
@@ -121,7 +120,7 @@ TASKS · test_rest.RestTests
 PIECE · test_words.WordsTests
 PIECES · test_words.WordsTests
 BLOCK_TASK · test_rest.RestTests
-BLOCK_EXTRA_TASK · test_rest.PieceStateTests
+BLOCK_EXTRA_TASK · unassigned
 BLOCK_UNCARRIED · test_judged.OneTurnTests
 BLOCK_CLOSED · test_judged.OneTurnTests
 BLOCK_SETTLE · unassigned
@@ -279,6 +278,7 @@ LEDGER_NO_FILE · test_faults.ProposeTests
 LEDGER_PAST_END · test_faults.ProposeTests
 LEDGER_ID_TAKEN · unassigned
 PLAN_EXTRA · test_pieces.DeclaredTests
+FRAME_FULL · test_plans.FinishedPlanTests
 PIECE_WHOLE · test_pieces.PieceProposalTests
 LEDGER_OPENING · test_ledger.BuildTests
 LEDGER_UNKNOWN · test_ledger.BuildTests
@@ -342,7 +342,6 @@ back, nothing sent · band.test.tsx › a line left open under a row as the keyb
 enter  open a line under the row; enter in the empty line confirms a row under review, words send your change, and on OK it builds it · the-groups
 esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it · the-groups
 a plan waits · unassigned
-/frame-loop reopens it · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
 /frame-loop opens it · band.test.tsx › where the host leaves the pane undrawn, the band says a plan waits and /frame-loop opens it, which draws it
 ctrl+x tab answers it · band.test.tsx › a pane drawn but never given the keyboard: the band says ctrl+x tab answers it, until the pane holds the keys
 /frame-loop answers it · band.test.tsx › a pane that held the keyboard and lost it: the band says /frame-loop answers it, the prompt emptied first where it holds words

@@ -13,11 +13,28 @@ from unittest import mock
 
 import launch
 from scene import Scene, by_command, by_paths, entry, lay, told_pieces
-from test_footprint import CID, Q, chain, work_on
+from test_footprint import Q, chain, work_on
 from test_pieces import UNTOUCHED, P, R, S
 
 from frameloop import claims, machine, reading, words
 from frameloop import piece as pieces
+
+
+def row_id(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def handle_for(scene, said, place=""):
+    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+
+
+def plan_of(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.plan_of(row)
+
 
 RUN = Path(__file__).resolve().parent.parent / "hooks" / "run.sh"  # a hook as the host starts it, its own process
 
@@ -40,7 +57,7 @@ def counted(scene, on=False):
     code, said = scene.approving(ident, "--ticked", "0")
     assert code == 0, said
     tree = claims.load(scene.project)
-    return reading.handles(tree)[("", CID)], tree.frames[""]["holds"][0]
+    return handle_for(scene, P), tree.frames[""]["holds"][0]
 
 
 def runs(scene):
@@ -75,7 +92,9 @@ class CheckedOnceTests(unittest.TestCase):
         passing(scene)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         self.assertEqual(runs(scene), 1)
-        key = claims.digest("checked", claims.hold_tick("", command), dict(chain(scene).snaps[-1].addresses)[CID])
+        key = claims.digest(
+            "checked", claims.hold_tick("", command), dict(chain(scene).snaps[-1].addresses)[row_id(scene, P)]
+        )
         self.assertEqual(dict(chain(scene).snaps[-1].checked), {key: "held"})
         self.assertEqual(pieces.kept(chain(scene)), {key})
         work_on(scene, {"list.py": "notes = reversed(notes)\n"})  # open again
@@ -107,7 +126,7 @@ class CheckedOnceTests(unittest.TestCase):
         ident = scene.propose(lay([entry("R", R), entry("C", "The list tests pass.", check=slow)], [(P, ["R", "C"])]))
         code, said = scene.approving(ident["id"], "--ticked", "0")
         self.assertEqual(code, 0, said)
-        handle = reading.handles(claims.load(scene.project))[("", CID)]
+        handle = handle_for(scene, P)
         sessions = (scene.session, "another-made-up-session")
         for session in sessions:  # both turns begin, the work is written, and each declares the piece done
             scene.session = session
@@ -167,7 +186,7 @@ class CheckedOnceTests(unittest.TestCase):
         code, said = scene.approving(ident, "--ticked", "0,1")
         self.assertEqual(code, 0, said)
         named = reading.handles(claims.load(scene.project))
-        first = named[("", CID)]
+        first = named[("", row_id(scene, P))]
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {first}")
         self.assertEqual(runs(scene), 0)  # a turn of a piece's work, with none done, runs no contract
         work_on(scene, {"list.py": "notes = sorted(notes, key=added)\n"}, f"carries {first}", f"done {first}")

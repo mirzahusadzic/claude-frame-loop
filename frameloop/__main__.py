@@ -122,9 +122,13 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         if isinstance(reason, dict):  # whether a plan stands as it is is the tool's to tell, never the draft's
             draft = {**draft, "reason": {key: value for key, value in reason.items() if key != "kept"}}
         held = ledger.proposal_of(draft)
-        if held["reason"] is not None and ledger.stands(root, held, held["reason"]["about"]):  # the person may dismiss
+        target = _about_plan(root, held["reason"]["about"]) if held["reason"] is not None else None
+        held = _plan_at(held, target)
+        scope = claims.only(root, target) if root is not None and target is not None else root
+        if held["reason"] is not None and ledger.stands(scope, held, held["reason"]["about"]):  # the person may dismiss
             held = ledger.proposal_of({**draft, "reason": {**held["reason"], "kept": True}})
-        found = proposal.faults(held) or _reason(project, held) or ledger.taken(root, held)
+            held = _plan_at(held, target)
+        found = proposal.faults(held) or _reason(project, held) or ledger.taken(scope, held)
         found = found or proposal.left_out(project, held)  # never offered where the writer would refuse it
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
@@ -180,6 +184,23 @@ def _reason(project: Path, held: dict) -> list[str]:
     return [] if reason["about"] in known else [words.reason_unknown(reason["about"], held["place"])]
 
 
+def _about_plan(frame: Optional[dict], about: str) -> Optional[str]:
+    """The plan of the row or part the words `about` name; None where no row or part of the frame has them."""
+    if frame is None:
+        return None
+    for claim in frame["claims"]:
+        if claim["words"] == about or any(
+            part["words"] == about for part in (claim.get("ledger") or {}).get("parts", [])
+        ):
+            return claims.plan_of(claim)
+    return None
+
+
+def _plan_at(held: dict, plan: Optional[str]) -> dict:
+    """A proposal laid out again marked with the plan it replaces; a new plan, or no plan found, stays unmarked."""
+    return held if plan is None else {**held, "plan": plan}
+
+
 def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
     """The person's pick written and ticked, where the proposal is what the picker showed it by, `seen`; with no
     such digest, nothing is written, since what the person saw is not known. Its sentence is the
@@ -189,7 +210,10 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
     if refused is None:
         where = machine.folder(project)
         try:
-            done = proposal.tick(project, where, ref, ticked, seen, strict=True)
+            finished = hooks.finished(
+                hooks.see(project)
+            )  # before the watch's lock: a finished plan is not read as done
+            done = proposal.tick(project, where, ref, ticked, seen, strict=True, finished=finished)
         except proposal.Refused as refusal:
             refused = refusal.args[0]
         except watch.CallOut as out:
@@ -200,9 +224,10 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
             refused = words.UNWRITTEN
         else:
             tree = claims.load(project)
-            rows, _ = piece.numbered(tree)
-            held = [hold for hold in tree.frames[""]["holds"] if "command" in hold]
-            said = words.plan_approved(rows, len(held))
+            scoped = claims.only(tree.frames[""], done.plan)
+            rows, _ = piece.numbered(claims.Tree(frames={"": scoped}))
+            held = [hold for hold in scoped["holds"] if "command" in hold]
+            said = words.plan_approved(rows, len(held), done.retired)
             said = f"{said}\n{words.kept_aside(done.aside)}" if done.aside else said  # told where the old one went
             # another hand's change in the frame since the person last ticked it, named as the approval takes it in
             said = f"{said}\n{words.unlike(claims.file_of(''), list(done.unlike))}" if done.unlike else said
@@ -210,6 +235,7 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
                 {
                     "written": [str(path) for path in done.written],
                     "approved": done.count,
+                    "retired": words.retired(done.retired),  # for the band's closing line
                     "said": said,
                     "word": machine.copies(where),
                 },
@@ -221,8 +247,8 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
 def show(ref: str) -> int:
     """A kept proposal as the picker shows it: the proposal; `shown`, the digest of its bytes as they were read here,
     which the band sends back with the person's pick; the switch the picker goes by; and `settled`, the questions of a
-    plan the person already said yes to; and `reads`, for a plan, how many parts and tasks its check reads and about
-    how many reader calls that takes."""
+    plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; and `reads`, for a plan,
+    how many parts and tasks its check reads and about how many reader calls that takes."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
@@ -236,6 +262,7 @@ def show(ref: str) -> int:
             "shown": proposal.shown(held[1]),
             "check": "on" if check_on(where) else "off",
             "settled": proposal.settled(project, where, held[0]),
+            "leaves": proposal.leaving(project, held[0]),
             "reads": {"parts": parts, "tasks": tasks, "calls": calls},
         },
         0,

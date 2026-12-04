@@ -213,8 +213,18 @@ def one(said, ident="Y", check=None, rest="Each count is kept with its day."):
 
 
 def bare(holds):
-    """The holds of a frame of pieces, less the labels each keeps from its item."""
-    return [{key: value for key, value in hold.items() if key != "ledger"} for hold in holds]
+    """The holds of a frame of pieces, less the labels each keeps from its item and its plan."""
+    return [{key: value for key, value in hold.items() if key not in ("ledger", "plan")} for hold in holds]
+
+
+def row_id(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def handle_for(scene, said, place=""):
+    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
 
 
 def fault(field, expect, value, names=()):
@@ -270,7 +280,7 @@ class PieceProposalTests(unittest.TestCase):
         self.assertEqual([part["words"] for part in held["claims"][0]["ledger"]["parts"]], [R, S])
         self.assertEqual(bare(held["holds"]), [CHECK, UNTOUCHED])
         self.assertEqual(approval.approved(scene.where), set(claims.ticks("", held)))
-        self.assertNotEqual(scene.standing("", P).tension, "project")
+        self.assertNotEqual(scene.standing("", P, held["claims"][0].get("plan", "")).tension, "project")
 
     def test_a_part_proposed_on_nothing_asked_in_a_piece_that_rests_on_an_ask_is_asked_as_extra(self):
         scene = Scene(self)
@@ -400,9 +410,14 @@ class PieceProposalTests(unittest.TestCase):
         self.assertEqual(bare(held), [{**same, "piece": P}, {**same, "piece": E}])
         self.assertTrue(all(claims.hold_tick("", hold) in approval.approved(scene.where) for hold in held))
         again = {**same, "command": "python3 -m unittest -v test_clock"}
-        scene.picked(one(P, "C1", again), "--ticked", "0")  # its own, approved anew
+        reframed = lay(
+            [entry("C1", again["words"], check=by_command("Run it.", again["command"]))],
+            [(P, ["C1"])],
+            reason={"words": "Run it verbosely.", "about": P},
+        )
+        scene.picked(reframed, "--ticked", "0")  # its own, approved anew in its plan
         self.assertEqual(
-            bare(claims.load(scene.project).frames[""]["holds"]), [{**again, "piece": P}, {**same, "piece": E}]
+            bare(claims.load(scene.project).frames[""]["holds"]), [{**same, "piece": E}, {**again, "piece": P}]
         )
 
     def test_the_band_counts_as_read_the_parts_a_pieces_done_reads(self):
@@ -430,7 +445,7 @@ def approved(test):
     """A scene with the piece P approved at its root, P its one row with a handle."""
     scene = Scene(test)
     scene.picked(piece(), "--ticked", "0")
-    return scene, reading.handles(claims.load(scene.project))[("", claims.claim_id("", P))]
+    return scene, handle_for(scene, P)
 
 
 class DeclaredTests(unittest.TestCase):
@@ -470,18 +485,18 @@ class DeclaredTests(unittest.TestCase):
 
     def test_only_a_piece_has_a_handle_and_a_row_of_it_declares_the_piece(self):
         scene, handle = approved(self)
-        self.assertEqual(list(reading.handles(claims.load(scene.project))), [("", claims.claim_id("", P))])
+        self.assertEqual(list(reading.handles(claims.load(scene.project))), [("", row_id(scene, P))])
         for name in (handle, "added twice", "listed"):  # its handle, a part's words, the piece's own words
             with self.subTest(name=name):
                 out = scene.shell(f": frame-loop carries {name}", call=f"carries-{name}")
                 self.assertEqual(texts(out)[0], words.carries_noted("", P))
         rows = [row for row in machine.logged(scene.where) if row.get("event") == "carries"]
-        self.assertEqual({row["claim"] for row in rows}, {claims.claim_id("", P)})
+        self.assertEqual({row["claim"] for row in rows}, {row_id(scene, P)})
 
     def test_the_approval_of_a_piece_says_the_plan_and_the_next_prompt_tells_how_to_declare_it(self):
         scene = Scene(self)
         said = scene.picked(piece(), "--ticked", "0")["said"]
-        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", P))]
+        handle = handle_for(scene, P)
         # in the person's voice: the plan in one count, and their one row, an extra; the path rule is no check
         self.assertEqual(said, words.plan_approved([(1, True, P)], 1))
         self.assertEqual(said.splitlines()[1], words.PLAN_EXTRA.format(n=1, words=P))
@@ -506,9 +521,7 @@ class DeclaredTests(unittest.TestCase):
         scene.turn(work_done)
         self.assertEqual(told, [words.done_noted(P)])
         last = work.chain(scene.project, scene.where).snaps[-1]
-        self.assertEqual(
-            (last.kind, last.carries, last.done), ("turn", (claims.claim_id("", P),), (claims.claim_id("", P),))
-        )
+        self.assertEqual((last.kind, last.carries, last.done), ("turn", (row_id(scene, P),), (row_id(scene, P),)))
         scene.turn(lambda: (scene.write("list.py", "more\n"), scene.shell(f": frame-loop carries {handle}", call="c2")))
         last = work.chain(scene.project, scene.where).snaps[-1]
         self.assertEqual(last.done, ())

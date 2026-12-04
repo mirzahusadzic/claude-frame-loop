@@ -127,7 +127,7 @@ frame-loop reads.
 The plugin's `hooks/hand.sh` is frame-loop's command line, and you can run it yourself from the project. `claude plugin
 list --json` gives the plugin's folder as its `installPath`.
 
-- **`hooks/hand.sh status`** prints the frame whole, with each row's state and each check.
+- **`hooks/hand.sh status`** prints the frame whole: each row the frame holds now with its state, and each check. What is retired to `.frame/retired/` is not listed.
 - **`hooks/hand.sh filters on` or `off`** trusts or refuses the project's Git filters (see
   [trust](trust.md#n34)).
   Once trusted, Git filters still run at each snapshot, even with the check off.

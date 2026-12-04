@@ -11,7 +11,8 @@ is a rule of its own: the section each word links to holds the rule.
 What you approve, and what it is made of.
 
 - **A plan.** What frame-loop builds by code from your request, as the agent laid it out: your tasks, the pieces of work
-  under them, and their checks. You approve it whole in the picker ([a plan built by code](proposing.md#n2)).
+  under them, and their checks, approved whole in the picker ([a plan built by code](proposing.md#n2)). One frame file
+  may hold several plans, and a finished one is retired whole to `.frame/retired/`, never read.
 - **A row.** One line of a plan that says one thing: a task, a piece, or a part of a piece. A row that seems to say
   several things goes back to the agent to be split ([each row says one thing](proposing.md#n3)).
 - **A task.** Something you asked for, in your own words. It passes once the work under it has passed and its own words

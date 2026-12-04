@@ -709,7 +709,13 @@ FAULTS += tuple(PROPOSAL_FAULT.format(reason=reason) for reason in (PUT_WITH_NON
 PLAN_APPROVED = "I approved the plan: {counted}."
 PLAN_ROW = "  {n}  {words}"
 PLAN_EXTRA = "  {n}  Extra: {words}"
-PLAN_COUNTS = (("1 task", "{n} tasks"), ("1 command", "{n} commands"))
+PLAN_COUNTS = (
+    ("1 task", "{n} tasks"),
+    ("1 command", "{n} commands"),
+    ("1 finished plan retired", "{n} finished plans retired"),
+)
+FRAME_FULL = "frame-loop: approve: refused: the frame is full with {open}; finish or close one"
+OPEN_PLANS = ("1 open plan", "{n} open plans")
 PIECE_WHOLE = (
     "frame-loop: approve: nothing written: a piece is approved whole, every row with every check; to have a row "
     "changed, say what should be different"
@@ -1156,7 +1162,7 @@ TOLD = (
     ),
     (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
-        (PLAN_APPROVED, PLAN_ROW, PLAN_EXTRA)
+        (PLAN_APPROVED, PLAN_ROW, PLAN_EXTRA, FRAME_FULL)
         + (
             PIECE_WHOLE,
             LEDGER_OPENING,
@@ -1803,14 +1809,25 @@ def handles_now(pairs: list[tuple[str, str]]) -> str:
     return "\n".join([HANDLES_PIECES, *(HANDLE_LINE.format(handle=h, words=said) for said, h in pairs)])
 
 
-def plan_approved(rows: list, commands: int) -> str:
+def plan_approved(rows: list, commands: int, retired: int = 0) -> str:
     """What the band submits in the person's voice once a proposal of pieces is written: the plan in one count of its
-    tasks and commands, then each of their own rows, as (number, whether an extra, words), as the picker numbered it."""
-    counted = joined(
-        [one if n == 1 else many.format(n=n) for n, (one, many) in zip((len(rows), commands), PLAN_COUNTS) if n]
-    )
+    tasks, its commands and the finished plans it retired, then each of their own rows, as (number, whether an extra,
+    words), as the picker numbered it."""
+    counts = (len(rows), commands, retired)
+    counted = joined([one if n == 1 else many.format(n=n) for n, (one, many) in zip(counts, PLAN_COUNTS) if n])
     lines = [(PLAN_EXTRA if extra else PLAN_ROW).format(n=n, words=said) for n, extra, said in rows]
     return "\n".join([PLAN_APPROVED.format(counted=counted), *lines])
+
+
+def retired(n: int) -> Optional[str]:
+    """How many finished plans an approval retired, for the band's closing line; None where it retired none."""
+    one, many = PLAN_COUNTS[2]
+    return None if n == 0 else one if n == 1 else many.format(n=n)
+
+
+def frame_full(n: int) -> str:
+    """An approval refused at the frame's bound, with how many plans in it are still open."""
+    return FRAME_FULL.format(open=OPEN_PLANS[0] if n == 1 else OPEN_PLANS[1].format(n=n))
 
 
 def block_why(outcome: str, told: Optional[str]) -> str:

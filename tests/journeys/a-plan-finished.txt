@@ -1,0 +1,35 @@
+# A first plan finished and read, then a second approved: the first is retired beside the frame.
+# shows: PLAN_APPROVED
+
+you type      /frame-loop on
+you see       frame-loop: The check is on.
+
+you type      Keep my notes in the order they came.
+the session   lays the request out
+the session   proposes its plan
+you press     o
+you see       I approved the plan: 1 task and 1 command.
+                1  Notes are listed in the order they came.
+you see       frame-loop · approved 1 task in shop
+
+the session   changes the list and declares its piece done
+you see       {spinner} frame-loop · running 1 command · {time}
+you see       frame-loop · 1 of 1 task passed · {time} · {spent}
+                ✓ passed  1  Notes are listed in the order they came.
+                ✓ holds   Checks: 1 of 1
+at rest       frame-loop · 1 of 1 task passed · 10 model calls
+
+you type      Let me search my notes.
+the session   lays the search request out
+the session   proposes the search plan
+you press     o
+you see       I approved the plan: 1 task, 1 command and 1 finished plan retired.
+                1  Notes can be searched.
+you see       frame-loop · approved 1 task in shop · 1 finished plan retired
+
+the session   changes the search and declares its piece done
+you see       {spinner} frame-loop · running 1 command · {time}
+you see       frame-loop · 1 of 1 task passed · {time} · {spent}
+                ✓ passed  1  Notes can be searched.
+                ✓ holds   Checks: 1 of 1
+at rest       frame-loop · 1 of 1 task passed · 20 model calls

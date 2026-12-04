@@ -37,8 +37,8 @@ them through later changes. This is how a piece is known again later.
   frame-loop cannot follow line by line.
 - **Followed through later changes.** A line left as it was keeps its piece. A file frame-loop cannot follow line by
   line, such as one that is not text or is larger than 256 KiB, is held by the piece whole.
-- **Known again.** A piece is known by its rows and the text of its own lines, so the same content under the same
-  question is the same piece.
+- **Known again.** A piece is known by its rows, its plan, and the text of its own lines, so the same content under
+  the same question in the same plan is the same piece.
 - <a id="n13"></a>**A piece's work is known by its own lines, and a change to them opens it again.** When a later turn
   changes the lines of a piece that was done, the piece is "open again", with the files that moved it. Its rows wait for
   it to be declared done again.

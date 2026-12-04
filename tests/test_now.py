@@ -17,8 +17,8 @@ from unittest import mock
 import hold_lock
 import launch
 from scene import ROOT, Scene, shop, timeless
-from test_footprint import CID, work_on
-from test_judged import judging
+from test_footprint import work_on
+from test_judged import judging, row_id
 from test_pieces import P
 
 from frameloop import account, hooks, host, machine, now, reading, watch, words, work
@@ -197,7 +197,7 @@ class SwitchedOffTests(unittest.TestCase):
         self.assertFalse(host.alive(writer[0]["pid"]))
         self.assertEqual(live(scene)["alert"], words.foreign(machine.SWITCH, words.when("since", "")))
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
-        self.assertEqual(turn["owed"], [["", CID]])
+        self.assertEqual(turn["owed"], [["", row_id(scene, P)]])
         self.assertIn(words.read_line(P, "unread", "fulfilled", words.STOPPED_OTHER), turn["aside"])  # never theirs
         self.assertTrue(watch.trust(scene.where, take=False).switch)  # the check stays on, as the person set it
 

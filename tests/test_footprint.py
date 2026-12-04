@@ -7,6 +7,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import itertools
 import shlex
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 import link
@@ -20,6 +21,16 @@ Q = "Each note keeps the time it was added."
 CID, QID = claims.claim_id("", P), claims.claim_id("", Q)
 
 
+def row_id(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def handle_for(scene, said, place=""):
+    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+
+
 def approved(test, *more):
     """A scene with the piece P approved at its root, and each piece of `more` after it; the handle of each."""
     scene = Scene(test)
@@ -29,7 +40,7 @@ def approved(test, *more):
             one(said, f"Q{n}", {"words": f"The checks of {said}", "command": CHECK["command"]}), "--ticked", "0"
         )
     handles = reading.handles(claims.load(scene.project))
-    return scene, {said: handles[("", claims.claim_id("", said))] for said in (P, *more)}
+    return scene, {said: handles[("", row_id(scene, said))] for said in (P, *more)}
 
 
 def work_on(scene, files, *markers):
@@ -53,11 +64,15 @@ def chain(scene):
     return work.chain(scene.project, scene.where)
 
 
-def footprint(scene, cid=CID):
+def footprint(scene, cid=None):
+    if cid is None:
+        cid = row_id(scene, P)
     return pieces.footprint(scene.project, scene.where, chain(scene), cid)
 
 
-def address(scene, cid=CID):
+def address(scene, cid=None):
+    if cid is None:
+        cid = row_id(scene, P)
     held, tree = chain(scene), claims.load(scene.project)
     found = pieces.of(tree)[("", cid)]
     return pieces.address(scene.project, scene.where, held.snaps[-1].tree, "", found, footprint(scene, cid))
@@ -67,13 +82,13 @@ class FootprintTests(unittest.TestCase):
     def test_a_piece_is_its_rows_its_own_first_and_the_commands_that_name_it(self):
         scene, _ = approved(self, Q)
         found = pieces.of(claims.load(scene.project))
-        self.assertEqual(sorted(found), sorted([("", CID), ("", QID)]))
+        self.assertEqual(sorted(found), sorted([("", row_id(scene, P)), ("", row_id(scene, Q))]))
         self.assertEqual(
-            [each["words"] for each in found[("", CID)]["rows"]],
+            [each["words"] for each in found[("", row_id(scene, P))]["rows"]],
             [P],
         )
-        self.assertEqual([each["words"] for each in found[("", CID)]["holds"]], [CHECK["words"]])
-        self.assertEqual([each["words"] for each in found[("", QID)]["rows"]], [Q])
+        self.assertEqual([each["words"] for each in found[("", row_id(scene, P))]["holds"]], [CHECK["words"]])
+        self.assertEqual([each["words"] for each in found[("", row_id(scene, Q))]["rows"]], [Q])
         self.assertEqual(pieces.of(claims.load(Scene(self).project)), {})  # no frame holds no piece
 
     def test_its_footprint_is_the_files_its_turns_changed_and_the_turn_that_declares_it_done(self):
@@ -85,8 +100,8 @@ class FootprintTests(unittest.TestCase):
         work_on(scene, {"empty.py": "print()\n"}, f"done {handle[P]}")  # the turn that ends it is its own too
         self.assertEqual(footprint(scene), ["empty.py", "list.py"])
         self.assertEqual(
-            pieces.turns(chain(scene), CID),
-            [n for n, snap in enumerate(chain(scene).snaps) if CID in snap.carries + snap.done],
+            pieces.turns(chain(scene), row_id(scene, P)),
+            [n for n, snap in enumerate(chain(scene).snaps) if row_id(scene, P) in snap.carries + snap.done],
         )
 
     def test_a_turn_with_no_prompt_in_the_chain_is_read_from_the_snapshot_before_it(self):
@@ -113,7 +128,7 @@ class FootprintTests(unittest.TestCase):
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle[P]}")  # made again in its window
         self.assertEqual(address(scene), first)  # the same content under the same question: the same address
         held, tree = chain(scene), claims.load(scene.project)
-        found = pieces.of(tree)[("", CID)]
+        found = pieces.of(tree)[("", row_id(scene, P))]
         stepped = {**found, "rows": [{**found["rows"][0], "step": STEP}, *found["rows"][1:]]}
         again = pieces.address(scene.project, scene.where, held.snaps[-1].tree, "", stepped, footprint(scene))
         self.assertNotEqual(again, first)  # a row's step is part of its question
@@ -139,8 +154,10 @@ class FootprintTests(unittest.TestCase):
         scene, handle = approved(self)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle[P]}", f"done {handle[P]}")
         last = chain(scene).snaps[-1]
-        self.assertEqual(dict(last.addresses), {CID: address(scene)})
-        self.assertEqual(pieces.last_done(chain(scene), CID), (len(chain(scene).snaps) - 1, address(scene)))
+        self.assertEqual(dict(last.addresses), {row_id(scene, P): address(scene)})
+        self.assertEqual(
+            pieces.last_done(chain(scene), row_id(scene, P)), (len(chain(scene).snaps) - 1, address(scene))
+        )
         self.assertIsNone(pieces.last_done(chain(scene), QID))
 
     def test_a_piece_done_is_open_again_where_a_later_change_touches_its_files(self):
@@ -192,7 +209,7 @@ def windows(test):
         check = {"words": f"The {which} check holds.", "command": f"test -f {shlex.quote(str(ok))}"}
         scene.picked(one(said, ident, check), "--ticked", "0")
     handles = reading.handles(claims.load(scene.project))
-    return scene, {said: handles[("", claims.claim_id("", said))] for said in (P, Q)}
+    return scene, {said: handles[("", row_id(scene, said))] for said in (P, Q)}
 
 
 def windowed(scene, *steps):
@@ -211,8 +228,8 @@ def windowed(scene, *steps):
 
 def kept(scene, said):
     """The key the chain keeps the result of the piece's command by, at its address now."""
-    found = pieces.of(claims.load(scene.project))[("", claims.claim_id("", said))]
-    return claims.digest("checked", claims.hold_tick("", found["holds"][0]), address(scene, claims.claim_id("", said)))
+    found = pieces.of(claims.load(scene.project))[("", row_id(scene, said))]
+    return claims.digest("checked", claims.hold_tick("", found["holds"][0]), address(scene, row_id(scene, said)))
 
 
 class WindowTests(unittest.TestCase):
@@ -231,7 +248,10 @@ class WindowTests(unittest.TestCase):
             ("shared.py", "a = 1\nb = 2\n"),
             f"done {handle[Q]}",
         )
-        self.assertEqual(dict(chain(scene).snaps[-1].owners)["shared.py"], ((CID, 1), (QID, 1)))
+        self.assertEqual(
+            dict(chain(scene).snaps[-1].owners)["shared.py"],
+            ((row_id(scene, P), 1), (row_id(scene, Q), 1)),
+        )
         first = address(scene)
         said = windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nb = 3\n"), f"done {handle[Q]}")
         self.assertNotIn(words.piece_reopened(P, ["shared.py"]), said)
@@ -263,10 +283,10 @@ class WindowTests(unittest.TestCase):
             ("shared.py", "a = 1\nb = 2\n"),
             f"done {handle[Q]}",
         )
-        first = {said: address(scene, claims.claim_id("", said)) for said in (P, Q)}
+        first = {said: address(scene, row_id(scene, said)) for said in (P, Q)}
         said = windowed(scene, ("shared.py", "# notes\na = 1\nb = 2\n"))  # no piece's window, and no piece's line
         self.assertFalse(any(words.BLOCK_REOPENED.split("{")[0] in line for line in said), said)
-        self.assertEqual({said: address(scene, claims.claim_id("", said)) for said in (P, Q)}, first)
+        self.assertEqual({said: address(scene, row_id(scene, said)) for said in (P, Q)}, first)
         self.assertEqual([dict(chain(scene).snaps[-1].checked).get(kept(scene, said)) for said in (P, Q)], ["held"] * 2)
         said = windowed(scene, ("shared.py", "# notes\na = 1\nb = 5\n"))  # Q's own line, in no piece's window
         self.assertNotIn(words.piece_reopened(P, ["shared.py"]), said)
@@ -297,7 +317,7 @@ class WindowTests(unittest.TestCase):
         noted = words.carries_noted("", P)
         with mock.patch.object(work, "snapshot", side_effect=work.GitFailed):
             self.assertEqual(hooks._window(project, where, session, "carries", noted), {})
-        self.assertEqual(hooks._window(project, where, session, "carries", noted)["claim"], CID)
+        self.assertEqual(hooks._window(project, where, session, "carries", noted)["claim"], row_id(scene, P))
 
 
 class OwnersTests(unittest.TestCase):
@@ -363,7 +383,7 @@ class OwnersTests(unittest.TestCase):
         windowed(scene, f"carries {handle[P]}", ("shared.py", "a = 1\n"), f"done {handle[P]}")
         tree = chain(scene).snaps[-1].tree
         here = pieces.owners_at(scene.project, scene.where, tree)
-        self.assertEqual(here["shared.py"], [CID])
+        self.assertEqual(here["shared.py"], [row_id(scene, P)])
         self.assertIs(pieces.owners_at(scene.project, scene.where, tree), here)  # asked once a process
         scene.write("shared.py", "a = 2\n")  # by another hand since: no piece's line
         now = work.snapshot(scene.project, scene.where)
@@ -373,7 +393,7 @@ class OwnersTests(unittest.TestCase):
         scene, handle = windows(self)
         windowed(scene, f"carries {handle[P]}", ("shared.py", "a = 1\n"), ("other.py", "b\n"), f"done {handle[P]}")
         held, tree = chain(scene), claims.load(scene.project)
-        found, now = pieces.of(tree)[("", CID)], held.snaps[-1].tree
+        found, now = pieces.of(tree)[("", row_id(scene, P))], held.snaps[-1].tree
         prints = footprint(scene)
         owners = pieces.owners_at(scene.project, scene.where, now)
         lined = pieces.address(scene.project, scene.where, now, "", found, prints, owners)
@@ -401,11 +421,41 @@ class OwnersTests(unittest.TestCase):
         now = held.snaps[-1].tree
         owners = pieces.owners_at(scene.project, scene.where, now)
         args = (scene.project, scene.where, tree, held, ["shared.py"], now, owners)
-        self.assertEqual(pieces.unmoved(*args, {}), {CID: dict(held.snaps[-1].addresses)[CID]})
-        self.assertEqual(pieces.unmoved(*args, {("", CID): P}), {})  # done again now: run as any done
-        bare = {**pieces.of(tree)[("", CID)], "holds": []}
-        with mock.patch.object(pieces, "of", return_value={("", CID): bare}):
+        self.assertEqual(
+            pieces.unmoved(*args, {}), {row_id(scene, P): dict(held.snaps[-1].addresses)[row_id(scene, P)]}
+        )
+        self.assertEqual(pieces.unmoved(*args, {("", row_id(scene, P)): P}), {})  # done again now: run as any done
+        bare = {**pieces.of(tree)[("", row_id(scene, P))], "holds": []}
+        with mock.patch.object(pieces, "of", return_value={("", row_id(scene, P)): bare}):
             self.assertEqual(pieces.unmoved(*args, {}), {})
+
+
+class MissingOwnersTests(unittest.TestCase):
+    def test_a_chain_with_no_owners_gives_a_piece_all_its_work(self):
+        scene = Scene(self)
+        with (
+            mock.patch.object(pieces, "owners_at", return_value=None),
+            mock.patch.object(pieces, "footprint", return_value=[]),
+        ):
+            self.assertIsNone(pieces.own_paths(scene.project, scene.where, object(), CID, "tree"))
+        self.assertEqual(pieces._own(None, CID, ["a.py"]), ["a.py"])
+        held = SimpleNamespace(snaps=[SimpleNamespace(tree="before"), SimpleNamespace(tree="after", owners=None)])
+        self.assertEqual(pieces.own_step(scene.project, scene.where, held, 0, 1, frozenset()), ("before", "after"))
+
+    def test_a_path_gone_from_a_turn_is_taken_out_of_its_step(self):
+        scene = Scene(self)
+        held = SimpleNamespace(snaps=[SimpleNamespace(tree="before"), SimpleNamespace(tree="after", owners={})])
+        with (
+            mock.patch.object(pieces, "owners_of", return_value={}),
+            mock.patch.object(pieces, "_tags", return_value=[CID]),
+            mock.patch.object(pieces, "_mine", return_value=(["one\n"], [])),
+            mock.patch.object(work, "entries", side_effect=[{"gone.py": ("100644", "old")}, {}]),
+            mock.patch.object(work, "lines", side_effect=[["one\n"], []]),
+            mock.patch.object(work, "rewritten", return_value="made"),
+        ):
+            self.assertEqual(
+                pieces.own_step(scene.project, scene.where, held, 0, 1, frozenset({"gone.py"})), ("made", "made")
+            )
 
 
 if __name__ == "__main__":

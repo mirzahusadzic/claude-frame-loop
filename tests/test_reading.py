@@ -14,11 +14,28 @@ from unittest import mock
 import launch
 import link
 from scene import ROOT, Scene, texts, told_pieces
-from test_footprint import CID, work_on
-from test_judged import judging, pieced
+from test_footprint import work_on
+from test_judged import judging
 from test_pieces import P, R, S
 
 from frameloop import account, claims, hooks, machine, now, reading, recoil, watch, words, work
+
+
+def row_id(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def handle_for(scene, said, place=""):
+    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+
+
+def plan_of(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.plan_of(row)
+
 
 SAID = "1. Notes are kept in the order they came.\n2. A test lists them."
 RAN = ["baseline", "repeat", "ablation", "input-inversion"]  # every line the part's own: none to cut in their stead
@@ -44,7 +61,11 @@ def frames_read(scene):
 
 def kept(scene, said=R):
     """The reading kept for the part of these words."""
-    (row,) = [row for row in pieced(scene) if row["claim"] == claims.claim_id("", said)][-1:]
+    plan = plan_of(scene, P)
+    rows = machine.readings(scene.where, claims.plans(scene.framed()))
+    (row,) = [
+        row for row in rows if set(row["sides"]) == {"piece"} and row["claim"] == claims.claim_id("", said, plan)
+    ][-1:]
     return row
 
 
@@ -93,7 +114,7 @@ class ReaderTests(unittest.TestCase):
         alert = machine.live(scene.where, scene.session)["alert"]
         self.assertTrue(alert.startswith(words.CHECK_FAILED.split("{")[0]) and why in alert, alert)
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
-        self.assertEqual(turn["owed"], [["", CID]])
+        self.assertEqual(turn["owed"], [["", row_id(scene, P)]])
 
 
 class OutcomeTests(unittest.TestCase):
@@ -101,7 +122,7 @@ class OutcomeTests(unittest.TestCase):
         scene, lines = done(self)
         self.assertEqual(scene.standing("", P).tension, "fulfilled")
         row, part = kept(scene), next(each for each in reading.part_claims(_row(scene)) if each["words"] == R)
-        address = dict(work.chain(scene.project, scene.where).snaps[-1].addresses)[CID]
+        address = dict(work.chain(scene.project, scene.where).snaps[-1].addresses)[row_id(scene, P)]
         self.assertEqual(
             (row["step"], row["sides"], row["outcome"]), (claims.step_digest(part), {"piece": address}, "rests")
         )
@@ -220,7 +241,9 @@ class WhatIsSentTests(unittest.TestCase):
     def test_a_gadfly_missing_too_old_or_failing_is_not_read_and_says_why(self):
         scene, lines = done(self, reader="fail")
         scene.told_unread(lines, P, words.gadfly_failed(1))
-        self.assertEqual(machine.readings(scene.where), [])  # tried again at the next turn's end, as owed
+        self.assertEqual(
+            machine.readings(scene.where, claims.plans(scene.framed())), []
+        )  # tried again at the next turn's end, as owed
 
         scene, handle = judging(self)
         scene.fakes(claude={"result": SAID}, gadfly={"version": "0.16.0"})
@@ -271,7 +294,7 @@ class PlaceTests(unittest.TestCase):
         lines = scene.turn(bumped).splitlines()
         self.assertTrue(lines[0].startswith(words.TURN.format(places="the root")), lines)
         held = work.chain(scene.project, scene.where)
-        self.assertEqual(reading.piece.footprint(scene.project, scene.where, held, CID), ["vendor"])
+        self.assertEqual(reading.piece.footprint(scene.project, scene.where, held, row_id(scene, P)), ["vendor"])
         self.assertEqual(scene.standing("", P).tension, "fulfilled")
         (scene.project / "vendor" / "lib.py").write_text("three\n", "utf-8")
         scene.git("commit", "-q", "-am", "Three", cwd=scene.project / "vendor")
@@ -287,8 +310,15 @@ class TurnEndTests(unittest.TestCase):
         scene, handle = judging(self)
         empty = work.git(scene.project, "mktree", more=work.store(scene.project, scene.where), given="").strip()
         forged = [
-            {"event": "ticked", "claim": CID, "place": ""},
-            {"event": "change", "place": "", "before": empty, "after": empty, "carries": [CID], "session": "x"},
+            {"event": "ticked", "claim": row_id(scene, P), "place": ""},
+            {
+                "event": "change",
+                "place": "",
+                "before": empty,
+                "after": empty,
+                "carries": [row_id(scene, P)],
+                "session": "x",
+            },
         ]
         with (scene.where / machine.LOG).open("a", encoding="utf-8") as log:
             log.write("".join(json.dumps(row) + "\n" for row in forged))
@@ -343,7 +373,14 @@ class ChainTests(unittest.TestCase):
         work_on(scene, {"README.md": "a first change\n"})
         fake = self.made_up_tree(scene)
         rows = (
-            {"event": "change", "place": "", "before": fake, "after": fake, "carries": [CID], "session": scene.session},
+            {
+                "event": "change",
+                "place": "",
+                "before": fake,
+                "after": fake,
+                "carries": [row_id(scene, P)],
+                "session": scene.session,
+            },
             {"event": "turn", "session": scene.session, "tree": fake, "said": ""},
         )
         scene.hook("UserPromptSubmit", prompt="Go on.")
@@ -369,7 +406,7 @@ class ChainTests(unittest.TestCase):
         self.assertIn(
             words.check_lines("command", "The list tests pass.", "failed", [])[0], told_pieces(said)
         )  # a fault line, after the turn's
-        self.assertEqual(work.chain(scene.project, scene.where).snaps[-1].carries, (CID,))  # its work kept
+        self.assertEqual(work.chain(scene.project, scene.where).snaps[-1].carries, (row_id(scene, P),))  # its work kept
 
     def test_where_the_chain_cannot_be_followed_the_turn_says_the_work_before_could_not_be_found(self):
         scene, handle = judging(self)
@@ -441,7 +478,7 @@ class OnceTests(unittest.TestCase):
         made = [call for call in scene.calls("claude") if "notes = sorted(notes)" in call["stdin"]]
         self.assertEqual(len(made), 1)
         self.assertEqual(len(frames_read(scene)), 2)  # one a part
-        self.assertEqual(len(machine.readings(scene.where)), 2)
+        self.assertEqual(len(machine.readings(scene.where, claims.plans(scene.framed()))), 2)
 
 
 class OwedTests(unittest.TestCase):
@@ -455,7 +492,7 @@ class OwedTests(unittest.TestCase):
         self.assertFalse(any("not read" in piece for piece in lines[0].split(words.SEP)))
         self.assertEqual(machine.live(scene.where, scene.session)["alert"], words.check_failed(1, why))  # the same
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
-        self.assertEqual(turn["owed"], [["", CID]])
+        self.assertEqual(turn["owed"], [["", row_id(scene, P)]])
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
         scene.turn(lambda: None)  # no work changed in this turn: what is owed is checked all the same
         self.assertEqual(scene.standing("", P).tension, "fulfilled")
@@ -467,14 +504,14 @@ class OwedTests(unittest.TestCase):
         machine.set_switch(scene.where, False)
         scene.turn(lambda: None)
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
-        self.assertEqual(turn["owed"], [["", CID]])  # carried over: the person's switch is off
+        self.assertEqual(turn["owed"], [["", row_id(scene, P)]])  # carried over: the person's switch is off
         tree, ticks = claims.load(scene.project), hooks.see(scene.project).ticks
         rows = [row for row in machine.logged(scene.where)]
         with mock.patch.object(machine, "waited", side_effect=machine.Locked):
             read, unread, block = reading.turn(
                 scene.project, scene.where, tree, ticks, "", None, scene.session, time.monotonic() + 60, rows
             )
-        self.assertEqual(unread[("", CID)][1], words.READING_LOCKED)
+        self.assertEqual(unread[("", row_id(scene, P))][1], words.READING_LOCKED)
         self.assertEqual(block, {"rows": [(P, "unread", words.READING_LOCKED)]})  # told in the block too
         self.assertTrue(words.failed_check(words.READING_LOCKED))
 
@@ -547,7 +584,14 @@ class LateWriterTests(unittest.TestCase):
             changes = {"data/big.py": big, "list.py": "notes = sorted(notes)\n"}
             told = work_on(scene, changes, f"carries {handle}", f"done {handle}")
         self.assertEqual(len(scene.calls("claude")), before)  # no writer asked: never cut and sent in part
-        self.assertEqual([row for row in machine.readings(scene.where) if row.get("outcome") == "rests"], [])
+        self.assertEqual(
+            [
+                row
+                for row in machine.readings(scene.where, claims.plans(scene.framed()))
+                if row.get("outcome") == "rests"
+            ],
+            [],
+        )
         self.assertNotEqual(scene.standing("", P).tension, "fulfilled")  # no row told as passed
         line = next(each for each in told if each.startswith("frame-loop: check: could not run"))
         self.assertRegex(

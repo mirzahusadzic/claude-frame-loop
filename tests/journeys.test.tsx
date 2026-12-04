@@ -193,7 +193,7 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
         const { asked: _asked, laid: _laid, ...fields } = frame.draft
         await $.tool.call({ tool: TOOL, ...fields } as any) // its result is the session's, hidden from the transcript
         const sent = JSON.parse(written[`${DATA}/drafts/${SESSION}.json`] ?? 'null')
-        expect(sent).toEqual(frame.draft) // the band sent what the Python half sent: the person's request among it
+        expect(sent, `frame ${k}: the band sent ${JSON.stringify(sent)}`).toEqual(frame.draft) // the band sent what the Python half sent
       }
       } catch (error) {
         misses.push(`frame ${k} (${text}): the band could not: ${String(error).split('\n')[0]}`)
@@ -229,8 +229,6 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
       expect([...journey.faults, ...unasked, ...left, ...misses].length).toBeGreaterThan(0) // passes now: take it off pending
       return
     }
-    expect(unasked).toEqual([])
-    expect(left).toEqual([])
-    expect(misses).toEqual([])
+    expect({ unasked, left, misses }).toEqual({ unasked: [], left: [], misses: [] })
   })
 }

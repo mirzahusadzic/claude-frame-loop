@@ -49,8 +49,11 @@ def due(tree: claims.Tree, addresses: dict, kept: set) -> list[tuple]:
         for thing in each["holds"] if cid in addresses else []:
             once(place, thing, addresses[cid])
     for place, thing, named in pacts(tree):  # each contract joining a piece done in this turn, run once
+        plan = claims.plan_of(thing)  # a contract names its pieces inside its own plan
         done = sorted(
-            addresses[claims.claim_id(place, said)] for said in named if claims.claim_id(place, said) in addresses
+            addresses[claims.claim_id(place, said, plan)]
+            for said in named
+            if claims.claim_id(place, said, plan) in addresses
         )
         if done:
             once(place, thing, *done)

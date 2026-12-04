@@ -28,6 +28,8 @@ SUITE_MARK = ".made-by-the-suite"  # tests/pinned_home.py writes it in each home
 # Apart from the installed plugin's ~/.frame/claude, whose switch and log mean other things, until this replaces it.
 MACHINE = (".frame", "loop", "claude")
 SWITCH, FILTERS, READINGS = "switch", "filters", "readings.jsonl"
+READINGS_DIR = "readings"  # a finished plan's readings live under readings/<its digest>.jsonl
+RETIRED = "retired"  # each retired plan's ticks, out of approved.json, by its file's name; the check never reads it
 LOG, WATCH, LOCK = "log.jsonl", "watch.json", "watch.lock"
 SWITCH_TEXT = {True: "on\n", False: "off\n"}
 LAST = "holds.json"  # the last result of each hold and contract check that did not hold, by its key
@@ -80,6 +82,12 @@ def folder(project: Path) -> Path:
     name = re.sub(r"[^a-z0-9-]+", "-", project.name.lower()).strip("-") or "project"
     digest = hashlib.sha256(host.path_key(project.resolve()).encode("utf-8")).hexdigest()[:16]
     return home().joinpath(*MACHINE, f"{name}-{digest}")
+
+
+def plan_folder(plan: str) -> str:
+    """The folder a plan's records live under, by a digest of the plan; "" for the joined plan, whose records keep
+    the flat names."""
+    return "" if plan == "" else claims.digest("plan", plan)[:16]
 
 
 def held_by(project: Path) -> bool:
@@ -247,10 +255,13 @@ def keep_reading(
     trials: list,
     runs: str,
     records: str,
+    plan: str = "",
 ) -> None:
     """Keeps one reading: the claim's digest, its step's and the prediction it was made against, the tree id it read
     and its sides, a piece's address or a task's, the outcome, the trials in short, and its evidence: the folder of
-    its runs and the digest of their records. The reading calls it; a row counts only as reading.stands holds it."""
+    its runs and the digest of their records. The reading calls it; a row counts only as reading.stands holds it.
+    With a plan, the row is appended to that plan's own readings/<digest>.jsonl; the joined plan keeps the flat
+    readings.jsonl."""
     if outcome not in OUTCOMES:
         raise ValueError(outcome)
     if predicts not in claims.PREDICTS:
@@ -268,12 +279,21 @@ def keep_reading(
         "runs": runs,
         "records": records,
     }
-    watch.kept(where, (READINGS,), lambda: _append(where / READINGS, row))  # a hook's own write, recorded
+    name = READINGS if plan == "" else f"{READINGS_DIR}/{plan_folder(plan)}.jsonl"
+    watch.kept(where, (name,), lambda: _append(where / name, row))  # a hook's own write, recorded
 
 
-def readings(where: Path) -> list[dict]:
-    """The kept readings in their form; whether one counts is reading.stands's to say."""
-    return [row for row in _rows(where, READINGS) if is_reading(row)]
+def readings(where: Path, plans=None) -> list[dict]:
+    """The kept readings in their form; whether one counts is reading.stands's to say. With no plans given, the
+    joined plan's flat readings alone; with plans, the flat ones where "" is among them and each named plan's own
+    readings/<digest>.jsonl."""
+    if plans is None:
+        return [row for row in _rows(where, READINGS) if is_reading(row)]
+    found = [row for row in _rows(where, READINGS) if is_reading(row)] if "" in plans else []
+    for plan in sorted({each for each in plans if each}):
+        name = f"{READINGS_DIR}/{plan_folder(plan)}.jsonl"
+        found += [row for row in _rows(where, name) if is_reading(row)]
+    return found
 
 
 def lasts(where: Path) -> dict:
@@ -496,22 +516,72 @@ def plain_name(session: str) -> Optional[str]:
 
 
 # The files of its folders the watch keeps: each proposal by its id, each account, and each session's line.
-WATCHED_NAMES = re.compile(rf"{PROPOSALS}/\d+\.json|(?:{ACCOUNTS}|{LIVE})/[^/]+\.json")
+WATCHED_NAMES = re.compile(
+    rf"{PROPOSALS}/\d+\.json|(?:{ACCOUNTS}|{LIVE})/[^/]+\.json"
+    rf"|{READINGS_DIR}/[0-9a-f]{{16}}\.jsonl|{ACCOUNTS}/[0-9a-f]{{16}}/[^/]+\.json"
+)
 
 
-def watched(name: str) -> bool:
-    """Whether the watch keeps a file of the machine folder, by its path from it, as _hashes finds them."""
-    return name in WATCHED or WATCHED_NAMES.fullmatch(name) is not None
+def watched(name: str, plans=None) -> bool:
+    """Whether the watch keeps a file of the machine folder, by its path from it, as _hashes finds them: the flat
+    records, and each plan's own readings/<digest>.jsonl and accounts/<digest>/*.json. With plans given, a plan's own
+    record is kept only while that plan is in the frame; the flat records are kept as the joined plan's."""
+    joined = plans is None or "" in plans
+    if not joined and (name == READINGS or re.fullmatch(rf"{ACCOUNTS}/[^/]+\.json", name) is not None):
+        return False
+    if name in WATCHED:
+        return True
+    if WATCHED_NAMES.fullmatch(name) is None:
+        return False
+    digest = _plan_digest(name)
+    return plans is None or digest is None or digest in {plan_folder(plan) for plan in plans if plan}
 
 
-def _hashes(where: Path, project: Path) -> dict[str, str]:
+def _plan_digest(name: str) -> Optional[str]:
+    """The digest of the plan whose own records `name` holds, by its path from the machine folder; None for a flat
+    record or any other file."""
+    parts = name.split("/")
+    if len(parts) == 2 and parts[0] == READINGS_DIR and re.fullmatch(r"[0-9a-f]{16}\.jsonl", parts[1]) is not None:
+        return parts[1][:16]
+    if len(parts) == 3 and parts[0] == ACCOUNTS and re.fullmatch(r"[0-9a-f]{16}", parts[1]) is not None:
+        return parts[1]
+    return None
+
+
+def _hashes(where: Path, project: Path, plans=None) -> dict[str, str]:
     """The state of each file the watch keeps, by its path: the ticks, the switch, filter trust, the readings, the
-    log, the last results, the snapshots and the starts (WATCHED); every proposal, account and live file; and every
-    frame file of the project. No run folder, nor withhold.json or writer/, is among them."""
-    found = {name: _digest(where / name) for name in WATCHED}
-    for folder in (PROPOSALS, ACCOUNTS, LIVE):
+    log, the last results, the snapshots and the starts (WATCHED); every proposal, account and live file; each
+    finished plan's own readings and accounts; and every frame file of the project. No run folder, nor withhold.json
+    or writer/, is among them. With plans given, only those plans' own records beside the flat ones; with none
+    given, every own record on disk."""
+    joined = plans is None or "" in plans
+    found = {name: _digest(where / name) for name in WATCHED if name != READINGS or joined}
+    folders = (PROPOSALS, LIVE, *((ACCOUNTS,) if joined else ()))
+    for folder in folders:
         held = sorted((where / folder).glob("*.json"))
         found.update({f"{folder}/{path.name}": _digest(path) for path in held if watched(f"{folder}/{path.name}")})
+    wanted = None if plans is None else {plan_folder(plan) for plan in plans if plan}
+    readings_dir = where / READINGS_DIR
+    readings = (
+        sorted(readings_dir.glob("*.jsonl"))
+        if wanted is None and readings_dir.is_dir() and not readings_dir.is_symlink()
+        else [readings_dir / f"{each}.jsonl" for each in sorted(wanted or ())]
+    )
+    for path in readings:
+        name = f"{READINGS_DIR}/{path.name}"
+        if watched(name, plans):
+            found[name] = _digest(path)
+    accounts_dir = where / ACCOUNTS
+    folders = (
+        sorted(wanted or ()) if wanted is not None else sorted(accounts_dir.glob("*")) if accounts_dir.is_dir() else ()
+    )
+    for folder in folders:
+        sub = accounts_dir / folder
+        if sub.is_symlink() or not sub.is_dir() or re.fullmatch(r"[0-9a-f]{16}", sub.name) is None:
+            continue
+        for path in sorted(sub.glob("*.json")):
+            name = f"{ACCOUNTS}/{sub.name}/{path.name}"
+            found[name] = _digest(path)
     found.update({path.relative_to(project).as_posix(): _digest(path) for path in claims.frame_files(project)})
     return {name: held for name, held in found.items() if held is not None}
 

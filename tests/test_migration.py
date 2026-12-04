@@ -11,9 +11,26 @@ from pathlib import Path
 from unittest import mock
 
 from scene import Scene, shown
-from test_pieces import ROOT, P, piece
+from test_pieces import ROOT, P, one, piece
 
 from frameloop import claims, host, machine, reading, words
+
+
+def row_id(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def handle_for(scene, said, place=""):
+    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+
+
+def plan_of(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.plan_of(row)
+
 
 OLDER = Path(__file__).resolve().parent / "older"
 
@@ -25,15 +42,15 @@ def laid(scene, form):
             scene.write(path.relative_to(OLDER / form).as_posix(), path.read_text("utf-8"))
 
 
-def walk(scene):
+def walk(scene, draft=None, carried=P):
     """The session starts, a plan is proposed and approved whole, and one turn works on its piece and ends: what
     the approval answered, and what the person read at the turn's end."""
     scene.hook("SessionStart")
-    said = scene.propose(piece())
+    said = scene.propose(piece() if draft is None else draft)
     assert said["id"] is not None, said
     code, answer = scene.approving(said["id"], "--ticked", "0")
     assert code == 0, answer
-    handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", P))]
+    handle = handle_for(scene, carried)
     scene.hook("UserPromptSubmit", prompt="Build it.")
     scene.shell(f": frame-loop carries {handle}", call="walk-0")
     scene.write("list.py", "notes = sorted(notes)\n")
@@ -94,9 +111,19 @@ class MigrationTests(unittest.TestCase):
     def test_a_frame_of_the_1_december_build_walks_to_an_approved_plan(self):
         scene = Scene(self)
         laid(scene, "build-2026-12-01")
-        answer, person = walk(scene)
+        fresh = "Counts are kept for a year."
+        draft = one(fresh, check={"words": "The year tests pass.", "command": "python3 -m unittest test_list"})
+        answer, person = walk(scene, draft, fresh)
         self.assertEqual(answer["written"], [str(scene.project / ROOT)])
         self.assertTrue(person.startswith(words.BLOCK_NAME), person)
+        self.assertEqual(
+            [each["words"] for each in claims.load(scene.project).frames[""]["claims"]],
+            [P, fresh],
+        )  # the earlier rows stand, and the new plan joins them beside
+        held = json.loads((scene.project / ROOT).read_text("utf-8"))
+        self.assertNotIn("split", held)  # mended by the approval that wrote it
+        self.assertNotIn("open", held)
+        self.assertEqual(claims.load(scene.project).faults, {})
 
     def test_the_machines_old_approvals_and_switch_walk_to_an_approved_plan(self):
         scene = Scene(self)

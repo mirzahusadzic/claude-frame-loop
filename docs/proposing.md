@@ -37,14 +37,20 @@ Talk and questions get none, and nothing stops work done with no plan.
 
 #### A new request over an earlier plan
 
-A plan approved for a new request joins the plans before it in the same frame. Its tasks, pieces and checks are added
-beside theirs, and theirs stay as they stand: passed, open, or closed by you. A row the new plan lays out again in
-the same words takes the old one's place, though, so a task you closed opens again.
+A plan approved for a new request joins the plans before it in the same frame. Each row, check and found item carries
+the plan that wrote it, and only what the frame holds now is listed or read.
 
-- **Nothing ends a plan as a whole yet.** Each task stays in the frame, and one still open keeps the plan from being at
-  rest until it passes, or until you close it after a mismatch the check found.
-- **Laid out again, not added.** A plan proposed again with a reason replaces only the rows it lays out again (see
-  [when the check finds a mismatch](#when-the-check-finds-a-mismatch)).
+- **A finished plan is retired whole.** Where every numbered row of a plan has passed or is closed by you, the next
+  approval retires that plan whole into `.frame/retired/`, under a name made from its text, and the line above the
+  prompt says how many it retired. What is retired is kept but never read, and only what the frame holds now is listed
+  or read.
+- **A full frame.** Where a new plan would make the frame larger than frame-loop reads, the approval is refused with
+  how many plans are still open. Finish one, or close its tasks, and approve again.
+- **A new plan starts fresh.** A plan approved after one left does not take up its rows by their words: the same words
+  laid out again are a new row, read again.
+- **Laid out again, its own rows alone.** A plan proposed again with a reason replaces only the rows of its own plan,
+  leaving other plans as they stand (see [when the check finds a mismatch](#when-the-check-finds-a-mismatch)). Rows it
+  no longer lays out are kept with what left, and the picker shows each to leave out.
 
 #### What your request is
 

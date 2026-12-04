@@ -22,11 +22,13 @@ def of(tree: claims.Tree) -> dict:
             piece = claims.piece_of(frame, claim)
             if piece is None:  # a row above the pieces: it stands by them, and is in none
                 continue
-            found.setdefault((place, claims.claim_id(place, piece)), {"words": piece, "rows": [], "holds": []})
-            found[(place, claims.claim_id(place, piece))]["rows"].append(claim)
+            key = (place, claims.claim_id(place, piece, claims.plan_of(claim)))
+            found.setdefault(key, {"words": piece, "rows": [], "holds": []})
+            found[key]["rows"].append(claim)
         for hold in frame["holds"]:
-            if "piece" in hold:
-                found[(place, claims.claim_id(place, hold["piece"]))]["holds"].append(hold)
+            if "piece" in hold:  # a hold names its piece inside its own plan
+                key = (place, claims.claim_id(place, hold["piece"], claims.plan_of(hold)))
+                found[key]["holds"].append(hold)
     for piece in found.values():
         piece["rows"].sort(key=lambda claim: claim["narrows"] is not None)  # its own row first, the rest in order
     return found
@@ -75,8 +77,8 @@ def address(
     every window leaves it where it was; a path whose lines are not followed is its object there, a path gone as none;
     and a path where it owns no line is not in it, as no work of its own lies there. Where no owners are kept, each
     path is its object. The same address is the same content under the same question."""
-    rows = sorted([claims.claim_id(place, each["words"]), claims.step_digest(each)] for each in piece["rows"])
-    cid = claims.claim_id(place, piece["words"])
+    rows = sorted([claims.row_id(place, each), claims.step_digest(each)] for each in piece["rows"])
+    cid = claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0]))
     owners = owners_at(project, where, tree) if owners is None else owners
     ids = work.trees(project, where, tree, list(paths)) if paths else {}
     found = []
@@ -403,7 +405,7 @@ def owed(project: Path, where: Path, tree: claims.Tree, held: work.Chain, keys: 
     there. Its rows are judged now, as at that done."""
     passed, judge = kept(held), {}
     for (place, cid), each in sorted(of(tree).items()):
-        rows = {(place, claims.claim_id(place, claim["words"])) for claim in each["rows"]}
+        rows = {(place, claims.row_id(place, claim)) for claim in each["rows"]}
         done = last_done(held, cid)
         if done is None or not rows & set(keys):
             continue

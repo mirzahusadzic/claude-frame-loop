@@ -27,7 +27,7 @@ from unittest import mock
 
 from scene import ROOT, Scene, by_command, declared, entry, lay, on_item
 
-from frameloop import claims, machine, reading, words
+from frameloop import claims, ledger, machine, proposal, reading, words
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from told import band as told_band  # noqa: E402  (scripts/ on the path first)
@@ -182,7 +182,10 @@ class Band:
         """A prompt: the person's own line, gathered as the request and looked at first; or the band's own submit,
         which passes no hook of the band's, so no look comes before the hooks'."""
         if composer:
-            self.asked = text if self.fresh or not self.asked else f"{self.asked}\n{text}"
+            anew = self.fresh or not self.asked
+            self.asked = text if anew else f"{self.asked}\n{text}"
+            if anew:
+                self.laid = None  # the prompt the first call answers is made for this request alone
             self.fresh = False
             self.look()
         return self.hook("UserPromptSubmit", prompt=text)
@@ -293,6 +296,19 @@ NOTES = HERE / "notes"  # the notes tool before and after its one change, which 
 SAID = "1. The list shows notes in the order they came.\n2. Running the export command writes one file for each note."
 
 
+def _row_id(tree, place, said):
+    """The id of the row of these words, in its own plan."""
+    row = next(each for each in tree.frames[place]["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def _kept_plan(fields, asked):
+    """The plan id the next stored proposal gets: the first sixteen hex of its bytes, with proposal id 1."""
+    held = {**ledger.proposal_of({**fields, "asked": asked, "laid": ledger.laid_of(asked)}), "id": "1"}
+    raw = (json.dumps(held, ensure_ascii=False, indent=1) + "\n").encode("utf-8")
+    return proposal.shown(raw)[:16]
+
+
 class Check:
     """A step of the session's that tells what the session was told, held once its turn has ended: `test` gives the
     fault, or None. With `kit`, what it holds is the band's own text, which only the kit sees: the step goes into the
@@ -323,7 +339,8 @@ def _first_plan(band):
     fields = _ledger(items, [(piece, ["IM1", "EV1"])], "Notes in order")
 
     def work():
-        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", piece))]
+        tree = claims.load(scene.project)
+        handle = reading.handles(tree)[("", _row_id(tree, "", piece))]
         scene.shell(f": frame-loop carries {handle}", call="m1")
         scene.call(lambda: scene.write("notes.py", "notes = sorted(notes, key=added)\n"), tool="Write", call="w1")
         scene.shell(f": frame-loop done {handle}", call="m2")
@@ -395,12 +412,13 @@ def _two_tasks(band, missing=(), failing=False, readers=None):
             ids.append("EV1")
         order.append((piece, ids))
     fields = _ledger(items, order, "Notes in order, and exported")
+    plan = _kept_plan(fields, "Keep my notes in the order they came, and let me export them.")
 
     def done(pieces=PIECES):
-        handles = reading.handles(claims.load(scene.project))
+        tree, handles = claims.load(scene.project), reading.handles(claims.load(scene.project))
         names = ["notes.py", "README.md"]
         for n, piece in enumerate(pieces, 1):  # each piece writes its file while carried, the last every one left
-            handle = handles[("", claims.claim_id("", piece))]
+            handle = handles[("", _row_id(tree, "", piece))]
             scene.shell(f": frame-loop carries {handle}", call=f"c{n}")
             for name in names[n - 1 :] if n == len(pieces) else names[n - 1 : n]:
                 text = (NOTES / "after" / name).read_text("utf-8")
@@ -431,7 +449,7 @@ def _two_tasks(band, missing=(), failing=False, readers=None):
     return {
         "setup": TWO_TASKS,
         "readers": {
-            f"reading-{claims.claim_id('', part)[:16]}": reader
+            f"reading-{claims.claim_id('', part, plan)[:16]}": reader
             for part, reader in [*((part, "gap") for part in missing), *(readers or {}).items()]
         },
         "actions": {
@@ -553,6 +571,37 @@ def _groups(band):
     }
 
 
+def _finished_plan(band):
+    """A first plan finished and read, then a second approved: the first leaves the frame beside it, and its
+    numbered rows are told after the approval."""
+    first = _first_plan(band)
+    task = "Notes can be searched."
+    piece = "The list keeps a search of the notes."
+    items = [
+        declared("UP2", task),
+        entry("IM2", "The list prints the notes a search finds.", rests=[on_item("UP2")]),
+        entry("EV2", "The search tests pass.", by_command("Run them.", "test -f pass"), [on_item("IM2")]),
+    ]
+    fields = _ledger(items, [(piece, ["IM2", "EV2"])], "Search the notes")
+
+    def search():
+        tree = claims.load(band.scene.project)
+        handle = reading.handles(tree)[("", _row_id(tree, "", piece))]
+        band.scene.shell(f": frame-loop carries {handle}", call="search-1")
+        band.scene.write("notes.py", "notes = []\nsearches = {}\n")
+        band.scene.shell(f": frame-loop done {handle}", call="search-2")
+
+    return {
+        **first,
+        "actions": {
+            **first["actions"],
+            "lays the search request out": lambda: band.propose({"title": fields["title"]}, "s1"),
+            "proposes the search plan": lambda: band.propose(fields, "s2"),
+            "changes the search and declares its piece done": search,
+        },
+    }
+
+
 JOURNEYS = {
     "a-first-plan": _first_plan,
     "the-groups": _groups,
@@ -564,6 +613,7 @@ JOURNEYS = {
     "work-not-declared": _two_tasks,
     "a-reader-in-doubt": lambda band: _two_tasks(band, readers={PARTS[1][0]: "stuck", PARTS[1][1]: "unclear"}),
     "a-task-in-its-own-words": lambda band: _two_tasks(band, readers={TASKS[0]: "gap"}),
+    "a-plan-finished": _finished_plan,
 }
 
 

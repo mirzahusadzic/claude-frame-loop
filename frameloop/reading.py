@@ -96,18 +96,14 @@ def handles(tree: claims.Tree) -> dict:
     """A short handle for each claim its work owns, by (place, claim id): the fewest hex digits of its id, at least
     six, that no other claim's id begins with. In a frame of pieces only a piece has one, since its rows are declared
     and read with it."""
-    ids = {
-        (place, claims.claim_id(place, each["words"]))
-        for place, frame in tree.frames.items()
-        for each in frame["claims"]
-    }
+    ids = {(place, claims.row_id(place, each)) for place, frame in tree.frames.items() for each in frame["claims"]}
     order, shared = sorted({cid for _, cid in ids}), {}
     for left, right in zip(order, order[1:]):  # an id's longest prefix any other shares is one its neighbours share
         common = len(os.path.commonprefix([left, right]))
         shared[left], shared[right] = max(shared.get(left, 0), common), max(shared.get(right, 0), common)
     found = {(place, cid): cid[: max(6, shared.get(cid, 0) + 1)] for place, cid in ids}
     owned = {
-        (place, claims.claim_id(place, each["words"]))
+        (place, claims.row_id(place, each))
         for place, frame in tree.frames.items()
         for each in frame["claims"]
         if each["owner"] == "work" and each["narrows"] is None
@@ -209,11 +205,11 @@ def start(where: Path, tree: claims.Tree, ticks: set, commit: str) -> list:
     first finds a piece ticked tells its handle."""
     held = machine.starts(where)
     new = {
-        claims.claim_id(place, each["words"]): commit
+        claims.row_id(place, each): commit
         for place, frame in tree.frames.items()
         for each in frame["claims"]
         if each["owner"] == "work"
-        and claims.claim_id(place, each["words"]) not in held
+        and claims.row_id(place, each) not in held
         and approval.claim_is_persons(ticks, place, frame, each)
     }
     if new:
@@ -286,6 +282,7 @@ def part_claims(row: dict, meanings: Optional[dict] = None) -> list[dict]:
                 "predicts": "fulfilled",
                 "state": "open",
                 "meaning": meant,
+                "plan": claims.plan_of(row),
             }
         )
     return found
@@ -306,7 +303,7 @@ def _kept_at(
 ):
     """The kept reading of a part at a piece's address, or of a row above at its own, `side` naming which, with its
     step and prediction, that stands by the one rule; None where there is none."""
-    own, step = claims.claim_id(place, claim["words"]), claims.step_digest(claim)
+    own, step = claims.row_id(place, claim), claims.step_digest(claim)
     here = [
         row
         for row in rows
@@ -348,7 +345,7 @@ def read_words(claim: dict) -> str:
 
 def above_address(place: str, row: dict, addresses: list) -> str:
     """A row above's address: its own id with the addresses of the pieces resting on it, as they stand now."""
-    return claims.digest(ABOVE, place, claims.claim_id(place, row["words"]), sorted(addresses))
+    return claims.digest(ABOVE, place, claims.row_id(place, row), sorted(addresses))
 
 
 def pieces_now(
@@ -379,8 +376,8 @@ def pieces_now(
         done = piece.last_done(held, cid)
         wanted = [piece.checked_at(place, hold, address) for hold in each["holds"]]
         for claim in each["rows"]:
-            own, parts = claims.claim_id(place, claim["words"]), part_claims(claim, meanings)
-            ids = {claims.claim_id(place, part["words"]) for part in parts}
+            own, parts = claims.row_id(place, claim), part_claims(claim, meanings)
+            ids = {claims.claim_id(place, part["words"], claims.plan_of(claim)) for part in parts}
             mine = [row for row in rows if row["claim"] in ids and set(row["sides"]) == {"piece"}]
             kept = [_kept_at(where, rows, place, part, address, deadline, on) for part in parts]
             stood = (
@@ -401,7 +398,7 @@ def pieces_now(
             )
     for place, row, asked, keys in aboves(tree):  # each row above, by its own reading at its address
         address = above_address(place, row, [addresses[key] for key in keys])
-        own = claims.claim_id(place, row["words"])
+        own = claims.row_id(place, row)
         stood = _kept_at(where, rows, place, asked, address, deadline, on, ABOVE)
         ever = any(each["claim"] == own and set(each["sides"]) == {ABOVE} for each in rows)
         found[(place, own)] = recoil.Piece(True, False, True, False, stood, ever)
@@ -413,9 +410,10 @@ def aboves(tree: claims.Tree) -> list:
     pieces resting on it)."""
     found = []
     for place, frame in sorted(tree.frames.items()):
+        by_words = {claim["words"]: claim for claim in frame["claims"]}
         for row in frame["claims"]:
             if row["owner"] == "parts" and row["narrows"] is None:
-                keys = [(place, claims.claim_id(place, said)) for said in ledger.above_parts(frame, row)]
+                keys = [(place, claims.row_id(place, by_words[said])) for said in ledger.above_parts(frame, row)]
                 found.append((place, row, above_claim(frame, row), keys))
     return found
 
@@ -484,13 +482,14 @@ def read(
     # in its frame, short change or long.
     mine = None if own is None else account.Scope(tuple(sorted(own)))
     contexts = [(standing, scope)] if standing else []
+    plan = claims.plan_of(claim)
     for (before, after), scoped in [*contexts, *(((before, after), mine) for before, after, _ in changes)]:
-        kind = account.refused(project, where, before, after, scoped)
+        kind = account.refused(project, where, before, after, scoped, plan=plan)
         if kind is not None:
             return "unread", [], words.secret(kind), None
-    cid, spans, anchors, lost = claims.claim_id(place, claim["words"]), [], [], 0
+    cid, spans, anchors, lost = claims.row_id(place, claim), [], [], 0
     if standing:
-        held, why = _account(project, where, place, *standing, deadline, asked, scope)
+        held, why = _account(project, where, place, *standing, deadline, asked, scope, plan)
         if held is None:
             return "unread", [], why, None
         between = f"{standing[0]}..{standing[1]}"
@@ -499,7 +498,7 @@ def read(
             spans.append(_span("s", "standing", "\n".join(lines), between))
             spans.append(_span("sf", "files", words.files(place, held["files"], held.get("cut")), between))
     for k, (before, after, _) in enumerate(changes, 1):
-        held, why = _account(project, where, place, before, after, deadline, asked, mine)
+        held, why = _account(project, where, place, before, after, deadline, asked, mine, plan)
         if held is None:
             return "unread", [], why, None
         lost += account.lost(held)
@@ -567,13 +566,14 @@ def _account(
     deadline: float,
     asked: tuple = (),
     scope: Optional[account.Scope] = None,
+    plan: str = "",
 ) -> tuple[Optional[dict], Optional[str]]:
-    """The account of a change in a place, within a scope where it has one, kept or made now; while its writer is
-    asked, the band is told so."""
-    if account.kept(where, before, after, scope) is not None:
-        return account.make(project, where, before, after, deadline, asked, scope=scope)
+    """The account of a change in a place, within a scope where it has one, kept or made now for one plan; while
+    its writer is asked, the band is told so."""
+    if account.kept(where, before, after, scope, plan=plan) is not None:
+        return account.make(project, where, before, after, deadline, asked, scope=scope, plan=plan)
     with running.phase(words.NOW_READING):  # the account is written as part of the reading
-        return account.make(project, where, before, after, deadline, asked, place, scope)
+        return account.make(project, where, before, after, deadline, asked, place, scope, plan=plan)
 
 
 def asked_at(tree: claims.Tree, ticks: set, place: str) -> tuple:
@@ -626,7 +626,7 @@ def turn(
             return _turn(project, where, tree, ticks, now, held, session, deadline, rows, owed, judge, opened)
     except machine.Locked:
         asked = set(owed) | {  # what is owed stays owed
-            (place, claims.claim_id(place, each["words"])) for place, each, *_ in _to_judge(tree, ticks, judge or {})
+            (place, claims.row_id(place, each)) for place, each, *_ in _to_judge(tree, ticks, judge or {})
         }
         unread, block = _none_read(persons(tree, ticks, asked), words.READING_LOCKED)
         return [], unread, {"rows": block}
@@ -664,11 +664,7 @@ def persons(tree: claims.Tree, ticks: set, asked: set) -> list:
     found = []
     for place, cid in sorted(asked):
         frame = tree.frames.get(place)
-        claim = (
-            next((each for each in frame["claims"] if claims.claim_id(place, each["words"]) == cid), None)
-            if frame
-            else None
-        )
+        claim = next((each for each in frame["claims"] if claims.row_id(place, each) == cid), None) if frame else None
         if (
             claim is not None
             and claim["owner"] == "work"
@@ -704,7 +700,7 @@ def _turn(
     judging = _to_judge(tree, ticks, {**piece.owed(project, where, tree, held, owed), **(judge or {})})
     _, why = chosen()
     if why is not None:  # nothing is sent, and each row the check owed says why it could not run
-        found = persons(tree, ticks, {(place, claims.claim_id(place, each["words"])) for place, each, *_ in judging})
+        found = persons(tree, ticks, {(place, claims.row_id(place, each)) for place, each, *_ in judging})
         unread, block = _none_read(found, why)
         return [line for line, _ in unread.values()], unread, {"rows": block}
     lines, unread, block, parted = [], {}, [], {}
@@ -716,14 +712,14 @@ def _turn(
         block.append((claim["words"], found, told))
         parted[claim["words"]] = parts
         if found == "unread" and parts:  # a part's reading could not run: owed, judged at the next turn's end
-            unread[(place, claims.claim_id(place, claim["words"]))] = (said, told)
+            unread[(place, claims.row_id(place, claim))] = (said, told)
     # every task due with no reading at its address, at any turn's end: one whose piece was done in this turn, one
     # laid out again in new words, or one whose reading could not run before
     for place, row, found, told in _aboves_due(project, where, tree, ticks, held, now, deadline, opened):
         lines.append(words.read_line(row["words"], found, row["predicts"], told))
         block.append((row["words"], found, told))
         if found == "unread":
-            unread[(place, claims.claim_id(place, row["words"]))] = (lines[-1], told)
+            unread[(place, claims.row_id(place, row))] = (lines[-1], told)
     idle = [  # a declaration whose place did not change in this session's turn
         words.carries_idle(said)
         for (place, _), said in sorted(declared(rows, session).items())
@@ -748,13 +744,14 @@ def _aboves_due(
     see them, so a task is never read while a contract under it does not hold. Gives (place, row, outcome, why) for
     each read."""
     failing, across = opened
-    rows = machine.readings(where)
+    plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
+    rows = machine.readings(where, plans)
     state, found = pieces_now(project, where, tree, now, rows, set(failing), True, deadline, set(across)), []
     pieced = piece.of(tree)
     for place, row, asked, keys in aboves(tree):
         mine = approval.claim_is_persons(ticks, place, tree.frames[place], row)
         due = bool(keys) and all(key in pieced for key in keys) and recoil.due(place, tree.frames[place], row, state)
-        own = claims.claim_id(place, row["words"])
+        own = claims.row_id(place, row)
         if not mine or row["state"] != "open" or not due or state.get((place, own)) is None:
             continue
         if state[(place, own)].reading is not None:
@@ -813,7 +810,9 @@ def _judged(
     that address that stands is its judgment again, and nothing is asked. Gives the piece's outcome, the
     sentence that tells it, and each part as (words, outcome, why)."""
     meanings = ledger.settled(tree.frames[""])
-    parts, sides, rows = part_claims(claim, meanings), {"piece": address}, machine.readings(where)
+    parts, sides = part_claims(claim, meanings), {"piece": address}
+    plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
+    rows = machine.readings(where, plans)
     if not parts:
         return "unread", words.PIECE_NONE_READ, []
     body, found = None, []
@@ -858,7 +857,7 @@ def _kept_read(where: Path, place: str, claim: dict, tree: Optional[str], sides:
     if kept is not None and kept["records"] is None:  # read, but its records cannot be kept whole
         return "unread", words.NOT_KEPT
     if kept is not None:
-        cid = claims.claim_id(place, claim["words"])
+        cid = claims.row_id(place, claim)
         machine.keep_reading(
             where,
             cid,
@@ -870,6 +869,7 @@ def _kept_read(where: Path, place: str, claim: dict, tree: Optional[str], sides:
             short,
             kept["runs"],
             kept["records"],
+            plan=claims.plan_of(claim),
         )
     return found, told
 
@@ -883,9 +883,10 @@ def _named(tree: claims.Tree, name: str) -> tuple[list, dict]:
     for place, frame in tree.frames.items():
         for each in frame["claims"]:
             if each["owner"] == "work":
-                key = (place, claims.claim_id(place, each["words"]))
+                key = (place, claims.row_id(place, each))
                 owned[key] = each["words"]
-                pieces[key] = (place, claims.claim_id(place, claims.piece_of(frame, each) or each["words"]))
+                piece_words = claims.piece_of(frame, each) or each["words"]
+                pieces[key] = (place, claims.claim_id(place, piece_words, claims.plan_of(each)))
                 said_of += [(each["words"], key)]
                 said_of += [(part["words"], key) for part in (each.get("ledger") or {}).get("parts", [])]
     found = [named[name]] if name in named else [key for said, key in said_of if name.casefold() in said.casefold()]
@@ -1047,7 +1048,7 @@ def _of(asked, place: str, claim: dict, row: dict) -> bool:
     against the claim, no maker between. A reading another reader made is no judgment of this one's."""
     if not isinstance(asked, dict):
         return False
-    cid = claims.claim_id(place, claim["words"])
+    cid = claims.row_id(place, claim)
     spans = [span for span in (asked.get("body") or {}).get("spans") or [] if isinstance(span, dict)]
     accounts = [span for span in spans if span.get("kind") in ("standing", "account")]  # its last at the row's tree
     last = ((accounts[-1].get("source") or {}).get("from") or "").split("..")[-1] if accounts else row["tree"]

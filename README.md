@@ -33,7 +33,7 @@ model or a router. It still runs the commands you approve and the Git filters yo
 - **Your word, approved whole.** You answer the plan's questions in the picker and approve it whole. Your approval is
   kept on your machine, never in the repository.
 - **Pieces of work.** The agent says which piece its work is for, and when each is done. A piece is checked once, at
-  its done, and opened again when its own lines change.
+  its done, and opened again when its own lines change; only rows the frame holds now are read.
 - **Commands you approve.** What only a run can show carries a command, run on your machine when its piece is done. It
   passes when it ran here and ended well.
 - **The check.** With the check on, a writer tells each change in plain lines, and the reader holds each part against
@@ -134,7 +134,8 @@ What frame-loop cannot promise:
 frame-loop 0.3.0 is an alpha. It runs on macOS and Linux, and Windows is not supported yet.
 
 The check is the newer part: it is strict, and it can fail a part the work meets. A frame file from a release before
-0.3 is never read, and never written over.
+0.3 is never read, and never written over. One frame file may hold several plans, and a finished plan is retired whole to
+`.frame/retired/`, kept but never read.
 
 ---
 

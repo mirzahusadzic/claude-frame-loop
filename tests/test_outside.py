@@ -8,8 +8,8 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import itertools
 import unittest
 
-from test_footprint import CID, Q, address, chain, windowed, windows
-from test_judged import SAID, asked, judging
+from test_footprint import Q, address, chain, windowed, windows
+from test_judged import SAID, asked, judging, row_id
 from test_pieces import P, R
 
 from frameloop import reading, words
@@ -92,7 +92,7 @@ class OutsideThePlanTests(unittest.TestCase):
         read = given(scene)
         self.assertNotIn("office hours", read)
         self.assertIn("The list module sorts notes.", read)
-        self.assertEqual(reading.piece_body(scene.project, scene.where, chain(scene), CID)[2], {"list.py"})
+        self.assertEqual(reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))[2], {"list.py"})
 
     def test_a_piece_that_changed_no_line_while_carried_has_no_work_of_its_own(self):
         scene, handle = obeying(self)

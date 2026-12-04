@@ -34,7 +34,7 @@ export type Status = '' | 'Review' | 'Yes'
 // `risk`: an unknown the person takes on by approving, answered yes as any question. `files`: in Found, the files an
 // item rests on, drawn at the right.
 export type RowView = {
-  id: string; text: string; status: Status; notes: string[]; details: string[]; hang?: number; before?: boolean; risk?: true; files?: string[]
+  id: string; text: string; status: Status; notes: string[]; details: string[]; hang?: number; before?: boolean; risk?: true; leave?: true; files?: string[]
 }
 
 const isOn = (o: Open) => o.check === 'on'
@@ -116,6 +116,10 @@ export const rowsOf = (o: Open): RowView[] => {
   p.found.forEach((f, i) => {
     if (f.declared && !f.rested) rows.push(row(`y${i}`, `${LABELS.yourWords}${shown(f.words)}`, [LABELS.noTask], []))
   })
+  // each omitted row, as `show` read it: one row to leave out, answered yes like any question the person takes on
+  ;(o.leaves ?? []).forEach((said, i) => {
+    rows.push({ ...row(`l${i}`, `${LABELS.leftOut}${withAsk(shown(said), LABELS.isOk)}`, [], [], true), leave: true as const })
+  })
   return rows
 }
 // What a contract joins: its provider, then the pieces that use it.
@@ -135,6 +139,8 @@ export const GROUPS: readonly Group[] = ['decide', 'work', 'found', 'checks']
 export const groupOf = (o: Open): Group => (o.group && o.group !== 'decide' && groupRows(o, o.group).length ? o.group : 'decide')
 // A risk the person takes, which they answer yes as any question, drawn under «You take on by approving».
 export const isRisk = (r: RowView) => !!r.risk
+// An omitted row, which they answer yes as any question, drawn after every risk under the same heading.
+export const isLeave = (r: RowView) => !!r.leave
 // The group a proposal opens on: Decide where there is anything to answer, Work where there is not, so no plan is
 // approved without a task seen.
 export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => r.status === 'Review') ? 'decide' : 'work')
@@ -144,7 +150,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   const p = o.proposal
   if (g === 'decide') {
     const asks = rowsOf(o).filter(r => r.status !== '')
-    return [...asks.filter(r => !isRisk(r)), ...asks.filter(isRisk)]
+    return [...asks.filter(r => !isRisk(r) && !isLeave(r)), ...asks.filter(isRisk), ...asks.filter(isLeave)]
   }
   if (g === 'work') return rowsOf(o).filter(r => /^[cw]\d+$/.test(r.id))
   const plain = (id: string, text: string, details: string[] = []): RowView => ({ id, text, status: '', notes: [], details, hang: 2 })
@@ -369,7 +375,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   // Decide holds what the person answers, then what they take on by approving, each under its heading
   const all = groupRows(o)
   const headed = (r: RowView, i: number): string =>
-    shownGroup !== 'decide' ? '' : i === 0 && !isRisk(r) ? LABELS.decideAsks : isRisk(r) && (i === 0 || !isRisk(all[i - 1]!)) ? LABELS.decideTakes : ''
+    shownGroup !== 'decide' ? '' : i === 0 && !isRisk(r) && !isLeave(r) ? LABELS.decideAsks : (isRisk(r) || isLeave(r)) && (i === 0 || (!isRisk(all[i - 1]!) && !isLeave(all[i - 1]!))) ? LABELS.decideTakes : ''
   // in Decide the rows' names stand in one column, «1a», «1b» and «3» lined up, the cursor's mark left of them all
   const named = (r: RowView) => /^\s*(\S+)\s{2}(.*)$/s.exec(r.text)
   const column = Math.max(0, ...all.map(r => cells(named(r)?.[1] ?? '')))

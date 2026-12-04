@@ -26,6 +26,23 @@ from test_pieces import one
 from frameloop import __main__ as command
 from frameloop import approval, claims, hooks, machine, proposal, reading, words, work
 
+
+def row_id(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def handle_for(scene, said, place=""):
+    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+
+
+def plan_of(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.plan_of(row)
+
+
 RUN = ROOT / "hooks" / "run.sh"
 LAUNCHER = ROOT / "hooks" / "hand.sh"  # the band's one way to the person's own hand
 HAND = ("approve", "set_switch", "set_filters", "tick", "keep")  # the writers of ticks, switch, filters and proposals
@@ -249,7 +266,7 @@ class HandTests(unittest.TestCase):
         self.assertEqual(by_launcher("approve", said["id"], "--ticked", "0", "--shown", shown)[0], 0)
         hook("UserPromptSubmit", prompt="Go.")
         scene.write("count.py", "count = 1\n")
-        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", "The count is kept for a year."))]
+        handle = handle_for(scene, "The count is kept for a year.")
         call = {"tool_name": "Bash", "tool_use_id": "done", "tool_input": {"command": f": frame-loop done {handle}"}}
         hook("PreToolUse", **call)
         hook("PostToolUse", **call, tool_response={})
@@ -400,7 +417,7 @@ class CheckTests(unittest.TestCase):
         held = scene.propose(plan())["id"]
         code, shown = scene.by_hand("show", held)
         raw = (scene.where / "proposals" / f"{held}.json").read_bytes()
-        self.assertEqual((code, sorted(shown)), (0, ["check", "proposal", "reads", "settled", "shown"]))
+        self.assertEqual((code, sorted(shown)), (0, ["check", "leaves", "proposal", "reads", "settled", "shown"]))
         self.assertEqual((shown["shown"], shown["check"]), (hashlib.sha256(raw).hexdigest(), "on"))
         self.assertEqual(scene.by_hand("examine", held, "--session", scene.session), (2, words.usage()))
         self.assertEqual(sorted(path.name for path in (scene.where / "proposals").iterdir()), [f"{held}.json"])

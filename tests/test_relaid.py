@@ -1,7 +1,9 @@
-"""A plan proposed again takes the place only of what lies under the task its reason is about: an id the frame gives
-to other words elsewhere goes back at propose, named, and no approval touches another plan's tasks. The picker never
-offers a plan the writer would refuse: propose tries it against the frame first, and an approval the frame moved
-under asks for the plan again, never for a file of the tool's to be mended."""
+"""A plan laid out again replaces only the rows of its own plan: an id the frame gives to other words elsewhere goes
+back at propose, named, and no approval touches another plan's rows. Rows, checks and found items it no longer lays out
+are kept beside the frame under .frame/retired, and the picker shows each that would leave. The same words laid out
+again as another plan go back, since a row's words stand frame-wide. The picker never offers a plan the writer would
+refuse: propose tries it against the frame first, and an approval the frame moved under asks for the plan again, never
+for a file of the tool's to be mended."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -31,6 +33,16 @@ def frame(scene) -> dict:
 def tasks(scene) -> list:
     """The person's tasks in the frame, by their words: the rows above the pieces."""
     return sorted(each["words"] for each in frame(scene)["claims"] if each["owner"] == "parts")
+
+
+def lefted(scene) -> dict:
+    """Each file kept beside the frame for a plan that left, by its words: its rows' and its checks'."""
+    folder = scene.project / ".frame" / "retired"
+    found = {}
+    for path in sorted(folder.glob("*.json")):
+        held = json.loads(path.read_text("utf-8"))
+        found[path.name] = ([each["words"] for each in held["claims"]], [each["words"] for each in held["holds"]])
+    return found
 
 
 class RelaidTests(unittest.TestCase):
@@ -72,12 +84,8 @@ class RelaidTests(unittest.TestCase):
         self.assertIsNone(said["id"])
         self.assertEqual(
             said["faults"],
-            [
-                words.ledger_id_taken("UP1", YEAR),
-                words.ledger_id_taken("IM1", "With the year flag, the clock prints the local year."),
-                words.ledger_id_taken("IM2", "With the year flag and utc, the clock prints the utc year."),
-            ],
-        )
+            [words.ledger_left_out(words.LEDGER_ID_TWICE.format(id="UP1"))],
+        )  # its own plan's place alone: the other plan's ids name two things
         self.assertEqual((scene.project / ROOT).read_bytes(), before)  # the year plan untouched
         self.assertEqual(tasks(scene), sorted([YEAR, WEEK]))
 
@@ -106,33 +114,41 @@ class RelaidTests(unittest.TestCase):
         self.assertEqual(said["faults"], [])
         code, answer = scene.approving(said["id"], "--ticked", "0,1")
         self.assertEqual(code, 0, answer)
-        self.assertEqual(tasks(scene), sorted([TASK, VIEWED]))  # no task outside it gone or come
+        self.assertEqual(tasks(scene), [TASK])  # the task it no longer lays out leaves with the plan's leavings
         piece = next(each for each in frame(scene)["claims"] if each["words"] == P)
         self.assertEqual(
             [part["words"] for part in piece["ledger"]["parts"]],
             ["The list shows notes in the order they came.", "A new note appears at the end of the list."],
         )
-        self.assertIn("The viewer tests pass.", [each["words"] for each in frame(scene)["holds"]])
+        self.assertIn("The list tests pass.", [each["words"] for each in frame(scene)["holds"]])
+        self.assertNotIn("The viewer tests pass.", [each["words"] for each in frame(scene)["holds"]])
+        (gone, checks) = next(iter(lefted(scene).values()))
+        self.assertEqual(gone, [VIEWED, VIEWER])  # kept beside the frame, never read
+        self.assertEqual(checks, ["The viewer tests pass."])
 
-    def test_a_row_resting_on_tasks_of_two_plans_rewords_both_in_place_and_removes_none(self):
+    def test_a_row_resting_on_two_tasks_rewords_both_in_place_and_keeps_the_old_words_beside(self):
         scene = self.scene
         self.approved(lay([declared("UP1", TASK), self.command("C", "The list tests pass.", ["UP1"])], [(P, ["C"])]))
         shown = "The viewer shows the notes in the order they came."
-        second = [  # a later plan: the first plan's task declared again under its id, and a row resting on both
+        second = [  # the plan again, about its task: a second task and a row resting on both join the same plan
             declared("UP1", TASK),
             declared("UP2", VIEWED),
+            self.command("C", "The list tests pass.", ["UP1"]),
             entry("V", shown, rests=[on_item("UP2"), on_item("UP1")]),
         ]
-        self.approved(lay(second, [(VIEWER, ["V"])]))
+        about = {"words": "The viewer needs its own row.", "about": TASK}
+        self.approved(lay(second, [(P, ["C"]), (VIEWER, ["V"])], reason=about))
         before = tasks(scene)
         again = [  # the reason about that row: both tasks it rests on reworded in place, under their own ids
             declared("UP1", "Notes keep the order they were saved in."),
             declared("UP2", "Saved notes open in the viewer."),
+            self.command("C", "The list tests pass.", ["UP1"]),
             entry("V", shown, rests=[on_item("UP2"), on_item("UP1")]),
         ]
-        said = scene.propose(lay(again, [(VIEWER, ["V"])], reason={"words": "Said too loosely.", "about": shown}))
+        why = {"words": "Said too loosely.", "about": shown}
+        said = scene.propose(lay(again, [(P, ["C"]), (VIEWER, ["V"])], reason=why))
         self.assertEqual(said["faults"], [])
-        code, answer = scene.approving(said["id"], "--ticked", "0,1,2")
+        code, answer = scene.approving(said["id"], "--ticked", "0,1,2,3")
         self.assertEqual(code, 0, answer)
         self.assertEqual(len(tasks(scene)), len(before))  # in place: nothing removed
         self.assertEqual(
@@ -140,10 +156,12 @@ class RelaidTests(unittest.TestCase):
         )
         self.assertIn(
             "The list tests pass.", [each["words"] for each in frame(scene)["holds"]]
-        )  # the first plan's check
+        )  # the plan's own check stays
+        (gone, _) = next(iter(lefted(scene).values()))
+        self.assertEqual(gone, [TASK, VIEWED])  # the words as they stood are kept beside the frame
         self.assertEqual(claims.load(scene.project).faults, {})
 
-    def test_a_contract_left_out_of_a_plan_proposed_again_is_asked_back_and_laid_out_on_its_new_rows(self):
+    def test_a_contract_left_out_of_a_plan_proposed_again_would_leave_and_is_laid_out_on_its_new_rows(self):
         scene = self.scene
         contract = {"how": "contract", "words": "Run it.", "command": f"test -f {self.ok}", "provider": P}
         pact = entry("K", "The viewer reads the list's format.", {**contract, "dependents": [VIEWER]}, [on_item("UP2")])
@@ -163,10 +181,11 @@ class RelaidTests(unittest.TestCase):
         ]
         why = {"words": "The viewer had no check of its own, so it could not pass.", "about": VIEWED}
         said = scene.propose(lay(again, [(P, ["C2"]), (VIEWER, ["D2"])], reason=why))
-        self.assertIsNone(said["id"])  # sent back at propose, never refused at the person's approval
-        self.assertEqual(
-            said["faults"], [words.ledger_left_out(words.LEDGER_REF_NONE.format(words=pact["words"], id="UP2"))]
-        )
+        self.assertIsNotNone(said["id"], said)  # kept: what it would leave is shown, not sent back
+        self.assertEqual(said["faults"], [])
+        code, shown = scene.by_hand("show", said["id"])
+        self.assertEqual(code, 0)
+        self.assertEqual(shown["leaves"], [pact["words"]])  # the picker names each row that would leave
         laid = {**pact, "id": "K2", "rests": [on_item("UP4")]}  # laid out again on its new rows
         said = scene.propose(lay([*again, laid], [(P, ["C2"]), (VIEWER, ["D2"])], reason=why))
         self.assertEqual(said["faults"], [])
@@ -176,7 +195,7 @@ class RelaidTests(unittest.TestCase):
         self.assertEqual([each["ledger"]["rests"] for each in held], [[on_item("UP4")]])  # one, on its new rows
         self.assertEqual(claims.load(scene.project).faults, {})
 
-    def test_a_row_laid_out_again_under_a_new_id_goes_back_where_another_rests_on_the_old_one(self):
+    def test_a_row_laid_out_again_under_a_new_id_leaves_what_rested_on_the_old_one(self):
         scene = self.scene
         first = [
             declared("UP1", TASK),
@@ -187,12 +206,14 @@ class RelaidTests(unittest.TestCase):
         self.approved(lay(first, [(P, ["C"]), (VIEWER, ["D"])]))
         again = [declared("UP3", TASK), self.command("C2", "The list tests pass.", ["UP3"], "Run them now.")]
         said = scene.propose(lay(again, [(P, ["C2"])], reason={"words": "Checked anew.", "about": TASK}))
-        self.assertIsNone(said["id"])  # the viewer's check rests on UP1: keep the task's id, and it stands
-        got = words.LEDGER_REF_NONE.format(words=VIEWER, id="UP1")  # the viewer's piece rests on it first
-        self.assertEqual(said["faults"], [words.ledger_left_out(got)])
+        self.assertIsNotNone(said["id"], said)  # kept: the rows it no longer lays out would leave with it
+        self.assertEqual(said["faults"], [])
+        code, shown = scene.by_hand("show", said["id"])
+        self.assertEqual(code, 0)
+        self.assertEqual(shown["leaves"], [VIEWED, VIEWER, "The viewer tests pass."])  # each, in the frame's order
 
-    def test_a_step_a_plan_proposed_again_no_longer_lays_out_stays_in_the_frame(self):
-        scene = self.scene  # a known limit of this release: nothing of a plan before leaves but what is laid out again
+    def test_a_step_a_plan_proposed_again_no_longer_lays_out_leaves_the_frame(self):
+        scene = self.scene
         first = [
             declared("UP1", TASK),
             self.command("C", "The list tests pass.", ["UP1"]),
@@ -201,10 +222,13 @@ class RelaidTests(unittest.TestCase):
         self.approved(lay(first, [(P, ["C"]), (STEP, ["F"])]))
         again = [declared("UP1", TASK), self.command("C", "The list tests pass.", ["UP1"])]
         self.approved(lay(again, [(P, ["C"])], reason={"words": "The second step was not needed.", "about": TASK}))
-        self.assertIn(STEP, [each["words"] for each in frame(scene)["claims"]])
-        why = {"words": "The task is done as the person sees it.", "about": TASK}  # the person's way out: close it
-        self.approved(lay(first, [(P, ["C"]), (STEP, ["F"])], reason=why))  # laid out as it stands, the step with it
-        self.assertEqual(scene.standing("", TASK).tension, "rest")  # closed by them
+        self.assertNotIn(STEP, [each["words"] for each in frame(scene)["claims"]])
+        (gone, checks) = next(iter(lefted(scene).values()))
+        self.assertEqual(gone, [STEP])  # kept beside the frame with its check, never read
+        self.assertEqual(checks, ["The saved file tests pass."])
+        self.assertIn("The list tests pass.", [each["words"] for each in frame(scene)["holds"]])
+        self.assertEqual(tasks(scene), [TASK])  # the task itself stays open
+        self.assertEqual(scene.standing("", TASK).tension, "open")
 
     def test_an_approval_the_frame_moved_under_is_refused_with_the_plan_to_ask_again(self):
         scene = self.scene
@@ -214,7 +238,7 @@ class RelaidTests(unittest.TestCase):
         self.approved(lay([declared("UP1", TASK), self.command("C", "The list tests pass.", ["UP1"])], [(P, ["C"])]))
         code, answer = scene.approving(waiting["id"], "--ticked", "0,1")
         self.assertEqual(code, 1)
-        why = words.LEDGER_REF_NONE.format(words=P, id="UP1")
+        why = '`claims[2].words`: expected words that no other claim here has, got "Notes keep the order they came in."'
         self.assertEqual(answer["said"], words.plan_left_out(ROOT, why))
         self.assertTrue(answer["said"].endswith(words.ASK_PLAN_AGAIN))
         self.assertNotIn(words.MEND_FILE, answer["said"])  # never a file of the tool's own to mend
@@ -222,13 +246,13 @@ class RelaidTests(unittest.TestCase):
     def test_a_plan_the_writer_would_refuse_is_sent_back_at_propose_with_why(self):
         scene = self.scene
         self.approved(lay([declared("UP1", TASK), self.command("C", "The list tests pass.", ["UP1"])], [(P, ["C"])]))
-        fresh = [  # a new plan, with no reason, that lays the task out under a new id: the old command rested on it
+        fresh = [  # a new plan, with no reason, that lays the task out again in the same words
             declared("UP7", TASK),
             self.command("E", "The export tests pass.", ["UP7"], "Run the export's."),
         ]
         said = scene.propose(lay(fresh, [("Notes can be exported.", ["E"])]))
         self.assertIsNone(said["id"])
-        got = words.LEDGER_REF_NONE.format(words=P, id="UP1")  # the piece it was built for, first
+        got = '`claims[2].words`: expected words that no other claim here has, got "Notes keep the order they came in."'
         self.assertEqual(said["faults"], [words.ledger_left_out(got)])
         self.assertNotIn(words.MEND_FILE, " ".join(said["faults"]) + said["said"])  # never a file of the tool's to mend
 

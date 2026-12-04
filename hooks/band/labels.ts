@@ -111,7 +111,6 @@ export const LABELS = {
   // The picker closed by esc, waiting undrawn where the terminal is too narrow for a pane nobody asked for, or open
   // without the keyboard; closed while the session answers their change; and the one line that tells what was approved.
   waiting: 'a plan waits',
-  reopens: '/frame-loop reopens it',
   opens: '/frame-loop opens it',
   answers: 'ctrl+x tab answers it',
   takesBack: '/frame-loop answers it',

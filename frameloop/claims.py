@@ -1,8 +1,10 @@
 """Frame files: each read and checked for form, its things digested, and all of them set out as a tree by place.
 
-The one file is .frame/frame.json, the root's: a frame of pieces. A file not in the form is left out whole with one
-sentence saying why, so no half-read frame decides anything; a frame of a release before 0.3, of version 1, is left
-out so too, and a part's frame file below .frame, which such a release wrote, is not read.
+The one file is .frame/frame.json, the root's: a frame of pieces. It may hold several plans, each row, hold and item
+found marked by the plan that wrote it. A file not in the form is left out whole with one sentence saying why, so no
+half-read frame decides anything; a frame of a release before 0.3, of version 1, is left out so too, and a part's
+frame file below .frame, which such a release wrote, is not read. A finished plan is retired beside the frame under
+RETIRED, which no reader of a frame opens.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from typing import Optional
 from frameloop import host, words
 
 FRAME = ".frame"
+RETIRED = "retired"  # where a finished plan is retired beside the frame, never read as a frame
 FRAME_BYTES = 128 * 1024  # a frame file larger than this is left out unread
 STATES = ("open", "rest")
 OWNERS = ("work", "parts")
@@ -135,9 +138,47 @@ def digest(*parts) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def claim_id(place: str, said: str) -> str:
-    """A claim is known by its place and its words, and by nothing else."""
-    return digest("claim", place, said)
+def claim_id(place: str, said: str, plan: str = "") -> str:
+    """A claim is known by its place, its words and, where it belongs to one, its plan. The joined plan, which a frame
+    of this main writes with no plan key, keeps the id it had before plans were told apart."""
+    return digest("claim", place, said) if plan == "" else digest("claim", place, said, plan)
+
+
+def plan_of(thing: dict) -> str:
+    """The plan a row, hold or item found belongs to; the joined plan where it keeps no plan key."""
+    return thing.get("plan", "")
+
+
+def row_id(place: str, row: dict) -> str:
+    """A row's id, from its place, words and plan."""
+    plan = plan_of(row)
+    return claim_id(place, row["words"]) if plan == "" else claim_id(place, row["words"], plan)
+
+
+def plans(frame: dict) -> set:
+    """Every plan a frame names, the joined plan included where some thing keeps no plan key."""
+    return {plan_of(thing) for key in ("claims", "holds", FOUND) for thing in frame.get(key, [])}
+
+
+def without(frame: dict, gone) -> dict:
+    """A frame less every thing of the plans given, and every other key as it stood."""
+    gone = set(gone)
+    held = dict(frame)
+    for key in ("claims", "holds"):
+        held[key] = [thing for thing in frame[key] if plan_of(thing) not in gone]
+    if FOUND in frame:
+        held[FOUND] = [thing for thing in frame[FOUND] if plan_of(thing) not in gone]
+    return held
+
+
+def only(frame: dict, plan: str) -> dict:
+    """A frame of the things of one plan, and every other key as it stood."""
+    held = dict(frame)
+    for key in ("claims", "holds"):
+        held[key] = [thing for thing in frame[key] if plan_of(thing) == plan]
+    if FOUND in frame:
+        held[FOUND] = [thing for thing in frame[FOUND] if plan_of(thing) == plan]
+    return held
 
 
 def step_digest(claim: dict) -> str:
@@ -328,9 +369,13 @@ def _structure(frame: dict) -> Optional[tuple[str, dict]]:
 
 def broken(frame: dict) -> Optional[str]:
     """Why a frame of pieces the tool would write is left out, as a reason in the tool's words: past the bound it is
-    read under, or not hanging together; else None."""
+    read under, not in its form, or not hanging together; else None."""
     if _past_bound(frame):
         return words.TOO_LARGE.format(n=FRAME_BYTES)
+    try:
+        _form(frame, frame.get("place", ""))
+    except Unformed as unformed:
+        return words.unformed(unformed).removeprefix(words.proposal_fault(""))
     found = _structure(frame)
     return None if found is None else found[0].format(**found[1])
 
@@ -347,25 +392,37 @@ def _unpieced(frame: dict) -> Optional[tuple[str, dict]]:
     """The first way a frame of pieces does not hang together: a row put with one that is no piece of its place, or a
     command naming none; an item id that names two things, or a row resting on an id that nothing in the frame is. A
     piece is a row of its work put with no other, and the rows put with it are read with it."""
-    own = {claim["words"] for claim in frame["claims"] if claim["narrows"] is None and claim["owner"] == "work"}
+    own: dict = {}
     for claim in frame["claims"]:
-        if claim["narrows"] is not None and claim["narrows"]["words"] not in own:
+        if claim["narrows"] is None and claim["owner"] == "work":
+            own.setdefault(plan_of(claim), set()).add(claim["words"])
+    for claim in frame["claims"]:
+        if claim["narrows"] is not None and claim["narrows"]["words"] not in own.get(plan_of(claim), set()):
             return words.PUT_WITH_NONE, {"words": claim["words"], "piece": claim["narrows"]["words"]}
     for hold in frame["holds"]:
         joined = [hold["contract"]["provider"], *hold["contract"]["dependents"]] if "contract" in hold else []
         for named in [*([hold["piece"]] if "piece" in hold else []), *joined]:
-            if named not in own:
+            if named not in own.get(plan_of(hold), set()):
                 return words.CHECK_WITH_NONE, {"words": hold["words"], "piece": named}
-    resting = [(each["words"], each["ledger"]) for each in [*frame["claims"], *frame["holds"]] if "ledger" in each]
-    resting += [(each["words"], each) for each in frame.get(FOUND, [])]
-    resting += [(part["words"], part) for each in frame["claims"] for part in each.get("ledger", {}).get("parts", [])]
-    counted = collections.Counter(labels["id"] for _, labels in resting if "id" in labels)  # each id counted once
+    resting = [
+        (each["words"], each["ledger"], plan_of(each))
+        for each in [*frame["claims"], *frame["holds"]]
+        if "ledger" in each
+    ]
+    resting += [(each["words"], each, plan_of(each)) for each in frame.get(FOUND, [])]
+    resting += [
+        (part["words"], part, plan_of(each))
+        for each in frame["claims"]
+        for part in each.get("ledger", {}).get("parts", [])
+    ]
+    counted = collections.Counter(labels["id"] for _, labels, _ in resting if "id" in labels)  # each id once
+    by_plan = collections.Counter((plan, labels["id"]) for _, labels, plan in resting if "id" in labels)
     twice = [ident for ident, n in counted.items() if n > 1]
     if twice:
         return words.LEDGER_ID_TWICE, {"id": twice[0]}
-    for said, labels in resting:
+    for said, labels, plan in resting:
         for ref in labels["rests"]:
-            if ref["kind"] == "item" and ref["id"] not in counted:
+            if ref["kind"] == "item" and by_plan[(plan, ref["id"])] == 0:
                 return words.LEDGER_REF_NONE, {"words": said, "id": ref["id"]}
     return None
 
@@ -449,15 +506,19 @@ def _form(frame, place: str) -> None:
     found = frame.get(FOUND, [])
     need(isinstance(found, list), "found", "list", found)
     for n, each in enumerate(found):
-        keys_of(each, f"found[{n}]", ledger.FOUND_KEYS)
+        keys_of(each, f"found[{n}]", ledger.FOUND_KEYS, ledger.FOUND_MAYBE)
+        if "plan" in each:
+            one_line(each["plan"], f"found[{n}].plan")
         ledger.labels(each, f"found[{n}]")
 
 
 def check_claim(claim, where: str, place: str) -> None:
     """A row of a frame of pieces, or an item of a proposal as the row it is written as."""
-    keys_of(claim, where, CLAIM_KEYS, ("ground", "whose", "ledger"))
+    keys_of(claim, where, CLAIM_KEYS, ("ground", "whose", "ledger", "plan"))
     one_line(claim["words"], f"{where}.words")
     one_line(claim["of"], f"{where}.of")
+    if "plan" in claim:
+        one_line(claim["plan"], f"{where}.plan")
     _put_with(claim["narrows"], f"{where}.narrows", place)
     if "ledger" in claim:  # a piece's own row keeps its step, and every other row its item's labels
         from frameloop import ledger  # the labels' form, reached when a frame of pieces is read
@@ -505,9 +566,11 @@ def check_step(step, where: str, said: str) -> None:
 def check_hold(hold, where: str) -> None:
     """A hold of a frame of pieces: a command is run once, as the piece it names is done, a contract as any it joins
     is; a path rule is held against every change."""
-    keys_of(hold, where, ("words",), ("command", "untouched", "piece", "contract", "ledger"))
+    keys_of(hold, where, ("words",), ("command", "untouched", "piece", "contract", "ledger", "plan"))
     need(("command" in hold) != ("untouched" in hold), where, "hold", hold)
     one_line(hold["words"], f"{where}.words")
+    if "plan" in hold:
+        one_line(hold["plan"], f"{where}.plan")
     joins = ("piece" in hold) + ("contract" in hold)
     need(joins == ("command" in hold), where, "piece-hold", hold)
     if "piece" in hold:

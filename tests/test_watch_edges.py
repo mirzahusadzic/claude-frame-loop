@@ -8,7 +8,7 @@ import time
 import unittest
 from unittest import mock
 
-from scene import Scene, shop
+from scene import Scene, claim, frame, shop
 
 from frameloop import claims, hooks, machine, watch, words
 
@@ -455,6 +455,40 @@ class ChangedTests(unittest.TestCase):
             [(change.name, change.kind) for change in found],
             [(".frame/frame.json", "frame"), ("proposals/1.json", "proposal")],  # never the examination's
         )
+
+
+class FinishedPlansSilentDropTests(unittest.TestCase):
+    def test_a_left_plans_records_drop_out_of_the_watch_silently(self):
+        shop(Scene(self))
+        old_digest = machine.plan_folder("OLD")
+        name = f"{machine.READINGS_DIR}/{old_digest}.jsonl"
+        self.assertTrue(machine.watched(name))  # a finished plan's own readings are kept while named
+        hook_entry = {"by": "hook", "event": "SessionStart", "session": "s", "call": "", "at": 0.0}
+        base = {"calls": {}, "kept": {"ticks": [], "sets": {}, "switch": "off", "upto": -1}, "rows": []}
+        held = {**base, "files": {name: "state-1"}, "chain": {"0": hook_entry}}
+        # Gone since, while its plan is still named: a change like any other.
+        found = watch._changed(held, {}, "since", "", plans={"OLD", "NEW"})
+        self.assertEqual([(change.name, change.kind) for change in found], [(name, "foreign")])
+        # Gone since, with its plan no longer in the frame: silently no longer kept.
+        dropped = watch._changed(held, {}, "since", "", plans={"NEW"})
+        self.assertEqual(dropped, [])
+        self.assertEqual(machine._plan_digest(name), old_digest)
+
+    def test_a_joined_plans_flat_records_drop_out_of_the_watch_silently(self):
+        base = {"calls": {}, "kept": {"ticks": [], "sets": {}, "switch": "off", "upto": -1}, "rows": []}
+        held = {**base, "files": {machine.READINGS: "state-1", "accounts/a-b.json": "state-1"}, "chain": {}}
+        self.assertEqual(watch._changed(held, {}, "since", "", plans={"NEW"}), [])
+        self.assertFalse(machine.watched(machine.READINGS, plans={"NEW"}))
+        self.assertTrue(machine.watched(machine.READINGS, plans={""}))
+
+    def test_a_frame_left_out_keeps_each_plan_record_in_the_watch(self):
+        scene = Scene(self)
+        scene.frame(frame("", [claim("A note is kept.", plan="A")]))
+        name = f"{machine.READINGS_DIR}/{machine.plan_folder('A')}.jsonl"
+        machine.write_whole(scene.where / name, "{}\n")
+        scene.write(".frame/frame.json", "{")
+        self.assertIsNone(watch._active(scene.project))
+        self.assertIn(name, watch.files(scene.where, scene.project))
 
 
 if __name__ == "__main__":

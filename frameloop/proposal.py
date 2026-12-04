@@ -11,7 +11,6 @@ ticked whole, or not at all.
 
 from __future__ import annotations
 
-import copy
 import hashlib
 import json
 import re
@@ -130,10 +129,13 @@ def settled(project: Path, where: Path, held: dict) -> list[list[str]]:
     an unknown they took as a risk, in a piece that predicts it passes and so holds none that needs opening. The
     picker shows the same question about the same words as answered, so a plan laid out again asks nothing twice; a
     part the plan's reason is about is asked again. Display alone: the writer reads none."""
+    if held.get("reason") is None:
+        return []
     place = held["place"]
     frame = claims.load(project).frames.get(place)
     if frame is None:
         return []
+    frame = claims.only(frame, held.get("plan", ""))
     ticks, about = approval.approved(where), (held.get("reason") or {}).get("about")
     pairs = []
     for claim in frame["claims"]:
@@ -157,9 +159,20 @@ class Ticked(NamedTuple):
     count: int
     aside: Optional[str] = None  # where a frame of a release before 0.3 is kept, from the project, where one was
     unlike: tuple = ()  # what another hand changed in the frame since the person last ticked it, as claims.drift has it
+    retired: int = 0  # how many finished plans this approval retired beside the frame
+    unticked: tuple = ()  # the person's ticks of what left the frame, out of approved.json
+    plan: str = ""  # the plan this approval wrote or laid out again
 
 
-def tick(project: Path, where: Path, ref: str, ticked: list[int], seen: str, strict: bool = False) -> Ticked:
+def tick(
+    project: Path,
+    where: Path,
+    ref: str,
+    ticked: list[int],
+    seen: str,
+    strict: bool = False,
+    finished=frozenset(),
+) -> Ticked:
     """Writes what the person picked of a proposal into the frame file, with the proposal's holds, and ticks it all
     as theirs, all of it under the watch's lock, so that nothing is read here that another hand changes before it is
     written. It writes only where the proposal is the bytes `seen` names, the digest the picker showed it by. A hold
@@ -174,22 +187,22 @@ def tick(project: Path, where: Path, ref: str, ticked: list[int], seen: str, str
         proposal, raw = held
         if seen != shown(raw):
             raise Refused(words.changed_since_shown(proposal["id"]))
-        done, digests, sets = _written(project, where, proposal, ticked)
-        return watch.Wrote(
-            done, [path.relative_to(project).as_posix() for path in done.written] + [approval.FILE], digests, sets
-        )
+        plan = proposal["plan"] if "plan" in proposal else shown(raw)[:16]
+        done, digests, sets = _written(project, where, proposal, ticked, plan, set(finished))
+        wrote = [path.relative_to(project).as_posix() for path in done.written] + [approval.FILE]
+        return watch.Wrote(done, wrote, digests, sets, unticked=list(done.unticked))
 
     return watch.hand(where, write, project, strict)
 
 
-def _written(project: Path, where: Path, proposal: dict, ticked: list[int]) -> tuple:
+def _written(project: Path, where: Path, proposal: dict, ticked: list[int], plan: str, finished: set) -> tuple:
     place, tree = proposal["place"], claims.load(project)
     earlier = place == "" and claims.earlier(tree) is not None  # kept beside the plan, never written over
     if place in tree.faults and not earlier:
         raise Refused(words.not_taken(tree.faults[place]))
     items = _picked(proposal, ticked)
     for _ in range(AGAIN):  # a frame another hand changed while this was built is read again, and the plan set anew
-        frames, after = _framed(project, tree, proposal, items)
+        frames, after, leaving = _framed(project, tree, proposal, items, plan, finished)
         now = claims.load(project)
         if (now.frames.get(place), now.faults.get(place)) == (tree.frames.get(place), tree.faults.get(place)):
             break
@@ -199,49 +212,87 @@ def _written(project: Path, where: Path, proposal: dict, ticked: list[int]) -> t
     else:  # changed each time it was read: nothing written
         raise Refused(words.UNWRITTEN)
     unlike = tuple(claims.drift(tree.frames.get(place), approval.read(where).sets.get(place)))  # before it is written
-    digests = _ticks(tree, after, frames, place, items, proposal)
+    digests = _ticks(tree, after, frames, place, items, proposal, plan)
     written = [project / claims.file_of(each) for each in sorted(frames)]
-    for path in written:  # every folder first, so a link under the frame leaves nothing half-written
+    left = _left_texts(leaving)
+    for path in [*(project / claims.FRAME / claims.RETIRED / name for _, name, _ in left), *written]:
+        # every folder first, so a link under the frame leaves nothing half-written
         machine.folders(path.parent, project)
     machine.folders(where)
     aside = machine.keep_aside(written[0], claims.EARLIER_ASIDE, project) if earlier else None
+    for _, name, text in left:  # beside the frame, and never over a file already there
+        machine.write_new(project / claims.FRAME / claims.RETIRED / name, text, project)
     for each, path in zip(sorted(frames), written):
         machine.write_whole(path, json.dumps(frames[each], ensure_ascii=False, indent=1) + "\n", project)
     before = approval.read(where)
+    gone = _retired_ticks(where, leaving, left, before.ticks)  # the ticks of what left go with it, kept apart
     sets = {each: approval.set_of(frames[each]) for each in frames}
-    machine.write_whole(where / approval.FILE, approval.text_of(before.ticks | set(digests), {**before.sets, **sets}))
+    ticks = (before.ticks - gone) | set(digests)
+    machine.write_whole(where / approval.FILE, approval.text_of(ticks, {**before.sets, **sets}))
     kept = aside.relative_to(project).as_posix() if aside is not None else None
-    return Ticked(written, len(set(digests) - before.ticks), kept, unlike), digests, sets
+    left_paths = [project / claims.FRAME / claims.RETIRED / name for _, name, _ in left]
+    retired = sum(1 for each, _, _ in left if each != plan)  # a plan laid out again leaves rows, and retires not
+    gave = tuple(sorted(before.ticks & gone))
+    done = Ticked(
+        [*written, *left_paths], len(set(digests) - before.ticks), kept, unlike, retired, plan=plan, unticked=gave
+    )
+    return done, digests, sets
 
 
-def _framed(project: Path, tree: claims.Tree, proposal: dict, items: list) -> tuple[dict, claims.Tree]:
+def _retired_ticks(where: Path, leaving: dict, left: list, ticked: set) -> set:
+    """The person's ticks of each plan or row that left the frame, kept on the machine under the name of the file it
+    left as, where the check never reads them; given back, to take out of approved.json."""
+    gone = set()
+    for plan, name, _ in left:
+        held = leaving[plan]
+        own = {claims.hold_tick(held["place"], hold) for hold in held["holds"]}
+        own |= {claims.claim_tick(held["place"], {"version": claims.PIECES}, claim) for claim in held["claims"]}
+        if own & ticked:
+            text = json.dumps({"plan": plan, "ticks": sorted(own & ticked)}, ensure_ascii=False, indent=1) + "\n"
+            machine.write_whole(machine.folders(where / machine.RETIRED) / name, text)
+        gone |= own
+    return gone
+
+
+def _framed(
+    project: Path, tree: claims.Tree, proposal: dict, items: list, plan: str, finished: set
+) -> tuple[dict, claims.Tree, dict]:
     """The frame files an approval of `items` writes, built and not written, and the tree they make. Where the file
     it writes would be left out for the plan's own sake, Refused: why, and that the plan is to be asked for again."""
-    place, frames = proposal["place"], _composed(tree, proposal, items)
+    place = proposal["place"]
+    frames, leaving = _composed(tree, proposal, items, plan, finished)
     after = claims.load(project, instead=frames)
     if place not in after.frames:  # a frame of pieces stands at the root alone: no other file hangs on it
+        others = claims.plans(frames[place]) - {plan}
+        if others and claims._past_bound(frames[place]):  # full of open plans: one is to be finished or closed
+            raise Refused(words.frame_full(len(others)))
         why = claims.broken(frames[place]) or after.faults[place]
         raise Refused(words.plan_left_out(claims.file_of(place), why))
-    return frames, after
+    return frames, after, leaving
 
 
-def _composed(tree: claims.Tree, proposal: dict, items: list) -> dict:
+def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finished) -> tuple[dict, dict]:
     """The frame of the proposal's place with `items` set down in it, as the writer would set them."""
     place = proposal["place"]
-    frames = {place: copy.deepcopy(tree.frames.get(place) or claims.empty_pieces(place))}
+    before = tree.frames.get(place) or claims.empty_pieces(place)
+    gone = set(finished) - {plan}
+    frame = claims.without(before, gone)
+    leaving = {each: claims.only(before, each) for each in gone if claims.plans(claims.only(before, each))}
     closed = {}  # the rows the person closed, kept closed where the plan lays them out again in the same words
     if proposal["reason"] is not None:  # a reframe: it takes the place of what it re-lays
-        rows = frames[place]["claims"]
+        rows = claims.only(frame, plan)["claims"]
         closed = {c["words"]: c["ground"] for c in rows if c["state"] == "rest" and c.get("whose") == "person"}
-        _displace(frames[place], proposal)
+        omitted = _omitted(frame, proposal, plan)
+        if claims.plans(omitted):
+            leaving[plan] = _joined(leaving.get(plan), omitted)
+        _displace(frame, proposal, plan)
     closing = closed | {said: words.RISK_TAKEN for said in _risks(proposal)} | _dismissed(proposal)
-    frame = frames[place]
     for item in items:
-        _put(frame, item, closing.get(item["words"]))
+        _put(frame, item, plan, closing.get(item["words"]))
     for hold in proposal["holds"]:
-        _hold(frame, hold)
-    _put_found(frame, proposal)
-    return frames
+        _hold(frame, hold, plan)
+    _put_found(frame, proposal, plan)
+    return {place: frame}, leaving
 
 
 def left_out(project: Path, proposal: dict) -> list[str]:
@@ -251,18 +302,66 @@ def left_out(project: Path, proposal: dict) -> list[str]:
     tree, place = claims.load(project), proposal["place"]
     if place in tree.faults:
         return []
-    frames = _composed(tree, proposal, list(proposal["items"]))
+    plan = proposal["plan"] if "plan" in proposal else "0" * 16  # a new plan's id is made from the bytes shown
+    frames, _ = _composed(tree, proposal, list(proposal["items"]), plan, set())
     after = claims.load(project, instead=frames)
     if place in after.frames:
         return []
     return [words.ledger_left_out(claims.broken(frames[place]) or after.faults[place])]
 
 
-def _put_found(frame: dict, proposal: dict) -> None:
+def leaving(project: Path, proposal: dict) -> list[str]:
+    """The words of each row and check a plan laid out again would leave, in the frame's order: its rows, then its
+    checks. A new plan lays nothing out again, so it leaves none."""
+    if proposal.get("reason") is None or proposal.get("plan") is None:
+        return []
+    place, plan = proposal["place"], proposal["plan"]
+    tree = claims.load(project)
+    if place not in tree.frames:
+        return []
+    _, left = _composed(tree, proposal, list(proposal["items"]), plan, set())
+    frame = left.get(plan) or {"claims": [], "holds": []}
+    return [each["words"] for each in [*frame["claims"], *frame["holds"]]]
+
+
+def _left_texts(leaving: dict) -> list[tuple[str, str, str]]:
+    """Each leaving plan as the file kept beside the frame, with its plan and its name, the first 16 hex of its
+    text's digest."""
+    found = []
+    for plan, held in sorted(leaving.items()):
+        if not claims.plans(held):
+            continue
+        frame = {
+            "version": claims.PIECES,
+            "place": held["place"],
+            "plan": plan,
+            "claims": held["claims"],
+            "holds": held["holds"],
+            "found": held.get(claims.FOUND, []),
+        }
+        text = json.dumps(frame, ensure_ascii=False, indent=1) + "\n"
+        found.append((plan, f"{hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]}.json", text))
+    return found
+
+
+def _joined(left: Optional[dict], more: dict) -> dict:
+    """Two parts of one plan's things, as one file of those that leave."""
+    if left is None:
+        return more
+    return {
+        **left,
+        "claims": [*left["claims"], *more["claims"]],
+        "holds": [*left["holds"], *more["holds"]],
+        claims.FOUND: [*left.get(claims.FOUND, []), *more.get(claims.FOUND, [])],
+    }
+
+
+def _put_found(frame: dict, proposal: dict, plan: str) -> None:
     """The items a ledger found, put beside the rows of a frame of pieces: one already there by its id gives way."""
     ids = {each["id"] for each in proposal["found"]}
-    held = [each for each in frame.get(claims.FOUND, []) if each["id"] not in ids]
-    frame[claims.FOUND] = held + proposal["found"]
+    held = [each for each in frame.get(claims.FOUND, []) if claims.plan_of(each) != plan or each["id"] not in ids]
+    found = [{**each, **({"plan": plan} if plan else {})} for each in proposal["found"]]
+    frame[claims.FOUND] = held + found
 
 
 def _picked(proposal: dict, ticked: list[int]) -> list[dict]:
@@ -278,33 +377,46 @@ def _picked(proposal: dict, ticked: list[int]) -> list[dict]:
     return list(items)
 
 
-def _hold(frame: dict, hold: dict) -> None:
+def _hold(frame: dict, hold: dict, plan: str = "") -> None:
     """A proposal's hold put into a frame file. One already there under the same words, and of the same piece, gives
     way to it, where it stood: a command approved anew takes the old one's place, so the file holds the rows the
     picker showed and no second copy of them, and each piece keeps its own command. A hold there as it stands is not
     written twice."""
 
+    held = {**hold, **({"plan": plan} if plan else {})}
+
     def same(each: dict) -> bool:
-        return (each["words"], each.get("piece")) == (hold["words"], hold.get("piece"))
+        return claims.plan_of(each) == plan and (each["words"], each.get("piece")) == (
+            hold["words"],
+            hold.get("piece"),
+        )
 
-    rest = [each for each in frame["holds"] if not same(each)]
-    at = next((n for n, each in enumerate(frame["holds"]) if same(each)), len(rest))
-    frame["holds"] = rest[:at] + [hold] + rest[at:]
+    at = next((n for n, each in enumerate(frame["holds"]) if same(each)), None)
+    if at is None:
+        frame["holds"].append(held)
+    else:
+        rest = [each for each in frame["holds"] if not same(each)]
+        frame["holds"] = rest[:at] + [held] + rest[at:]
 
 
-def _put(frame: dict, item: dict, ground: Optional[str] = None) -> None:
+def _put(frame: dict, item: dict, plan: str, ground: Optional[str] = None) -> None:
     """Sets an item down as an open claim, or with a `ground` as one the person closes on it as they approve it, in
     the place of one of the same words."""
-    claim = _claim(item, ground)
+    claim = _claim(item, plan, ground)
     held = frame["claims"]
-    at = next((n for n, each in enumerate(held) if each["words"] == claim["words"]), None)
+    at = next(
+        (n for n, each in enumerate(held) if claims.plan_of(each) == plan and each["words"] == claim["words"]),
+        None,
+    )
     if at is None:
         held.append(claim)
     else:
         held[at] = claim
 
 
-def _ticks(tree: claims.Tree, after: claims.Tree, frames: dict, place: str, items: list, proposal: dict) -> list:
+def _ticks(
+    tree: claims.Tree, after: claims.Tree, frames: dict, place: str, items: list, proposal: dict, plan: str
+) -> list:
     """What the person ticks: each claim they picked, the proposal's holds, and whatever else the writing changed."""
     frame = after.frames[place]
     found = {
@@ -312,14 +424,14 @@ def _ticks(tree: claims.Tree, after: claims.Tree, frames: dict, place: str, item
         for claim in frame["claims"]
         if claim["words"] in {item["words"] for item in items}
     }
-    found |= {claims.hold_tick(place, hold) for hold in proposal["holds"]}
+    found |= {claims.hold_tick(place, {**hold, **({"plan": plan} if plan else {})}) for hold in proposal["holds"]}
     for each in frames:
         before = set(claims.ticks(each, tree.frames[each])) if each in tree.frames else set()
         found |= set(claims.ticks(each, after.frames[each])) - before
     return sorted(found)
 
 
-def _claim(item: dict, ground: Optional[str] = None) -> dict:
+def _claim(item: dict, plan: str = "", ground: Optional[str] = None) -> dict:
     """An item as the claim it is written as: its fields and its labels from the ledger, a piece's parts with them
     less the questions they put to the person, which are the picker's alone. Open, or with a `ground` closed by the
     person on it: a risk they took, or a mismatch they dismissed."""
@@ -329,10 +441,40 @@ def _claim(item: dict, ground: Optional[str] = None) -> dict:
     held = item[LEDGER]
     if "parts" in held:
         held = {**held, "parts": [{key: value for key, value in part.items() if key != ASK} for part in held["parts"]]}
-    return {**claim, LEDGER: held}
+    return {**claim, LEDGER: held, **({"plan": plan} if plan else {})}
 
 
-def _displace(frame: dict, proposal: dict) -> None:
+def _omitted(frame: dict, proposal: dict, plan: str) -> dict:
+    """Take out the rows, checks and found items of a plan laid out again that the new plan no longer holds, and give
+    them as the file kept beside the frame. Nothing of another plan is touched."""
+    kept_words = {item["words"] for item in proposal["items"]}
+    kept_holds = {(hold["words"], hold.get("piece")) for hold in proposal["holds"]}
+    kept_found = {each["id"] for each in proposal["found"]}
+    old = claims.only(frame, plan)
+    left = {
+        **old,
+        "claims": [each for each in old["claims"] if each["words"] not in kept_words],
+        "holds": [each for each in old["holds"] if (each["words"], each.get("piece")) not in kept_holds],
+        claims.FOUND: [each for each in old.get(claims.FOUND, []) if each["id"] not in kept_found],
+    }
+    gone_words = {each["words"] for each in left["claims"]}
+    gone_holds = {(each["words"], each.get("piece")) for each in left["holds"]}
+    gone_found = {each["id"] for each in left[claims.FOUND]}
+    frame["claims"] = [
+        each for each in frame["claims"] if not (claims.plan_of(each) == plan and each["words"] in gone_words)
+    ]
+    frame["holds"] = [
+        each
+        for each in frame["holds"]
+        if not (claims.plan_of(each) == plan and (each["words"], each.get("piece")) in gone_holds)
+    ]
+    frame[claims.FOUND] = [
+        each for each in frame.get(claims.FOUND, []) if not (claims.plan_of(each) == plan and each["id"] in gone_found)
+    ]
+    return left
+
+
+def _displace(frame: dict, proposal: dict, plan: str) -> None:
     """A plan proposed again with a reason, a reframe, set down into its root: each row, piece, check and item found
     there whose id the plan names again gives way to it, a piece by any part of it, with the rows put with it and its
     checks. So the reframed plan takes the place of what it lays out again, and the rest of the root stays."""
@@ -342,18 +484,24 @@ def _displace(frame: dict, proposal: dict) -> None:
         labels = claim.get("ledger") or {}
         return labels.get("id") in ids or any(part["id"] in ids for part in labels.get("parts") or [])
 
-    gone = {claim["words"] for claim in frame["claims"] if named(claim)}
+    gone = {claim["words"] for claim in frame["claims"] if claims.plan_of(claim) == plan and named(claim)}
     frame["claims"] = [
         each
         for each in frame["claims"]
-        if each["words"] not in gone and (each["narrows"] or {}).get("words") not in gone
+        if claims.plan_of(each) != plan
+        or each["words"] not in gone
+        and (each["narrows"] or {}).get("words") not in gone
     ]
     frame["holds"] = [
         each
         for each in frame["holds"]
-        if (each.get("ledger") or {}).get("id") not in ids and each.get("piece") not in gone
+        if claims.plan_of(each) != plan
+        or (each.get("ledger") or {}).get("id") not in ids
+        and each.get("piece") not in gone
     ]
-    frame[claims.FOUND] = [each for each in frame.get(claims.FOUND) or [] if each["id"] not in ids]
+    frame[claims.FOUND] = [
+        each for each in frame.get(claims.FOUND) or [] if claims.plan_of(each) != plan or each["id"] not in ids
+    ]
 
 
 def _dismissed(proposal: dict) -> dict:
@@ -387,10 +535,12 @@ def _risks(proposal: dict) -> set:
 
 def _form(proposal) -> None:
     built = isinstance(proposal, dict) and proposal.get("kind") == "piece"
-    claims.keys_of(proposal, words.PROPOSAL_ITSELF, KEYS + (PIECE_KEYS if built else ()), ("id",))
+    claims.keys_of(proposal, words.PROPOSAL_ITSELF, KEYS + (PIECE_KEYS if built else ()), ("id", "plan"))
     claims.need(proposal["kind"] in KINDS, "kind", "kind", proposal["kind"])
     claims.need(claims.is_place(proposal["place"]), "place", "place", proposal["place"])
     claims.need(proposal["place"] == "", "place", "piece-root", proposal["place"])  # flat work: a piece at the root
+    if "plan" in proposal:
+        claims.one_line(proposal["plan"], "plan")
     claims.one_line(proposal["title"], "title")
     claims.need(
         isinstance(proposal["items"], list) and len(proposal["items"]) > 0, "items", "claims", proposal["items"]

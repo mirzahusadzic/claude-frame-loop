@@ -17,6 +17,22 @@ from test_pieces import P, approved
 from frameloop import claims, hooks, machine, reading, words
 
 
+def row_id(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def handle_for(scene, said, place=""):
+    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+
+
+def plan_of(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.plan_of(row)
+
+
 def told_at_start(scene):
     """What a session is told as it starts, and what the person is shown with it: (context, message)."""
     out = scene.hook("SessionStart")
@@ -359,7 +375,7 @@ class MarkerTests(unittest.TestCase):
 
     def test_each_marker_not_read_says_why_and_how_to_send_it_again(self):
         scene = shop(Scene(self))
-        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", C))]
+        handle = handle_for(scene, C)
         self.assertEqual(
             self.told(scene, f": frame-loop carries {handle}", "failed", failed=True),
             "frame-loop: marker: not read: the call failed, was stopped or was not watched; run it again in a call of "

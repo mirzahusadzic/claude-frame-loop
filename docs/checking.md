@@ -175,6 +175,8 @@ evidence is cut, or that does not turn when the question does, never rested on t
 - <a id="n20"></a>**A row passes only on evidence kept on your machine that still stands.** Every reading keeps
   Gadfly's records in your machine folder, with a digest over them and the question that asked them. A kept reading
   counts only where the digest still matches, and Gadfly reads the same outcome again from the records alone.
+- **Only plans still in the frame are read.** A kept reading counts only for a plan the frame still names, and each
+  finished plan's own records stay beside the flat ones with nothing deleted.
 - **About this row and this work.** It counts only where its question was about this row, its step, this work and
   this piece, asked of the reader you choose now. A line appended to a record by any other hand fulfils nothing.
 - **Another reader.** Once you choose another reader, a row that passed is not read until its piece is read again.
@@ -272,7 +274,8 @@ Claude goes on with these.
   call was given. A turn's end that runs out of time keeps what the writer already told, and the next one asks only the
   rest.
 - <a id="n28"></a>**The plan is at rest only when nothing under it is open.** The status and the turn's line say "ready"
-  only when every frame file is read and every row has passed or been closed. Every check must be yours, every place as you
+  only when every row the frame holds now has passed or been closed. What is retired to `.frame/retired/` is kept but
+  never read. Every check must be yours, every place as you
   ticked it, no check failing, and no file outside every row's place.
 
 ---
@@ -280,4 +283,5 @@ Claude goes on with these.
 ### Where things stand
 
 `hooks/hand.sh status`, run from the project with the plugin's own `hooks/hand.sh`, prints the frame whole: each row
-with its state, each check, and what is not as you ticked it.
+the frame holds now with its state, each check, and what is not as you ticked it. What is retired to `.frame/retired/` is
+not listed.

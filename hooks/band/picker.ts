@@ -13,7 +13,7 @@ import { LABELS } from './labels'
 import { answerKey, carried, firstCursor, firstGroup, groupRows, groupsOf, INPUT, isOffered, rowsOf, stopsOf } from './view'
 import type { RowView } from './view'
 
-type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; reads?: Open['reads'] }
+type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; reads?: Open['reads'] }
 export type Event =
   | ({ type: 'proposed' } & Shown) // stored, read back
   | { type: 'lost'; id: string } // a waiting proposal that could not be read back
@@ -73,7 +73,7 @@ const same = (a: { kind: string; place: string }, b: { kind: string; place: stri
 // A proposal opened: its rows as they stand, each answered before answered yes, the cursor on the first left.
 const opened = (e: Shown, kept: string[] = []): Open => {
   const o: Open = {
-    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], ...(e.reads ? { reads: e.reads } : {}), cursor: '', answered: [], kept,
+    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.reads ? { reads: e.reads } : {}), cursor: '', answered: [], kept,
     changing: '', typed: '', changed: '', details: '', help: false, aside: false, writing: false, failed: '',
   }
   const answered = carried(o)
@@ -119,7 +119,7 @@ export const step = (s: Picker, e: Event): Step => {
   switch (e.type) {
     case 'reshown': {
       if (e.id !== o.id || o.writing) return same_ // under the writer nothing changes: the write tells what it found
-      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, ...(e.reads ? { reads: e.reads } : {}) }
+      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, ...(e.reads ? { reads: e.reads } : {}) }
       if (e.shown !== o.shown) { // the plan itself changed: shown as it now stands, the answers given here gone
         const fresh = { ...next, answered: [], changing: '', typed: '', details: '' }
         const answered = carried(fresh)
@@ -226,6 +226,7 @@ const ASKED_LEAD = [LABELS.extra, LABELS.staysOpen]
 const ASKED_END = [LABELS.isOk, LABELS.keepIt]
 const numberedYes = (r: RowView): string => {
   if (r.text.startsWith(LABELS.yourWords)) return `      ${LABELS.leftOut}${r.text.slice(LABELS.yourWords.length)}` // their words, left out
+  if (r.text.startsWith(LABELS.leftOut)) return `      ${r.text.endsWith(` ${LABELS.isOk}`) ? r.text.slice(0, -LABELS.isOk.length - 1) : r.text}` // an omitted row, left out
   const [, number, text] = NUMBERED.exec(r.text) ?? ['', '', r.text]
   let said = (r.notes[0] ?? text).trim()
   const lead = ASKED_LEAD.find(l => said.startsWith(l))

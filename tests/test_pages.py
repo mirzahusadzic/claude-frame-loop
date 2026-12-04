@@ -348,12 +348,13 @@ class PagesTests(unittest.TestCase):
         for case in ("With no plan yet", "With a plan approved", "While a plan waits", "If you wanted a plan"):
             self.assertIn(case, part)
 
-    def test_the_proposing_page_says_a_new_plan_joins_the_earlier_and_nothing_ends_one_whole(self):
+    def test_the_proposing_page_says_finished_plans_leave_and_a_new_plan_starts_fresh(self):
         rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
         part = rows.split("#### A new request over an earlier plan", 1)[1].split("\n#### ", 1)[0]
         self.assertIn("joins the plans before it in the same frame", part)  # proposal._written adds to the root
-        self.assertIn("Nothing ends a plan as a whole yet", part)
-        self.assertIn("so a task you closed opens again", part)  # proposal._put: same words, the new row's place
+        self.assertIn("A finished plan is retired whole", part)  # proposal._composed retires it beside the frame
+        self.assertIn("A new plan starts fresh", part)  # claims.claim_id covers the plan
+        self.assertIn("Rows it no longer lays out are kept", part)  # proposal._omitted
 
     def test_the_trust_page_says_frame_is_the_persons_to_commit_and_holds_no_tick(self):
         trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ")

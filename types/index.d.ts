@@ -49,6 +49,8 @@ export type Open = {
   shown: string
   check: 'on' | 'off'
   settled: string[]
+  // the omitted rows, as `show` read them, each drawn in Decide under what the person takes on
+  leaves: string[]
   // for a plan, how many parts and tasks its check reads, and about how many reader calls; none from an older band
   reads?: { parts: number; tasks: number; calls: number }
   cursor: string

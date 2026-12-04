@@ -52,7 +52,7 @@ def standings(
     reaches: dict = {}  # each frame's reach, built once however many rows above it holds
 
     def standing(place: str, frame: dict, claim: dict) -> Standing:
-        cid = claims.claim_id(place, claim["words"])
+        cid = claims.row_id(place, claim)
         if not approval.claim_is_persons(ticks, place, frame, claim):
             return Standing("project", False)
         if claim["state"] != "open":
@@ -71,7 +71,7 @@ def standings(
     for place in sorted(tree.frames):
         frame = tree.frames[place]
         for claim in sorted(frame["claims"], key=lambda each: each["owner"] == "parts"):  # a row above its pieces last
-            shown[(place, claims.claim_id(place, claim["words"]))] = standing(place, frame, claim)
+            shown[(place, claims.row_id(place, claim))] = standing(place, frame, claim)
     return shown
 
 
@@ -79,7 +79,11 @@ def _items(frame: dict, row: dict) -> list[tuple]:
     """Each item of a piece, as (its id, whether it is a part, the part or the command): its parts, then its
     commands."""
     parts = [(part["id"], True, part) for part in (row.get("ledger") or {}).get("parts") or []]
-    held = [(h.get("ledger", {}).get("id"), False, h) for h in frame["holds"] if h.get("piece") == row["words"]]
+    held = [
+        (h.get("ledger", {}).get("id"), False, h)
+        for h in frame["holds"]
+        if h.get("piece") == row["words"] and claims.plan_of(h) == claims.plan_of(row)
+    ]
     return parts + held
 
 
@@ -91,7 +95,7 @@ def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict) -> se
     passed, as a piece whole. None where the person closed the piece, as a risk they took."""
     if row["state"] == "rest":
         return set()
-    now = pieces.get((place, claims.claim_id(place, row["words"])))
+    now = pieces.get((place, claims.row_id(place, row)))
     outcome, held = (dict(now.parts), dict(now.held)) if now is not None else ({}, {})
     found, reached = set(), set()
     for ident, is_part, item in _items(frame, row):
@@ -115,9 +119,16 @@ def _rests(row: dict) -> set:
 
 def _passed(place: str, frame: dict, row: dict, pieces: dict) -> bool:
     """Whether every row of a piece passed, its own and those put with it."""
-    rows = [row, *(each for each in frame["claims"] if (each["narrows"] or {}).get("words") == row["words"])]
+    rows = [
+        row,
+        *(
+            each
+            for each in frame["claims"]
+            if (each["narrows"] or {}).get("words") == row["words"] and claims.plan_of(each) == claims.plan_of(row)
+        ),
+    ]
     for each in rows:
-        now = pieces.get((place, claims.claim_id(place, each["words"])))
+        now = pieces.get((place, claims.row_id(place, each)))
         if now is None or piece_standing(now, each, True).tension != "fulfilled":
             return False
     return True
@@ -185,7 +196,7 @@ def ready(
 def borne(tree: claims.Tree, changed: list[str]) -> list:
     """The claims a change bears on, by (place, claim id): those owned by the work at a place it touched."""
     return [
-        (place, claims.claim_id(place, each["words"]))
+        (place, claims.row_id(place, each))
         for place, frame in sorted(tree.frames.items())
         if any(claims.inside(path, place) for path in changed)
         for each in frame["claims"]

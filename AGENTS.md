@@ -24,7 +24,7 @@ These hold for every change.
 | Deletes | The tool deletes only files it named itself in the machine folder, and nothing recursive, in code or in tests. |
 | No write through a link | Every folder on the way is held open while it is used, so a folder swapped for a link is not followed. |
 | No model in a test | `tests/bin` holds a `claude` and a `gadfly` that call nothing. |
-| One rule for a reading | Every reader of `readings.jsonl` goes through `reading.stands`. |
+| One rule for a reading | Every reader of the readings goes through `reading.stands`, over the plans the frame still names (`machine.readings`, `account.current`). |
 | Tests stay home | Tests write only into temporary folders, this repository and a home pinned by `tests/pinned_home.py`. |
 | A test with every change | A change in behaviour comes with a test that fails on the old code and passes after. |
 | Commits | One concern a commit, said in plain words, its subject at most 72 characters. No names of people or sessions, no dates, no clock times. |
@@ -102,10 +102,10 @@ frame-loop is three programs the host starts and two it calls, around one folder
 - **The hooks.** `hooks/run.sh` starts `frameloop.hooks.main` in isolated Python, one function a hook event. They snapshot the work, keep the watch, run and judge the pieces declared done, and write the band's line.
 - **The band.** `hooks/band.tsx` is the hooks module the host loads: the picker, the line above the prompt, `/frame-loop`, and the `propose` and `withdraw` tools. Every write it makes goes through `hooks/hand.sh`.
 - **The command line.** `frameloop/__main__.py`, started by `hooks/hand.sh` without the hook's mark, keeps proposals and writes what the person approved, answering in JSON. In a session the band is its only caller.
-- **The files.** All but the frame file lie in the machine folder, `~/.frame/loop/claude/<name>-<hash16>/` (`machine.py`); the frame file lies in the project's `.frame/`, and the person's word in the host's store.
+- **The files.** All but the frame files lie in the machine folder, `~/.frame/loop/claude/<name>-<hash16>/` (`machine.py`); the frame file lies in the project's `.frame/`, a retired plan lies in `.frame/retired/`, and the person's word in the host's store.
 - **Git.** Each snapshot is committed into a git store of the tool's own beside the project's (`work.py`), and a piece's work is read back from that chain alone.
-- **The writer.** `account.py` asks the person's own `claude -p` to tell a change, and holds its lines to a form in code.
-- **Gadfly.** `reading.py` runs the `gadfly` command on a frame it writes, which asks the reader through the router on this machine and keeps every record to read again with no call.
+- **The writer.** `account.py` asks the person's own `claude -p` to tell a change, holds its lines to a form in code, and keeps them under the plan's own folder of accounts (`account._name`).
+- **Gadfly.** `reading.py` runs the `gadfly` command on a frame it writes, which asks the reader through the router on this machine and keeps every record to read again with no call, each plan's under its own `readings/<digest>.jsonl` (`machine.keep_reading`).
 - **The watch.** Each hook event and each write of the command line is held against `watch.json`, so a change to a file the tool decides by is told with whose hand made it (`watch.py`).
 
 #### What the person reads
@@ -187,13 +187,14 @@ These keep [what leaves the machine](docs/trust.md#what-leaves-your-machine), [w
 
 These keep [the frame files](docs/trust.md#n30): what the person approved lies in the project as plain JSON, and their approval of it lies on the machine alone.
 
-- **Where it lies.** A plan is the root's `.frame/frame.json` of version 2 (`claims.PIECES`), its keys `claims.KEYS` and maybe `found` (`claims.FOUND`). The `.frame` folder is in no snapshot, so a change to the rows is never work.
+- **Where it lies.** One file, the root's `.frame/frame.json` of version 2 (`claims.PIECES`), holds every plan: its keys `claims.KEYS` and maybe `found` (`claims.FOUND`). The `.frame` folder is in no snapshot, so a change to the rows is never work.
+- **Marked by its plan.** Each row, hold and found item carries `plan`, the plan that wrote it (`claims.plan_of`), absent for the joined plan. A finished plan is retired beside the frame under `claims.RETIRED`, named by its digest (`proposal._left_texts`); a plan laid out again leaves its omitted rows, checks and found items the same way (`proposal._omitted`), and nothing left is read or deleted.
 - **A row** holds `words`, `of`, `narrows`, `owner`, `step`, `predicts` (`fulfilled` or `open`) and `state` (`open` or `rest`), with `ground` and `whose` (`person`) where closed and its `ledger` labels (`claims.check_claim`). A piece is a row of its work whose `narrows` is null, with the rows that narrow it.
 - **A task** is a row owned by `parts` with `narrows` null: a commitment the person declared, above the pieces.
-- **A hold** holds `words` and a `command` naming its `piece`, or `untouched`, a path rule; a contract names the pieces it joins (`claims.check_hold`).
+- **A hold** holds `words` and a `command` naming its `piece`, or `untouched`, a path rule; a contract names the pieces it joins, each in its own plan (`claims.check_hold`, `claims._unpieced`).
 - **A path rule's paths** are written from the top of the project, never absolute nor climbing out with `..`, or it could meet nothing and always hold (`claims.rooted`).
-- **Found items** are never read and in no tick, and every item a row rests on is there (`claims._unpieced`).
-- **Known by place and words.** A row's id is the digest of its place and words alone (`claims.claim_id`), and a step's digest covers its reversal (`claims.step_digest`).
+- **Found items** are never read and in no tick; an id twice anywhere is a fault, and every rest names an id in its own plan (`claims._unpieced`).
+- **Known by place, words and plan.** A row's id is the digest of its place, words and plan (`claims.row_id`, `claims.plan_of`); the joined plan keeps no `plan` key and its old id (`claims.claim_id`). A step's digest covers its reversal (`claims.step_digest`).
 - **What a tick covers:** the whole row with its labels and the version, or the whole hold (`claims.ticks`), so a state another hand sets, or a version set back, ticks nothing.
 - **Left out whole.** A file out of its form, or past `claims.FRAME_BYTES`, is left out with one sentence why, though a null `split` or an empty `open` of the builds before the release is read as absent (`claims.SET_ASIDE`). A version 1 file is left out too (`claims.earlier`), and no plan is written over it (`proposal._written`, [a frame before 0.3](docs/proposing.md#n10)).
 #### Words from outside
@@ -221,7 +222,7 @@ The session never writes a plan: `propose` builds it by code from the ledger the
 Beyond its form, a plan is held to the frame it goes into, by whichever road it comes.
 
 - **One claim a row.** A row that looks like several claims is named with the faults (`words.several_row`, `proposal.several`), and the same draft sent again with `--again` is kept.
-- **Tried before it is offered.** `propose` sets the whole plan into the frame as the writer would (`proposal.left_out`), and sends back a plan that would leave it out as a fault of the form (`words.ledger_left_out`). Where the frame moved since, the writer refuses with the plan to ask for again (`words.plan_left_out`), never a file to mend.
+- **Tried before it is offered.** `propose` sets the whole plan into the frame under its plan id as the writer would (`proposal.left_out`), a new plan under zeros. A plan that would leave it out comes back as a fault of the form (`words.ledger_left_out`); where the frame moved since, the writer refuses with the plan to ask for again (`words.plan_left_out`), never a file to mend.
 - **A plan sent whole.** A proposal of pieces sent to `propose` with its ledger goes through the ledger's own road, so it meets every guard a draft does.
 
 #### What the build makes
@@ -231,23 +232,23 @@ These keep [tasks in your words](docs/proposing.md#n4): from a ledger in its for
 - **The build.** `ledger.build` makes each step of the order a piece, and each item it carries a command or a part: seen, asked, needing opening, or a risk the person takes.
 - **Its step** is made by code from its parts (`ledger._step`); a piece its commands alone show has none, and is never read.
 - **Above and beside.** A declared commitment no step carries is a task, a path rule the root's, and every other item found. Work that rests on no declared commitment is asked as extra (`words.LEDGER_EXTRA`).
-- **Where a ledger goes.** An id the root's frame gives to something else is refused (`ledger.taken`).
+- **Where a ledger goes.** An id the frame gives to other words in the same plan is refused (`ledger.taken`).
 - **Nothing read before approval.** A part's question goes to the picker alone, never into the frame file, and no model reads the plan before it is approved.
 
 #### Approving a plan
 
 These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/proposing.md#n8): nothing is approved but the bytes the person was shown, and nothing is half-written.
 
-- **Ticked whole.** A plan is written at the root alone, into a frame of pieces or a root with none yet, with `--ticked` naming every item (`proposal.tick`).
+- **Ticked whole.** A plan is written at the root alone, into a frame of pieces or a root with none yet, with `--ticked` naming every item (`proposal.tick`). It carries its plan id, from the proposal or the shown bytes, and moves each other finished plan beside the frame (`proposal._composed`).
 - **Only what was shown.** `approve` reads the proposal once under the watch's lock, writes nothing unless its digest is the one `--shown` names, and holds the lock until the ticks are recorded.
 - **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault.
 - **A frame changed meanwhile.** Before it writes, the approval reads the frame again; where another hand changed it, it sets the plan anew on what is there, `proposal.AGAIN` times at most, then writes nothing (`words.UNWRITTEN`). One another hand left out meanwhile is refused, never written over.
 - **A command gives way** only to one of the same words and the same piece (`proposal._hold`).
 - **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A member gone or come opens the place, and a ticked hold gone from its file still runs.
-- **Its sentence** is `words.plan_approved`, in the person's voice; each piece's handle goes to the session alone.
+- **Its sentence** is `words.plan_approved`, in the person's voice, counting the finished plans it retired, and the answer's `retired` (`words.retired`) ends the band's closing line; each piece's handle goes to the session alone. An approval whose frame would pass `claims.FRAME_BYTES` with other plans still in it is refused with how many are open (`words.frame_full`).
 - **A risk taken.** A piece of unknowns alone, with no command, is written closed by the person (`proposal._risks`, `words.RISK_TAKEN`), once they said yes to each.
 - **Closed stays closed** where a plan proposed again lays the row out in the same words (`proposal.tick`).
-- **Answered before.** A plan laid out again shows answered each question said yes to before, but a part its reason is about (`proposal.settled`). The writer reads none of it.
+- **Answered before.** A plan laid out again shows answered each question said yes to before in that plan, but a part its reason is about (`proposal.settled`). The writer reads none of it.
 
 #### Holds and the person's commands
 
@@ -269,7 +270,8 @@ These keep [when the check cannot run](docs/checking.md#n24), [what holds withou
 - **The session's own.** What is for the session alone goes under the turn row's `aside`, told at its next prompt, never in the person's `systemMessage` or the band's line.
 - **The person's block** is `words.pieces_block`, one line a task (`hooks._task_state`) and under it each row that did not hold, as the ledger's reach places it (`hooks._pieces_block`). Pieces and parts stand under `d`, never in it.
 - **Work while a proposal waits.** Files changed while the session's newest look names a waiting proposal (`watch.waiting`) lead the turn's line and alert (`words.unapproved_work`). The band draws them, as `unapproved` (`hooks._band`), only while its picker holds one of those proposals.
-- **Ready is the whole work's.** The frame is told ready only where nothing under it is open (`recoil.ready`) and no file lies in no row's place (`hooks._holes`), a blank file being no work (`work.blank`).
+- **Ready is the whole work's.** The frame is told ready only where no row it holds is open
+  (`recoil.ready`) and no file lies in no row's place (`hooks._holes`), a blank file being no work (`work.blank`). What left is kept but never read.
 - **In the tests.** `scene.turn` and `scene.ended` give a turn's end's sentences, and `scene.person` what the person read.
 
 #### Pieces: the footprint and the address
@@ -278,7 +280,7 @@ These keep [a piece's own lines](docs/working.md#n13): which work is a piece's o
 
 - **The footprint** is every path a piece's turns changed, each turn read from its session's prompt in the chain, else from the snapshot before it (`piece.footprint`). Its turns are those that declared it or its done.
 - **Where a turn begins** is its session's first prompt since its last turn's end (`hooks._began`), so a prompt in mid-work moves nothing.
-- **The address** is the piece's claim id, each row's id and step digest, and each path of its footprint that is its own (`piece.address`): the same content under the same question, the same address.
+- **The address** is the piece's claim id, each row's id and step digest, and each path of its footprint that is its own (`piece.address`, `claims.row_id`): the same content under the same question of the same plan, the same address.
 - **Its own lines.** Each noted `carries` or `done` marker keeps a snapshot (`hooks._window`), and the turn's end gives each stretch between them to the piece carried there, under `owners` (`piece.turn_owners`).
 - **A path in it** is the text of the piece's own lines, run by run. A file past `work.TEXT_BYTES`, not text or out of step is its object, and one where it owns no line is not in it (`piece.address`).
 - **Outside the plan for good.** A line no window changed (`piece.UNSAID`) is no piece's, whichever piece is carried or done later, and a piece that owns no line has no work to read (`piece.own_paths`). A reading takes each turn as `piece.own_step` cuts it, every such line out of both sides and of what stood, so none reaches a writer or a reader.
@@ -327,7 +329,7 @@ These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch s
 - **How to settle,** each state the block can show, is told the session once as it starts (`words.SETTLE`), never at a stop.
 - **What holds it open** (`hooks._recoil`): a part judged now that did not pass, or a task whose own words did not. So does a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept reading that does not pass (`hooks.KEPT_MISSES`), or a broken contract.
 - **With the check off,** only a piece or a contract whose command did not hold in that turn, since nothing a reader said holds a turn open then.
-- **Settled in the picker.** The worker fixes the work, or proposes the plan again with the mismatch as its `reason`, displacing each row, piece, check and found item it names again by its id (`proposal._displace`).
+- **Settled in the picker.** The worker fixes the work, or proposes the plan again with the mismatch as its `reason`, displacing each row, piece, check and found item of its own plan it names again by its id (`proposal._displace`).
 - **Only under its reason's task.** It may give new words to an id only for the row its reason is about, a task that row rests on, or an item under such a task (`ledger._reworded`). Any other id the frame gives to other words goes back at propose, named (`ledger.taken`).
 - **Dismissed.** A plan proposed again about a task, all that rests on it as it was (`ledger.stands`), asks the person to keep it closed (`words.RECOIL_DISMISS`, `proposal._dismissed`); a closed task recoils no more.
 - **Shown by commands alone.** Pieces done in the turn that their commands alone show are told as a block all the same, in a turn that changed no work too.
@@ -336,7 +338,7 @@ These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch s
 
 These keep the contracts of [the plan built by code](docs/proposing.md#n2): one command that checks the pieces whose work another's uses.
 
-- **What joins them.** A ledger item checked `contract` names the providing step and those that use it (`ledger.CONTRACT_KEYS`), built as a hold of the root naming the pieces it joins.
+- **What joins them.** A ledger item checked `contract` names the providing step and those that use it (`ledger.CONTRACT_KEYS`), built as a hold of the root naming the pieces it joins, in its plan.
 - **When it runs.** At the done of any piece it joins, once a turn, at the addresses of the pieces done (`hold.pacts`, `hold.done`).
 - **Across it.** One that did not hold opens the pieces across it, under `across` in `holds.json` (`hold.across`, `recoil.Piece.across`), and every task they reach stays open.
 - **Told** as its own failing row of the block, which holds the turn open in the same turn.
@@ -353,7 +355,7 @@ These keep the writer's part of [who does what](docs/checking.md#who-does-what),
 - **Code by its signs.** A word that begins with a dash is an option a person types, and a file of the change run as a program is a command (`account._ran`).
 - **The writer never sees them,** so the check never reads its echo, and the cut for secrets runs before the check. The words are those approved when the account was written.
 - **Its rules.** `account.FORM` is raised with every change to what `faults` or `formed` find, pinned by `tests/test_account.py`. `account.RULES` hashes the writer's asks, model and `FORM`, and names the account's file.
-- **Other rules.** Only an account of the rules that stand now is read; another is left in place, never deleted, and written again when a reading needs it.
+- **Other rules.** Only an account of the rules that stand now is read, of the joined plan or of a plan in the frame (`account.current`); another is left in place, never deleted, and written again when a reading needs it.
 
 #### Notices and markers
 
@@ -387,7 +389,7 @@ These keep [the checks never write into the repository](docs/trust.md#n33) and [
 These keep the watch of [the record](docs/trust.md#n31): a change by another hand is told, and never counts as the person's.
 
 - **Hands apart by records.** A hook's own writes are recorded by that hook, so another session's rows are no change; a write of the person's writer outside the picker is told by the band's witness.
-- **What it covers.** Each file `machine._hashes` names, by `machine._digest`. A run folder is not among them, but a row naming one counts for nothing once the folder's digest no longer holds (`reading.stands`).
+- **What it covers.** Each file `machine._hashes` names, by `machine._digest`: the flat records and each plan's own `readings/<digest>.jsonl` and `accounts/<digest>/*.json` (`machine.watched`). Only the plans the frame still names are kept (`watch._active`); one's records gone since are no change, and a run folder is not among them (`watch._changed`).
 - **A hook's own write** goes through `watch.kept`, recorded only where the file stood as the watch last left it. The plain `machine.log` records nothing, as another hand's append would.
 - **Rows by digest.** A log row is told, or taken as a marker, only where the watch recorded its digest (`watch.ROWS`).
 - **No look.** A hook's entry is no look, so `watch.close` takes no change it finds as the event's own.
@@ -431,7 +433,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | --- | --- |
 | `where` | `{"folder"}`, the machine folder's path; outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered. |
 | `propose <draft> [--again]` | A ledger. Unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept. |
-| `show <id or path>` | `{"proposal", "shown", "check", "settled", "reads"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, and what its check reads (`reading.cost`). |
+| `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "reads"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), and what its check reads (`reading.cost`). |
 | `approve <id or path> --ticked <n,…> --shown <digests>` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`. |
 | `switch on\|off`, `filters on\|off` | `{"switch", "said", "word"}` and `{"filters", "said"}`; `switch on` says what the owed pieces read (`hooks.owed_pieces`). |
 | `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`; with nothing, `{"copies", "digests"}`, writing nothing. |
@@ -474,6 +476,7 @@ How a plan is laid out in the pane, row by row, and what its rows ask.
 - **What was found** stands in Found alone, and under `d` of each row that rests on it (`frameloop.proposalOf`). A declared item nothing rests on asks as `Your words: …`.
 - **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work and the rows elsewhere, with no naught (`view.groupCount`), and the closing line the tasks (`view.tasksOf`).
 - **Answers kept.** A proposal that takes another's place keeps each `Yes` whose row's words and question stand (`view.answerKey`).
+- **What would leave.** Each row the plan laid out again would leave out stands in Decide under what the person takes on, answered yes like a risk (`view.rowsOf`, `proposal.leaving`).
 - **One line under a row.** Enter opens one `Input` (`Open.changing`): an empty Enter on a row under review answers yes, words go through the band's own submit, and esc or the ring moved off sends nothing.
 
 #### The picker's queue and its close
@@ -493,7 +496,8 @@ These are the contracts with the two programs the check calls; [what it needs](d
 - **Gadfly's commands.** `reading.py` runs `gadfly firm` on a frame in a run's folder, with the unified battery and no maker, and reads evidence again with `gate` and `report`, an exit 0 alone (`reading._gadfly`).
 - **Whole runs.** Gadfly reads again no run cut short, so a reading asks whole runs, and a test keeps one only through `scene.keep`.
 - **Its floor.** A Gadfly older than `reading.FLOOR`, or none, is refused (`words.NO_GADFLY`); its schema at the floor is `tests/gadfly/frame.schema.json`, held by `scripts/with_gadfly.py`.
-- **The one rule for a reading.** A kept row counts only where `reading.stands` holds it: its runs in a run's own folder, its records that folder's digest, and its frame the row's own. With the check on, it reads again to its outcome.
+- **The one rule for a reading.** A kept row counts only where `reading.stands` holds it: its runs
+  in a run's own folder, its records that folder's digest, and its frame the row's own, read among the plans the frame names (`machine.readings`, `account.current`). With the check on, it reads again to its outcome.
 - **The writer's calls.** Code up to `account.SECTION_CHARS` is one call, else a call a file, and a page a call, or one a section past that size; `account.WRITERS` run at once.
 - **A line of one file** is read only for a piece whose own work is in it, shown with the file's name (`words.PAGED`).
 - **The context before** a piece's first turn is no trial's to cut, and is told near the change alone (`account.Scope`, `account.REGION_LINES`).
@@ -503,22 +507,24 @@ These are the contracts with the two programs the check calls; [what it needs](d
 
 #### Formats kept on disk
 
-Each file of the machine folder, as a rebuild must read and write it; [where your ticks live](docs/trust.md#n35) tells people where the folder lies.
+Each file the tool keeps, in the machine folder or beside the frame, as a rebuild must read and write it; [where your ticks live](docs/trust.md#n35) tells people where the folder lies.
 
 | File | Holds |
 | --- | --- |
 | `approved.json` | `{"version": 1, "ticked", "sets"}` (`approval.text_of`); past `approval.TICKS_BYTES` it is no ticks. |
 | `switch`, `filters` | `on` or `off` and a newline; anything else is off. |
-| `proposals/<id>.json` | A plan as `ledger.build` makes it: `id`, `kind` `piece`, `place` `""`, `title`, `items`, `holds`, `reason`, `found` and the `ledger` whole. Ids count up from 1. |
+| `proposals/<id>.json` | A plan as `ledger.build` makes it: `id`, `kind` `piece`, `place` `""`, `title`, `items`, `holds`, `reason`, `found` and the `ledger` whole, with `plan` where laid out again. Ids count up from 1. |
 | A ledger, in a plan | `ledger.KEYS`, an item `ledger.ITEM_KEYS` with values from `ledger.ROLES`, `ledger.PROVENANCE`, `ledger.STATUSES` and `ledger.CHECKS`; a step of the order holds `words` and `carries`. |
-| `readings.jsonl` | A reading a line: claim, step, prediction, tree, outcome (`machine.OUTCOMES`), trials, and the evidence `runs` and `records`. |
-| `accounts/` | An account by its place's two ids and its scope's and rules' first twelve hex: version 2, the rules whole, the writer's `calls`, the lines with their `pages`, `dropped` as `{line, fault}`, and `scope`. `part-<digest>.json` keeps each writer call's answer, for a turn's end out of time. |
+| `readings.jsonl`, `readings/<digest>.jsonl` | A reading a line: claim, step, prediction, tree, outcome (`machine.OUTCOMES`), trials, and the evidence `runs` and `records`, the flat file holding the joined plan's and each other file its plan's (`machine.plan_folder`). |
+| `accounts/`, `accounts/<digest>/` | An account by its place's two ids and its scope's and rules' first twelve hex: version 2, the rules whole, the writer's `calls`, the lines with their `pages`, `dropped` as `{line, fault}`, and `scope`, the flat folder holding the joined plan's and each other folder its plan's (`account._name`). `part-<digest>.json` keeps each writer call's answer, for a turn's end out of time. |
 | `runs/` | A folder each Gadfly run: its frame, named for the claim, step, tree and sides, each span with its two trees, and its records under `runs` or `runs-again`. |
 | `log.jsonl` | A JSON row a line: each prompt's snapshot, each turn's end with its line, the watch's head and `owed`, and the `carries`, `done`, `marker` and `gadfly` rows. Past 4 MiB it keeps its last 1 MiB. |
 | `snapshots`, `objects/` | The chain's newest commit, and the git store of every snapshot (`work.mark`). |
 | `starts.json` | By row, the chain's commit at which the hooks first found it ticked. |
 | `holds.json` | The last result of each check that did not hold (`machine.RISES`), with `across` for a contract. |
+| `.frame/retired/<hash>.json` | A plan retired from the frame whole: `version`, `place`, `plan`, `claims`, `holds` and `found`, named by its text's digest (`proposal._left_texts`). Never read as a frame. |
 | `hidden/` | The paths a snapshot holds though git hides them; not watched. |
+| `retired/<hash>.json` | The person's ticks of a retired plan, out of `approved.json`, under the name of its file in `.frame/retired/`. Never read by the check. |
 | `live/<session id>.json` | The band's line, as the live file gives it. |
 | `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, and the digests of the last `watch.ROWS` log rows. |
 | `watch.lock`, `commands.lock`, `mark.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; the mark's, held while any snapshot is committed and the head written; and the reading's, held while it reads. Never deleted. |
@@ -622,7 +628,7 @@ The README is the short way in, and `docs/` holds the detail for people. A page 
 | `README.md` | `# frame-loop` with the icon, badges, a lead, the drawn schematic with its alt text and caption, four to eight bold-label bullets; then `###` sections under `---` rules in a fixed order, and a footer that maps every page of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence |
 | `docs/words.md` | Each of the tool's own words in a line or two, with a link to where a page tells it in full |
 | `docs/setup.md` | What the tool needs and how each part is set up, the reader and its variable, and the person's own hand from a terminal |
-| `docs/proposing.md` | The sieve and the ledger, the two roads, the picker and its keys, a mismatch, and older frames |
+| `docs/proposing.md` | The sieve and the ledger, the two roads, the picker and its keys, a mismatch, finished plans, and older frames |
 | `docs/working.md` | Which piece the work is for, work declared for none, and a piece's own lines |
 | `docs/checking.md` | The loop chart, a turn's end in order, who does what, what runs, what is read, and what the person is told |
 | `docs/trust.md` | The person's word, their project, what leaves the machine with each reader, and the tool's own conduct |

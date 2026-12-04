@@ -15,12 +15,29 @@ from unittest import mock
 
 from scene import Scene, by_command, declared, entry, lay, on_item, shown
 from test_checked import counted, passing
-from test_footprint import CID, chain, windowed, work_on
+from test_footprint import chain, windowed, work_on
 from test_pieces import P, R, S
 
 from frameloop import claims, hooks, ledger, machine, reading, recoil, words, work
 from frameloop import piece as pieces
 from frameloop import proposal as writer
+
+
+def row_id(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def handle_for(scene, said, place=""):
+    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+
+
+def plan_of(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.plan_of(row)
+
 
 SAID = "1. Notes are kept in the order they came.\n2. A test lists them."
 
@@ -52,7 +69,8 @@ def asked(scene, name):
 
 def pieced(scene):
     """The readings kept at a piece's address, by the row they read."""
-    return [row for row in machine.readings(scene.where) if set(row["sides"]) == {"piece"}]
+    rows = machine.readings(scene.where, claims.plans(scene.framed()))
+    return [row for row in rows if set(row["sides"]) == {"piece"}]
 
 
 class JudgedOnceTests(unittest.TestCase):
@@ -75,7 +93,7 @@ class JudgedOnceTests(unittest.TestCase):
             self.assertTrue(lines)
             self.assertEqual(frame["anchors"], lines)
             self.assertIn("standing", [span["kind"] for span in frame["body"]["spans"]])  # what stood of its file
-        address = dict(chain(scene).snaps[-1].addresses)[CID]
+        address = dict(chain(scene).snaps[-1].addresses)[row_id(scene, P)]
         kept = pieced(scene)
         self.assertEqual([(row["sides"], row["outcome"]) for row in kept], [({"piece": address}, "rests")] * 2)
         for each in (P,):
@@ -136,7 +154,7 @@ class JudgedOnceTests(unittest.TestCase):
         seen = hooks.see(scene.project)
         with mock.patch.object(ledger, "reach", wraps=ledger.reach) as reach:
             shown = recoil.standings(seen.tree, seen.ticks, True, seen.sets, pieces=seen.pieces)
-        self.assertEqual(len([key for key in shown if key[1] in {claims.claim_id("", TASK)}]), 1)
+        self.assertEqual(len([key for key in shown if key[1] in {row_id(scene, TASK)}]), 1)
         self.assertEqual(reach.call_count, 1)  # once for the frame, not once a task
 
     def test_the_bands_line_after_a_turns_end_carries_the_count_its_block_told(self):
@@ -179,7 +197,8 @@ class JudgedOnceTests(unittest.TestCase):
         for each in (P,):
             self.assertTrue(any(each in line for line in said), each)
         tree, ticks, held = claims.load(scene.project), hooks.see(scene.project).ticks, chain(scene)
-        judge = {("", CID): pieces.last_done(held, CID)[1]}
+        cid = row_id(scene, P)
+        judge = {("", cid): pieces.last_done(held, cid)[1]}
         with mock.patch.object(machine, "waited", side_effect=machine.Locked):
             _, unread, block = reading.turn(
                 scene.project, scene.where, tree, ticks, "", held, scene.session, time.monotonic() + 60, [], judge
@@ -191,21 +210,21 @@ class JudgedOnceTests(unittest.TestCase):
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", "notice the sort is stable")
         work_on(scene, {"other.py": "unrelated\n"})
         held = chain(scene)
-        standing, steps, own = reading.piece_body(scene.project, scene.where, held, CID)
+        standing, steps, own = reading.piece_body(scene.project, scene.where, held, row_id(scene, P))
         self.assertIsNotNone(standing)
         self.assertEqual(len(steps), 1)
         self.assertFalse(any(row.get("event") == "notice" for row in machine.logged(scene.where)))  # no marker now
         work_on(scene, {}, f"carries {handle}")  # a turn of its own that changed nothing adds no step
-        self.assertEqual(len(reading.piece_body(scene.project, scene.where, chain(scene), CID)[1]), 1)
+        self.assertEqual(len(reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))[1]), 1)
         held = chain(scene)
         alone = work.Chain([held.snaps[steps[0][2]]], held.cut, held.lost)  # the first snapshot: nothing before it
-        self.assertEqual(reading.piece_body(scene.project, scene.where, alone, CID), (None, [], None))
+        self.assertEqual(reading.piece_body(scene.project, scene.where, alone, row_id(scene, P)), (None, [], None))
 
     def test_work_done_before_a_piece_is_read_only_as_what_stood_before_it(self):
         scene, handle = judging(self)
         work_on(scene, {"early.py": "made before any piece was worked\n"})  # a turn of work declared for no piece
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")
-        standing, steps, _ = reading.piece_body(scene.project, scene.where, chain(scene), CID)
+        standing, steps, _ = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))
         self.assertIn("early.py", work.paths(scene.project, scene.where, standing[1]))  # it stood before the piece
         self.assertTrue(steps)
         for before, after, _ in steps:  # and no step of the piece's own holds it
@@ -232,7 +251,8 @@ class JudgedOnceTests(unittest.TestCase):
             self.assertNotIn("the weather", told)  # and no other page's, though the turn changed it
             self.assertIn("Notes are kept in the order they came.", told)  # the code's lines, whole
         held = chain(scene)
-        self.assertEqual(reading.piece_body(scene.project, scene.where, held, CID)[2], {"list.py", "notes.md"})
+        own = reading.piece_body(scene.project, scene.where, held, row_id(scene, P))[2]
+        self.assertEqual(own, {"list.py", "notes.md"})
 
     def test_a_piece_reads_only_the_code_files_it_wrote_where_the_change_is_long(self):
         scene, handle = judging(self)
@@ -313,7 +333,7 @@ class JudgedOnceTests(unittest.TestCase):
     def test_only_the_persons_open_rows_of_a_piece_are_judged(self):
         scene, _ = judging(self)
         tree, ticks = claims.load(scene.project), hooks.see(scene.project).ticks
-        judge = {("", CID): "an-address"}
+        judge = {("", row_id(scene, P)): "an-address"}
         self.assertEqual([claim["words"] for _, claim, *_ in reading._to_judge(tree, ticks, judge)], [P])
         self.assertEqual(reading._to_judge(tree, set(), judge), [])
 
@@ -377,7 +397,7 @@ def tasked(test, passes=True, also=(), risky=False, second=None, opening=False, 
     machine.set_switch(scene.where, True)
     scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
     scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
-    return scene, reading.handles(claims.load(scene.project))[("", claims.claim_id("", P))]
+    return scene, handle_for(scene, P)
 
 
 def under(reason, task):
@@ -546,7 +566,7 @@ class OneTurnTests(unittest.TestCase):
     def test_a_task_passes_by_the_items_resting_on_it_whatever_else_their_piece_holds(self):
         other = "Every note keeps its tags."
         scene, handle = tasked(self, second=other)
-        part = claims.claim_id("", S)
+        part = claims.claim_id("", S, plan_of(scene, P))
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.shell(f": frame-loop carries {handle}", call="i-0")
@@ -565,7 +585,7 @@ class OneTurnTests(unittest.TestCase):
     def test_a_piece_left_open_is_sent_back_only_by_a_turn_that_changed_the_work_and_never_while_a_plan_waits(self):
         other = "Every note keeps its tags."
         scene, handle = tasked(self, second=other)
-        part = claims.claim_id("", S)
+        part = claims.claim_id("", S, plan_of(scene, P))
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         self.assertEqual(done_turn(scene, handle)["decision"], "block")  # declared done: sent back, once
         scene.hook("UserPromptSubmit", prompt="thanks, later")
@@ -582,7 +602,7 @@ class OneTurnTests(unittest.TestCase):
     def test_a_mismatch_at_a_done_goes_back_to_the_worker_once_and_rises_unsituated_where_none_predicted_it(self):
         other = "Every note keeps its tags."
         scene, handle = tasked(self, second=other)
-        part = claims.claim_id("", S)
+        part = claims.claim_id("", S, plan_of(scene, P))
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         out = done_turn(scene, handle)
         self.assertEqual(out["decision"], "block")  # the turn does not end on it: the worker settles it first
@@ -594,7 +614,7 @@ class OneTurnTests(unittest.TestCase):
     def test_a_turn_held_open_shows_one_text_the_block_that_the_person_and_the_session_both_read(self):
         other = "Every note keeps its tags."
         scene, handle = tasked(self, second=other)
-        part = claims.claim_id("", S)
+        part = claims.claim_id("", S, plan_of(scene, P))
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         out = done_turn(scene, handle)
         self.assertEqual(out["decision"], "block")
@@ -610,7 +630,7 @@ class OneTurnTests(unittest.TestCase):
     def test_with_the_check_off_only_a_command_that_failed_in_the_turn_holds_it_open(self):
         other = "Every note keeps its tags."
         scene, handle = tasked(self, second=other)
-        part = claims.claim_id("", S)
+        part = claims.claim_id("", S, plan_of(scene, P))
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         self.assertEqual(done_turn(scene, handle)["decision"], "block")  # the check on: the part missing goes back
         machine.set_switch(scene.where, False)  # the person's /frame-loop off
@@ -626,18 +646,18 @@ class OneTurnTests(unittest.TestCase):
 
     def test_a_mismatch_in_a_piece_that_predicted_it_could_stay_open_is_situated_there(self):
         scene, handle = tasked(self, opening=True)
-        part = claims.claim_id("", S)
+        part = claims.claim_id("", S, plan_of(scene, P))
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         out = done_turn(scene, handle)
         self.assertEqual(out["decision"], "block")  # a part a row predicted could stay open goes back all the same
         self.assertEqual(under(out["reason"], TASK), [f"✗ {words.STATE_MISSING}  {S}"])
 
     def test_a_task_whose_own_words_did_not_pass_goes_back_as_the_task_and_a_part_as_its_row(self):
-        task, part = claims.claim_id("", TASK), claims.claim_id("", R)
         states = (("gap", words.STATE_FAILED), ("unclear", words.STATE_FAILED), ("waver", words.STATE_NOT_SURE))
         for reader, state in states:
             with self.subTest(reader=reader):  # its own words, on its line: missing or not seen fail, a doubt not sure
                 scene, handle = tasked(self)
+                task, part = row_id(scene, TASK), claims.claim_id("", R, plan_of(scene, P))
                 readers = {"reading-": "rests", f"reading-{task[:16]}": reader, f"reading-{part[:16]}": "rests"}
                 scene.fakes(claude={"result": SAID}, gadfly={"readers": readers})
                 out = done_turn(scene, handle)
@@ -648,7 +668,7 @@ class OneTurnTests(unittest.TestCase):
         for reader, state in (("waver", words.STATE_NOT_SURE), ("unclear", words.STATE_NOT_SEEN)):
             with self.subTest(part=reader):  # a part of it: listed under the task it rests on
                 alone, other = tasked(self, second=tags)
-                part_ = claims.claim_id("", S)
+                part_ = claims.claim_id("", S, plan_of(alone, P))
                 readers = {"reading-": "rests", f"reading-{part_[:16]}": reader}
                 alone.fakes(claude={"result": SAID}, gadfly={"readers": readers})
                 out = done_turn(alone, other)
@@ -661,7 +681,7 @@ class OneTurnTests(unittest.TestCase):
     def test_a_plan_proposed_as_it_stands_with_the_reason_about_a_task_lets_the_person_dismiss_it(self):
         other = "Every note keeps its tags."
         scene, handle = tasked(self, second=other)
-        part = claims.claim_id("", S)
+        part = claims.claim_id("", S, plan_of(scene, P))
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         done_turn(scene, handle)
         found = "A note with no tags is listed with an empty pair of brackets."
@@ -771,7 +791,7 @@ class OneTurnTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})  # its task read in its words
         named = reading.handles(claims.load(scene.project))
-        first, second = (named[("", claims.claim_id("", said_))] for said_ in (P, RISKY))
+        first, second = (named[("", row_id(scene, said_))] for said_ in (P, RISKY))
         scene.hook("UserPromptSubmit", prompt="Go.")
         for n, (handle, text) in enumerate(((first, "sorted\0\n"), (second, "sorted\0in order\n"))):
             scene.shell(f": frame-loop carries {handle}", call=f"o-{n}-carries")
@@ -807,7 +827,7 @@ class OneTurnTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
         named = reading.handles(claims.load(scene.project))
-        first, second = (named[("", claims.claim_id("", said_))] for said_ in (P, RISKY))
+        first, second = (named[("", row_id(scene, said_))] for said_ in (P, RISKY))
 
         def turn(markers, files):
             scene.hook("UserPromptSubmit", prompt="Go.")
@@ -855,7 +875,7 @@ class OneTurnTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
         named = reading.handles(claims.load(scene.project))
-        first, second = (named[("", claims.claim_id("", said_))] for said_ in (P, RISKY))
+        first, second = (named[("", row_id(scene, said_))] for said_ in (P, RISKY))
 
         def turn(handle, files):
             scene.hook("UserPromptSubmit", prompt="Go.")
@@ -901,7 +921,7 @@ class OneTurnTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
         named = reading.handles(claims.load(scene.project))
-        first, second = (named[("", claims.claim_id("", said_))] for said_ in (P, RISKY))
+        first, second = (named[("", row_id(scene, said_))] for said_ in (P, RISKY))
         done_turn(scene, first)  # R read and passed; the task waits for the other piece
         self.assertEqual(scene.standing("", TASK).tension, "open")
         scene.hook("UserPromptSubmit", prompt="Go on.")
@@ -946,7 +966,7 @@ class OneTurnTests(unittest.TestCase):
         machine.set_switch(scene.where, True)
         scene.hook("UserPromptSubmit", prompt="On.")
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
-        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", P))]
+        handle = handle_for(scene, P)
         done_turn(scene, handle)
         scene.hook("UserPromptSubmit", prompt="Again.")
         scene.shell(f": frame-loop done {handle}", call="again")  # no work of its own: done again as it stands
@@ -986,7 +1006,7 @@ class OneTurnTests(unittest.TestCase):
         machine.set_switch(scene.where, True)
         scene.hook("UserPromptSubmit", prompt="On.")
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
-        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", P))]
+        handle = handle_for(scene, P)
         done_turn(scene, handle)
         self.assertEqual(scene.standing("", P).tension, "fulfilled")
         again = laid(f"test -s {ok}", {"words": "Its check was too loose.", "about": P})
@@ -1001,7 +1021,7 @@ class OneTurnTests(unittest.TestCase):
 
     def test_a_task_whose_kept_reading_did_not_pass_goes_back_at_a_later_turn_too(self):
         scene, handle = tasked(self)
-        task, part = claims.claim_id("", TASK), claims.claim_id("", R)
+        task, part = row_id(scene, TASK), claims.claim_id("", R, plan_of(scene, P))
         readers = {"reading-": "rests", f"reading-{task[:16]}": "waver", f"reading-{part[:16]}": "rests"}
         scene.fakes(claude={"result": SAID}, gadfly={"readers": readers})
         done_turn(scene, handle)  # its own words not sure, and nothing settled in that turn
@@ -1014,7 +1034,7 @@ class OneTurnTests(unittest.TestCase):
 
     def test_a_piece_whose_one_part_is_a_risk_taken_passes_by_its_command(self):
         scene, handle = tasked(self, risky="commanded")
-        other = reading.handles(claims.load(scene.project))[("", claims.claim_id("", RISKY))]
+        other = handle_for(scene, RISKY)
         row = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == RISKY)
         self.assertEqual((row["state"], row["step"], row["predicts"]), ("open", None, "fulfilled"))  # nothing to read
         scene.hook("UserPromptSubmit", prompt="Go.")
@@ -1035,7 +1055,8 @@ class OneTurnTests(unittest.TestCase):
     def test_a_parts_reading_counts_only_where_it_was_read_in_one_turn(self):
         scene, handle = tasked(self)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
-        row = next(each for each in machine.readings(scene.where) if each["claim"] == claims.claim_id("", R))
+        rows = machine.readings(scene.where, claims.plans(scene.framed()))
+        row = next(each for each in rows if each["claim"] == claims.claim_id("", R, plan_of(scene, P)))
         part = next(each for each in reading.part_claims(task_piece(scene)) if each["words"] == R)
         folder = (scene.where / row["runs"]).parent
         asked_ = json.loads((folder / "frame.json").read_text("utf-8"))
@@ -1061,7 +1082,7 @@ class OneTurnTests(unittest.TestCase):
         for reader, (state, why) in zip(whys, [(words.STATE_FAILED, each) for each in whys.values()]):
             with self.subTest(reader=reader):  # missing, not seen, or not sure: why, after its words
                 scene, handle = tasked(self)
-                task = claims.claim_id("", TASK)
+                task = row_id(scene, TASK)
                 readers = {"reading-": "rests", f"reading-{task[:16]}": reader}
                 scene.fakes(claude={"result": SAID}, gadfly={"readers": readers})
                 scene.hook("UserPromptSubmit", prompt="Go.")
@@ -1083,7 +1104,7 @@ class OneTurnTests(unittest.TestCase):
 
     def test_a_task_whose_own_reading_could_not_run_is_owed_under_its_own_name(self):
         scene, handle = tasked(self)
-        task = claims.claim_id("", TASK)
+        task = row_id(scene, TASK)
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{task[:16]}": "fail"}})
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
@@ -1104,14 +1125,14 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(scene.approving(ident, "--ticked", "0,1")[0], 0)
         machine.set_switch(scene.where, True)
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
-        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", P))]
+        handle = handle_for(scene, P)
         said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         self.assertEqual(asked(scene, "reading-"), [])
         self.assertIn(words.read_line(P, "unread", "open", words.PIECE_NONE_READ), said)
 
     def test_a_piece_whose_judgment_could_not_run_is_owed_and_judged_at_the_next_turns_end(self):
         scene, handle = tasked(self)
-        part = claims.claim_id("", R)
+        part = claims.claim_id("", R, plan_of(scene, P))
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "fail"}})
         done_turn(scene, handle)
         self.assertEqual(scene.standing("", P).tension, "unread")  # a part's reading could not run
@@ -1123,7 +1144,7 @@ class OneTurnTests(unittest.TestCase):
 
     def test_a_task_due_and_not_read_is_never_told_as_wanting_a_step(self):
         scene, handle = tasked(self)
-        task, part = claims.claim_id("", TASK), claims.claim_id("", R)
+        task, part = row_id(scene, TASK), claims.claim_id("", R, plan_of(scene, P))
         readers = {"reading-": "rests", f"reading-{task[:16]}": "fail", f"reading-{part[:16]}": "rests"}
         scene.fakes(claude={"result": SAID}, gadfly={"readers": readers})
         done_turn(scene, handle)
@@ -1146,7 +1167,7 @@ class OneTurnTests(unittest.TestCase):
                 self.assertEqual(scene.approving(ident, "--ticked", "0,1")[0], 0)
                 machine.set_switch(scene.where, True)
                 scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": reader}})
-                handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", P))]
+                handle = handle_for(scene, P)
                 work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
                 read = asked(scene, "reading-")
                 self.assertEqual(
@@ -1192,7 +1213,7 @@ def one_file(test):
     handles = reading.handles(claims.load(scene.project))
     steps, text = [], ""
     for (_, said, _), lines in zip(ONE_FILE, ONE_FILE_LINES):
-        handle = handles[("", claims.claim_id("", said))]
+        handle = handles[("", row_id(scene, said))]
         text += lines
         steps += [f"carries {handle}", ("app.py", text), f"done {handle}"]
     windowed(scene, *steps)
@@ -1201,7 +1222,7 @@ def one_file(test):
 
 def checked_again(scene, said):
     """What the piece's command gave at this turn's end, at the piece's address now; None where it did not run."""
-    cid = claims.claim_id("", said)
+    cid = row_id(scene, said)
     each = pieces.of(claims.load(scene.project))[("", cid)]
     held = chain(scene)
     at = pieces.address(

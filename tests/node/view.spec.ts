@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { LABELS } from '../../hooks/band/labels'
 import { answersTold, step } from '../../hooks/band/picker'
-import { filesIn, fit, footerText, footPieces, groupRows, heightOf, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
+import { filesIn, fit, footerText, footPieces, groupRows, heightOf, isLeave, isRisk, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
 import type { Screen } from '../../hooks/band/view'
 import type { Open } from '../../types'
 import { opened, PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
@@ -752,4 +752,45 @@ test('Found cuts a path in wide characters to its column in cells, at a slash, a
       assert.ok(terminal(shown_) <= width && !broken(shown_), `${paths} in ${width}: ${shown_}`)
     }
   }
+})
+
+test('a plan laid out again shows each row that would leave, one line a row', () => {
+  const labels = (id: string) => ({ id, layer: 'implementation', role: 'implementation', provenance: 'proposed', status: 'proposed', rests: [] })
+  const left = [
+    'Notes carry the time they were added.',
+    'The time tests pass.',
+    'Each note shows the time it was added beside its title in the list.',
+  ]
+  const raw = {
+    id: 'p7', kind: 'piece', place: '', title: 'shop', found: [], ledger: { items: [] },
+    reason: { words: 'The order comes from the file, not the clock.', about: 'Notes are listed in the order they came.' },
+    items: [
+      { words: 'Notes are listed in the order they came.', owner: 'parts', narrows: null, step: null, predicts: 'fulfilled', ledger: labels('UP1') },
+      { words: 'Notes can be exported.', owner: 'parts', narrows: null, step: null, predicts: 'fulfilled', ledger: labels('UP2') },
+      { words: 'The list keeps notes in order.', owner: 'work', narrows: null, step: { maker: 'ledger', lines: [] }, predicts: 'fulfilled',
+        ledger: { step: 1, rests: [{ kind: 'item', id: 'UP1' }], parts: [] } },
+      { words: 'Notes leave as files.', owner: 'work', narrows: null, step: { maker: 'ledger', lines: [] }, predicts: 'fulfilled',
+        ledger: { step: 2, rests: [{ kind: 'item', id: 'UP2' }], parts: [] } },
+    ],
+    holds: [{ words: 'The note tests pass.', untouched: ['notes/*'], ledger: labels('C1') }],
+  }
+  const o = { ...opened(raw), leaves: left, reads: { parts: 1, tasks: 0, calls: 12 }, group: 'decide' as const, cursor: 'l0' }
+  assert.deepEqual(plain(paneScreen(o, 81, 30, 'shop', '', false, true)), [
+    ' frame-loop · pick · shop',
+    ' ❯ 1: Decide 3    2: Work 2    4: Checks 1',
+    ' Asked again because: The order comes from the file, not the clock.',
+    ' You take on by approving',
+    ' ❯ Left out: Notes carry the time they were added. OK?                   │ Review',
+    '   Left out: The time tests pass. OK?                                    │ Review',
+    '   Left out: Each note shows the time it was added beside its title in   │ Review',
+    '             the list. OK?                                               │',
+    ' About 12 reader calls.',
+    '   OK, build it',
+    '',
+    ' y yes · enter change · 1–4 groups · h help · esc close',
+  ])
+  assert.equal(isOffered(o), false) // one OK gate: nothing offered while an omitted row is left to answer
+  const answered = at(o, ...rowsOf(o).filter(r => r.status === 'Review').flatMap(r => [{ type: 'go' as const, stop: r.id }, { type: 'yes' as const }]))
+  assert.equal(isOffered(answered), true)
+  assert.deepEqual(answersTold(answered), [LABELS.answeredYes, ...left.map(each => `      ${LABELS.leftOut}${each}`)])
 })

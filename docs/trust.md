@@ -25,6 +25,9 @@ project: your ticks in `approved.json` and the check's switch in `switch`.
   project's, not ticked by the person": counted, never run, never said to pass.
 - **A row changed after you ticked it.** It is a new row, and so is one whose state another hand changed. Anything gone
   from your plan as you ticked it, or come into it, is named, and that place stays open until you tick it again.
+- **Several plans in one frame, finished ones beside it.** One `.frame/frame.json` may hold several plans, each row
+  and check marked with the plan that wrote it, and a finished plan is retired whole to `.frame/retired/`, never read as a frame. Your ticks of it leave your
+  approvals for a file of their own on this machine.
 - **A check taken out.** A check you ticked that another hand took out of the file is held all the same.
 - **Committed or not.** frame-loop writes no ignore rule for `.frame/`, so whether it goes into your repository is
   yours. It holds your plan's words and never your ticks, so a plan that arrives by a pull counts for nothing here.
@@ -68,6 +71,8 @@ never does.
 - <a id="n35"></a>**Your ticks live on your machine, never in the repository.** Everything frame-loop keeps for a
   project, but what its module keeps in Claude Code, lives in a folder of its own under `~/.frame/loop/claude/`, named
   for the project's folder and a digest of its path, private to your user account.
+- **Each finished plan keeps its own records.** Its readings live under `readings/`, by a digest of the plan, and its
+  accounts under `accounts/`; the joined plan's records stay flat, and nothing is deleted.
 - **A folder that could travel.** A project that holds its own machine folder, as a repository at your home would, is
   refused outright, since your ticks there could arrive by a pull.
 

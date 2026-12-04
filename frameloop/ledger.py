@@ -53,6 +53,7 @@ ITEM_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "c
 STEP_KEYS = ("words", "carries")
 LABELS = ("id", "layer", "role", "provenance", "status", "rests")  # what a row keeps of its item, and a found item
 FOUND_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests")
+FOUND_MAYBE = ("plan",)  # a found item's plan; absent for the joined plan
 PIECE_KEYS = ("step", "rests")  # what a piece's own row keeps: its step's number, the commitments it rests on
 PART_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check")  # and each of its parts
 MAKER = "ledger"  # the maker's name a piece's step keeps: code, from the ledger, never a model
@@ -215,10 +216,12 @@ def rests(value, where: str) -> None:
 
 def labels(value, where: str) -> None:
     """A row's labels as a frame file keeps them, and a found item's with its words."""
-    claims.keys_of(value, where, LABELS, ("words",))
+    claims.keys_of(value, where, LABELS, ("words", "plan"))
     _id(value["id"], f"{where}.id")
     if "words" in value:
         claims.one_line(value["words"], f"{where}.words")
+    if "plan" in value:
+        claims.one_line(value["plan"], f"{where}.plan")
     _labels(value, where)
 
 

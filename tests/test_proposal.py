@@ -84,7 +84,7 @@ class ProposeTests(unittest.TestCase):
         built = planned()
         row = built["items"][0]
         keys = ((*ITEM_KEYS, "ledger"), ("ask",))
-        top = ((*proposal_.KEYS, *proposal_.PIECE_KEYS), ("id",))
+        top = ((*proposal_.KEYS, *proposal_.PIECE_KEYS), ("id", "plan"))
         bare_row = {key: value for key, value in row.items() if key != "ledger"}
         cases = {
             "not JSON": ("{", ("proposal.json",)),
@@ -599,14 +599,16 @@ class BoundTests(unittest.TestCase):
         framed, built = proposal_._framed, []
 
         def meanwhile(kept, changes, broken=False):  # another approval lands each time this one is built
-            def write(project, tree, proposal, items):
+            def write(project, tree, proposal, items, plan, finished):
                 built.append(proposal["id"])
                 if len(built) <= changes:
                     landed = kept[(len(built) - 1) % len(kept)]
-                    frames, _ = framed(project, claims.Tree(), landed, landed["items"])  # alone: always another
+                    frames, _, _ = framed(  # alone: always another
+                        project, claims.Tree(), landed, landed["items"], plan, finished
+                    )
                     text = "{" if broken else json.dumps(frames[""], ensure_ascii=False, indent=1) + "\n"
                     machine.write_whole(project / claims.file_of(""), text, project)
-                return framed(project, tree, proposal, items)
+                return framed(project, tree, proposal, items, plan, finished)
 
             return write
 

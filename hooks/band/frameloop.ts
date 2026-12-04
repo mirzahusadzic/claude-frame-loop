@@ -31,7 +31,7 @@ export const approveArgs = (o: Open): string[] => [o.id, '--ticked', o.proposal.
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
 // `reads`: for a plan, how many parts and tasks its check reads, and about how many reader calls, as `show` counts them
 export type Reads = { parts: number; tasks: number; calls: number }
-export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; reads?: Reads }
+export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; reads?: Reads }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 export const readsOf = (x: unknown): Reads | undefined => {
   if (x === null || typeof x !== 'object' || Array.isArray(x)) return undefined
@@ -41,11 +41,12 @@ export const readsOf = (x: unknown): Reads | undefined => {
 export const settledOf = (x: unknown): string[] =>
   list(x).filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2 && pair.every(each => typeof each === 'string'))
     .map(([words, question]) => `${words}\n${question}`)
+export const leavesOf = (x: unknown): string[] => list(x).filter((each): each is string => typeof each === 'string')
 export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
   return proposal && typeof out?.shown === 'string'
-    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), ...(readsOf(out.reads) ? { reads: readsOf(out.reads) } : {}) }
+    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: leavesOf(out.leaves), ...(readsOf(out.reads) ? { reads: readsOf(out.reads) } : {}) }
     : null
 }
 // The digest a proposal would be shown by now, from its text: the band reads it each second and asks `show` again
@@ -95,6 +96,12 @@ export const proposedOf = (ran: Ran): Proposed => {
 // A proposal's fields as one text whatever the order of their keys, so the same proposal sent again is known.
 export const fieldsText = (x: unknown): string => JSON.stringify(x, (_, v) =>
   v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v)
+
+// How many finished plans an approval retired, as the answer words it, for the band's closing line; '' for none.
+export const retiredOf = (ran: Ran): string => {
+  const retired = parsed(ran)?.retired
+  return ran.exitCode === 0 && typeof retired === 'string' ? retired : ''
+}
 
 export const writtenOf = (id: string, ran: Ran): Event => {
   const said = parsed(ran)?.said

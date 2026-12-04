@@ -16,13 +16,30 @@ from test_pieces import P, R, S
 from frameloop import claims, hooks, machine, reading, recoil, words
 from frameloop.now import Spent
 
+
+def row_id(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.row_id(place, row)
+
+
+def handle_for(scene, said, place=""):
+    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+
+
+def plan_of(scene, said, place=""):
+    frame = claims.load(scene.project).frames[place]
+    row = next(each for each in frame["claims"] if each["words"] == said)
+    return claims.plan_of(row)
+
+
 Q = "Each note keeps the time it was added."
 TASK_ONE, TASK_TWO = "Notes keep their order.", "Each note shows when it was added."
 ROWS = (P,)  # the piece's own row: its parts are its lines, no rows of their own
 
 
 def tensions(scene, said=ROWS):
-    return [scene.standing("", each).tension for each in said]
+    return [scene.standing("", each, plan_of(scene, each)).tension for each in said]
 
 
 def second(scene, passes=True):
@@ -37,7 +54,7 @@ def second(scene, passes=True):
     ident = scene.propose(lay(items, [(Q, ["Q2", "Q1"])]))["id"]
     code, said = scene.approving(ident, "--ticked", "0")
     assert code == 0, said
-    return reading.handles(claims.load(scene.project))[("", claims.claim_id("", Q))]
+    return handle_for(scene, Q)
 
 
 class RestTests(unittest.TestCase):
@@ -174,7 +191,7 @@ class RestTests(unittest.TestCase):
         machine.set_switch(scene.where, True)
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
         handles = reading.handles(claims.load(scene.project))
-        mine, other = (handles[("", claims.claim_id("", said))] for said in (P, Q))
+        mine, other = (handles[("", row_id(scene, said))] for said in (P, Q))
         scene.hook("UserPromptSubmit", prompt="Made up.")
         scene.shell(f": frame-loop carries {mine}", call="t-0")
         scene.write("list.py", "notes = sorted(notes, key=added)\n")
@@ -195,7 +212,7 @@ class RestTests(unittest.TestCase):
 
     def test_a_part_that_did_not_pass_is_named_under_its_piece(self):
         scene, handle = judging(self)
-        part = claims.claim_id("", R)
+        part = claims.claim_id("", R, plan_of(scene, P))
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.shell(f": frame-loop carries {handle}", call="p-0")
@@ -274,7 +291,7 @@ class RestTests(unittest.TestCase):
         code, said = scene.approving(ident, "--ticked", "0,1")
         self.assertEqual(code, 0, said)
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
-        handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", P))]
+        handle = handle_for(scene, P)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")
         self.assertEqual(tensions(scene, (asked, P)), ["open", "unread"])  # it waits for its piece
         work_on(scene, {}, f"done {handle}")
@@ -298,7 +315,12 @@ class PieceStateTests(unittest.TestCase):
         done = recoil.Piece(True, False, True, False, None, True)
 
         def state(tension="open", now=done, judged=None, reopened=None):
-            seen = types.SimpleNamespace(shown={key: recoil.Standing(tension, False)}, pieces={key: now} if now else {})
+            tree = claims.Tree(frames={"": {"claims": [{"words": P}]}})
+            seen = types.SimpleNamespace(
+                shown={key: recoil.Standing(tension, False)},
+                pieces={key: now} if now else {},
+                tree=tree,
+            )
             return hooks._piece_state(seen, P, judged or {}, reopened or {})
 
         cases = {

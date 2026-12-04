@@ -456,6 +456,16 @@ class RunLingerTests(unittest.TestCase):
         self.assertEqual((ran.code, ran.started, ran.lingers), (None, True, True))
 
 
+class RewrittenTests(unittest.TestCase):
+    def test_the_last_file_taken_out_takes_its_empty_folder_with_it(self):
+        scene = Scene(self)
+        scene.write("folder/note.txt", "A note.\n")
+        scene.commit()
+        tree = work.snapshot(scene.project, scene.where)
+        made = work.rewritten(scene.project, scene.where, tree, {"folder/note.txt": None})
+        self.assertEqual(work.paths(scene.project, scene.where, made), [])
+
+
 class ElsewhereTests(unittest.TestCase):
     def test_a_git_dir_the_shell_exported_points_no_snapshot_or_command_at_another_repository(self):
         scene = shop(Scene(self))

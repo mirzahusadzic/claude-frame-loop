@@ -331,7 +331,7 @@ test('with the check off the picker opens at once, says so, and OK approves the 
   expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`)
 })
 
-test('turning the check on while a proposal waits: /frame-loop reopens it, no longer saying the check is off', async ($, on) => {
+test('turning the check on while a proposal waits: /frame-loop opens it, no longer saying the check is off', async ($, on) => {
   const { seen, propose, gone, clock } = await world($, on, { check: 'off' })
   await propose()
   expect(verbs(seen)).not.toContain('examine')
@@ -923,7 +923,7 @@ test('answers kept through a prompt sent while the picker is set aside, and the 
   expect(leftOf((await look($)).lines)).toBe(0) // their yes kept
 })
 
-test('the pane closed, as by esc: the proposal waits with its answers, the band says /frame-loop reopens it, which it does', async ($, on) => {
+test('the pane closed, as by esc: the proposal waits with its answers, the band says /frame-loop opens it, which it does', async ($, on) => {
   const { seen, propose, gone } = await world($, on)
   await propose()
   const first = await pane($)
@@ -931,7 +931,7 @@ test('the pane closed, as by esc: the proposal waits with its answers, the band 
   await first.ui.unmount()
   await gone()
   const aside = await peek($)
-  expect(aside.text).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.reopens}`)
+  expect(aside.text).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.opens}`)
   expect(await aside.ui.find({ type: 'Button' }).catch(() => undefined)).toBeUndefined()
   expect((await $.command.run(typed(''))).text).not.toContain(LABELS.pickerHolds) // the pane says what waits
   expect(seen.up).toBe(true) // opened again at their command
@@ -1345,7 +1345,7 @@ test('files changed while a proposal waits: the failure stands under the pane’
   expect((await look($)).lines[1]?.startsWith(' frame-loop: Unapproved work: 3 files changed while proposal p1 waited')).toBe(true) // under the header
   expect((await peek($)).lines).toEqual([failed]) // and the band's alert
   await gone()
-  expect((await peek($)).lines).toEqual([failed, `${LABELS.name} · ${LABELS.waiting} · ${LABELS.reopens}`])
+  expect((await peek($)).lines).toEqual([failed, `${LABELS.name} · ${LABELS.waiting} · ${LABELS.opens}`])
   await $.prompt.submit(said('drop it')) // closed by esc, their line is no change: the session withdraws nothing
   expect((await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)).deny).toBeDefined()
   await $.command.run(typed(''))

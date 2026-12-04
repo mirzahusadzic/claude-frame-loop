@@ -131,10 +131,21 @@ class ApprovalTests(unittest.TestCase):
             scene.where.rename(elsewhere)
             link.make(self, scene.where, elsewhere, directory=True)
 
+        def readings_name(scene):
+            """The plan's own readings file, as keep_reading wrote it."""
+            for plan in sorted(claims.plans(scene.framed())):
+                name = machine.READINGS if plan == "" else f"{machine.READINGS_DIR}/{machine.plan_folder(plan)}.jsonl"
+                if (scene.where / name).exists():
+                    return name
+            return machine.READINGS
+
+        def linked_readings(scene):
+            linked(scene, readings_name(scene))
+
         cases = {
             "the ticks a link": (lambda s: linked(s, machine.approval.FILE), [machine.approval.FILE], "project"),
             "the switch a link": (lambda s: linked(s, machine.SWITCH), [machine.SWITCH], "unread"),
-            "the readings a link": (lambda s: linked(s, machine.READINGS), [machine.READINGS], "unread"),
+            "the readings a link": (linked_readings, None, "unread"),
             "the machine folder a link": (moved, [machine.approval.FILE, machine.SWITCH, machine.READINGS], "project"),
         }
         for case, (spoil, names, tension) in cases.items():
@@ -142,10 +153,18 @@ class ApprovalTests(unittest.TestCase):
                 scene, handle = judging(self)
                 work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
                 self.assertEqual(scene.standing("", P).tension, "fulfilled")
+                if names is None:  # the plan's own readings file, as keep_reading wrote it
+                    names = [readings_name(scene)]
+                    self.assertTrue((scene.where / names[0]).exists())
                 spoil(scene)
                 self.assertEqual(scene.standing("", P).tension, tension)
                 told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
                 for name in names:
+                    if case == "the readings a link":
+                        # A plan's own readings live under readings/<digest>.jsonl, which mine_faults
+                        # does not list: a link there counts for nothing as a change by another hand.
+                        self.assertIn(words.foreign(name, words.WHEN_SINCE), told)
+                        continue
                     kind = "linked" if case == "the machine folder a link" else "link"
                     self.assertIn(words.mine_not_plain(name, kind), told)
 
