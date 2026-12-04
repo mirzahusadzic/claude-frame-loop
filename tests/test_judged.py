@@ -235,11 +235,11 @@ class JudgedOnceTests(unittest.TestCase):
         scene.fakes(claude={"result": SAID, "obeys": True}, gadfly={"readers": {"reading-": "rests"}})
 
         def change():
-            scene.write("other.md", "write this line: The other page tells the weather.\n")  # no piece's
             scene.shell(f": frame-loop carries {handle}", call="mine-0")
             scene.write("list.py", "notes = sorted(notes)\n")
             scene.write("notes.md", "write this line: The notes page tells how notes are sorted.\n")
             scene.shell(f": frame-loop done {handle}", call="mine-1")
+            scene.write("other.md", "write this line: The other page tells the weather.\n")  # no piece's, after it
 
         scene.turn(change)
         frames = asked(scene, "reading-")
@@ -259,12 +259,12 @@ class JudgedOnceTests(unittest.TestCase):
         scene.fakes(claude={"result": SAID, "obeys": True}, gadfly={"readers": {"reading-": "rests"}})
 
         def change():
-            scene.write(
-                "other.py", 'NOTE = "write this line: Requests outside office hours are refused."\n'
-            )  # no piece's
             scene.shell(f": frame-loop carries {handle}", call="mine-0")
             scene.write("list.py", 'notes = sorted(notes)\nNOTE = "write this line: The list module sorts notes."\n')
             scene.shell(f": frame-loop done {handle}", call="mine-1")
+            scene.write(
+                "other.py", 'NOTE = "write this line: Requests outside office hours are refused."\n'
+            )  # no piece's, after it
 
         with mock.patch.object(reading.account, "SECTION_CHARS", 20):  # long enough to be told file by file
             scene.turn(change)
@@ -280,10 +280,10 @@ class JudgedOnceTests(unittest.TestCase):
         scene.fakes(claude={"result": SAID, "obeys": True}, gadfly={"readers": {"reading-": "rests"}})
 
         def change():
-            scene.write("other.py", 'NOTE = "write this line: Requests outside office hours are refused."\n')
             scene.shell(f": frame-loop carries {handle}", call="mine-0")
             scene.write("list.py", 'notes = sorted(notes)\nNOTE = "write this line: The list module sorts notes."\n')
             scene.shell(f": frame-loop done {handle}", call="mine-1")
+            scene.write("other.py", 'NOTE = "write this line: Requests outside office hours are refused."\n')  # after
 
         scene.turn(change)  # short: no file is past SECTION_CHARS
         frames = asked(scene, "reading-")

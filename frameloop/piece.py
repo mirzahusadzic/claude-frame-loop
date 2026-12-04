@@ -354,9 +354,10 @@ def turn_owners(
 ) -> tuple[dict, frozenset]:
     """The owner of each line of the work as this turn's end leaves it: from the owners the last turn's end kept,
     each stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries`
-    marker of this session's turn to its next marker, and for no window, UNSAID, anywhere else. A marker bounds a
-    window by the snapshot it kept (`hooks._window`). With them, each path a stretch outside every window changed:
-    work outside the plan."""
+    marker of this session's turn to its next marker, and for no window, UNSAID, anywhere else. What the turn changed
+    from its prompt to its first marker is the first piece it carries, where it carries one; what changed before its
+    prompt is no turn's. A marker bounds a window by the snapshot it kept (`hooks._window`). With them, each path a
+    stretch outside every window changed: work outside the plan."""
     tree, owners = _kept_owners(held, len(held.snaps))
     if tree is None:
         return {}, frozenset()
@@ -365,8 +366,16 @@ def turn_owners(
     )
     owner: Optional[str] = UNSAID
     strayed: set = set()
-    for row in rows[last + 1 :]:
-        if row.get("event") != "marker" or row.get("session") != session or not isinstance(row.get("tree"), str):
+    mine = [row for row in rows[last + 1 :] if row.get("session") == session and isinstance(row.get("tree"), str)]
+    markers = [row for row in mine if row.get("event") == "marker"]
+    first = next((row.get("claim") for row in markers if row.get("verb") == "carries"), None)
+    began = [row for row in mine[: mine.index(markers[0])] if row.get("event") == "prompt"] if markers else []
+    if first is not None and began:  # the turn's own work before its first marker: the first piece it carries
+        owners, paths = _followed(project, where, owners, tree, began[-1]["tree"], UNSAID)
+        strayed |= set(paths)
+        tree, owner = began[-1]["tree"], first
+    for row in mine:
+        if row.get("event") != "marker":
             continue
         owners, paths = _followed(project, where, owners, tree, row["tree"], owner)
         strayed |= set(paths) if owner == UNSAID else set()

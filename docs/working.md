@@ -15,9 +15,11 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
   it cannot be slipped into another command.
 - <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
   piece is carried, one line says how many files changed outside the plan and were not checked. The band shows it as
-  its alert, whether the turn declared no piece or changed files before its `carries`.
-- **Outside the plan for good.** No piece declared later takes that work as its own, in that session or another, and
-  no writer or reader is given it.
+  its alert.
+- **Declared late in the turn.** What a turn changed before its first `carries` counts for the piece it carries
+  first, as if declared before it.
+- **Outside the plan for good.** Lines changed in a turn that carried no piece are no piece's. No piece declared later
+  takes them as its own, in that session or another, and no writer or reader is given them.
 - **Until no such line is left.** The line stays at every later turn's end, and the band counts those files at rest,
   until a piece's own work replaces every line changed outside the plan, or a plan is approved after them.
 - **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line.

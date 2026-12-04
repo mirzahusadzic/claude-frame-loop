@@ -80,7 +80,7 @@ class OutsideThePlanTests(unittest.TestCase):
                 self.assertIn("The list module sorts notes.", read)  # the line it changed while carried is its own
                 self.assertIn(words.outside_plan(1), said)  # its file still holds work outside the plan
 
-    def test_work_before_a_carries_in_the_same_turn_is_outside_the_plan(self):
+    def test_work_before_the_first_carries_of_a_turn_counts_for_that_piece(self):
         scene, handle = obeying(self)
         said = steps(
             scene,
@@ -89,18 +89,27 @@ class OutsideThePlanTests(unittest.TestCase):
             ("list.py", "notes = sorted(notes)\n" + MINE),
             f"done {handle}",
         )
-        self.assertIn(words.outside_plan(1), said)
+        self.assertNotIn(words.outside_plan(1), said)  # the turn's own work, declared late
+        read = given(scene)
+        self.assertIn("office hours", read)
+        self.assertIn("The list module sorts notes.", read)
+        body = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))[2]
+        self.assertEqual(body, {"list.py", "rules.py"})
+
+    def test_work_before_the_prompt_is_no_turns_and_no_pieces(self):
+        scene, handle = obeying(self)
+        scene.write("rules.py", OUTSIDE)  # another hand's edit between turns, before the prompt
+        steps(scene, ("list.py", "notes = sorted(notes)\n" + MINE), f"carries {handle}", f"done {handle}")
         read = given(scene)
         self.assertNotIn("office hours", read)
         self.assertIn("The list module sorts notes.", read)
-        self.assertEqual(reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))[2], {"list.py"})
 
     def test_a_piece_that_changed_no_line_while_carried_has_no_work_of_its_own(self):
         scene, handle = obeying(self)
-        said = steps(scene, ("rules.py", OUTSIDE), f"carries {handle}", f"done {handle}")
+        self.assertIn(words.outside_plan(1), steps(scene, ("rules.py", OUTSIDE)))  # a turn that carried no piece
+        said = steps(scene, f"carries {handle}", f"done {handle}")
         self.assertNotIn("office hours", given(scene))
         self.assertIn(words.read_line(R, "unread", "fulfilled", words.NO_WORK), said)  # its part: nothing to read
-        self.assertIn(words.outside_plan(1), said)
 
     def test_a_piece_that_changed_no_line_while_carried_holds_no_file_another_piece_changes(self):
         scene, handle = windows(self)
