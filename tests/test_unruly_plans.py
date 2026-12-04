@@ -11,7 +11,7 @@ from pathlib import Path
 import launch
 from scene import ASKED, ROOT, Scene, by_command, declared, entry, lay, on_item, plan
 
-from frameloop import claims, machine, words
+from frameloop import claims, machine, proposal, words
 
 LAUNCHER = ROOT / "hooks" / "hand.sh"
 FRAME = Path(".frame") / "frame.json"
@@ -97,26 +97,19 @@ class RelaidTests(unittest.TestCase):
         self.assertEqual(things_of(held, other_plan), before)
         self.assertEqual(claims.load(scene.project).faults, {})
 
-    def test_with_the_task_left_off_the_pieces_do_not_remove_it_or_the_other_plan(self):
+    def test_with_the_task_left_off_the_pieces_are_sent_back_with_the_way_to_close_it(self):
         scene = two_plans(self)
-        before = frame(scene)
-        task = row(scene, TASK)
-        other_plan = claims.plan_of(row(scene, OTHER_TASK))
-        other = things_of(before, other_plan)
+        before = (scene.project / FRAME).read_bytes()
         again = lay(
             [entry("CA9", CHECK, by_command("Run it.", "true"))],
             [(PIECE, ["CA9"])],
             reason={"words": "The task needs no new words.", "about": TASK},
         )
         said = scene.propose(again)
-        self.assertIsNotNone(said["id"], said)
-        code, answer = scene.approving(said["id"], "--ticked", "0")
-        self.assertEqual(code, 0, answer)
-        held = frame(scene)
-        self.assertEqual(row(scene, TASK), task)
-        self.assertTrue({each["words"] for each in before["claims"]} <= {each["words"] for each in held["claims"]})
-        self.assertEqual(things_of(held, other_plan), other)
-        self.assertEqual(claims.load(scene.project).faults, {})
+        self.assertIsNone(said["id"], said)
+        self.assertEqual(said["said"], words.NOT_PROPOSED)
+        self.assertTrue(any("send the reason alone" in fault for fault in said["faults"]), said)
+        self.assertEqual((scene.project / FRAME).read_bytes(), before)  # neither task nor the other plan moved
 
     def test_every_other_task_put_in_is_refused_and_the_frame_is_unchanged(self):
         scene = two_plans(self)
@@ -136,15 +129,16 @@ class RelaidTests(unittest.TestCase):
         self.assertIn(OTHER_TASK, "\n".join(said["faults"]))
         self.assertEqual((scene.project / FRAME).read_bytes(), before)
 
-    def test_a_reason_with_nothing_else_keeps_nothing_and_names_what_is_missing(self):
+    def test_a_reason_with_nothing_else_is_the_close_of_its_task_and_writes_nothing_yet(self):
         scene = two_plans(self)
         before = (scene.project / FRAME).read_bytes()
         again = lay([], [], reason={"words": "The task needs no new words.", "about": TASK})
         said = scene.propose(again)
-        self.assertIsNone(said["id"], said)
-        self.assertEqual(said["said"], words.NOT_PROPOSED)
-        self.assertTrue(any("items" in fault and "one item or more" in fault for fault in said["faults"]), said)
-        self.assertEqual((scene.project / FRAME).read_bytes(), before)
+        self.assertIsNotNone(said["id"], said)
+        kept = json.loads(Path(said["path"]).read_text("utf-8"))
+        tasks = [item["words"] for item in kept["items"] if item["owner"] == "parts" and item["narrows"] is None]
+        self.assertEqual((kept["kind"], tasks), (proposal.CLOSE, [TASK]))  # the other plan's task is no row of it
+        self.assertEqual((scene.project / FRAME).read_bytes(), before)  # nothing is written before the person's OK
 
 
 class TitleTests(unittest.TestCase):
