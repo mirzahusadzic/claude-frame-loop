@@ -540,11 +540,12 @@ def _omitted(frame: dict, proposal: dict, plan: str) -> dict:
     return left
 
 
-def _resting(frame: dict, reached: dict, again: set):
+def _resting(frame: dict, reached: dict, again: set, linked: bool = False):
     """Whether a row, check or item found of a plan rests on a task laid out again, `again` by their words: by the
     tasks each of its items reaches (`ledger.reach`), a piece by its parts and what it rests on, a check of a piece by
     that piece, and a row by the task its `of` names. A row the frame keeps no such link for, as a frame made by hand,
-    rests on each task of its plan; a task on itself alone, so it leaves only where it is laid out again reworded."""
+    rests on each task of its plan, but with `linked`, as a close reads it, on none, so an extra is no part of a close;
+    a task on itself alone, so it leaves only where it is laid out again reworded."""
     tasks = [each for each in frame["claims"] if each["owner"] == "parts" and each["narrows"] is None]
     named = {(each.get(LEDGER) or {}).get("id"): each["words"] for each in tasks}
 
@@ -563,7 +564,7 @@ def _resting(frame: dict, reached: dict, again: set):
         if thing in tasks:  # a task leaves only reworded under its id; one the new plan does not lay out stays
             return thing["words"] in again
         found = pieces.get(thing.get("piece"), set()) | roots(thing)
-        return bool(found & again) if found else bool(again & set(named.values()))
+        return bool(found & again) if found else not linked and bool(again & set(named.values()))
 
     return under
 
@@ -606,7 +607,7 @@ def closing(frame: dict, title: str, reason: dict) -> dict:
     it, and its checks. Each task asks the person one closing question; approving changes nothing but those tasks."""
     named = list(dict.fromkeys(abouts(reason)))
     tasks = _tasks(frame)
-    under = _resting(frame, ledger.reach(frame), set(named))
+    under = _resting(frame, ledger.reach(frame), set(named), linked=True)  # an extra rests on no task it closes
     items = [{**_bare(tasks[each]), "ask": words.CLOSE_ASK} for each in named]  # the reason stands once, above
     items += [_bare(each) for each in frame["claims"] if each not in tasks.values() and under(each)]
     return {

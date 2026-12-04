@@ -619,6 +619,23 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         scene = self.joined(self.scene_for([TASK, SECOND_TASK, THIRD_TASK]))
         self.closes(scene, [TASK, SECOND_TASK, THIRD_TASK])
 
+    def test_a_close_asks_its_tasks_alone_and_carries_no_extra_of_their_plan(self):
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        extra = "The list prints in colour."
+        items = [
+            declared("UP1", TASK),
+            entry("R", S, rests=[on_item("UP1")]),
+            entry("C", "The list tests pass.", by_command("Run them.", "true"), [on_item("R")]),
+            entry("X", extra),  # work the person kept as extra, resting on no task
+        ]
+        approve(scene, lay(items, [(P, ["R", "C"]), ("The list shows notes in colour.", ["X"])]), "0,1,2")
+        kept = scene.propose(self.draft(TASK))
+        self.assertIsNotNone(kept["id"], kept)
+        shown = scene.by_hand("show", kept["id"])[1]["proposal"]
+        self.assertEqual([item["words"] for item in shown["items"]], [TASK, P])  # the task, and the piece on it
+        self.assertEqual([item.get("ask") for item in shown["items"]], [words.CLOSE_ASK, None])  # one question
+
     def test_the_reason_alone_closes_a_task_nothing_rests_on(self):
         scene, _ = tasked(self, also=(THIRD_TASK,))  # set in by hand, as only an older frame holds one now
         rows = scene.framed()["claims"]
