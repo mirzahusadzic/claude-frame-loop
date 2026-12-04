@@ -40,7 +40,7 @@ from typing import NamedTuple, Optional, Sequence
 
 from frameloop import claims, intent, machine, now, screen, watch, words, work
 
-MODEL = "claude-haiku-5-5"
+MODEL = "claude-opus-5-5"  # the one step that reads the code: the readers see only its lines
 FORM = 8  # raised with every change to what faults or formed find
 FORM_SOURCE = "af2ce9fa8ca12026499c1b301685f38b6d61bc57adb389fbe07e1cb35ee69d7d"  # pinned by tests/test_account.py
 WRITER_SECONDS = 180  # the writer's own bound, or the turn's time left where that is shorter

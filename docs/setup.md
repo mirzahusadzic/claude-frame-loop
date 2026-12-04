@@ -50,7 +50,7 @@ Three programs are needed for everything, and three more for the check alone.
 #### Your `claude` command
 
 The `claude` command is Claude Code's own, which frame-loop runs once more, apart from your session, signed in as you
-are. The account of each change is written through it by `claude-haiku-5-5`, run with flags that load none of your
+are. The account of each change is written through it by `claude-opus-5-5`, run with flags that load none of your
 plugins, hooks or settings (see [trust](trust.md#n37)). Without it, a reading says the writer could not start.
 
 #### Gadfly

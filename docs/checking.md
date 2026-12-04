@@ -138,9 +138,9 @@ software do, written for that change.
 - <a id="n17"></a>**Each piece is checked once, when it is done, and never twice at the same content of its files.** A
   command that already held there is not run again, and a reading that stands there is the part's judgment again. A
   piece is read only once every command of it has held.
-- <a id="n18"></a>**The reader judges an account of the change, never the code's intent.** The account is written by a
-  small model, `claude-haiku-5-5`, through your own `claude` command. It never reads a file whose path marks it as a
-  test, or one the project marks as made by a program.
+- <a id="n18"></a>**The reader judges an account of the change, never the code's intent.** The account is written by
+  `claude-opus-5-5` through your own `claude` command, since the writer is the one step that reads the code. It never
+  reads a file whose path marks it as a test, or one the project marks as made by a program.
 - **What the writer reads.** Python that parses, with every comment and docstring taken out, and
   other code with its whole-line comments taken out, in the languages it knows. Each page of the documentation it reads on its own, as what that page now tells.
 - **What a line of it says.** One thing a person using or running the software could observe. The form faults a line

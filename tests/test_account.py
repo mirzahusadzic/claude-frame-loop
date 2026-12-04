@@ -262,7 +262,7 @@ class AccountTests(unittest.TestCase):
                 "-p",
                 words.WRITER_ASK,
                 "--model",
-                "claude-haiku-5-5",
+                "claude-opus-5-5",
                 "--system-prompt",
                 words.WRITER_INSTRUCTION,
                 "--tools",
