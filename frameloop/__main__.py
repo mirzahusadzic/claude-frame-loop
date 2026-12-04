@@ -129,7 +129,8 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
             held = ledger.proposal_of({**draft, "reason": {**held["reason"], "kept": True}})
             held = _plan_at(held, target)
         found = proposal.faults(held) or _reason(project, held) or ledger.taken(scope, held)
-        found = found or proposal.left_out(project, held)  # never offered where the writer would refuse it
+        # never offered where the writer would refuse it, with the finished plans the approval would retire
+        found = found or proposal.left_out(project, held, hooks.finished(hooks.see(project)))
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
     return _kept(project, held, again)

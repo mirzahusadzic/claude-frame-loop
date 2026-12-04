@@ -296,7 +296,7 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
     return {place: frame}, leaving
 
 
-def left_out(project: Path, proposal: dict) -> list[str]:
+def left_out(project: Path, proposal: dict, finished=frozenset()) -> list[str]:
     """Where approving the whole plan would leave the frame file it writes out, the fault of its form that says why,
     so the picker never offers what the writer would refuse; else none. A frame left out as it stands is the
     writer's to tell."""
@@ -304,7 +304,7 @@ def left_out(project: Path, proposal: dict) -> list[str]:
     if place in tree.faults:
         return []
     plan = proposal["plan"] if "plan" in proposal else "0" * 16  # a new plan's id is made from the bytes shown
-    frames, _ = _composed(tree, proposal, list(proposal["items"]), plan, set())
+    frames, _ = _composed(tree, proposal, list(proposal["items"]), plan, set(finished))  # retired, as approval does
     after = claims.load(project, instead=frames)
     if place in after.frames:
         return []

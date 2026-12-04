@@ -119,6 +119,21 @@ class FinishedPlanTests(unittest.TestCase):
         self.assertEqual(len(copies), 1)
         self.assertEqual(claims.plans(scene.framed()), {claims.plan_of(row(scene, PB))})
 
+    def test_propose_makes_room_as_the_approval_would(self):
+        scene = Scene(self)
+        scene.frame(finished_frame(A))
+        scene.write("README.md")
+        scene.commit()
+        scene.approve("")
+        held, _ = proposal.read(scene.where, scene.propose(command_plan("Export", PB, "B1", F))["id"])
+        plan = "0" * 16
+        tree = claims.load(scene.project)
+        room, _ = proposal._composed(tree, held, list(held["items"]), plan, {"A"})
+        size = len((json.dumps(room[""], ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+        with mock.patch.object(claims, "FRAME_BYTES", size):  # B fits once A is retired, and not beside it
+            self.assertNotEqual(proposal.left_out(scene.project, held), [])
+            self.assertEqual(proposal.left_out(scene.project, held, {"A"}), [])
+
     def test_an_approval_past_the_frames_bound_counts_the_open_plans(self):
         scene = Scene(self)
         approve(scene, command_plan("Count", PA, "A1", "The command passes."))
