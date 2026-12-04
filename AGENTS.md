@@ -45,6 +45,7 @@ node --import ./tests/node/resolve.mjs --test 'tests/node/*.spec.ts'
 claude plugin test .
 python3 tests/journey.py <journey>
 python3 tests/journey.py --write
+python3 tests/test_git_once.py --write
 python3 scripts/told.py > docs/told.md
 python3 scripts/make-light.py docs/images/cross-cut-dark.svg docs/images/cross-cut-light.svg
 python3 scripts/frame_schema.py <frame.schema.json> <frame>...
@@ -64,6 +65,7 @@ hooks/hand.sh status
 | `node … 'tests/node/*.spec.ts'` | The band's plain tests: its functions under Node 22.18 or later, with no host. |
 | `claude plugin test .` | The band's shell, `tests/band.test.tsx`, under the host's own kit, and its half of each journey, `tests/journeys.test.tsx`. |
 | `python3 tests/journey.py` | Walks one journey through the real hooks and command line and prints what they show, as a storyboard would say it. With `--write`, makes the journeys' record again after any change to what the person sees. |
+| `python3 tests/test_git_once.py --write` | Makes the golden files of `tests/git-once/` again from the records, only after a change meant to move what the chain, the pieces or the person's lines give. |
 | `python3 scripts/told.py > docs/told.md` | Makes the page again after any change to `words.py` or `labels.ts`. |
 | `python3 scripts/make-light.py docs/images/cross-cut-dark.svg docs/images/cross-cut-light.svg` | Makes the README's light drawing from the dark one, the drawing that is drawn, after any change to it. |
 | `python3 scripts/frame_schema.py` | Checks frames against Gadfly's `midwife/frame.schema.json` with no `jsonschema`, and refuses a keyword it does not read. Run it on the frames a real run leaves in `runs/`. |
@@ -390,6 +392,7 @@ These keep [the checks never write into the repository](docs/trust.md#n33) and [
 - **The chain.** Each prompt's and turn's end's snapshot is committed on the one before (`work.mark`), its head in `snapshots`, and a piece's work is rebuilt from it alone. A lost chain reads against the head called `work.fallback`, with the root's `.frame` left out as every snapshot leaves it.
 - **Past the chain.** Work further back than `work.CHAIN_COMMITS`, or a head no commit here answers to, is not followed, and is told after the turn's line (`words.BASE_LOST`).
 - **No log row adds work,** nor any bound of the watch's entries; the base of a turn's end is the chain's.
+- **One reader an event.** Each object lookup goes to one long-lived `git cat-file --batch` or `--batch-check`, and each answer of object ids alone is kept until the next event's `work.root` (`work.git`, `work._pure`, `work.forget`). A reader that ends or is stuck past `work.GIT_SECONDS`, a submodule, and a path git would rewrite leave the question to git itself (`work._served`).
 - **Filter commands.** Git takes a filter's command from its local, global and system configuration, not from the versioned `.gitattributes` alone (`work.FILTER_CONFIG`), so a filter runs as the person.
 - **Filter trust:** a snapshot refuses before `git add` where a clean or process filter is configured, a global one too, and trust is not the person's: `filters` says `on` and the watch took it from their hand (`machine.filters_on`, `watch.Trust.filters`). The alert `words.FILTERS_UNTRUSTED` gives `hooks/hand.sh filters on` with the `installPath` of `claude plugin list --json`.
 
@@ -566,7 +569,7 @@ Which file holds what, and the names to look for.
 | `frameloop/ledger.py` | The ledger: its prompt, its form, the plan built from it, and what a task reaches. |
 | `frameloop/proposal.py` | Proposals checked, kept and found; the writer of the frame file and its ticks. |
 | `frameloop/approval.py` | Reads what the person ticked; never writes it. |
-| `frameloop/work.py` | The root, the snapshot and its store, the chain, a change's paths, a line's owners, the programs run. |
+| `frameloop/work.py` | The root, the snapshot and its store, the chain, a change's paths, a line's owners, the programs run, and the event's batch reader with the answers it keeps. |
 | `frameloop/hold.py` | Commands, path rules and contracts run, a piece's at its done, and what a failed contract opens. |
 | `frameloop/piece.py` | A piece from the chain: its turns, footprint, address and owners, and which are judged, owed or open again. |
 | `frameloop/recoil.py` | How a piece's row and a task stand, when a task is due, and what holds it open. |
@@ -614,6 +617,7 @@ What is easy to get wrong, and what breaks when it is.
 | The hook's mark | It is no setting: only `__main__.py` reads `IN_HOOK`, and a test holds that nothing else is read from the environment. |
 | Writing in the machine folder | Every write a hook makes goes through `watch.kept`; a plain `machine.log` or file write would be told as another hand's at the next event. |
 | The snapshot's git | Ask git about a snapshot with `GIT_OBJECT_DIRECTORY` set to `objects/`, and compare the person's index only with `--no-optional-locks`. |
+| An event's kept answers | A test that drives several events in one process gets fresh answers only past `work.root`, and one that patches `work.git` passes by the kept answers and the batch reader alike. |
 | A clean filter | A filter that hangs holds git until `work.GIT_SECONDS`, which fails the snapshot; a trusted one runs as the person. |
 | A child of a command | A child that closes its output or leaves its group may outlive the command, as the stop by group cannot reach it. |
 | Several claims | `proposal.SEVERAL` is patterns, not a reading: a row with a list in it, "x, y and z", is sent back, which is why the same draft sent again is kept. Only `propose` runs it. |

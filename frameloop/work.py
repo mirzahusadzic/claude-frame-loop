@@ -4,6 +4,7 @@ paths a change between two trees touched. Who made a change, and in which sessio
 
 from __future__ import annotations
 
+import atexit
 import contextlib
 import functools
 import json
@@ -189,11 +190,367 @@ ELSEWHERE = (
 
 
 def git(cwd, *args: str, more: Optional[dict] = None, given: Optional[str] = None) -> Optional[str]:
-    """git's answer, or None where it failed; `more` is set in its environment beside what this process has."""
-    code, out = _spawn(
-        ["git", *args], Path(cwd), GIT_SECONDS, _git_env(more), None if given is None else given.encode("utf-8")
-    )
-    return out.decode("utf-8", "surrogateescape") if code == 0 else None
+    """git's answer, or None where it failed; `more` is set in its environment beside what this process has. An
+    answer that is a function of object ids alone (`_pure`) is kept for the rest of the event, and where this process
+    can make it from the objects its own batch reader reads (`_served`), no git is started for it."""
+    key = _pure(cwd, args, more, given)
+    if key is not None and key in _KEPT:
+        return _KEPT[key]
+    said = _served(Path(cwd), args, more, given) if key is not None else UNSERVED
+    if said is UNSERVED:
+        code, out = _spawn(
+            ["git", *args], Path(cwd), GIT_SECONDS, _git_env(more), None if given is None else given.encode("utf-8")
+        )
+        said = out.decode("utf-8", "surrogateescape") if code == 0 else None
+    if key is not None and said is not None:  # a failure is never kept: the object may yet be written
+        _KEPT[key] = said
+    return said
+
+
+# What an event asks git again and again, kept for the rest of it: each answer that is a function of object ids
+# alone, by the folder, the environment and the question; each tree read, by its id; each chain read, by its log.
+# Object ids name their content, so none of it can go stale while the objects stay; a new event lets it all go
+# (`forget`), as a hook's process ends with its event and a test's runs many.
+_KEPT: dict = {}
+_TREES: dict = {}
+_CHAINS: dict = {}
+UNSERVED = object()  # what `_served` gives where git itself must answer
+HEX = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")  # a whole object id, of SHA-1 or of SHA-256
+NAME = re.compile(r"([0-9a-f]{40}(?:[0-9a-f]{24})?)(?::(.+)|\^\{commit\})?", re.S)  # an object, a path in it, a peel
+CAT = {"-s": "check", "-e": "check", "blob": "batch"}  # each lookup by name, and the reader that answers it
+LISTINGS = {
+    ("ls-tree", "-z"): "plain",
+    ("ls-tree", "-r", "-z", "--name-only"): "names",
+    ("ls-tree", "-r", "-t", "-z"): "trees",
+}
+DIFF = ("diff-tree", "-r", "-z", "--name-only", "--no-renames")
+LOG_FORMAT = "--format=%H%x1f%T%x1f%s%x1e"  # the chain's log: each commit, its tree and what it said
+
+
+def forget() -> None:
+    """Lets go of what the last event kept, and closes its batch readers: what a new event asks, git answers anew."""
+    _KEPT.clear()
+    _TREES.clear()
+    _CHAINS.clear()
+    for reader in list(_READERS.values()):
+        reader.close()
+    _READERS.clear()
+
+
+def _pure(cwd, args: tuple, more: Optional[dict], given: Optional[str]) -> Optional[tuple]:
+    """The key an answer is kept by, where the question is a function of whole object ids alone: an object's size, its
+    bytes or whether it is there, by its id, a path in a tree or a commit's peel; a tree's listing; the difference of
+    two trees; the chain of first parents from a commit. None for every other question, which git answers each time."""
+    shape = _shape(args, given)
+    return None if shape is None else (str(cwd), tuple(sorted((more or {}).items())), args, given)
+
+
+def _shape(args: tuple, given: Optional[str]) -> Optional[str]:
+    """Which of the questions `_pure` keeps an answer to these arguments ask; None for any other."""
+    if len(args) == 3 and args[0] == "cat-file" and args[1] in CAT and given is None and NAME.fullmatch(args[2]):
+        return "cat"
+    if args in (("cat-file", "--batch"), ("cat-file", "--batch-check")) and given is not None:
+        names = given.split("\n")
+        return "batch" if names[-1] == "" and all(HEX.fullmatch(name) for name in names[:-1]) else None
+    if given is not None:
+        return None
+    if len(args) >= 2 and args[:-1] in LISTINGS and HEX.fullmatch(args[-1]):
+        return "listing"
+    literal = args[:1] == ("--literal-pathspecs",) and len(args) >= 5 and "--" in args
+    if literal and args[1 : args.index("--") - 1] in (("ls-tree", "-z"), ("ls-tree", "-r", "-z")):
+        return "spec" if HEX.fullmatch(args[args.index("--") - 1]) else None
+    if len(args) == 7 and args[:5] == DIFF and HEX.fullmatch(args[5]) and HEX.fullmatch(args[6]):
+        return "diff"
+    log = len(args) == 5 and args[:2] == ("log", "--first-parent") and args[3] == LOG_FORMAT
+    if log and re.fullmatch(r"-n[0-9]+", args[2]) and HEX.fullmatch(args[4]):
+        return "log"
+    return None
+
+
+class _Unserved(Exception):
+    """A question the batch reader cannot answer as git itself would: git answers it."""
+
+
+def _served(cwd: Path, args: tuple, more: Optional[dict], given: Optional[str]):
+    """git's answer to a question `_pure` keeps, made in this process from the objects its batch reader reads, as git
+    itself gives it byte for byte; None where git would fail, UNSERVED where git itself must answer."""
+    shape = _shape(args, given)
+    try:
+        if shape == "cat":
+            return _cat(cwd, more, args[1], args[2])
+        if shape == "batch":
+            return _batch(cwd, more, args[1] == "--batch", given.split("\n")[:-1])
+        if shape == "listing":
+            return _listing(cwd, more, LISTINGS[args[:-1]], args[-1])
+        if shape == "spec":
+            cut = args.index("--")
+            return _specified(cwd, more, args[2] == "-r", args[cut - 1], args[cut + 1 :])
+        if shape == "diff":
+            return "".join(f"{path}\0" for path in _diffed(cwd, more, args[5], args[6]))
+    except _Unserved:
+        pass
+    return UNSERVED
+
+
+def _cat(cwd: Path, more: Optional[dict], asked: str, name: str) -> Optional[str]:
+    """`cat-file -s`, `-e` or `blob` of one name: its size, nothing, or its bytes; None where it is not there."""
+    found = _read(cwd, more, CAT[asked], [name])[0]
+    if found is None:
+        return None
+    _, kind, size, content = found
+    if asked == "-s":
+        return f"{size}\n"
+    if asked == "-e":
+        return ""
+    if kind == "tag":  # git peels a tag to what it names: git answers
+        raise _Unserved()
+    return content.decode("utf-8", "surrogateescape") if kind == "blob" else None
+
+
+def _batch(cwd: Path, more: Optional[dict], whole: bool, names: list) -> str:
+    """`cat-file --batch` or `--batch-check` given whole object ids, each answer as git gives it."""
+    out = b""
+    for name, found in zip(names, _read(cwd, more, "batch" if whole else "check", names)):
+        if found is None:
+            out += name.encode("ascii") + b" missing\n"
+            continue
+        oid, kind, size, content = found
+        out += f"{oid} {kind} {size}\n".encode("ascii") + (content + b"\n" if whole else b"")
+    return out.decode("utf-8", "surrogateescape")
+
+
+def _listing(cwd: Path, more: Optional[dict], form: str, tree: str) -> str:
+    """`ls-tree` of a whole tree: its own entries, every file below it, or every file and folder below it."""
+    if form == "plain":
+        return "".join(f"{mode} {kind} {oid}\t{name}\0" for mode, kind, oid, name in _tree(cwd, more, tree))
+    walked = _walk(cwd, more, tree, "", form == "trees")
+    if form == "names":
+        return "".join(f"{path}\0" for _, _, _, path in walked)
+    return "".join(f"{mode} {kind} {oid}\t{path}\0" for mode, kind, oid, path in walked)
+
+
+def _specified(cwd: Path, more: Optional[dict], deep: bool, tree: str, asked: tuple) -> str:
+    """`ls-tree` of a tree with literal paths: the entry at each path, or with `deep` each file at or below it, in
+    git's order. A folder asked beside a path below it is left out by git, so such a question is git's own."""
+    if not asked or not all(_plain_path(path) for path in asked):
+        raise _Unserved()
+    if not deep and any(other.startswith(path + "/") for path in asked for other in asked):
+        raise _Unserved()
+    found: dict = {}
+    for path in asked:
+        entry = _entry(cwd, more, tree, path)
+        if entry is None:
+            continue
+        if deep and entry[1] == "tree":
+            found.update({each[3]: each for each in _walk(cwd, more, entry[2], path + "/", False)})
+        else:
+            found[path] = (*entry, path)
+    ordered = sorted(found.values(), key=lambda each: _ordered(each[3]))
+    return "".join(f"{mode} {kind} {oid}\t{path}\0" for mode, kind, oid, path in ordered)
+
+
+def _diffed(cwd: Path, more: Optional[dict], before: str, after: str) -> list:
+    """The paths `diff-tree -r --name-only --no-renames` gives between two trees, in its order. A submodule's change
+    is git's own to tell, as the project's .gitmodules may tell it to look past one."""
+    found: list = []
+
+    def compare(old: Optional[str], new: Optional[str], prefix: str) -> None:
+        sides = [
+            {(name, kind == "tree"): (mode, kind, oid) for mode, kind, oid, name in _tree(cwd, more, side)}
+            if side
+            else {}
+            for side in (old, new)
+        ]
+        for key in set(sides[0]) | set(sides[1]):
+            was, now_ = sides[0].get(key), sides[1].get(key)
+            if was == now_:
+                continue
+            if key[1]:
+                compare(was and was[2], now_ and now_[2], f"{prefix}{key[0]}/")
+            elif "commit" in (was and was[1], now_ and now_[1]):
+                raise _Unserved()
+            else:
+                found.append(prefix + key[0])
+
+    compare(before, after, "")
+    return sorted(found, key=_ordered)
+
+
+def _ordered(path: str) -> bytes:
+    """A path's place in git's order of a tree read whole: its bytes, as every folder in it ends in a slash."""
+    return path.encode("utf-8", "surrogateescape")
+
+
+def _plain_path(path: str) -> bool:
+    """Whether a path is one git gives back as it was asked: from the top, each step a name."""
+    return bool(path) and all(step not in ("", ".", "..") for step in path.split("/"))
+
+
+MODES = {b"100644": "blob", b"100755": "blob", b"120000": "blob", b"40000": "tree", b"160000": "commit"}
+
+
+def _tree(cwd: Path, more: Optional[dict], tree: str) -> list:
+    """A tree's own entries as `ls-tree` gives them, (mode, kind, id, name), read once an event. One that is not
+    there, is no tree, or holds a mode or an order git would not write is git's own to read."""
+    key = (str(cwd), tuple(sorted((more or {}).items())), tree)
+    if key in _TREES:
+        return _TREES[key]
+    found = _read(cwd, more, "batch", [tree])[0]
+    if found is None or found[1] != "tree":
+        raise _Unserved()
+    content, width, entries, at, last = found[3], len(tree) // 2, [], 0, b""
+    while at < len(content):
+        space, end = content.find(b" ", at), content.find(b"\0", at)
+        if space < 0 or end < space or end + 1 + width > len(content):
+            raise _Unserved()
+        mode, name = content[at:space], content[space + 1 : end]
+        if mode not in MODES or not name or b"/" in name or name in (b".", b".."):
+            raise _Unserved()
+        order = name + b"/" if MODES[mode] == "tree" else name
+        if order <= last:
+            raise _Unserved()
+        last = order
+        oid = content[end + 1 : end + 1 + width].hex()
+        entries.append((mode.decode("ascii").zfill(6), MODES[mode], oid, name.decode("utf-8", "surrogateescape")))
+        at = end + 1 + width
+    _TREES[key] = entries
+    return entries
+
+
+def _walk(cwd: Path, more: Optional[dict], tree: str, prefix: str, trees: bool) -> list:
+    """Every entry below a tree, each folder's own before what it holds, in git's order: each file and submodule,
+    and with `trees` each folder too, as (mode, kind, id, path)."""
+    found = []
+    for mode, kind, oid, name in _tree(cwd, more, tree):
+        if kind != "tree" or trees:
+            found.append((mode, kind, oid, prefix + name))
+        if kind == "tree":
+            found += _walk(cwd, more, oid, f"{prefix}{name}/", trees)
+    return found
+
+
+def _entry(cwd: Path, more: Optional[dict], tree: str, path: str) -> Optional[tuple]:
+    """The entry at a path of a tree, as (mode, kind, id); None where no entry lies there."""
+    *folders, last = path.split("/")
+    for name in folders:
+        step = next((entry for entry in _tree(cwd, more, tree) if entry[3] == name and entry[1] == "tree"), None)
+        if step is None:
+            return None
+        tree = step[2]
+    return next((entry[:3] for entry in _tree(cwd, more, tree) if entry[3] == last), None)
+
+
+_READERS: dict = {}  # each long-lived reader of this event, by folder, environment and kind
+READERS = 8  # readers alive at once: an event asks one store, a test's process many, so the oldest is closed
+
+
+def _read(cwd: Path, more: Optional[dict], kind: str, names: list) -> list:
+    """Each name's object as the event's own reader of that kind gives it: `batch`, its header and bytes; `check`, its
+    header alone. (id, kind, size, bytes), or None where git has no such object; a name it reads its own way alone is
+    git's to answer."""
+    key = (str(cwd), tuple(sorted((more or {}).items())), kind)
+    if key not in _READERS:
+        while len(_READERS) >= READERS:
+            _READERS.pop(next(iter(_READERS))).close()
+        _READERS[key] = _Reader(cwd, _git_env(more), BATCH if kind == "batch" else BATCH_CHECK)
+    said = _READERS[key].ask(names)
+    if any(each is UNSERVED for each in said):
+        raise _Unserved()
+    return said
+
+
+BATCH = ("cat-file", "--batch")  # each object's header and bytes, asked one after another for as long as it runs
+BATCH_CHECK = ("cat-file", "--batch-check")  # each object's header alone, so a large file is never read to size it
+
+
+class _Reader:
+    """One `git cat-file` in batch mode, started at its first question and asked every later one of the event. One
+    that has ended, or gives no answer within GIT_SECONDS, is stopped and asked no more: git answers each question
+    then, as it did before there was a reader."""
+
+    def __init__(self, cwd: Path, env: dict, command: tuple):
+        self.lock = threading.Lock()
+        try:
+            self.child: Optional[subprocess.Popen] = subprocess.Popen(
+                host.program(["git", *command]),
+                cwd=cwd,
+                env=env,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                **host.group(),
+            )
+        except OSError:
+            self.child = None
+        self.whole = command == BATCH
+
+    def ask(self, names: list) -> list:
+        asked = [_named(name) for name in names]
+        with self.lock:
+            if self.child is None or None in asked:
+                raise _Unserved()
+            said: list = []
+            asking = threading.Thread(target=self._exchange, args=(asked, said), daemon=True)
+            asking.start()
+            with now.ticking():
+                asking.join(GIT_SECONDS)
+            if asking.is_alive() or len(said) != len(asked):
+                self.close()
+                raise _Unserved()
+            return said
+
+    def _exchange(self, asked: list, said: list) -> None:
+        """Asks each name in turn and reads its answer whole; a broken answer leaves `said` short."""
+        child = self.child
+        try:
+            for name in asked:
+                child.stdin.write(name + b"\n")
+                child.stdin.flush()
+                head = child.stdout.readline()
+                if head == name + b" missing\n":
+                    said.append(None)
+                    continue
+                if head == name + b" ambiguous\n" or re.fullmatch(rb"[0-9a-f]+ submodule\n", head):
+                    said.append(UNSERVED)  # a name git reads its own way alone: a submodule's path names no object
+                    continue
+                fields = re.fullmatch(rb"([0-9a-f]{40}(?:[0-9a-f]{24})?) ([a-z]+) ([0-9]+)\n", head)
+                if fields is None:
+                    return
+                size = int(fields[3])
+                content = child.stdout.read(size + 1) if self.whole else b"\n"
+                if len(content) != (size + 1 if self.whole else 1) or not content.endswith(b"\n"):
+                    return
+                said.append((fields[1].decode("ascii"), fields[2].decode("ascii"), size, content[:-1]))
+        except (OSError, ValueError):
+            return
+
+    def close(self) -> None:
+        """Ends the reader: its input closed, so git ends, and stopped with its group where it does not."""
+        child, self.child = self.child, None
+        if child is None:
+            return
+        with contextlib.suppress(OSError):
+            child.stdin.close()
+        try:
+            child.wait(timeout=LINGER_SECONDS)
+        except subprocess.TimeoutExpired:
+            _stop(child.pid)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                child.wait(timeout=LINGER_SECONDS)
+        with contextlib.suppress(OSError):
+            child.stdout.close()
+
+
+def _named(name: str) -> Optional[bytes]:
+    """A name as a batch reader is asked it, one line; None for one it cannot be asked."""
+    try:
+        asked = name.encode("utf-8", "surrogateescape")
+    except UnicodeError:
+        return None
+    return asked if asked and b"\n" not in asked and b"\r" not in asked else None
+
+
+atexit.register(forget)
 
 
 def _git_env(more: Optional[dict] = None) -> dict:
@@ -226,7 +583,9 @@ def _objects(project: Path) -> Path:
 
 
 def root(cwd: str) -> Optional[Path]:
-    """The top of the git repository a folder lies in; None outside one. Where git cannot be run, GitMissing."""
+    """The top of the git repository a folder lies in; None outside one. Where git cannot be run, GitMissing. Each
+    event asks it first, so what the event before kept is let go here (`forget`)."""
+    forget()
     if not cwd or not Path(cwd).is_dir():
         return None
     top = git(cwd, "rev-parse", "--show-toplevel")
@@ -503,19 +862,13 @@ def blank(project: Path, where: Path, tree: str, paths: list[str]) -> set[str]:
     if not wanted:
         return set()
     objects = store(project, where)
-    listed = _must(git(project, "ls-tree", "-r", "-l", "-z", tree, more=objects))
-    small = {}
-    for entry in filter(None, listed.split("\0")):
-        meta, path = entry.split("\t", 1)
-        mode, kind, oid, size = meta.split()
-        if (
-            path in wanted
-            and kind == "blob"
-            and mode in ("100644", "100755")
-            and size.isdigit()
-            and int(size) <= BLANK_BYTES
-        ):
-            small[path] = (oid, int(size))
+    files = {
+        path: oid
+        for path, (mode, oid) in entries(project, where, tree, sorted(wanted)).items()
+        if path in wanted and mode in ("100644", "100755")
+    }
+    sizes = _sizes(project, objects, sorted(set(files.values())))
+    small = {path: (oid, sizes[oid]) for path, oid in files.items() if oid in sizes and sizes[oid] <= BLANK_BYTES}
     found = {path for path, (_, size) in small.items() if size == 0}
     asked = sorted({oid for oid, size in small.values() if size})
     if not asked:
@@ -533,6 +886,25 @@ def blank(project: Path, where: Path, tree: str, paths: list[str]) -> set[str]:
             empty.add(oid)
         at += size + 1
     return found | {path for path, (oid, size) in small.items() if size and oid in empty}
+
+
+def _sizes(project: Path, objects: dict, oids: list) -> dict:
+    """Each blob's size, by its id, as git's own batch check gives it, without reading it; none for one the store
+    does not hold, as `ls-tree -l` gives it no size."""
+    if not oids:
+        return {}
+    said = _must(git(project, "cat-file", "--batch-check", more=objects, given="".join(f"{oid}\n" for oid in oids)))
+    found, lines_ = {}, said.split("\n")
+    if len(lines_) != len(oids) + 1 or lines_[-1]:
+        raise GitFailed()
+    for oid, line in zip(oids, lines_):  # each answer is its header line "<oid> <kind> <size>", or "<oid> missing"
+        head = line.split()
+        if head == [oid, "missing"]:
+            continue
+        if len(head) != 3 or head[0] != oid or not head[2].isdigit():
+            raise GitFailed()
+        found[oid] = int(head[2])
+    return found
 
 
 def changed(project: Path, where: Path, before: str, after: str) -> list[str]:
@@ -615,7 +987,9 @@ def mark(
     own write."""
     parent = head(where)
     objects = {**store(project, where), **_STAMP}
-    known = parent is not None and git(project, "cat-file", "-e", f"{parent}^{{commit}}", more=objects) is not None
+    # asked of the store alone, as every other lookup is, so the event's one batch reader answers it
+    asked = store(project, where)
+    known = parent is not None and git(project, "cat-file", "-e", f"{parent}^{{commit}}", more=asked) is not None
     lost = not known and os.path.lexists(where / HEAD)  # a head that names no commit here: the chain begins again
     said = json.dumps(
         {
@@ -694,12 +1068,20 @@ def chain(project: Path, where: Path) -> Chain:
         "log",
         "--first-parent",
         f"-n{CHAIN_COMMITS + 1}",
-        "--format=%H%x1f%T%x1f%s%x1e",
+        LOG_FORMAT,
         top,
         more=store(project, where),
     )
     if listed is None:
         return Chain([], False, True)
+    if listed not in _CHAINS:  # the same log read again in an event is parsed once: its answer is kept (`git`)
+        _CHAINS[listed] = _parsed(listed)
+    snaps, cut, lost = _CHAINS[listed]
+    return Chain(list(snaps), cut, lost)
+
+
+def _parsed(listed: str) -> tuple:
+    """The chain a log gives, as (its snapshots oldest first, whether it is cut, whether it is lost)."""
     snaps = []
     for entry in filter(None, (each.strip("\n") for each in listed.split("\x1e"))):
         commit, tree, subject = (entry.split("\x1f") + ["", ""])[:3]
@@ -708,7 +1090,7 @@ def chain(project: Path, where: Path) -> Chain:
         except ValueError:
             said = None
         if not isinstance(said, dict) or said.get("kind") not in ("prompt", "turn"):
-            return Chain(list(reversed(snaps)), True, True)  # a commit that is no snapshot of the hooks' ends it
+            return tuple(reversed(snaps)), True, True  # a commit that is no snapshot of the hooks' ends it
         carries = said.get("carries") if isinstance(said.get("carries"), list) else []
         done = said.get("done") if isinstance(said.get("done"), list) else []
         addresses = said.get("addresses") if isinstance(said.get("addresses"), dict) else {}
@@ -732,7 +1114,7 @@ def chain(project: Path, where: Path) -> Chain:
             )
         )
     cut = len(snaps) > CHAIN_COMMITS
-    return Chain(list(reversed(snaps[:CHAIN_COMMITS])), cut, False)
+    return tuple(reversed(snaps[:CHAIN_COMMITS])), cut, False
 
 
 def changes(project: Path, where: Path, held: Chain, start: int, place: str) -> list[tuple[int, str, str]]:

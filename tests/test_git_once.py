@@ -1,22 +1,30 @@
 """Git asked once for each answer an event needs: the work, the pieces and what the person reads stay byte for byte
 as the code before made them from the records of tests/records, held to the golden files of tests/git-once, made
-with `python3 tests/test_git_once.py --write`."""
+with `python3 tests/test_git_once.py --write`; each answer the event's own batch reader makes is git's own, byte for
+byte; and the git processes of each event, counted, stay few and do not grow with the chain."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import os
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from test_records import Installed
+import launch
+from scene import Scene
+from test_records import SESSION, Installed
 
-from frameloop import claims, hooks, piece, words, work
+from frameloop import claims, hooks, machine, piece, words, work
 
 HERE = Path(__file__).resolve().parent
 GOLDEN = HERE / "git-once"
 RECORDS = ("main-left", "now", "made-by-main")
+RUN = HERE.parent / "hooks" / "run.sh"
 
 
 def _plain(value):
@@ -145,6 +153,329 @@ class GoldenTests(unittest.TestCase):
             with self.subTest(name):
                 said = json.dumps(gathered(self, name), ensure_ascii=False, sort_keys=True, indent=1) + "\n"
                 self.assertEqual(said, golden(name).read_text("utf-8"))
+
+
+def spawned(cwd, *args, more=None, given=None):
+    """git's own answer, from a process of its own, as `work.git` gave every answer before the batch reader."""
+    code, out = work._spawn(
+        ["git", *args], Path(cwd), work.GIT_SECONDS, work._git_env(more), None if given is None else given.encode()
+    )
+    return out.decode("utf-8", "surrogateescape") if code == 0 else None
+
+
+class ServedTests(unittest.TestCase):
+    """Each question the event's batch reader answers gets git's own answer, byte for byte, with no git started; the
+    questions git reads its own way are left to it."""
+
+    def setUp(self):
+        work.forget()
+        self.addCleanup(work.forget)
+        self.scene = Scene(self)
+        self.project = self.scene.project
+        x, y = self.blob("x\n"), self.blob("y\n")
+        self.x, self.y = x, y
+        sub = self.tree({"c": ("100644", x), "e": ("100644", y)})
+        inner = self.tree({"b": ("040000", sub), "d": ("100644", y)})
+        lost = "1" * 40  # a submodule's commit, which this store never holds
+        self.t = self.tree(
+            {
+                "a": ("040000", inner),
+                "a.txt": ("100644", x),
+                "A": ("100644", y),
+                "a-b": ("100644", x),
+                "sp ace": ("100755", x),
+                "l": ("120000", x),
+                "g": ("160000", lost),
+                "\udcff\udcfe": ("100644", x),
+                "zé": ("100644", y),
+            }
+        )
+        self.u = self.tree(  # file and folder swapped, a mode, a link, a name not UTF-8, and no submodule
+            {
+                "a": ("100644", x),
+                "a.txt": ("040000", sub),
+                "A": ("100755", y),
+                "a-b": ("100644", x),
+                "sp ace": ("100755", y),
+                "l": ("100644", x),
+                "\udcff\udcfe": ("100644", y),
+            }
+        )
+        self.v = self.tree({**{"a": ("040000", inner)}, "g": ("160000", "2" * 40)})
+        self.addCleanup(mock.patch.stopall)
+        self.spawns = mock.patch.object(work, "_spawn", wraps=work._spawn).start()
+
+    def blob(self, text: str) -> str:
+        return spawned(self.project, "hash-object", "-w", "--stdin", given=text).strip()
+
+    def tree(self, entries: dict) -> str:
+        kinds = {"040000": "tree", "160000": "commit"}
+        given = "".join(
+            f"{mode} {kinds.get(mode, 'blob')} {oid}\t{name}\0" for name, (mode, oid) in sorted(entries.items())
+        )
+        code, out = work._spawn(
+            ["git", "mktree", "-z", "--missing"],
+            self.project,
+            work.GIT_SECONDS,
+            work._git_env(),
+            given.encode("utf-8", "surrogateescape"),
+        )
+        self.assertEqual(code, 0)
+        return out.decode().strip()
+
+    def same(self, *args, given=None, served=True):
+        """`work.git` answers as git itself does; where `served`, with no git started for it."""
+        want = spawned(self.project, *args, given=given)
+        self.spawns.reset_mock()
+        said = work.git(self.project, *args, given=given)
+        self.assertEqual(said, want, args)
+        self.assertEqual(self.spawns.call_count, 0 if served else 1, args)
+        self.spawns.reset_mock()
+        self.assertEqual(work.git(self.project, *args, given=given), want, args)  # kept, or asked again where it failed
+        self.assertEqual(self.spawns.call_count, 1 if not served and want is None else 0, args)
+
+    def test_a_trees_listings_are_gits_own(self):
+        for tree in (self.t, self.u, self.v):
+            self.same("ls-tree", "-z", tree)
+            self.same("ls-tree", "-r", "-z", "--name-only", tree)
+            self.same("ls-tree", "-r", "-t", "-z", tree)
+        commit = spawned(self.project, "commit-tree", self.t, "-m", "made up").strip()
+        for not_a_tree in (commit, "3" * 40):  # a commit git reads through to its tree, and no object at all
+            self.same("ls-tree", "-z", not_a_tree, served=False)
+
+    def test_a_question_that_is_no_function_of_object_ids_alone_is_never_kept(self):
+        for args, given in (
+            (("hash-object", "--stdin"), "made up\n"),
+            (("cat-file", "--batch-check"), "HEAD\n"),
+            (("rev-parse", "--git-path", "objects"), None),
+        ):
+            self.assertIsNone(work._pure(self.project, args, None, given))
+            work.git(self.project, *args, given=given)
+        self.assertEqual(work._KEPT, {})
+
+    def test_a_trees_entries_by_path_are_gits_own_and_a_folder_asked_with_a_path_below_it_is_gits_to_answer(self):
+        for paths in (
+            ["a"],
+            ["a/b"],
+            ["a/b/c", "a/d"],
+            ["A", "a.txt", "a-b", "sp ace", "l", "g", "\udcff\udcfe", "zé"],
+            ["g/x", "l/x", "a.txt/x", "nope", "a/b/nope"],
+            ["zé", "A", "A"],
+        ):
+            for deep in ((), ("-r",)):
+                self.same("--literal-pathspecs", "ls-tree", *deep, "-z", self.t, "--", *paths)
+        self.same("--literal-pathspecs", "ls-tree", "-r", "-z", self.t, "--", "a", "a/b")
+        for git_own in (["a", "a/b"], ["a/b", "a"], ["./a"], ["a/"], ["../x"]):
+            self.same("--literal-pathspecs", "ls-tree", "-z", self.t, "--", *git_own, served=False)
+
+    def test_the_difference_of_two_trees_is_gits_own_and_a_submodules_is_gits_to_tell(self):
+        plain = self.tree({"a": ("040000", self.tree({"b": ("100644", self.x)})), "c": ("100644", self.y)})
+        for before, after in ((self.u, plain), (plain, self.u), (self.t, self.t)):
+            self.same("diff-tree", "-r", "-z", "--name-only", "--no-renames", before, after)
+        for before, after in ((self.u, self.t), (self.t, self.u), (self.t, self.v), (self.v, self.u), (plain, self.t)):
+            self.same("diff-tree", "-r", "-z", "--name-only", "--no-renames", before, after, served=False)
+
+    def test_each_object_lookup_is_gits_own(self):
+        for name in (f"{self.t}:a.txt", f"{self.t}:a", f"{self.t}:sp ace", f"{self.t}:\udcff\udcfe", self.x):
+            for asked in ("-s", "-e", "blob"):
+                self.same("cat-file", asked, name)
+        for missing in (f"{self.t}:nope", f"{self.t}^{{commit}}", "3" * 40):
+            for asked in ("-s", "-e", "blob"):
+                self.same("cat-file", asked, missing)
+        self.same("cat-file", "-s", f"{self.t}:g", served=False)  # a submodule's path: git reads it its own way
+        commit = spawned(self.project, "commit-tree", self.t, "-m", "made up").strip()
+        self.same("cat-file", "-e", f"{commit}^{{commit}}")
+        for whole in ("--batch", "--batch-check"):
+            self.same("cat-file", whole, given=f"{self.x}\n{'3' * 40}\n{self.t}\n{self.y}\n")
+
+    def test_an_object_written_after_the_reader_began_is_read(self):
+        self.same("cat-file", "blob", self.x)
+        later = self.blob("written later\n")
+        self.same("cat-file", "blob", later)
+
+    def test_a_reader_that_ended_or_gives_no_answer_leaves_each_question_to_git(self):
+        with mock.patch.object(work, "BATCH_CHECK", ("cat-file", "--no-such-option")):
+            self.same("cat-file", "-s", f"{self.t}:a.txt", served=False)
+        work.forget()
+        with mock.patch.object(work, "BATCH", ("hash-object", "--stdin")):  # reads to the end, and never answers
+            reader = work._Reader(self.project, work._git_env(), work.BATCH)
+            with mock.patch.object(work, "GIT_SECONDS", 0.1):
+                with self.assertRaises(work._Unserved):
+                    reader.ask([self.x])
+            self.assertIsNone(reader.child)  # stopped, and asked no more
+            with self.assertRaises(work._Unserved):
+                reader.ask([self.x])
+            work._READERS[(str(self.project), (), "batch")] = reader
+            self.same("cat-file", "blob", self.x, served=False)
+
+    def literal_tree(self, raw: bytes) -> str:
+        """A tree object of any bytes, as git would never write one."""
+        code, out = work._spawn(
+            ["git", "hash-object", "-t", "tree", "--literally", "-w", "--stdin"],
+            self.project,
+            work.GIT_SECONDS,
+            work._git_env(),
+            raw,
+        )
+        self.assertEqual(code, 0)
+        return out.decode().strip()
+
+    def test_a_tree_git_would_not_write_and_a_tag_are_gits_own_to_read(self):
+        x = bytes.fromhex(self.x)
+        for raw in (
+            b"100664 f\0" + x,  # a mode git reads as another
+            b"100644 b\0" + x + b"100644 a\0" + x,  # out of git's order
+            b"100644 a\0" + x[:5],  # cut short
+        ):
+            tree = self.literal_tree(raw)
+            self.same("ls-tree", "-z", tree, served=False)
+        tag = spawned(
+            self.project,
+            "mktag",
+            given=f"object {self.x}\ntype blob\ntag made-up\ntagger A <a@example.invalid> 0 +0000\n\nMade up.\n",
+        ).strip()
+        self.same("cat-file", "-s", tag)
+        self.same("cat-file", "blob", tag, served=False)  # git reads a tag through to what it names
+
+    def test_a_reader_is_refused_a_name_it_cannot_ask_and_every_broken_reader_leaves_git_to_answer(self):
+        reader = work._Reader(self.project, work._git_env(), work.BATCH_CHECK)
+        self.addCleanup(reader.close)
+        for name in ("\ud800", f"{self.t}:a\nb", ""):
+            with self.assertRaises(work._Unserved):
+                reader.ask([name])
+        self.assertEqual(reader.ask([self.x])[0][:3], (self.x, "blob", 2))  # still asked
+        reader.child.kill()
+        reader.child.wait()
+        with self.assertRaises(work._Unserved):  # it has ended: no answer comes
+            reader.ask([self.x])
+        with mock.patch.object(work.host, "program", side_effect=OSError()):
+            unstarted = work._Reader(self.project, work._git_env(), work.BATCH_CHECK)
+        with self.assertRaises(work._Unserved):
+            unstarted.ask([self.x])
+        other = work._Reader(self.project, work._git_env(), ("version",))  # an answer in no batch's form
+        with self.assertRaises(work._Unserved):
+            other.ask([self.x])
+        self.assertIsNone(other.child)
+        half = ("-c", "alias.half=!f() { read name; printf '%s blob 10\\nabc' \"$name\"; }; f", "half")
+        with mock.patch.object(work, "BATCH", half):  # a header, and its object's bytes cut short
+            cut = work._Reader(self.project, work._git_env(), work.BATCH)
+        with self.assertRaises(work._Unserved):
+            cut.ask([self.x])
+
+    def test_a_reader_that_does_not_end_when_its_input_closes_is_stopped(self):
+        stubborn = work._Reader(self.project, work._git_env(), ("-c", "alias.wait=!sleep 30", "wait"))
+        child = stubborn.child
+        stubborn.close()
+        self.assertIsNotNone(child.poll())
+        stubborn.close()  # once closed, closing again does nothing
+
+    def test_the_oldest_reader_is_closed_past_the_bound(self):
+        with mock.patch.object(work, "READERS", 1):
+            self.same("cat-file", "-s", self.x)
+            (first,) = [reader.child for reader in work._READERS.values()]
+            self.same("cat-file", "blob", self.x)
+            self.assertEqual(len(work._READERS), 1)
+            self.assertIsNotNone(first.poll())
+
+    def test_a_new_event_lets_go_of_what_the_last_one_kept(self):
+        self.same("cat-file", "blob", self.x)
+        children = [reader.child for reader in work._READERS.values()]
+        self.assertTrue(children)
+        work.root(str(self.project))
+        self.assertEqual((work._KEPT, work._READERS, work._TREES), ({}, {}, {}))
+        self.assertTrue(all(child.poll() is not None for child in children))  # each reader ended with its event
+
+
+class BlankTests(unittest.TestCase):
+    """A blank file is read for its size by the batch check, and a check that answers out of its form fails."""
+
+    def test_a_path_with_no_plain_file_reads_no_size_and_a_check_out_of_form_fails(self):
+        scene = Scene(self)
+        scene.write("shop.py", "\n")
+        os.symlink("shop.py", scene.project / "link")
+        tree = work.snapshot(scene.project, scene.where)
+        self.assertEqual(work.blank(scene.project, scene.where, tree, ["link"]), set())
+        self.assertEqual(work.blank(scene.project, scene.where, tree, ["link", "shop.py"]), {"shop.py"})
+        real = work.git
+
+        def short(cwd, *args, **more):
+            return "" if "--batch-check" in args else real(cwd, *args, **more)
+
+        with mock.patch.object(work, "git", side_effect=short):
+            with self.assertRaises(work.GitFailed):
+                work.blank(scene.project, scene.where, tree, ["shop.py"])
+
+
+class ChainTests(unittest.TestCase):
+    """The chain is walked once an event for one head, and again for a head that moved."""
+
+    def test_the_chain_is_walked_once_for_a_head_and_again_once_it_moves(self):
+        scene = Scene(self)
+        scene.write("shop.py")
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        work.root(str(scene.project))  # an event begins
+        logs = lambda spawn: sum(1 for call in spawn.call_args_list if "log" in call.args[0])  # noqa: E731
+        with mock.patch.object(work, "_spawn", wraps=work._spawn) as spawn:
+            first = work.chain(scene.project, scene.where)
+            self.assertEqual(work.chain(scene.project, scene.where), first)
+            self.assertEqual(logs(spawn), 1)
+            first.snaps.append("made up")  # what a caller does with its copy is its own
+            self.assertEqual(len(work.chain(scene.project, scene.where).snaps), 1)
+            tree = work.snapshot(scene.project, scene.where)
+            moved = work.mark(scene.project, scene.where, tree, "turn", scene.session)
+            machine.write_whole(scene.where / machine.SNAPSHOTS, moved + "\n")
+            self.assertEqual([snap.commit for snap in work.chain(scene.project, scene.where).snaps][-1], moved)
+            self.assertEqual(logs(spawn), 2)
+
+
+@unittest.skipIf(os.name == "nt", "the counting stand-in for git is a POSIX shell script")
+class CountTests(unittest.TestCase):
+    """The git processes each event starts on made-by-main, through the hooks' own launcher, counted by a stand-in
+    for git first on the PATH that notes each process and runs the real git: few, and as few after more turns."""
+
+    CEILINGS = {"start": 16, "prompt": 16, "nothing changed": 20, "one file changed": 24}
+
+    def setUp(self):
+        self.record = Installed(self, "made-by-main")
+        real = shutil.which("git")
+        held = tempfile.TemporaryDirectory(prefix="counted-git-")
+        self.addCleanup(held.cleanup)
+        folder = Path(held.name)
+        self.counted = folder / "counted"
+        stand_in = folder / "git"
+        stand_in.write_text(f"#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{self.counted}'\nexec '{real}' \"$@\"\n", "utf-8")
+        stand_in.chmod(0o755)
+        self.env = {**os.environ, "PATH": f"{folder}{os.pathsep}{os.environ['PATH']}"}
+
+    def event(self, name: str, **more) -> list:
+        """Each git process one hook event started, by its arguments."""
+        self.counted.write_text("", "utf-8")
+        payload = {"hook_event_name": name, "cwd": str(self.record.project), "session_id": SESSION, **more}
+        done = launch.run(RUN, input=json.dumps(payload), capture_output=True, text=True, env=self.env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return self.counted.read_text("utf-8").splitlines()
+
+    def events(self, tag: str) -> dict:
+        found = {
+            "start": self.event("SessionStart", source="startup"),
+            "prompt": self.event("UserPromptSubmit", prompt="Go on with the clock."),
+            "nothing changed": self.event("Stop", stop_hook_active=False),
+        }
+        self.event("UserPromptSubmit", prompt="And a note.")
+        (self.record.project / f"note-{tag}.md").write_text("A note outside any piece.\n", "utf-8")
+        found["one file changed"] = self.event("Stop", stop_hook_active=False)
+        return found
+
+    def test_each_event_starts_few_git_processes_and_no_more_as_the_chain_grows(self):
+        first = self.events("first")
+        for name, ceiling in self.CEILINGS.items():
+            self.assertLessEqual(len(first[name]), ceiling, "\n".join([name, *first[name]]))
+        for n in range(10):
+            self.event("UserPromptSubmit", prompt=f"More, {n}.")
+            self.event("Stop", stop_hook_active=False)
+        later = self.events("later")
+        for name in self.CEILINGS:
+            self.assertLessEqual(abs(len(later[name]) - len(first[name])), 2, "\n".join([name, *later[name]]))
 
 
 def write() -> None:
