@@ -78,6 +78,13 @@ def lefted(scene):
 
 
 class FinishedPlanTests(unittest.TestCase):
+    def test_a_retired_plan_with_no_tick_of_its_own_keeps_no_retired_word(self):
+        scene = Scene(self)
+        held = frame("", [closed_task(A)])
+        own = proposal._retired_ticks(scene.where, {"A": held}, [("A", "A.json", "text")], set())
+        self.assertTrue(own)
+        self.assertFalse((scene.where / machine.RETIRED / "A.json").exists())
+
     def test_a_finished_plan_with_a_failed_check_is_not_retired(self):
         scene = Scene(self)
         guard = {"words": "The payment files are not changed.", "untouched": ["pay/*"], "plan": "A"}

@@ -9,6 +9,7 @@ import json
 import os
 import re
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import hold_lock
@@ -353,6 +354,14 @@ class ShownTests(unittest.TestCase):
             scene.by_hand("approve", ident, "--ticked", "0"),
             (1, {"written": [], "approved": 0, "said": words.NOT_SHOWN}),
         )
+
+    def test_a_retired_copy_that_cannot_be_read_is_not_taken_as_kept(self):
+        path = Path("retired.json")
+        with (
+            mock.patch.object(Path, "is_file", return_value=True),
+            mock.patch.object(Path, "read_text", side_effect=OSError()),
+        ):
+            self.assertFalse(proposal_._kept_already(path, "text"))
 
     def test_the_writer_takes_the_lock_before_it_writes_any_file_and_a_lock_held_is_a_refusal(self):
         scene = Scene(self)

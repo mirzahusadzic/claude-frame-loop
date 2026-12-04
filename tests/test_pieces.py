@@ -28,6 +28,7 @@ from scene import (
 )
 
 from frameloop import approval, claims, hooks, ledger, machine, reading, words, work
+from frameloop import piece as piece_
 from frameloop import proposal as writer
 
 ROOT_FOLDER = Path(__file__).resolve().parent.parent
@@ -61,6 +62,22 @@ def loaded(test, held):
 
 
 class PiecesTests(unittest.TestCase):
+    def test_a_legacy_address_holds_a_path_whose_lines_were_not_followed_as_its_object(self):
+        row = claim(P)
+        with mock.patch.object(work, "trees", return_value={}):
+            found = piece_.legacy_address(
+                Path("project"),
+                Path("machine"),
+                "tree",
+                "",
+                {"words": P, "rows": [row]},
+                ["list.py"],
+                {"other.py": [claims.claim_id("", P)], "list.py": work.UNREAD},
+            )
+        cid = claims.claim_id("", P)
+        rows = [[cid, claims.step_digest(row)]]
+        self.assertEqual(found, claims.digest("piece", "", cid, rows, [["list.py", None]]))
+
     def test_a_frame_of_pieces_at_the_root_is_taken_whole(self):
         tree = loaded(self, pieces())
         self.assertEqual(tree.faults, {})

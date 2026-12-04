@@ -10,7 +10,7 @@ from unittest import mock
 from scene import C, Scene, entry, lay, plan
 
 from frameloop import __main__ as command
-from frameloop import claims, ledger, machine, proposal, watch, words, work
+from frameloop import claims, hooks, ledger, machine, proposal, watch, words, work
 
 
 def _called(func, *args, **given):
@@ -21,6 +21,14 @@ def _called(func, *args, **given):
 
 
 class CliEdgeTests(unittest.TestCase):
+    def test_line_as_it_stands_has_nothing_where_filters_are_untrusted(self):
+        scene = Scene(self)
+        with (
+            mock.patch.object(command, "_project", return_value=(scene.project, None)),
+            mock.patch.object(hooks, "see", side_effect=work.Filters()),
+        ):
+            self.assertEqual(_called(command.line, "a-session-starting"), (0, {"line": None}))
+
     def test_propose_outside_a_repository_stands_aside(self):
         scene = Scene(self)
         draft = scene.outside / "draft.json"
