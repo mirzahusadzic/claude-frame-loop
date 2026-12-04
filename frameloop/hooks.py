@@ -101,13 +101,16 @@ def answer(event: dict) -> dict:
         return _context(name, words.NO_GIT) if name == "SessionStart" else {}
     if project is not None and machine.held_by(project):
         return _context(name, words.MACHINE_INSIDE) if name == "SessionStart" else {}
+    began = machine.session_started(session)
+    if name != "SessionStart" and began is not None and began != project and work.root(str(began)) == began:
+        project = began  # the project the session started in, wherever its shell has moved since
     others = [
         each
         for each in machine.session_projects(session)
         if each != project and each.is_dir() and not machine.held_by(each)
     ]
     if project is not None:
-        machine.note_session(session, project)
+        machine.note_session(session, project, started=name == "SessionStart")
     if name == "SessionEnd":
         for each in [*others, *([project] if project else [])]:
             watch.end(machine.folder(each), session)

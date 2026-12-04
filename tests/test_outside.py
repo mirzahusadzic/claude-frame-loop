@@ -6,6 +6,8 @@ while it is carried, is that piece's own."""
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import itertools
+import json
+import subprocess
 import unittest
 from unittest import mock
 
@@ -194,6 +196,20 @@ class AgentTests(unittest.TestCase):
         scene.hook("PostToolUse", tool_name="Agent", tool_use_id="agent-4", tool_input={}, tool_response={})
         steps(scene, f"carries {handle}", f"done {handle}")
         self.assertNotIn("office hours", given(scene))
+
+
+class StartedTests(unittest.TestCase):
+    def test_a_turns_end_checks_the_project_the_session_started_in_wherever_its_shell_stands(self):
+        scene, _ = obeying(self)
+        other = scene.outside / "elsewhere"
+        other.mkdir()
+        subprocess.run(["git", "init", "-q", str(other)], check=True)  # another repository the shell moves into
+        scene.hook("SessionStart")
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.write("rules.py", OUTSIDE)  # work in the project, while no piece is carried
+        said = json.dumps(scene.hook("Stop", stop_hook_active=False, cwd=str(other)), ensure_ascii=False)
+        self.assertIn(words.outside_plan(1), said)  # the project's own turn's end, told
+        self.assertNotIn("GitFailed", said)
 
 
 if __name__ == "__main__":

@@ -530,7 +530,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, and the digests of the last `watch.ROWS` log rows. |
 | `watch.lock`, `commands.lock`, `mark.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; the mark's, held while any snapshot is committed and the head written; and the reading's, held while it reads. Never deleted. |
 | `writer/`, `withhold.json` | Where the writer runs, and the patterns Gadfly withholds. |
-| `~/.frame/loop/claude/sessions/<session id>.json` | The last `machine.SESSION_PROJECTS` projects a session worked in, latest last. |
+| `~/.frame/loop/claude/sessions/<session id>.json` | The last `machine.SESSION_PROJECTS` projects a session worked in, latest last, and under `started` the one its last start was in: every later event of the session takes that project, wherever its shell has moved (`machine.session_started`). |
 | `drafts/<session id>.json`, in the host's data folder | The session's last ledger's fields, with the request and the prompt's digest, for `propose`; never deleted. |
 | The host's store | `word:<folder>`, the person's word; `kept-digests:<folder>`, read once to take the word from the copies. |
 

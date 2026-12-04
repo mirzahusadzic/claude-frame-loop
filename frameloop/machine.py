@@ -463,13 +463,23 @@ def _elsewhere(now) -> bool:
     return True
 
 
-def session_projects(session: str) -> list[Path]:
-    """The projects a session has worked in, latest last: each is watched at every event of the session."""
+def _session_held(session: str) -> dict:
     try:
         held = claims.strict(claims.plain_bytes(home(), _session_file(session), 1 << 16).decode("utf-8"))
     except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
-        return []
-    found = held.get("projects") if isinstance(held, dict) else None
+        return {}
+    return held if isinstance(held, dict) else {}
+
+
+def session_started(session: str) -> Optional[Path]:
+    """The project a session started in, as its last start noted it; None where no start did."""
+    found = _session_held(session).get("started")
+    return Path(found) if isinstance(found, str) and Path(found).is_absolute() else None
+
+
+def session_projects(session: str) -> list[Path]:
+    """The projects a session has worked in, latest last: each is watched at every event of the session."""
+    found = _session_held(session).get("projects")
     return (
         [Path(each) for each in found if isinstance(each, str) and Path(each).is_absolute()]
         if isinstance(found, list)
@@ -477,12 +487,17 @@ def session_projects(session: str) -> list[Path]:
     )
 
 
-def note_session(session: str, project: Path) -> None:
-    held = session_projects(session)
-    if held[-1:] == [project]:
+def note_session(session: str, project: Path, started: bool = False) -> None:
+    """The project an event of the session worked in, noted latest; at its start, also as the one it started in."""
+    held, began = session_projects(session), session_started(session)
+    began = project if started else began
+    if held[-1:] == [project] and began == session_started(session):
         return
     kept = [str(each) for each in held if each != project][-(SESSION_PROJECTS - 1) :] + [str(project)]
-    write_whole(_session_file(session), json.dumps({"projects": kept}) + "\n")
+    write_whole(
+        _session_file(session),
+        json.dumps({"projects": kept, **({"started": str(began)} if began else {})}) + "\n",
+    )
 
 
 def _session_file(session: str) -> Path:
