@@ -426,6 +426,67 @@ def trees(project: Path, where: Path, tree: str, places: list[str]) -> dict[str,
     return found
 
 
+def entries(project: Path, where: Path, tree: str, paths: list[str]) -> dict[str, tuple[str, str]]:
+    """Each of `paths` a snapshot holds, by its mode and object id."""
+    if not paths:
+        return {}
+    listed = _must(
+        git(project, "--literal-pathspecs", "ls-tree", "-r", "-z", tree, "--", *paths, more=store(project, where))
+    )
+    found = {}
+    for entry in filter(None, listed.split("\0")):
+        meta, path = entry.split("\t", 1)
+        mode, _, oid = meta.split(" ")
+        found[path] = (mode, oid)
+    return found
+
+
+def blob(project: Path, where: Path, text: str) -> str:
+    """The object id of a text, written into the tool's own store as it is, with no filter of the project's."""
+    return _must(
+        git(project, "hash-object", "-w", "--no-filters", "--stdin", more=store(project, where), given=text)
+    ).strip()
+
+
+def rewritten(project: Path, where: Path, tree: str, files: dict) -> str:
+    """A snapshot as `tree` holds it, with each path of `files` set to its (mode, object id), or taken out where it is
+    None: a tree of the tool's own store, which no snapshot of the work holds."""
+    if not files:
+        return tree
+    objects = store(project, where)
+    return _rewritten(project, objects, tree, {tuple(path.split("/")): entry for path, entry in files.items()})
+
+
+KINDS = {GITLINK: "commit", "040000": "tree"}  # the kind of object git gives each mode; every other mode is a blob
+
+
+def _rewritten(project: Path, objects: dict, tree: Optional[str], files: dict) -> str:
+    held = {}
+    listed = _must(git(project, "ls-tree", "-z", tree, more=objects)) if tree else ""
+    for entry in filter(None, listed.split("\0")):
+        meta, name = entry.split("\t", 1)
+        mode, kind, oid = meta.split(" ")
+        held[name] = (mode, kind, oid)
+    empty = _empty_tree(project, objects)
+    for name in sorted({parts[0] for parts in files}):
+        here = {parts[1:]: entry for parts, entry in files.items() if parts[0] == name}
+        if () in here:
+            entry = here[()]
+            if entry is None:
+                held.pop(name, None)
+            else:
+                held[name] = (entry[0], KINDS.get(entry[0], "blob"), entry[1])
+            continue
+        below = held.get(name)
+        made = _rewritten(project, objects, below[2] if below and below[1] == "tree" else None, here)
+        if made == empty:  # a folder left with nothing in it is no folder
+            held.pop(name, None)
+        else:
+            held[name] = ("040000", "tree", made)
+    given = "".join(f"{mode} {kind} {oid}\t{name}\0" for name, (mode, kind, oid) in sorted(held.items()))
+    return _must(git(project, "mktree", "-z", more=objects, given=given)).strip()
+
+
 def paths(project: Path, where: Path, tree: str) -> list[str]:
     """Every path a snapshot holds, a file each."""
     listed = _must(git(project, "ls-tree", "-r", "-z", "--name-only", tree, more=store(project, where)))

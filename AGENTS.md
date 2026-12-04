@@ -277,9 +277,10 @@ These keep [a piece's own lines](docs/working.md#n13): which work is a piece's o
 
 - **The footprint** is every path a piece's turns changed, each turn read from its session's prompt in the chain, else from the snapshot before it (`piece.footprint`). Its turns are those that declared it or its done.
 - **Where a turn begins** is its session's first prompt since its last turn's end (`hooks._began`), so a prompt in mid-work moves nothing.
-- **The address** is the piece's claim id, each row's id and step digest, and each path of its footprint (`piece.address`): the same content under the same question, the same address.
+- **The address** is the piece's claim id, each row's id and step digest, and each path of its footprint that is its own (`piece.address`): the same content under the same question, the same address.
 - **Its own lines.** Each noted `carries` or `done` marker keeps a snapshot (`hooks._window`), and the turn's end gives each stretch between them to the piece carried there, under `owners` (`piece.turn_owners`).
-- **A path in it** is the text of the piece's own lines, run by run. Where it owns none, or a file is past `work.TEXT_BYTES`, not text or out of step, it is its object.
+- **A path in it** is the text of the piece's own lines, run by run. A file past `work.TEXT_BYTES`, not text or out of step is its object, and one where it owns no line is not in it (`piece.address`).
+- **Outside the plan for good.** A line no window changed (`piece.UNSAID`) is no piece's, whichever piece is carried or done later, and a piece that owns no line has no work to read (`piece.own_paths`). A reading takes each turn as `piece.own_step` cuts it, every such line out of both sides and of what stood, so none reaches a writer or a reader.
 - **A change beside it,** to other lines of a shared file in a sibling's window or in none, leaves a piece where it was, its commands run again (`piece.unmoved`). A line put between two of its own, or any change to them, opens it.
 - **Kept with the done.** A piece declared done has its address committed under `addresses` beside `done` (`piece.done_addresses`).
 - **Open again, and overlaps.** A turn's end tells each piece done before whose address its change moved, and each overlap, files two pieces hold whole (`piece.told`). An overlap is the session's alone.
@@ -361,9 +362,9 @@ These keep [the markers](docs/working.md#n11) of `carries` and `done`, and [work
 - **A marker's writes** go through `watch.kept` before the call is let go, so the person's own hand refuses until it ends. Where the hook before could not take the watch, no marker runs, and the hook after says so.
 - **Handles** go to the session alone, at the prompt that first finds a piece ticked (`words.handles_now`, `reading.handles`). A marker naming a piece's row or part by its words is its piece's (`reading._named`, `claims.piece_of`).
 - **Done.** The turn's end commits its session's `done` rows with its snapshot.
-- **A turn that declares nothing** in a root of pieces it changed gets one line, `words.outside_plan`, with the files no piece was declared for, the band's alert too (`hooks._undeclared`). How to declare goes to the session alone (`words.UNDECLARED_HOW`).
+- **Work while no piece is carried.** A turn in a root of pieces gets one line, `words.outside_plan`, the band's alert too, for the files it changed while no piece was carried (`hooks._undeclared`, `piece.turn_owners`). How to declare goes to the session alone (`words.UNDECLARED_HOW`).
 - **A marker's answer** is the session's alone; the person sees after the call only what another hand changed.
-- **Told until covered.** The turn's row keeps those files under `outside`, with the plan's pieces then, and each later turn's end tells them again, the band counting them as `unplanned` (`hooks._outside_kept`). A turn that changes one while it declares a piece covers it, and a plan approved after them, a piece the row did not know, covers all; nothing read turns on them.
+- **Told while outside.** The turn's row keeps those files under `outside`, with the plan's pieces then, and each later turn's end tells them again, the band counting them as `unplanned` (`hooks._outside_kept`). A file stays while it holds a line no window changed, or is not followed or gone (`piece.outside`), and a plan approved after them, a piece the row did not know, covers all; nothing read turns on them.
 - **Whose change.** A change before the prompt is no turn's (`hooks._turned`), counted in the same line, though a piece whose own lines it touched is told open again.
 
 #### The snapshot and the chain

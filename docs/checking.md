@@ -223,10 +223,10 @@ Claude goes on with these.
 - **Then each task,** numbered as the picker numbered them, with its state: passed, failed, not sure, open, skipped
   with the check off, or closed by you. Under a task stands each row of its work that did not hold, in its own words.
 - **Then the checks,** those that held in one count, and each that did not, whole.
-- **Where the turn is held open,** a last line says so, and the agent reads this same block. Work no piece was declared
-  for is one line after it, as «frame-loop · 3 files changed outside the plan · not checked».
-- **Until it is covered.** Those files stay in the block at every later turn's end, and counted on the band, until a
-  turn changes them while it declares a piece, or a plan is approved after them.
+- **Where the turn is held open,** a last line says so, and the agent reads this same block. Work changed while no
+  piece was carried is one line after it, as «frame-loop · 3 files changed outside the plan · not checked».
+- **Until no such line is left.** Those files stay in the block at every later turn's end, and counted on the band,
+  until a piece's own work replaces every line changed outside the plan, or a plan is approved after them.
 - **Nothing is cut.** The state comes first, so a long line wraps rather than hides.
 
 #### When a check cannot run, or is switched off

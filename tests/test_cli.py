@@ -259,9 +259,9 @@ class HandTests(unittest.TestCase):
     def test_the_hooks_launcher_passes_the_sessions_reader_to_python_by_name(self):
         scene, handle = tasked(self)
         scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="reader-0")
         scene.write("list.py", "notes = sorted(notes)\n")
-        for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-            scene.shell(f": frame-loop {marker}", call=f"reader-{n}")
+        scene.shell(f": frame-loop done {handle}", call="reader-1")
         event = {"hook_event_name": "Stop", "cwd": str(scene.project), "session_id": scene.session}
         env = {**os.environ, reading.READER_SETTING: "sonnet"}  # not the default: so the name is seen to pass
         done = launch.run(

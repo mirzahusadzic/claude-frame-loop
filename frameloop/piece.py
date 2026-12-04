@@ -10,7 +10,7 @@ from typing import Optional
 
 from frameloop import claims, ledger, words, work
 
-UNSAID = "?"  # the owner of a line changed outside every piece's window: no piece's, and in no piece's address
+UNSAID = "?"  # the owner of a line changed outside every piece's window: outside the plan, no piece's for good
 
 
 def of(tree: claims.Tree) -> dict:
@@ -40,9 +40,15 @@ def turns(held: work.Chain, cid: str) -> list[int]:
 def base(held: work.Chain, began: Optional[str], n: int) -> Optional[str]:
     """The tree a turn began from, the turn whose end is snapshot n of the chain: its session's prompt where the
     chain holds it, else the snapshot before it; None for the first snapshot of a chain."""
+    at = base_at(held, began, n)
+    return held.snaps[at].tree if at is not None else None
+
+
+def base_at(held: work.Chain, began: Optional[str], n: int) -> Optional[int]:
+    """Where in the chain the turn whose end is snapshot n began, as `base` has it; None for the first snapshot."""
     at = held.index(began)
     at = n - 1 if at is None else at
-    return held.snaps[at].tree if at >= 0 else None
+    return at if at >= 0 else None
 
 
 def turn_paths(project: Path, where: Path, held: work.Chain, began: Optional[str], tree: str, n: int) -> list[str]:
@@ -64,50 +70,117 @@ def address(
     project: Path, where: Path, tree: str, place: str, piece: dict, paths: list, owners: Optional[dict] = None
 ) -> str:
     """The piece's address at a snapshot: its claim id, each row's id and step digest, and each path of its
-    footprint. Where the piece owns lines (`owners_at`, or `owners` as this turn's end leaves them), a path is the
-    text of its own lines, run by run, so a change to other lines of a shared file, a sibling's window or one outside
-    every window, leaves it where it was. Else, or for a path whose lines are not followed, a path is its object
-    there, a path gone as none. The same address is the same content under the same question."""
-    ids = work.trees(project, where, tree, list(paths)) if paths else {}
+    footprint that is its own. Where the owners are kept (`owners_at`, or `owners` as this turn's end leaves them), a
+    path where the piece owns lines is the text of its own lines, run by run, so a sibling's window or a line outside
+    every window leaves it where it was; a path whose lines are not followed is its object there, a path gone as none;
+    and a path where it owns no line is not in it, as no work of its own lies there. Where no owners are kept, each
+    path is its object. The same address is the same content under the same question."""
     rows = sorted([claims.claim_id(place, each["words"]), claims.step_digest(each)] for each in piece["rows"])
     cid = claims.claim_id(place, piece["words"])
     owners = owners_at(project, where, tree) if owners is None else owners
-    if not _owns(owners, cid):
-        return claims.digest("piece", place, cid, rows, [[path, ids.get(path)] for path in paths])
+    ids = work.trees(project, where, tree, list(paths)) if paths else {}
     found = []
     for path in paths:
-        tags = owners.get(path, [])
-        text = work.lines(project, where, tree, path) if tags and tags != work.UNREAD else []
-        if tags == work.UNREAD or text == work.UNREAD or len(text) != len(tags):
+        tags = work.UNREAD if owners is None else owners.get(path, work.UNREAD)
+        text = work.lines(project, where, tree, path) if tags != work.UNREAD else work.UNREAD
+        if text == work.UNREAD or len(text) != len(tags):
             found.append([path, ids.get(path)])
             continue
         # the place an earlier build kept the lines no window changed: empty, so an address it kept where there were
         # none stands, and a line outside every window opens no piece
-        found.append([path, "lines", _texts(text, tags, cid), []])
+        elif cid in tags:
+            found.append([path, "lines", _texts(text, tags, cid), []])
     return claims.digest("piece", place, cid, rows, found)
 
 
 def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> Optional[frozenset]:
     """The paths a reading of the piece takes as its own, as the owners at `tree` have them: each path where it owns a
-    line, and each path of its footprint whose lines no owner follows; None where it owns no line, so all of its
-    turns' work is its own."""
+    line, and each path of its footprint whose lines no owner follows; none where it owns no line, as its turns
+    changed no line while it was carried. None only where no turn's end kept owners, so all of its turns' work is its
+    own, as a chain of a release before owners has it."""
     owners = owners_at(project, where, tree)
-    if not _owns(owners, cid):
+    if owners is None:
         return None
     owned = {path for path, tags in owners.items() if tags != work.UNREAD and cid in tags}
-    unfollowed = {path for path in footprint(project, where, held, cid) if owners.get(path, work.UNREAD) == work.UNREAD}
-    return frozenset(owned | unfollowed)
+    return frozenset(owned | set(_own(owners, cid, footprint(project, where, held, cid))))
 
 
-def _owns(owners: Optional[dict], cid: str) -> bool:
-    """Whether the piece owns any line the owners follow."""
-    return owners is not None and any(tags != work.UNREAD and cid in tags for tags in owners.values())
+def _own(owners: Optional[dict], cid: str, paths) -> list:
+    """The paths of a footprint that are the piece's own: each where it owns a line, and each whose lines are not
+    followed, or that the owners no longer hold; every path where no owners are kept. A path its turns changed only
+    while no piece was carried is not its own."""
+    if owners is None:
+        return list(paths)
+    return [path for path in paths if owners.get(path, work.UNREAD) == work.UNREAD or cid in owners[path]]
 
 
 def _whole(owners: Optional[dict], cid: str, paths: list) -> list:
-    """The paths of a footprint the piece is known by whole: each one where it owns no line, else those whose lines
-    are not followed. Only there does any change to the file open it."""
-    return list(paths) if not _owns(owners, cid) else [path for path in paths if owners.get(path) == work.UNREAD]
+    """The paths of a footprint the piece is known by whole: every one where no owners are kept, else those whose
+    lines are not followed. Only there does any change to the file open it."""
+    return list(paths) if owners is None else [path for path in paths if owners.get(path) == work.UNREAD]
+
+
+def own_step(project: Path, where: Path, held: work.Chain, at: int, n: int, own: frozenset) -> tuple[str, str]:
+    """The change of the turn from snapshot `at` to its end, snapshot n, as a reading of the piece takes it: its own
+    paths alone, each line no window changed (UNSAID) taken out of both sides, and each stretch of the change made
+    outside every window left as it stood, so work outside the plan reaches no writer and no reader. A path whose
+    lines are not followed is the change's whole. Where the turn's end kept no owners, the turn's whole change."""
+    before, after = held.snaps[at].tree, held.snaps[n].tree
+    if held.snaps[n].owners is None:
+        return before, after
+    olds, news = owners_of(project, where, held, at), owners_of(project, where, held, n)
+    was_at, now_at = work.entries(project, where, before, sorted(own)), work.entries(project, where, after, sorted(own))
+    was, now = {}, {}
+    for path in sorted(own):
+        if path not in was_at and path not in now_at:
+            continue
+        old, new = work.lines(project, where, before, path), work.lines(project, where, after, path)
+        tags = [_tags(olds, path, old), _tags(news, path, new)]
+        sides = [was_at.get(path), now_at.get(path)]
+        if work.UNREAD in tags or any(entry and work.KINDS.get(entry[0], "blob") != "blob" for entry in sides):
+            now[path] = now_at.get(path)  # not followed line by line: the change's whole
+            continue
+        mine_old, mine_new = _mine(old, tags[0], new, tags[1])
+        if mine_old != old:
+            was[path] = (was_at[path][0], work.blob(project, where, "".join(mine_old)))
+        if path in now_at or mine_new:
+            mode = (now_at.get(path) or was_at[path])[0]
+            now[path] = (mode, work.blob(project, where, "".join(mine_new)))
+        else:
+            now[path] = None
+    return work.rewritten(project, where, before, was), work.rewritten(project, where, before, {**was, **now})
+
+
+def _tags(owners: dict, path: str, text) -> list:
+    """A path's owners in step with its lines, None for a line no window ever changed; UNREAD where they cannot be."""
+    tags = owners.get(path)
+    if text == work.UNREAD or tags == work.UNREAD:
+        return work.UNREAD
+    tags = [None] * len(text) if tags is None else tags
+    return tags if len(tags) == len(text) else work.UNREAD
+
+
+def _mine(old: list, olds: list, new: list, news: list) -> tuple[list, list]:
+    """A file's lines before and after a change, as a piece's reading takes them: with no line no window changed on
+    either side, and each stretch the change made outside every window as it stood before."""
+    before = [line for line, tag in zip(old, olds) if tag != UNSAID]
+    after: list = []
+    for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+        if kind == "equal" or (j2 > j1 and all(tag == UNSAID for tag in news[j1:j2])):
+            after += [line for line, tag in zip(old[i1:i2], olds[i1:i2]) if tag != UNSAID]
+        else:
+            after += [line for line, tag in zip(new[j1:j2], news[j1:j2]) if tag != UNSAID]
+    return before, after
+
+
+def owners_of(project: Path, where: Path, held: work.Chain, n: int) -> dict:
+    """The owner of each line at snapshot n of the chain: as its turn's end kept them, else as the newest turn's end
+    before it kept them, followed to it, each line changed since UNSAID, as `turn_owners` began from them."""
+    snap = held.snaps[n]
+    if snap.kind == "turn" and snap.owners is not None:
+        return {path: _expanded(runs) for path, runs in snap.owners}
+    tree, owners = _kept_owners(held, n + 1)
+    return _follow(project, where, owners, tree, snap.tree, UNSAID) if tree is not None else {}
 
 
 def _texts(text: list, tags: list, owner: str) -> list:
@@ -175,13 +248,20 @@ def _carry(tags: list, old: list, new: list, owner: Optional[str]) -> list:
 def _follow(project: Path, where: Path, owners: dict, before: str, after: str, owner: Optional[str]) -> dict:
     """The owners after the work went from `before` to `after`, each line that changed `owner`'s; a path whose lines
     cannot be read, or whose owners are out of step with it, is no longer followed."""
+    return _followed(project, where, owners, before, after, owner)[0]
+
+
+def _followed(
+    project: Path, where: Path, owners: dict, before: str, after: str, owner: Optional[str]
+) -> tuple[dict, list]:
+    """The owners as `_follow` gives them, with the paths the change touched."""
     found = dict(owners)
     if before == after:
-        return found
+        return found, []
     try:
         paths = work.changed(project, where, before, after)
     except work.GitFailed:  # a tree gone from the store, as when the chain began again: no line is followed past it
-        return {path: work.UNREAD for path in found}
+        return {path: work.UNREAD for path in found}, []
     for path in paths:
         old, new, tags = (
             work.lines(project, where, before, path),
@@ -194,7 +274,7 @@ def _follow(project: Path, where: Path, owners: dict, before: str, after: str, o
             found.pop(path, None)
         else:
             found[path] = _carry([None] * len(old) if tags is None else tags, old, new, owner)
-    return found
+    return found, paths
 
 
 def _expanded(runs) -> list:
@@ -231,24 +311,37 @@ def _kept_owners(held: work.Chain, upto: int) -> tuple[Optional[str], dict]:
     return (first.tree if first is not None else None), {}
 
 
-def turn_owners(project: Path, where: Path, held: work.Chain, rows: list, session: str, now: str) -> dict:
+def turn_owners(
+    project: Path, where: Path, held: work.Chain, rows: list, session: str, now: str
+) -> tuple[dict, frozenset]:
     """The owner of each line of the work as this turn's end leaves it: from the owners the last turn's end kept,
     each stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries`
     marker of this session's turn to its next marker, and for no window, UNSAID, anywhere else. A marker bounds a
-    window by the snapshot it kept (`hooks._window`)."""
+    window by the snapshot it kept (`hooks._window`). With them, each path a stretch outside every window changed:
+    work outside the plan."""
     tree, owners = _kept_owners(held, len(held.snaps))
     if tree is None:
-        return {}
+        return {}, frozenset()
     last = max(
         [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session], default=-1
     )
     owner: Optional[str] = UNSAID
+    strayed: set = set()
     for row in rows[last + 1 :]:
         if row.get("event") != "marker" or row.get("session") != session or not isinstance(row.get("tree"), str):
             continue
-        owners = _follow(project, where, owners, tree, row["tree"], owner)
+        owners, paths = _followed(project, where, owners, tree, row["tree"], owner)
+        strayed |= set(paths) if owner == UNSAID else set()
         tree, owner = row["tree"], (row.get("claim") if row.get("verb") == "carries" else UNSAID)
-    return _follow(project, where, owners, tree, now, owner)
+    owners, paths = _followed(project, where, owners, tree, now, owner)
+    return owners, frozenset(strayed | (set(paths) if owner == UNSAID else set()))
+
+
+def outside(owners: Optional[dict], path: str) -> bool:
+    """Whether a path told outside the plan still holds work no piece took: a line no window changed, or lines not
+    followed, or none the owners hold, as a file gone. Where no owners are kept, it is told as it was."""
+    tags = None if owners is None else owners.get(path)
+    return tags is None or tags == work.UNREAD or UNSAID in tags
 
 
 _AT: dict = {}

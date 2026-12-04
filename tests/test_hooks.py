@@ -253,9 +253,9 @@ class SaidTests(unittest.TestCase):
     def test_a_turns_end_whose_snapshot_fails_keeps_no_reading_and_tells_nothing_passed(self):
         scene, handle = judging(self)
         scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="s-0")
         scene.write("list.py", "notes = sorted(notes)\n")
-        for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-            scene.shell(f": frame-loop {marker}", call=f"s-{n}")
+        scene.shell(f": frame-loop done {handle}", call="s-1")
         before = machine.readings(scene.where)
         with mock.patch.object(work, "snapshot", side_effect=work.GitFailed("snapshot refused")):
             out = scene.hook("Stop", stop_hook_active=False)
@@ -890,14 +890,18 @@ class HoldOutputTests(unittest.TestCase):
         self.addCleanup(lambda: [_stop(int(pid)) for pid in pids.read_text("utf-8").split()] if pids.exists() else None)
         began = time.monotonic()
         with mock.patch.object(hooks, "STOP_SECONDS", 4):
-            pieces = told_pieces(scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C))))
+            pieces = told_pieces(
+                scene.turn(lambda: (scene.declare("", C), scene.write("web/page.py", "changed\n"), scene.done(C)))
+            )
         self.assertLess(time.monotonic() - began, 4)
         self.assertIn(words.HELD.format(n=2), pieces)
         self.assertNotIn(words.LINGERS.format(words="The server starts."), pieces)
         for pid in pids.read_text("utf-8").split():
             self.assertFalse(_alive(int(pid)))
         with mock.patch.object(hooks, "STOP_SECONDS", 0):
-            pieces = scene.turn(lambda: (scene.write("web/page.py", "changed again\n"), scene.done(C)))
+            pieces = scene.turn(
+                lambda: (scene.declare("", C), scene.write("web/page.py", "changed again\n"), scene.done(C))
+            )
         said = words.CHECK_RESULT.format(words="The server starts.", result=words.result_said("spent"))
         self.assertIn(said, told_pieces(pieces))
         self.assertTrue(said.endswith(f"{words.STATE_NOT_RUN}, {words.NO_TIME}"))  # one word, then why

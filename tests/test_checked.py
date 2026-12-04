@@ -79,7 +79,7 @@ class CheckedOnceTests(unittest.TestCase):
         self.assertEqual(dict(chain(scene).snaps[-1].checked), {key: "held"})
         self.assertEqual(pieces.kept(chain(scene)), {key})
         work_on(scene, {"list.py": "notes = reversed(notes)\n"})  # open again
-        said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"done {handle}")  # back as it was when done
+        said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")  # as done
         self.assertEqual(runs(scene), 1)  # the same command at the same content: checked once
         self.assertIn(words.HELD.format(n=2), said[0].split(words.SEP))  # held as kept, and the path rule
         work_on(scene, {"list.py": "notes = list(notes)\n"}, f"carries {handle}", f"done {handle}")

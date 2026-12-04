@@ -134,7 +134,7 @@ class CountTests(unittest.TestCase):
     def test_the_live_file_counts_what_needs_the_persons_eye_for_the_band(self):
         holds = [{"words": "The build is clean.", "command": "exit 1", "piece": C}]
         scene = shop(Scene(self), holds=holds, on=False)
-        scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.done(C, D)))
+        scene.turn(lambda: (scene.declare("", C), scene.write("limits/count.py", "changed\n"), scene.done(C, D)))
         held = line(scene)
         self.assertEqual(
             held["flags"],
@@ -183,7 +183,7 @@ class DrawnTests(unittest.TestCase):
 
     def test_the_line_is_drawn_only_as_the_hooks_wrote_it_and_another_hands_is_told(self):
         scene = shop(Scene(self), on=False)
-        scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.declare("", C)))
+        scene.turn(lambda: (scene.declare("", C), scene.write("web/page.py", "changed\n")))
         code, said = scene.by_hand("line", scene.session)
         self.assertEqual(
             (code, said),

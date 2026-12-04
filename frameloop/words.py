@@ -104,10 +104,10 @@ PROPOSE = (
     "Each item's status is what you say of it as you lay it out, and frame-loop works out its own. "
     "The picker shows the proposal at once in a pane of its own, with nothing more checked before approval: say "
     "one sentence that points there, and do not retell the proposal. Frame files are written at the person's "
-    "approval; one written any other way is told, and stays the project's until they tick it. Declare the piece your "
-    "work carries in a shell call with `: frame-loop carries <handle>`, and its end with `: frame-loop done "
-    "<handle>`: frame-loop tells each piece's handle as it is approved, and enough of its words to name it alone "
-    "serve as well."
+    "approval; one written any other way is told, and stays the project's until they tick it. Before you change a "
+    "piece's files, declare the piece your work carries in a shell call with `: frame-loop carries <handle>`, and "
+    "its end with `: frame-loop done <handle>`: frame-loop tells each piece's handle as it is approved, and enough "
+    "of its words to name it alone serve as well."
 )
 # The prompt that lays a request out, word for word, the person's request in place of its first line; and the
 # tool's own line after it. The lists in it are ledger's, which a test holds it to.
@@ -394,8 +394,8 @@ CARRIES_IDLE = FAULT.format(thing="«{words}»", reason="declared, but nothing i
 OUTSIDE_PLAN = "frame-loop · {n} {files} changed outside the plan · not checked"
 FILE_ONE, FILE_MANY = "file", "files"
 UNDECLARED_HOW = (
-    "frame-loop: this turn changed the work and declared no piece, so its work is no piece's: declare the piece it "
-    "works for with `: frame-loop carries <handle>`, in a shell call of its own."
+    "frame-loop: this turn changed files while no piece was carried, so that work is no piece's: declare the piece "
+    "it works for with `: frame-loop carries <handle>`, in a shell call of its own, before you change its files."
 )
 # A piece declared done whose files a later change touched, or whose checks did not all hold, in the block's words;
 # and the files two pieces or more changed.
@@ -1939,7 +1939,7 @@ def pieces_overlap(said: list[str], paths: list[str]) -> str:
 
 
 def outside_plan(n: int) -> str:
-    """Files changed that no piece was declared for, this turn's or from before it: not checked."""
+    """Files changed while no piece was carried, this turn's or from before it: not checked, and no piece's."""
     return OUTSIDE_PLAN.format(n=n, files=_one(n, FILE_ONE, FILE_MANY))
 
 

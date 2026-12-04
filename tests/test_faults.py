@@ -258,8 +258,8 @@ class MidWorkPromptTests(unittest.TestCase):
     def test_a_background_tasks_ending_after_a_done_and_before_the_turns_end(self):
         scene, handle = judging(self)
         scene.hook("UserPromptSubmit", prompt="Go.")
-        scene.write("list.py", "notes = sorted(notes)\n")  # all the work, and the piece done, first
         scene.shell(f": frame-loop carries {handle}", call="carries")
+        scene.write("list.py", "notes = sorted(notes)\n")  # all the work, and the piece done, first
         scene.shell(f": frame-loop done {handle}", call="done")
         scene.hook("UserPromptSubmit", prompt="<task-notification>tests passed</task-notification>")  # mid-work
         self.read_whole(scene)
@@ -268,8 +268,8 @@ class MidWorkPromptTests(unittest.TestCase):
         scene, handle = judging(self)
         scene.turn(lambda: scene.write("README.md", "A list of notes, kept.\n"))  # a turn's end before: the base
         scene.hook("UserPromptSubmit", prompt="Go.")
-        scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop carries {handle}", call="carries")
+        scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop done {handle}", call="done")
         scene.hook("UserPromptSubmit", prompt="<task-notification>tests passed</task-notification>")  # mid-work
         self.read_whole(scene, kept=1)  # the README, which the turn before changed and declared nothing for
@@ -277,8 +277,8 @@ class MidWorkPromptTests(unittest.TestCase):
     def test_a_line_the_person_sends_between_a_carries_and_a_done(self):
         scene, handle = judging(self)
         scene.hook("UserPromptSubmit", prompt="Go.")
-        scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop carries {handle}", call="carries")
+        scene.write("list.py", "notes = sorted(notes)\n")
         scene.hook("UserPromptSubmit", prompt="And keep the old ones too.")  # the person, while the session works
         scene.shell(f": frame-loop done {handle}", call="done")
         self.read_whole(scene)

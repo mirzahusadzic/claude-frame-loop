@@ -306,9 +306,9 @@ class LeftBehindTests(unittest.TestCase):
         scene, handle = judging(self)
         scene.fakes(claude={"result": SAID, "sleep": 3}, gadfly={"readers": {"reading-": "rests"}})
         scene.hook("UserPromptSubmit", prompt="Made up.")
+        scene.shell(f": frame-loop carries {handle}", call=f"carries {handle}")
         scene.write("list.py", "changed\n")
-        for marker in (f"carries {handle}", f"done {handle}"):
-            scene.shell(f": frame-loop {marker}", call=marker)
+        scene.shell(f": frame-loop done {handle}", call=f"done {handle}")
         event = {"hook_event_name": "Stop", "cwd": str(scene.project), "session_id": scene.session}
         hook = subprocess.Popen(
             launch.argv(ROOT / "hooks" / "run.sh"),

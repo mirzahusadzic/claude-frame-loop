@@ -324,8 +324,8 @@ def _first_plan(band):
 
     def work():
         handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", piece))]
-        scene.call(lambda: scene.write("notes.py", "notes = sorted(notes, key=added)\n"), tool="Write", call="w1")
         scene.shell(f": frame-loop carries {handle}", call="m1")
+        scene.call(lambda: scene.write("notes.py", "notes = sorted(notes, key=added)\n"), tool="Write", call="w1")
         scene.shell(f": frame-loop done {handle}", call="m2")
 
     return {
@@ -398,12 +398,13 @@ def _two_tasks(band, missing=(), failing=False, readers=None):
 
     def done(pieces=PIECES):
         handles = reading.handles(claims.load(scene.project))
-        for name in ("notes.py", "README.md"):
-            text = (NOTES / "after" / name).read_text("utf-8")
-            scene.call(lambda name=name, text=text: scene.write(name, text), tool="Write", call=f"w-{name}")
-        for n, piece in enumerate(pieces, 1):
+        names = ["notes.py", "README.md"]
+        for n, piece in enumerate(pieces, 1):  # each piece writes its file while carried, the last every one left
             handle = handles[("", claims.claim_id("", piece))]
             scene.shell(f": frame-loop carries {handle}", call=f"c{n}")
+            for name in names[n - 1 :] if n == len(pieces) else names[n - 1 : n]:
+                text = (NOTES / "after" / name).read_text("utf-8")
+                scene.call(lambda name=name, text=text: scene.write(name, text), tool="Write", call=f"w-{name}")
             scene.shell(f": frame-loop done {handle}", call=f"d{n}")
 
     def told_once():

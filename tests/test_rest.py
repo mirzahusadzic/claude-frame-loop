@@ -77,9 +77,9 @@ class RestTests(unittest.TestCase):
         other = second(scene)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         scene.hook("UserPromptSubmit", prompt="Made up.")
+        scene.shell(f": frame-loop carries {other}", call="q-0")
         scene.write("list.py", "notes = sorted(notes, key=added)\n")
-        for n, marker in enumerate((f"carries {other}", f"done {other}")):
-            scene.shell(f": frame-loop {marker}", call=f"q-{n}")
+        scene.shell(f": frame-loop done {other}", call="q-1")
         person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
         row = next(line for line in person if P in line)
         self.assertTrue(
@@ -87,11 +87,8 @@ class RestTests(unittest.TestCase):
         )
         self.assertTrue(row.lstrip().startswith(f"· {words.OPEN}"), row)  # on its task's line, an extra's own
         self.assertNotIn(words.piece_reopened(P, ["list.py"]), person)  # a row, not a sentence under the block
-        overlap = words.pieces_overlap(sorted([P, Q]), ["list.py"])
-        self.assertNotIn(overlap, person)  # the session's to act on, not the person's
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         self.assertIn(words.piece_reopened(P, ["list.py"]), turn["said"])  # the session is told it in full
-        self.assertIn(overlap, turn["said"])
 
     def test_the_block_tells_each_task_on_one_line_and_under_it_each_row_that_did_not_hold(self):
         spent = Spent(seconds=100, writer=0, records=3, tokens=None)
@@ -179,8 +176,9 @@ class RestTests(unittest.TestCase):
         handles = reading.handles(claims.load(scene.project))
         mine, other = (handles[("", claims.claim_id("", said))] for said in (P, Q))
         scene.hook("UserPromptSubmit", prompt="Made up.")
+        scene.shell(f": frame-loop carries {mine}", call="t-0")
         scene.write("list.py", "notes = sorted(notes, key=added)\n")
-        for n, marker in enumerate((f"carries {mine}", f"done {mine}", f"carries {other}", f"done {other}")):
+        for n, marker in enumerate((f"done {mine}", f"carries {other}", f"done {other}"), 1):
             scene.shell(f": frame-loop {marker}", call=f"t-{n}")
         person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
         self.assertTrue(person[0].startswith("frame-loop · none of 2 tasks passed"), person[0])  # their tasks, counted
@@ -200,9 +198,9 @@ class RestTests(unittest.TestCase):
         part = claims.claim_id("", R)
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="p-0")
         scene.write("list.py", "notes = sorted(notes)\n")
-        for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-            scene.shell(f": frame-loop {marker}", call=f"p-{n}")
+        scene.shell(f": frame-loop done {handle}", call="p-1")
         person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
         self.assertEqual(tensions(scene), ["open"])  # one part short keeps its piece open
         at = next(n for n, line in enumerate(person) if P in line)

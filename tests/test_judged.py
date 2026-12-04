@@ -28,10 +28,13 @@ SAID = "1. Notes are kept in the order they came.\n2. A test lists them."
 MEANT = "A note added twice means the same words added two times."
 
 
-def judging(test, passes=True):
-    """A piece P approved with its command, the check on, and the stand-ins' writer and readers: every reading rests."""
+def judging(test, passes=True, stood=()):
+    """A piece P approved with its command, the check on, and the stand-ins' writer and readers: every reading rests.
+    Each file of `stood` is written before the plan, as work that stands before the piece."""
     scene = Scene(test)
     scene.write("README.md", "A list of notes.\n")  # work that stands before the piece
+    for path, text in dict(stood).items():
+        scene.write(path, text)
     handle, command = counted(scene, on=True)
     passing(scene, passes)
     machine.set_switch(scene.where, True)
@@ -54,8 +57,7 @@ def pieced(scene):
 
 class JudgedOnceTests(unittest.TestCase):
     def test_each_part_is_read_once_on_its_own_as_the_piece_is_done_and_at_no_other_turn(self):
-        scene, handle = judging(self)
-        work_on(scene, {"list.py": "notes = []\n"})  # its file, as it stands before the piece
+        scene, handle = judging(self, stood={"list.py": "notes = []\n"})  # its file, as it stands before the piece
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")
         self.assertEqual((asked(scene, "reading-"), asked(scene, "which-")), ([], []))  # a turn of its work reads none
         said = work_on(scene, {"list.py": "notes = sorted(notes, key=added)\n"}, f"carries {handle}", f"done {handle}")
@@ -86,7 +88,7 @@ class JudgedOnceTests(unittest.TestCase):
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         self.assertEqual(len(asked(scene, "reading-")), 2)  # one a part
         work_on(scene, {"list.py": "notes = reversed(notes)\n"})  # open again
-        said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"done {handle}")  # as it was when done
+        said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")  # as done
         self.assertEqual(len(asked(scene, "reading-")), 2)  # the same content under the same question: judged once
         for each in (P,):
             self.assertTrue(any(each in line for line in said), each)
@@ -101,7 +103,7 @@ class JudgedOnceTests(unittest.TestCase):
         self.assertEqual([frame["battery"] for frame in first], [reading.READERS[reading.SONNET]] * 2)
         work_on(scene, {"list.py": "notes = reversed(notes)\n"})  # open again
         with mock.patch.dict(os.environ, {"FRAME_LOOP_READER": ""}):
-            work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"done {handle}")  # as it was when done
+            work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")  # as done
         again = asked(scene, "reading-")[2:]
         self.assertEqual([frame["battery"] for frame in again], [reading.READERS[reading.LUNA]] * 2)  # read anew
 
@@ -393,9 +395,9 @@ def under(reason, task):
 def done_turn(scene, handle):
     """A prompt, a change, the piece P declared and done, and the turn's end: what the hook answered."""
     scene.hook("UserPromptSubmit", prompt="Go.")
+    scene.shell(f": frame-loop carries {handle}", call=f"d-{len(scene.calls())}-0")
     scene.write("list.py", f"notes = sorted(notes)  # {len(scene.calls())}\n")
-    for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-        scene.shell(f": frame-loop {marker}", call=f"d-{len(scene.calls())}-{n}")
+    scene.shell(f": frame-loop done {handle}", call=f"d-{len(scene.calls())}-1")
     return scene.hook("Stop", stop_hook_active=False)
 
 
@@ -505,9 +507,9 @@ class OneTurnTests(unittest.TestCase):
     def test_the_persons_block_counts_a_task_that_passed(self):
         scene, handle = tasked(self)
         scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="c-0")
         scene.write("list.py", "notes = sorted(notes)\n")
-        for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-            scene.shell(f": frame-loop {marker}", call=f"c-{n}")
+        scene.shell(f": frame-loop done {handle}", call="c-1")
         person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
         self.assertTrue(person[0].startswith("frame-loop · 1 of 1 task passed"), person[0])  # their task
         row = next(line for line in person if TASK in line)
@@ -517,9 +519,9 @@ class OneTurnTests(unittest.TestCase):
         alone = "Every change is tested."
         scene, handle = tasked(self, also=[alone])
         scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="c-0")
         scene.write("list.py", "notes = sorted(notes)\n")
-        for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-            scene.shell(f": frame-loop {marker}", call=f"c-{n}")
+        scene.shell(f": frame-loop done {handle}", call="c-1")
         person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
         self.assertTrue(person[0].startswith("frame-loop · 1 of 2 tasks passed"), person[0])
         row = next(line for line in person if alone in line)
@@ -533,9 +535,9 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(scene.standing("", RISKY).tension, "rest")  # ticked as theirs: a risk they took
         self.assertEqual(scene.standing("", TASK).tension, "open")  # P is not done yet
         scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="c-0")
         scene.write("list.py", "notes = sorted(notes)\n")
-        for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-            scene.shell(f": frame-loop {marker}", call=f"c-{n}")
+        scene.shell(f": frame-loop done {handle}", call="c-1")
         person = shown(scene.hook("Stop", stop_hook_active=False))
         self.assertEqual(scene.standing("", TASK).tension, "fulfilled")  # P passed, and RISKY needs no done
         self.assertTrue(person.splitlines()[0].startswith("frame-loop · 1 of 1 task passed"), person)
@@ -547,9 +549,9 @@ class OneTurnTests(unittest.TestCase):
         part = claims.claim_id("", S)
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="i-0")
         scene.write("list.py", "notes = sorted(notes)\n")
-        for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-            scene.shell(f": frame-loop {marker}", call=f"i-{n}")
+        scene.shell(f": frame-loop done {handle}", call="i-1")
         person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
         self.assertEqual(scene.standing("", TASK).tension, "fulfilled")  # R, the one part resting on it, passed
         self.assertEqual(scene.standing("", other).tension, "open")  # S, resting on it, did not
@@ -771,12 +773,15 @@ class OneTurnTests(unittest.TestCase):
         named = reading.handles(claims.load(scene.project))
         first, second = (named[("", claims.claim_id("", said_))] for said_ in (P, RISKY))
         scene.hook("UserPromptSubmit", prompt="Go.")
-        scene.write("list.py", "notes = sorted(notes)\n")  # both pieces change it: an overlap
-        for n, marker in enumerate((f"carries {first}", f"done {first}", f"carries {second}", f"done {second}")):
-            scene.shell(f": frame-loop {marker}", call=f"o-{n}")
+        for n, (handle, text) in enumerate(((first, "sorted\0\n"), (second, "sorted\0in order\n"))):
+            scene.shell(f": frame-loop carries {handle}", call=f"o-{n}-carries")
+            scene.write("list.bin", text)  # both pieces change it, a file held whole: an overlap
+            scene.shell(f": frame-loop done {handle}", call=f"o-{n}-done")
         person = shown(scene.hook("Stop", stop_hook_active=False))
         self.assertRegex(person.splitlines()[0], r"^frame-loop · (\d+) of \1 tasks? passed")  # every task
-        self.assertNotIn(words.pieces_overlap(sorted([P, RISKY]), ["list.py"]), person)  # the session's alone
+        overlap = words.pieces_overlap(sorted([P, RISKY]), ["list.bin"])
+        self.assertNotIn(overlap, person)  # the session's alone
+        self.assertIn(overlap, [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]["said"])
 
     def test_a_contract_broken_at_a_done_opens_the_pieces_across_it_until_it_holds(self):
         scene = Scene(self)
@@ -806,9 +811,10 @@ class OneTurnTests(unittest.TestCase):
 
         def turn(markers, files):
             scene.hook("UserPromptSubmit", prompt="Go.")
+            scene.shell(f": frame-loop {markers[0]}", call=f"k-{len(scene.calls())}-carries")
             for path, text in files.items():
                 scene.write(path, text)
-            for n, marker in enumerate(markers):
+            for n, marker in enumerate(markers[1:]):
                 scene.shell(f": frame-loop {marker}", call=f"k-{len(scene.calls())}-{n}")
             return scene.hook("Stop", stop_hook_active=False)
 
@@ -853,10 +859,10 @@ class OneTurnTests(unittest.TestCase):
 
         def turn(handle, files):
             scene.hook("UserPromptSubmit", prompt="Go.")
+            scene.shell(f": frame-loop carries {handle}", call=f"t-{len(scene.calls())}-0")
             for path, text in files.items():
                 scene.write(path, text)
-            for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-                scene.shell(f": frame-loop {marker}", call=f"t-{len(scene.calls())}-{n}")
+            scene.shell(f": frame-loop done {handle}", call=f"t-{len(scene.calls())}-1")
             scene.hook("Stop", stop_hook_active=False)
 
         def task_read() -> list:
@@ -899,9 +905,9 @@ class OneTurnTests(unittest.TestCase):
         done_turn(scene, first)  # R read and passed; the task waits for the other piece
         self.assertEqual(scene.standing("", TASK).tension, "open")
         scene.hook("UserPromptSubmit", prompt="Go on.")
+        scene.shell(f": frame-loop carries {second}", call="q-0")
         scene.write("order.py", "order = 1\n")
-        for n, marker in enumerate((f"carries {second}", f"done {second}")):
-            scene.shell(f": frame-loop {marker}", call=f"q-{n}")
+        scene.shell(f": frame-loop done {second}", call="q-1")
         scene.hook("Stop", stop_hook_active=False)  # a done that reads nothing of its own: the task is due all the same
         self.assertEqual(scene.standing("", TASK).tension, "fulfilled")
 
@@ -1012,8 +1018,9 @@ class OneTurnTests(unittest.TestCase):
         row = next(each for each in claims.load(scene.project).frames[""]["claims"] if each["words"] == RISKY)
         self.assertEqual((row["state"], row["step"], row["predicts"]), ("open", None, "fulfilled"))  # nothing to read
         scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="c-0")
         scene.write("list.py", "notes = sorted(notes)\n")
-        for n, marker in enumerate((f"carries {handle}", f"done {handle}", f"carries {other}", f"done {other}")):
+        for n, marker in enumerate((f"done {handle}", f"carries {other}", f"done {other}"), 1):
             scene.shell(f": frame-loop {marker}", call=f"c-{n}")
         scene.hook("Stop", stop_hook_active=False)
         self.assertEqual(scene.standing("", RISKY).tension, "fulfilled")  # its command held at its done
@@ -1058,9 +1065,9 @@ class OneTurnTests(unittest.TestCase):
                 readers = {"reading-": "rests", f"reading-{task[:16]}": reader}
                 scene.fakes(claude={"result": SAID}, gadfly={"readers": readers})
                 scene.hook("UserPromptSubmit", prompt="Go.")
+                scene.shell(f": frame-loop carries {handle}", call="t-0")
                 scene.write("list.py", "notes = sorted(notes)\n")
-                for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-                    scene.shell(f": frame-loop {marker}", call=f"t-{n}")
+                scene.shell(f": frame-loop done {handle}", call="t-1")
                 person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
                 self.assertEqual(scene.standing("", TASK).tension, "open")  # what the parts together say falls short
                 row = next(line for line in person if TASK in line)

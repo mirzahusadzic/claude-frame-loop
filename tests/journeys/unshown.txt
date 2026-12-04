@@ -102,6 +102,7 @@ FILE_ONE · test_pieces.DeclaredTests
 FILE_MANY · test_pieces.DeclaredTests
 UNDECLARED_HOW · test_hooks.PromptTests
 PIECE_LINE · test_footprint.FootprintTests
+PIECES_OVERLAP · unassigned
 BLOCK_WHY_TWO · test_rest.PieceStateTests
 BLOCK_UNSPOKEN · test_reading.OutcomeTests
 BLOCK_DOUBT · test_reading.OutcomeTests

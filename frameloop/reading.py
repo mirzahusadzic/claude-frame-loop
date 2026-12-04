@@ -422,15 +422,24 @@ def aboves(tree: claims.Tree) -> list:
 
 def piece_body(project: Path, where: Path, held: work.Chain, cid: str) -> tuple:
     """A piece's work, from the chain, as a reading takes it: the work as it stood before the piece's first turn
-    that changed it, where it held any, as (before, after); each of its turns that changed the work, as (before,
-    after, its index); and the paths that are its own (piece.own_paths), or None where all of it is."""
-    nothing, steps = account.empty(project, where), []
+    that changed it, where it held any, as (before, after); each of its turns that changed its own work, as (before,
+    after, its index); and the paths that are its own (piece.own_paths), or None where all of it is. Where its paths
+    are known, each turn is its own change alone (piece.own_step), so a line changed while no piece was carried is in
+    no side of it, nor in what stood before."""
+    nothing, turns = account.empty(project, where), []
     for n in piece.turns(held, cid):
-        before, after = piece.base(held, held.snaps[n].began, n), held.snaps[n].tree
-        if before is not None and before != after:
-            steps.append((before, after, n))
+        at = piece.base_at(held, held.snaps[n].began, n)
+        if at is not None and held.snaps[at].tree != held.snaps[n].tree:
+            turns.append((at, n))
+    own = piece.own_paths(project, where, held, cid, held.snaps[turns[-1][1]].tree) if turns else None
+    steps = [
+        (*(piece.own_step(project, where, held, at, n, own) if own is not None else (held.snaps[at].tree, tree)), n)
+        for at, n in turns
+        for tree in [held.snaps[n].tree]
+    ]
+    steps = [step for step in steps if step[0] != step[1]]
     standing = (nothing, steps[0][0]) if steps and steps[0][0] != nothing else None
-    return standing, steps, piece.own_paths(project, where, held, cid, steps[-1][1]) if steps else None
+    return standing, steps, own
 
 
 def bound(cid: str, step: str, tree: Optional[str], sides: dict) -> str:

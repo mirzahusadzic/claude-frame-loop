@@ -33,13 +33,18 @@ def approved(test, *more):
 
 
 def work_on(scene, files, *markers):
-    """A turn that writes each file, then makes each marker's shell call; what its end told the session."""
+    """A turn that makes each `carries` marker's shell call, writes each file, then makes each other marker's; what
+    its end told the session. A file is written while the pieces it carries are carried, so its lines are theirs."""
 
     def change():
-        for path, text in files.items():
-            scene.write(path, text)
-        for n, marker in enumerate(markers):
-            scene.shell(f": frame-loop {marker}", call=f"marker-{n}-{marker.replace(' ', '-')}")
+        ordered = [*(each for each in markers if each.startswith("carries ")), None]
+        ordered += [each for each in markers if not each.startswith("carries ")]
+        for n, marker in enumerate(ordered):
+            if marker is None:
+                for path, text in files.items():
+                    scene.write(path, text)
+            else:
+                scene.shell(f": frame-loop {marker}", call=f"marker-{n}-{marker.replace(' ', '-')}")
 
     return scene.turn(change).splitlines()
 
@@ -105,7 +110,7 @@ class FootprintTests(unittest.TestCase):
         work_on(scene, {"list.py": "notes = reversed(notes)\n"})
         moved = address(scene)
         self.assertNotEqual(moved, first)
-        work_on(scene, {"list.py": "notes = sorted(notes)\n"})
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle[P]}")  # made again in its window
         self.assertEqual(address(scene), first)  # the same content under the same question: the same address
         held, tree = chain(scene), claims.load(scene.project)
         found = pieces.of(tree)[("", CID)]
@@ -147,20 +152,20 @@ class FootprintTests(unittest.TestCase):
         self.assertNotIn(words.piece_reopened(P, ["list.py"]), said)
         said = work_on(scene, {"list.py": "notes = reversed(notes)\n"})  # undeclared, and it touched its file
         self.assertIn(words.piece_reopened(P, ["list.py"]), said)
-        said = work_on(scene, {"list.py": "notes = sorted(notes)\n"})  # as it was when done: the same address
-        self.assertNotIn(words.piece_reopened(P, ["list.py"]), said)
+        said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle[P]}")  # as it was when done
+        self.assertNotIn(words.piece_reopened(P, ["list.py"]), said)  # the same address
 
     def test_two_pieces_that_changed_one_file_both_open_again_and_the_overlap_is_told(self):
-        scene, handle = approved(self, Q)
-        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle[P]}", f"done {handle[P]}")
-        said = work_on(scene, {"list.py": "notes = sorted(notes, key=added)\n"}, f"carries {handle[Q]}")
-        self.assertIn(words.piece_reopened(P, ["list.py"]), said)
-        self.assertIn(words.pieces_overlap(sorted([P, Q]), ["list.py"]), said)
-        work_on(scene, {"time.py": "added = now()\n"}, f"done {handle[Q]}")
-        said = work_on(scene, {"list.py": "notes = list(notes)\n"})
-        self.assertIn(words.piece_reopened(P, ["list.py"]), said)
-        self.assertIn(words.piece_reopened(Q, ["list.py"]), said)
-        self.assertIn(words.pieces_overlap(sorted([P, Q]), ["list.py"]), said)
+        scene, handle = approved(self, Q)  # a file that is not text is held whole by each piece that changed it
+        work_on(scene, {"notes.bin": "sorted\0\n"}, f"carries {handle[P]}", f"done {handle[P]}")
+        said = work_on(scene, {"notes.bin": "sorted\0by time\n"}, f"carries {handle[Q]}")
+        self.assertIn(words.piece_reopened(P, ["notes.bin"]), said)
+        self.assertIn(words.pieces_overlap(sorted([P, Q]), ["notes.bin"]), said)
+        work_on(scene, {"time.py": "added = now()\n"}, f"carries {handle[Q]}", f"done {handle[Q]}")
+        said = work_on(scene, {"notes.bin": "listed\0\n"})
+        self.assertIn(words.piece_reopened(P, ["notes.bin"]), said)
+        self.assertIn(words.piece_reopened(Q, ["notes.bin"]), said)
+        self.assertIn(words.pieces_overlap(sorted([P, Q]), ["notes.bin"]), said)
 
     def test_nothing_is_told_of_pieces_where_there_is_none_or_no_change(self):
         rows = Scene(self)  # no frame, so no piece
@@ -282,12 +287,6 @@ class WindowTests(unittest.TestCase):
         windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nb = 3\n"), f"done {handle[Q]}")
         self.assertEqual(dict(chain(scene).snaps[-1].checked).get(kept(scene, P)), "failed")
 
-    def test_a_piece_that_changed_no_line_in_its_window_keeps_its_whole_files(self):
-        scene, handle = windows(self)
-        windowed(scene, ("shared.py", "a = 1\n"), f"carries {handle[P]}", f"done {handle[P]}")  # written before
-        said = windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nb = 2\n"), f"done {handle[Q]}")
-        self.assertIn(words.piece_reopened(P, ["shared.py"]), said)  # none of its own: its file whole, as before
-
     def test_a_marker_refused_or_of_another_kind_bounds_no_window(self):
         scene, handle = windows(self)
         project, where, session = scene.project, scene.where, scene.session
@@ -359,7 +358,8 @@ class OwnersTests(unittest.TestCase):
         self.assertEqual(pieces._kept_owners(work.Chain([prompt], False, False), 1), ("t" * 40, {}))
         old = prompt._replace(kind="turn", tree="u" * 40)  # a turn's end of a release that kept no owners
         self.assertEqual(pieces._kept_owners(work.Chain([prompt, old], False, False), 2), ("u" * 40, {}))
-        self.assertEqual(pieces.turn_owners(scene.project, scene.where, work.Chain([], False, False), [], "s", "t"), {})
+        no_chain = work.Chain([], False, False)
+        self.assertEqual(pieces.turn_owners(scene.project, scene.where, no_chain, [], "s", "t"), ({}, frozenset()))
         windowed(scene, f"carries {handle[P]}", ("shared.py", "a = 1\n"), f"done {handle[P]}")
         tree = chain(scene).snaps[-1].tree
         here = pieces.owners_at(scene.project, scene.where, tree)

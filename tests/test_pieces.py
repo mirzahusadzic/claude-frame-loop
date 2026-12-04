@@ -536,7 +536,7 @@ class DeclaredTests(unittest.TestCase):
         told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Next.")))
         self.assertIn(words.UNDECLARED_HOW, told)  # told the session alone, at its next prompt
         said = scene.turn(
-            lambda: (scene.write("list.py", "again\n"), scene.shell(f": frame-loop carries {handle}", call="c"))
+            lambda: (scene.shell(f": frame-loop carries {handle}", call="c"), scene.write("list.py", "again\n"))
         )
         self.assertNotIn(outside, said)
         self.assertNotEqual(machine.live(scene.where, scene.session).get("alert"), outside)
@@ -581,8 +581,8 @@ class DeclaredTests(unittest.TestCase):
         scene, handle = approved(self)
         scene.turn(
             lambda: (
-                scene.write("clock.py", "tick = 1\n"),
                 scene.shell(f": frame-loop carries {handle}", call="carries"),
+                scene.write("clock.py", "tick = 1\n"),
                 scene.shell(f": frame-loop done {handle}", call="done"),
             )
         )

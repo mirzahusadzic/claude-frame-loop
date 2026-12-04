@@ -13,11 +13,13 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 - <a id="n11"></a>**The agent says which piece its work is for, and when the piece is done.** A piece declared done has
   its checks run at that turn's end. The agent's word is taken only from a call of its own that ran and ended well, so
   it cannot be slipped into another command.
-- <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan and declares
-  no piece, one line says how many files changed outside the plan and were not checked, and the band shows it as its
-  alert.
-- **Until it is covered.** The line stays at every later turn's end, and the band counts those files at rest, until a
-  turn changes them while it declares a piece, or a plan is approved after them.
+- <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
+  piece is carried, one line says how many files changed outside the plan and were not checked. The band shows it as
+  its alert, whether the turn declared no piece or changed files before its `carries`.
+- **Outside the plan for good.** No piece declared later takes that work as its own, in that session or another, and
+  no writer or reader is given it.
+- **Until no such line is left.** The line stays at every later turn's end, and the band counts those files at rest,
+  until a piece's own work replaces every line changed outside the plan, or a plan is approved after them.
 - **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line.
 - **A declaration with no change.** A piece the agent declared but whose place nothing changed in is told too.
 
@@ -25,12 +27,14 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 
 ### A piece's own lines
 
-The lines the agent changes while it works on a piece are that piece's own, and frame-loop follows them through later
-changes. This is how a piece is known again later.
+The lines the agent changes between a piece's `carries` and its next marker are that piece's own, and frame-loop follows
+them through later changes. This is how a piece is known again later.
 
-- **Lines of no piece.** A line changed after a piece is done, or outside any piece's work, belongs to none. A change
-  made outside every piece's work opens only a piece whose own lines it changes or comes between.
-- **A piece that owns no line** holds whole each file its turns changed, as where its work was never said to be for it.
+- **Lines of no piece.** A line changed before a piece is carried, after it is done, or outside any piece's work,
+  belongs to none. A later change made outside every piece's work opens only a piece whose own lines it changes or
+  comes between.
+- **A piece that owns no line** has no work of its own to read, and holds whole only the files its turns changed that
+  frame-loop cannot follow line by line.
 - **Followed through later changes.** A line left as it was keeps its piece. A file frame-loop cannot follow line by
   line, such as one that is not text or is larger than 256 KiB, is held by the piece whole.
 - **Known again.** A piece is known by its rows and the text of its own lines, so the same content under the same

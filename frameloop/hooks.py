@@ -367,8 +367,9 @@ def stop(event: dict, project: Path) -> tuple:
         began = getattr(_began(held, session), "commit", None)
         if held.snaps and held.snaps[0].lost and held.snaps[0].commit == began and gone is None:
             gone = "lost-prompt"  # the chain was begun again as this turn began: the work before it is not found
-        # in a root of pieces, which piece's window changed each line, so a piece is known by its own lines
-        owners = piece.turn_owners(project, where, held, rows, session, now) if _pieced(seen) else None
+        # in a root of pieces, which piece's window changed each line, so a piece is known by its own lines; and the
+        # paths changed while no piece was carried, outside the plan
+        owners, strayed = piece.turn_owners(project, where, held, rows, session, now) if _pieced(seen) else (None, ())
         addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners)
         again = piece.unmoved(project, where, seen.tree, held, changed, now, owners, finished) if owners else {}
 
@@ -452,7 +453,7 @@ def stop(event: dict, project: Path) -> tuple:
         unapproved = _unapproved(seen, session, changed, now)
         ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it
         acted = bool(ours or mine or finished)
-        undeclared = _undeclared(seen, ours, mine, finished)
+        undeclared = _undeclared(seen, ours, mine, finished, strayed)
         prior = prior if _pieced(seen) else []
         if changed and (seen.tree.frames or seen.sets or seen.tree.faults):
             checks = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets), *done_checks]
@@ -469,11 +470,11 @@ def stop(event: dict, project: Path) -> tuple:
             aside = [*aside, *(line for line in read if line in borne), *([words.UNDECLARED_HOW] if undeclared else [])]
             read = [line for line in read if line not in borne]
             own = _turn_told(seen, changed, checks, spend, ways, unread)
-            # what the turn declared that does not fit, a line each after the turn's: work with no piece declared, as
-            # the band's alert says it, and a change before the turn began, no piece's
-            first_told = {*(ours if undeclared else []), *prior}  # work no piece was declared for, now or before
-            # told until a later turn changes it while it declares a piece, or a plan is approved after it
-            kept = (path for path in unplanned if not (mine or finished) or path not in ours)
+            # what the turn declared that does not fit, a line each after the turn's: work changed while no piece was
+            # carried, as the band's alert says it, and a change before the turn began, no piece's
+            first_told = {*undeclared, *prior}  # work outside the plan, now or before
+            # told while its file holds a line no piece took, until a plan is approved after it
+            kept = (path for path in unplanned if piece.outside(owners, path))
             unplanned = sorted({*first_told, *kept})
             away = words.outside_plan(len(unplanned)) if unplanned else None
             undeclared_ = [away] if away else []
@@ -976,10 +977,13 @@ def _outside_kept(seen: Seen, rows: list) -> list[str]:
     return [path for path in kept.get("paths") or [] if isinstance(path, str)]
 
 
-def _undeclared(seen: Seen, ours: list[str], mine: dict, finished: dict) -> bool:
-    """Whether this turn itself changed the work of a root of pieces and declared no piece, so that its work is no
-    piece's: told at the turn's end, to the person and the session alike."""
-    return bool(ours) and _pieced(seen) and not mine and not finished
+def _undeclared(seen: Seen, ours: list[str], mine: dict, finished: dict, strayed) -> list[str]:
+    """The paths of this turn's own change in a root of pieces that it changed while no piece was carried, so that
+    their work is no piece's: all of it where the turn declared no piece, else each a stretch outside every window
+    changed (`piece.turn_owners`). Told at the turn's end, to the person and the session alike."""
+    if not _pieced(seen):
+        return []
+    return list(ours) if not mine and not finished else [path for path in ours if path in strayed]
 
 
 def _turned(

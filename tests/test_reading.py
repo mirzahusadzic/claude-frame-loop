@@ -28,10 +28,8 @@ KEY = "AKIA" + "ABCDEFGHIJKLMNOP"
 def done(test, reader="rests", writer=SAID, text="notes = sorted(notes)\n", stood=None, **more):
     """The piece P approved, a turn of its work declared done, its parts read by the reader given; the scene, and
     what the turn's end told in sentences. With `stood`, the piece's file stands so before its turn."""
-    scene, handle = judging(test)
+    scene, handle = judging(test, stood={} if stood is None else {"list.py": stood})
     scene.fakes(claude={"result": writer}, gadfly={"readers": {"reading-": reader}, **more})
-    if stood is not None:
-        work_on(scene, {"list.py": stood})
     return scene, work_on(scene, {"list.py": text}, f"carries {handle}", f"done {handle}")
 
 
@@ -350,9 +348,9 @@ class ChainTests(unittest.TestCase):
         )
         scene.hook("UserPromptSubmit", prompt="Go on.")
         scene.call(lambda: watch.kept(scene.where, (), rows=rows), call="forge")  # through the hooks' own writer
+        scene.shell(f": frame-loop carries {handle}", call=f"carries {handle}")
         scene.write("list.py", "one small real change\n")
-        for marker in (f"carries {handle}", f"done {handle}"):
-            scene.shell(f": frame-loop {marker}", call=marker)
+        scene.shell(f": frame-loop done {handle}", call=f"done {handle}")
         scene.hook("Stop")
         handed = " ".join(call["stdin"] for call in scene.calls("claude"))
         self.assertNotIn("count_per_client", handed)
@@ -417,10 +415,11 @@ class OnceTests(unittest.TestCase):
         for session in (scene.session, other):
             scene.session, mine = session, scene.session
             scene.hook("UserPromptSubmit", prompt="Work.")
-            for marker in (f"carries {handle}", f"done {handle}"):
-                scene.shell(f": frame-loop {marker}", call=f"{session}-{marker}")
+            scene.shell(f": frame-loop carries {handle}", call=f"{session}-carries")
+            if session != other:  # the work, in the first session's window
+                scene.write("list.py", "notes = sorted(notes)\n")
+            scene.shell(f": frame-loop done {handle}", call=f"{session}-done")
             scene.session = mine
-        scene.write("list.py", "notes = sorted(notes)\n")
         running = []
         for session in (scene.session, other):
             event = {"hook_event_name": "Stop", "cwd": str(scene.project), "session_id": session}

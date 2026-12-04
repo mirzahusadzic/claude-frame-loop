@@ -35,9 +35,9 @@ def walk(scene):
     assert code == 0, answer
     handle = reading.handles(claims.load(scene.project))[("", claims.claim_id("", P))]
     scene.hook("UserPromptSubmit", prompt="Build it.")
+    scene.shell(f": frame-loop carries {handle}", call="walk-0")
     scene.write("list.py", "notes = sorted(notes)\n")
-    for n, marker in enumerate((f"carries {handle}", f"done {handle}")):
-        scene.shell(f": frame-loop {marker}", call=f"walk-{n}")
+    scene.shell(f": frame-loop done {handle}", call="walk-1")
     return answer, shown(scene.hook("Stop", stop_hook_active=False))
 
 

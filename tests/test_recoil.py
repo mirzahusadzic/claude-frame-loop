@@ -16,8 +16,8 @@ def rested(test):
     """The shop with a path rule, each of its pieces done in a turn of its own work, so each passes as its command
     holds."""
     scene = shop(Scene(test), holds=[RULE, *passing(C, D)])
-    scene.turn(lambda: (scene.write("limits/count.py", "counts per client\n"), scene.done(C)))
-    scene.turn(lambda: (scene.write("web/page.py", "shows the count\n"), scene.done(D)))
+    scene.turn(lambda: (scene.declare("", C), scene.write("limits/count.py", "counts per client\n"), scene.done(C)))
+    scene.turn(lambda: (scene.declare("", D), scene.write("web/page.py", "shows the count\n"), scene.done(D)))
     return scene
 
 
