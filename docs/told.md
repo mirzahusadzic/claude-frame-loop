@@ -279,7 +279,7 @@ a key, secret, token or password assigned in the code
 
 ````text
 frame-loop: noted that this turn's work in {place} carries «{words}».
-frame-loop: marker: not read: no row the work owns has the handle {handle}, nor words that hold it
+frame-loop: marker: not read: no row the work owns has the handle {handle}, nor words that hold it; use a handle the prompt told, or words held in the row's own words
 frame-loop: marker: not read: «{name}» is in the words of more than one row: {claims}; name one by its handle
 frame-loop: noted that the piece «{words}» is done; the turn's end keeps that with this turn.
 frame-loop: newly ticked. Declare work on a piece by its handle, `: frame-loop carries <handle>`, and the piece done by `: frame-loop done <handle>`; each is checked at its next done, one laid out again among them:

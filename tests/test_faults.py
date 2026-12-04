@@ -391,7 +391,8 @@ class MarkerTests(unittest.TestCase):
         )
         self.assertEqual(
             self.told(scene, ": frame-loop carries 0123456789", "unknown"),
-            "frame-loop: marker: not read: no row the work owns has the handle 0123456789, nor words that hold it",
+            "frame-loop: marker: not read: no row the work owns has the handle 0123456789, nor words that hold it; "
+            "use a handle the prompt told, or words held in the row's own words",
         )
 
 

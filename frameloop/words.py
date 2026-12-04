@@ -481,7 +481,11 @@ SECRETS = {
 CARRIES_NOTED = "frame-loop: noted that this turn's work in {place} carries «{words}»."
 # A marker not read, the session's alone: each says why, and the one next step, to send it again as it should be.
 CARRIES_UNKNOWN = FAULT.format(
-    thing="marker", reason="not read: no row the work owns has the handle {handle}, nor words that hold it"
+    thing="marker",
+    reason=(
+        "not read: no row the work owns has the handle {handle}, nor words that hold it; use a handle the prompt "
+        "told, or words held in the row's own words"
+    ),
 )
 CARRIES_AMBIGUOUS = FAULT.format(
     thing="marker", reason="not read: «{name}» is in the words of more than one row: {claims}; name one by its handle"
