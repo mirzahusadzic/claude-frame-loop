@@ -804,6 +804,30 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(again["stdin"], first["stdin"])  # the same change, and the same rules
         self.assertEqual(again["argv"][2:], first["argv"][2:])
 
+    def test_the_account_and_its_call_keep_what_a_first_answer_sent_back_broke(self):
+        scene = Scene(self)
+        scene.fakes(claude={"results": [numbered(CLEAN[:1] + QUOTING + PAST), numbered(CLEAN)]})
+        before, after = place_trees(scene)
+        held, why = made(scene, before, after)
+        self.assertIsNone(why)
+        sent = [{"line": line, "fault": "quotes"} for line in QUOTING] + [
+            {"line": line, "fault": "past"} for line in PAST
+        ]
+        self.assertEqual((held["calls"], held["dropped"], held["sent"]), (2, [], sent))  # each rule, line by line
+        (part,) = (scene.where / account.FOLDER).glob("part-*.json")
+        self.assertEqual(json.loads(part.read_text("utf-8"))["sent"], sent)  # each call's own record keeps it too
+        clean = Scene(self)
+        clean.fakes(claude={"results": [numbered(CLEAN)]})
+        before, after = place_trees(clean)
+        self.assertEqual(made(clean, before, after)[0]["sent"], [])  # a first answer in form was sent back for nothing
+
+    def test_a_call_kept_before_its_record_held_what_was_sent_back_is_still_read(self):
+        scene = Scene(self)
+        folder = scene.where / account.FOLDER
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "part-early.json").write_text(json.dumps({"said": CLEAN, "calls": 1, "dropped": []}), "utf-8")
+        self.assertEqual(account._part_kept(scene.where, f"{account.FOLDER}/part-early.json"), (CLEAN, 1, [], []))
+
     def test_a_line_still_at_fault_is_dropped_and_the_writer_is_never_asked_a_third_time(self):
         scene = Scene(self)
         scene.fakes(claude={"results": [numbered(QUOTING + CLEAN[:1]), numbered(CLEAN[:1] + PAST[:1])]})

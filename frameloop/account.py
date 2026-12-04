@@ -410,18 +410,19 @@ def make(
         for n, answer in zip(todo, pool.map(told, [parts[n] for n in todo])):
             answers[n] = answer
     for n in todo:
-        said, asked_, lost = answers[n]
+        said, asked_, lost, back = answers[n]
         if asked_ is not None:
-            held = {"said": said, "calls": asked_, "dropped": lost}
+            held = {"said": said, "calls": asked_, "dropped": lost, "sent": back}
             watch.kept(where, (keys[n],), lambda key=keys[n], held=held: machine.keep_json(where / key, held))
     # Each line keeps the file it tells, a page of the docs or a file of a long change's code, so a reading takes a
     # file's lines only where the file is its own. A short change's code, told whole, keeps none.
-    claims, pages, calls, dropped = [], [], 0, []
-    for (_, _, page, _), (said, asked_, lost) in zip(parts, answers):
+    claims, pages, calls, dropped, sent_back = [], [], 0, [], []
+    for (_, _, page, _), (said, asked_, lost, back) in zip(parts, answers):
         if asked_ is None:
             given = "".join(each for each, *_ in parts)  # all the writer was given, told by size and files
             return None, _late(place, given, (old, new) != (before, after)) if said == words.WRITER_LATE else said
         claims, pages, calls, dropped = claims + said, pages + [page] * len(said), calls + asked_, dropped + lost
+        sent_back += back
     if not calls:  # tests, comments or docstrings alone: nothing a writer could tell of what the software does
         claims, pages = [words.NOTHING_NEW_ALONE], [None]
     elif not claims:  # every line of every call broke the rules: a call whose lines all did gives up its own alone
@@ -440,6 +441,7 @@ def make(
         "model": MODEL,
         "calls": calls,
         "dropped": dropped,
+        "sent": sent_back,  # each line of a first answer sent back, with the rule it broke, so the rate can be mended
         "stripped": read["stripped"],
         "untold": read["untold"],
     }
@@ -611,18 +613,26 @@ def _part_name(before: str, after: str, instruction: str, part: str, asked: Sequ
 
 
 def _part_kept(where: Path, key: str) -> Optional[tuple]:
-    """One call's answer kept by an earlier reading, as `_written` gives it; None where there is none in its form."""
+    """One call's answer kept by an earlier reading, as `_written` gives it; None where there is none in its form. A
+    call kept before its record held what was sent back is read as having sent none back."""
     held = _read(where, where / key)
-    if not (isinstance(held, dict) and set(held) == {"said", "calls", "dropped"}):
+    if not (
+        isinstance(held, dict) and set(held) in ({"said", "calls", "dropped"}, {"said", "calls", "dropped", "sent"})
+    ):
         return None
-    said, calls, dropped = held["said"], held["calls"], held["dropped"]
+    said, calls, dropped, back = held["said"], held["calls"], held["dropped"], held.get("sent", [])
     lines = isinstance(said, list) and all(isinstance(c, str) and c and "\n" not in c for c in said)
-    lost = isinstance(dropped, list) and all(
-        isinstance(each, dict) and set(each) == {"line", "fault"} and all(isinstance(v, str) for v in each.values())
-        for each in dropped
+    lost, sent = (
+        isinstance(each, list)
+        and all(
+            isinstance(one, dict) and set(one) == {"line", "fault"} and all(isinstance(v, str) for v in one.values())
+            for one in each
+        )
+        for each in (dropped, back)
     )
     told = bool(said or dropped)  # a call says something, or every line it said was dropped
-    return (said, calls, dropped) if lines and lost and told and type(calls) is int and calls in (1, 2) else None
+    good = lines and lost and sent and told and type(calls) is int and calls in (1, 2)
+    return (said, calls, dropped, back) if good else None
 
 
 def _generated(project: Path, paths: list) -> set:
@@ -681,27 +691,28 @@ def _written(where: Path, ask: str, given: str, instruction: str, check, deadlin
     """The writer's numbered lines, held to `check`: asked once, and once more with each fault named where any line
     is at fault; a line still at fault is dropped, and the writer is never asked a third time. The second answer
     stands unless it leaves fewer lines free of faults than the first, which then stands in its place. Gives the lines,
-    the calls made and the dropped lines with their faults in the order of the answer that stands; or why there are
-    none, None and no dropped lines."""
+    the calls made, the dropped lines with their faults in the order of the answer that stands, and each line of a
+    first answer sent back with the rule it broke; or why there are none, None and no lines."""
     left = deadline - time.monotonic()
     if left <= 0:
-        return words.NO_TIME, None, []
+        return words.NO_TIME, None, [], []
     late = (deadline, instruction, hashlib.sha256(given.encode("utf-8")).hexdigest())
     if late in _LATE:  # it did not answer this in time in this reading, and is not asked the same again in it
-        return words.WRITER_LATE, None, []
+        return words.WRITER_LATE, None, [], []
     said, why = _write(where / WRITER_FOLDER, ask, given, min(WRITER_SECONDS, left), instruction)
     if why == words.WRITER_LATE:
         _LATE.add(late)
     if why is not None:
-        return why, None, []
+        return why, None, [], []
     claims = _numbered(said)
     if not claims:
-        return words.WRITER_FAILED, None, []  # an answer with no numbered line is no answer
+        return words.WRITER_FAILED, None, [], []  # an answer with no numbered line is no answer
     if screen.secret_in(*claims):
-        return words.secret(screen.secret_in(*claims)), None, []
-    found, calls = check(claims), 1
+        return words.secret(screen.secret_in(*claims)), None, [], []
+    found, calls, back = check(claims), 1, []
     left = deadline - time.monotonic()
     if found and left > 0:  # asked once more, each fault named; never a third time
+        back = [{"line": claim, "fault": fault} for claim, fault in found]  # what the first answer broke
         again = words.writer_again(found)
         again, why = _write(where / WRITER_FOLDER, again, given, min(WRITER_SECONDS, left), instruction)
         calls, better = 2, _numbered(again) if why is None else []
@@ -712,7 +723,12 @@ def _written(where: Path, ask: str, given: str, instruction: str, check, deadlin
     held = {claim for claim, _ in found}
     kept_ = [claim for claim in claims if claim not in held]
     dropped = [{"line": claim, "fault": fault} for claim, fault in found if claim not in kept_]
-    return kept_, calls, dropped  # where every line broke the rules, none: the account goes on without this call's
+    return (
+        kept_,
+        calls,
+        dropped,
+        back,
+    )  # where every line broke the rules, none: the account goes on without this call's
 
 
 def _late(place: str, sent: str, whole: bool) -> str:
