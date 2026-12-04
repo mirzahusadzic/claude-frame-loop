@@ -1,0 +1,774 @@
+{
+ "block": "frame-loop · none of 2 tasks passed\n  · open    1  Extra: The clock can shout the time. · open again\n  ✗ failed  2  Extra: The clock can print a dash. · ask Claude to fix it or close it\nframe-loop · 1 file changed outside the plan · not checked",
+ "chain": [
+  [
+   "ed0814c9da0519159c8821e1faa7b97cc1d3aead",
+   "1cda6179e84d63ed4c50f122669157a1bc80449a",
+   "prompt",
+   [],
+   []
+  ],
+  [
+   "d766b2f5f09fa7ff5c58b4d7a900fd2acf0a6f61",
+   "1cda6179e84d63ed4c50f122669157a1bc80449a",
+   "turn",
+   [],
+   []
+  ],
+  [
+   "b2a41c05133a6957e3a75125cb289f81a7e0bbbf",
+   "1cda6179e84d63ed4c50f122669157a1bc80449a",
+   "prompt",
+   [],
+   []
+  ],
+  [
+   "f372b71aa2ff31c33b8e1881988c7492abcb70d7",
+   "1cda6179e84d63ed4c50f122669157a1bc80449a",
+   "turn",
+   [],
+   []
+  ],
+  [
+   "2ee41fd54285cc88f3ef2d5a36d68907e3351263",
+   "1cda6179e84d63ed4c50f122669157a1bc80449a",
+   "prompt",
+   [],
+   []
+  ],
+  [
+   "00fc9bd6f701ae58b9c2480efa3e71f4630b4ad3",
+   "509d749a4ce9a77c451e3ae292f641d208e1d67a",
+   "turn",
+   [
+    "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26"
+   ],
+   [
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb"
+    ]
+   ]
+  ],
+  [
+   "53be26ca7bbadf1deba739b0586b6e24b9a5b8d3",
+   "509d749a4ce9a77c451e3ae292f641d208e1d67a",
+   "turn",
+   [
+    "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26"
+   ],
+   [
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb"
+    ]
+   ]
+  ],
+  [
+   "7ef637a105cbad4dc9331097c208f43ef90c85bb",
+   "509d749a4ce9a77c451e3ae292f641d208e1d67a",
+   "prompt",
+   [],
+   []
+  ],
+  [
+   "6e88dabfb68e44d9773a5f2f0a11d606d239c783",
+   "509d749a4ce9a77c451e3ae292f641d208e1d67a",
+   "turn",
+   [],
+   []
+  ],
+  [
+   "5ebee1c317c6c4cc8bbca2deafadd9e09d281f57",
+   "509d749a4ce9a77c451e3ae292f641d208e1d67a",
+   "prompt",
+   [],
+   []
+  ],
+  [
+   "6c9b6d8a75add52818173cfbba57afdaa676693b",
+   "7894bb0da8925fd57ba0e5b33cb787b64487eecc",
+   "turn",
+   [
+    "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532"
+   ],
+   [
+    [
+     "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+     "55413e4b7558e9b804a9f5748d7f1d3ab5d58d84e847e4215739e0dd62398a5c"
+    ]
+   ]
+  ],
+  [
+   "bbe53789745664971fcb1c490250dd81a1ffd3dd",
+   "7894bb0da8925fd57ba0e5b33cb787b64487eecc",
+   "turn",
+   [],
+   []
+  ]
+ ],
+ "line": {
+  "alert": null,
+  "faults": [],
+  "flags": {
+   "failing": 0,
+   "leftout": 0,
+   "off": 0,
+   "opened": 1,
+   "outside": 0,
+   "unlike": 0,
+   "unplanned": 0
+  },
+  "line": "",
+  "now": null,
+  "parts": {
+   "passed": 1,
+   "pieces": 2,
+   "total": 4
+  },
+  "spent": "",
+  "tasks": [
+   "  · open  1  Extra: The clock can shout the time. · open again",
+   "  ✗ failed  2  Extra: The clock can print a dash. · ask Claude to fix it or close it"
+  ],
+  "tension": {
+   "fulfilled": 0,
+   "open": 2,
+   "rest": 0
+  },
+  "unapproved": null,
+  "units": {
+   "both": "{m} m {n} s",
+   "minutes": "{n} m",
+   "seconds": "{n} s"
+  }
+ },
+ "owners": [
+  {},
+  {},
+  {},
+  {},
+  {},
+  {
+   "clock.py": [
+    [
+     null,
+     14
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     null,
+     55
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     null,
+     1
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     3
+    ],
+    [
+     null,
+     28
+    ]
+   ],
+   "test_clock.py": [
+    [
+     null,
+     156
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     6
+    ],
+    [
+     null,
+     3
+    ]
+   ]
+  },
+  {
+   "clock.py": [
+    [
+     null,
+     14
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     null,
+     55
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     null,
+     1
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     3
+    ],
+    [
+     null,
+     28
+    ]
+   ],
+   "test_clock.py": [
+    [
+     null,
+     156
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     6
+    ],
+    [
+     null,
+     3
+    ]
+   ]
+  },
+  {
+   "clock.py": [
+    [
+     null,
+     14
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     null,
+     55
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     null,
+     1
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     3
+    ],
+    [
+     null,
+     28
+    ]
+   ],
+   "test_clock.py": [
+    [
+     null,
+     156
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     6
+    ],
+    [
+     null,
+     3
+    ]
+   ]
+  },
+  {
+   "clock.py": [
+    [
+     null,
+     14
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     null,
+     55
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     null,
+     1
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     3
+    ],
+    [
+     null,
+     28
+    ]
+   ],
+   "test_clock.py": [
+    [
+     null,
+     156
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     6
+    ],
+    [
+     null,
+     3
+    ]
+   ]
+  },
+  {
+   "clock.py": [
+    [
+     null,
+     14
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     null,
+     55
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     null,
+     1
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     3
+    ],
+    [
+     null,
+     28
+    ]
+   ],
+   "test_clock.py": [
+    [
+     null,
+     156
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     6
+    ],
+    [
+     null,
+     3
+    ]
+   ]
+  },
+  {
+   "clock.py": [
+    [
+     null,
+     14
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+     1
+    ],
+    [
+     null,
+     55
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+     1
+    ],
+    [
+     null,
+     1
+    ],
+    [
+     "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+     3
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     2
+    ],
+    [
+     null,
+     28
+    ]
+   ],
+   "test_clock.py": [
+    [
+     null,
+     156
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     6
+    ],
+    [
+     "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+     4
+    ],
+    [
+     null,
+     3
+    ]
+   ]
+  },
+  {
+   "clock.py": [
+    [
+     null,
+     14
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+     1
+    ],
+    [
+     null,
+     55
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     1
+    ],
+    [
+     "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+     1
+    ],
+    [
+     null,
+     1
+    ],
+    [
+     "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+     3
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     2
+    ],
+    [
+     null,
+     28
+    ]
+   ],
+   "test_clock.py": [
+    [
+     null,
+     156
+    ],
+    [
+     "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+     6
+    ],
+    [
+     "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+     4
+    ],
+    [
+     null,
+     3
+    ]
+   ]
+  }
+ ],
+ "owners now": {
+  "clock.py": [
+   [
+    null,
+    14
+   ],
+   [
+    "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+    1
+   ],
+   [
+    "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+    1
+   ],
+   [
+    null,
+    55
+   ],
+   [
+    "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+    1
+   ],
+   [
+    "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+    1
+   ],
+   [
+    null,
+    1
+   ],
+   [
+    "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+    3
+   ],
+   [
+    "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+    2
+   ],
+   [
+    null,
+    28
+   ]
+  ],
+  "test_clock.py": [
+   [
+    null,
+    156
+   ],
+   [
+    "ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26",
+    6
+   ],
+   [
+    "1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532",
+    4
+   ],
+   [
+    null,
+    3
+   ]
+  ]
+ },
+ "pieces": {
+  " 1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532": {
+   "dones": [
+    {
+     "address": "55413e4b7558e9b804a9f5748d7f1d3ab5d58d84e847e4215739e0dd62398a5c",
+     "at": 10,
+     "earlier": "55413e4b7558e9b804a9f5748d7f1d3ab5d58d84e847e4215739e0dd62398a5c",
+     "kept": "55413e4b7558e9b804a9f5748d7f1d3ab5d58d84e847e4215739e0dd62398a5c",
+     "paths": [
+      "clock.py",
+      "test_clock.py"
+     ],
+     "whole": "55413e4b7558e9b804a9f5748d7f1d3ab5d58d84e847e4215739e0dd62398a5c",
+     "whole earlier": "55413e4b7558e9b804a9f5748d7f1d3ab5d58d84e847e4215739e0dd62398a5c"
+    }
+   ],
+   "footprint": [
+    "clock.py",
+    "test_clock.py"
+   ],
+   "now": "55413e4b7558e9b804a9f5748d7f1d3ab5d58d84e847e4215739e0dd62398a5c",
+   "own": [
+    "clock.py",
+    "test_clock.py"
+   ],
+   "steps": [
+    [
+     10,
+     "GitFailed"
+    ]
+   ],
+   "words": "The clock can print a dash."
+  },
+  " ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26": {
+   "dones": [
+    {
+     "address": "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb",
+     "at": 5,
+     "earlier": "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb",
+     "kept": "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb",
+     "paths": [
+      "clock.py",
+      "test_clock.py"
+     ],
+     "whole": "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb",
+     "whole earlier": "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb"
+    },
+    {
+     "address": "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb",
+     "at": 6,
+     "earlier": "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb",
+     "kept": "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb",
+     "paths": [
+      "clock.py",
+      "test_clock.py"
+     ],
+     "whole": "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb",
+     "whole earlier": "3c8cb4bc150a6c5277cef3af16e57d1bc2a150b4c334d5bed06e018f24f051fb"
+    }
+   ],
+   "footprint": [
+    "clock.py",
+    "test_clock.py"
+   ],
+   "now": "f441e6d1c4d195b10f9ba6755118ff2fcc9977b8b561029d1e5a0ec9981a9c1a",
+   "own": [
+    "clock.py",
+    "test_clock.py"
+   ],
+   "steps": [
+    [
+     5,
+     "GitFailed"
+    ],
+    [
+     6,
+     "GitFailed"
+    ]
+   ],
+   "words": "The clock can shout the time."
+  }
+ },
+ "rows": {
+  " 1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532": [
+   true,
+   false,
+   true,
+   false,
+   {
+    "outcome": "silent"
+   },
+   true,
+   [
+    [
+     "The help for the clock lists the --dash flag.",
+     "rests"
+    ],
+    [
+     "The usage lines at the top of the clock show the --dash flag.",
+     "silent"
+    ]
+   ],
+   [
+    [
+     "--dash prints a single dash.",
+     true
+    ],
+    [
+     "Running the clock with --dash prints - alone on one line.",
+     true
+    ],
+    [
+     "Every other clock test still passes.",
+     true
+    ]
+   ],
+   false
+  ],
+  " ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26": [
+   true,
+   true,
+   false,
+   false,
+   null,
+   true,
+   [
+    [
+     "The help for the clock lists the --shout flag.",
+     null
+    ],
+    [
+     "The usage lines at the top of the clock show the --shout flag.",
+     null
+    ]
+   ],
+   [
+    [
+     "--shout prints the time followed by an exclamation mark.",
+     false
+    ],
+    [
+     "Running the clock with --shout prints HH:MM! on one line.",
+     false
+    ],
+    [
+     "Every existing clock test still passes.",
+     false
+    ]
+   ],
+   false
+  ]
+ },
+ "standing": {
+  " 1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532": [
+   "open",
+   true
+  ],
+  " ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26": [
+   "opened",
+   false
+  ]
+ },
+ "status": "frame-loop: the frame as it stands. The check is on: at a turn's end where the work changed, what the person ticked is run, as with the check off, and each of their rows where it changed is checked against what changed. A row passes only by a check kept on this machine whose evidence stands.\nAt the root:\n- open: The clock can shout the time. · open again\n  its handle, to declare work for it: ffdee8\n- failed, against its prediction (passed): The clock can print a dash. · ask Claude to fix it or close it\n  its handle, to declare work for it: 133323\n- must hold, by command, ticked by the person: --shout prints the time followed by an exclamation mark. (python3 -m unittest test_clock)\n- must hold, by command, ticked by the person: Running the clock with --shout prints HH:MM! on one line. (python3 -m unittest test_clock)\n- must hold, by command, ticked by the person: Every existing clock test still passes. (python3 -m unittest test_clock)\n- must hold, by command, ticked by the person: --dash prints a single dash. (python3 -m unittest test_clock)\n- must hold, by command, ticked by the person: Running the clock with --dash prints - alone on one line. (python3 -m unittest test_clock)\n- must hold, by command, ticked by the person: Every other clock test still passes. (python3 -m unittest test_clock)\nThe person's ticks are kept on this machine, never in a frame file: a frame file with no tick in it is as it should be.",
+ "work": {
+  "blank": [],
+  "changes": {
+   "": [
+    [
+     5,
+     "1cda6179e84d63ed4c50f122669157a1bc80449a",
+     "509d749a4ce9a77c451e3ae292f641d208e1d67a"
+    ],
+    [
+     10,
+     "509d749a4ce9a77c451e3ae292f641d208e1d67a",
+     "7894bb0da8925fd57ba0e5b33cb787b64487eecc"
+    ]
+   ]
+  },
+  "entries": {
+   ".gitignore": [
+    "100644",
+    "16bb595a9895bc9d4a1bd311eabf767b85ac2f9b"
+   ],
+   "clock.py": [
+    "100644",
+    "ff90ef83a688cb52d24a5520fbb1267ad8a209aa"
+   ],
+   "test_clock.py": [
+    "100644",
+    "1964f9c91f725d5a5ea7b90025683ef1f37a87e8"
+   ]
+  },
+  "paths": [
+   ".gitignore",
+   "clock.py",
+   "test_clock.py"
+  ],
+  "trees": {
+   "": "7894bb0da8925fd57ba0e5b33cb787b64487eecc",
+   ".gitignore": "100644:16bb595a9895bc9d4a1bd311eabf767b85ac2f9b",
+   "clock.py": "100644:ff90ef83a688cb52d24a5520fbb1267ad8a209aa",
+   "test_clock.py": "100644:1964f9c91f725d5a5ea7b90025683ef1f37a87e8"
+  }
+ }
+}
