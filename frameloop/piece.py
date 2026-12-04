@@ -130,21 +130,30 @@ def address_now(
     done = last_done(held, claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0])))
     if done is None or done[1] in (None, found):
         return found
-    then = _translated(project, where, held.snaps[done[0]].tree, place, piece, paths)
-    return done[1] if then == (done[1], found) else found
+    cid = claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0]))
+    upto = sorted({path for n in turns(held, cid) if n <= done[0] for path in _turn_paths_of(project, where, held, n)})
+    legacy, _ = _translated(project, where, held.snaps[done[0]], place, piece, upto)  # as that done saw its footprint
+    _, then = _translated(project, where, held.snaps[done[0]], place, piece, paths)
+    return done[1] if (legacy, then) == (done[1], found) else found
+
+
+def _turn_paths_of(project: Path, where: Path, held: work.Chain, n: int) -> list[str]:
+    return turn_paths(project, where, held, held.snaps[n].began, held.snaps[n].tree, n)
 
 
 _THEN: dict = {}  # by snapshot, piece and footprint: its address then by the rule before and by this one
 
 
-def _translated(project: Path, where: Path, tree: str, place: str, piece: dict, paths: list) -> tuple[str, str]:
-    """A piece's address at the snapshot of a done, by the rule of the release before this one and by this one's: the
-    first to know a done that release kept, the second to hold the piece's own lines now against."""
-    key = (str(where), tree, place, piece["words"], json.dumps(piece["rows"], sort_keys=True), tuple(paths))
+def _translated(project: Path, where: Path, snap, place: str, piece: dict, paths: list) -> tuple[str, str]:
+    """A piece's address at the snapshot of a done, by the rule of the release before this one and by this one's, each
+    with the owners that done's own turn kept, as it was worked out then: the first to know a done that release kept,
+    the second to hold the piece's own lines now against."""
+    key = (str(where), snap.commit, place, piece["words"], json.dumps(piece["rows"], sort_keys=True), tuple(paths))
     if key not in _THEN:
+        owners = {path: _expanded(runs) for path, runs in snap.owners} if snap.owners is not None else None
         _THEN[key] = (
-            legacy_address(project, where, tree, place, piece, paths),
-            address(project, where, tree, place, piece, paths),
+            legacy_address(project, where, snap.tree, place, piece, paths, owners),
+            address(project, where, snap.tree, place, piece, paths, owners),
         )
     return _THEN[key]
 
