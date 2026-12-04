@@ -426,7 +426,7 @@ def piece_body(project: Path, where: Path, held: work.Chain, cid: str) -> tuple:
     no side of it, nor in what stood before."""
     nothing, turns = account.empty(project, where), []
     for n in piece.turns(held, cid):
-        at = piece.base_at(held, held.snaps[n].began, n)
+        at = piece.adopted_base(held, cid, n)  # from the pending work it took, where it took any
         if at is not None and held.snaps[at].tree != held.snaps[n].tree:
             turns.append((at, n))
     own = piece.own_paths(project, where, held, cid, held.snaps[turns[-1][1]].tree) if turns else None

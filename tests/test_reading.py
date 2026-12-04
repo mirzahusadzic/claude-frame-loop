@@ -294,7 +294,10 @@ class PlaceTests(unittest.TestCase):
         lines = scene.turn(bumped).splitlines()
         self.assertTrue(lines[0].startswith(words.TURN.format(places="the root")), lines)
         held = work.chain(scene.project, scene.where)
-        self.assertEqual(reading.piece.footprint(scene.project, scene.where, held, row_id(scene, P)), ["vendor"])
+        # the library added after the plan's approval, while no piece was carried, is the piece's next carried too
+        self.assertEqual(
+            reading.piece.footprint(scene.project, scene.where, held, row_id(scene, P)), [".gitmodules", "vendor"]
+        )
         self.assertEqual(scene.standing("", P).tension, "fulfilled")
         (scene.project / "vendor" / "lib.py").write_text("three\n", "utf-8")
         scene.git("commit", "-q", "-am", "Three", cwd=scene.project / "vendor")

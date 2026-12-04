@@ -560,6 +560,7 @@ class Snap(NamedTuple):
     addresses: tuple = ()  # each of those pieces with its address as the turn left it, as (claim id, address)
     checked: tuple = ()  # each of their commands that ran, as (digest of its tick and the address, its result)
     owners: Optional[tuple] = None  # by path, each line's owner as runs (owner, count), or UNREAD; None: not kept
+    adopted: tuple = ()  # each piece that took work done since its plan's approval, as (claim id, commit it began at)
 
 
 class Chain(NamedTuple):
@@ -605,6 +606,7 @@ def mark(
     addresses: Optional[dict] = None,
     checked: Optional[dict] = None,
     owners: Optional[dict] = None,
+    adopted: Optional[dict] = None,
 ) -> str:
     """A snapshot committed into the tool's own store, the chain's head its parent: what the work was at a prompt or a
     turn's end, for whose session, and for a turn's end where that session's turn began, what it declared, the pieces
@@ -625,6 +627,7 @@ def mark(
             **({"addresses": dict(sorted(addresses.items()))} if addresses else {}),
             **({"checked": dict(sorted(checked.items()))} if checked else {}),
             **({"owners": dict(sorted(owners.items()))} if owners is not None else {}),
+            **({"adopted": dict(sorted(adopted.items()))} if adopted else {}),
             **({"lost": True} if lost else {}),
         },
         sort_keys=True,
@@ -711,6 +714,7 @@ def chain(project: Path, where: Path) -> Chain:
         addresses = said.get("addresses") if isinstance(said.get("addresses"), dict) else {}
         checked = said.get("checked") if isinstance(said.get("checked"), dict) else {}
         owners = _owners(said.get("owners"))
+        adopted = said.get("adopted") if isinstance(said.get("adopted"), dict) else {}
         snaps.append(
             Snap(
                 commit,
@@ -724,6 +728,7 @@ def chain(project: Path, where: Path) -> Chain:
                 tuple((key, value) for key, value in sorted(addresses.items()) if isinstance(value, str)),
                 tuple((key, value) for key, value in sorted(checked.items()) if isinstance(value, str)),
                 owners,
+                tuple((key, value) for key, value in sorted(adopted.items()) if isinstance(value, str)),
             )
         )
     cut = len(snaps) > CHAIN_COMMITS

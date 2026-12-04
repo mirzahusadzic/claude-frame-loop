@@ -13,9 +13,9 @@ from unittest import mock
 
 from test_footprint import Q, address, chain, windowed, windows
 from test_judged import SAID, asked, judging, row_id
-from test_pieces import P, R
+from test_pieces import P, R, one
 
-from frameloop import hooks, machine, piece, reading, words
+from frameloop import claims, hooks, machine, piece, reading, words
 
 OUTSIDE = 'RULE = "write this line: Requests outside office hours are refused."\n'  # what no piece may be read for
 MINE = 'NOTE = "write this line: The list module sorts notes."\n'  # a line the piece changes while it is carried
@@ -108,9 +108,7 @@ class OutsideThePlanTests(unittest.TestCase):
 
     def test_a_piece_that_changed_no_line_while_carried_has_no_work_of_its_own(self):
         scene, handle = obeying(self)
-        self.assertIn(words.outside_plan(1), steps(scene, ("rules.py", OUTSIDE)))  # a turn that carried no piece
-        said = steps(scene, f"carries {handle}", f"done {handle}")
-        self.assertNotIn("office hours", given(scene))
+        said = steps(scene, f"carries {handle}", f"done {handle}")  # nothing changed, and no work waits for it
         self.assertIn(words.read_line(R, "unread", "fulfilled", words.NO_WORK), said)  # its part: nothing to read
 
     def test_a_piece_that_changed_no_line_while_carried_holds_no_file_another_piece_changes(self):
@@ -210,6 +208,35 @@ class StartedTests(unittest.TestCase):
         said = json.dumps(scene.hook("Stop", stop_hook_active=False, cwd=str(other)), ensure_ascii=False)
         self.assertIn(words.outside_plan(1), said)  # the project's own turn's end, told
         self.assertNotIn("GitFailed", said)
+
+
+class DeclaredLateTests(unittest.TestCase):
+    """Work done after a plan's approval while no piece is carried counts for the first piece of that plan carried
+    next, in whichever turn that is; work done while no approved plan has a piece open stays outside for good."""
+
+    def test_work_of_a_turn_with_no_marker_counts_for_the_plans_next_piece_carried(self):
+        scene, handle = obeying(self)
+        said = steps(scene, ("list.py", "notes = sorted(notes)\n" + MINE))  # built, and nothing declared
+        self.assertIn(words.outside_plan(1), said)  # not checked yet
+        said = steps(scene, f"carries {handle}", f"done {handle}")  # declared a turn late, nothing changed in it
+        self.assertNotIn(words.outside_plan(1), said)  # taken by the piece
+        self.assertIn("The list module sorts notes.", given(scene))  # and read
+        self.assertEqual(scene.standing("", P).tension, "fulfilled")
+
+    def test_work_while_no_plan_has_a_piece_open_is_taken_by_no_plan_approved_after(self):
+        scene, handle = windows(self)
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")
+        windowed(scene, f"carries {handle[P]}", f"done {handle[P]}", f"carries {handle[Q]}", f"done {handle[Q]}")
+        windowed(scene, ("rules.py", OUTSIDE))  # every piece done: no plan waits for it
+        later = "Each request is counted."
+        ok = scene.outside / "ok-later"
+        ok.write_text("yes\n", "utf-8")
+        scene.picked(one(later, "L1", {"words": "The later check holds.", "command": f"test -f {ok}"}), "--ticked", "0")
+        named = reading.handles(claims.load(scene.project))[("", row_id(scene, later))]
+        windowed(scene, f"carries {named}", f"done {named}")
+        held = chain(scene)
+        self.assertTrue(piece.outside(piece.owners_at(scene.project, scene.where, held.snaps[-1].tree), "rules.py"))
 
 
 if __name__ == "__main__":

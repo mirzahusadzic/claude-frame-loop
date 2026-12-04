@@ -12,6 +12,18 @@ from typing import Optional
 from frameloop import claims, ledger, words, work
 
 UNSAID = "?"  # the owner of a line changed outside every piece's window: outside the plan, no piece's for good
+PENDING = "+"  # before a plan's id: a line changed after that plan was approved while none of its pieces was carried
+
+
+def pending(plan: str) -> str:
+    """The owner of a line changed after a plan's approval while no piece of it was carried: the first piece of that
+    plan carried next takes it as its own, in whichever turn that is."""
+    return PENDING + plan
+
+
+def _nobody(tag) -> bool:
+    """Whether a line is no piece's: changed outside every window, or waiting for its plan's next piece."""
+    return tag == UNSAID or (isinstance(tag, str) and tag.startswith(PENDING))
 
 
 def of(tree: claims.Tree) -> dict:
@@ -65,7 +77,8 @@ def footprint(project: Path, where: Path, held: work.Chain, cid: str, more: list
     """The piece's footprint: every path its turns changed, with `more`, each once, sorted."""
     found = set(more)
     for n in turns(held, cid):
-        found |= set(turn_paths(project, where, held, held.snaps[n].began, held.snaps[n].tree, n))
+        at = adopted_base(held, cid, n)
+        found |= set(work.changed(project, where, held.snaps[at].tree, held.snaps[n].tree)) if at is not None else set()
     return sorted(found)
 
 
@@ -228,13 +241,13 @@ def _tags(owners: dict, path: str, text) -> list:
 def _mine(old: list, olds: list, new: list, news: list) -> tuple[list, list]:
     """A file's lines before and after a change, as a piece's reading takes them: with no line no window changed on
     either side, and each stretch the change made outside every window as it stood before."""
-    before = [line for line, tag in zip(old, olds) if tag != UNSAID]
+    before = [line for line, tag in zip(old, olds) if not _nobody(tag)]
     after: list = []
     for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
-        if kind == "equal" or (j2 > j1 and all(tag == UNSAID for tag in news[j1:j2])):
-            after += [line for line, tag in zip(old[i1:i2], olds[i1:i2]) if tag != UNSAID]
+        if kind == "equal" or (j2 > j1 and all(_nobody(tag) for tag in news[j1:j2])):
+            after += [line for line, tag in zip(old[i1:i2], olds[i1:i2]) if not _nobody(tag)]
         else:
-            after += [line for line, tag in zip(new[j1:j2], news[j1:j2]) if tag != UNSAID]
+            after += [line for line, tag in zip(new[j1:j2], news[j1:j2]) if not _nobody(tag)]
     return before, after
 
 
@@ -270,14 +283,21 @@ def done_addresses(
     began: Optional[str],
     now: str,
     owners: Optional[dict] = None,
+    adopted: Optional[dict] = None,
 ) -> dict:
     """By claim id, the address of each piece this turn declared done, as this turn's end leaves its work: its
-    footprint with this turn's own paths, and its own lines as `owners` has them, kept with the turn in the chain."""
+    footprint with this turn's own paths, from the pending work it took where it took any, and its own lines as
+    `owners` has them, kept with the turn in the chain."""
     found = of(tree)
     mine = turn_paths(project, where, held, began, now, len(held.snaps))
+
+    def paths(cid: str) -> list:
+        at = held.index((adopted or {}).get(cid)) if cid in (adopted or {}) else None
+        return mine if at is None else sorted(set(mine) | set(work.changed(project, where, held.snaps[at].tree, now)))
+
     return {
         cid: address(
-            project, where, now, place, found[(place, cid)], footprint(project, where, held, cid, mine), owners
+            project, where, now, place, found[(place, cid)], footprint(project, where, held, cid, paths(cid)), owners
         )
         for place, cid in finished
         if (place, cid) in found
@@ -377,45 +397,81 @@ def _kept_owners(held: work.Chain, upto: int) -> tuple[Optional[str], dict]:
 
 
 def turn_owners(
-    project: Path, where: Path, held: work.Chain, rows: list, session: str, now: str
-) -> tuple[dict, frozenset]:
+    project: Path, where: Path, held: work.Chain, rows: list, session: str, now: str, waiting: Optional[tuple] = None
+) -> tuple[dict, frozenset, dict]:
     """The owner of each line of the work as this turn's end leaves it: from the owners the last turn's end kept,
     each stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries`
-    marker of this session's turn to its next marker, and for no window, UNSAID, anywhere else. What the turn changed
-    from its prompt to its first marker is the first piece it carries, where it carries one; what changed before its
-    prompt is no turn's. A marker bounds a window by the snapshot it kept (`hooks._window`). With them, each path a
-    stretch outside every window changed: work outside the plan."""
+    marker of this session's turn to its next marker. What changed before the turn's prompt is no turn's, UNSAID. What
+    the turn changed while no piece was carried is, where `waiting` names a plan with a piece not done, as (its plan,
+    its pieces' claim ids), that plan's pending work (`pending`), which the first piece of it carried takes, in this
+    turn or a later one, with the commit that work began at; else UNSAID, outside the plan for good. A marker bounds a
+    window by the snapshot it kept (`hooks._window`). With them, each path that still holds work no piece took: work
+    outside the plan; and each piece that took pending work, with the commit it began at."""
     tree, owners = _kept_owners(held, len(held.snaps))
     if tree is None:
-        return {}, frozenset()
+        return {}, frozenset(), {}
     last = max(
         [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session], default=-1
     )
-    owner: Optional[str] = UNSAID
+    plan, pieces = waiting if waiting is not None else (None, frozenset())
+    idle = pending(plan) if plan is not None else UNSAID
     strayed: set = set()
+    adopted: dict = {}
     mine = [row for row in rows[last + 1 :] if row.get("session") == session and isinstance(row.get("tree"), str)]
     markers = [row for row in mine if row.get("event") == "marker"]
-    first = next((row.get("claim") for row in markers if row.get("verb") == "carries"), None)
-    began = [row for row in mine[: mine.index(markers[0])] if row.get("event") == "prompt"] if markers else []
-    if first is not None and began:  # the turn's own work before its first marker: the first piece it carries
-        owners, paths = _followed(project, where, owners, tree, began[-1]["tree"], UNSAID)
+    prompts = [row for row in (mine[: mine.index(markers[0])] if markers else mine) if row.get("event") == "prompt"]
+    owner: Optional[str] = UNSAID
+    if prompts:  # what changed before the turn's prompt is no turn's
+        owners, paths = _followed(project, where, owners, tree, prompts[-1]["tree"], UNSAID)
         strayed |= set(paths)
-        tree, owner = began[-1]["tree"], first
-    for row in mine:
-        if row.get("event") != "marker":
-            continue
+        tree, owner = prompts[-1]["tree"], idle
+    since = _pending_since(held, idle, prompts[-1].get("commit") if prompts else None)
+    for row in markers:
         owners, paths = _followed(project, where, owners, tree, row["tree"], owner)
-        strayed |= set(paths) if owner == UNSAID else set()
-        tree, owner = row["tree"], (row.get("claim") if row.get("verb") == "carries" else UNSAID)
+        strayed |= set(paths) if _nobody(owner) else set()
+        tree, owner = row["tree"], (row.get("claim") if row.get("verb") == "carries" else idle)
+        if owner in pieces and owner not in adopted and since is not None:  # the plan's next piece takes its work
+            taken = {
+                path: tags if tags == work.UNREAD else [owner if tag == idle else tag for tag in tags]
+                for path, tags in owners.items()
+            }
+            if taken != owners:
+                owners, adopted = taken, {**adopted, owner: since}
     owners, paths = _followed(project, where, owners, tree, now, owner)
-    return owners, frozenset(strayed | (set(paths) if owner == UNSAID else set()))
+    strayed |= set(paths) if _nobody(owner) else set()
+    return owners, frozenset(path for path in strayed if outside(owners, path)), adopted
+
+
+def _pending_since(held: work.Chain, tag: str, began: Optional[str]) -> Optional[str]:
+    """The commit a plan's pending work began at: the prompt of the earliest turn, of those just before this one, whose
+    end kept lines of it; this turn's own prompt where none did. None for work outside the plan."""
+    if tag == UNSAID:
+        return None
+    since = began
+    for snap in reversed(held.snaps):
+        if snap.kind != "turn":
+            continue
+        if not any(
+            isinstance(runs, (list, tuple)) and any(run[0] == tag for run in runs) for _, runs in snap.owners or ()
+        ):
+            break
+        since = snap.began or since
+    return since
+
+
+def adopted_base(held: work.Chain, cid: str, n: int) -> Optional[int]:
+    """Where a piece's work in the turn ending at snapshot n began: the commit its plan's pending work began at, where
+    it took that work then; else where the turn began (`base_at`)."""
+    since = dict(held.snaps[n].adopted).get(cid)
+    at = held.index(since) if since is not None else None
+    return at if at is not None else base_at(held, held.snaps[n].began, n)
 
 
 def outside(owners: Optional[dict], path: str) -> bool:
     """Whether a path told outside the plan still holds work no piece took: a line no window changed, or lines not
     followed, or none the owners hold, as a file gone. Where no owners are kept, it is told as it was."""
     tags = None if owners is None else owners.get(path)
-    return tags is None or tags == work.UNREAD or UNSAID in tags
+    return tags is None or tags == work.UNREAD or any(_nobody(tag) for tag in tags)
 
 
 _AT: dict = {}

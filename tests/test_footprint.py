@@ -118,8 +118,8 @@ class FootprintTests(unittest.TestCase):
 
     def test_its_address_is_its_rows_and_its_files_as_they_stand(self):
         scene, handle = approved(self)
-        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle[P]}")
-        first = address(scene)
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle[P]}", f"done {handle[P]}")
+        first = address(scene)  # done: no work waits for it, so what follows is outside the plan
         work_on(scene, {"other.py": "unrelated\n"})
         self.assertEqual(address(scene), first)  # a file outside its footprint moves nothing
         work_on(scene, {"list.py": "notes = reversed(notes)\n"})
@@ -379,7 +379,7 @@ class OwnersTests(unittest.TestCase):
         old = prompt._replace(kind="turn", tree="u" * 40)  # a turn's end of a release that kept no owners
         self.assertEqual(pieces._kept_owners(work.Chain([prompt, old], False, False), 2), ("u" * 40, {}))
         no_chain = work.Chain([], False, False)
-        self.assertEqual(pieces.turn_owners(scene.project, scene.where, no_chain, [], "s", "t"), ({}, frozenset()))
+        self.assertEqual(pieces.turn_owners(scene.project, scene.where, no_chain, [], "s", "t"), ({}, frozenset(), {}))
         windowed(scene, f"carries {handle[P]}", ("shared.py", "a = 1\n"), f"done {handle[P]}")
         tree = chain(scene).snaps[-1].tree
         here = pieces.owners_at(scene.project, scene.where, tree)

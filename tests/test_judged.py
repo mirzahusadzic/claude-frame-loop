@@ -208,7 +208,6 @@ class JudgedOnceTests(unittest.TestCase):
     def test_a_pieces_work_is_its_own_turns_with_what_stood_before_and_never_a_notice(self):
         scene, handle = judging(self)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", "notice the sort is stable")
-        work_on(scene, {"other.py": "unrelated\n"})
         held = chain(scene)
         standing, steps, own = reading.piece_body(scene.project, scene.where, held, row_id(scene, P))
         self.assertIsNotNone(standing)
@@ -220,15 +219,16 @@ class JudgedOnceTests(unittest.TestCase):
         alone = work.Chain([held.snaps[steps[0][2]]], held.cut, held.lost)  # the first snapshot: nothing before it
         self.assertEqual(reading.piece_body(scene.project, scene.where, alone, row_id(scene, P)), (None, [], None))
 
-    def test_work_done_before_a_piece_is_read_only_as_what_stood_before_it(self):
+    def test_work_done_after_its_plan_was_approved_before_a_piece_is_carried_is_that_pieces_own(self):
         scene, handle = judging(self)
         work_on(scene, {"early.py": "made before any piece was worked\n"})  # a turn of work declared for no piece
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")
         standing, steps, _ = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))
-        self.assertIn("early.py", work.paths(scene.project, scene.where, standing[1]))  # it stood before the piece
-        self.assertTrue(steps)
-        for before, after, _ in steps:  # and no step of the piece's own holds it
-            self.assertNotIn("early.py", work.changed(scene.project, scene.where, before, after))
+        self.assertNotIn("early.py", work.paths(scene.project, scene.where, standing[1]))  # not what stood before
+        changed = {
+            path for before, after, _ in steps for path in work.changed(scene.project, scene.where, before, after)
+        }
+        self.assertIn("early.py", changed)  # a step of the piece's own holds it
 
     def test_a_piece_reads_only_the_pages_of_the_docs_it_wrote(self):
         scene, handle = judging(self)

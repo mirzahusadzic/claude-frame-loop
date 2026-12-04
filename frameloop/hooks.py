@@ -375,8 +375,12 @@ def stop(event: dict, project: Path) -> tuple:
             gone = "lost-prompt"  # the chain was begun again as this turn began: the work before it is not found
         # in a root of pieces, which piece's window changed each line, so a piece is known by its own lines; and the
         # paths changed while no piece was carried, outside the plan
-        owners, strayed = piece.turn_owners(project, where, held, rows, session, now) if _pieced(seen) else (None, ())
-        addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners)
+        owners, strayed, adopted = (
+            piece.turn_owners(project, where, held, rows, session, now, _waits_for(seen, held))
+            if _pieced(seen)
+            else (None, (), {})
+        )
+        addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners, adopted)
         again = piece.unmoved(project, where, seen.tree, held, changed, now, owners, finished) if owners else {}
 
         def ticked(digest: str) -> bool:  # each command's tick as approved.json holds it at that moment
@@ -411,6 +415,7 @@ def stop(event: dict, project: Path) -> tuple:
                 addresses,
                 results,
                 None if owners is None else piece.stored(owners),
+                adopted,
             )
         held = work.chain(project, where)
         reading.start(where, seen.tree, seen.ticks, commit)
@@ -1331,6 +1336,20 @@ def _began(held: work.Chain, session: str):
 MARK_SECONDS = 5  # how long a commit waits for another's: a commit takes a moment, a prompt's hook 30 s in all
 
 
+def _waits_for(seen: Seen, held: work.Chain) -> Optional[tuple]:
+    """The plan whose next piece carried takes the work done while none is carried: the newest approved, by the frame's
+    order, that holds a piece not done, as (its plan, its pieces' claim ids); None where no plan holds one."""
+    found = piece.of(seen.tree)
+    open_ = [(place, cid) for (place, cid) in found if piece.last_done(held, cid) is None]
+    if not open_:
+        return None
+    rows = seen.tree.frames.get("", {}).get("claims", [])
+    order = {claims.row_id("", row): n for n, row in enumerate(rows)}
+    newest = max(open_, key=lambda key: order.get(claims.row_id(key[0], found[key]["rows"][0]), -1))
+    plan = claims.plan_of(found[newest]["rows"][0])
+    return plan, frozenset(cid for (_, cid), each in found.items() if claims.plan_of(each["rows"][0]) == plan)
+
+
 def _mark(
     project: Path,
     where: Path,
@@ -1343,6 +1362,7 @@ def _mark(
     addresses: Optional[dict] = None,
     checked: Optional[dict] = None,
     owners: Optional[dict] = None,
+    adopted: Optional[dict] = None,
 ) -> str:
     """A snapshot committed to the chain, and the chain's head written to name it, as the hooks' own write: one commit
     at a time, the head read and written under a lock of their own, so a prompt's and a turn's end's at once never
@@ -1350,7 +1370,9 @@ def _mark(
     with contextlib.ExitStack() as one:
         with contextlib.suppress(machine.Locked):
             one.enter_context(machine.waited(where, machine.MARK_LOCK, time.monotonic() + MARK_SECONDS))
-        commit = work.mark(project, where, tree, kind, session, began, carries, done, addresses, checked, owners)
+        commit = work.mark(
+            project, where, tree, kind, session, began, carries, done, addresses, checked, owners, adopted
+        )
         watch.kept(where, (machine.SNAPSHOTS,), lambda: machine.write_whole(where / machine.SNAPSHOTS, commit + "\n"))
     return commit
 
