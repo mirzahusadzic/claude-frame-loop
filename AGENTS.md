@@ -217,6 +217,7 @@ The session never writes a plan: `propose` builds it by code from the ledger the
 - **Words that stand alone.** Words that name an item by its id are a fault (`words-alone`, `ledger._names_an_id`).
 - **Words a person reads.** An item's and a step's words, and a question's, are held to `ledger._readable`: at most `ledger.ROW_CHARS` characters, one sentence, no path first, none of `ledger.OWN_WORDS`, and a question ending on its one question mark. Words that stand whole in the person's request, and a word of those they used, are spared.
 - **What the prompt asks.** `words.LAY_OUT` and `words.LAY_ANSWER` ask for a step as one claim, a row's words short and plain, a seen item's check as an account's line, and an open choice as a question. Past the form, the reader of the finished work checks these, no code.
+- **The request that stands.** `hooks.prompts` gives the messages recorded after the newest approval where any stands later, by the boundary the watch keeps (`watch.request_boundary`); `ledger.sent` holds a new plan's `asked` to them. Before the person's next message the approved request may still be laid out, and a plan brought back with a reason may answer the request it was approved under.
 
 #### What propose holds a plan to
 

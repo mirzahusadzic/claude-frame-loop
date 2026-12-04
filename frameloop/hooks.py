@@ -1470,11 +1470,16 @@ def _asked(event: dict) -> dict:
     return {"asked": ledger.asked_digest(ledger.folded(said))} if isinstance(said, str) and said.strip() else {}
 
 
-def prompts(where: Path) -> set:
-    """The digests of the messages the person sent, as the prompt hook kept them in rows the watch recorded."""
-    return {
-        row["asked"] for row in _recorded(where) if row.get("event") == "prompt" and isinstance(row.get("asked"), str)
-    }
+def prompts(where: Path, current: bool = True) -> set:
+    """The digests of the messages the person sent, as the prompt hook kept them in rows the watch recorded. With
+    `current`, only those after the newest approval where any later message stands: a new plan then answers the request
+    that stands, not one finished. Before their next message, the approved request may still be laid out. A plan brought
+    back with a reason asks for every message, since it answers the request it was approved under."""
+    boundary = watch.request_boundary(where) if current else None
+    rows = [row for row in _recorded(where) if row.get("event") == "prompt" and isinstance(row.get("asked"), str)]
+    if boundary is not None:
+        rows = [row for row in rows if watch.after(row, boundary)] or rows
+    return {row["asked"] for row in rows}
 
 
 def as_it_stands(project: Path) -> Optional[dict]:

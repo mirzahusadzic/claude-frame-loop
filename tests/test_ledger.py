@@ -236,6 +236,35 @@ class SentTests(unittest.TestCase):
         self.assertEqual(code, 0, said)
         self.assertIsNotNone(said["id"], said)
 
+    def test_a_plan_cannot_be_bound_to_a_finished_requests_old_words(self):
+        scene = Scene(self)
+        old = (
+            "The list keeps every note in the order it came, with the time each note was added "
+            "and the name of its author."
+        )
+        first = lay([entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], asked=old)
+        scene.picked(first, "--ticked", "0")
+        scene.hook("UserPromptSubmit", prompt="Build the new export.")
+        second = lay([entry("L", old)], [("The export is shown.", ["L"])], asked=old)
+        said = scene.propose(second)
+        self.assertIsNone(said["id"], said)
+        self.assertEqual(said["said"], words.LAY_NO_REQUEST)
+
+    def test_a_plan_brought_back_with_a_reason_keeps_the_request_it_was_approved_under(self):
+        scene = Scene(self)
+        asked = "The list keeps every note in the order it came."
+        reason = {"words": "The list did not keep its order.", "about": "The old list is shown."}
+        first = lay([entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], asked=asked)
+        scene.picked(first, "--ticked", "0")
+        scene.hook("UserPromptSubmit", prompt="That looks good.")
+        again = lay(
+            [entry("A1", "The old list is shown.")],
+            [("The old list works.", ["A1"])],
+            reason=reason,
+            asked=asked,
+        )
+        self.assertIsNotNone(scene.propose(again)["id"])
+
     def test_a_message_with_a_long_paste_is_held_as_the_band_folds_it(self):
         scene = Scene(self)
         pasted = "Sort these as I pasted them:\n" + "\n".join(f"note {n}" for n in range(16))

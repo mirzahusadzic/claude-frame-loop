@@ -74,6 +74,18 @@ class WatchTests(unittest.TestCase):
         self.assertFalse(watch.own(scene.where, moved))  # another hand's since then is no hook's
         self.assertTrue(watch.own(scene.where, other))
 
+    def test_the_request_boundary_is_the_newest_hand_that_sets_a_place_and_a_row_after_it_is_later(self):
+        scene = Scene(self)
+        self.assertIsNone(watch.request_boundary(scene.where))
+        held = watch._empty()
+        watch._append(held, {"by": "hand", "sets": {"": {}}, "ticked": []})
+        machine.keep_json(scene.where / watch.WATCH, held)
+        self.assertEqual(watch.request_boundary(scene.where), 0)
+        self.assertTrue(watch.after({}, None))
+        self.assertTrue(watch.after({"watch": {"n": 1}}, 0))
+        self.assertFalse(watch.after({"watch": {"n": 0}}, 0))
+        self.assertFalse(watch.after({}, 0))
+
     def test_an_account_another_hand_changes_during_a_call_is_told_as_another_hands(self):
         scene = shop(Scene(self))
         name = f"{machine.ACCOUNTS}/made-up.json"

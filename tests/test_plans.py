@@ -65,7 +65,7 @@ def finished_frame(*said, plan="A"):
 
 
 def approve(scene, draft, ticked="0"):
-    kept = scene.propose(draft)
+    kept = scene.propose(draft, current=True)
     assert kept["id"] is not None, kept
     code, answer = scene.approving(kept["id"], "--ticked", ticked)
     assert code == 0, answer
