@@ -235,13 +235,18 @@ def _written(project: Path, where: Path, proposal: dict, ticked: list[int], plan
     for _, name, text in left:  # beside the frame, and never over a file already there
         if not _kept_already(project / claims.FRAME / claims.RETIRED / name, text):  # an approval cut short, repeated
             machine.write_new(project / claims.FRAME / claims.RETIRED / name, text, project)
-    for each, path in zip(sorted(frames), written):
-        machine.write_whole(path, json.dumps(frames[each], ensure_ascii=False, indent=1) + "\n", project)
     before = approval.read(where)
     gone = _retired_ticks(where, leaving, left, before.ticks)  # the ticks of what left go with it, kept apart
     sets = {each: approval.set_of(frames[each]) for each in frames}
     ticks = (before.ticks - gone) | set(digests)
-    machine.write_whole(where / approval.FILE, approval.text_of(ticks, {**before.sets, **sets}))
+    word = approval.text_of(ticks, {**before.sets, **sets})
+    machine.write_whole(where / approval.FILE, word)
+    try:  # the frame is last: a failure before it leaves the old frame with a word an approval can repeat
+        for each, path in zip(sorted(frames), written):
+            machine.write_whole(path, json.dumps(frames[each], ensure_ascii=False, indent=1) + "\n", project)
+    except OSError:
+        machine.write_whole(where / approval.FILE, approval.text_of(before.ticks, before.sets))
+        raise
     kept = aside.relative_to(project).as_posix() if aside is not None else None
     left_paths = [project / claims.FRAME / claims.RETIRED / name for _, name, _ in left]
     retired = sum(1 for each, _, _ in left if each != plan)  # a plan laid out again leaves rows, and retires not

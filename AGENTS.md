@@ -243,7 +243,7 @@ These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/propo
 
 - **Ticked whole.** A plan is written at the root alone, into a frame of pieces or a root with none yet, with `--ticked` naming every item (`proposal.tick`). It carries its plan id, from the proposal or the shown bytes, and moves each other finished plan beside the frame (`proposal._composed`).
 - **Only what was shown.** `approve` reads the proposal once under the watch's lock, writes nothing unless its digest is the one `--shown` names, and holds the lock until the ticks are recorded.
-- **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault.
+- **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault. The retired copies and `approved.json` are written before the frame, and a failed frame write restores the word so the approval can be repeated.
 - **A frame changed meanwhile.** Before it writes, the approval reads the frame again; where another hand changed it, it sets the plan anew on what is there, `proposal.AGAIN` times at most, then writes nothing (`words.UNWRITTEN`). One another hand left out meanwhile is refused, never written over.
 - **A command gives way** only to one of the same words and the same piece (`proposal._hold`).
 - **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A member gone or come opens the place, and a ticked hold gone from its file still runs.

@@ -3,16 +3,19 @@ ticks it here, and a change by another hand makes it the project's again."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import io
 import json
 import unittest
+from unittest import mock
 
 import link
 from scene import C, D, Scene, claim, frame, passing, shop, told_pieces
 from test_footprint import work_on
 from test_judged import judging
-from test_pieces import P
+from test_pieces import P, one
 
-from frameloop import approval, claims, hooks, machine, words
+from frameloop import __main__ as command
+from frameloop import approval, claims, hooks, machine, proposal, words
 
 ROOT = ""
 
@@ -44,6 +47,75 @@ class ApprovalTests(unittest.TestCase):
         scene.frame(frame("", [claim(C, step=None), rested]))  # closed by another hand in the person's name
         self.assertEqual(scene.standing("", D).tension, "project")
         self.assertEqual(scene.standing("", C).tension, "unread")
+
+    def test_a_retirement_cut_short_leaves_the_frame_and_word_as_they_were(self):
+        scene = Scene(self)
+        old = claim(
+            "The old task is closed.",
+            owner="parts",
+            state="rest",
+            step=None,
+            ground="closed by the person",
+            whose="person",
+            plan="A",
+        )
+        scene.frame(frame("", [old]))
+        scene.write("README.md")
+        scene.commit()
+        scene.approve("")
+        new = scene.propose(one("The export is shown.", "E1"))["id"]
+        code, shown = scene.by_hand("show", new)
+        self.assertEqual(code, 0, shown)
+        path = scene.project / claims.file_of("")
+        frame_before, word_before = path.read_bytes(), approval.read(scene.where)
+        with (
+            mock.patch.object(command, "_project", return_value=(scene.project, None)),
+            mock.patch.object(command, "_out", return_value=None),
+            mock.patch.object(proposal, "_retired_ticks", side_effect=OSError("cut short")),
+            mock.patch.object(command.sys, "stdout", io.StringIO()),
+        ):
+            self.assertEqual(command.approve(new, [0], shown["shown"]), 1)
+        self.assertEqual(path.read_bytes(), frame_before)
+        self.assertEqual(approval.read(scene.where), word_before)
+
+    def test_a_frame_write_that_fails_restores_the_word(self):
+        scene = Scene(self)
+        old = claim(
+            "The old task is closed.",
+            owner="parts",
+            state="rest",
+            step=None,
+            ground="closed by the person",
+            whose="person",
+            plan="A",
+        )
+        scene.frame(frame("", [old]))
+        scene.write("README.md")
+        scene.commit()
+        scene.approve("")
+        new = scene.propose(one("The export is shown.", "E1"))["id"]
+        code, shown = scene.by_hand("show", new)
+        self.assertEqual(code, 0, shown)
+        path = scene.project / claims.file_of("")
+        frame_before, word_before = path.read_bytes(), approval.read(scene.where)
+        real = machine.write_whole
+        cut = []
+
+        def write_then_fail(target, text, *args, **more):
+            if target == path and not cut:
+                cut.append(True)
+                raise OSError("cut short")
+            return real(target, text, *args, **more)
+
+        with (
+            mock.patch.object(command, "_project", return_value=(scene.project, None)),
+            mock.patch.object(command, "_out", return_value=None),
+            mock.patch.object(machine, "write_whole", side_effect=write_then_fail),
+            mock.patch.object(command.sys, "stdout", io.StringIO()),
+        ):
+            self.assertEqual(command.approve(new, [0], shown["shown"]), 1)
+        self.assertEqual(path.read_bytes(), frame_before)
+        self.assertEqual(approval.read(scene.where), word_before)
 
     def test_a_hold_or_a_contract_check_not_ticked_is_never_run(self):
         scene = Scene(self)

@@ -44,6 +44,7 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   approval retires that plan whole into `.frame/retired/`, under a name made from its text, and the line above the
   prompt says how many it retired. What is retired is kept but never read, and only what the frame holds now is listed
   or read.
+- **An approval cut short.** The frame is written last. If it cannot be written, approve again.
 - **A full frame.** Where a new plan would make the frame larger than frame-loop reads, the approval is refused with
   how many plans are still open. Finish one, or close its tasks, and approve again.
 - **A new plan starts fresh.** A plan approved after one left does not take up its rows by their words: the same words
