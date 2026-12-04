@@ -176,6 +176,14 @@ class ListedTests(unittest.TestCase):
         code, said = scene.by_hand("line", scene.session)
         self.assertEqual(said["tasks"], [words.open_task(2, "Notes can be exported.")])  # the one that passed is gone
 
+    def test_a_session_with_no_line_written_yet_is_told_what_is_open_as_it_stands(self):
+        scene, _ = tasked(self, also=("Notes can be exported.",))
+        code, said = scene.by_hand("line", "a-session-starting")  # its start hook has written nothing yet
+        self.assertEqual(
+            (code, said["tasks"]), (0, [words.open_task(1, TASK), words.open_task(2, "Notes can be exported.")])
+        )
+        self.assertFalse(machine._live(scene.where, "a-session-starting").exists())  # and the asking wrote nothing
+
 
 class DrawnTests(unittest.TestCase):
     """The band's line is the tool's: the hooks write it as their own write, which the watch records, `line` answers

@@ -54,6 +54,7 @@ type Given = {
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
   aside?: string // `where` refuses with this sentence, as outside a git repository
   slowRead?: number // the band's read of a proposal answers this many real milliseconds late, as on a slow runner
+  fresh?: Record<string, unknown> // `line` with no live file yet: the line as the frame stands, as the start hook runs
 }
 // Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
 const pause = (ms: number) => new Promise<void>(done => (globalThis as any).setTimeout(done, ms))
@@ -109,6 +110,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     }
     if (verb === 'line') { // the line as the hooks wrote it, where the watch recorded that write: a forged one is none
       const text = seen.files[`${FOLDER}/live/${args[0]}.json`]
+      if (text === undefined && given.fresh) return ok({ flags: {}, faults: [], tasks: [], ...given.fresh })
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null })
       const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks } = JSON.parse(text) // spend as `line` says it
       return ok({ line, tension, flags: flags ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [] })
@@ -616,7 +618,7 @@ test('a line another hand wrote into the live file is never drawn, nor shown by 
   expect((await shown.find({ type: 'Text' }))?.text).toBe('engine') // nothing drawn of it
   await shown.unmount()
   expect((await $.command.run(typed(''))).text).not.toContain('ready')
-  expect(verbs(seen).filter(v => v === 'line')).toHaveLength(2) // asked once a change, never drawn from the file
+  expect(verbs(seen).filter(v => v === 'line')).toHaveLength(3) // once a change, and once by /frame-loop, holding none
 })
 
 test('as a main turn completes the band asks its line again, so it carries the count the turn’s end told', async ($, on) => {
@@ -659,6 +661,13 @@ test('a first /frame-loop of a session lists the open tasks, a file not as ticke
   const said = (await $.command.run(typed(''))).text ?? '' // before the band's clock has drawn any line
   expect(said).toContain('Notes keep the order they came in.')
   expect(said).toContain('not as the person ticked it') // beside the list, never in its place
+})
+
+test('a /frame-loop typed before the start hook of the session wrote its line lists what is open all the same', async ($, on) => {
+  const task = '  · open  1  Notes keep the order they came in.'
+  await world($, on, { fresh: { line: '', tension: { open: 1, fulfilled: 1 }, tasks: [task] } }) // no live file yet
+  const said = (await $.command.run(typed(''))).text ?? ''
+  expect(said).toContain('Notes keep the order they came in.') // never the usage line while a task is open
 })
 
 test('with no plan, a frame file left out still draws the band', async ($, on) => {

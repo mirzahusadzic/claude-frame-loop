@@ -438,7 +438,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `approve <id or path> --ticked <n,…> --shown <digests>` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`. |
 | `switch on\|off`, `filters on\|off` | `{"switch", "said", "word"}` and `{"filters", "said"}`; `switch on` says what the owed pieces read (`hooks.owed_pieces`). |
 | `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`; with nothing, `{"copies", "digests"}`, writing nothing. |
-| `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts"}` where the watch recorded the live file, else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither. |
+| `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither. |
 | `status` | The whole frame as text, every row with its state. |
 
 - **Digests.** The band works out a digest only to see that a proposal changed, and asks `show` again where it did; the writer is held to `show`'s.

@@ -325,7 +325,10 @@ def line(session: str) -> int:
     if refused is not None:
         return _answer({"line": None, "said": refused}, 1)
     where = machine.folder(project)
-    held = watch.drawn(where, machine._live(where, session))
+    path = machine._live(where, session)
+    held = watch.drawn(where, path)
+    if held is None and not path.exists():  # none written yet, as while the session's start hook runs: as it stands
+        held = hooks.as_it_stands(project)
     if held is None or not isinstance(held.get("line"), str) or not isinstance(held.get("tension"), dict):
         return _answer({"line": None}, 0)
     running = held.get("now") if isinstance(held.get("now"), dict) else None

@@ -551,13 +551,18 @@ export const register: Register = on => {
       return { text: answered(saidOf(ran, 'switch')) }
     }
     await tick($)
+    let l = lineOf(await read($, live))
+    const id = await $.session.id()
+    if (!restTail(l) && !l.tasks.length && !l.faults.length && !l.alert && !l.now && isPlain(id, windowsNow())) {
+      l = lineOf(lineOfRan(await run($, 'line', [id], 15000))) // no line yet, as at a session's start: asked once
+    }
     const o = (await read($, picker)).open
     if (o && !o.changed && !o.writing) await refresh($, o)
     const nowOpen = (await read($, picker)).open
     if (nowOpen?.aside) await dispatch($, { type: 'resume' })
     else if (nowOpen && !nowOpen.changed) await paneOpen($, nowOpen)
     const now = await read($, picker)
-    return { text: answered(commandText(lineOf(await read($, live)), await seconds($))) } // the pane says what waits
+    return { text: answered(commandText(l, await seconds($))) } // the pane says what waits
   })
 
   // As a session starts and before each turn's end hook: the band looks first, so the hooks read the person's word.

@@ -1389,6 +1389,24 @@ def _band(
     machine.set_live(where, session, line, tension, time.time(), anchor, flags, alert, unapproved, parts, faults, tasks)
 
 
+def as_it_stands(project: Path) -> Optional[dict]:
+    """The line as the hooks would write it now, with no event's sentence: for a session whose own line is not yet
+    written, so the band has what is open to say; None where the work cannot be seen, as with Git filters untrusted.
+    It writes nothing."""
+    try:
+        seen = see(project)
+    except work.Filters:
+        return None
+    return {
+        "line": "",
+        "tension": _tension(seen),
+        "flags": _flags(seen),
+        "faults": _open_faults(seen),
+        "tasks": _open_tasks(seen),
+        "parts": _parts(seen),
+    }
+
+
 def _open_tasks(seen: Seen) -> list:
     """The person's tasks that neither passed nor were closed by them, as the picker numbers them: [number, words],
     for /frame-loop to list."""
