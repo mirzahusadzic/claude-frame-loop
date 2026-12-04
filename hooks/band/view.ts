@@ -421,7 +421,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   }
   // with the check on, what approving it will read, as `show` counted it, told before anything is spent: in Decide,
   // and in every group where o builds it; then, in Decide alone, OK
-  const reads = isOn(o) && o.reads?.parts && (shownGroup === 'decide' || isOffered(o))
+  const reads = isOn(o) && o.reads && (o.reads.parts || o.reads.tasks || o.reads.calls) && (shownGroup === 'decide' || isOffered(o))
   if (reads) lines.push({ kind: 'reads', segs: [{ text: ` ${readsText(o.reads!.calls)}` }] })
   if (shownGroup === 'decide') {
     lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: o.writing ? LABELS.writing : LABELS.ok }], ...on('ok') })

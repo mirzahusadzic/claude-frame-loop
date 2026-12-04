@@ -489,6 +489,14 @@ test('with the check on, the picker says about how many reader calls the plan ta
   assert.ok(!older.some(line => line.includes(LABELS.reads.calls)))
 })
 
+test('a plan read through its tasks alone still says its reader calls', () => {
+  const said = ' About 12 reader calls.'
+  const tasks = { ...opened(QUIET_FILE), reads: { parts: 0, tasks: 1, calls: 12 } }
+  assert.ok(plain(screen(tasks, 100, 'notes')).includes(said))
+  assert.ok(plain(screen({ ...tasks, group: 'decide' }, 100, 'notes')).includes(said))
+  assert.ok(!plain(screen({ ...tasks, check: 'off' }, 100, 'notes')).includes(said))
+})
+
 test('a plan of two tasks and four pieces: each piece a line under the task it rests on, its parts counted, the questions after', () => {
   const lab = (id: string) => ({ id, layer: 'implementation', role: 'implementation', provenance: 'proposed', status: 'proposed', rests: [] })
   const task = (id: string, words: string) => ({ words, of: '', narrows: null, owner: 'parts', step: null, predicts: 'fulfilled', old: null,

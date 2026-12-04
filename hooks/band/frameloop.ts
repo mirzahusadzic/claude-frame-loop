@@ -36,7 +36,8 @@ const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x 
 export const readsOf = (x: unknown): Reads | undefined => {
   if (x === null || typeof x !== 'object' || Array.isArray(x)) return undefined
   const v = x as Record<string, unknown>
-  return count(v.parts) ? { parts: count(v.parts), tasks: count(v.tasks), calls: count(v.calls) } : undefined
+  const reads = { parts: count(v.parts), tasks: count(v.tasks), calls: count(v.calls) }
+  return reads.parts || reads.tasks || reads.calls ? reads : undefined
 }
 export const settledOf = (x: unknown): string[] =>
   list(x).filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2 && pair.every(each => typeof each === 'string'))

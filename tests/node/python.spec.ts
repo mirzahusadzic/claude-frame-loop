@@ -109,6 +109,12 @@ test('show answers the plan by its own digest and the switch of the check it rea
   assert.equal(shownOf(ran({ proposal }), '1'), null) // no digest: not shown
 })
 
+test('show keeps a reader plan whose calls are all tasks', () => {
+  const proposal = { kind: 'piece', place: '', title: 'T', items: [], holds: [] }
+  const reads = { parts: 0, tasks: 1, calls: 12 }
+  assert.deepEqual(shownOf(ran({ proposal, shown: 'a'.repeat(64), check: 'on', reads }), '1')?.reads, reads)
+})
+
 test('the digests the band keeps as a witness: read from a good answer alone, and held the same in any order', () => {
   const d = { 'approved.json': 'a1', switch: null }
   assert.deepEqual(digestsOf(ran({ digests: d })), d)
