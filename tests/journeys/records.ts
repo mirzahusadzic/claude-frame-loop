@@ -512,7 +512,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 1, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [\"frame-loop: check «The list tests pass.»: still failed at its last run\"], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"]}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 1, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [\"frame-loop: check «The list tests pass.»: still failed at its last run\"], \"tasks\": [\"  ✗ failed  1  Notes are listed in the order they came. · ask Claude to fix it or close it\", \"  · open  2  Notes can be exported.\"]}\n"
       },
       "args": [
        "journey"
@@ -524,7 +524,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":1,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[\"frame-loop: check «The list tests pass.»: still failed at its last run\"],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"]}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":1,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[\"frame-loop: check «The list tests pass.»: still failed at its last run\"],\"tasks\":[\"  ✗ failed  1  Notes are listed in the order they came. · ask Claude to fix it or close it\",\"  · open  2  Notes can be exported.\"]}"
     },
     "running": [
      {
@@ -2516,7 +2516,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"28 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 3, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  2  Notes can be exported.\"]}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"28 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 3, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported. · ask Claude to fix it or close it\"]}\n"
       },
       "args": [
        "journey"
@@ -2528,7 +2528,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"28 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":3,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  2  Notes can be exported.\"]}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"28 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":3,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported. · ask Claude to fix it or close it\"]}"
     },
     "running": [
      {
@@ -3120,7 +3120,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"32 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 5, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"]}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"32 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 5, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  ✗ failed  1  Notes are listed in the order they came. · no line of what changed tells it · ask Claude to fix it or close it\"]}\n"
       },
       "args": [
        "journey"
@@ -3132,7 +3132,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"32 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":5,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"]}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"32 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":5,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  ✗ failed  1  Notes are listed in the order they came. · no line of what changed tells it · ask Claude to fix it or close it\"]}"
     },
     "running": [
      {
@@ -3724,7 +3724,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"28 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  2  Notes can be exported.\"]}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"28 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported. · ask Claude to fix it or close it\"]}\n"
       },
       "args": [
        "journey"
@@ -3736,7 +3736,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"28 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  2  Notes can be exported.\"]}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"28 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported. · ask Claude to fix it or close it\"]}"
     },
     "running": [
      {
@@ -3865,7 +3865,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"28 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  2  Notes can be exported.\"]}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed since the last turn's end\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"28 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported. · ask Claude to fix it or close it\"]}\n"
       },
       "args": [
        "journey"
@@ -3877,7 +3877,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"28 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  2  Notes can be exported.\"]}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed since the last turn's end\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"28 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported. · ask Claude to fix it or close it\"]}"
     },
     "saw": [],
     "see": [
@@ -4455,7 +4455,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 2, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"]}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 2, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  – skipped  1  Notes are listed in the order they came. · the check is off\", \"  – skipped  2  Notes can be exported. · the check is off\"]}\n"
       },
       "args": [
        "journey"
@@ -4467,7 +4467,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":2,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"]}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":2,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  – skipped  1  Notes are listed in the order they came. · the check is off\",\"  – skipped  2  Notes can be exported. · the check is off\"]}"
     },
     "running": [
      {
@@ -4536,7 +4536,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"]}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  – skipped  1  Notes are listed in the order they came. · the check is off\", \"  – skipped  2  Notes can be exported. · the check is off\"]}\n"
       },
       "args": [
        "journey"
@@ -4547,7 +4547,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"]}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  – skipped  1  Notes are listed in the order they came. · the check is off\",\"  – skipped  2  Notes can be exported. · the check is off\"]}"
     },
     "saw": [],
     "see": [
