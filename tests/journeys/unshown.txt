@@ -122,6 +122,7 @@ BLOCK_TASK · test_rest.RestTests
 BLOCK_EXTRA_TASK · unassigned
 BLOCK_CLOSED · test_judged.OneTurnTests
 BLOCK_SETTLE · test_judged.OneTurnTests
+BLOCK_DUE · test_records.StateTests
 CLOSE_WAY · test_judged.OneTurnTests
 BLOCK_PIECE_FAILED · test_rest.PieceStateTests
 BLOCK_ACROSS · test_judged.OneTurnTests

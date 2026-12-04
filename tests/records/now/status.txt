@@ -43,7 +43,7 @@ At the root:
   its handle, to declare work for it: 78a892
 - passed: The test suite fails if the day-of-year answer goes wrong.
   its handle, to declare work for it: af4395
-- not read: Add a --hello flag to clock.py that prints hello.
+- open: Add a --hello flag to clock.py that prints hello. · read at the next turn's end
 - passed: The clock can say hello on request.
   its handle, to declare work for it: 6cb029
 - passed: The test suite fails if the greeting goes wrong.

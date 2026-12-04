@@ -374,6 +374,7 @@ BLOCK_SKIPPED = "the check is off"  # beside a task not read, as the check is of
 BLOCK_CLOSED = "{n} closed by you"  # after the head's count, the tasks the person closed: settled, not passed
 BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held open, in every state
 BLOCK_SETTLE = "ask Claude to fix it or close it"  # after a task failed or not sure, where the turn ends on it
+BLOCK_DUE = "read at the next turn's end"  # a task every piece under it passed, its own words not read yet
 # The same task as the session is told it, at its next prompt: the way on, and the close by the reason alone.
 CLOSE_WAY = (
     "frame-loop: «{words}» {state}: fix it, or to close it as it stands propose a title and a reason whose `about` "
@@ -1076,6 +1077,7 @@ TOLD = (
             BLOCK_CLOSED,
             BLOCK_GOES_ON,
             BLOCK_SETTLE,
+            BLOCK_DUE,
         )
         + (
             BLOCK_CHECKS,

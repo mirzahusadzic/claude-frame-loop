@@ -944,7 +944,8 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
 def _task_state(seen: Seen, tension: str, said: str, judged: dict, under: list, carried: bool) -> tuple:
     """How a task of the person's stands at a turn's end, as (state, detail or none): closed by them; failed where a
     row under it did not hold or its own words were missing or not seen; not sure; passed; skipped with the check off;
-    else open, and where nothing of the work rests on it, open with the person's way on."""
+    open, read at the next turn's end, where it is due and not read yet; else open, and where nothing of the work
+    rests on it, open with the person's way on."""
     own, told = judged.get(said, ("rests", None))
     why = words.block_why(own, told) or words.OUTCOME_WHYS.get(own)  # where its own words did not pass, why
     if tension == "rest":
@@ -963,6 +964,8 @@ def _task_state(seen: Seen, tension: str, said: str, judged: dict, under: list, 
         return "off", words.BLOCK_SKIPPED
     if own == "unread" and told:  # its own words could not be read now: why, and the way on
         return "open", why
+    if tension == "unread":  # due, every piece under it passed: its own words are read at the next turn's end
+        return "open", words.BLOCK_DUE
     return "open", None if carried else words.BLOCK_SETTLE  # from an older frame or one made by hand: the way on
 
 

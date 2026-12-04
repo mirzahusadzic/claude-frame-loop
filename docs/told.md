@@ -224,6 +224,7 @@ the check is off
 {n} closed by you
 Claude goes on with these.
 ask Claude to fix it or close it
+read at the next turn's end
 Checks: {n} of {m}
 not done
 a check of it failed
