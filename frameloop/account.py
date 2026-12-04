@@ -199,12 +199,13 @@ def current(where: Path, plans=None) -> list[dict]:
     inspection, while the next reading that needs that work writes the current account beside it. With no plans given,
     the joined plan's flat accounts alone; with plans, the flat ones where "" is among them and each named plan's own
     accounts/<digest>/*.json, so only records of plans still in the frame are read."""
-    if plans is None:
-        return _current_in(where, where / FOLDER, "")
-    found = _current_in(where, where / FOLDER, "") if "" in plans else []
-    for plan in sorted({each for each in plans if each}):
-        found += _current_in(where, where / FOLDER / machine.plan_folder(plan), plan)
-    return found
+    with watch.event():
+        if plans is None:
+            return _current_in(where, where / FOLDER, "")
+        found = _current_in(where, where / FOLDER, "") if "" in plans else []
+        for plan in sorted({each for each in plans if each}):
+            found += _current_in(where, where / FOLDER / machine.plan_folder(plan), plan)
+        return found
 
 
 def _current_in(where: Path, folder: Path, plan: str) -> list[dict]:

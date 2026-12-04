@@ -14,11 +14,13 @@ and the switch as the tool took them, so a tick another hand wrote into approved
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import os
 import re
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -45,6 +47,22 @@ KEPT = "kept"  # the event of an entry that records a hook's own write in the mi
 # kept, until its first hook write adopts the accounts as it last left them.
 CONTENT = "content"
 WHENS = ("since", "before", "during")
+_EVENT = contextvars.ContextVar("frame_loop_watch_event", default=None)  # each event's watch, by folder
+
+
+class _Event:
+    """The watch an event reads, by machine folder, until the event's own writes replace it."""
+
+    def __init__(self) -> None:
+        self.opened: dict = {}
+
+    def read(self, where: Path) -> tuple[Optional[dict], str]:
+        if where not in self.opened:
+            self.opened[where] = _read(where)
+        return self.opened[where]
+
+    def wrote(self, where: Path, held: dict) -> None:
+        self.opened[where] = (held, "ok")
 
 
 class Change(NamedTuple):
@@ -397,6 +415,16 @@ def trust(where: Path, take: bool = True) -> Trust:
     return trust_of(held)
 
 
+@contextmanager
+def event():
+    """One hook event or turn's end: each watch is read and parsed once, and this process's writes replace the copy."""
+    token = _EVENT.set(_EVENT.get() or _Event())
+    try:
+        yield
+    finally:
+        _EVENT.reset(token)
+
+
 def recorded(where: Path) -> set:
     """The digests of the log rows the hooks wrote, the last ROWS of them, kept apart from the chain's entries so that
     no turn of many calls loses its rows: a row any other hand appended is none of them."""
@@ -409,8 +437,9 @@ def own(where: Path, name: str, data: Optional[bytes] = None, strict: bool = Fal
     machine folder. Where no watch is kept, as in a measure's own folder, or where an older release kept it before any
     bytes were recorded, every record counts as it did, but `strict` counts none there; where the watch is broken,
     none does. `data`, where given, is the file's bytes as its caller read them, so the answer and what the caller
-    acts on cannot part."""
-    held, how = _read(where)
+    acts on cannot part. Inside an event, the watch is read once (`event`)."""
+    event = _EVENT.get()
+    held, how = event.read(where) if event is not None else _read(where)
     if how != "ok":
         return how == "absent" and not strict
     if CONTENT not in held:
@@ -852,6 +881,9 @@ def _kept_from(held: dict) -> float:
 def _write(where: Path, held: dict) -> None:
     held = {key: held[key] for key in ("chain", "files", "calls", "kept", "rows", CONTENT) if key in held}
     machine.write_whole(where / WATCH, json.dumps(held, ensure_ascii=False, sort_keys=True) + "\n")
+    event = _EVENT.get()
+    if event is not None:
+        event.wrote(where, held)
 
 
 def _numbers(held: dict) -> list[int]:

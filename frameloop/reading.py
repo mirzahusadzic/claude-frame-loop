@@ -623,7 +623,7 @@ def turn(
     this reading cannot run either, as when another turn's end holds the lock, stays owed with why."""
     owed = owed_of(rows)
     try:
-        with machine.waited(where, machine.READING_LOCK, deadline - 60, running.waiting):
+        with machine.waited(where, machine.READING_LOCK, deadline - 60, running.waiting), watch.event():
             running.resumed()  # what the run reads, as it began, where it waited for the lock
             return _turn(project, where, tree, ticks, now, held, session, deadline, rows, owed, judge, opened)
     except machine.Locked:

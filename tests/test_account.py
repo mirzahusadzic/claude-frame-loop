@@ -23,7 +23,7 @@ from scene import Scene, shop
 from test_footprint import work_on
 from test_judged import judging
 
-from frameloop import account, claims, machine, words, work
+from frameloop import account, claims, machine, watch, words, work
 
 KEY = "AKIA" + "ABCDEFGHIJKLMNOP"
 SAID = "1. Each client's requests are counted.\n2. A test checks the count.\nNo number here."
@@ -147,6 +147,34 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(len(scene.calls("claude")), 1)
         self.assertTrue((scene.where / "accounts" / name(before, after)).is_file())
+
+    def test_the_watch_is_read_once_for_one_account_or_forty_in_one_event(self):
+        for count in (1, 40):
+            with self.subTest(accounts=count):
+                scene = Scene(self)
+                scene.hook("SessionStart")
+                for n in range(count):
+                    held = {
+                        "version": 2,
+                        "before": f"{n:040x}",
+                        "after": f"{n + 1:040x}",
+                        "rules": account.RULES,
+                        "claims": [f"Count {n} is kept."],
+                        "pages": [None],
+                        "scope": None,
+                        "files": {},
+                        "dropped": [],
+                    }
+                    kept = account.filename(held)
+                    watch.kept(
+                        scene.where,
+                        (kept,),
+                        lambda where=scene.where, kept=kept, held=held: machine.keep_json(where / kept, held),
+                    )
+                with watch.event():
+                    with mock.patch.object(watch, "_read", wraps=watch._read) as parsed:
+                        self.assertEqual(len(account.current(scene.where)), count)
+                self.assertEqual(parsed.call_count, 1)
 
     def test_an_account_of_other_rules_is_left_and_the_current_rules_are_written_beside_it(self):
         scene = Scene(self)
