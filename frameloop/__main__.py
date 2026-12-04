@@ -440,10 +440,10 @@ def line(session: str) -> int:
         else []
     )
     listed = held.get("tasks") if isinstance(held.get("tasks"), list) else []
-    tasks = [  # each open task as the block lists it, in the tool's own words: its mark, its state, its number
-        words.open_task(each[0], each[1])
+    tasks = [  # each open task as the block lists it, in the tool's own words: its mark, state, number, why, way on
+        words.open_task(*each) if len(each) == 5 else words.open_task(*each[:2])  # a line older code wrote: open
         for each in listed
-        if isinstance(each, list) and len(each) == 2 and type(each[0]) is int and isinstance(each[1], str)
+        if isinstance(each, list) and _task_in_form(each)
     ]
     return _answer(
         {
@@ -460,6 +460,16 @@ def line(session: str) -> int:
             "tasks": tasks,
         },
         0,
+    )
+
+
+def _task_in_form(each: list) -> bool:
+    """An open task as the live file keeps it: [number, words, state, why or null, whether an extra], or a line older
+    code wrote as [number, words]."""
+    if len(each) not in (2, 5) or type(each[0]) is not int or not isinstance(each[1], str):
+        return False
+    return len(each) == 2 or (
+        each[2] in words.TASK_STATES and (each[3] is None or isinstance(each[3], str)) and isinstance(each[4], bool)
     )
 
 

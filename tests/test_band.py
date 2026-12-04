@@ -163,24 +163,30 @@ class CountTests(unittest.TestCase):
         self.assertEqual(scene.by_hand("line", scene.session)[1]["flags"]["off"], 0)
 
 
+ALONE = "Notes can be exported."  # a task no work rests on, set in by hand
+
+
 class ListedTests(unittest.TestCase):
     def test_the_bare_command_lists_each_open_task_by_its_number_and_words_and_none_that_passed(self):
-        scene, handle = tasked(self, also=("Notes can be exported.",))
+        scene, handle = tasked(self, also=(ALONE,))
         scene.turn(lambda: None)
         code, said = scene.by_hand("line", scene.session)
         self.assertEqual(
-            (code, said["tasks"]), (0, [words.open_task(1, TASK), words.open_task(2, "Notes can be exported.")])
+            (code, said["tasks"]),
+            (0, [words.open_task(1, TASK), words.open_task(2, ALONE, "open", words.BLOCK_SETTLE)]),
         )
         self.assertEqual(said["tasks"][0], "  · open  1  Notes keep the order they came in.")  # as the block's row
+        self.assertTrue(said["tasks"][1].endswith(f"{ALONE} · {words.BLOCK_SETTLE}"))  # no work under it: the way on
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         code, said = scene.by_hand("line", scene.session)
-        self.assertEqual(said["tasks"], [words.open_task(2, "Notes can be exported.")])  # the one that passed is gone
+        self.assertEqual(said["tasks"], [words.open_task(2, ALONE, "open", words.BLOCK_SETTLE)])  # the one passed: gone
 
     def test_a_session_with_no_line_written_yet_is_told_what_is_open_as_it_stands(self):
-        scene, _ = tasked(self, also=("Notes can be exported.",))
+        scene, _ = tasked(self, also=(ALONE,))
         code, said = scene.by_hand("line", "a-session-starting")  # its start hook has written nothing yet
         self.assertEqual(
-            (code, said["tasks"]), (0, [words.open_task(1, TASK), words.open_task(2, "Notes can be exported.")])
+            (code, said["tasks"]),
+            (0, [words.open_task(1, TASK), words.open_task(2, ALONE, "open", words.BLOCK_SETTLE)]),
         )
         self.assertFalse(machine._live(scene.where, "a-session-starting").exists())  # and the asking wrote nothing
 
@@ -208,7 +214,10 @@ class DrawnTests(unittest.TestCase):
                     "unapproved": None,
                     "parts": line(scene).get("parts"),
                     "faults": [],  # no fault stands
-                    "tasks": [words.open_task(1, C), words.open_task(2, D)],  # each open, as the block lists it
+                    # each as the block lists it: two extras, skipped with the check off, and why
+                    "tasks": [
+                        words.open_task(n, said, "off", words.BLOCK_SKIPPED, True) for n, said in ((1, C), (2, D))
+                    ],
                 },
             ),
         )

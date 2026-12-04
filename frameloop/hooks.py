@@ -873,7 +873,28 @@ def _pieces_block(
     row that did not hold, a part read now that did not pass, or a piece open again, failed, not done or not passing
     by its last reading; then the checks, those of the pieces read where no check ran in the turn. Beside it, for
     the session alone, the way to close each task the block tells the person to ask Claude to fix or close."""
+    if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
+        holds = [
+            (said_, "held" if ok else "failed", None, (), False)
+            for said in parts
+            for said_, ok in getattr(seen.pieces.get(_row_key(seen, said)), "held", ())
+        ]
+    found = _task_rows(seen, rows, reopened, parts)
+    settled = [  # where the person reads the way on, an extra aside: a close by reason alone takes tasks alone
+        words.close_way(said, words.TASK_STATES[state])
+        for _, extra_, said, state, detail, _ in found
+        if not extra_ and ((state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_SETTLE)
+    ]
+    return words.pieces_block(took, found, holds, read=bool(parts or rows), held_open=held_open), settled
+
+
+def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional[dict] = None) -> list:
+    """Each task of the person's in a root of pieces as the block tells it, as (number, whether an extra, its words,
+    its state, a detail or none, the rows under it that did not hold): by this turn's `rows` read and pieces
+    `reopened`, else by what is kept, so the status and /frame-loop say what the block says."""
     tasks, keeps = _tasks(seen)
+    if not tasks:
+        return []
     carried = {n for numbers in keeps.values() for n in numbers}
     judged = {said: (outcome, told) for said, outcome, told in rows}
     moved, parts = dict(reopened), parts or {}
@@ -891,12 +912,6 @@ def _pieces_block(
         state = _piece_state(seen, said, judged, moved)
         for n in numbers if state and not got else ():  # a piece not read now that does not pass: under each task
             under.setdefault(n, []).append((state[0], said))
-    if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
-        holds = [
-            (said_, "held" if ok else "failed", None, (), False)
-            for said in parts
-            for said_, ok in getattr(seen.pieces.get(_row_key(seen, said)), "held", ())
-        ]
     found = []
     for n, extra_, said in tasks:
         tension = seen.shown[_row_key(seen, said)].tension
@@ -914,12 +929,7 @@ def _pieces_block(
         if extra_ and state == "open" and any(got == "reopened" for got, _ in mine):  # on its own line, as it has none
             detail = words.STATE_OPEN_AGAIN
         found.append((n, extra_, said, state, detail, shown_))
-    settled = [  # where the person reads the way on, an extra aside: a close by reason alone takes tasks alone
-        words.close_way(said, words.TASK_STATES[state])
-        for _, extra_, said, state, detail, _ in found
-        if not extra_ and ((state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_SETTLE)
-    ]
-    return words.pieces_block(took, found, holds, read=bool(parts or rows), held_open=held_open), settled
+    return found
 
 
 def _task_state(seen: Seen, tension: str, said: str, judged: dict, under: list, carried: bool) -> tuple:
@@ -1153,13 +1163,20 @@ def _unknown_lasts(project: Path, where: Path, trust: watch.Trust) -> None:
 def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
     frame = seen.tree.frames[place]
     lines, unticked = [words.at(place)], 0
+    # in a root of pieces, a task the block says more of than open is told as the block tells it: its state, why, and
+    # the way on; one due and not yet read keeps its own line, which says so
+    found = _task_rows(seen) if place == "" else []
+    tasks = {said: (state, detail) for _, _, said, state, detail, _ in found if state != "open" or detail}
     for claim in frame["claims"]:
         key = (place, claims.row_id(place, claim))
         standing = seen.shown[key]
         if standing.tension == "project":
             unticked += 1
             continue
-        lines.append(words.claim(standing.tension, claim["words"], claim["predicts"], standing.mismatch, claim))
+        if tasks.get(claim["words"], ("rests",))[0] not in ("rests", "rest"):
+            lines.append(words.task_told(claim["words"], *tasks[claim["words"]]))
+        else:
+            lines.append(words.claim(standing.tension, claim["words"], claim["predicts"], standing.mismatch, claim))
         lines += [words.handle(handles[key])] if key in handles else []
     if unticked:
         lines.append(words.projects_here(unticked, claims.file_of(place)))
@@ -1461,12 +1478,12 @@ def as_it_stands(project: Path) -> Optional[dict]:
 
 
 def _open_tasks(seen: Seen) -> list:
-    """The person's tasks that neither passed nor were closed by them, as the picker numbers them: [number, words],
-    for /frame-loop to list."""
+    """The person's tasks that neither passed nor were closed by them, as the picker numbers them, each as the block
+    tells it, for /frame-loop to list: [number, words, state, why or null, whether an extra]."""
     return [
-        [n, said]
-        for n, _, said in _tasks(seen)[0]
-        if seen.shown[_row_key(seen, said)].tension not in ("fulfilled", "rest")
+        [n, said, state, detail, extra_]
+        for n, extra_, said, state, detail, _ in _task_rows(seen)
+        if state not in ("rests", "rest")
     ]
 
 

@@ -1079,6 +1079,21 @@ class OneTurnTests(unittest.TestCase):
         row = next(line for line in out["reason"].splitlines() if TASK in line)
         self.assertTrue(row.lstrip().startswith(f"? {words.STATE_NOT_SURE}"), row)  # its kept doubt, on its line
 
+    def test_the_status_and_frame_loop_say_why_a_task_is_open_as_the_block_does(self):
+        scene, handle = tasked(self)
+        task, part = row_id(scene, TASK), claims.claim_id("", R, plan_of(scene, P))
+        readers = {"reading-": "rests", f"reading-{task[:16]}": "waver", f"reading-{part[:16]}": "rests"}
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": readers})
+        block = shown(done_turn(scene, handle))  # its pieces passed, its own words not sure
+        row = next(line for line in block.splitlines() if TASK in line)  # the block's row
+        why = row.split(words.SEP, 1)[1]  # why, as the block says it; held open, Claude goes on with it there
+        told = f"- {words.STATE_NOT_SURE}: {TASK}{words.SEP}{why}{words.SEP}{words.BLOCK_SETTLE}"
+        self.assertIn(told, scene.by_hand("status")[1].splitlines())  # never «open» alone, and the way on
+        tasks = scene.by_hand("line", scene.session)[1]["tasks"]
+        self.assertEqual(tasks, [words.open_task(1, TASK, "doubt", why)])  # /frame-loop: the block's own row
+        self.assertTrue(tasks[0].startswith(f"  ? {words.STATE_NOT_SURE}  1  "), tasks)
+        self.assertTrue(tasks[0].endswith(f"{why}{words.SEP}{words.BLOCK_SETTLE}"), tasks)
+
     def test_a_piece_whose_one_part_is_a_risk_taken_passes_by_its_command(self):
         scene, handle = tasked(self, risky="commanded")
         other = handle_for(scene, RISKY)

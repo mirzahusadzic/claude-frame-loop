@@ -263,8 +263,8 @@ Claude goes on with these.
   turn's end.
 - **A fault that stands.** As a check that still fails, it is told at the turn's end where it first shows, then lives
   on the band and on `/frame-loop` until it is mended. A turn's end with nothing new shows you nothing.
-- **`/frame-loop` with no word** shows the line at rest, each task still open by its number and words, the alert,
-  each fault that stands, and what runs.
+- **`/frame-loop` with no word** shows the line at rest, each task still open as the block tells it, the alert, each
+  fault that stands, and what runs. A task that failed or is not sure says why and asks you to have Claude fix or close it.
 
 #### Time and spend
 

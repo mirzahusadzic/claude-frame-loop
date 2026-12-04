@@ -1897,12 +1897,16 @@ def _laid(head: str, more: list, found: list) -> str:
     width = max([cells.cells(state) for _, state, _, _ in found], default=0)
     lines = []
     for mark, state, said, whys in found:
-        slots = {"mark": mark, "state": state, "gap": " " * (width - cells.cells(state) + 2), "words": said}
-        if len(whys) > 1:
-            lines.append(BLOCK_WHY_TWO.format(detail=whys[0], why=SEP.join(whys[1:]), **slots))
-        else:
-            lines.append(BLOCK_WHY.format(why=whys[0], **slots) if whys else BLOCK_ROW.format(**slots))
+        gap = " " * (width - cells.cells(state) + 2)
+        lines.append(_row({"mark": mark, "state": state, "gap": gap, "words": said}, whys))
     return "\n".join([head, *([SEP.join(more)] if more else []), *lines])
+
+
+def _row(slots: dict, whys: list) -> str:
+    """One row of a block: its state, its words whole, and its reasons whole after them."""
+    if len(whys) > 1:
+        return BLOCK_WHY_TWO.format(detail=whys[0], why=SEP.join(whys[1:]), **slots)
+    return BLOCK_WHY.format(why=whys[0], **slots) if whys else BLOCK_ROW.format(**slots)
 
 
 PIECE_MARKS = {
@@ -2012,11 +2016,22 @@ def close_way(said: str, state: str) -> str:
     return CLOSE_WAY.format(words=inert(said), state=state)
 
 
-def open_task(n: int, said: str) -> str:
-    """An open task of the person's as the bare /frame-loop lists it: as a row of the block, state first."""
-    return BLOCK_ROW.format(
-        mark=TASK_MARKS["open"], state=TASK_STATES["open"], gap="  ", words=BLOCK_TASK.format(n=n, words=inert(said))
-    )
+def open_task(n: int, said: str, state: str = "open", detail: Optional[str] = None, extra: bool = False) -> str:
+    """A task of the person's not passed nor closed, as the bare /frame-loop lists it: the block's own row, state
+    first, then why and the way on, as the block says them."""
+    line = (BLOCK_EXTRA_TASK if extra else BLOCK_TASK).format(n=n, words=inert(said))
+    slots = {"mark": TASK_MARKS[state], "state": TASK_STATES[state], "gap": "  ", "words": line}
+    return _row(slots, _task_whys(state, detail))
+
+
+def task_told(said: str, state: str, detail: Optional[str]) -> str:
+    """A task of the person's not passed nor closed, as the status tells it: the block's state, why and way on."""
+    return CLAIM.format(tension=TASK_STATES[state], words=SEP.join([said, *_task_whys(state, detail)]))
+
+
+def _task_whys(state: str, detail: Optional[str]) -> list[str]:
+    """What follows a task's words in the block: why, then the person's way on after a task failed or not sure."""
+    return [*filter(None, [detail]), *([BLOCK_SETTLE] if state in ("failed", "doubt") else [])]
 
 
 def exited(code: Optional[int]) -> Optional[str]:
