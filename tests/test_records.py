@@ -207,7 +207,7 @@ class UpgradeTests(unittest.TestCase):
 
 
 class StateTests(unittest.TestCase):
-    def test_main_left_status_is_what_the_public_main_prints(self):
+    def test_main_left_status_is_what_this_release_prints_of_mains_state(self):
         project = Installed(self, "main-left")
         status = project.status()
         self.assertEqual(status, (RECORDS / "main-left" / "status.txt").read_text("utf-8").rstrip("\n"))
