@@ -382,7 +382,7 @@ These keep [the checks never write into the repository](docs/trust.md#n33) and [
 - **Never another repository.** Every git child runs without what the shell exported to point git elsewhere (`work.ELSEWHERE`), the person's own git settings kept.
 - **The snapshot's store.** Git runs on snapshots with `GIT_OBJECT_DIRECTORY` set to `objects/` and the project's objects as an alternate.
 - **Hidden work.** The snapshot clears assume-unchanged and skip-worktree in its copy, and adds what `.git/info/exclude` or an untracked `.gitignore` leave out, kept under `hidden/`. A repository of its own counts by its HEAD.
-- **The chain.** Each prompt's and turn's end's snapshot is committed on the one before (`work.mark`), its head in `snapshots`, and a piece's work is rebuilt from it alone.
+- **The chain.** Each prompt's and turn's end's snapshot is committed on the one before (`work.mark`), its head in `snapshots`, and a piece's work is rebuilt from it alone. A lost chain reads against the head called `work.fallback`, with the root's `.frame` left out as every snapshot leaves it.
 - **Past the chain.** Work further back than `work.CHAIN_COMMITS`, or a head no commit here answers to, is not followed, and is told after the turn's line (`words.BASE_LOST`).
 - **No log row adds work,** nor any bound of the watch's entries; the base of a turn's end is the chain's.
 - **Filter commands.** Git takes a filter's command from its local, global and system configuration, not from the versioned `.gitattributes` alone (`work.FILTER_CONFIG`), so a filter runs as the person.

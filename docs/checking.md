@@ -71,7 +71,7 @@ flowchart TD
 7. **What does not hold goes back to the agent**, and you read the outcome in one block.
 
 If the snapshot a change is read from is gone, the change is read against the last commit, or against nothing before the
-first commit. A line after the turn's line says so.
+first commit. The `.frame` folder is left out there too. A line after the turn's line says so.
 
 ---
 

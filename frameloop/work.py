@@ -749,10 +749,11 @@ def changes(project: Path, where: Path, held: Chain, start: int, place: str) -> 
 def fallback(project: Path, where: Path) -> tuple[str, str]:
     """A base that exists, where the last turn's end's tree is gone from git: the head commit's tree, and before the
     first commit an empty tree, with which of the two it is."""
-    head = git(project, "rev-parse", "--verify", "-q", "HEAD^{tree}", more=store(project, where))
+    objects = store(project, where)
+    head = git(project, "rev-parse", "--verify", "-q", "HEAD^{tree}", more=objects)
     if head:
-        return head.strip(), "head"
-    return _empty_tree(project, store(project, where)), "empty"
+        return _without_frame(project, objects, head.strip()), "head"
+    return _empty_tree(project, objects), "empty"
 
 
 def _without_frame(project: Path, objects: dict, tree: str) -> str:

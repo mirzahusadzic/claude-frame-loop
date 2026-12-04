@@ -62,6 +62,14 @@ class StopLostTests(unittest.TestCase):
         said = scene.ended()
         self.assertIn(words.BASE_LOST.format(base=words.BASE_HEAD), said)
 
+    def test_a_lost_chain_does_not_count_the_frame_as_work(self):
+        scene = shop(Scene(self), on=False)
+        scene.hook("SessionStart")
+        scene.hook("UserPromptSubmit", prompt="Check this turn.")
+        (scene.where / machine.SNAPSHOTS).write_text("not-a-commit\n", "utf-8")
+        said = scene.ended()
+        self.assertNotIn(words.outside_plan(1), said)
+
 
 class UnapprovedTests(unittest.TestCase):
     def test_unapproved_counts_each_file_where_git_gives_no_answer(self):
