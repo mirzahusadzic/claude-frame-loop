@@ -68,6 +68,18 @@ class CleanFilterTests(unittest.TestCase):
         self.assertFalse(machine.filters_on(scene.where))
         self.assertIn(words.FILTERS_UNTRUSTED, told)
 
+    def test_a_filters_file_with_no_watch_lets_no_filter_run(self):
+        scene = Scene(self)
+        marker = scene.outside / "clean-ran-without-watch.txt"
+        clean(scene, marker)
+        marker.unlink(missing_ok=True)
+        machine.folders(scene.where)
+        (scene.where / machine.FILTERS).write_text("on\n", "utf-8")
+        with self.assertRaises(work.Filters):
+            work.snapshot(scene.project, scene.where)
+        self.assertFalse(marker.exists())
+        self.assertFalse(machine.filters_on(scene.where))
+
     def test_the_persons_own_trust_in_filters_outlives_the_bands_look(self):
         scene = shop(Scene(self), on=False)
         code, answer = scene.by_hand("filters", "on")

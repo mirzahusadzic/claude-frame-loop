@@ -394,7 +394,7 @@ def trust(where: Path, take: bool = True) -> Trust:
     nothing; with none at all yet, what is there is the person's, as at the first look."""
     held, how = _read(where)
     if how == "absent":
-        return _found(where)
+        return _found(where)._replace(filters=False)  # filter trust needs the hand's recorded write, never a file alone
     anchors = _anchors(where, "")
     if how != "ok" or not _anchored(held, anchors) or not _licensed(held, anchors):
         return Trust(frozenset(), {}, False)
@@ -447,8 +447,8 @@ def _opened(where: Path, project: Path, session: str, call: str, tool: str) -> t
     fresh = _empty()
     fresh["files"] = files(where, project)
     found = _found(where)
-    if how == "absent":  # the first look: what is there is taken as it is
-        fresh["kept"] = _kept_of(found, -1)
+    if how == "absent":  # the first look: what is there is taken as it is, but filter trust waits for a recorded hand
+        fresh["kept"] = _kept_of(found._replace(filters=False), -1)
         fresh["baseline"] = True
         return fresh, []
     kept = _kept_of(found, -1)
