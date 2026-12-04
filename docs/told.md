@@ -171,7 +171,6 @@ frame-loop checked «{words}»: {outcome}, against its prediction ({predicts}).
 and
 no line of what changed is about it, so no reader was asked
 {said}; the writer of what changed lost {n} of its lines to its form, so the work may show it all the same
-{said}; the writer of what changed lost 1 of its lines to its form, so the work may show it all the same
 another turn's end held the check until no time was left
 frame-loop: «{words}»: declared, but nothing in its place changed
 frame-loop · {n} {files} changed outside the plan · not checked
@@ -366,7 +365,7 @@ frame-loop: propose: {reason}
 words on one line, with no line break, control or separator in them
 a list of one or more lines of words
 a list
-a list of one claim or more
+a list of one or more
 words that no other claim here has
 the claim reversed as the tool makes it from the claim's words alone: «It is not so that » and the claim
 the number 2, for a frame of pieces at the root
@@ -386,7 +385,6 @@ words with one of command or untouched
 "" for the root, where a piece stands for now
 the person's request as the band saw it, the first line of the prompt that laid it out
 the digest of the prompt the band gave for this request, as the band sends it
-a list of one item or more
 an id of a letter and up to 31 more letters, digits, dots, dashes or underscores, such as UP1
 an id that no other item has
 one of user_posture, product_posture, sponsor_posture, architecture, implementation, evidence, uncertainty or consequence

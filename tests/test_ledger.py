@@ -461,7 +461,7 @@ class FormTests(unittest.TestCase):
     def test_a_ledger_too_far_from_its_form_to_read_on_names_the_fault_that_stops_it(self):
         scene = Scene(self)
         self.assertEqual(
-            scene.propose(lay([], [(STEP1, ["R"])]))["faults"], [fault("ledger.items", "ledger-items", [])]
+            scene.propose(lay([], [(STEP1, ["R"])]))["faults"], [fault("ledger.items", "claims", [])]
         )
         draft = lay([entry("R", IM1)], [(STEP1, ["R"]), (STEP2, ["R"])])
         step = {"words": STEP1}  # it carries nothing at all, so nothing after it is read

@@ -94,7 +94,6 @@ UNAPPROVED_PROPOSALS · test_waiting.WaitingTests
 AND · test_word.WordTests
 SILENT_NO_LINE · unassigned
 SILENT_LOST · unassigned
-SILENT_LOST_ONE · unassigned
 READING_LOCKED · test_judged.JudgedOnceTests
 CARRIES_IDLE · test_faults.DeclarationTests
 FILE_ONE · test_pieces.DeclaredTests
@@ -210,7 +209,7 @@ PROPOSAL_FAULT · test_faults.ProposeTests
 words on one line, with no line break, control or separator in them · unassigned
 a list of one or more lines of words · unassigned
 a list · test_ledger.PromptTests
-a list of one claim or more · unassigned
+a list of one or more · unassigned
 words that no other claim here has · unassigned
 the claim reversed as the tool makes it from the claim's words alone: «It is not so that » and the claim · unassigned
 the number 2, for a frame of pieces at the root · unassigned
@@ -230,7 +229,6 @@ words with one of command or untouched · unassigned
 "" for the root, where a piece stands for now · unassigned
 the person's request as the band saw it, the first line of the prompt that laid it out · unassigned
 the digest of the prompt the band gave for this request, as the band sends it · unassigned
-a list of one item or more · unassigned
 an id of a letter and up to 31 more letters, digits, dots, dashes or underscores, such as UP1 · unassigned
 an id that no other item has · unassigned
 one of user_posture, product_posture, sponsor_posture, architecture, implementation, evidence, uncertainty or consequence · unassigned

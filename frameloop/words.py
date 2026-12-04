@@ -321,9 +321,6 @@ SILENT_NO_LINE = "no line of what changed is about it, so no reader was asked"
 SILENT_LOST = (
     "{said}; the writer of what changed lost {n} of its lines to its form, so the work may show it all the same"
 )
-SILENT_LOST_ONE = (
-    "{said}; the writer of what changed lost 1 of its lines to its form, so the work may show it all the same"
-)
 READING_LOCKED = "another turn's end held the check until no time was left"
 # At a turn's end, what the person reads of it: a small block, its header the rows checked, the time and the spend
 # and how many passed, or that nothing was read as the check is off; then a line a row, state first: its mark and its
@@ -621,7 +618,7 @@ EXPECTED = {
     "line": "words on one line, with no line break, control or separator in them",
     "lines": "a list of one or more lines of words",
     "list": "a list",
-    "claims": "a list of one claim or more",
+    "claims": "a list of one or more",  # a frame file's claims, and a ledger's items
     "unique": "words that no other claim here has",
     "reversed": (
         "the claim reversed as the tool makes it from the claim's words alone: «It is not so that » and the claim"
@@ -645,7 +642,6 @@ EXPECTED = {
     "piece-root": '"" for the root, where a piece stands for now',
     "asked": "the person's request as the band saw it, the first line of the prompt that laid it out",
     "laid": "the digest of the prompt the band gave for this request, as the band sends it",
-    "ledger-items": "a list of one item or more",
     "ledger-id": "an id of a letter and up to 31 more letters, digits, dots, dashes or underscores, such as UP1",
     "ledger-id-unique": "an id that no other item has",
     "layer": (
@@ -1042,7 +1038,6 @@ TOLD = (
         + (
             SILENT_NO_LINE,
             SILENT_LOST,
-            SILENT_LOST_ONE,
             READING_LOCKED,
             CARRIES_IDLE,
             OUTSIDE_PLAN,
@@ -2104,7 +2099,7 @@ def silent_no_line(lost: int) -> str:
     its form, that it did, since a line that was dropped may have been the one that shows it."""
     if not lost:
         return SILENT_NO_LINE
-    return (SILENT_LOST_ONE if lost == 1 else SILENT_LOST).format(said=SILENT_NO_LINE, n=lost)
+    return SILENT_LOST.format(said=SILENT_NO_LINE, n=lost)
 
 
 # The band's own fold of the person's request (hooks/band/frameloop.ts, labels `pastedLines` and `earlierLeftOut`),

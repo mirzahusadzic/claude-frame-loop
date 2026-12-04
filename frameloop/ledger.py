@@ -124,7 +124,7 @@ def form_faults(ledger, where: str = "ledger") -> list:
         claims.need(claims.is_text(asked) and asked.strip() != "", f"{where}.asked", "asked", asked)
         claims.need(ledger["laid"] == laid_of(asked), f"{where}.laid", "laid", ledger["laid"])
         items = ledger["items"]
-        claims.need(isinstance(items, list) and len(items) > 0, f"{where}.items", "ledger-items", items)
+        claims.need(isinstance(items, list) and len(items) > 0, f"{where}.items", "claims", items)
     except claims.Unformed as unformed:
         return [unformed]
     found: list = []
