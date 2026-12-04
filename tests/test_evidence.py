@@ -11,6 +11,7 @@ import shutil
 import time
 import unittest
 import uuid
+from collections import Counter
 from unittest import mock
 
 import link
@@ -174,6 +175,99 @@ class BoundTests(unittest.TestCase):
             )
             row = {**first, "records": reading.evidence(scene.where, folder)}
             self.assertEqual(stands(scene, row, R), "short")
+
+
+def fresh():
+    """As a new hook process finds it: nothing read again, nothing of stood.json read, no Gadfly version asked."""
+    for held in (reading._STOOD, reading._KEPT, reading._VERSIONS):
+        held.clear()
+
+
+def asked(scene, since: int) -> list:
+    """The Gadfly verbs called since `since` calls."""
+    return [call["argv"][0] for call in scene.calls("gadfly")[since:]]
+
+
+def copies(scene, row, n: int) -> list:
+    """`n` rows like `row`, each over a run's folder of its own holding the same records."""
+    found = []
+    for _ in range(n):
+        name = f"runs/{uuid.uuid4().hex}"
+        shutil.copytree(scene.where / row["runs"].rsplit("/", 1)[0], scene.where / name)
+        found.append({**row, "runs": f"{name}/runs"})
+    return found
+
+
+class StoodTests(unittest.TestCase):
+    """What Gadfly read again from a kept reading's records is kept by those records and its version, so an event
+    with nothing new starts one Gadfly process, not two a reading; nothing kept ever decides a reading by itself."""
+
+    def setUp(self):
+        for held in (reading._STOOD, reading._KEPT, reading._VERSIONS):
+            patched = mock.patch.dict(held, clear=True)
+            patched.start()
+            self.addCleanup(patched.stop)
+
+    def test_with_nothing_new_an_event_starts_one_gadfly_process_whatever_the_readings(self):
+        for n in (1, 40):
+            with self.subTest(readings=n):
+                scene, (first, _) = judged(self)
+                rows = copies(scene, first, n)
+                fresh()
+                before = len(scene.calls("gadfly"))
+                self.assertEqual([stands(scene, row, R) for row in rows], [None] * n)
+                self.assertEqual(Counter(asked(scene, before)), Counter({"gate": n, "report": n, "--version": 1}))
+                fresh()  # the next event, a process of its own
+                before = len(scene.calls("gadfly"))
+                self.assertEqual([stands(scene, row, R) for row in rows], [None] * n)
+                self.assertEqual(asked(scene, before), ["--version"])  # one process, not two a reading
+
+    def test_a_stood_json_another_hand_wrote_counts_for_nothing(self):
+        scene, (first, _) = judged(self)
+        fresh()
+        self.assertIsNone(stands(scene, first, R))
+        kept = json.loads((scene.where / machine.STOOD).read_text("utf-8"))
+        (scene.where / machine.STOOD).write_text(json.dumps({key: "rests" for key in kept}) + "\n", "utf-8")
+        fresh()
+        before = len(scene.calls("gadfly"))
+        self.assertIsNone(stands(scene, first, R))
+        self.assertEqual(Counter(asked(scene, before)), Counter({"gate": 1, "report": 1, "--version": 1}))
+
+    def test_records_changed_by_one_byte_are_read_again_and_nothing_kept_decides(self):
+        scene, (first, _) = judged(self)
+        fresh()
+        self.assertIsNone(stands(scene, first, R))
+        path = sorted((scene.where / first["runs"]).glob("*.jsonl"))[0]
+        path.write_bytes(path.read_bytes() + b" ")  # one byte more, read as the same records otherwise
+        moved = {**first, "records": reading.evidence(scene.where, (scene.where / first["runs"]).parent)}
+        fresh()
+        before = len(scene.calls("gadfly"))
+        self.assertIsNone(stands(scene, moved, R))
+        self.assertEqual(Counter(asked(scene, before)), Counter({"gate": 1, "report": 1, "--version": 1}))
+        fresh()
+        self.assertEqual(stands(scene, first, R), "changed")  # the row of the old digest: never from what was kept
+
+    def test_a_new_gadfly_version_reads_everything_again_once(self):
+        scene, (first, _) = judged(self)
+        fresh()
+        self.assertIsNone(stands(scene, first, R))
+        for version, expected in (((9, 9, 9), {"gate": 1, "report": 1}), ((9, 9, 9), {})):
+            fresh()
+            before = len(scene.calls("gadfly"))
+            with mock.patch.object(reading, "_gadfly_version", return_value=version):
+                self.assertIsNone(stands(scene, first, R))
+            self.assertEqual(Counter(each for each in asked(scene, before) if each != "--version"), Counter(expected))
+
+    def test_a_row_claiming_another_outcome_than_the_kept_one_is_read_again(self):
+        scene, (first, _) = judged(self)
+        fresh()
+        self.assertIsNone(stands(scene, first, R))
+        fresh()
+        before = len(scene.calls("gadfly"))
+        self.assertEqual(stands(scene, {**first, "outcome": "gap"}, R), "outcome")
+        self.assertEqual(Counter(asked(scene, before)), Counter({"gate": 1, "report": 1, "--version": 1}))
+        kept = json.loads((scene.where / machine.STOOD).read_text("utf-8"))
+        self.assertEqual(set(kept.values()), {"rests"})  # only ever what Gadfly gave from those bytes
 
 
 if __name__ == "__main__":

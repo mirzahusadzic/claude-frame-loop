@@ -37,6 +37,7 @@ SNAPSHOTS = "snapshots"  # the newest commit of the chain of the hooks' snapshot
 STARTS = "starts.json"  # the commit of the chain at which each of the person's claims was first found ticked
 PROPOSALS, LIVE, SESSIONS = "proposals", "live", "sessions"
 ACCOUNTS = "accounts"  # the writer's accounts, by their trees and rules; only the current rules are read
+STOOD = "stood.json"  # the outcome Gadfly read again from a kept reading's records, by those records and its version
 SESSION_PROJECTS = 8  # the projects a session's record keeps, latest last
 WATCHED = (approval.FILE, SWITCH, FILTERS, READINGS, LOG, LAST, SNAPSHOTS, STARTS)
 OUTCOMES = ("rests", "gap", "silent", "doubt", "unread")

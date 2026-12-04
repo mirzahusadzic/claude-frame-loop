@@ -504,6 +504,7 @@ These are the contracts with the two programs the check calls; [what it needs](d
 
 - **Gadfly's commands.** `reading.py` runs `gadfly firm` on a frame in a run's folder, with the unified battery and no maker, and reads evidence again with `gate` and `report`, an exit 0 alone (`reading._gadfly`).
 - **Whole runs.** Gadfly reads again no run cut short, so a reading asks whole runs, and a test keeps one only through `scene.keep`.
+- **Read again once.** What `gate` and `report` give from a kept reading's records is kept in `stood.json` by their digest and Gadfly's version, read only where the watch vouches for its bytes (`reading._kept_of`, `watch.own` with `strict`). Records that moved, a new Gadfly, or a row claiming another outcome are read again, so a pass still counts only on evidence that stands.
 - **Its floor.** A Gadfly older than `reading.FLOOR`, or none, is refused (`words.NO_GADFLY`); its schema at the floor is `tests/gadfly/frame.schema.json`, held by `scripts/with_gadfly.py`.
 - **The one rule for a reading.** A kept row counts only where `reading.stands` holds it: its runs
   in a run's own folder, its records that folder's digest, and its frame the row's own, read among the plans the frame names (`machine.readings`, `account.current`). With the check on, it reads again to its outcome.
@@ -535,6 +536,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `hidden/` | The paths a snapshot holds though git hides them; not watched. |
 | `retired/<hash>.json` | The person's ticks of a retired plan, out of `approved.json`, under the name of its file in `.frame/retired/`. Never read by the check. |
 | `live/<session id>.json` | The band's line, as the live file gives it. |
+| `stood.json` | The outcome Gadfly read again from a kept reading's records, by those records and its version, the newest `reading.STOOD_KEEP`; a hook's own write, its bytes in the watch. |
 | `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, the digests of the last `watch.ROWS` log rows, and of the bytes each hook write of an account left. |
 | `watch.lock`, `commands.lock`, `mark.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; the mark's, held while any snapshot is committed and the head written; and the reading's, held while it reads. Never deleted. |
 | `writer/`, `withhold.json` | Where the writer runs, and the patterns Gadfly withholds. |

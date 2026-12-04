@@ -58,6 +58,8 @@ REFUSED_FOR_NOW = re.compile(r"the\x20router\x20answered\x20(429|5\d\d)(?:\x20\(
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 _VERSIONS: dict = {}  # each gadfly program's version, once a process
 _STOOD: dict = {}  # the outcome each kept reading's records were read again to, once a process
+_KEPT: dict = {}  # stood.json as the watch vouches for it, read once a process, by its machine folder
+STOOD_KEEP = 4096  # the outcomes stood.json keeps, the newest last
 
 
 def chosen() -> tuple[Optional[str], Optional[str]]:
@@ -983,11 +985,66 @@ def stands(where: Path, row, place: str, claim: dict, deadline: float, again: bo
         return None
     key = claims.digest("stood", {"runs": row["runs"], "records": row["records"]}, row["outcome"])
     if key not in _STOOD:
-        found, why = reread(where, folder, deadline)
-        if found is None:
-            return why
+        version = _gadfly_version(deadline)
+        kept = _stood_key(row, version)
+        found = _kept_of(where).get(kept) if kept is not None else None
+        if found != row["outcome"]:  # nothing kept, or another outcome: read again, never decided by what was kept
+            found, why = reread(where, folder, deadline)
+            if found is None:
+                return why
+            if kept is not None:
+                _keep_stood(where, kept, found)
         _STOOD[key] = found
     return None if _STOOD[key] == row["outcome"] else "outcome"
+
+
+def _stood_key(row: dict, version: Optional[tuple]) -> Optional[str]:
+    """What an outcome read again is kept by: the run's folder, the digest of its records whole, and the version of
+    the Gadfly that read them; none where there is no version, so nothing is kept or taken."""
+    return None if version is None else claims.digest("stood-kept", row["runs"], row["records"], list(version))
+
+
+def _kept_of(where: Path) -> dict:
+    """The outcomes stood.json keeps, once a process, only where the watch vouches for its bytes as a hook's own
+    write; none where another hand wrote it, the watch is broken, or no watch records it."""
+    if where not in _KEPT:
+        held: dict = {}
+        try:
+            raw = machine.mine(where, machine.STOOD, machine.RECORD_BYTES)
+            if watch.own(where, machine.STOOD, raw, strict=True):
+                found = claims.strict(raw.decode("utf-8"))
+                held = found if isinstance(found, dict) else {}
+        except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
+            held = {}
+        _KEPT[where] = {k: v for k, v in held.items() if isinstance(v, str) and v in machine.OUTCOMES}
+    return _KEPT[where]
+
+
+def _keep_stood(where: Path, key: str, found: str) -> None:
+    """The outcome Gadfly gave from a reading's records, kept by them and its version as the hook's own write, the
+    newest STOOD_KEEP, beside what another process kept meanwhile; let go where the watch's lock cannot be had, so the
+    next process reads it again."""
+    merged: dict = {}
+
+    def write() -> None:  # under the watch's lock: what stood.json holds now, read again, with this one added
+        _KEPT.pop(where, None)
+        held = {k: v for k, v in _kept_of(where).items() if k != key}
+        merged.update(list({**held, key: found}.items())[-STOOD_KEEP:])
+        machine.keep_json(where / machine.STOOD, merged)
+
+    if watch.kept(where, (machine.STOOD,), write, optional=True):
+        _KEPT[where] = merged
+
+
+def _gadfly_version(deadline: float) -> Optional[tuple]:
+    """The installed Gadfly's version, asked once a process, as the floor's check asks it; None where there is none."""
+    program = shutil.which("gadfly")
+    if program is None or _too_old(program, deadline) is not None:
+        return None
+    try:
+        return _VERSIONS.get((program, Path(program).stat().st_mtime))
+    except OSError:
+        return _VERSIONS.get((program, None))
 
 
 def reread(where: Path, folder: Path, deadline: float) -> tuple[Optional[str], Optional[str]]:

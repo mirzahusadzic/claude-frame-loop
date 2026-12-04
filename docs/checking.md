@@ -177,7 +177,8 @@ evidence is cut, or that does not turn when the question does, never rested on t
 
 - <a id="n20"></a>**A row passes only on evidence kept on your machine that still stands.** Every reading keeps
   Gadfly's records in your machine folder, with a digest over them and the question that asked them. A kept reading
-  counts only where the digest still matches, and Gadfly reads the same outcome again from the records alone.
+  counts only where the digest still matches, and Gadfly read the same outcome from the records alone, once for those
+  records and that Gadfly.
 - **Only plans still in the frame are read.** A kept reading counts only for a plan the frame still names, and each
   finished plan's own records stay beside the flat ones with nothing deleted.
 - **About this row and this work.** It counts only where its question was about this row, its step, this work and

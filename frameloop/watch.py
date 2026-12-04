@@ -319,10 +319,10 @@ def kept(where: Path, names: tuple, write=None, rows: tuple = (), optional: bool
                     now = machine._digest(where / name)
                     if now is not None:
                         held["files"][name] = now
-                if name.startswith(f"{machine.ACCOUNTS}/"):  # the bytes it left, the hook's own whoever wrote before
-                    written = _content(where, name)
-                    held[CONTENT].pop(name, None)
-                    held[CONTENT].update({name: written} if written is not None else {})
+            for name in (each for each in names if _bytes_kept(each)):  # the bytes it left, the hook's own
+                written = _content(where, name)
+                held[CONTENT].pop(name, None)
+                held[CONTENT].update({name: written} if written is not None else {})
             _append(
                 held,
                 {
@@ -404,18 +404,24 @@ def recorded(where: Path) -> set:
     return set(held["rows"]) if how == "ok" else set()
 
 
-def own(where: Path, name: str, data: Optional[bytes] = None) -> bool:
+def own(where: Path, name: str, data: Optional[bytes] = None, strict: bool = False) -> bool:
     """Whether a record of the machine folder holds the bytes a hook's own write left there, by its path from the
     machine folder. Where no watch is kept, as in a measure's own folder, or where an older release kept it before any
-    bytes were recorded, every record counts as it did; where the watch is broken, none does. `data`, where given, is
-    the file's bytes as its caller read them, so the answer and what the caller acts on cannot part."""
+    bytes were recorded, every record counts as it did, but `strict` counts none there; where the watch is broken,
+    none does. `data`, where given, is the file's bytes as its caller read them, so the answer and what the caller
+    acts on cannot part."""
     held, how = _read(where)
     if how != "ok":
-        return how == "absent"
+        return how == "absent" and not strict
     if CONTENT not in held:
-        return True
+        return not strict
     found = hashlib.sha256(data).hexdigest() if data is not None else _content(where, name)
     return found is not None and held[CONTENT].get(name) == found
+
+
+def _bytes_kept(name: str) -> bool:
+    """Whether the watch keeps the bytes a hook's write of this record left: an account, and what Gadfly read again."""
+    return name.startswith(f"{machine.ACCOUNTS}/") or name == machine.STOOD
 
 
 def _adopted(where: Path, held: dict) -> dict:
