@@ -174,8 +174,12 @@ class UpgradeTests(unittest.TestCase):
         project = Installed(self, "made-by-main")
         held = json_of(project.where / watch.WATCH)
         self.assertNotIn(watch.CONTENT, held)  # main's watch, as main kept it
+
         # a copy cannot keep a file's change time: each file stands as main left it, so the watch says so of the copy
-        held["files"] = {name: machine._digest(project.where / name) or state for name, state in held["files"].items()}
+        def now(name: str):  # a frame file is named from the project, every other record from the machine folder
+            return machine._digest((project.project if name.startswith(".frame/") else project.where) / name)
+
+        held["files"] = {name: now(name) or state for name, state in held["files"].items()}
         last = str(max(int(n) for n in held["chain"]))
         held["chain"][last]["state"] = watch._state(held)
         machine.write_whole(project.where / watch.WATCH, json.dumps(held, ensure_ascii=False, sort_keys=True) + "\n")
