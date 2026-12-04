@@ -383,9 +383,10 @@ SETTLE = (
     "with the part reframed, or checked by a command where no account of what a person sees can show it. A part not "
     "sure: make what changed show it plainly, or propose it checked by a command. A piece open again, not done, or "
     "whose check failed: finish it and declare it done again. A task that did not pass in its own words: propose the "
-    "plan again with the task reframed. To let the person dismiss a mismatch instead, propose the plan with all that "
-    "rests on the task as it stands, and the reason about that task: approved, the task is closed by them. One "
-    "proposal may reframe every row at once, its reason about one of them."
+    "plan again with the task reframed. To let the person close a task as it stands, propose that task alone with "
+    "all that rests on it, in the words, parts and checks they stand in, and the reason about it: approved, it is "
+    "closed by them; tasks left out stay, and one proposal closes one task. One proposal may reframe every row at "
+    "once, its reason about one of them."
 )
 AS_WHY = ", as {why}"  # a state and why in a sentence the session reads, as the block lays them side by side
 BLOCK_CHECKS = "Checks: {n} of {m}"

@@ -190,6 +190,15 @@ class WordsTests(unittest.TestCase):
                     self.assertLess(max(counts, default=-1), said.index("«"), said)
         self.assertEqual(words.NOW_CALLS.format(n=12, about=40), "12 of about 40 calls")
 
+    def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
+        for told in (
+            "propose that task alone with all that rests on it",  # no other task needed
+            "in the words, parts and checks they stand in",  # its words, never ids it cannot see
+            "tasks left out stay",
+            "one proposal closes one task",
+        ):
+            self.assertIn(told, words.SETTLE)
+
     def test_a_check_whose_writer_broke_every_rule_says_the_way_on_and_promises_no_run(self):
         said = words.check_failed(1, words.WRITER_FAULTED)
         self.assertNotIn("runs again", said)  # the same work gives the same answer, kept
