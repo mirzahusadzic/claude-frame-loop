@@ -110,8 +110,8 @@ const world = async ($: any, on: any, given: Given = {}) => {
     if (verb === 'line') { // the line as the hooks wrote it, where the watch recorded that write: a forged one is none
       const text = seen.files[`${FOLDER}/live/${args[0]}.json`]
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null })
-      const { line, tension, flags, alert, now, spent, units, unapproved, faults } = JSON.parse(text) // spend as `line` says it
-      return ok({ line, tension, flags: flags ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [] })
+      const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks } = JSON.parse(text) // spend as `line` says it
+      return ok({ line, tension, flags: flags ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [] })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
@@ -649,6 +649,16 @@ test('where frame-loop stands aside, /frame-loop shows the refusal as the Python
   const aside = 'frame-loop: this folder: not a git repository, so frame-loop stands aside'
   await world($, on, { aside })
   expect((await $.command.run(typed(''))).text).toBe(aside.replace('frame-loop: ', '')) // the host names it; never wrapped
+})
+
+test('a first /frame-loop of a session lists the open tasks, a file not as ticked beside them', async ($, on) => {
+  const unlike = 'frame-loop: .frame/frame.json: not as the person ticked it; what rests on it is open\n  ~ The list has tests.'
+  const task = '  · open  1  Notes keep the order they came in.'
+  const live = { line: '', tension: { open: 1, fulfilled: 1 }, flags: { unlike: 1 }, faults: [unlike], tasks: [task], parts: { passed: 1, total: 2, pieces: 2 }, at: 1 }
+  await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
+  const said = (await $.command.run(typed(''))).text ?? '' // before the band's clock has drawn any line
+  expect(said).toContain('Notes keep the order they came in.')
+  expect(said).toContain('not as the person ticked it') // beside the list, never in its place
 })
 
 test('with no plan, a frame file left out still draws the band', async ($, on) => {
