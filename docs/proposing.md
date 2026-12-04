@@ -137,6 +137,8 @@ The plan opens in a pane of its own, the picker, the moment it is kept. Its head
   before you approve. A group that holds nothing is left out of the bar.
 - **Review, then Yes.** Each row that asks something shows Review until you answer it, then Yes, in Decide and in Work
   alike.
+- **Any script.** Rows in Chinese, Japanese or Korean, or with emoji, fit the pane as Latin rows do. The picker counts
+  the columns each character takes on screen, and wraps only between whole characters.
 - **Without the keyboard.** Where the pane does not hold the keys, its last line says so: `ctrl+x tab` gives them to it,
   and a line you send at the prompt goes to the agent as your change to the whole plan.
 

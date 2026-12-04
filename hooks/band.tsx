@@ -1,6 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
+import { cells } from './band/cells'
 import { argvOf, digestsOf, droppedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Ran, Word } from './band/frameloop'
 import { LABELS, SCHEMA } from './band/labels'
@@ -376,7 +377,7 @@ const typing = async ($: $, text: string) => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Els = { Box: any; Button: any; Input: any; Text: any }
 const pieces = ({ Text }: Els, line: ScreenLine, k: number, pad = 0) => {
-  const used = line.segs.reduce((n, x) => n + x.text.length, 0)
+  const used = line.segs.reduce((n, x) => n + cells(x.text), 0)
   const fill: Seg[] = pad > used ? [{ text: ' '.repeat(pad - used) }] : used === 0 ? [{ text: ' ' }] : []
   return [...line.segs, ...fill].map((x, j) => (
     <Text key={`s${k}-${j}`} color={x.tone === 'accent' || x.cursor ? ACCENT : undefined} dimColor={x.tone === 'dim' ? true : undefined}

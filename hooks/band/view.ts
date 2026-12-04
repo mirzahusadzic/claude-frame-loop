@@ -3,6 +3,7 @@
 // body, `fit` keeps the header and the last line and windows the rest around the cursor. Every state is told by words
 // and glyphs alone; a tone only repeats them (`plain` is the screen with every tone taken away).
 import type { Found, Group, Hold, Item, Open } from '../../types'
+import { cells, cellsOf, chars, padTo, tailIn } from './cells'
 import { LABELS } from './labels'
 
 // A text from a file, made harmless: one row whatever it holds. A line break is shown as a mark in
@@ -49,8 +50,8 @@ export const rowsOf = (o: Open): RowView[] => {
   // a row's later lines hang under the first word after what it says it is, as a list's do under its first word
   const row = (id: string, text: string, notes: string[], details: string[], asks = false, before = false): RowView => {
     const status: Status = asks || notes.length ? (o.answered.includes(id) ? 'Yes' : 'Review') : ''
-    const label = text.indexOf(': ')
-    const lead = /^\s*(?:\d+[a-z]?\s+)?/.exec(text)?.[0].length ?? 0 // a row's number, or a piece's indent
+    const label = text.indexOf(': ') < 0 ? -1 : cells(text.slice(0, text.indexOf(': ')))
+    const lead = cells(/^\s*(?:\d+[a-z]?\s+)?/.exec(text)?.[0] ?? '') // a row's number, or a piece's indent
     return { id, text, status, notes, details, hang: label >= 0 && label < 24 ? label + 2 : Math.max(2, lead), ...(before ? { before } : {}) }
   }
   const pieces = p.items.map((it, n) => ({ it, n })).filter(e => e.it.owner !== 'parts')
@@ -59,7 +60,7 @@ export const rowsOf = (o: Open): RowView[] => {
   const linesOf = (it: Item): string[] => [
     ...it.parts.flatMap(part => [
       `${LABELS.partLead}${shown(part.words)}`,
-      ...(part.checked && part.checked !== part.words ? [`${' '.repeat(LABELS.partLead.length + 2)}${LABELS.detailChecked}${shown(part.checked)}`] : []),
+      ...(part.checked && part.checked !== part.words ? [`${' '.repeat(cells(LABELS.partLead) + 2)}${LABELS.detailChecked}${shown(part.checked)}`] : []),
     ]),
     ...p.holds.filter(h => h.byCommand && h.piece === it.words).map(h => `${LABELS.partLead}${LABELS.detailCommand}${shown(h.words)} · ${shown(h.detail)}`),
   ]
@@ -166,19 +167,19 @@ export const groupCount = (o: Open, g: Group): number =>
 export const groupsOf = (o: Open): Group[] => GROUPS.filter(g => g === 'decide' || groupRows(o, g).length > 0)
 
 // A path in `width` cells: whole where it fits; else cut from the left at a slash, the longest tail that fits, so the
-// file's own name stays; the bare name cut only where it alone is too long.
+// file's own name stays; the bare name cut only where it alone is too long, between its characters.
 export const pathIn = (path: string, width: number): string => {
-  if (path.length <= width) return path
-  const tail = [...path.matchAll(/\//g)].map(m => `${LABELS.cutLeft}${path.slice(m.index)}`).find(t => t.length <= width)
-  return tail ?? `${LABELS.cutLeft}${path.slice(-(Math.max(1, width - 1)))}`
+  if (cells(path) <= width) return path
+  const tail = [...path.matchAll(/\//g)].map(m => `${LABELS.cutLeft}${path.slice(m.index)}`).find(t => cells(t) <= width)
+  return tail ?? `${LABELS.cutLeft}${tailIn(path, Math.max(1, width - cells(LABELS.cutLeft)))}`
 }
 // Files in `width` cells, as Found draws them at the right: all where they fit, else the first and how many more,
 // since a list is counted and never cut through (rule 2).
 export const filesIn = (paths: string[], width: number): string => {
   const all = paths.join(', ')
-  if (all.length <= width || paths.length === 1) return pathIn(all, width)
+  if (cells(all) <= width || paths.length === 1) return pathIn(all, width)
   const more = ` ${LABELS.cutMore}${paths.length - 1}`
-  return `${pathIn(paths[0]!, width - more.length)}${more}`
+  return `${pathIn(paths[0]!, width - cells(more))}${more}`
 }
 
 // The key of the line enter opens under the stop they chose.
@@ -198,16 +199,40 @@ export const firstCursor = (o: Open): string => {
 export const MAX_WIDTH = 110
 // What a plan's check will spend, said above OK: «About 84 reader calls.»
 export const readsText = (calls: number) => `${LABELS.reads.about} ${calls} ${LABELS.reads.calls}.`
-// A text in lines of at most `w` cells, and `later` cells after the first, broken at a space where one is, else where
-// the line ends; nothing else of it changes, so their own words stay as typed.
+// Wide punctuation that closes what comes before it, which no line begins with.
+const CLOSES = '、。，．：；！？）」』】〕〉》'
+// A wide character a line may break beside, as Chinese and Japanese break between any two; Korean breaks at its
+// spaces, as Latin letters do.
+const ideograph = (one: string) => cellsOf(one) === 2 && !/^[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff]/.test(one)
+// Where a line may end in a text that does not fit: after a space, which the break takes, or beside an `ideograph`;
+// as [where the line ends, where the next begins], the last that fits first.
+const breaks = (x: string, width: number): [number, number] => {
+  const all = chars(x)
+  let used = 0
+  let at = 0
+  let found: [number, number] = [0, 0]
+  for (const [i, one] of all.entries()) {
+    const after = all[i - 1]
+    const may = !!after && after !== ' ' && !CLOSES.includes(one) && (ideograph(one) || ideograph(after))
+    if (one === ' ' && i > 0) found = [at, at + 1]
+    else if (may) found = [at, at]
+    used += cellsOf(one)
+    if (used > width) return found[0] > 0 ? found : [Math.max(at, all[0]!.length), Math.max(at, all[0]!.length)]
+    at += one.length
+  }
+  return [at, at]
+}
+// A text in lines of at most `w` cells, and `later` cells after the first, broken where `breaks` finds, else between
+// two characters where the line ends; nothing else of it changes, so their own words stay as typed. A line holds one
+// character at least, though it be wider than the line.
 const wrap = (x: string, w: number, later = w): string[] => {
   let width = Math.max(1, w)
   const out: string[] = []
   let rest = x
-  while (rest.length > width) {
-    const at = rest.lastIndexOf(' ', width)
-    out.push(at > 0 ? rest.slice(0, at) : rest.slice(0, width))
-    rest = at > 0 ? rest.slice(at + 1) : rest.slice(width)
+  while (cells(rest) > width) {
+    const [end, next] = breaks(rest, width)
+    out.push(rest.slice(0, end))
+    rest = rest.slice(next)
     width = Math.max(1, later)
   }
   return [...out, rest]
@@ -308,16 +333,17 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   const ruled = shownGroup === 'decide' || shownGroup === 'work'
   const cell = (segs: Seg[], status = '', tone?: Tone): Seg[] => {
     if (!ruled) return [{ text: ' ' }, ...segs]
-    const used = segs.reduce((n, x) => n + x.text.length, 0)
+    const used = segs.reduce((n, x) => n + cells(x.text), 0)
     return [{ text: ' ' }, ...segs, { text: ' '.repeat(Math.max(0, left - used)) }, { text: status ? '│ ' : '│' },
       ...(status ? [{ text: status, ...(tone ? { tone } : {}) }] : [])]
   }
   // a text under its lead, wrapped inside the left column with a space before the rule, each line after the first
-  // under the lead's width and `more` cells further in
+  // under the lead's width and `more` cells further in, though never so far in that a wide character has no room
   const wrapped = (lead: Seg[], text: string, tone?: Tone, more = 0): Seg[][] => {
-    const width = lead.reduce((n, x) => n + x.text.length, 0)
-    return wrap(text, left - width - 1, left - width - more - 1)
-      .map((piece, i) => [...(i ? [{ text: ' '.repeat(width + more) }] : lead), { text: piece, ...(tone ? { tone } : {}) }])
+    const width = lead.reduce((n, x) => n + cells(x.text), 0)
+    const hang = Math.max(0, Math.min(more, left - width - 3))
+    return wrap(text, left - width - 1, left - width - hang - 1)
+      .map((piece, i) => [...(i ? [{ text: ' '.repeat(width + hang) }] : lead), { text: piece, ...(tone ? { tone } : {}) }])
   }
   // the line right under the stop they chose: dim while empty. The host's field splits only at a newline typed and cuts
   // a longer line, so words that outgrow it are drawn whole above it, wrapped inside the table under where they begin,
@@ -333,8 +359,8 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   }
   // why it was asked again, its later lines under its first word after the lead, never at the border
   const again = ` ${LABELS.again}`
-  if (p.reason) wrap(shown(p.reason.words), w - again.length - 1).forEach((piece, i) =>
-    lines.push({ kind: 'reason', segs: [{ text: i ? ' '.repeat(again.length) : again }, { text: piece }] }))
+  if (p.reason) wrap(shown(p.reason.words), w - cells(again) - 1).forEach((piece, i) =>
+    lines.push({ kind: 'reason', segs: [{ text: i ? ' '.repeat(cells(again)) : again }, { text: piece }] }))
   // the table's head on Work alone, as it tells what would be built
   if (shownGroup === 'work') {
     lines.push({ kind: 'table', segs: cell([{ text: LABELS.build }], LABELS.check) })
@@ -346,21 +372,21 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     shownGroup !== 'decide' ? '' : i === 0 && !isRisk(r) ? LABELS.decideAsks : isRisk(r) && (i === 0 || !isRisk(all[i - 1]!)) ? LABELS.decideTakes : ''
   // in Decide the rows' names stand in one column, «1a», «1b» and «3» lined up, the cursor's mark left of them all
   const named = (r: RowView) => /^\s*(\S+)\s{2}(.*)$/s.exec(r.text)
-  const column = Math.max(0, ...all.map(r => named(r)?.[1]!.length ?? 0))
+  const column = Math.max(0, ...all.map(r => cells(named(r)?.[1] ?? '')))
   const inColumn = (r: RowView): RowView => {
     const m = named(r)
     if (shownGroup !== 'decide' || !m) return r
-    const text = `${m[1]!.padEnd(column)}  ${m[2]}`
-    const label = text.indexOf(': ')
+    const text = `${m[1]!}${padTo(m[1]!, column)}  ${m[2]}`
+    const label = text.indexOf(': ') < 0 ? -1 : cells(text.slice(0, text.indexOf(': ')))
     return { ...r, text, hang: label >= 0 && label < 24 + column ? label + 2 : column + 2 }
   }
   // Found's files at the right, in a column at most a third of the picker wide, by `filesIn`, and whole under d (rule 2)
-  const fileCol = shownGroup === 'found' ? Math.min(Math.floor((w - 3) / 3), Math.max(0, ...all.map(r => (r.files ?? []).join(', ').length))) : 0
+  const fileCol = shownGroup === 'found' ? Math.min(Math.floor((w - 3) / 3), Math.max(0, ...all.map(r => cells((r.files ?? []).join(', '))))) : 0
   const filed = (r: RowView) => {
     const room = w - 3 - (fileCol ? fileCol + 2 : 0)
     const file = r.files?.length ? filesIn(r.files, fileCol) : ''
     wrap(r.text, room, room).forEach((piece, i) => lines.push({ kind: 'row', ...on(r.id), segs: [{ text: ' ' }, ...(i ? [{ text: '  ' }] : gutter(r.id)),
-      { text: piece }, ...(i || !file ? [] : [{ text: ' '.repeat(room - piece.length + 2) }, { text: file, tone: 'dim' as const }])] }))
+      { text: piece }, ...(i || !file ? [] : [{ text: ' '.repeat(room - cells(piece) + 2) }, { text: file, tone: 'dim' as const }])] }))
   }
   for (const [i, r] of all.map(inColumn).entries()) {
     const heading = headed(r, i)
@@ -379,7 +405,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     if (o.details === r.id) {
       for (const d of r.details) {
         // a wrapped detail line begins under its own first word, past a part's mark
-        const hang = /^\s*(?:· )?/.exec(d)?.[0].length ?? 0
+        const hang = cells(/^\s*(?:· )?/.exec(d)?.[0] ?? '')
         for (const [i, piece] of wrap(d, left - 5, left - 5 - hang).entries()) {
           lines.push({ kind: 'detail', ...on(r.id), segs: cell([{ text: `    ${i ? ' '.repeat(hang) : ''}${piece}`, tone: 'dim' }]) })
         }
@@ -418,7 +444,7 @@ export const footPieces = (sc: Screen): string[] => {
   return [...(f.lead ? [`${f.lead}${keys.length ? ' ' : ''}`] : []), ...keys]
 }
 // The rows a text takes at the picker's width.
-const heightAt = (x: string, width: number) => Math.max(1, Math.ceil(x.length / Math.max(1, width)))
+const heightAt = (x: string, width: number) => Math.max(1, Math.ceil(cells(x) / Math.max(1, width)))
 // The rows the last line takes: the help list a line each, wrapped; else its pieces laid out in rows, a piece wider
 // than a row taking rows of its own.
 const footRows = (sc: Screen) => {
@@ -427,10 +453,10 @@ const footRows = (sc: Screen) => {
   let rows = 0
   let used = width
   for (const x of footPieces(sc)) {
-    if (used + x.length <= width) used += x.length
+    if (used + cells(x) <= width) used += cells(x)
     else {
       rows += heightAt(x, width)
-      used = x.length > width ? width : x.length
+      used = cells(x) > width ? width : cells(x)
     }
   }
   return Math.max(1, rows)

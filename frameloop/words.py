@@ -11,6 +11,8 @@ import json
 import re
 from typing import Optional, Sequence
 
+from frameloop import cells
+
 # Characters no line of the tool's may hold: controls, line and paragraph separators, and marks that change the
 # direction of text or hide in it. The form refuses them in a frame's words; text from elsewhere shows them escaped.
 UNSHOWN = (
@@ -904,7 +906,7 @@ TENSIONS = {
 OUTCOME_WHYS = {"gap": BLOCK_GAP, "silent": BLOCK_UNSPOKEN, "doubt": BLOCK_DOUBT}  # why, where the check gave none
 KINDS = {"added": ADDED, "modified": MODIFIED, "deleted": DELETED}
 SHOWN = 5  # items named in a line the person reads before the rest are counted, as a person takes a line in
-GOT_CHARS = 60  # what a fault shows of the value it got, before it is cut
+GOT_CELLS = 60  # what a fault shows of the value it got, in a terminal's cells, before it is cut between characters
 
 PAGE = (
     "What frame-loop says",
@@ -1748,7 +1750,7 @@ def _got(value) -> str:
     if isinstance(value, dict):
         return GOT_KEYS.format(keys=", ".join(inert(str(key)) for key in sorted(value))) if value else GOT_EMPTY
     shown = inert(json.dumps(value, ensure_ascii=False))
-    return shown if len(shown) <= GOT_CHARS else GOT_CUT.format(shown=shown[:GOT_CHARS])
+    return shown if cells.cells(shown) <= GOT_CELLS else GOT_CUT.format(shown=cells.head_in(shown, GOT_CELLS))
 
 
 def reason_unknown(about: str, at_place: str) -> str:
@@ -1832,11 +1834,11 @@ def hold_row(said: str, result: str, detail: Optional[str], touched: tuple = (),
 
 def _laid(head: str, more: list, found: list) -> str:
     """A block's lines: its head, the turn's own pieces in one line, then a line a row, state first, in a column as
-    wide as the longest state shown, its words whole, and its reasons whole after them."""
-    width = max([len(state) for _, state, _, _ in found], default=0)
+    wide as the longest state shown, in a terminal's cells, its words whole, and its reasons whole after them."""
+    width = max([cells.cells(state) for _, state, _, _ in found], default=0)
     lines = []
     for mark, state, said, whys in found:
-        slots = {"mark": mark, "state": state, "gap": " " * (width - len(state) + 2), "words": said}
+        slots = {"mark": mark, "state": state, "gap": " " * (width - cells.cells(state) + 2), "words": said}
         if len(whys) > 1:
             lines.append(BLOCK_WHY_TWO.format(detail=whys[0], why=SEP.join(whys[1:]), **slots))
         else:

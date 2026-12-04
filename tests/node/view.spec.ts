@@ -648,3 +648,108 @@ test('d shows the person no word of the ledger: no layer, role, provenance or st
   const ledger = /\b(user_posture|implementation|evidence|established|proposed|observed|source_supported)\b/
   for (const r of [...rowsOf(o), ...groupRows(opened(found), 'found')]) for (const d of r.details) assert.ok(!ledger.test(d), d)
 })
+
+// Cells as a terminal draws them, told apart here from the band's own measure: two for the Chinese, Japanese and
+// Korean and the emoji these rows hold, none for a mark, a tone or a selector after a wide emoji, one for the rest.
+const terminal = (x: string) => {
+  let n = 0
+  let before = 1
+  for (const c of x) {
+    const cp = c.codePointAt(0)!
+    const wide = /[\u3000-\u30ff\u3400-\u9fff\uac00-\ud7a3\uff01-\uff60]/u.test(c) || (cp >= 0x1f300 && cp <= 0x1faff && !(cp >= 0x1f3fb && cp <= 0x1f3ff))
+    if (/\p{M}/u.test(c) || (cp >= 0x1f3fb && cp <= 0x1f3ff)) n += c === '\ufe0f' ? 2 - before : 0
+    else if (cp >= 0x1f1e6 && cp <= 0x1f1ff) n += 1 // a flag is two of these
+    else n += wide ? 2 : 1
+    if (!/\p{M}/u.test(c)) before = wide ? 2 : 1
+  }
+  return n
+}
+// What a cut inside a character leaves: half an emoji, a mark or a tone with nothing before it, half a flag.
+const broken = (x: string) => {
+  const t = x.trimStart()
+  return /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(x) || /^[\p{M}\u{1f3fb}-\u{1f3ff}]/u.test(t) ||
+    (t.match(/[\u{1f1e6}-\u{1f1ff}]/gu) ?? []).length % 2 === 1
+}
+const WIDE_WORDS = [
+  '添加命令接受一个或多个标签选项，并把每个标签都保存在笔记里，按照给出的顺序排列，不改变大小写',
+  'ノートの一覧は番号付きで表示され、追加された順番に並び、各行は一つのノートだけを示す',
+  '메모 목록은 번호가 매겨져 표시되고 추가된 순서대로 정렬되며 각 줄에는 메모가 하나만 있습니다',
+  'Notes keep a ❤️ and a 👍🏽 next to their 🇸🇪 tags, so 🎉🎉🎉🎉 shows each one 🙂 in the list as saved',
+  '🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽👍🏽🇸🇪🇸🇪🇸🇪🇸🇪🇸🇪🇸🇪🇸🇪🇸🇪🇸🇪🇸🇪🇸🇪🇸🇪',
+  'add 保存 the tags 标签 given, 日本語のタグ and 한국어 태그 alike, each 👍🏽 kept cafe\u0301 as typed',
+] as const
+const widePlan = () => {
+  const raw = JSON.parse(JSON.stringify(PIECES_FILE))
+  raw.items[0].words = WIDE_WORDS[0]
+  raw.items[1].words = WIDE_WORDS[3]
+  raw.items[2].words = WIDE_WORDS[1]
+  raw.items[3].words = WIDE_WORDS[4]
+  raw.items[4].words = WIDE_WORDS[2]
+  raw.items[2].ledger.parts[0].ask = `${WIDE_WORDS[5]}？`
+  raw.items[2].ledger.parts[1].words = WIDE_WORDS[5]
+  raw.holds[0].words = WIDE_WORDS[1]
+  raw.reason = { words: WIDE_WORDS[2], about: WIDE_WORDS[0] }
+  const lab = (id: string) => ({ id, layer: 'evidence', role: 'evidence', provenance: 'source_supported', status: 'observed' })
+  raw.found = [
+    { ...lab('F1'), words: WIDE_WORDS[0], rests: [{ kind: 'lines', path: '文档/说明/一个非常长的文件名字在这里.md', from: 1, to: 1 }] },
+    { ...lab('F2'), words: WIDE_WORDS[3], rests: [{ kind: 'lines', path: 'docs/🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉🎉.md', from: 1, to: 1 }] },
+  ]
+  return raw
+}
+
+test('rows in Chinese, Japanese, Korean and emoji fit their room at every width, the rule in one column, no character cut', () => {
+  const plan = opened(widePlan())
+  const states = (g: 'decide' | 'work' | 'found' | 'checks') => {
+    const o = group(plan, g)
+    return [o, ...stopsOf(o).map(stop => at(o, { type: 'go', stop }, { type: 'details' })),
+      at(o, { type: 'press' }, { type: 'typed', text: WIDE_WORDS[5] })]
+  }
+  for (let width = 24; width <= MAX_WIDTH + 10; width++) {
+    for (const g of ['decide', 'work', 'found', 'checks'] as const) {
+      for (const o of states(g)) {
+        const sc = screen(o, width, '笔记', WIDE_WORDS[3], false, true) // with an alert under the header
+        const lines = plain(sc)
+        const rule = lines.find(l => l.includes('┼'))
+        const column = rule ? terminal(rule.slice(0, rule.indexOf('┼'))) : -1
+        sc.lines.forEach((l, i) => {
+          const line = lines[i]!
+          if (l.kind !== 'head' && l.kind !== 'groups') assert.ok(terminal(line) <= sc.width, `${width} ${g}: ${terminal(line)} cells: ${line}`)
+          assert.ok(!broken(line) && l.segs.every(s => !broken(s.text)), `${width} ${g}: cut inside a character: ${line}`)
+          if (['row', 'note', 'detail', 'input', 'typed'].includes(l.kind) && line.includes('│') && column >= 0) {
+            assert.equal(terminal(line.slice(0, line.indexOf('│'))), column, `${width} ${g}: ${line}`)
+          }
+        })
+      }
+    }
+  }
+})
+
+test('a row in Chinese and a row with emoji, as the picker draws them at 81 columns', () => {
+  assert.deepEqual(drawn(group(opened({ ...widePlan(), reason: null }), 'work'), 81).slice(4, 10), [
+    '   1  添加命令接受一个或多个标签选项，并把每个标签都保存在笔记里，按照给 │',
+    '      出的顺序排列，不改变大小写                                         │',
+    '        ノートの一覧は番号付きで表示され、追加された順番に並び、各行は一 │',
+    '        つのノートだけを示す                                             │',
+    '   2  Notes keep a ❤️ and a 👍🏽 next to their 🇸🇪 tags, so 🎉🎉🎉🎉 shows  │',
+    '      each one 🙂 in the list as saved                                   │',
+  ])
+})
+
+test('a header in wide characters is counted in the rows it takes, as one of as many cells in Latin letters', () => {
+  const o = opened(PLAN)
+  for (const width of [30, 40, 81]) {
+    assert.equal(heightOf(screen(o, width, '笔记'.repeat(12), '', false, true)), heightOf(screen(o, width, 'ab'.repeat(24), '', false, true)))
+  }
+})
+
+test('Found cuts a path in wide characters to its column in cells, at a slash, and its bare name between characters', () => {
+  assert.equal(pathIn('文档/说明/文件名字.md', 14), '…/文件名字.md')
+  assert.equal(pathIn('文档/说明/一个非常长的文件名字.md', 12), '…文件名字.md')
+  assert.equal(pathIn('docs/🎉🎉🎉🎉🎉🎉.md', 8), '…🎉🎉.md')
+  for (let width = 9; width <= 24; width++) { // a column holds a third of the picker, nine cells at the least
+    for (const paths of [['文档/说明/一个非常长的文件名字.md'], ['docs/🎉🎉🎉🎉🎉🎉.md', '标签.md'], ['한국어/파일.md', 'b.md']]) {
+      const shown_ = filesIn(paths, width)
+      assert.ok(terminal(shown_) <= width && !broken(shown_), `${paths} in ${width}: ${shown_}`)
+    }
+  }
+})

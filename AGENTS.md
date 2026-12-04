@@ -140,6 +140,7 @@ Four rules hold for every length, width and cut the tool makes. The screen's sta
 - **A width from the screen (4)** where the code can know it; where it cannot, the state comes first and free text after it wraps by itself.
 - **The block** (`words.pieces_block`) knows no width: its state first, each task's or row's words whole, nothing padded after.
 - **The picker** is the pane's `bodyColumns` wide, at most `view.MAX_WIDTH`, and all in it wraps under its own first word. `view.fit` windows a long list and counts what is out of view (2).
+- **Measured in cells.** Every width, pad, cut and wrap of the picker, and the block's column of states, counts a terminal's cells by one table on both sides (`cells.ts`, `frameloop/cells.py`), never `.length` or `len`. A wide character or emoji takes two, a cut falls between whole characters, and a row's `ledger.ROW_CHARS` still counts characters.
 - **The band** is cut at its end by the host: a warning wraps (3), and every other line puts its state and counts before any quoted words (2).
 - **A list stops at five** in a line the person reads (`words.listed`, `words.SHOWN`), and so do the rows not as ticked. A line the session alone reads may keep the whole list.
 - **The request, cut by the person's choice.** Against rule 1, it keeps their newest messages and folds a long paste to one line (`frameloop.requestOf`, `folded`), a bound the person chose, and says what was left out.
@@ -536,6 +537,7 @@ Which file holds what, and the names to look for.
 | --- | --- |
 | `frameloop/__init__.py` | The package, with its docstring alone. |
 | `frameloop/words.py` | Every sentence, as a template; `TOLD` sets them out in order. |
+| `frameloop/cells.py` | Text measured in a terminal's cells, as the band's `cells.ts` measures it: the table of wide characters, the characters a person sees, and a cut between them. |
 | `frameloop/host.py` | The system's forms: the home, held folders, no-follow reads, locks, processes, shells, whole replacement, Windows ACLs. |
 | `frameloop/claims.py` | The frame file read and checked; ids, digests and ticks; the tree by place. |
 | `frameloop/ledger.py` | The ledger: its prompt, its form, the plan built from it, and what a task reaches. |
@@ -557,6 +559,7 @@ Which file holds what, and the names to look for.
 | `hooks/band.tsx` | The band's shell: host events, effects, the pane and the line, the tools, and the look. |
 | `hooks/band/picker.ts` | The picker as `(state, event) -> (state, effects)`. |
 | `hooks/band/view.ts` | What the picker shows: `paneScreen`, `pieceGroups`, `fit`, `pageTo`, `heightOf`, `plain`. |
+| `hooks/band/cells.ts` | Text measured in a terminal's cells: `cells`, `chars`, `tailIn`, `padTo`, and the table `frameloop/cells.py` holds too. |
 | `hooks/band/line.ts` | The line above the prompt, and the `/frame-loop` command. |
 | `hooks/band/frameloop.ts` | Each verb's arguments, and each answer and file read back. |
 | `hooks/band/labels.ts` | Every fixed word of the band, and the `propose` tool's schema. |
@@ -603,6 +606,7 @@ What is easy to get wrong, and what breaks when it is.
 | The pane's rows | An open asked inside a move of the host's waits on that move, so the band's clock opens the pane again where it wants more rows (`paneNow` with `grow`). |
 | Drawing is pure | A `ui.render` hook may read state, never write it, and every `read` of one dispatch reads one moment, so an effect carries what it needs. |
 | The prompt's hint | The prompt box takes no plugin's hint safely, so the hint is the pane's last line, which says what enter sends once `prompt.edit` finds text there (the `drafted` atom). |
+| A text's width | `.length` counts UTF-16 units and `len` code points, never the cells a terminal draws. Measure with `cells` and cut with `tailIn` or `head_in`, or a Chinese row runs past the pane and an emoji is split. |
 | Blank lines and padding | A blank line is drawn as a space, as an empty Text takes no row, and each stop is padded to the picker's width for the host's focus look. |
 | The band's clock | The `beat` atom moves only while a run goes on, so nothing is drawn again at rest. |
 | The host's kit | It raises no `ui.close` of the person's and lands no `$.ui.focus`, so its tests stand a pane gone from `ui.panes` for a close, hold `autoFocus` drawn, and take `{ plugin: '*' }` for the host's move. |

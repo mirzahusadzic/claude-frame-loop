@@ -1114,6 +1114,21 @@ test('a change longer than its line is drawn whole above it inside the table: th
   expect(seen.submitted).toEqual([]) // typing sends nothing
 })
 
+// Cells as a terminal draws the rows below: two for each Chinese character, one for the rest.
+const cellsIn = (x: string) => [...x].reduce((n, c) => n + (/[\u3000-\u303f\u4e00-\u9fff\uff01-\uff60]/.test(c) ? 2 : 1), 0)
+
+test('a row in Chinese is padded to the picker’s width in cells: no line runs past the pane, and the rule stays in its column', async ($, on) => {
+  const { propose } = await world($, on)
+  const words = '笔记列表按添加的顺序编号显示，每一行只显示一条笔记，编号从一开始'
+  await propose({ ...PLAN, items: PLAN.items.map((it: any, k: number) => (k === 1 ? { ...it, words } : it)) })
+  const { lines, text } = await look($, { bodyColumns: 81 })
+  expect(text).toContain('笔记列表')
+  const ruled = lines.filter(l => l.includes('│'))
+  expect(ruled.length).toBeGreaterThan(1)
+  for (const line of lines.slice(2, -1)) expect(cellsIn(line)).toBeLessThanOrEqual(81) // the header and the keys wrap in the host
+  for (const line of ruled) expect(cellsIn(line.slice(0, line.indexOf('│')))).toBe(cellsIn(ruled[0]!.slice(0, ruled[0]!.indexOf('│'))))
+})
+
 test('the ring moved off the line closes it, nothing sent and nothing answered', async ($, on) => {
   const { seen, propose, clock, ring } = await world($, on)
   await propose()
