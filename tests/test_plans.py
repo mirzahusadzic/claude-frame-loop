@@ -207,6 +207,22 @@ class FinishedPlanTests(unittest.TestCase):
         runs += [each for one in pieces.of(seen.tree, seen.sets).values() for each in one["holds"]]
         self.assertNotIn("The old list check.", [each["words"] for each in runs])  # not as one taken out by a hand
 
+    def test_a_new_plan_may_take_the_ids_of_a_finished_plan_its_approval_retires(self):
+        scene = Scene(self)
+        labels = {"layer": "user_posture", "role": "commitment", "provenance": "declared", "status": "established"}
+        done = closed_task(A)
+        scene.frame(frame("", [{**done, "ledger": {"id": "A1", **labels, "rests": []}}]))
+        scene.write("README.md")
+        scene.commit()
+        scene.approve("")
+        kept = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        self.assertIsNotNone(kept["id"], kept)  # A1 is free once the finished plan that holds it is retired
+        live = frame("", [{**claim(A, owner="parts", plan="A"), "ledger": {"id": "A1", **labels, "rests": []}}])
+        scene.frame(live)  # an open plan stays at the approval: its ids are still its own
+        scene.approve("")
+        refused = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        self.assertIsNone(refused["id"], refused)
+
     def test_a_finished_plan_is_retired_whole_in_frame_retired(self):
         scene = Scene(self)
         held = finished_frame(A, B)
