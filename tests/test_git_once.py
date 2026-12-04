@@ -5,6 +5,7 @@ byte; and the git processes of each event, counted, stay few and do not grow wit
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import hashlib
 import json
 import os
 import re
@@ -138,7 +139,14 @@ def gathered(test, name: str) -> dict:
     found["line"] = record.line()
     record.prompt("Nothing more.")
     found["block"] = timeless(record.turn())
-    return json.loads(json.dumps(found, ensure_ascii=False, sort_keys=True).replace(str(record.outside), "<outside>"))
+    plain = json.loads(json.dumps(found, ensure_ascii=False, sort_keys=True).replace(str(record.outside), "<outside>"))
+    plain["owners"] = [digested(each) for each in plain["owners"]]  # the bulk of a record: each snapshot by its digest
+    return plain
+
+
+def digested(owners) -> str:
+    """The owners of every line at one snapshot as one digest, equal only where they are equal whole."""
+    return hashlib.sha256(json.dumps(owners, sort_keys=True).encode("ascii")).hexdigest()
 
 
 def golden(name: str) -> Path:
