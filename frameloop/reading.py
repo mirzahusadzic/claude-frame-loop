@@ -43,7 +43,7 @@ PARALLEL = 7
 GADFLY_SECONDS = 540
 AGAIN_AFTER = 5.0
 LABELS = ["yes", "no", "unclear"]
-# The reader the person chooses by FRAME_LOOP_READER: Sonnet unless it names Luna. Both read with no thinking at all,
+# The reader the person chooses by FRAME_LOOP_READER: Luna unless it names Sonnet. Both read with no thinking at all,
 # since a reader that reasons talks itself out of a firm answer, and neither trains on what it is sent: Luna goes only
 # to OpenAI's own endpoint, which the router asks to collect nothing.
 READER_SETTING = "FRAME_LOOP_READER"
