@@ -461,17 +461,30 @@ def _claim(item: dict, plan: str = "", ground: Optional[str] = None) -> dict:
 
 
 def _omitted(frame: dict, proposal: dict, plan: str) -> dict:
-    """Take out the rows, checks and found items of a plan laid out again that the new plan no longer holds, and give
-    them as the file kept beside the frame. Nothing of another plan is touched."""
-    kept_words = {item["words"] for item in proposal["items"]}
+    """Take out the rows, checks and found items of a plan laid out again that the new plan no longer holds under a
+    task it lays out again, and give them as the file kept beside the frame. A task it does not lay out stays whole,
+    a row it holds as a part stays, and nothing of another plan is touched; the joined plan of a frame an earlier
+    release wrote loses only what the new plan names by its ids (`_displace`)."""
+    old = claims.only(frame, plan)
+    if plan == "":
+        return {**old, "claims": [], "holds": [], claims.FOUND: []}
+    parts = [part for item in proposal["items"] for part in (item.get(LEDGER) or {}).get("parts") or []]
+    kept_words = {item["words"] for item in proposal["items"]} | {part["words"] for part in parts}
     kept_holds = {(hold["words"], hold.get("piece")) for hold in proposal["holds"]}
     kept_found = {each["id"] for each in proposal["found"]}
-    old = claims.only(frame, plan)
+    laid = [item for item in proposal["items"] if item["owner"] == "parts" and item["narrows"] is None]
+    ids = {(item.get(LEDGER) or {}).get("id") for item in laid} - {None}
+    tasks = {item["words"] for item in laid} | {  # a task laid out again, in its words or reworded under its id
+        each["words"] for each in old["claims"] if (each.get(LEDGER) or {}).get("id") in ids
+    }
+    under = _resting(old, ledger.reach(frame), tasks)
     left = {
         **old,
-        "claims": [each for each in old["claims"] if each["words"] not in kept_words],
-        "holds": [each for each in old["holds"] if (each["words"], each.get("piece")) not in kept_holds],
-        claims.FOUND: [each for each in old.get(claims.FOUND, []) if each["id"] not in kept_found],
+        "claims": [each for each in old["claims"] if each["words"] not in kept_words and under(each)],
+        "holds": [
+            each for each in old["holds"] if (each["words"], each.get("piece")) not in kept_holds and under(each)
+        ],
+        claims.FOUND: [each for each in old.get(claims.FOUND, []) if each["id"] not in kept_found and under(each)],
     }
     gone_words = {each["words"] for each in left["claims"]}
     gone_holds = {(each["words"], each.get("piece")) for each in left["holds"]}
@@ -488,6 +501,34 @@ def _omitted(frame: dict, proposal: dict, plan: str) -> dict:
         each for each in frame.get(claims.FOUND, []) if not (claims.plan_of(each) == plan and each["id"] in gone_found)
     ]
     return left
+
+
+def _resting(frame: dict, reached: dict, again: set):
+    """Whether a row, check or item found of a plan rests on a task laid out again, `again` by their words: by the
+    tasks each of its items reaches (`ledger.reach`), a piece by its parts and what it rests on, a check of a piece by
+    that piece, and a row by the task its `of` names. A row the frame keeps no such link for, as a frame made by hand,
+    rests on each task of its plan; a task on itself alone, so it leaves only where it is laid out again reworded."""
+    tasks = [each for each in frame["claims"] if each["owner"] == "parts" and each["narrows"] is None]
+    named = {(each.get(LEDGER) or {}).get("id"): each["words"] for each in tasks}
+
+    def roots(thing: dict) -> set:
+        labels = thing.get(LEDGER) or {}
+        found = set(reached.get(labels.get("id"), ())) | set(reached.get(thing.get("id"), ()))
+        found |= {ref.get("id") for ref in labels.get("rests") or [] if isinstance(ref, dict)}
+        for part in labels.get("parts") or []:
+            found |= set(reached.get(part.get("id"), ()))
+        said = {named[ident] for ident in found if ident in named}
+        return said | ({thing["of"]} if thing.get("of") in named.values() else set())
+
+    pieces = {each["words"]: roots(each) for each in frame["claims"] if each["narrows"] is None}
+
+    def under(thing: dict) -> bool:
+        if thing in tasks:  # a task leaves only reworded under its id; one the new plan does not lay out stays
+            return thing["words"] in again
+        found = pieces.get(thing.get("piece"), set()) | roots(thing)
+        return bool(found & again) if found else bool(again & set(named.values()))
+
+    return under
 
 
 def _displace(frame: dict, proposal: dict, plan: str) -> None:

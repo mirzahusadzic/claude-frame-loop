@@ -136,6 +136,19 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
     return _kept(project, held, again)
 
 
+def _anew(project: Path, items: list) -> set:
+    """The pieces of a plan its approval will have read anew: each that the frame does not hold in the same words
+    with the same step. A piece laid out again as it stands keeps its readings, and a task closed as it stands reads
+    nothing."""
+    root = claims.load(project).frames.get("")
+    held = {(row["words"], claims.step_digest(row)) for row in (root or {}).get("claims", []) if row["narrows"] is None}
+    return {
+        row["words"]
+        for row in items
+        if row["owner"] == "work" and row["narrows"] is None and (row["words"], claims.step_digest(row)) not in held
+    }
+
+
 def _past_bound(draft: dict) -> bool:
     """Whether the items and steps of a ledger, what a plan writes into its frame, are already past the bound a frame
     is read up to; the person's request, which no frame holds, is not counted."""
@@ -260,7 +273,7 @@ def show(ref: str) -> int:
         return _answer({"proposal": None, "said": refused or words.no_proposal(ref)}, 1)
     where = machine.folder(project)
     items = held[0].get("items") if held[0].get("kind") == "piece" else None
-    parts, tasks, calls = reading.cost(items) if isinstance(items, list) else (0, 0, 0)
+    parts, tasks, calls = reading.cost(items, _anew(project, items)) if isinstance(items, list) else (0, 0, 0)
     return _answer(
         {
             "proposal": held[0],

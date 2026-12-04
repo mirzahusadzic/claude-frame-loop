@@ -354,7 +354,7 @@ class PagesTests(unittest.TestCase):
         self.assertIn("joins the plans before it in the same frame", part)  # proposal._written adds to the root
         self.assertIn("A finished plan is retired whole", part)  # proposal._composed retires it beside the frame
         self.assertIn("A new plan starts fresh", part)  # claims.claim_id covers the plan
-        self.assertIn("Rows it no longer lays out are kept", part)  # proposal._omitted
+        self.assertIn("Rows it no longer lays out under a task it lays out again are kept", part)  # proposal._omitted
 
     def test_the_trust_page_says_frame_is_the_persons_to_commit_and_holds_no_tick(self):
         trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ")

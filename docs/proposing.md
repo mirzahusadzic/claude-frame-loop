@@ -50,7 +50,8 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   laid out again are a new row, read again.
 - **Laid out again, its own rows alone.** A plan proposed again with a reason replaces only the rows of its own plan,
   leaving other plans as they stand (see [when the check finds a mismatch](#when-the-check-finds-a-mismatch)). Rows it
-  no longer lays out are kept with what left, and the picker shows each to leave out.
+  no longer lays out under a task it lays out again are kept with what left, and the picker shows each to leave out. A
+  task it does not lay out stays as it is, and a frame from before 0.3 loses only what the new plan names.
 
 #### What your request is
 

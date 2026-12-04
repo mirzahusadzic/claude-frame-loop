@@ -114,17 +114,15 @@ class RelaidTests(unittest.TestCase):
         self.assertEqual(said["faults"], [])
         code, answer = scene.approving(said["id"], "--ticked", "0,1")
         self.assertEqual(code, 0, answer)
-        self.assertEqual(tasks(scene), [TASK])  # the task it no longer lays out leaves with the plan's leavings
+        self.assertEqual(tasks(scene), sorted([TASK, VIEWED]))  # a task it does not lay out stays as it is
         piece = next(each for each in frame(scene)["claims"] if each["words"] == P)
         self.assertEqual(
             [part["words"] for part in piece["ledger"]["parts"]],
             ["The list shows notes in the order they came.", "A new note appears at the end of the list."],
         )
         self.assertIn("The list tests pass.", [each["words"] for each in frame(scene)["holds"]])
-        self.assertNotIn("The viewer tests pass.", [each["words"] for each in frame(scene)["holds"]])
-        (gone, checks) = next(iter(lefted(scene).values()))
-        self.assertEqual(gone, [VIEWED, VIEWER])  # kept beside the frame, never read
-        self.assertEqual(checks, ["The viewer tests pass."])
+        self.assertIn("The viewer tests pass.", [each["words"] for each in frame(scene)["holds"]])  # under it, kept
+        self.assertEqual(lefted(scene), {})  # nothing under the task laid out again was dropped
 
     def test_a_row_resting_on_two_tasks_rewords_both_in_place_and_keeps_the_old_words_beside(self):
         scene = self.scene
@@ -210,7 +208,8 @@ class RelaidTests(unittest.TestCase):
         self.assertEqual(said["faults"], [])
         code, shown = scene.by_hand("show", said["id"])
         self.assertEqual(code, 0)
-        self.assertEqual(shown["leaves"], [VIEWED, VIEWER, "The viewer tests pass."])  # each, in the frame's order
+        self.assertEqual(shown["leaves"], [VIEWER, "The viewer tests pass."])  # each, in the frame's order
+        self.assertNotIn(VIEWED, shown["leaves"])  # a task it does not lay out stays as it is
 
     def test_a_step_a_plan_proposed_again_no_longer_lays_out_leaves_the_frame(self):
         scene = self.scene

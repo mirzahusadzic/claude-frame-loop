@@ -11,9 +11,10 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from scene import ROOT, Scene, by_command, claim, declared, entry, frame, lay
+from scene import ROOT, Scene, by_command, claim, declared, entry, frame, lay, on_item
 from test_footprint import work_on
-from test_judged import relaid, tasked
+from test_judged import TASK, relaid, tasked
+from test_pieces import P, S
 
 from frameloop import __main__ as command
 from frameloop import approval, claims, hooks, machine, proposal, reading, watch, words
@@ -445,6 +446,39 @@ class JoinedPlanTests(unittest.TestCase):
         self.assertEqual(code, 0, said)
         self.assertEqual(scene.standing("", other).tension, "rest")  # the task it names, closed by the person
         self.assertTrue(all("plan" not in each for each in claims.load(scene.project).frames[""]["claims"]))
+
+    def only_the_tags(self, scene):
+        """A plan laid out again with one of its two tasks alone, the tags, and the part resting on it."""
+        items = [declared("UP9", "Every note keeps its tags."), entry("S", S, rests=[on_item("UP9")])]
+        reason = {"words": "Only the tags matter now.", "about": "Every note keeps its tags."}
+        kept = scene.propose(lay(items, [(P, ["S"])], reason=reason))
+        self.assertIsNotNone(kept["id"], kept)
+        return proposal.read(scene.where, kept["id"])[0]
+
+    def test_a_joined_frame_laid_out_again_offers_nothing_as_left_out(self):
+        scene, _ = tasked(self, second="Every note keeps its tags.")
+        path = scene.project / claims.file_of("")
+        held = json.loads(path.read_text("utf-8"))
+        for key in ("claims", "holds", "found"):
+            held[key] = [{k: v for k, v in each.items() if k != "plan"} for each in held.get(key, [])]
+        path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        scene.approve("")
+        self.assertEqual(proposal.leaving(scene.project, self.only_the_tags(scene)), [])  # it names, and loses no more
+
+    def test_a_plan_laid_out_again_offers_only_what_it_drops_under_a_task_it_lays_out(self):
+        scene, _ = tasked(self, second="Every note keeps its tags.")
+        held = self.only_the_tags(scene)
+        left = proposal.leaving(scene.project, held)
+        self.assertNotIn(TASK, left)  # a task it does not lay out stays as it is
+        self.assertIn("The list tests pass.", left)  # the check of the piece it lays out, dropped
+        parts = {part["words"] for item in held["items"] for part in (item.get("ledger") or {}).get("parts") or []}
+        self.assertFalse(set(left) & ({item["words"] for item in held["items"]} | parts))  # never in it and out
+
+    def test_a_plan_laid_out_again_as_it_stands_reads_nothing_anew(self):
+        other = "Every note keeps its tags."
+        scene, _ = tasked(self, second=other)
+        kept = scene.propose(relaid(scene, other, {"words": "Keep it as it is.", "about": other}))
+        self.assertEqual(scene.by_hand("show", kept["id"])[1]["reads"], {"parts": 0, "tasks": 0, "calls": 0})
 
     def test_a_joined_frame_leaves_whole_once_finished(self):
         scene = Scene(self)
