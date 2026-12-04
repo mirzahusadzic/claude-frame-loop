@@ -125,6 +125,13 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         target = _about_plan(root, held["reason"]["about"]) if held["reason"] is not None else None
         held = _plan_at(held, target)
         scope = claims.only(root, target) if root is not None and target is not None else root
+        if held["reason"] is not None and scope is not None and not ledger.stands(scope, held, held["reason"]["about"]):
+            adopted = ledger.adopted(
+                scope, draft
+            )  # laid out as it stands, in the words the frame holds, its ids unseen
+            again = _plan_at(ledger.proposal_of(adopted), target)
+            if adopted != draft and ledger.stands(scope, again, held["reason"]["about"]):
+                draft, held = adopted, again
         if held["reason"] is not None and ledger.stands(scope, held, held["reason"]["about"]):  # the person may dismiss
             held = ledger.proposal_of({**draft, "reason": {**held["reason"], "kept": True}})
             held = _plan_at(held, target)

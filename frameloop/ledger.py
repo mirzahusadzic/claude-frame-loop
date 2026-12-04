@@ -783,6 +783,52 @@ def settled(frame: dict) -> dict:
     }
 
 
+def adopted(frame: dict, draft: dict) -> dict:
+    """A draft of a plan laid out again with each item in the words of one the frame holds under another id given
+    that id, and every reference and step that named it with it: the ids a frame keeps are no part of what a session
+    sees, and words stand once in a frame. An id the draft already gives to other words stays as it is."""
+    held = {}
+    for claim in frame["claims"]:
+        labels = claim.get("ledger") or {}
+        if "id" in labels:
+            held[claim["words"]] = labels["id"]
+        held.update({part["words"]: part["id"] for part in labels.get("parts") or [] if "id" in part})
+    for each in frame["holds"]:
+        if "id" in (each.get("ledger") or {}):
+            held[each["words"]] = each["ledger"]["id"]
+    held.update({each["words"]: each["id"] for each in frame.get(claims.FOUND) or [] if "id" in each})
+    items = draft.get("items") if isinstance(draft.get("items"), list) else []
+    taken = {item.get("id") for item in items if isinstance(item, dict)}
+    named = {}
+    for item in items:
+        if not isinstance(item, dict) or item.get("words") not in held:
+            continue
+        ident = held[item["words"]]
+        if ident != item.get("id") and ident not in taken:
+            named[item.get("id")] = ident
+    if not named:
+        return draft
+
+    def renamed(item: dict) -> dict:
+        rests = [
+            {**ref, "id": named.get(ref.get("id"), ref.get("id"))} if isinstance(ref, dict) else ref
+            for ref in item.get("rests") or []
+        ]
+        return {
+            **item,
+            "id": named.get(item.get("id"), item.get("id")),
+            **({"rests": rests} if "rests" in item else {}),
+        }
+
+    order = [
+        {**step, "carries": [named.get(ident, ident) for ident in step.get("carries") or []]}
+        if isinstance(step, dict)
+        else step
+        for step in draft.get("order") or []
+    ]
+    return {**draft, "items": [renamed(item) if isinstance(item, dict) else item for item in items], "order": order}
+
+
 def reach(frame: dict) -> dict:
     """In a frame of pieces, by item id, the ids of the declared commitments each item rests on at any depth, itself
     among them where it is one: each row above, each part of a piece, each command and each item found, by the

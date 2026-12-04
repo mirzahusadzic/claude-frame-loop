@@ -480,6 +480,40 @@ class JoinedPlanTests(unittest.TestCase):
         kept = scene.propose(relaid(scene, other, {"words": "Keep it as it is.", "about": other}))
         self.assertEqual(scene.by_hand("show", kept["id"])[1]["reads"], {"parts": 0, "tasks": 0, "calls": 0})
 
+    def closed_under_other_ids(self, scene):
+        """The plan laid out again as it stands, its reason about the tags, under ids of the session's own making."""
+        other = "Every note keeps its tags."
+        names = {"UP1": "T1", "UP9": "T9", "R": "Y1", "S": "Y2", "C": "Y3"}
+        draft = relaid(scene, other, {"words": "You take this task as it stands.", "about": other})
+        for item in draft["items"]:
+            item["id"] = names[item["id"]]
+            item["rests"] = [{**ref, "id": names.get(ref["id"], ref["id"])} for ref in item.get("rests") or []]
+        for step in draft["order"]:
+            step["carries"] = [names[each] for each in step["carries"]]
+        kept = scene.propose(draft)
+        self.assertIsNotNone(kept["id"], kept)
+        held = proposal.read(scene.where, kept["id"])[0]
+        task = next(item for item in held["items"] if item["words"] == other)
+        self.assertEqual(task.get("ask"), words.RECOIL_DISMISS.format(words="You take this task as it stands"))
+        code, said = scene.approving(kept["id"], "--ticked", "0,1,2")
+        self.assertEqual(code, 0, said)
+        row = next(each for each in scene.framed()["claims"] if each["words"] == other)
+        self.assertEqual((row["state"], row.get("whose")), ("rest", "person"))  # closed by them, never passed
+
+    def test_a_task_laid_out_as_it_stands_under_other_ids_is_asked_and_closed(self):
+        scene, _ = tasked(self, second="Every note keeps its tags.")
+        self.closed_under_other_ids(scene)
+
+    def test_a_task_of_a_joined_frame_laid_out_as_it_stands_under_other_ids_is_asked_and_closed(self):
+        scene, _ = tasked(self, second="Every note keeps its tags.")
+        path = scene.project / claims.file_of("")
+        held = json.loads(path.read_text("utf-8"))
+        for key in ("claims", "holds", "found"):
+            held[key] = [{k: v for k, v in each.items() if k != "plan"} for each in held.get(key, [])]
+        path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        scene.approve("")
+        self.closed_under_other_ids(scene)
+
     def test_a_joined_frame_leaves_whole_once_finished(self):
         scene = Scene(self)
         held = frame("", [claim(A, owner="parts", state="rest", step=None, ground=words.RISK_TAKEN, whose="person")])
