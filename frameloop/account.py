@@ -11,7 +11,7 @@ more than one further call. The checks are patterns, so they catch the plain for
 A word the person wrote in a requirement at the place, an option, a command or a file name among them, is never a
 quote: it is what they asked to observe. The check learns those words; the writer never does.
 
-In Claude the writer is one call of a small model through the person's own `claude -p`:
+In Claude the writer is one call of Opus through the person's own `claude -p`:
 no tools, no MCP, no slash commands, no session kept, one turn. Its session loads nothing of the person's own: safe
 mode turns off their plugins, hooks, MCP servers and CLAUDE.md, no settings file is read, and every hook is turned
 off by the settings it is given; their login is kept. So a private change passes through none of their plugins.
