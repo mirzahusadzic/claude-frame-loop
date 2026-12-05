@@ -2585,7 +2585,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · reading · {spent so far, where any} · {time}"
+      "text": "{spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}"
      },
      {
       "kind": "you see",
@@ -3189,7 +3189,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · reading · {spent so far, where any} · {time}"
+      "text": "{spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}"
      },
      {
       "kind": "you see",
@@ -3793,7 +3793,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · reading · {spent so far, where any} · {time}"
+      "text": "{spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}"
      },
      {
       "kind": "you see",
@@ -4658,7 +4658,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "{spinner} frame-loop · reading · {spent so far, where any} · {time}"
+      "text": "{spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}"
      },
      {
       "kind": "you see",

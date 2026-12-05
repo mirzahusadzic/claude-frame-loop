@@ -5,7 +5,7 @@
 the session   declares both pieces done, with the check on
 
 you see       {spinner} frame-loop · running 1 command · {time}
-you see       {spinner} frame-loop · reading · {spent so far, where any} · {time}
+you see       {spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}
 you see       frame-loop · 1 of 2 tasks passed · {time} · {spent}
                 ✓ passed    1  Notes are listed in the order they came.
                 ✗ failed    2  Notes can be exported.

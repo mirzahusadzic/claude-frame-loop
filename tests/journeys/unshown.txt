@@ -190,7 +190,7 @@ LOCKED · test_hooks.BoundTests
 FAILED · test_faults.RefusalTests
 FILTERS_UNTRUSTED · test_cli.HandTests
 RESTORED · test_word.WordTests
-NOW_TURN · test_now.SpentTests
+NOW_READING · unassigned
 NOW_CALLS · unassigned
 NOW_WAITING · test_now.EndTests
 NOW_COMMANDS · test_now.TurnTests

@@ -21,7 +21,7 @@ you see       frame-loop: The check is on. The next turn's end reads what waited
               about {calls} reader calls.
 
 you type      ok
-you see       {spinner} frame-loop · reading · {spent so far, where any} · {time}
+you see       {spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}
 you see       frame-loop · 2 of 2 tasks passed · {time} · {spent}
                 ✓ passed  1  Notes are listed in the order they came.
                 ✓ passed  2  Notes can be exported.
