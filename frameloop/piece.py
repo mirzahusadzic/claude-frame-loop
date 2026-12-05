@@ -157,21 +157,72 @@ def _turn_paths_of(project: Path, where: Path, held: work.Chain, n: int) -> list
     return turn_paths(project, where, held, held.snaps[n].began, held.snaps[n].tree, n)
 
 
-_THEN: dict = {}  # by snapshot, piece and footprint: its address then by the rule before and by this one
+_THEN: dict = {}  # by machine folder, done and piece's inputs: its address then by the rule before and by this one
+
+
+def _kept_then(where: Path) -> dict:
+    """Each address pair addresses.json keeps, by its key, only where the watch vouches for its bytes and each entry is
+    a legacy address and an address of this release; an absent, torn, foreign or out-of-form record keeps none."""
+    from frameloop import machine
+
+    found: dict = {}
+    try:
+        raw = machine.mine(where, machine.ADDRESSES, machine.RECORD_BYTES)
+        if watch.own(where, machine.ADDRESSES, raw, strict=True):
+            held = claims.strict(raw.decode("utf-8"))
+            if isinstance(held, dict):
+                for key, pair in held.items():
+                    if (
+                        isinstance(pair, dict)
+                        and set(pair) == {"legacy", "address"}
+                        and all(isinstance(pair[field], str) for field in ("legacy", "address"))
+                    ):
+                        found[key] = (pair["legacy"], pair["address"])
+    except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
+        pass
+    return found
+
+
+def _keep_then(where: Path, key: str, pair: tuple[str, str]) -> None:
+    """Keeps an address pair by its key, merged under the watch's lock with what another process kept meanwhile, the
+    newest ADDRESSES_KEEP; a record that cannot be written is let go, so the pair worked out stands."""
+    from frameloop import machine
+
+    merged: dict = {}
+
+    def write() -> None:
+        held = {each: found for each, found in _kept_then(where).items() if each != key}
+        merged.update(list({**held, key: pair}.items())[-machine.ADDRESSES_KEEP :])
+        machine.keep_json(
+            where / machine.ADDRESSES,
+            {each: {"legacy": found[0], "address": found[1]} for each, found in merged.items()},
+        )
+
+    try:
+        watch.kept(where, (machine.ADDRESSES,), write, optional=True)
+    except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge, machine.Locked):
+        pass
 
 
 def _translated(project: Path, where: Path, snap, place: str, piece: dict, paths: list) -> tuple[str, str]:
     """A piece's address at the snapshot of a done, by the rule of the release before this one and by this one's, each
     with the owners that done's own turn kept, as it was worked out then: the first to know a done that release kept,
     the second to hold the piece's own lines now against."""
-    key = (str(where), snap.commit, place, piece["words"], json.dumps(piece["rows"], sort_keys=True), tuple(paths))
-    if key not in _THEN:
-        owners = {path: _expanded(runs) for path, runs in snap.owners} if snap.owners is not None else None
-        _THEN[key] = (
-            legacy_address(project, where, snap.tree, place, piece, paths, owners),
-            address(project, where, snap.tree, place, piece, paths, owners),
-        )
-    return _THEN[key]
+    key = claims.digest(
+        "address", 1, snap.commit, place, piece["words"], json.dumps(piece["rows"], sort_keys=True), list(paths)
+    )
+    cache = (str(where), key)
+    if cache not in _THEN:
+        found = _kept_then(where).get(key)
+        if found is None:
+            owners = {path: _expanded(runs) for path, runs in snap.owners} if snap.owners is not None else None
+            found = (
+                legacy_address(project, where, snap.tree, place, piece, paths, owners),
+                address(project, where, snap.tree, place, piece, paths, owners),
+            )
+            _keep_then(where, key, found)
+        _THEN[cache] = found
+    return _THEN[cache]
 
 
 def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> Optional[frozenset]:

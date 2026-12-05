@@ -465,7 +465,7 @@ def switched_since(where: Path, at) -> bool:
 
 def _bytes_kept(name: str) -> bool:
     """Whether the watch keeps the bytes a hook's write of this record left: an account, and what Gadfly read again."""
-    return name.startswith(f"{machine.ACCOUNTS}/") or name == machine.STOOD
+    return name.startswith(f"{machine.ACCOUNTS}/") or name in (machine.STOOD, machine.ADDRESSES)
 
 
 def _adopted(where: Path, held: dict) -> dict:

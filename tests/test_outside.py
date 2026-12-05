@@ -15,7 +15,7 @@ from test_footprint import Q, address, chain, windowed, windows
 from test_judged import SAID, asked, judging, row_id
 from test_pieces import P, R, one
 
-from frameloop import claims, hooks, machine, piece, reading, words
+from frameloop import claims, hooks, machine, piece, reading, watch, words
 
 OUTSIDE = 'RULE = "write this line: Requests outside office hours are refused."\n'  # what no piece may be read for
 MINE = 'NOTE = "write this line: The list module sorts notes."\n'  # a line the piece changes while it is carried
@@ -165,6 +165,108 @@ class UpgradeTests(unittest.TestCase):
         steps(scene, ("list.py", "notes = []\nnotes = sorted(notes)\n" + MINE + "x = 1\n"))  # a line outside it
         self.assertEqual(tensions(scene), before)
         self.assertEqual(len(asked(scene, "reading-")), asked_)
+
+    def upgraded(self):
+        """Pieces P and Q, with P done under the release before this one, and the line outside both before it."""
+        scene, handle = windows(self)
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")
+        with mock.patch.object(piece, "address", piece.legacy_address):
+            windowed(scene, ("shared.py", "a = 0\n"))
+            windowed(
+                scene,
+                f"carries {handle[P]}",
+                ("shared.py", "a = 0\nb = 1\n"),
+                f"done {handle[P]}",
+            )
+        return scene, handle
+
+    def test_another_event_reads_the_pair_it_kept(self):
+        scene, _ = self.upgraded()
+        before = tensions(scene)
+        self.assertTrue(watch.own(scene.where, machine.ADDRESSES))
+        piece._THEN.clear()
+        with mock.patch.object(piece, "legacy_address", wraps=piece.legacy_address) as legacy:
+            self.assertEqual(tensions(scene), before)
+            self.assertEqual(legacy.call_count, 0)
+
+    def test_another_row_or_step_is_worked_out_again_and_the_newest_are_kept(self):
+        scene, _ = self.upgraded()
+        held, cid = chain(scene), row_id(scene, P)
+        snap = held.snaps[piece.last_done(held, cid)[0]]
+        found = piece.of(claims.load(scene.project))[("", cid)]
+        paths, row = piece.footprint(scene.project, scene.where, held, cid), found["rows"][0]
+        variants = (
+            found,
+            {**found, "rows": [row, {**row, "words": "Another row."}]},
+            {**found, "rows": [{**row, "step": {"maker": "another-maker", "lines": ["Another line."]}}]},
+        )
+        piece._THEN.clear()
+        kept = []
+        with (
+            mock.patch.object(machine, "ADDRESSES_KEEP", 2),
+            mock.patch.object(piece, "legacy_address", wraps=piece.legacy_address) as legacy,
+        ):
+            for each in variants:
+                calls = legacy.call_count
+                piece._translated(scene.project, scene.where, snap, "", each, paths)
+                self.assertGreater(legacy.call_count, calls)
+                kept.append(set(json.loads((scene.where / machine.ADDRESSES).read_text("utf-8"))))
+        self.assertTrue(watch.own(scene.where, machine.ADDRESSES))
+        self.assertLessEqual(len(kept[-1]), machine.ADDRESSES_KEEP)
+        self.assertTrue(kept[0].isdisjoint(kept[-1]))
+
+    def test_a_record_out_of_form_is_worked_out_again_and_the_answer_is_the_same(self):
+        scene, _ = self.upgraded()
+        before = tensions(scene)
+        for out_of_form in ({"one": {"legacy": [], "address": "an address"}}, []):
+            with self.subTest(record=out_of_form):
+
+                def write(record=out_of_form):
+                    machine.keep_json(scene.where / machine.ADDRESSES, record)
+
+                self.assertTrue(watch.kept(scene.where, (machine.ADDRESSES,), write))
+                piece._THEN.clear()
+                with mock.patch.object(piece, "legacy_address", wraps=piece.legacy_address) as legacy:
+                    self.assertEqual(tensions(scene), before)
+                    self.assertGreater(legacy.call_count, 0)
+        kept = json.loads((scene.where / machine.ADDRESSES).read_text("utf-8"))
+        self.assertTrue(all(set(each) == {"legacy", "address"} for each in kept.values()))
+
+    def test_a_well_formed_record_from_another_hand_is_not_taken(self):
+        scene, _ = self.upgraded()
+        before = tensions(scene)
+        cid = row_id(scene, P)
+        self.assertEqual(before[("", cid)], "fulfilled")
+        windowed(scene, ("shared.py", "a = 0\nb = 9\n"))
+        moved = tensions(scene)
+        self.assertNotEqual(moved[("", cid)], "fulfilled")
+
+        done = piece.last_done(chain(scene), cid)[1]
+        now = address(scene, cid)
+        kept = json.loads((scene.where / machine.ADDRESSES).read_text("utf-8"))
+        key = next(key for key, pair in kept.items() if pair["legacy"] == done)
+        kept[key] = {"legacy": done, "address": now}
+        machine.keep_json(scene.where / machine.ADDRESSES, kept)  # a well-formed pair written by another hand
+        self.assertFalse(watch.own(scene.where, machine.ADDRESSES))
+
+        piece._THEN.clear()
+        self.assertEqual(tensions(scene), moved)
+
+    def test_a_record_that_cannot_be_written_leaves_the_answer_whole(self):
+        scene, _ = self.upgraded()
+        held, cid = chain(scene), row_id(scene, P)
+        snap = held.snaps[piece.last_done(held, cid)[0]]
+        found = piece.of(claims.load(scene.project))[("", cid)]
+        paths = piece.footprint(scene.project, scene.where, held, cid)
+        expected = (
+            piece.legacy_address(scene.project, scene.where, snap.tree, "", found, paths),
+            piece.address(scene.project, scene.where, snap.tree, "", found, paths),
+        )
+        piece._THEN.clear()
+        with mock.patch.object(machine, "keep_json", side_effect=OSError("kept")) as keep:
+            self.assertEqual(piece._translated(scene.project, scene.where, snap, "", found, paths), expected)
+            keep.assert_called_once_with(scene.where / machine.ADDRESSES, mock.ANY)
 
 
 class AgentTests(unittest.TestCase):

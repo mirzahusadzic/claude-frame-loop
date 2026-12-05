@@ -295,7 +295,7 @@ These keep [a piece's own lines](docs/working.md#n13): which work is a piece's o
 - **Declared late.** Lines changed after a plan's approval while no piece of it is carried wait for it (`piece.pending`), and the first piece of that plan carried next takes them, in any turn. Its reading then runs from where they began (`work.Snap.adopted`, `piece.adopted_base`), and what changed before a turn's prompt is no turn's.
 - **Outside the plan for good.** A line no window changed (`piece.UNSAID`) is no piece's, whichever piece is carried or done later, and a piece that owns no line has no work to read (`piece.own_paths`). A reading takes each turn as `piece.own_step` cuts it, every such line out of both sides and of what stood, so none reaches a writer or a reader.
 - **A change beside it,** to other lines of a shared file in a sibling's window or in none, leaves a piece where it was, its commands run again (`piece.unmoved`). A line put between two of its own, or any change to them, opens it.
-- **Kept with the done.** A piece declared done has its address committed under `addresses` beside `done` (`piece.done_addresses`).
+- **Kept with the done.** A piece declared done has its address committed under `addresses` beside `done` (`piece.done_addresses`). An earlier done's pair by that release and this one is kept in `addresses.json`, newest `machine.ADDRESSES_KEEP`, read only where the watch vouches for its bytes (`piece._translated`, `watch.own`), so a pair another hand writes is worked out again.
 - **Open again, and overlaps.** A turn's end tells each piece done before whose address its change moved, and each overlap, files two pieces hold whole (`piece.told`). An overlap is the session's alone.
 
 #### A piece judged once
@@ -549,6 +549,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `retired/<hash>.json` | The person's ticks of a retired plan, out of `approved.json`, under the name of its file in `.frame/retired/`. Never read by the check. |
 | `live/<session id>.json` | The band's line, as the live file gives it. |
 | `stood.json` | The outcome Gadfly read again from a kept reading's records, by those records and its version, the newest `reading.STOOD_KEEP`; a hook's own write, its bytes in the watch. |
+| `addresses.json` | Each done's address by the release before and this one, by a digest of the form, commit, place, words, rows and paths (`piece._translated`), the newest `machine.ADDRESSES_KEEP`; a hook's own write, its bytes in the watch. |
 | `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, the digests of the last `watch.ROWS` log rows, and of the bytes each hook write of an account left. |
 | `watch.lock`, `commands.lock`, `mark.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; the mark's, held while any snapshot is committed and the head written; and the reading's, held while it reads. Never deleted. |
 | `writer/`, `withhold.json` | Where the writer runs, and the patterns Gadfly withholds. |
