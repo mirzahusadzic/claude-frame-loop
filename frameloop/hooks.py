@@ -386,32 +386,56 @@ def stop(event: dict, project: Path) -> tuple:
         began = getattr(_began(held, session), "commit", None)
         if held.snaps and held.snaps[0].lost and held.snaps[0].commit == began and gone is None:
             gone = "lost-prompt"  # the chain was begun again as this turn began: the work before it is not found
+
         # in a root of pieces, which piece's window changed each line, so a piece is known by its own lines; and the
         # paths changed while no piece was carried, outside the plan
-        owners, strayed, adopted = (
-            piece.turn_owners(project, where, held, rows, session, now, _waits_for(seen, held))
-            if _pieced(seen)
-            else (None, (), {})
-        )
-        addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners, adopted)
-        again = (
-            piece.unmoved(project, where, seen.tree, held, changed, now, owners, finished, seen.sets) if owners else {}
-        )
+        def commands_at(held: work.Chain) -> tuple:
+            """What this turn's commands run by, read from `held`: its owners, each done piece's address and each moved
+            piece's unchanged address, and the results those addresses already hold. A done piece whose work stood at
+            the last done's tree has that done's address, even where the other turn's own ownership no longer shows it:
+            the same work has not moved, so its commands need not run again."""
+            owners, strayed, adopted = (
+                piece.turn_owners(project, where, held, rows, session, now, _waits_for(seen, held))
+                if _pieced(seen)
+                else (None, (), {})
+            )
+            addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners, adopted)
+            for (place, cid), said in finished.items():  # a concurrent done's own turn hid this turn's ownership
+                done = piece.last_done(held, cid)
+                if done is None or done[1] is None or held.snaps[done[0]].tree != now:
+                    continue
+                before = piece.owners_of(project, where, held, done[0])
+                there = piece.done_addresses(
+                    project, where, seen.tree, held, {(place, cid): said}, began, now, before, adopted
+                )
+                if there.get(cid) == done[1]:
+                    addresses[cid] = done[1]
+            again = (
+                piece.unmoved(project, where, seen.tree, held, changed, now, owners, finished, seen.sets)
+                if owners
+                else {}
+            )
+            rerun = {
+                piece.checked_at(place, hold, again[cid])
+                for (place, cid), each in piece.of(seen.tree, seen.sets).items()
+                if cid in again
+                for hold in each["holds"]
+            }
+            return owners, strayed, adopted, addresses, again, rerun
+
+        owners, strayed, adopted, addresses, again, rerun = commands_at(held)
 
         def ticked(digest: str) -> bool:  # each command's tick as approved.json holds it at that moment
             return digest in trust.ticks and digest in approval.approved(where)
 
         # a done piece's commands run once, before its turn is committed, so what they gave is kept with the turn;
         # so do those of a piece whose files this turn changed outside its own lines, since that may still break it
-        rerun = {
-            piece.checked_at(place, hold, again[cid])
-            for (place, cid), each in piece.of(seen.tree, seen.sets).items()
-            if cid in again
-            for hold in each["holds"]
-        }
         with contextlib.ExitStack() as one:  # one turn's end at a time runs commands and commits its turn
             until = _commanding(one, where, deadline)
-            kept = piece.kept(work.chain(project, where) if until else held)  # what one that held the lock kept
+            if until:  # decide again from what the turn before us kept, not what stood before we waited
+                held = work.chain(project, where)
+                owners, strayed, adopted, addresses, again, rerun = commands_at(held)
+            kept = piece.kept(held)  # what one that held the lock kept
             due = hold.due(seen.tree, {**again, **addresses}, kept - rerun, seen.sets)
             runs = hold.to_run(due) if until else 0  # where any will run, the band says how many while they do
             told = running.running(where, session, words.now_commands(runs), deadline, started)
