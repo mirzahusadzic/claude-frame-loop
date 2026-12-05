@@ -460,12 +460,24 @@ These keep [a turn's end within its time](docs/checking.md#n27). Each hook has t
 
 | Hook, and its limit | What runs, and the time each part may take |
 | --- | --- |
-| `Stop`, 600 s | One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, then under `commands.lock` the done pieces' commands and the commit. Then under `reading.lock`, waited for until 60 s before it: the writer's calls, each 180 s or what is left, `account.WRITERS` at once and none asked again once late; each Gadfly run, asked once more after 5 s where the router refused every call; what holds. A part with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
+| `Stop`, 600 s | Run behind the prompt by the band (below), the host's own hook answering at once. One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, then under `commands.lock` the done pieces' commands and the commit. Then under `reading.lock`, waited for until 60 s before it: the writer's calls, each 180 s or what is left, `account.WRITERS` at once and none asked again once late; each Gadfly run, asked once more after 5 s where the router refused every call; what holds. A part with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
 | `PreToolUse`, 600 s | The watch alone. |
 | `PostToolUse`, 600 s | A shell call's marker, which calls no model; then the watch. |
 | `SessionStart`, 30 s | The watch and the snapshot, and kept evidence read again in `hooks.SEE_SECONDS`. |
-| `UserPromptSubmit`, 30 s | The watch, the snapshot and its commit, the prompt's row, and the evidence read again. |
+| `UserPromptSubmit`, 660 s | The watch, the snapshot and its commit, the prompt's row, and the evidence read again. First it waits while its session's check runs behind the prompt (`hooks._wait_behind`), as long as that check may take. |
 | `PostToolUseFailure`, `SessionEnd`, 30 s | The watch alone. |
+
+#### A turn's end behind the prompt
+
+The band runs each turn's end's check itself, so the host never holds the prompt for it.
+
+- **Passed on marked.** The band's `classic.Stop` passes the turn's end on with `hooks.BEHIND`, so every settings hook beneath runs and frame-loop's own answers at once.
+- **Run as the band's child.** It then runs `hooks/run.sh` with the event as it came (`$.process.spawn`): the hook's own code, with the hook's mark, one at a time, a turn's end that comes meanwhile after it.
+- **Nothing new meanwhile.** The marked turn's end leaves `behind/<session>.json`, which the band's child owns by its process id and takes out as it ends. The session's prompt hook waits while that mark stands (`machine.marked`), its own `waiting/<session>.json` beside it, and the propose tool refuses (`LABELS.checkRuns`).
+- **Its answer.** The block goes to the transcript by `$.ui.log`. A way on is kept under the turn row's `way` and told with the prompt that waited; where `line` says none waits, the band sends it as its own message.
+- **Held once.** A turn's end of a turn the band's own way on started runs with `stop_hook_active`, so it holds nothing more.
+- **Its life.** The child dies with the module: a session's end, a reload or an update. What it kept stays kept, and the turn's done markers are taken by the next turn's end.
+- **Where no band runs,** the host runs the hook itself and holds the prompt as before.
 
 #### The band's contract
 
@@ -573,6 +585,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `hidden/` | The paths a snapshot holds though git hides them; not watched. |
 | `retired/<hash>.json` | The person's ticks of a retired plan, out of `approved.json`, under the name of its file in `.frame/retired/`. Never read by the check. |
 | `live/<session id>.json` | The band's line, as the live file gives it. |
+| `behind/<session id>.json`, `waiting/<session id>.json` | A turn's end whose check the band runs behind the prompt, due and then owned by its process; and the session's prompt that waits for it. Each taken out by its owner. |
 | `stood.json` | The outcome Gadfly read again from a kept reading's records, by those records and its version, the newest `reading.STOOD_KEEP`; a hook's own write, its bytes in the watch. |
 | `addresses.json` | Each done's address by the release before and this one, by a digest of the form, commit, place, words, rows and paths (`piece._translated`), the newest `machine.ADDRESSES_KEEP`; a hook's own write, its bytes in the watch. |
 | `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, the newest approval's number, the digests of the last `watch.ROWS` log rows, and of the bytes each hook write of an account, a reading, `holds.json`, the chain head or a session file left. |

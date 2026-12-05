@@ -527,6 +527,9 @@ def line(session: str) -> int:
             "faults": faults,
             "tasks": tasks,
             "check": _check_said(where, held["tension"]),
+            # a prompt of the session waits in its own hook for its check behind the prompt: the band then sends no
+            # way on of its own, as that prompt carries it in
+            "waits": machine.marked(where, machine.WAITING, session, hooks.STOP_SECONDS + 60),
         },
         0,
     )

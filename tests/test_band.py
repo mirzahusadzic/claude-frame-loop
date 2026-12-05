@@ -229,6 +229,7 @@ class DrawnTests(unittest.TestCase):
                         words.open_task(n, said, "off", words.BLOCK_SKIPPED, True) for n, said in ((1, C), (2, D))
                     ],
                     "check": None,  # said only where there is no row yet
+                    "waits": False,  # no prompt of the session waits for a check behind the prompt
                 },
             ),
         )

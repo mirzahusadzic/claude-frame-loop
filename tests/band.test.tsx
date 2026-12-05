@@ -55,6 +55,8 @@ type Given = {
   aside?: string // `where` refuses with this sentence, as outside a git repository
   slowRead?: number // the band's read of a proposal answers this many real milliseconds late, as on a slow runner
   fresh?: Record<string, unknown> // `line` with no live file yet: the line as the frame stands, as the start hook runs
+  behind?: () => Promise<Record<string, unknown>> // the turn's end hook run behind the prompt: what it answers, when
+  waits?: boolean // `line` finds a prompt of the session waiting in its own hook for that check
 }
 // Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
 const pause = (ms: number) => new Promise<void>(done => (globalThis as any).setTimeout(done, ms))
@@ -69,6 +71,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     order: [] as string[], looks: [] as (string | undefined)[], forged: [] as string[], check: given.check ?? 'on',
     lookArgs: [] as string[][], opened: [] as any[], closed: 0, up: false, placed: false, holding: true, narrow: given.narrow ?? false,
     paneChecks: 0,
+    stops: [] as Record<string, unknown>[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[],
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
   }
   const inside = (path: string) => {
@@ -111,7 +114,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     if (verb === 'line') { // the line as the hooks wrote it, where the watch recorded that write: a forged one is none
       const text = seen.files[`${FOLDER}/live/${args[0]}.json`]
       if (text === undefined && given.fresh) return ok({ flags: {}, faults: [], tasks: [], ...given.fresh })
-      if (text === undefined || seen.forged.includes(text)) return ok({ line: null })
+      if (text === undefined || seen.forged.includes(text)) return ok({ line: null, ...(given.waits ? { waits: true } : {}) })
       const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks } = JSON.parse(text) // spend as `line` says it
       const switched = seen.check === 'on' && flags?.off ? { ...flags, off: 0 } : flags // as `line` lets the off flag go once on
       return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [] })
@@ -194,10 +197,18 @@ const world = async ($: any, on: any, given: Given = {}) => {
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
   on('classic.UserPromptSubmit', () => ({})) // the prompt's hooks beneath the band
-  on('classic.Stop', () => { // the turn's end hook, beneath the band: it reads the copies as the band left them
+  on('classic.Stop', (_: unknown, e: Record<string, unknown>) => { // the turn's end hook, beneath the band: it reads the copies as the band left them
     seen.order.push('Stop hook')
+    seen.stops.push(e)
     return {}
   })
+  on('process.spawn', async function* (_: unknown, e: { argv: readonly string[]; input?: string }) { // the check behind the prompt
+    seen.spawned.push(e)
+    const answer = given.behind ? await given.behind() : {}
+    yield { stream: 'stdout', text: JSON.stringify(answer) }
+    return { value: { code: 0, signal: null } }
+  })
+  on('ui.log', (_: unknown, e: { text: string }) => { seen.logs.push(e.text); return { value: undefined } })
   on('ui.render', ($: any, e: any) => { // the engine's own row, where the band draws none
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>
@@ -1445,4 +1456,49 @@ test('the /frame-loop command says what it does where the host lists it', async 
   expect(command?.description).toBe(LABELS.command)
   expect(LABELS.command).toBe('The frame here and its tension; on or off switches the check')
   expect(command?.argumentHint).toBe('[on|off]')
+})
+
+// The check of a turn's end runs behind the prompt (W8): the gate is opened by the test, as a check ends.
+const gated = () => {
+  let open = () => {}
+  const opened = new Promise<void>(done => { open = done })
+  return { open: () => open(), opened }
+}
+const STOP = { hook_event_name: 'Stop', session_id: 's1', stop_hook_active: false }
+
+test('a turn ends at once: every hook beneath runs, ours told to answer, and the check runs as the band\'s child', async ($, on) => {
+  const gate = gated()
+  const block = 'frame-loop · 1 of 1 task passed'
+  const { seen, propose } = await world($, on, { behind: async () => (await gate.opened, { systemMessage: block }) })
+  await $.classic.Stop(STOP as any) // it returns while the check still runs
+  await pause(30)
+  expect(seen.stops.at(-1)?.frame_loop_behind).toBe(true) // our own hook answers at once; the rest beneath run as before
+  expect(seen.spawned.at(-1)?.argv.at(-1)).toMatch(/hooks[\\/]run\.sh$/)
+  const sent = JSON.parse(seen.spawned.at(-1)?.input ?? '{}')
+  expect(sent).toEqual(expect.objectContaining({ hook_event_name: 'Stop', session_id: 's1' }))
+  expect(sent.frame_loop_behind).toBeUndefined() // the check itself, in full
+  expect(await propose()).toEqual({ deny: `frame-loop: propose: ${LABELS.checkRuns}` }) // nothing new while it runs
+  gate.open()
+  await pause(30)
+  expect(seen.logs).toContain(block) // the person's block, into the transcript with no turn
+})
+
+test('where a prompt waits in its own hook for the check, the band sends no way on of its own', async ($, on) => {
+  const way = 'Part «the list is sorted» did not pass: nothing in what changed speaks to it.'
+  const { seen } = await world($, on, { waits: true, behind: async () => ({ decision: 'block', reason: way }) })
+  const before = seen.submitted.length
+  await $.classic.Stop(STOP as any)
+  await pause(30)
+  expect(seen.submitted.slice(before)).toEqual([]) // the waiting prompt carries it in, from the turn's row: one thing
+})
+
+test('where nothing waited, the band sends the way on itself, and that turn\'s own end is held no more', async ($, on) => {
+  const way = 'Part «the list is sorted» did not pass: nothing in what changed speaks to it.'
+  const { seen } = await world($, on, { behind: async () => ({ decision: 'block', reason: way }) })
+  await $.classic.Stop(STOP as any)
+  await pause(30)
+  expect(seen.submitted.at(-1)).toBe(way) // the band's own message, so the agent goes on by itself
+  await $.classic.Stop(STOP as any) // that turn's own end, as the host holds a turn once
+  await pause(30)
+  expect(JSON.parse(seen.spawned.at(-1)?.input ?? '{}').stop_hook_active).toBe(true)
 })

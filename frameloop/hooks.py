@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import re
 import sys
 import time
@@ -30,6 +31,8 @@ from frameloop import (
 )
 from frameloop import now as running  # `now` is a snapshot's tree id here
 
+BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
+BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
 STOP_SECONDS = 540  # what holds and the reading may take at a turn's end, inside the Stop hook's 600 seconds
 SEE_SECONDS = 20  # what reading kept evidence again may take as the frame is seen, inside a session start's 30
 MARKER = re.compile(r"[\x20\t]*:[\x20\t]+frame-loop[\x20\t]+(carries|done)[\x20\t]+(\S.*?)[\x20\t\n]*")
@@ -113,6 +116,10 @@ def answer(event: dict) -> dict:
             rooted = None
         if rooted == began:
             project = began  # the project the session started in, wherever its shell has moved since
+    if name == "Stop" and event.get(BEHIND) is True:  # the band runs this check behind the prompt: due from now, so a
+        if project is not None:  # prompt sent the moment the turn ends already waits for it
+            machine.mark(machine.folder(project), machine.BEHIND, session)
+        return {}
     others = [
         each
         for each in machine.session_projects(session)
@@ -288,15 +295,22 @@ def prompt(event: dict, project: Path) -> tuple:
     """Snapshots the work, and tells the session what turn ends told since its last prompt, with what its own turn's
     end kept for it alone, and what changed."""
     where, session = machine.folder(project), _session(event)
+    _wait_behind(where, session)  # nothing new starts while this session's check runs behind the prompt
     looked, lines = _look(where, project, event)
     rows = _recorded(where)
     mine = [n for n, row in enumerate(rows) if row.get("event") == "prompt" and row.get("session") == session]
+    asked = event.get("prompt")
     told_since = (
         [
             said
             for row in rows[mine[-1] + 1 :]
             if row.get("event") == "turn"
-            for said in [row.get("said"), *(row.get("aside") or [] if row.get("session") == session else [])]
+            for own in [row.get("session") == session]
+            for said in [
+                row.get("said"),
+                *(row.get("aside") or [] if own else []),
+                *([row["way"]] if own and isinstance(row.get("way"), str) and row["way"] != asked else []),
+            ]
         ]
         if mine
         else []
@@ -370,6 +384,34 @@ def after(event: dict, project: Path) -> tuple:
 
 
 def stop(event: dict, project: Path) -> tuple:
+    """A turn's end. Run behind the prompt by the band, it owns its session's mark while it runs and takes it out as it
+    ends, so the prompt that waits for it goes on; run by the host where no band runs, there is no mark."""
+    where, session = machine.folder(project), _session(event)
+    behind = machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60)
+    if behind:
+        machine.mark(where, machine.BEHIND, session, os.getpid())
+    try:
+        return _stop(event, project)
+    finally:
+        if behind:
+            machine.unmark(where, machine.BEHIND, session)
+
+
+def _wait_behind(where: Path, session: str) -> None:
+    """A prompt sent while its session's check runs behind the prompt waits here, in its own hook, until it ends, so
+    nothing new starts beside it; marked as waiting meanwhile, so the band sends no way on of its own."""
+    if not machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60):
+        return
+    machine.mark(where, machine.WAITING, session, os.getpid())
+    try:
+        until = time.monotonic() + STOP_SECONDS + 60
+        while machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60) and time.monotonic() < until:
+            time.sleep(BEHIND_POLL)
+    finally:
+        machine.unmark(where, machine.WAITING, session)
+
+
+def _stop(event: dict, project: Path) -> tuple:
     """For the work changed since the last turn's end: what holds; the commands of each piece declared done, and
     with the reading on each of its parts read once, and each task above the pieces due; what no claim's place holds;
     and the tension of the claims the change bears on, in one line, with a line after it for every reading, a pass
@@ -385,6 +427,7 @@ def stop(event: dict, project: Path) -> tuple:
     stopped = False  # the person switched the check off while it ran: no failure either
     forged = False  # another hand's off stopped it: what it stopped is owed
     block, person = {"rows": []}, None  # what the person reads of the check, where it ran
+    done_checks: list = []  # the commands a done piece ran in this turn's end, none where it ended before them
     took = running.Spent(0, 0, 0, None)  # what the reading spent: nothing where it did not run
     unapproved = AS_WAS  # work done while the band's picker holds a proposal, none of it approved
     acted = False  # the turn changed the work or declared a piece: only such a turn sends back what stays open
@@ -612,7 +655,11 @@ def stop(event: dict, project: Path) -> tuple:
                 person = "\n".join([person, *filter(None, [away]), *_fresh(rowed, told_before)])  # faults, last
     finally:  # the row is logged whatever came before it, so the next turn's end has a base that exists
 
+        def text_of(late: list[str]) -> str:  # the person's block, and the way on where the turn is held open
+            return "\n".join(filter(None, [said if person is None else person, *_persons([*lines, *late])]))
+
         def row(late: list[str]) -> dict:  # `aside`: told to this session at its next prompt, never to the person
+            held = _holds_open(seen, block, done_checks, acted, where, session, event)
             kept = owed if owed is not None else [list(key) for key in sorted(reading.owed_of(_recorded(where)))]
             waited = (
                 {"proposals": unapproved["proposals"], "paths": unapproved["paths"]}
@@ -629,12 +676,13 @@ def stop(event: dict, project: Path) -> tuple:
                 **({"owed": kept} if kept else {}),
                 **({"unapproved": waited} if waited else {}),
                 **({"outside": {"paths": unplanned, "pieces": _pieces_now(seen)}} if unplanned else {}),
+                **({"way": text_of(late)} if held else {}),  # the way on, told with the next prompt where it waited
             }
 
         closed, late = _close(where, project, event, row)
     # The person reads the check as a small block, a line a row; the session is told the full sentences at its next
     # prompt, from the turn's row, a channel the person never sees.
-    text = "\n".join(filter(None, [said if person is None else person, *_persons([*lines, *late])]))
+    text = text_of(late)
     # The band's line is one line: the turn's own, not the readings'; and never the word ready, which it shows by the
     # counts alone.
     line = words.SEP.join(piece for piece in said.split("\n", 1)[0].split(words.SEP) if piece != words.AT_REST)

@@ -286,6 +286,10 @@ Claude goes on with these.
 - <a id="n27"></a>**A turn's end stays within its time, and tells what it spent.** Everything it does is bounded by the
   540 seconds it has, and each program it runs is stopped at its own bound. What the check spent, in tokens or else in
   model calls, is told once on the turn's line and added to the session's count on the band.
+- **It never holds your prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how
+  far it is. A message you send meanwhile waits and goes in as it ends, and a new proposal waits too.
+- **What reaches the agent.** Where the check finds work left, the agent is told with your next message, or, where none
+  waited, it goes on by itself, once. Your block is shown in the transcript as the check ends.
 - **Nothing answered is asked again.** Each answer of the account's writer is kept on your machine by exactly what its
   call was given. A turn's end that runs out of time keeps what the writer already told, and the next one asks only the
   rest.

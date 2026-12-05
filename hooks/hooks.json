@@ -9,7 +9,7 @@
     ],
     "UserPromptSubmit": [
       {
-        "hooks": [{"type": "command", "timeout": 30, "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\""}]
+        "hooks": [{"type": "command", "timeout": 660, "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\""}]
       }
     ],
     "PreToolUse": [

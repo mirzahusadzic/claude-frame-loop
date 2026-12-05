@@ -180,6 +180,8 @@ export const LABELS = {
   withdrawn: 'is withdrawn at the person’s word, with nothing of it approved or written.',
   withdrawRefused: 'refused: only at the person’s word, and no change of theirs stands to proposal',
   withdrawKept: 'the picker keeps it',
+  // A proposal sent while a turn's end's check runs behind the prompt: nothing new is taken until it ends.
+  checkRuns: 'refused while the check of the last turn runs; propose again once it ends',
   cannotLook: 'frame-loop: look: could not hold the ticks and switch to the person’s word this time:',
   tool:
     'Put the person’s request to them in frame-loop’s picker, laid out as a ledger. Call it first with only `title`: ' +

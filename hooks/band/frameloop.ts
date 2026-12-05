@@ -21,6 +21,14 @@ export const windowsNow = () => (globalThis as { process?: { platform?: string }
 
 // Every verb through the plugin's one launcher for the person's own hand: Python isolated, the plugin's root put on
 // its path by hand, so a project's own frameloop/ or json.py never stands in for the writer.
+// Whether `line` found a prompt of the session waiting in its own hook for the check that runs behind the prompt.
+export const waitsOf = (ran: Ran): boolean => {
+  try {
+    return (JSON.parse(ran.stdout) as { waits?: unknown }).waits === true
+  } catch {
+    return false
+  }
+}
 export const argvOf = (root: string, verb: string, args: readonly string[] = [], windows = windowsNow()) =>
   [...(windows ? ['bash'] : []), pathOf(root, 'hooks', 'hand.sh'), verb, ...args]
 

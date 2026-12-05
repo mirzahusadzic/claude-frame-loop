@@ -736,6 +736,42 @@ def live(where: Path, session: str) -> dict:
     return held if isinstance(held, dict) else {}
 
 
+BEHIND = "behind"  # a session's turn's end whose check the band runs behind the prompt, while it is due or runs
+WAITING = "waiting"  # a session's prompt that waits in its hook for that check to end
+BEHIND_GRACE = 20  # how long a check stands due before its run has begun, for the band's child to start
+
+
+def _marked(where: Path, kind: str, session: str) -> Path:
+    plain = plain_name(session)
+    return where / kind / f"{plain or claims.digest('session', session)[:32]}.json"
+
+
+def mark(where: Path, kind: str, session: str, pid: Optional[int] = None) -> None:
+    """A mark of the tool's own for a session: a check due or running behind the prompt (BEHIND), or a prompt that
+    waits for it (WAITING), with the time and, where a process owns it, that process's id."""
+    write_whole(_marked(where, kind, session), json.dumps({"at": time.time(), **({"pid": pid} if pid else {})}) + "\n")
+
+
+def unmark(where: Path, kind: str, session: str) -> None:
+    """The mark taken out, a file the tool named itself: nothing where there is none."""
+    with suppress(FileNotFoundError):
+        _marked(where, kind, session).unlink()
+
+
+def marked(where: Path, kind: str, session: str, longest: float) -> bool:
+    """Whether a session's mark stands: no older than `longest`, and its process alive, or, with none yet, no older
+    than BEHIND_GRACE. A mark another hand wrote, or one left by a process that died, stands no longer than that."""
+    try:
+        held = claims.strict(mine(where, f"{kind}/{_marked(where, kind, session).name}", 256).decode("utf-8"))
+    except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
+        return False
+    at = held.get("at") if isinstance(held, dict) else None
+    if not isinstance(at, (int, float)) or not 0 <= time.time() - at < longest:
+        return False
+    pid = held.get("pid")
+    return host.alive(pid) if type(pid) is int and pid > 0 else time.time() - at < BEHIND_GRACE
+
+
 def _live(where: Path, session: str) -> Path:
     """The live file of a session, by its id where that is a plain name, else by a digest of it: no id can lead
     the file out of the folder."""

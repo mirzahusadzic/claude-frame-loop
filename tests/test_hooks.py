@@ -640,6 +640,84 @@ class TrustTests(unittest.TestCase):
         self.assertIn(words.UNTICKED.format(n=1), pieces)  # the second hold
 
 
+class BehindTests(unittest.TestCase):
+    """A turn's end whose check the band runs behind the prompt: due from the moment the turn ends, owned by the band's
+    child while it runs, and waited for by the session's next prompt, in its own hook, until it ends."""
+
+    def turns(self, scene):
+        return [row for row in machine.logged(scene.where) if row.get("event") == "turn"]
+
+    def test_the_marked_turns_end_leaves_its_mark_and_the_bands_child_owns_it_and_takes_it_out(self):
+        scene = shop(Scene(self))
+        scene.hook("UserPromptSubmit", prompt="Change the page.")
+        scene.write("web/page.py", "changed\n")
+        before = len(self.turns(scene))
+        self.assertEqual(scene.hook("Stop", stop_hook_active=False, **{hooks.BEHIND: True}), {})
+        self.assertEqual(len(self.turns(scene)), before)  # nothing read by the host's hook
+        self.assertTrue(machine.marked(scene.where, machine.BEHIND, scene.session, 600))  # due before the child starts
+        owned = []
+        real = machine.mark
+
+        def mark(where, kind, session, pid=None):
+            owned.append((kind, pid))
+            return real(where, kind, session, pid)
+
+        with mock.patch.object(machine, "mark", mark):
+            scene.hook("Stop", stop_hook_active=False)  # the band's child: the same event, unmarked
+        self.assertEqual(owned, [(machine.BEHIND, os.getpid())])  # owned by its process while it ran
+        self.assertEqual(len(self.turns(scene)), before + 1)
+        self.assertFalse(machine.marked(scene.where, machine.BEHIND, scene.session, 600))  # taken out as it ended
+
+    def test_a_prompt_waits_in_its_hook_while_the_check_runs_and_goes_on_as_it_ends(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        machine.mark(scene.where, machine.BEHIND, scene.session, os.getpid())  # a check runs, its process alive
+        polls, real = [], time.sleep
+
+        def sleep(seconds):
+            if seconds != hooks.BEHIND_POLL:  # another wait of the hook's, as for a lock
+                return real(seconds)
+            polls.append(machine.marked(scene.where, machine.WAITING, scene.session, 600))  # said to wait, meanwhile
+            if len(polls) == 3:
+                machine.unmark(scene.where, machine.BEHIND, scene.session)  # the check ends
+
+        with mock.patch.object(hooks.time, "sleep", sleep):
+            scene.hook("UserPromptSubmit", prompt="Go on.")
+        self.assertEqual(polls, [True, True, True])  # it waited until the check ended, then went on
+        self.assertFalse(machine.marked(scene.where, machine.WAITING, scene.session, 600))
+
+    def test_a_mark_whose_process_died_or_that_never_began_holds_no_prompt(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        gone = subprocess.Popen([sys.executable, "-c", "pass"])
+        gone.wait()
+        for pid, at in ((gone.pid, None), (None, time.time() - machine.BEHIND_GRACE - 1)):
+            with self.subTest(pid=pid):
+                machine.mark(scene.where, machine.BEHIND, scene.session, pid)
+                if at is not None:  # a mark no child took up, past the grace for one to start
+                    path = scene.where / machine.BEHIND / f"{scene.session}.json"
+                    path.write_text(json.dumps({"at": at}) + "\n", "utf-8")
+                real = time.sleep
+                with mock.patch.object(
+                    hooks.time,
+                    "sleep",
+                    lambda seconds, real=real: self.fail("waited") if seconds == hooks.BEHIND_POLL else real(seconds),
+                ):
+                    scene.hook("UserPromptSubmit", prompt="Go on.")
+
+    def test_the_way_on_is_told_with_the_next_prompt_once(self):
+        scene = shop(Scene(self))
+        scene.hook("UserPromptSubmit", prompt="Change the page.")
+        way = "frame-loop · none of 1 task passed"
+        row = {"event": "turn", "session": scene.session, "tree": "0", "said": "", "way": way}
+        watch.kept(scene.where, (), rows=(row,))
+        told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Next.")))
+        self.assertIn(way, told)  # it rides with the prompt that waited for it
+        watch.kept(scene.where, (), rows=(row,))
+        told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt=way)))
+        self.assertNotIn(way, told)  # the band's own message is the way on: never told twice in one
+
+
 class BoundTests(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "Windows has no os.mkfifo for this pipe test")
     def test_no_hook_waits_on_a_pipe_under_the_frame_or_on_a_held_lock(self):
