@@ -294,7 +294,7 @@ class StopAskedTests(unittest.TestCase):
                 ran = hold._run(
                     "command", "The list tests pass.", "true", lambda: True, scene.project, time.monotonic() + 30
                 )
-        self.assertEqual(ran[2], "unstarted")  # «not run», never failed
+        self.assertEqual(ran[2], hold.STOPPED)  # «not run», never failed, its last result left as it was
 
 
 class StoppedCheckTests(unittest.TestCase):
