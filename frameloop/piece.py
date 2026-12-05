@@ -711,9 +711,8 @@ def numbered(tree: claims.Tree) -> tuple[list, dict]:
     pieces = sorted(of(tree).values(), key=place)
     open_: dict = {said: [] for said in dict.fromkeys(each["words"] for each in pieces)}
     for n in range(1, len(above) + 1):
-        for said in rests[n]:
-            if said in open_:
-                open_[said].append(n)
+        for said in rests[n]:  # each a piece of the root, so a key of open_ already
+            open_.setdefault(said, []).append(n)
     keeps = {said: numbers for said, numbers in open_.items() if numbers}
     extras = [each["words"] for each in pieces if not open_[each["words"]]]
     return [
