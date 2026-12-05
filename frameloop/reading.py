@@ -756,6 +756,8 @@ def _aboves_due(
         own = claims.row_id(place, row)
         if not mine or row["state"] != "open" or not due or state.get((place, own)) is None:
             continue
+        if ledger.self_checked(tree.frames[place], row):  # settled by its own check: never read in its words
+            continue
         if state[(place, own)].reading is not None:
             continue
         address = above_address(place, row, [_address_of(project, where, tree, now, key) for key in keys])

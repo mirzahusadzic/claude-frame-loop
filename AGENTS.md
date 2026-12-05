@@ -239,7 +239,7 @@ These keep [tasks in your words](docs/proposing.md#n4): from a ledger in its for
 
 - **The build.** `ledger.build` makes each step of the order a piece, and each item it carries a command or a part: seen, asked, needing opening, or a risk the person takes.
 - **Its step** is made by code from its parts (`ledger._step`); a piece its commands alone show has none, and is never read.
-- **Above and beside.** A declared commitment no step carries is a task, a path rule the root's, and every other item found. Work that rests on no declared commitment is asked as extra (`words.LEDGER_EXTRA`).
+- **Above and beside.** A declared commitment is a task, carried by a step or not (`ledger.above_ask`), a path rule the root's, and every other item found. Work that rests on no declared commitment is asked as extra (`words.LEDGER_EXTRA`).
 - **Where a ledger goes.** An id the frame gives to other words in the same plan is refused (`ledger.taken`).
 - **Nothing read before approval.** A part's question goes to the picker alone, never into the frame file, and no model reads the plan before it is approved.
 
@@ -330,6 +330,7 @@ These keep [a task in its own words](docs/checking.md#n21): the person's own com
 - **Whole, where no item reaches it.** A task a piece rests on through no item of its own waits for every row of that piece.
 - **Its reading** is its own words, in one turn, over all its pieces' work (`reading.above_claim`, `recoil.above_standing`), read once due, at a piece's done, at the task laid out again, or after a reading that could not run.
 - **Never by its pieces alone.** Where its pieces hold no part to read, its own words are its one line, so what its commands show is never taken for them.
+- **A task with a check of its own.** An ask a step carries is its task and that piece's part or command at once, one id in two places, which the frame counts once (`claims`). Due, it is fulfilled by that check, no reading of its words counts, and none is made (`ledger.self_checked`, `recoil.above_standing`, `reading._aboves_due`).
 
 #### The recoil of a plan
 

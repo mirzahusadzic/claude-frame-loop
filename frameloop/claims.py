@@ -428,7 +428,10 @@ def _unpieced(frame: dict) -> Optional[tuple[str, dict]]:
         for each in frame["claims"]
         for part in each.get("ledger", {}).get("parts", [])
     ]
-    counted = collections.Counter(labels["id"] for _, labels, _ in resting if "id" in labels)  # each id once
+    # each id once; an ask the person declared that a step carries is one item in two places, its row above and its
+    # part or command, of one plan and the same words, so each (plan, id, words) is counted once
+    one = dict.fromkeys((plan, labels["id"], said) for said, labels, plan in resting if "id" in labels)  # in order
+    counted = collections.Counter(ident for _, ident, _ in one)
     by_plan = collections.Counter((plan, labels["id"]) for _, labels, plan in resting if "id" in labels)
     twice = [ident for ident, n in counted.items() if n > 1]
     if twice:

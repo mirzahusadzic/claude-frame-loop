@@ -1,0 +1,145 @@
+{
+ "items": [
+  {
+   "check": {
+    "how": "seen",
+    "words": "README.md tells that the clock prints the time now as HH:MM on a 24-hour clock."
+   },
+   "id": "RD1",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "The README tells what the clock does."
+  },
+  {
+   "check": {
+    "how": "seen",
+    "words": "README.md shows the command that runs the clock."
+   },
+   "id": "RD2",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "The README tells how to run the clock."
+  },
+  {
+   "check": {
+    "how": "seen",
+    "words": "README.md tells that with --utc the clock prints UTC instead of local time."
+   },
+   "id": "RD3",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "The README tells what --utc does."
+  },
+  {
+   "check": {
+    "how": "untouched",
+    "paths": [
+     "AGENTS.md"
+    ],
+    "words": "No AGENTS.md is written."
+   },
+   "id": "RD4",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "This scratch repository gets no AGENTS.md."
+  },
+  {
+   "check": null,
+   "id": "RF1",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "source_supported",
+   "rests": [
+    {
+     "from": 1,
+     "kind": "lines",
+     "path": "clock.py",
+     "to": 27
+    }
+   ],
+   "role": "evidence",
+   "status": "observed",
+   "words": "The clock prints local time as HH:MM, or UTC with its flag."
+  },
+  {
+   "check": {
+    "how": "seen",
+    "words": "README.md shows the command that runs the tests."
+   },
+   "id": "RI1",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "RD2",
+     "kind": "item"
+    },
+    {
+     "id": "RD4",
+     "kind": "item"
+    },
+    {
+     "from": 1,
+     "kind": "lines",
+     "path": "test_clock.py",
+     "to": 49
+    }
+   ],
+   "role": "implementation",
+   "status": "proposed",
+   "words": "The README tells how to run the tests."
+  },
+  {
+   "check": {
+    "how": "untouched",
+    "paths": [
+     "clock.py",
+     "test_clock.py"
+    ],
+    "words": "The clock and its tests are not changed."
+   },
+   "id": "RI2",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "RD1",
+     "kind": "item"
+    }
+   ],
+   "role": "implementation",
+   "status": "proposed",
+   "words": "The clock and its tests stay as they are."
+  }
+ ],
+ "order": [
+  {
+   "carries": [
+    "RD1",
+    "RD2",
+    "RD3",
+    "RI1"
+   ],
+   "words": "The clock has a page that explains it."
+  }
+ ],
+ "title": "Clock: a README"
+}

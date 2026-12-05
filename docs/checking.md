@@ -185,8 +185,10 @@ evidence is cut, or that does not turn when the question does, never rested on t
   this piece, asked of the reader you choose now. A line appended to a record by any other hand fulfils nothing.
 - **Another reader.** Once you choose another reader, a row that passed is not read until its piece is read again.
 - <a id="n21"></a>**A task passes in its own words.** A task above the pieces is read once the work resting on it has
-  passed, in your own words, over the work of all its pieces. It passes only by that reading, never by its pieces
-  alone.
+  passed, in your own words, over the work of all its pieces. Unless it has a check of its own, it passes only by
+  that reading, never by its pieces alone.
+- **A task with a check of its own.** A task a piece also checks, by a command or as one of its rows, passes by that
+  check once the work under it has passed, and is not read again in its words.
 - **A task of commands alone.** Where its pieces hold no part to read, as pieces checked by commands alone, it is read
   in its own words as they stand.
 

@@ -63,7 +63,7 @@ def standings(
             if place not in reaches:
                 reaches[place] = ledger.reach(frame)
             due_ = on and due(place, frame, claim, pieces or {}, reaches[place])
-            return above_standing((pieces or {}).get((place, cid)), due_)
+            return above_standing((pieces or {}).get((place, cid)), due_, ledger.self_checked(frame, claim))
         if (place, cid) in (pieces or {}):
             return piece_standing(pieces[(place, cid)], claim, on)
         return Standing("unread", False)  # no piece known: with the reading off, as no snapshot was made
@@ -149,12 +149,15 @@ def due(place: str, frame: dict, claim: dict, pieces: dict, reach: Optional[dict
     return bool(resting) and not any(ident in holding(place, frame, each, pieces, reach) for each in resting)
 
 
-def above_standing(now: Optional[Piece], due: bool) -> Standing:
+def above_standing(now: Optional[Piece], due: bool, own: bool = False) -> Standing:
     """A row above the pieces: open until it is due, every piece resting on it passed; then fulfilled where its own
     reading at its address now rests, open where that reading does not, and unread before it is read. No row above
-    passes by its pieces alone."""
+    passes by its pieces alone, but one with a check of its own (`own`, `ledger.self_checked`): due, its check and
+    all resting on it passed, it is fulfilled, and no reading of its words, before or since, counts."""
     if not due:
         return Standing("open", False)
+    if own:
+        return Standing("fulfilled", False)
     if now is None or now.reading is None or now.reading["outcome"] == "unread":
         return Standing("unread", False)
     return Standing("fulfilled" if now.reading["outcome"] == "rests" else "open", False)

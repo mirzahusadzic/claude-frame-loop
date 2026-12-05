@@ -11,8 +11,9 @@ model:
   question to the person, keeping the piece open where it needs opening, or an unknown the person takes as a risk,
   which keeps nothing open. The parts' words, less the risks, are the piece's step, and code reverses them for the
   reading: nothing is made by a model before approval, and the piece is read once, as it is done.
-- A commitment the person declared that no step carries is a row above the pieces, read in its own words once the
-  pieces resting on it pass.
+- A commitment the person declared is a row above the pieces, in their words: one with no check of its own is read
+  in them once the pieces resting on it pass. One a step carries stays that piece's part or command, and its row
+  above is settled by that check alone (`self_checked`), never read in its words.
 - An item checked by a path rule is a path rule of the root.
 - Every other item is found: kept beside the rows, shown under each one resting on it, and never read.
 
@@ -419,6 +420,28 @@ def lines_faults(project: Path, ledger: dict) -> list[str]:
 # The build.
 
 
+def above_ask(item: dict, carried: set) -> bool:
+    """Whether a ledger's item is a row above its pieces: a commitment the person declared that a step carries, or
+    that has no check of its own; a path rule or a contract the person declared is the root's check alone."""
+    return declared(item) and (item["id"] in carried or item["check"] is None)
+
+
+def self_checked(frame: dict, claim: dict) -> bool:
+    """Whether a row above the pieces is also a part or a command of a piece, as an ask a step carried is: settled
+    by that check, as every part or command resting on it passed (`recoil.due`), and never read in its words."""
+    ident = (claim.get("ledger") or {}).get("id")
+    if claim.get("owner") != "parts" or not ident:
+        return False
+    parts = {
+        (part or {}).get("id")
+        for row in frame.get("claims", [])
+        if row.get("owner") == "work"
+        for part in (row.get("ledger") or {}).get("parts") or []
+    }
+    commands = {(hold.get("ledger") or {}).get("id") for hold in frame.get("holds", []) if hold.get("piece")}
+    return ident in parts | commands
+
+
 def declared(item: dict) -> bool:
     """A commitment the person declared: what the work is for, and what a proposed item must rest on."""
     return item["role"] == "commitment" and item["provenance"] == "declared"
@@ -461,7 +484,7 @@ def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
             None,
         )
         for item in items
-        if declared(item) and item["check"] is None and item["id"] not in carried
+        if above_ask(item, carried)
     ]
     for row in above:  # a plan as it stands, with the reason about a task: the person may dismiss the mismatch
         if reason is not None and reason.get("kept") and row["words"] == reason["about"]:
@@ -589,9 +612,7 @@ def shown_words(ledger: dict) -> list[str]:
     try:
         carried = {ident for step in ledger["order"] for ident in step["carries"]}
         items = ledger["items"]
-        found = [
-            each["words"] for each in items if declared(each) and each["check"] is None and each["id"] not in carried
-        ]
+        found = [each["words"] for each in items if above_ask(each, carried)]
         found += [step["words"] for step in ledger["order"]]
         found += [each["words"] for each in items if (each["check"] or {}).get("how") in ("command", "untouched")]
     except (KeyError, TypeError, AttributeError):

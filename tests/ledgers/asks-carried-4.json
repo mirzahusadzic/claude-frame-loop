@@ -1,0 +1,215 @@
+{
+ "items": [
+  {
+   "check": {
+    "command": "python3 clock.py --seconds | grep -Eq '^([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$'",
+    "how": "command",
+    "words": "With --seconds, the output matches HH:MM:SS on a 24-hour clock."
+   },
+   "id": "SD1",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "--seconds prints HH:MM:SS."
+  },
+  {
+   "check": {
+    "command": "test \"$(TZ=Asia/Tokyo python3 clock.py --date)\" = \"$(TZ=Asia/Tokyo date +%F)\"",
+    "how": "command",
+    "words": "With --date, the output is today's local date as YYYY-MM-DD."
+   },
+   "id": "SD2",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "--date prints today's date as YYYY-MM-DD."
+  },
+  {
+   "check": {
+    "command": "python3 -m unittest -v test_clock 2>&1 | grep -iq 'seconds.*ok' && python3 -m unittest -v test_clock 2>&1 | grep -iq 'date.*ok' && python3 -m unittest test_clock",
+    "how": "command",
+    "words": "The suite passes and runs a test named for seconds and one named for the date."
+   },
+   "id": "SD3",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "Each new flag has a test."
+  },
+  {
+   "check": null,
+   "id": "SF1",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "source_supported",
+   "rests": [
+    {
+     "from": 18,
+     "kind": "lines",
+     "path": "clock.py",
+     "to": 24
+    }
+   ],
+   "role": "evidence",
+   "status": "observed",
+   "words": "The clock reads its flags with argparse and has one flag now."
+  },
+  {
+   "check": {
+    "how": "person",
+    "words": "Should --date print the date alone, with no time beside it?"
+   },
+   "id": "SI1",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "SD2",
+     "kind": "item"
+    }
+   ],
+   "role": "interpretation",
+   "status": "proposed",
+   "words": "With --date, the clock prints the date alone, with no time."
+  },
+  {
+   "check": {
+    "command": "test \"$(TZ=Asia/Tokyo python3 clock.py --date --utc)\" = \"$(date -u +%F)\" && python3 clock.py --seconds --utc | grep -Eq '^[0-2][0-9]:[0-5][0-9]:[0-5][0-9]$'",
+    "how": "command",
+    "words": "With --date and --utc, the output is today's UTC date."
+   },
+   "id": "SI2",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "SD1",
+     "kind": "item"
+    },
+    {
+     "id": "SD2",
+     "kind": "item"
+    },
+    {
+     "id": "SF1",
+     "kind": "item"
+    }
+   ],
+   "role": "implementation",
+   "status": "proposed",
+   "words": "With --utc, the new flags give the UTC time or date."
+  },
+  {
+   "check": {
+    "command": "python3 clock.py | grep -Eq '^([01][0-9]|2[0-3]):[0-5][0-9]$'",
+    "how": "command",
+    "words": "With no flag, the output matches HH:MM."
+   },
+   "id": "SI3",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "SD1",
+     "kind": "item"
+    },
+    {
+     "id": "SF1",
+     "kind": "item"
+    }
+   ],
+   "role": "implementation",
+   "status": "proposed",
+   "words": "With no flag, the clock still prints HH:MM."
+  },
+  {
+   "check": {
+    "how": "seen",
+    "words": "README.md tells that --seconds prints the time as HH:MM:SS."
+   },
+   "id": "SI4",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "SD1",
+     "kind": "item"
+    },
+    {
+     "kind": "external",
+     "words": "The house docs rule: a page follows the code."
+    }
+   ],
+   "role": "implementation",
+   "status": "proposed",
+   "words": "The README tells what --seconds does."
+  },
+  {
+   "check": {
+    "how": "seen",
+    "words": "README.md tells that --date prints today's date as YYYY-MM-DD."
+   },
+   "id": "SI5",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "SD2",
+     "kind": "item"
+    },
+    {
+     "kind": "external",
+     "words": "The house docs rule: a page follows the code."
+    }
+   ],
+   "role": "implementation",
+   "status": "proposed",
+   "words": "The README tells what --date does."
+  }
+ ],
+ "order": [
+  {
+   "carries": [
+    "SD1",
+    "SI3"
+   ],
+   "words": "The clock shows seconds on request."
+  },
+  {
+   "carries": [
+    "SI1",
+    "SD2",
+    "SI2"
+   ],
+   "words": "The clock shows today's date on request."
+  },
+  {
+   "carries": [
+    "SD3"
+   ],
+   "words": "The suite exercises both new flags."
+  },
+  {
+   "carries": [
+    "SI4",
+    "SI5"
+   ],
+   "words": "The page describes every flag."
+  }
+ ],
+ "title": "Clock: --seconds and --date"
+}

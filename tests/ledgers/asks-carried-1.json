@@ -1,0 +1,156 @@
+{
+ "items": [
+  {
+   "check": {
+    "command": "test \"$(TZ=Asia/Tokyo python3 clock.py --utc)\" = \"$(date -u +%H:%M)\"",
+    "how": "command",
+    "words": "Run with --utc under a far-off local zone, it prints the UTC time now."
+   },
+   "id": "UP1",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "With --utc, the clock prints the time in UTC instead of local time."
+  },
+  {
+   "check": {
+    "command": "python3 -m unittest -v test_clock 2>&1 | grep -i 'utc.*ok' && python3 -m unittest test_clock",
+    "how": "command",
+    "words": "The suite passes and runs a test named for UTC."
+   },
+   "id": "UP2",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "A test covers the --utc flag."
+  },
+  {
+   "check": null,
+   "id": "OB1",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "source_supported",
+   "rests": [
+    {
+     "from": 10,
+     "kind": "lines",
+     "path": "clock.py",
+     "to": 18
+    }
+   ],
+   "role": "evidence",
+   "status": "observed",
+   "words": "The clock prints the local time now as HH:MM."
+  },
+  {
+   "check": null,
+   "id": "OB2",
+   "layer": "evidence",
+   "opening": false,
+   "provenance": "source_supported",
+   "rests": [
+    {
+     "from": 14,
+     "kind": "lines",
+     "path": "test_clock.py",
+     "to": 20
+    }
+   ],
+   "role": "evidence",
+   "status": "observed",
+   "words": "The tests run the clock as a script and read what it prints."
+  },
+  {
+   "check": {
+    "command": "test \"$(TZ=Asia/Tokyo python3 clock.py)\" = \"$(TZ=Asia/Tokyo date +%H:%M)\"",
+    "how": "command",
+    "words": "Run with no flag under a far-off local zone, it prints that zone's time."
+   },
+   "id": "IM1",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "UP1",
+     "kind": "item"
+    },
+    {
+     "id": "OB1",
+     "kind": "item"
+    }
+   ],
+   "role": "implementation",
+   "status": "proposed",
+   "words": "Without --utc, the clock still prints the local time."
+  },
+  {
+   "check": {
+    "command": "python3 clock.py --utc | grep -Eq '^([01][0-9]|2[0-3]):[0-5][0-9]$'",
+    "how": "command",
+    "words": "The output with --utc matches HH:MM on a 24-hour clock."
+   },
+   "id": "IM2",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "UP1",
+     "kind": "item"
+    }
+   ],
+   "role": "implementation",
+   "status": "proposed",
+   "words": "With --utc, the time keeps its HH:MM form."
+  },
+  {
+   "check": {
+    "command": "grep -q -- '--utc' test_clock.py",
+    "how": "command",
+    "words": "The test file runs the clock with the --utc flag."
+   },
+   "id": "EV1",
+   "layer": "evidence",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "UP2",
+     "kind": "item"
+    },
+    {
+     "id": "OB2",
+     "kind": "item"
+    }
+   ],
+   "role": "evidence",
+   "status": "proposed",
+   "words": "The new test runs the clock with --utc and compares it to UTC now."
+  }
+ ],
+ "order": [
+  {
+   "carries": [
+    "UP1",
+    "IM1",
+    "IM2"
+   ],
+   "words": "The clock tells UTC time on request."
+  },
+  {
+   "carries": [
+    "UP2",
+    "EV1"
+   ],
+   "words": "The suite proves the UTC flag works."
+  }
+ ],
+ "title": "Clock: a --utc flag"
+}

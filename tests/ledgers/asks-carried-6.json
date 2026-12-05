@@ -1,0 +1,128 @@
+{
+ "items": [
+  {
+   "check": {
+    "command": "test \"$(TZ=Asia/Tokyo python3 clock.py --zulu)\" = \"$(date -u +%H:%M)\"",
+    "how": "command",
+    "words": "Run with --zulu under a far-off local zone, it prints the UTC time now."
+   },
+   "id": "ZD1",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "--zulu prints the time in UTC."
+  },
+  {
+   "check": {
+    "command": "test \"$(TZ=Asia/Tokyo python3 clock.py --utc)\" = \"$(date -u +%H:%M)\"",
+    "how": "command",
+    "words": "Run with --utc under a far-off local zone, it still prints the UTC time now."
+   },
+   "id": "ZD2",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "--utc keeps working as an old name for --zulu."
+  },
+  {
+   "check": {
+    "how": "seen",
+    "words": "README.md tells that --utc is an old name for --zulu."
+   },
+   "id": "ZD3",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "The README says --utc is an old name for --zulu."
+  },
+  {
+   "check": {
+    "command": "! grep -n -- '--utc' clock.py test_clock.py README.md | grep -v 'old name'",
+    "how": "command",
+    "words": "Every line that names --utc in the clock, its tests or the README calls it the old name."
+   },
+   "id": "ZD4",
+   "layer": "user_posture",
+   "opening": false,
+   "provenance": "declared",
+   "rests": [],
+   "role": "commitment",
+   "status": "established",
+   "words": "--utc is renamed to --zulu everywhere."
+  },
+  {
+   "check": null,
+   "id": "ZF1",
+   "layer": "implementation",
+   "opening": false,
+   "provenance": "source_supported",
+   "rests": [
+    {
+     "from": 1,
+     "kind": "lines",
+     "path": "clock.py",
+     "to": 12
+    }
+   ],
+   "role": "evidence",
+   "status": "observed",
+   "words": "The clock, its tests and the README name --utc today."
+  },
+  {
+   "check": {
+    "command": "python3 -m unittest -v test_clock 2>&1 | grep -iq 'zulu.*ok' && python3 -m unittest -v test_clock 2>&1 | grep -iq 'old_name.*ok' && python3 -m unittest test_clock",
+    "how": "command",
+    "words": "The suite passes and runs a test named for zulu and one for the old name."
+   },
+   "id": "ZI1",
+   "layer": "evidence",
+   "opening": false,
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "ZD1",
+     "kind": "item"
+    },
+    {
+     "id": "ZD2",
+     "kind": "item"
+    }
+   ],
+   "role": "evidence",
+   "status": "proposed",
+   "words": "The tests run the clock with --zulu and with --utc."
+  }
+ ],
+ "order": [
+  {
+   "carries": [
+    "ZD1",
+    "ZD2"
+   ],
+   "words": "The clock answers to the new name and the old one."
+  },
+  {
+   "carries": [
+    "ZI1"
+   ],
+   "words": "The suite holds both names to UTC."
+  },
+  {
+   "carries": [
+    "ZD3",
+    "ZD4"
+   ],
+   "words": "The page and the code speak of --zulu."
+  }
+ ],
+ "title": "Clock: --utc becomes --zulu"
+}
