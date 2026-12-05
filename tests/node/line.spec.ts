@@ -153,6 +153,15 @@ test('a run whose hook went silent, or passed its limit, ends without a word', (
   assert.equal(lineOf(live('', {}, { now: { ...NOW, began: 'soon' } })).now, null) // what is not in its form is nothing
 })
 
+test('an ended state and a live run’s spend and time all stand before quoted words', () => {
+  const said = 'checking 3 of 5: «' + 'x'.repeat(300) + '»'
+  const ended = nowText({ said, began: 1, at: 40, until: 50, spent: '8.2k tokens', ended: LABELS.ended }, 100, UNITS)
+  assert.ok(ended.indexOf(LABELS.ended) < ended.indexOf('«'))
+  const running = nowText({ said, began: 1, at: 99, until: 200, spent: '8.2k tokens' }, 100, UNITS)
+  assert.ok(running.indexOf('8.2k tokens') < running.indexOf('«'))
+  assert.ok(running.indexOf('1 m 39 s') < running.indexOf('«'))
+})
+
 test('a run whose process is gone says why in place of ending without a word, and a silent one is asked again', () => {
   const stopped = lineOf(live('', {}, { now: { ...NOW, ended: 'stopped before it finished' } })).now!
   assert.equal(isEnded(stopped, NOW.at + 1), true) // `line` found its process gone: ended at once

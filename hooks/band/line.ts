@@ -132,9 +132,13 @@ export const isEnded = (now: Now, seconds: number) => !!now.ended || seconds - n
 export const askAgain = (l: Line, seconds: number, asked: number) =>
   !!l.now && !l.now.ended && isEnded(l.now, seconds) && seconds - asked >= STALE_SECONDS
 // While a run goes on: a frame of the spinner, moving each second, how long it has run and what it spent so far, then
-// what runs, last, since it may quote a row's words and a cut at the end must take no count.
+// what runs, last, since it may quote a row's words and a cut at the end must take no count. An ended run puts its
+// state before quoted words for the same reason.
 export const nowText = (now: Now, seconds: number, units: Units): string => {
-  if (isEnded(now, seconds)) return [LABELS.name, now.said, now.ended || LABELS.ended].join(' · ')
+  if (isEnded(now, seconds)) {
+    const ended = now.ended || LABELS.ended
+    return [LABELS.name, ...(now.said.includes('«') ? [ended, now.said] : [now.said, ended])].join(' · ')
+  }
   const frame = LABELS.spinner[Math.floor(seconds) % LABELS.spinner.length]
   // what runs first, then what it spent and for how long; words that quote a row last, so a cut takes only words
   const quotes = now.said.includes('«')
