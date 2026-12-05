@@ -76,6 +76,9 @@ never does.
 - <a id="n35"></a>**Your ticks live on your machine, never in the repository.** Everything frame-loop keeps for a
   project, but what its module keeps in Claude Code, lives in a folder of its own under `~/.frame/loop/claude/`, named
   for the project's folder and a digest of its path, private to your user account.
+- **A project moved or renamed starts afresh.** Your approvals and its record stay on your machine under the old
+  path, and come back if you move it back; in the new folder the plan's rows count as the project's, not yours, until
+  you approve the plan again.
 - **Each finished plan keeps its own records.** Its readings live under `readings/`, by a digest of the plan, and its
   accounts under `accounts/`; the joined plan's records stay flat, and nothing is deleted.
 - **An account counts only as frame-loop's own hook wrote it.** An account another program writes or changes, well
