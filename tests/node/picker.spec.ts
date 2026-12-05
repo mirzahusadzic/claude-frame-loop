@@ -202,6 +202,16 @@ test('d on a row shows its details, and again hides them', () => {
   assert.equal(run([{ type: 'details' }], on).state.open?.details, '')
 })
 
+test('escape backs out the typed line before the details beneath it', () => {
+  const both = run([{ type: 'group', to: 'work' }, { type: 'focus', stop: 'c0' }, { type: 'details' }, { type: 'press', stop: 'c0' }], ready).state
+  assert.deepEqual([both.open?.changing, both.open?.details], ['c0', 'c0'])
+  assert.deepEqual(screen(both.open!, 78, 'notes', '', false, true).foot.keys.find(k => k.key === LABELS.keys.esc),
+    { key: LABELS.keys.esc, means: LABELS.keys.back })
+  const escaped = run([{ type: 'closed' }], both)
+  assert.deepEqual([escaped.state.open?.changing, escaped.state.open?.details, escaped.state.open?.aside], ['', 'c0', false])
+  assert.deepEqual(escaped.effects, [{ kind: 'regain' }])
+})
+
 test('h and d each ask for the ring after the drawing they make; h or esc closes one layer alone', () => {
   const help = run([{ type: 'help' }], ready)
   assert.deepEqual([help.state.open?.help, help.effects], [true, [{ kind: 'focus' }]])

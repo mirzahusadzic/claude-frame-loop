@@ -144,11 +144,12 @@ export const step = (s: Picker, e: Event): Step => {
       return e.id === o.id ? set({ writing: false, failed: e.text }) : same_
     case 'aside':
       return set({ aside: true, changing: '', typed: '' })
-    case 'closed': // esc backs out one thing: the line, the details, the key list, then the pane itself
+    case 'closed': // esc backs out one thing: the line, the key list, the details, then the pane itself
       // esc is the host's close, and it takes the keys with it: the pane the band keeps open takes them back
+      if (o.changing) return set(shut(o), [{ kind: 'regain' }])
       if (o.help) return set({ help: false }, [{ kind: 'regain' }])
       if (o.details) return set({ details: '' }, [{ kind: 'regain' }])
-      return o.changing ? set(shut(o), [{ kind: 'regain' }]) : o.aside || o.changed ? same_ : set({ aside: true })
+      return o.aside || o.changed ? same_ : set({ aside: true })
     case 'resume':
       return set({ aside: false }, [{ kind: 'focus' }])
     case 'back':
