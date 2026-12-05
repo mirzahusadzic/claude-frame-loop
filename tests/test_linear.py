@@ -207,11 +207,14 @@ def events(names, path, run):
             count += 1
         return trace
 
+    held = (
+        sys.gettrace()
+    )  # coverage's own, under scripts/coverage.sh: put back, or every test after this goes unmeasured
     sys.settrace(trace)
     try:
         run()
     finally:
-        sys.settrace(None)
+        sys.settrace(held)
     return count
 
 
@@ -278,6 +281,21 @@ def status_events(n):
 
 
 class LinearTests(unittest.TestCase):
+    def test_counting_lines_puts_back_the_tracer_it_found(self):
+        """scripts/coverage.sh measures the suite in one process by its tracer: one cleared here left every test after
+        this file unmeasured, so coverage told their lines missing."""
+        before = sys.gettrace()
+
+        def found(frame, event, arg):
+            return found
+
+        sys.settrace(found)
+        try:
+            events(set(), "nowhere", lambda: None)
+            self.assertIs(sys.gettrace(), found)
+        finally:
+            sys.settrace(before)
+
     def test_a_proposals_roots_and_cycle_check_work_grows_at_most_linearly(self):
         counts = [proposal_events(n) for n in (100, 200, 400)]
         print("PROPOSAL_LINE_EVENTS", counts)
