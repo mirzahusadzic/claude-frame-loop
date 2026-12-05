@@ -414,16 +414,17 @@ def kept(where: Path, names: tuple, write=None, rows: tuple = (), optional: bool
 
 
 @contextmanager
-def commanding(where: Path) -> Iterator[bool]:
+def commanding(where: Path, seconds: Optional[float] = None) -> Iterator[bool]:
     """A check's command runs as the person, from a hook that has no call of its own session out, and the hook's mark
     in its environment is all that tells it from the person: a command that takes the mark out could write as their
     own hand. So its run is a call out in the watch, of no session, begun before it starts and ended as it ends, with
     the hook's process id so a hook stopped mid-run leaves none: the command line refuses while it stands, and a write
     made in it is never taken as the person's. Yields whether the command may run, not where the watch's lock cannot
-    be had; a watch absent or broken takes no write of the hand as the person's, so there it runs unrecorded."""
+    be had within `seconds`, the command's own time, or LOCK_SECONDS; a watch absent or broken takes no write of the
+    hand as the person's, so there it runs unrecorded."""
     call = f"command-{os.getpid()}-{time.time_ns()}"
     try:
-        with machine._locked(where):
+        with machine._locked(where, seconds):
             held, how = _read(where)
             if how == "ok":
                 _age(held)

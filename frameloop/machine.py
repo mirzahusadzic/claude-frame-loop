@@ -843,9 +843,10 @@ def holding() -> bool:
 
 
 @contextmanager
-def _locked(where: Path) -> Iterator[None]:
+def _locked(where: Path, seconds: Optional[float] = None) -> Iterator[None]:
     """One hook at a time reads and writes the watch: calls made side by side start their hooks together. The lock
-    is waited for LOCK_SECONDS at most, and a lock file that is a link or a pipe is never waited on."""
+    is waited for LOCK_SECONDS at most, or `seconds` where a caller has more time of its own to spend, and a lock file
+    that is a link or a pipe is never waited on."""
     try:
         if host.WINDOWS:
             folders(where)
@@ -856,7 +857,7 @@ def _locked(where: Path) -> Iterator[None]:
     except OSError as error:
         raise Locked() from error
     try:
-        until = time.monotonic() + LOCK_SECONDS
+        until = time.monotonic() + (LOCK_SECONDS if seconds is None else seconds)
         while True:
             try:
                 host.lock(handle)

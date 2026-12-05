@@ -89,14 +89,28 @@ class WindowTests(unittest.TestCase):
                 machine.set_filters(scene.where, True, strict=True)
         self.assertTrue(machine.filters_written(scene.where))
 
+    def test_a_command_waits_for_its_record_within_its_own_time_and_twenty_seconds_at_most(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        asked, real = [], machine._locked
+
+        def locked(where, seconds=None):
+            asked.append(seconds)
+            return real(where, seconds)
+
+        with mock.patch.object(machine, "_locked", locked):
+            work.run("true", scene.project, 5)
+            work.run("true", scene.project, 300)
+        self.assertEqual([each for each in asked if each is not None], [5, work.WINDOW_SECONDS])
+        self.assertEqual(work.WINDOW_SECONDS, 20)  # never the watch's two seconds alone, as two turn ends at once met
+
     @unittest.skipIf(os.name == "nt", "the command is a POSIX shell's")
     def test_a_command_the_watch_cannot_record_is_not_started(self):
         scene = shop(Scene(self))
         scene.hook("SessionStart")
         holder(self, scene.where)
         marker = scene.project / "ran"
-        with mock.patch.object(machine, "LOCK_SECONDS", 0.2):
-            ran = work.run(f"touch {shlex.quote(str(marker))}", scene.project, 5)
+        ran = work.run(f"touch {shlex.quote(str(marker))}", scene.project, 0.3)  # its own time, spent waiting
         self.assertEqual(ran, work.Ran(None, False, False))
         self.assertFalse(marker.exists())
 
