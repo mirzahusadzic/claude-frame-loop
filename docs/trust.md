@@ -13,21 +13,21 @@ project: your ticks in `approved.json` and the check's switch in `switch`.
 
 - <a id="n29"></a>**Your ticks and your switch are written only by your own hand.** Only the picker's approval and
   `/frame-loop on` or `off` set your word, and no hook ever does.
-- **Never inside a hook or a call.** Even run from inside a hook, the writer of your ticks and switch refuses. It refuses too
-  while any call of any session in this project is still out, or a check's command runs, and says which.
+- **Never inside a hook or a call.** Even run from inside a hook, the writer of your ticks and switch refuses. It
+  refuses too while any call of any session in this project is still out, or a check's command runs, and says which.
 - **When a write counts.** A write made between calls counts from your next prompt, or at once where no turn is under
   way.
-- **What it cannot stop.** frame-loop cannot stop a program running as you from writing as you: a process the agent
-  or a check's command leaves behind can run the same writer once its call or command has ended. What guards your word then is frame-loop's copy of
-  it, below.
+- **What it cannot stop.** frame-loop cannot stop a program running as you from writing as you: a process the agent or
+  a check's command leaves behind can run the same writer once its call or command has ended. What guards your word
+  then is frame-loop's copy of it, below.
 - <a id="n30"></a>**A tick arriving in a frame file counts for nothing until you make it in the picker.** Each row and
   check you tick is kept on your machine by all it says. A row that arrives in `.frame/frame.json` any other way is "the
   project's, not ticked by the person": counted, never run, never said to pass.
 - **A row changed after you ticked it.** It is a new row, and so is one whose state another hand changed. Anything gone
   from your plan as you ticked it, or come into it, is named, and that place stays open until you tick it again.
 - **Several plans in one frame, finished ones beside it.** One `.frame/frame.json` may hold several plans, each row
-  and check marked with the plan that wrote it, and a finished plan is retired whole to `.frame/retired/`, never read as a frame. Your ticks of it leave your
-  approvals for a file of their own on this machine.
+  and check marked with the plan that wrote it, and a finished plan is retired whole to `.frame/retired/`, never read
+  as a frame. Your ticks of it leave your approvals for a file of their own on this machine.
 - **A check taken out.** A check you ticked that another hand took out of the file is held all the same.
 - **Committed or not.** frame-loop writes no ignore rule for `.frame/`, so whether it goes into your repository is
   yours. It holds your plan's words and never your ticks, so a plan that arrives by a pull counts for nothing here.
@@ -67,8 +67,9 @@ never does.
 - **Where a filter comes from.** Git takes a filter's command from your local, global and system configuration,
   not from the `.gitattributes` file alone. So a filter set up for your whole user account, as Git LFS sets one up,
   needs your trust too.
-- **What trust lets run.** frame-loop's own index keeps your index, files and `.git` untouched, but that does not stop a filter from running.
-  Once you trust it, a filter runs as you at every snapshot, and snapshots still run through git with the check off.
+- **What trust lets run.** frame-loop's own index keeps your index, files and `.git` untouched, but that
+  does not stop a filter from running. Once you trust it, a filter runs as you at every snapshot, and snapshots
+  still run through git with the check off.
 - <a id="n35"></a>**Your ticks live on your machine, never in the repository.** Everything frame-loop keeps for a
   project, but what its module keeps in Claude Code, lives in a folder of its own under `~/.frame/loop/claude/`, named
   for the project's folder and a digest of its path, private to your user account.
@@ -127,9 +128,9 @@ reading, and says why.
 
 Two promises hold how frame-loop itself behaves in your session, whatever the work.
 
-- <a id="n39"></a>**Text from outside is shown inert.** A file's name, a command's output or a proposal's words are shown
-  with every line break, control character, and mark that turns or hides text written as its escape. So no text can draw
-  a line that looks like frame-loop's own.
+- <a id="n39"></a>**Text from outside is shown inert.** A file's name, a command's output or a proposal's words are
+  shown with every line break, control character, and mark that turns or hides text written as its escape. So no text
+  can draw a line that looks like frame-loop's own.
 - <a id="n40"></a>**A hook never breaks your session.** A hook that fails says one sentence, «frame-loop: hook: failed
   (…). Nothing it would check or tell here was done, and Claude goes on.»
 - **Where it stands aside.** Outside a git repository, or where git cannot run, frame-loop stands aside and says so. In
