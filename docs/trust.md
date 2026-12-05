@@ -20,6 +20,9 @@ project: your ticks in `approved.json` and the check's switch in `switch`.
 - **What it cannot stop.** frame-loop cannot stop a program running as you from writing as you: a process the agent or
   a check's command leaves behind can run the same writer once its call or command has ended. What guards your word
   then is frame-loop's copy of it, below.
+- **An agent that goes around the tool.** An agent that calls frame-loop's command line itself, in place of the tool
+  it is given, can get a plan kept for some of your messages, or for them in another order. The picker still shows
+  every task before you approve.
 - <a id="n30"></a>**A tick arriving in a frame file counts for nothing until you make it in the picker.** Each row and
   check you tick is kept on your machine by all it says. A row that arrives in `.frame/frame.json` any other way is "the
   project's, not ticked by the person": counted, never run, never said to pass.

@@ -71,6 +71,9 @@ frame-loop keeps your words as you sent them, as the request any plan must answe
 | Too much to keep | A request that would make the kept proposal larger than its read limit is sent back, never kept where the picker cannot open it. |
 | A plan brought back | It is laid out under the request it was approved under, never a line you typed since. |
 
+A plan is kept only where each line of its request is a message you sent. The agent's tool gathers them as the table
+says, and an agent that goes around that tool can send fewer of them, or another order ([trust](trust.md#your-word)).
+
 #### How to read a row
 
 A row's words are short and plain, since you read them. A row longer than 80 characters, of more than one sentence,
