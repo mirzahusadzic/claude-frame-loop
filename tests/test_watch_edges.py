@@ -117,41 +117,37 @@ class OpenedTests(unittest.TestCase):
         else:  # the head is already zeroes: name another digest to mismatch it.
             self.assertFalse(watch._anchored(held, [{"n": numbers[-1], "head": "1" * 64, "kept": "x"}]))
 
-    def test_a_watch_gone_beside_its_anchor_is_told_but_keeps_what_was_ticked(self):
+    def test_a_watch_gone_beside_its_anchor_is_told_and_keeps_nothing_until_the_bands_look(self):
         scene = shop(Scene(self))
         scene.hook("SessionStart")
-        anchor = machine.live(scene.where, scene.session).get("watch")
-        self.assertIsInstance(anchor, dict)
         ticked = set(watch.trust(scene.where, take=False).ticks)
         self.assertTrue(ticked)
+        word = {name: (scene.where / name).read_text("utf-8") for name in (approval.FILE, machine.SWITCH)}
         (scene.where / watch.WATCH).unlink()
-        fresh, changes = watch._opened(scene.where, scene.project, scene.session, "", "")
-        self.assertEqual(len(changes), 1)
-        self.assertEqual(changes[0].name, watch.WATCH)
-        self.assertEqual(changes[0].kind, "watch")
-        self.assertEqual(set(fresh["kept"]["ticks"]), ticked)
         looked = watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
-        self.assertTrue(any(change.name == watch.WATCH and change.kind == "watch" for change in looked.changes))
-        self.assertEqual(set(looked.trust.ticks), ticked)
+        self.assertTrue(any(change.name == watch.WATCH and change.kind == "watch-lost" for change in looked.changes))
+        self.assertEqual(set(looked.trust.ticks), set())  # an anchor alone restores nothing: it may be forged
+        code, _ = scene.by_hand("look", "--session", scene.session, "--waiting", "", given=json.dumps(word))
+        self.assertEqual(code, 0)  # the band's look, with the person's word as its store keeps it
+        scene.hook("UserPromptSubmit", prompt="Next.")
+        self.assertEqual(set(watch.trust(scene.where, take=False).ticks), ticked)  # theirs again
 
-    def test_a_watch_gone_beside_its_anchor_keeps_the_persons_filter_trust_and_never_a_forged_one(self):
+    def test_a_watch_gone_beside_its_anchor_keeps_no_filter_trust_until_the_person_gives_it_again(self):
         scene = shop(Scene(self))
         code, answer = scene.by_hand("filters", "on")
         self.assertEqual(code, 0, answer)
         scene.hook("SessionStart")  # takes the person's trust, and anchors it
         (scene.where / watch.WATCH).unlink()
         looked = watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
-        self.assertTrue(any(change.kind == "watch" for change in looked.changes))  # put back as the anchor kept it
-        self.assertTrue(looked.trust.filters)
-        self.assertTrue(machine.filters_on(scene.where))
-        code, answer = scene.by_hand("filters", "off")
+        self.assertTrue(any(change.kind == "watch-lost" for change in looked.changes))
+        self.assertFalse(looked.trust.filters)  # not from an anchor that may be forged
+        code, answer = scene.by_hand("filters", "on")  # their own hand, as the alert tells them
         self.assertEqual(code, 0, answer)
-        scene.hook("UserPromptSubmit", prompt="Made up.")  # takes the off
-        self.assertFalse(watch.trust(scene.where, take=False).filters)
-        machine.write_whole(scene.where / machine.FILTERS, "on\n")  # another hand
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        self.assertTrue(watch.trust(scene.where, take=False).filters)
+        machine.write_whole(scene.where / machine.FILTERS, "on\n")  # another hand, after the watch is gone again
         (scene.where / watch.WATCH).unlink()
         looked = watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
-        self.assertTrue(any(change.kind == "watch-lost" for change in looked.changes))  # not as the anchor kept it
         self.assertFalse(looked.trust.filters)
         self.assertFalse(machine.filters_on(scene.where))
 
