@@ -275,6 +275,9 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   const details: Key[] = row?.details.length ? [{ key: 'd', means: LABELS.keys.d, hotkey: 'd' }] : []
   return [...yes, ...build, change, ...details, ...tail]
 }
+const rowAt = (o: Open, id: string): RowView | undefined => rowsOf(o).find(r => r.id === id)
+const inputHintAt = (o: Open, id: string): string => rowAt(o, id)?.status === 'Review'
+  ? LABELS.inputHint : LABELS.inputHint.replace(LABELS.keys.confirm, LABELS.keys.close)
 const MOVES = new Set<string>([LABELS.keys.tab, LABELS.keys.page, LABELS.keys.groups, LABELS.keys.help, LABELS.keys.esc])
 // The last line, in every state: with their change's line open, what enter and esc do there; with the keyboard, the
 // keys that apply now; without it, what a line typed in the host's prompt is and how to give the pane the keys, with
@@ -282,7 +285,8 @@ const MOVES = new Set<string>([LABELS.keys.tab, LABELS.keys.page, LABELS.keys.gr
 export type Foot = { lead: string; keys: Key[] }
 const footOf = (o: Open, drafted: boolean, focused: boolean, paged: boolean): Foot => {
   if (o.changing) { // in the line every letter is their words; empty enter still confirms or closes
-    const means = o.typed.trim() ? LABELS.keys.send : LABELS.keys.confirm
+    const means = o.typed.trim() ? LABELS.keys.send
+      : rowAt(o, o.changing)?.status === 'Review' ? LABELS.keys.confirm : LABELS.keys.close
     return { lead: '', keys: [{ key: LABELS.keys.enter, means }, { key: LABELS.keys.esc, means: LABELS.keys.back }] }
   }
   if (focused) return { lead: '', keys: keysAt(o, paged) }
@@ -361,7 +365,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     if (o.changing !== stop) return
     const typed = shown(o.typed)
     const empty = !typed.trim()
-    const pieces = wrap(empty ? LABELS.inputHint : typed, left - 5)
+    const pieces = wrap(empty ? inputHintAt(o, stop) : typed, left - 5)
     const whole = !empty && pieces.length > 1
     if (whole) for (const piece of pieces) lines.push({ kind: 'typed', ...on(stop), segs: cell([{ text: '    ' }, { text: piece }]) })
     lines.push({ kind: 'input', ...on(stop), segs: cell([{ text: '    ' }, { text: whole ? '' : pieces[0]!, ...(empty ? { tone: 'dim' as const } : {}) }]) })

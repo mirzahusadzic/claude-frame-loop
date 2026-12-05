@@ -300,6 +300,18 @@ test('enter on a row opens one line under it, dim while empty; its words wrap in
   }
 })
 
+test('the empty line says enter closes on a row not under review', () => {
+  const task = at(group(opened(PLAN), 'work'), { type: 'focus', stop: 'c0' }, { type: 'press', stop: 'c0' })
+  const closing = screen(task, 78, 'notes', '', false, true)
+  const closingText = plain(closing).join('\n')
+  assert.deepEqual(closing.foot.keys[0], { key: LABELS.keys.enter, means: LABELS.keys.close })
+  assert.ok(closingText.includes(LABELS.inputHint.replace(LABELS.keys.confirm, LABELS.keys.close)))
+  assert.doesNotMatch(closingText, /enter to confirm|enter confirm/)
+  const review = at(opened(PLAN), { type: 'press' })
+  assert.deepEqual(screen(review, 78, 'notes', '', false, true).foot.keys[0], { key: LABELS.keys.enter, means: LABELS.keys.confirm })
+  assert.ok(plain(screen(review, 78, 'notes', '', false, true)).join('\n').includes(LABELS.inputHint))
+})
+
 // One task, its piece asking twelve questions of eighteen parts, and a check: taller than a pane of a short terminal.
 const MANY = { ...PLAN, id: 'p8', holds: [PLAN.holds[0]],
   items: [PLAN.items[0], { ...PLAN.items[2], ledger: { step: 1, rests: [{ kind: 'item', id: 'UP1' }],
