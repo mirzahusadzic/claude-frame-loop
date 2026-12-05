@@ -201,34 +201,58 @@ const obj = (x: unknown): Record<string, unknown> => (x !== null && typeof x ===
 type Ledger = Map<string, Record<string, unknown>>
 // What a row of a plan is: its words, whose it is, the session's own question, and what it is in the build.
 // An item's layer and status as the ledger gives them, one line: shown under its details, deciding nothing yet.
-const itemOf = (x: unknown, items: Ledger, above: Set<string>, resting: (x: unknown) => string[]): Item => {
+const itemOf = (x: unknown, items: Ledger, above: Set<string>, resolved: Map<string, string>, resting: (x: unknown) => string[]): Item => {
   const i = obj(x)
   const l = obj(i.ledger)
   const on = [...new Set([...resting(l.rests), ...list(l.parts).flatMap(part => resting(obj(part).rests))])]
-  return { words: str(i.words), owner: str(i.owner), ask: str(i.ask), ...pieceOf(x, items, above), on }
+  return { words: str(i.words), owner: str(i.owner), ask: str(i.ask), ...pieceOf(x, items, above, resolved), on }
 }
 // The first of the rows above that an item rests on, through what it rests on in the ledger, nearest first; '' for none.
-const restingOn = (rests: unknown, items: Ledger, above: Set<string>): string => {
+const restingOn = (rests: unknown, items: Ledger, above: Set<string>, resolved: Map<string, string>): string => {
   const queue = list(rests).map(obj).filter(r => r.kind === 'item').map(r => str(r.id))
+  const follows = (at: string) => list(items.get(at)?.rests).map(obj).filter(r => r.kind === 'item').map(r => str(r.id))
+  const settle = (path: string[], result: string) => {
+    for (const at of path) resolved.set(at, result)
+    return result
+  }
+  // A part often rests on the next in a long chain. Resolve a chain once, and let every later part begin at what it found.
+  const single = (start: string): string | undefined => {
+    const path: string[] = []
+    const seen = new Set<string>()
+    let at = start
+    while (true) {
+      if (above.has(at)) return settle(path, at)
+      if (resolved.has(at)) return settle(path, resolved.get(at)!)
+      if (seen.has(at)) return settle(path, '')
+      seen.add(at)
+      path.push(at)
+      const next = follows(at)
+      if (next.length === 0) return settle(path, '')
+      if (next.length !== 1) return undefined
+      at = next[0]!
+    }
+  }
+  const one = queue.length === 1 ? single(queue[0]!) : undefined
+  if (one !== undefined) return one
   const seen = new Set<string>()
-  while (queue.length) {
-    const at = queue.shift()!
-    if (above.has(at)) return at
-    if (seen.has(at)) continue
-    seen.add(at)
-    queue.push(...list(items.get(at)?.rests).map(obj).filter(r => r.kind === 'item').map(r => str(r.id)))
+  for (let at = 0; at < queue.length; at += 1) {
+    const id = queue[at]!
+    if (above.has(id)) return id
+    if (seen.has(id)) continue
+    seen.add(id)
+    queue.push(...follows(id))
   }
   return ''
 }
 // What a row of a plan is in the build: its item's id, the ids a piece's own row rests on, its parts, each with the row
 // above its question belongs under.
-const pieceOf = (x: unknown, items: Ledger, above: Set<string>) => {
+const pieceOf = (x: unknown, items: Ledger, above: Set<string>, resolved: Map<string, string>) => {
   const l = obj(obj(x).ledger)
   return {
     lid: str(l.id),
     under: typeof l.step === 'number' ? list(l.rests).map(obj).map(r => str(r.id)) : [],
     parts: list(l.parts).map(obj).map(part => ({
-      words: str(part.words), ask: str(part.ask), under: restingOn(part.rests, items, above),
+      words: str(part.words), ask: str(part.ask), under: restingOn(part.rests, items, above, resolved),
       read: ['seen', 'person'].includes(str(obj(part.check).how)), // as `reading.cost` counts a piece's parts
       checked: obj(part.check).how === 'seen' ? str(obj(part.check).words) : '', // as `reading.part_claims` reads it
       kind: !str(part.ask) ? ('' as const)
@@ -252,6 +276,7 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
   const p = obj(raw)
   const ledger: Ledger = new Map(list(obj(p.ledger).items).map(obj).map(each => [str(each.id), each]))
   const above = new Set(list(p.items).map(obj).filter(each => str(each.owner) === 'parts').map(each => str(obj(each.ledger).id)))
+  const resolved = new Map<string, string>()
   const r = p.reason === null || typeof p.reason !== 'object' ? null : obj(p.reason)
   const about = r ? (Array.isArray(r.about) ? list(r.about).map(str) : str(r.about)) : ''
   const found = list(p.found).map(obj)
@@ -261,7 +286,7 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
   const rested = new Set([...list(p.items).map(obj).flatMap(i => [...resting(obj(i.ledger).rests), ...list(obj(i.ledger).parts).flatMap(part => resting(obj(part).rests))]),
     ...list(p.holds).flatMap(h => resting(obj(obj(h).ledger).rests)), ...found.flatMap(f => resting(f.rests))])
   return {
-    id, kind: str(p.kind), place: str(p.place), items: list(p.items).map(each => itemOf(each, ledger, above, resting)),
+    id, kind: str(p.kind), place: str(p.place), items: list(p.items).map(each => itemOf(each, ledger, above, resolved, resting)),
     holds: list(p.holds).map(holdOf), reason: r && { words: str(r.words), about },
     found: found.map(f => ({
       lid: str(f.id), words: str(f.words), declared: f.provenance === 'declared', rested: rested.has(str(f.id)),
