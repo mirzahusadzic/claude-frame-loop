@@ -804,6 +804,8 @@ WRITER_ASK = "Write the account of the change your input holds as data."
 # The one line of a change that makes the software do nothing new begins so, and code holds it to no form but quoting
 # and the past; and the instruction's own examples, which tests/test_account.py holds to that form check.
 NOTHING_NEW = "The change makes the software do nothing new"
+# Where code moved unchanged, the writer is shown one line in place of the added run, naming the path it left.
+MOVED = "{n} lines moved here unchanged from {path}"
 WRITER_EXAMPLES = {
     "one": "Each request the server answers is also appended, as a line of UTF-8 text, to a log file in the folder it "
     "runs in, which is made where it is missing.",
@@ -1221,6 +1223,7 @@ TOLD = (
         (
             WRITER_ASK,
             NOTHING_NEW,
+            MOVED,
             WRITER_INSTRUCTION,
             WRITER_DOCS,
             NOTHING_NEW_ALONE,

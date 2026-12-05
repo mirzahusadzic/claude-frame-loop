@@ -142,6 +142,7 @@ def _rules() -> str:
             SHAPE,
             REGION_LINES,
             words.WRITER_PART,
+            words.MOVED,
             words.NOTHING_NEW_ALONE,
             intent.FORM,
         ],
@@ -457,11 +458,14 @@ def _apart(
     taken out (intent.stripped); the docs', each page whole and apart; and how each code path was read, and the tests
     left untold. A hidden path's content is never read, as in _diff; a file not read as text is git's own diff of it,
     read as it is. With `near`, each file is told only near the change that ends at that tree (`_near`), and a file
-    that change does not touch, or one not read as text, is not told."""
+    that change does not touch, or one not read as text, is not told. A run of at least three non-trivial lines that
+    one file loses and another gains, or the same file loses and gains elsewhere, is told once where it now stands, as
+    moved from the path it left."""
     before, after, old, new = sides
     hidden = set().union(*(work.hidden(where, side) for side in sides))
     whole = (old, new) != (before, after)  # a place that is one file: its two objects are the file's
     code, docs, stripped, untold = [], [], {}, []
+    ready = []  # each code file's two stripped texts, or the git diff of one not read as text
     full = {
         path: place if whole else "/".join(filter(None, (place, path))) for paths in files.values() for path in paths
     }
@@ -508,11 +512,130 @@ def _apart(
             text = "".join(_unified(named, was, now))
         if found == intent.DOC:
             docs.append((named, text))
+        elif was is None or now is None:
+            ready.append((named, None, None, text))
         else:
-            code.append((named, text))
+            ready.append((named, was, now, ""))
         if found == intent.CODE:
             stripped.setdefault(how, []).append(named)
+    moves = _moved([(named, was, now) for named, was, now, _ in ready if was is not None and now is not None])
+    gone, marks = {}, {}
+    for move in moves:
+        gone.setdefault(move.source, set()).update(move.taken)
+        gone.setdefault(move.target, set()).update(move.stood)
+        moved = words.MOVED.format(n=len(move.taken), path=words.inert(move.source))
+        marks.setdefault(move.target, {}).setdefault(move.stood[0], []).append(moved)
+    for named, was, now, text in ready:
+        if was is not None and now is not None:
+            was = _without(was, gone.get(named, set()), {})
+            now = _without(now, gone.get(named, set()), marks.get(named, {}))
+            text = "".join(_unified(named, was, now))
+        code.append((named, text))
     return code, docs, {"stripped": stripped, "untold": untold}
+
+
+class _Moved(NamedTuple):
+    source: str
+    taken: tuple
+    target: str
+    stood: tuple
+
+
+def _trivial(line: str) -> bool:
+    """Whether a line is too common to move code by itself: blank, punctuation alone, a bare return or control, or
+    an import."""
+    said = line.strip()
+    return (
+        not said
+        or said in ("return", "return;", "else:", "try:", "finally:", "pass", "break", "continue")
+        or not any(character.isalnum() for character in said)
+        or said.split(None, 1)[0] in ("import", "from")
+    )
+
+
+def _changes(was: str, now: str) -> tuple[list, list]:
+    """The non-trivial lines of one file's removed and added stretches, each line kept with where it stood."""
+    old, new = was.splitlines(), now.splitlines()
+    gone, came = [False] * len(old), [False] * len(new)
+    matcher = difflib.SequenceMatcher(None, old, new, autojunk=False)
+    for tag, old_at, old_end, new_at, new_end in matcher.get_opcodes():
+        if tag in ("delete", "replace"):
+            gone[old_at:old_end] = [True] * (old_end - old_at)
+        if tag in ("insert", "replace"):
+            came[new_at:new_end] = [True] * (new_end - new_at)
+
+    def runs(lines, moved):
+        found, run = [], []
+        for n, line in enumerate(lines):
+            if _trivial(line):
+                continue
+            if moved[n]:
+                run.append((n, line.rstrip()))
+            else:
+                if len(run) >= 3:
+                    found.append(tuple(run))
+                run = []
+        if len(run) >= 3:
+            found.append(tuple(run))
+        return found
+
+    return runs(old, gone), runs(new, came)
+
+
+def _moved(files: list) -> list:
+    """Each exact run of at least three non-trivial lines one code file lost and another gained, or the same file lost
+    and gained elsewhere, longest first and never sharing a line with another move. A run still at its source is no
+    removed stretch, so a copy stays told as added."""
+    removed, added = [], []
+    for path, was, after_text in sorted(files):
+        gone, came = _changes(was, after_text)
+        removed += [(path, run) for run in gone]
+        added += [(path, run) for run in came]
+    stays = {
+        path: [line.rstrip() for line in after_text.splitlines() if not _trivial(line)] for path, _, after_text in files
+    }
+    found = []
+    for source, was in removed:
+        text = tuple(line for _, line in was)
+        for target, after_text in added:
+            if source != target and _stays(stays[source], text):
+                continue
+            matcher = difflib.SequenceMatcher(
+                None, [text for _, text in was], [text for _, text in after_text], autojunk=False
+            )
+            for old_at, new_at, count in matcher.get_matching_blocks():
+                if count < 3:
+                    continue
+                taken = tuple(was[old_at + n][0] for n in range(count))
+                stood = tuple(after_text[new_at + n][0] for n in range(count))
+                if source != target or taken != stood:
+                    found.append(_Moved(source, taken, target, stood))
+    found.sort(key=lambda move: (-len(move.taken), move.source, move.taken, move.target, move.stood))
+    used_from, used_to, kept = set(), set(), []
+    for move in found:
+        left = {(move.source, n) for n in move.taken}
+        here = {(move.target, n) for n in move.stood}
+        if left & used_from or here & used_to:
+            continue
+        kept.append(move)
+        used_from |= left
+        used_to |= here
+    return kept
+
+
+def _stays(lines: list, run: tuple) -> bool:
+    """Whether a run of lines still stands whole in one file, as a copy left at its source."""
+    return any(tuple(lines[n : n + len(run)]) == run for n in range(len(lines) - len(run) + 1))
+
+
+def _without(text: str, gone: set, marks: dict) -> str:
+    """A text with the lines at `gone` taken out, and each sentence at its line before the first line still shown."""
+    found = []
+    for n, line in enumerate(text.splitlines(keepends=True)):
+        found += [f"{said}\n" for said in marks.get(n, [])]
+        if n not in gone:
+            found.append(line)
+    return "".join(found)
 
 
 # A hunk of `git diff -U0`, by where its lines stood: its first line and how many.

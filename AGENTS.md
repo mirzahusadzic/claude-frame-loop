@@ -362,10 +362,15 @@ These keep the writer's part of [who does what](docs/checking.md#who-does-what),
 - **The form.** `account.formed` holds each line to its form, by patterns that can drop a true line or pass a noisy one. A line at fault is asked once more, then kept under `dropped` with its fault, and each line of a first answer sent back is kept under `sent` with the rule it broke.
 - **Nothing new.** A change that makes the software do nothing new is one line beginning `words.NOTHING_NEW`, numbered or not (`account._numbered`).
 - **Whole, in parts.** A stretch of a file's change that would pass `account.LIMIT` is cut at a line into parts no larger, a writer's call each, so every line is read (`account._sections`). One line past it is never cut: the account is refused as a secret's is (`words.change_too_large`), owed as it is, and no reading rests on part of a file.
+
+#### Moved code
+
+- **Told once.** Three or more consecutive non-trivial lines one file loses and another gains, or the same file loses and gains elsewhere, are told once as moved (`words.MOVED`); an edited line or copy stays told as it is (`account._apart`, `tests/test_moves.py`).
+
 - **The person's words are never a fault.** The form check alone is given the words the person approved (`reading.asked_at`), so a word of theirs is no `quotes` fault and their negation no `negative` one (`account._spared`).
 - **Code by its signs.** A word that begins with a dash is an option a person types, and a file of the change run as a program is a command (`account._ran`).
 - **The writer never sees them,** so the check never reads its echo, and the cut for secrets runs before the check. The words are those approved when the account was written.
-- **Its rules.** `account.FORM` is raised with every change to what `faults` or `formed` find, pinned by `tests/test_account.py`. `account.RULES` hashes the writer's asks, model and `FORM`, and names the account's file.
+- **Its rules.** `account.FORM` is raised with every change to what `faults` or `formed` find, pinned by `tests/test_account.py`. `account.RULES` hashes the writer's asks, the move sentence, model and `FORM`, and names the account's file.
 - **Other rules.** Only an account of the rules that stand now is read, of the joined plan or of a plan in the frame (`account.current`); another is left in place, never deleted, and written again when a reading needs it.
 - **The writer's own bytes.** An account or a part's answer is read only where its bytes are those a hook's write left (`watch.own`), kept by name apart from the chain (`watch.CONTENT`). Another hand's is never read, and the writer is asked again; an older release's watch adopts its accounts at its first write, and with no watch, as a measure's folder, every account counts.
 
