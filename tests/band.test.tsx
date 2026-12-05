@@ -113,7 +113,8 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (text === undefined && given.fresh) return ok({ flags: {}, faults: [], tasks: [], ...given.fresh })
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null })
       const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks } = JSON.parse(text) // spend as `line` says it
-      return ok({ line, tension, flags: flags ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [] })
+      const switched = seen.check === 'on' && flags?.off ? { ...flags, off: 0 } : flags // as `line` lets the off flag go once on
+      return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [] })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
@@ -686,9 +687,21 @@ test('/frame-loop off runs the switch and shows its sentence; /frame-loop shows 
   const { seen } = await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
   const off = await $.command.run(typed('off'))
   expect(off.text).toBe('The check is off. Commands still run.')
-  expect(seen.ran.at(-1)).toEqual([HAND, 'switch', 'off'])
+  expect(seen.ran.filter(each => each[1] === 'switch').at(-1)).toEqual([HAND, 'switch', 'off']) // the line asked after it
   const shown = await $.command.run(typed(''))
   expect(shown.text).toBe(`1 ${LABELS.counts.open} · 1 ${LABELS.flags.leftout[0]}\n${left}`) // never the routine sentence
+})
+
+test('/frame-loop on asks the line again, so the band says no more that the check is off', async ($, on) => {
+  const live = { line: 'Two open.', tension: { open: 2 }, flags: { off: 2 }, at: 1 }
+  const { seen, clock } = await world($, on, { check: 'off', files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
+  await clock.advance(1000)
+  expect((await peek($)).text).toContain(LABELS.offWaits)
+  await $.command.run(typed('on'))
+  const since = seen.ran.slice(seen.ran.findIndex(each => each[1] === 'switch'))
+  expect(since.some(each => each[1] === 'line')).toBe(true) // the switch wrote no live file: asked again all the same
+  await clock.advance(1000)
+  expect((await peek($)).text).not.toContain(LABELS.offWaits)
 })
 
 // What runs, as the hooks write it into the live file while a check goes on.

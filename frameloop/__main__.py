@@ -505,8 +505,9 @@ def line(session: str) -> int:
         else []
     )
     listed = held.get("tasks") if isinstance(held.get("tasks"), list) else []
+    on_now = machine.reading_on(where)
     tasks = [  # each open task as the block lists it, in the tool's own words: its mark, state, number, why, way on
-        words.open_task(*each) if len(each) == 5 else words.open_task(*each[:2])  # a line older code wrote: open
+        words.open_task(*_switched(each, on_now)) if len(each) == 5 else words.open_task(*each[:2])  # older: open
         for each in listed
         if isinstance(each, list) and _task_in_form(each)
     ]
@@ -535,6 +536,12 @@ def _check_said(where: Path, tension: dict) -> Optional[bool]:
     if any(type(count) is int and count > 0 for count in tension.values()):
         return None
     return watch.trust(where).switch and machine.reading_on(where)
+
+
+def _switched(each: list, on: bool) -> list:
+    """A task the hooks last wrote as skipped with the check off, where the person has switched it on since: open,
+    read at the next turn's end, as the off flag is let go beside it."""
+    return [*each[:2], "open", words.BLOCK_DUE, each[4]] if on and each[2] == "off" else each
 
 
 def _task_in_form(each: list) -> bool:

@@ -244,6 +244,20 @@ class DrawnTests(unittest.TestCase):
         self.assertIn(words.foreign(f"{machine.LIVE}/{scene.session}.json", words.WHEN_SINCE), told)
         self.assertEqual(scene.by_hand("line", scene.session)[1]["line"], "")  # the hooks' own again, not the other's
 
+    def test_once_the_person_switches_the_check_on_the_line_tells_no_task_skipped(self):
+        scene = shop(Scene(self), on=False)
+        scene.turn(lambda: (scene.declare("", C), scene.write("web/page.py", "changed\n")))
+        code, said = scene.by_hand("switch", "on")
+        self.assertEqual(code, 0, said)
+        code, said = scene.by_hand("line", scene.session)  # the hooks have written nothing since the switch
+        self.assertEqual(code, 0, said)
+        self.assertEqual(
+            said["tasks"], [words.open_task(n, task, "open", words.BLOCK_DUE, True) for n, task in ((1, C), (2, D))]
+        )
+        self.assertFalse(said["flags"].get("off"))
+        drawn = [*said["tasks"], *said["faults"], said["alert"] or ""]  # what the band and /frame-loop show of it
+        self.assertNotIn(words.BLOCK_SKIPPED, "\n".join(drawn))
+
     def test_the_line_never_says_ready_though_the_turn_does(self):
         scene = shop(Scene(self), on=False)
         with mock.patch.object(hooks.recoil, "ready", lambda *args: True):

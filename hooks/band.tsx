@@ -335,6 +335,7 @@ const unapprovedOf = (s: Picker, text: string) => {
 // as it now stands. A run drawn as ended with no cause known has `line` asked again, since a hook the host stopped
 // writes nothing more.
 let lastLive = '', askedAt = 0
+const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
 const tick = async ($: $) => {
   if (!folder) return
   const id = await $.session.id()
@@ -554,6 +555,10 @@ export const register: Register = on => {
     if (c.kind === 'switch') {
       const ran = await run($, 'switch', [c.to], 15000)
       await keep($, ran)
+      if (ran.exitCode === 0) { // a switch writes no live file, so the line is asked again: no surface keeps the old state
+        lastLive = ASK_AGAIN
+        await tick($)
+      }
       const o = (await read($, picker)).open
       if (ran.exitCode === 0 && o && !o.changed && !o.writing) await refresh($, o) // never under the writer
       return { text: answered(saidOf(ran, 'switch')) }
