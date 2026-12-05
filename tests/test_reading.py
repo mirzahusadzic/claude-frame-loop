@@ -534,11 +534,14 @@ class OnceTests(unittest.TestCase):
             )
             running[-1].stdin.write(json.dumps(event))
             running[-1].stdin.close()
+        answers = []
         for each in running:
-            each.wait(timeout=120)
+            answers.append(each.stdout.read())  # to its end, as the hook's process ends
             each.stdout.close()
+            each.wait(timeout=120)
         made = [call for call in scene.calls("claude") if "notes = sorted(notes)" in call["stdin"]]
-        self.assertEqual(len(made), 1)
+        turns = [row.get("said") for row in machine.logged(scene.where) if row.get("event") == "turn"]
+        self.assertEqual(len(made), 1, {"answers": answers, "turns": turns})  # where it did not, what each told
         self.assertEqual(len(frames_read(scene)), 2)  # one a part
         self.assertEqual(len(machine.readings(scene.where, claims.plans(scene.framed()))), 2)
 
