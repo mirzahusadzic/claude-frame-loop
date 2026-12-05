@@ -145,6 +145,8 @@ software do, written for that change.
   other code with its whole-line comments taken out, in the languages it knows. Each page of the documentation it reads on its own, as what that page now tells.
 - **Moved code.** Three lines or more of code moved unchanged from one place to another reach the writer as moved,
   with where they came from, so the account does not tell them as new.
+- **Files a program made.** A file your project marks `linguist-generated` in its `.gitattributes` is never read
+  by the writer, as what makes it is read in its place.
 - **What a line of it says.** One thing a person using or running the software could observe. The form faults a line
   that quotes code or a name of the change's code, names a path or a file of the change but in a command a person
   types, or tells how the code was before.
