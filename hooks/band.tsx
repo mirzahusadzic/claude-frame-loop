@@ -52,6 +52,10 @@ const witnessed = atom({ plugin: 'frame-loop', key: 'witness' } as const, { line
 // Each block a turn's end drew in the transcript, its lines by the id its row was placed under: kept in the session's
 // state, so a reload of the module draws them still.
 const blocks = atom({ plugin: 'frame-loop', key: 'blocks' } as const, {} as Record<string, string[]>)
+// The blocks this module placed, read by its render at once; and the module's load, so an id is never one placed
+// before a reload, whose row stands still.
+const placedHere = { rows: new Map<string, string[]>(), size_: 0 }
+const LOADED = Date.now().toString(36)
 // The person's word, kept in the host's own store for each machine folder, apart from the files a session's shell
 // writes: approved.json's text and the switch's as the band's own writes left them, written only at the person's
 // press in the picker or their typed command. KEPT is where the band's first witness kept their digests alone.
@@ -203,12 +207,11 @@ const runBehind = async ($: $): Promise<void> => {
 const drawBlock = async ($: $, block: string) => {
   const lines = block.split('\n').filter(said => said.trim())
   if (!lines.length) return
-  let id = ''
-  await update($, blocks, all => {
-    id = `block-${Object.keys(all).length + 1}`
-    return { ...all, [id]: lines }
-  })
+  const id = `block-${LOADED}-${++placedHere.size_}`
+  placedHere.rows.set(id, lines) // drawn from here at once, whatever moment the session's state is read in
+  await update($, blocks, all => ({ ...all, [id]: lines }))
   const placed = await $.ui.place({ id }).catch(() => undefined)
+  $.ui.log(`place ${id} ${lines.length} ${placed?.isPlaced ? 'placed' : placed ? placed.reason : 'refused'}`, { to: 'debug' })
   if (!placed || (!placed.isPlaced && placed.requestId === undefined)) lines.forEach((said, n) => $.ui.log(n === 0 ? answered(said) : said))
 }
 // A check ended and none waits behind it, with a way on: where a prompt waits in its own hook (the Python side's, which
@@ -760,7 +763,7 @@ export const register: Register = on => {
   })
   // A block a turn's end placed: its lines one under another in one column, each its own line, no blank between them.
   on('ui.render', { component: 'Placed' }, async ($, e, next) => {
-    const lines = e.props.plugin === LABELS.name ? (await read($, blocks))[e.props.id] : undefined
+    const lines = e.props.plugin !== LABELS.name ? undefined : placedHere.rows.get(e.props.id) ?? (await read($, blocks))[e.props.id]
     if (!lines) return next(e)
     const { Box, Text } = $.ui.resolve(e)
     return (

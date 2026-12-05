@@ -210,7 +210,10 @@ const world = async ($: any, on: any, given: Given = {}) => {
     yield { stream: 'stdout', text: JSON.stringify(answer) }
     return { value: { code: 0, signal: null } }
   })
-  on('ui.log', (_: unknown, e: { text: string }) => { seen.logs.push(e.text); return { value: undefined } })
+  on('ui.log', (_: unknown, e: { text: string; to?: string }) => { // the transcript's lines; the debug log is no one's screen
+    if (e.to !== 'debug') seen.logs.push(e.text)
+    return { value: undefined }
+  })
   on('ui.place', (_: unknown, e: { id: string }) => { // the host's conversation, which the kit holds none of
     if (given.bare) return { value: { isPlaced: false, reason: 'no conversation' } }
     seen.rows.push(e.id)
@@ -1523,7 +1526,7 @@ test('a turn ends at once: every hook beneath runs, ours told to answer, and the
   gate.open()
   await pause(30)
   expect(seen.logs).toEqual([]) // never a line a call, each a row of the host's with the name before it
-  expect((await placed($, 'block-1')).lines).toEqual(block.split('\n'))
+  expect((await placed($, seen.rows[0] ?? '')).lines).toEqual(block.split('\n'))
 })
 
 test('a turn\'s end block is one row in the transcript: its lines one under another, the name once, a task a line', async ($, on) => {
@@ -1531,7 +1534,7 @@ test('a turn\'s end block is one row in the transcript: its lines one under anot
   const { seen } = await world($, on, { behind: async () => ({ systemMessage: SKETCH.join('\n') }) })
   await $.classic.Stop(STOP as any)
   await pause(30)
-  const { tree, lines } = await placed($, 'block-1')
+  const { tree, lines } = await placed($, seen.rows[0] ?? '')
   expect(tree.type).toBe('Box') // one row of the transcript, one column
   expect(tree.props.flexDirection).toBe('column')
   expect(lines).toEqual(SKETCH) // in order, none blank between them
@@ -1542,9 +1545,10 @@ test('a turn\'s end block is one row in the transcript: its lines one under anot
   expect(seen.logs).toEqual([])
   await $.classic.Stop(STOP as any) // a second turn's end: a row of its own, the first still drawn
   await pause(30)
-  expect((await placed($, 'block-2')).lines).toEqual(SKETCH)
-  expect((await placed($, 'block-1')).lines).toEqual(SKETCH)
-  expect(seen.rows).toEqual(['block-1', 'block-2'])
+  expect(seen.rows).toHaveLength(2)
+  expect(new Set(seen.rows).size).toBe(2) // never an id placed before, whose row stands
+  expect((await placed($, seen.rows[1] ?? '')).lines).toEqual(SKETCH)
+  expect((await placed($, seen.rows[0] ?? '')).lines).toEqual(SKETCH)
 })
 
 test('where no row can stand in a conversation, the block goes in a line a call, never lost', async ($, on) => {
@@ -1561,7 +1565,7 @@ test('where a prompt waits in its own hook for the check, the band sends no way 
   await $.classic.Stop(STOP as any)
   await pause(30)
   expect(seen.submitted.slice(before)).toEqual([]) // the waiting prompt carries it in, from the turn's row: one thing
-  expect((await placed($, 'block-1')).lines).toEqual([way]) // and the person sees the block all the same
+  expect((await placed($, seen.rows[0] ?? '')).lines).toEqual([way]) // and the person sees the block all the same
 })
 
 test('where nothing waited, the band sends the way on itself, and that turn\'s own end is held no more', async ($, on) => {
