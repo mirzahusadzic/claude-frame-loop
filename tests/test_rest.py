@@ -151,7 +151,7 @@ class RestTests(unittest.TestCase):
             {
                 "open again": "frame-loop · 1 task open again",  # opened again after its done: no failure
                 "open": "frame-loop · 1 task open",
-                "some open": "frame-loop · 1 of 2 tasks open again",
+                "some open": "frame-loop · 2 tasks open · the check is off",  # a skipped one is open, as the band says
                 "one failed": "frame-loop · none of 2 tasks passed",  # a failure keeps the count of what passed
             },
         )
@@ -362,6 +362,14 @@ class PieceStateTests(unittest.TestCase):
                 "  ! not run  The docs build. · make docs · not started",
             ],
         )
+
+    def test_with_the_check_off_and_nothing_failed_the_head_says_what_the_band_says(self):
+        spent = type("Spent", (), {"seconds": 5, "tokens": 0, "writer": 0, "maker": 0, "records": 0})()
+        tasks = [(1, False, TASK_ONE, "off", words.BLOCK_SKIPPED, []), (2, True, Q, "off", words.BLOCK_SKIPPED, [])]
+        holds = [("The list tests pass.", "held", "make test", (), False)]
+        head = words.pieces_block(spent, tasks, holds).splitlines()[0]
+        open_ = words.BLOCK_OPEN_HEAD.format(count=2, tasks=words.TASKS)
+        self.assertEqual(head, words.SEP.join([words.BLOCK_NAME, open_, words.BLOCK_SKIPPED]))  # never «none passed»
 
     def test_a_check_that_touched_six_paths_names_five_and_counts_the_rest(self):
         spent = type("Spent", (), {"seconds": 5, "tokens": 0, "writer": 0, "maker": 0, "records": 0})()

@@ -8,7 +8,7 @@ you see       frame-loop: The check is off. Commands still run.
 the session   declares both pieces done
 
 you see       {spinner} frame-loop · running 1 command · {time}
-you see       frame-loop · none of 2 tasks passed
+you see       frame-loop · 2 tasks open · the check is off
                 – skipped   1  Notes are listed in the order they came. · the check is off
                     ! not read  The list keeps the order notes came in.
                 – skipped   2  Notes can be exported. · the check is off

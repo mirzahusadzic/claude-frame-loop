@@ -1975,6 +1975,7 @@ def pieces_block(spent, tasks: list, holds: list = (), read: bool = False, held_
     each that did not as a row whole; and with `held_open`, that Claude goes on with these, else after each task failed
     or not sure the person's way on. Nothing is cut, and nothing padded after the words."""
     head = [BLOCK_NAME, _tasks_head(tasks)]
+    head += [BLOCK_SKIPPED] if any(each[3] == "off" for each in tasks) else []  # as the band says it, once
     head += [duration(spent.seconds), *filter(None, [spend(spent)])] if read else []
     closed = sum(1 for each in tasks if each[3] == "rest")
     head += [BLOCK_CLOSED.format(n=closed)] if closed else []
@@ -1994,9 +1995,10 @@ def pieces_block(spent, tasks: list, holds: list = (), read: bool = False, held_
 
 def _tasks_head(tasks: list) -> str:
     """The block's count of the person's tasks: those passed of all; where none passed and none failed or is not sure,
-    those open, open again where each of them is open since its files changed after it was done."""
+    those open, a task skipped with the check off among them, open again where each of them is open since its files
+    changed after it was done."""
     passed, total = sum(1 for each in tasks if each[3] == "rests"), len(tasks)
-    opened = [each for each in tasks if each[3] == "open"]
+    opened = [each for each in tasks if each[3] in ("open", "off")]  # one skipped with the check off is open too
     if passed or not opened or any(each[3] in ("failed", "doubt") for each in tasks):
         counted = BLOCK_TASKS_HEAD if passed else BLOCK_NONE_PASSED
         return counted.format(passed=passed, total=total, tasks=_one(total, TASK, TASKS))

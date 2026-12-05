@@ -4493,7 +4493,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · none of 2 tasks passed\n  – skipped   1  Notes are listed in the order they came. · the check is off\n      ! not read  The list keeps the order notes came in.\n  – skipped   2  Notes can be exported. · the check is off\n      ! not read  Notes leave as files.\n  ✓ holds     Checks: 1 of 1"
+      "text": "frame-loop · 2 tasks open · the check is off\n  – skipped   1  Notes are listed in the order they came. · the check is off\n      ! not read  The list keeps the order notes came in.\n  – skipped   2  Notes can be exported. · the check is off\n      ! not read  Notes leave as files.\n  ✓ holds     Checks: 1 of 1"
      }
     ],
     "see": [
@@ -4505,7 +4505,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · none of 2 tasks passed\n  – skipped   1  Notes are listed in the order they came. · the check is off\n      ! not read  The list keeps the order notes came in.\n  – skipped   2  Notes can be exported. · the check is off\n      ! not read  Notes leave as files.\n  ✓ holds     Checks: 1 of 1"
+      "text": "frame-loop · 2 tasks open · the check is off\n  – skipped   1  Notes are listed in the order they came. · the check is off\n      ! not read  The list keeps the order notes came in.\n  – skipped   2  Notes can be exported. · the check is off\n      ! not read  Notes leave as files.\n  ✓ holds     Checks: 1 of 1"
      },
      {
       "kind": "at rest",
@@ -4536,7 +4536,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  – skipped  1  Notes are listed in the order they came. · the check is off\", \"  – skipped  2  Notes can be exported. · the check is off\"], \"check\": null}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · read at the next turn's end\", \"  · open  2  Notes can be exported. · read at the next turn's end\"], \"check\": null}\n"
       },
       "args": [
        "journey"
@@ -4547,7 +4547,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  – skipped  1  Notes are listed in the order they came. · the check is off\",\"  – skipped  2  Notes can be exported. · the check is off\"],\"check\":null}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches: 2 open · 2 of them not read: the check is off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · read at the next turn's end\",\"  · open  2  Notes can be exported. · read at the next turn's end\"],\"check\":null}"
     },
     "saw": [],
     "see": [
