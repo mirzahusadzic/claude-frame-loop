@@ -36,6 +36,10 @@ MARKER = re.compile(r"[\x20\t]*:[\x20\t]+frame-loop[\x20\t]+(carries|done)[\x20\
 KEPT_MISSES = ("gap", "doubt", "silent")  # what a kept reading may stand at, read before and not passed
 SHELL = re.compile(r"[;&|<>`]|\$\(")  # what makes the shell run more than the marker, or read or write a file
 MARKED = re.compile(r":[\x20\t]+frame-loop[\x20\t]+(?:carries|done)\b")  # what looks like one, anywhere
+# The one call whose permission prompt the tool answers for the person: its own marker line and nothing else, from
+# its first character, single spaces, each word of letters, digits and . , : _ - alone, at most one line end. A `:`
+# line runs nothing; anything that could make the shell do more, or that the shell reads its own way, gets no answer.
+ALLOWED = re.compile(r":\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*\n?")
 START_CHARS = 20_000  # what a session's start tells of the frame at most; the person's status tells it whole
 TENSION = ("open", "fulfilled", "rest")  # the band's counts: open holds unread and unticked claims too
 # What the band counts beside them: pieces waiting on the switch, rows opened, files nobody asked for, checks that
@@ -299,10 +303,13 @@ def prompt(event: dict, project: Path) -> tuple:
 
 
 def before(event: dict, project: Path) -> tuple:
-    """Takes the watch, so the call is out: what changed before it is told after it."""
+    """Takes the watch, so the call is out: what changed before it is told after it. A call that is the tool's own
+    marker line alone (`ALLOWED`) is allowed without the host asking; any other gets no answer of the prompt."""
     looked, lines = _look(machine.folder(project), project, event)
     shown = _persons(lines)
     out = {"systemMessage": "\n".join(shown)} if shown else {}
+    if _tool(event) == "Bash" and ALLOWED.fullmatch(_command(event)):  # its own marker line, and only that
+        out["hookSpecificOutput"] = {"hookEventName": "PreToolUse", "permissionDecision": "allow"}
     return out, AS_WAS, None, _anchor(looked), _alert(shown) if shown else AS_WAS
 
 

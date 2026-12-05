@@ -374,6 +374,7 @@ These keep the writer's part of [who does what](docs/checking.md#who-does-what),
 These keep [the markers](docs/working.md#n11) of `carries` and `done`, and [work declared for no piece](docs/working.md#n12).
 
 - **Markers after the call.** A marker is read only as the whole command of a shell call, in the hook after it (`hooks.MARKER`), so a denied call declares nothing. One joined to more (`hooks.SHELL`) is told it was not read.
+- **The marker's permission.** The hook before a call answers the host's permission prompt with `allow` only where the whole command is the marker line in its strict form (`hooks.ALLOWED`): single spaces, words of letters, digits and `.,:_-`, one line. Every other call gets no answer, and `tests/test_marker_allow.py` holds the hostile lines.
 - **A marker's writes** go through `watch.kept` before the call is let go, so the person's own hand refuses until it ends. Where the hook before could not take the watch, no marker runs, and the hook after says so.
 - **Handles** go to the session alone, at the prompt that first finds a piece ticked (`words.handles_now`, `reading.handles`). A marker naming a piece's row or part by its words is its piece's (`reading._named`, `claims.piece_of`).
 - **Done.** The turn's end commits its session's `done` rows with its snapshot.
