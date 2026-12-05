@@ -183,13 +183,16 @@ export const requestOf = (gathered: string): string => {
   const newest = lines.slice(-REQUEST_LINES)
   const sizeOf = (text: string) => new TextEncoder().encode(text).length
   const leftOut = (n: number) => `(${n} ${n === 1 ? LABELS.earlierLeftOut[0] : LABELS.earlierLeftOut[1]})`
-  for (let kept = newest.length; kept >= 0; kept--) {
+  for (let kept = newest.length; kept >= 1; kept--) {
     const left = lines.length - kept
-    const held = kept ? newest.slice(-kept) : []
+    const held = newest.slice(-kept)
     const said = [...(left ? [leftOut(left)] : []), ...held].join('\n')
     if (sizeOf(said) <= REQUEST_BYTES) return said
   }
-  return ''
+  // the newest message alone passes the bound: it is kept whole, as the person's own words are never cut, and the
+  // earlier ones are said left out
+  const left = lines.length - 1
+  return lines.length ? [...(left ? [leftOut(left)] : []), lines[lines.length - 1]!].join('\n') : ''
 }
 
 // A stored file read back: whatever its shape, every text a string and every list a list.
