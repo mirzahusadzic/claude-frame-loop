@@ -107,9 +107,9 @@ PROPOSE = (
     "The picker shows the proposal at once in a pane of its own, with nothing more checked before approval: say "
     "one sentence that points there, and do not retell the proposal. Frame files are written at the person's "
     "approval; one written any other way is told, and stays the project's until they tick it. Before you change a "
-    "piece's files, declare the piece your work carries in a shell call with `: frame-loop carries <handle>`, and "
-    "its end with `: frame-loop done <handle>`: frame-loop tells each piece's handle as it is approved, and enough "
-    "of its words to name it alone serve as well."
+    "piece's files, declare the piece your work carries with `: frame-loop carries <handle>`, and its end with "
+    "`: frame-loop done <handle>`, each alone in a shell call of its own: frame-loop tells each piece's handle as it "
+    "is approved, and enough of its words to name it alone serve as well."
 )
 # The prompt that lays a request out, word for word, the person's request in place of its first line; and the
 # tool's own line after it. The lists in it are ledger's, which a test holds it to.
@@ -497,7 +497,8 @@ CARRIES_AMBIGUOUS = FAULT.format(
 DONE_NOTED = "frame-loop: noted that the piece «{words}» is done; the turn's end keeps that with this turn."
 HANDLES_PIECES = (
     "frame-loop: newly ticked. Declare work on a piece by its handle, `: frame-loop carries <handle>`, and the piece "
-    "done by `: frame-loop done <handle>`; each is checked at its next done, one laid out again among them:"
+    "done by `: frame-loop done <handle>`, each alone in a shell call of its own; each piece is checked at its next "
+    "done, one laid out again among them:"
 )
 HANDLE_LINE = "  {handle}  {words}"
 MARKER_UNRUN = FAULT.format(
