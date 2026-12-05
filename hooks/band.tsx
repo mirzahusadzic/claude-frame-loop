@@ -570,7 +570,8 @@ export const register: Register = on => {
     if (nowOpen?.aside) await dispatch($, { type: 'resume' })
     else if (nowOpen && !nowOpen.changed) await paneOpen($, nowOpen)
     const now = await read($, picker)
-    return { text: answered(commandText(l, await seconds($))) } // the pane says what waits
+    // the pane says what waits; with none held, that there is no plan yet and what to do
+    return { text: answered(commandText(l, await seconds($), !!(now.open || now.waiting.length))) }
   })
 
   // The prompt of a change typed under a row: what it changes, told to the session alone, beside their words.

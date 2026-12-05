@@ -20,6 +20,7 @@ export type Unapproved = { said: string; files: number; proposals: string[] }
 export type Line = {
   line: string; counts: number[]; flags: number[]; alert: string; now: Now | null; spent: string; units: Units
   unapproved: Unapproved | null; plan: boolean
+  check: boolean | null // whether the check is on, as `line` read the switch; null where it did not say
   faults: string[] // each standing fault's line, in the one shape, for /frame-loop while it stands
   tasks: string[] // each open task of the person's, as the block lists it, for /frame-loop
 }
@@ -70,7 +71,7 @@ export const unapprovedOf = (x: unknown): Unapproved | null => {
 export const lineOf = (text: string): Line => {
   let v: {
     line?: unknown; tension?: Record<string, unknown>; flags?: Record<string, unknown>; alert?: unknown; now?: unknown; spent?: unknown
-    units?: unknown; unapproved?: unknown; parts?: Record<string, unknown>; faults?: unknown; tasks?: unknown
+    units?: unknown; unapproved?: unknown; parts?: Record<string, unknown>; faults?: unknown; tasks?: unknown; check?: unknown
   } = {}
   try {
     v = JSON.parse(text) ?? {}
@@ -84,7 +85,7 @@ export const lineOf = (text: string): Line => {
   return {
     line: shown(said), counts: KEYS.map(k => n(v.tension?.[k])), flags: FLAGS.map(k => n(v.flags?.[k])), alert, now: nowOf(v.now),
     spent: typeof v.spent === 'string' ? shown(v.spent) : '', units: unitsOf(v.units), unapproved: unapprovedOf(v.unapproved),
-    plan: v.parts !== null && typeof v.parts === 'object',
+    plan: v.parts !== null && typeof v.parts === 'object', check: typeof v.check === 'boolean' ? v.check : null,
     faults: Array.isArray(v.faults) ? v.faults.filter((x): x is string => typeof x === 'string').map(shown) : [],
     tasks: Array.isArray(v.tasks) ? v.tasks.filter((x): x is string => typeof x === 'string').map(shown) : [],
   }
@@ -147,8 +148,10 @@ export const answered = (text: string) => text.replace(new RegExp(`^${LABELS.nam
 
 // /frame-loop: the line at rest where it counts anything, no count of naught in it, each open task, the alert where
 // there is one, each standing fault's line, never a turn's routine sentence, and what runs, where a run goes on; and
-// never the tool's name alone: with nothing else to say, what can be typed.
-export const commandText = (l: Line, seconds: number) => {
+// never the tool's name alone: with nothing else to say and no proposal `held` in the picker, that there is no plan
+// yet and what to do, the check where it is off, then what can be typed; with one held, what can be typed alone, as
+// the pane says what waits.
+export const commandText = (l: Line, seconds: number, held = false) => {
   const said = [
     ...(restTail(l) ? [restText(l)] : []),
     ...l.tasks, // each open task by its number and words, state first
@@ -156,8 +159,12 @@ export const commandText = (l: Line, seconds: number) => {
     ...l.faults.filter(fault => fault !== l.alert),
     ...(l.now ? [nowText(l.now, seconds, l.units)] : []),
   ]
-  return (said.length ? said : [LABELS.usage]).join('\n')
+  return (said.length ? said : held ? [LABELS.usage] : [noPlanText(l), LABELS.usage]).join('\n')
 }
+
+// No plan yet, and what to do; then the check where `line` said it is off, as the usage after it says how to turn it
+// on. Its being on bears nothing to do, so it is not said.
+const noPlanText = (l: Line) => [LABELS.name, LABELS.noPlan, ...(l.check === false ? [LABELS.offWaits] : [])].join(' · ')
 
 const WINDOWS_NAMES = new Set([
   'con', 'prn', 'aux', 'nul', 'clock$',

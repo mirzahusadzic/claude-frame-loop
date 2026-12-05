@@ -268,6 +268,8 @@ Claude goes on with these.
   on the band and on `/frame-loop` until it is mended. A turn's end with nothing new shows you nothing.
 - **`/frame-loop` with no word** shows the line at rest, each task still open as the block tells it, the alert, each
   fault that stands, and what runs. A task that failed or is not sure says why and asks you to have Claude fix or close it.
+- **With no plan yet,** `/frame-loop` says so and to ask for work, whose plan then opens in the picker, and says the
+  check is off where it is.
 
 #### Time and spend
 

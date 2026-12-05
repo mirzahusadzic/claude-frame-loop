@@ -88,7 +88,7 @@ The plan is the document, and what the person sees and what the session is told 
 
 - **Say just enough.** A success is one short line, and a turn's end with nothing to say prints nothing.
 - **A change of state says the new state,** as «The check is on.» (`words.switched`).
-- **The state comes with the next step.** `/frame-loop` and the band show where things stand, and a task that failed or is not sure says the way on (`words.BLOCK_SETTLE`). The status and `/frame-loop` tell each task as the block does (`hooks._task_rows`), state, why and way on.
+- **The state comes with the next step.** `/frame-loop` and the band show where things stand, a task that failed or is not sure says the way on (`words.BLOCK_SETTLE`), and with no plan `/frame-loop` says to ask for work (`line.ts`'s `noPlanText`). The status and `/frame-loop` tell each task as the block does (`hooks._task_rows`), state, why and way on.
 - **An error says what went wrong and what to do,** the fix last, in the one fault shape (`words.FAULT`). A fault with nothing the person can do goes to the session alone (`hooks.Aside`).
 - **Nothing only a developer understands.** Pieces, parts, trials and accounts stand under `d`, and no line names a file of the tool's own.
 - **A long task shows progress,** a spinner with a count that moves (`words.NOW_CALLS`), and the way out is on screen, as `esc close`.
@@ -455,7 +455,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `approve <id or path> --ticked <n,…> --shown <digests>` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`. |
 | `switch on\|off`, `filters on\|off` | `{"switch", "said", "word"}` and `{"filters", "said"}`; `switch on` says what the owed pieces read (`hooks.owed_pieces`). |
 | `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`; with nothing, `{"copies", "digests"}`, writing nothing. |
-| `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither. |
+| `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts", "faults", "tasks", "check"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither, and `check`, the person's own switch at once, is said only where there is no row (`__main__._check_said`). |
 | `status` | The whole frame as text, every row with its state, and a task not passed with why and the way on. |
 
 - **Digests.** The band works out a digest only to see that a proposal changed, and asks `show` again where it did; the writer is held to `show`'s.

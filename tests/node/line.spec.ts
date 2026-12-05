@@ -208,7 +208,12 @@ test('/frame-loop never answers with the tool’s name alone, whatever state its
     assert.ok(said.trim() && said.trim() !== LABELS.name, `${state}: «${said}»`)
     assert.ok(!said.split('\n').some(row => row.trim() === LABELS.name), `${state}: a row of the name alone`)
   }
-  assert.equal(answered(commandText(lineOf(''), 0)), LABELS.usage) // nothing to say: what can be typed
+  // nothing else to say and no proposal held: no plan yet, the check as `line` gave it, what to do, then what can be typed
+  const noPlan = (more: Record<string, unknown>) => answered(commandText(lineOf(live('', {}, more)), 0)).split('\n')
+  assert.deepEqual(noPlan({ check: true }), ['no plan yet: ask for work, and its plan opens here', LABELS.usage])
+  assert.deepEqual(noPlan({ check: false }), ['no plan yet: ask for work, and its plan opens here · the check is off', LABELS.usage])
+  assert.deepEqual(answered(commandText(lineOf(''), 0)).split('\n'), ['no plan yet: ask for work, and its plan opens here', LABELS.usage]) // the check not known: not said
+  assert.equal(answered(commandText(lineOf(live('', {}, { check: true })), 0, true)), LABELS.usage) // a proposal held: the pane says what waits
 })
 
 test('/frame-loop on and off switch only by the person’s hand', () => {

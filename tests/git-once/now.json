@@ -1316,6 +1316,7 @@
  ],
  "line": {
   "alert": null,
+  "check": null,
   "faults": [],
   "flags": {
    "failing": 0,

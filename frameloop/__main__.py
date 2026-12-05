@@ -521,9 +521,18 @@ def line(session: str) -> int:
             "parts": parts,
             "faults": faults,
             "tasks": tasks,
+            "check": _check_said(where, held["tension"]),
         },
         0,
     )
+
+
+def _check_said(where: Path, tension: dict) -> Optional[bool]:
+    """Whether the check is on, for the bare command to say where there is no row yet: the person's own switch at once,
+    as their next prompt takes it, and never another hand's; None where there are rows, as it is not said there."""
+    if any(type(count) is int and count > 0 for count in tension.values()):
+        return None
+    return watch.trust(where).switch and machine.reading_on(where)
 
 
 def _task_in_form(each: list) -> bool:

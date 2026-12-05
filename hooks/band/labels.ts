@@ -142,6 +142,8 @@ export const LABELS = {
   spinner: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
   ended: 'ended without a word',
   usage: '/frame-loop · /frame-loop on · /frame-loop off',
+  // /frame-loop with nothing else to say and no proposal held: what is so and what to do, then the check where off.
+  noPlan: 'no plan yet: ask for work, and its plan opens here',
   personOnly: 'frame-loop: switch: only the person switches frame-loop, typing /frame-loop on or /frame-loop off',
   cannotRun: 'could not run',
   exitCode: 'exit code',

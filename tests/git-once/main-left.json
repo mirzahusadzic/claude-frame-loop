@@ -993,6 +993,7 @@
  ],
  "line": {
   "alert": null,
+  "check": null,
   "faults": [
    "frame-loop: .frame/frame.json: not as the person ticked it; what rests on it is open\n  ~ The year flag has tests that run with all the rest."
   ],

@@ -162,6 +162,16 @@ class CountTests(unittest.TestCase):
         scene.by_hand("switch", "on")  # no hook has run since
         self.assertEqual(scene.by_hand("line", scene.session)[1]["flags"]["off"], 0)
 
+    def test_the_line_says_whether_the_check_is_on_where_there_is_no_plan_yet(self):
+        scene = Scene(self)
+        scene.hook("SessionStart", source="startup")
+        code, said = scene.by_hand("line", scene.session)
+        self.assertEqual((code, said["check"], sum(said["tension"].values())), (0, False, 0))  # off until turned on
+        scene.by_hand("switch", "on")
+        self.assertIs(scene.by_hand("line", scene.session)[1]["check"], True)  # as the person said, at once
+        scene.by_hand("switch", "off")
+        self.assertIs(scene.by_hand("line", scene.session)[1]["check"], False)
+
 
 ALONE = "Notes can be exported."  # a task no work rests on, set in by hand
 
@@ -218,6 +228,7 @@ class DrawnTests(unittest.TestCase):
                     "tasks": [
                         words.open_task(n, said, "off", words.BLOCK_SKIPPED, True) for n, said in ((1, C), (2, D))
                     ],
+                    "check": None,  # said only where there is no row yet
                 },
             ),
         )

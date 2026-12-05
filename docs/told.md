@@ -635,6 +635,7 @@ file not as you ticked it
 files not as you ticked it
 ended without a word
 /frame-loop · /frame-loop on · /frame-loop off
+no plan yet: ask for work, and its plan opens here
 frame-loop: switch: only the person switches frame-loop, typing /frame-loop on or /frame-loop off
 could not run
 exit code
