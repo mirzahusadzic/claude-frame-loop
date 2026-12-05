@@ -5907,14 +5907,14 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 2 tasks open\n  · open      1  Notes are listed in the order they came.\n      · not done  The list keeps the order notes came in.\n  · open      2  Notes can be exported.\n      · not done  Notes leave as files.\nframe-loop · 1 file changed outside the plan · not checked"
+      "text": "frame-loop · 2 tasks open\n  1 file changed outside the plan · not checked"
      }
     ],
     "see": [
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 2 tasks open\n  · open      1  Notes are listed in the order they came.\n      · not done  The list keeps the order notes came in.\n  · open      2  Notes can be exported.\n      · not done  Notes leave as files.\nframe-loop · 1 file changed outside the plan · not checked"
+      "text": "frame-loop · 2 tasks open\n  1 file changed outside the plan · not checked"
      },
      {
       "kind": "at rest",

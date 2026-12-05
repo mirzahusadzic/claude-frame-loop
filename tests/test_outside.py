@@ -11,6 +11,7 @@ import subprocess
 import unittest
 from unittest import mock
 
+from scene import alert, shown
 from test_footprint import Q, address, chain, windowed, windows
 from test_judged import SAID, asked, judging, row_id
 from test_pieces import P, R, one
@@ -307,8 +308,9 @@ class StartedTests(unittest.TestCase):
         scene.hook("SessionStart")
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.write("rules.py", OUTSIDE)  # work in the project, while no piece is carried
-        said = json.dumps(scene.hook("Stop", stop_hook_active=False, cwd=str(other)), ensure_ascii=False)
-        self.assertIn(words.outside_plan(1), said)  # the project's own turn's end, told
+        out = scene.hook("Stop", stop_hook_active=False, cwd=str(other))
+        said = json.dumps(out, ensure_ascii=False)
+        self.assertIn(alert(words.outside_plan(1)), shown(out))  # the project's own turn's end, told
         self.assertNotIn("GitFailed", said)
 
 

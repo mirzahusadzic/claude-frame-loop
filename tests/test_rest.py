@@ -128,6 +128,24 @@ class RestTests(unittest.TestCase):
         self.assertNotIn(words.BLOCK_GOES_ON, words.pieces_block(spent, tasks))
         self.assertEqual(words.pieces_block(spent, tasks).splitlines()[0], f"frame-loop · {counted}")
 
+    def test_a_closed_task_is_one_line_and_what_else_is_told_stands_under_the_tasks_without_the_name(self):
+        """What the person read before: a closed task with its rows still under it, and an alert with the name in it."""
+        spent = Spent(seconds=3, writer=0, records=0, tokens=None)
+        tasks = [
+            (1, False, "The marker file exists.", "rest", None, [("failed", "A marker sits in the folder.")]),
+            (2, False, "Notes are listed.", "failed", None, [("gap", "The list is sorted.")]),
+        ]
+        block = words.pieces_block(spent, tasks, held_open=True)
+        told = words.alerted(block, [words.outside_plan(1)]).splitlines()
+        self.assertEqual(len([line for line in told if "The marker file exists." in line]), 1)
+        self.assertNotIn("A marker sits in the folder.", "\n".join(told))  # closed by the person: nothing under it
+        self.assertIn("The list is sorted.", "\n".join(told))  # under a task still open, what did not hold
+        self.assertEqual([line for line in told if line.lstrip().startswith(words.BLOCK_NAME)], told[:1])  # once
+        self.assertEqual(told[-2:], [f"  {words.outside_plan(1).split(words.SEP, 1)[1]}", words.BLOCK_GOES_ON])
+        listed = words.pieces_block(spent, tasks, listed={2}).splitlines()
+        self.assertTrue(listed[0].endswith("1 of 2 tasks settled · 1 closed by you"), listed[0])  # the head counts all
+        self.assertFalse(any("The marker file exists." in line for line in listed))  # the list, those listed alone
+
     def test_where_the_person_closed_any_task_the_head_leads_with_those_settled_then_each_part_once(self):
         spent = Spent(seconds=3, writer=0, records=0, tokens=None)
         again = [("reopened", "The clock tells UTC when asked.")]

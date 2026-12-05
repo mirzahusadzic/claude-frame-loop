@@ -9,7 +9,7 @@ import unittest
 from unittest import mock
 
 import link
-from scene import C, D, Scene, claim, frame, passing, plan, shop, told_pieces
+from scene import C, D, Scene, alert, claim, frame, passing, plan, shop, shown, told_pieces
 from test_footprint import work_on
 from test_judged import judging
 from test_pieces import P, one
@@ -195,11 +195,11 @@ class ApprovalTests(unittest.TestCase):
             ".frame/frame.json",
             lambda held: {**held, "holds": [each for each in held["holds"] if each != guard]},
         )
-        line, *more = scene.ended().split("\n")
+        head, *more = shown(scene.hook("Stop", stop_hook_active=False)).split("\n")
         unlike = words.unlike(".frame/frame.json", [("went", guard["words"])])
         self.assertEqual(unlike.split("\n")[1], words.drift_row("went", guard["words"]))  # one under the other
-        self.assertNotIn(unlike, told_pieces(line))  # never a piece of the turn's line: a fault line after it
-        self.assertEqual(more, unlike.split("\n"))  # the person reads what is not as they ticked it
+        self.assertNotIn(unlike, told_pieces(head))  # never a piece of the head: a line under it
+        self.assertEqual(more, alert(unlike).split("\n"))  # the person reads what is not as they ticked it
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         self.assertIn(words.watched_frame(ROOT, words.WHEN_SINCE), turn["said"])  # the pull, the session's alone
         told = hooks.frame_told(scene.project).splitlines()

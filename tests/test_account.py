@@ -19,7 +19,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scene import Scene, shop
+from scene import Scene, alert, shop
 from test_footprint import work_on
 from test_judged import judging
 
@@ -783,7 +783,7 @@ class AccountTests(unittest.TestCase):
                 scene.write("limits/notes.local", new + "\n"),
             )
         )
-        self.assertIn(words.hidden_changed(2), person)
+        self.assertIn(alert(words.hidden_changed(2)), person)  # under the block's head
         self.assertEqual(words.hidden_changed(1), words.HIDDEN_CHANGED.format(n=1))  # one line for one and many
         handed = " ".join(call["stdin"] for call in scene.calls("claude"))
         self.assertNotIn(old, handed)

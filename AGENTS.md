@@ -279,6 +279,8 @@ These keep [when the check cannot run](docs/checking.md#n24), [what holds withou
 - **A check that could not run is a failure** (`words.failed_check`): told, the band's alert, and owed to the next turn's end (`reading.owed_of`), as is a piece done with the switch off.
 - **The session's own.** What is for the session alone goes under the turn row's `aside`, told at its next prompt, never in the person's `systemMessage` or the band's line.
 - **The person's block** is `words.pieces_block`, one line a task (`hooks._task_state`) and under it each row that did not hold, as the ledger's reach places it (`hooks._pieces_block`). Pieces and parts stand under `d`, never in it.
+- **What it lists.** The tasks the turn's end touched (`hooks._touched`), and where the turn is held open each it sends back; the head counts all, and a task the person closed is one line. What else it tells stands under them without the name (`words.alerted`).
+- **Nothing checked.** A turn's end that touched no task and ran no check gives no block, unless it tells something for the first time, which then stands under the head alone.
 - **The way to close, the session's.** Each task or extra whose row tells the person to ask Claude to fix or close it (`words.BLOCK_SETTLE`) is told to the session aside as `words.CLOSE_WAY`: fix it, or propose the reason alone.
 - **Work while a proposal waits.** Files changed while the session's newest look names a waiting proposal (`watch.waiting`) lead the turn's line and alert (`words.unapproved_work`). The band draws them, as `unapproved` (`hooks._band`), only while its picker holds one of those proposals.
 - **Ready is the whole work's.** The frame is told ready only where no row it holds is open
@@ -476,7 +478,7 @@ The band runs each turn's end's check itself, so the host never holds the prompt
 - **Run as the band's child.** It then runs `hooks/run.sh` with the event as it came (`$.process.spawn`): the hook's own code, with the hook's mark, one at a time, a turn's end that comes meanwhile after it.
 - **Nothing new meanwhile.** The marked turn's end leaves `behind/<session>.json`, which the band's child owns by its process id and takes out as it ends. The session's prompt hook waits while that mark stands (`machine.marked`), its own `waiting/<session>.json` beside it, and the propose tool refuses (`LABELS.checkRuns`).
 - **Its block.** One row the band places and draws itself (`$.ui.place`, `Placed`), a `Text` a line, kept in the session's state (`blocks`). Where no row can stand, it goes by `$.ui.log` a line a call.
-- **Its way on** is kept under the turn row's `way` and told with the prompt that waited; where `line` says none waits, the band sends it as its own message.
+- **Its way on** is kept under the turn row's `way` and told with the prompt that waited, its block then placed as a row. Where `line` says none waits, the band sends it as its own message, and places no row for it.
 - **Held once.** A turn's end of a turn the band's own way on started runs with `stop_hook_active`, so it holds nothing more.
 - **The person's off.** While a check runs, `/frame-loop off` first asks `hand.sh stop <session>`, a mark (`machine.STOP`) that no command's window refuses and `now.halted` takes as the person's own. A command it stops is told not run (`hold._run`); then the switch is written.
 - **Its life.** The child dies with the module: a session's end, a reload or an update. What it kept stays kept, and the turn's done markers are taken by the next turn's end.

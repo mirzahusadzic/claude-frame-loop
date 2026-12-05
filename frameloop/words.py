@@ -1969,21 +1969,27 @@ TASK_STATES = {
 }
 
 
-def pieces_block(spent, tasks: list, holds: list = (), read: bool = False, held_open: bool = False) -> str:
+def pieces_block(
+    spent, tasks: list, holds: list = (), read: bool = False, held_open: bool = False, listed: Optional[set] = None
+) -> str:
     """What the person reads at a turn's end in a plan, and the session too where the turn is held open. The head
-    counts their tasks, as `_tasks_head` says, with the time and the spend where anything was `read`. Then each
-    of `tasks`, as (its number, whether it is an extra, its words, its state, a detail or none, and the rows under it
-    that did not hold as (outcome, words)), the state one of TASK_STATES; then the checks that held as one count, and
-    each that did not as a row whole; and with `held_open`, that Claude goes on with these, else after each task failed
-    or not sure the person's way on. Nothing is cut, and nothing padded after the words."""
+    counts all their tasks, as `_tasks_head` says, with the time and the spend where anything was `read`. Then each
+    of `tasks` whose number is `listed`, every one where none is given, as (its number, whether it is an extra, its
+    words, its state, a detail or none, and the rows under it that did not hold as (outcome, words)), the state one of
+    TASK_STATES, a task the person closed on its line alone; then the checks that held as one count, and each that did
+    not as a row whole; and with `held_open`, that Claude goes on with these, else after each task failed or not sure
+    the person's way on. Nothing is cut, and nothing padded after the words."""
     head = [BLOCK_NAME, _tasks_head(tasks)]
     head += [BLOCK_SKIPPED] if any(each[3] == "off" for each in tasks) else []  # as the band says it, once
     head += [duration(spent.seconds), *filter(None, [spend(spent)])] if read else []
     found = []
     for n, extra_, said, state, detail, under in tasks:
+        if listed is not None and n not in listed:
+            continue
         line = (BLOCK_EXTRA_TASK if extra_ else BLOCK_TASK).format(n=n, words=said)
         settle = [BLOCK_SETTLE] if state in ("failed", "doubt") and not held_open else []  # the person's way on
         found.append((TASK_MARKS[state], TASK_STATES[state], line, [*filter(None, [detail]), *settle]))
+        under = under if state != "rest" else []  # closed by the person: what is under it no longer asks anything
         found += [(f"    {PIECE_MARKS[got]}", PIECE_STATES[got], words_, []) for got, words_ in under]
     held = [each for each in holds if each[1] == "held" and not each[3] and not each[4]]
     if held:
@@ -1991,6 +1997,25 @@ def pieces_block(spent, tasks: list, holds: list = (), read: bool = False, held_
     found += [hold_row(*each) for each in holds if each not in held]
     laid = _laid(SEP.join(head), [], found)
     return "\n".join([laid, BLOCK_GOES_ON]) if held_open else laid
+
+
+def alerted(block: str, alerts: list[str]) -> str:
+    """A block with each alert under its tasks and checks, before the line that says Claude goes on: indented two, its
+    own lines too, and the tool's name left out, since the head alone carries it."""
+    lines = [f"  {line}" for each in alerts for line in _unnamed(each).split("\n")]
+    if not block or not lines:
+        return block
+    body = block.split("\n")
+    at = len(body) - 1 if body[-1] == BLOCK_GOES_ON else len(body)
+    return "\n".join([*body[:at], *lines, *body[at:]])
+
+
+def _unnamed(said: str) -> str:
+    """A line of the tool's without its name before it, as «frame-loop · » or «frame-loop: » would put it."""
+    for lead in (f"{BLOCK_NAME}{SEP}", f"{BLOCK_NAME}: "):
+        if said.startswith(lead):
+            return said[len(lead) :]
+    return said
 
 
 def _tasks_head(tasks: list) -> str:

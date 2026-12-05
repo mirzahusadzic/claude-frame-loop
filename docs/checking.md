@@ -234,11 +234,17 @@ Claude goes on with these.
   and none failed, it counts what is open, as «1 task open again».
 - **Where you closed a task,** the head leads with those settled, passed and closed together, then gives each once,
   as «8 of 8 tasks settled · 4 passed · 4 closed by you».
+- **Only what this turn's end touched.** It lists the tasks whose own words it read, or whose pieces it checked,
+  read or found opened again; the head still counts them all. A turn's end that checked nothing shows no block,
+  unless it finds something new, which then stands under the head alone.
 - **Then each task,** numbered as the picker numbered them, with its state: passed, failed, not sure, open, skipped
-  with the check off, or closed by you. Under a task stands each row of its work that did not hold, in its own words.
+  with the check off, or closed by you. Under a task stands each row of its work that did not hold, and nothing under
+  one you closed.
 - **Then the checks,** those that held in one count, and each that did not, whole.
-- **Where the turn is held open,** a last line says so, and the agent reads this same block. Work changed while no
-  piece was carried is one line after it, as «frame-loop · 3 files changed outside the plan · not checked».
+- **What else it found** stands under the tasks, without the tool's name, as «3 files changed outside the plan · not
+  checked» for work changed while no piece was carried.
+- **Where the turn is held open,** a last line says so, and the agent reads this same block. The band sends it as its
+  message to the agent, and that message is where you read it.
 - **Until no such line is left.** Those files stay in the block at every later turn's end, and counted on the band,
   until a piece's own work replaces every line changed outside the plan, or a plan is approved after them.
 - **Nothing is cut.** The state comes first, so a long line wraps rather than hides.

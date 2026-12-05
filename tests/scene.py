@@ -184,6 +184,11 @@ def planned(*args, **more):
     return ledger.proposal_of(plan(*args, **more))
 
 
+def alert(said: str) -> str:
+    """A line of the tool's as the person's block holds it under its tasks: indented, without the tool's name."""
+    return words.alerted(words.BLOCK_NAME, [said]).split("\n", 1)[1]
+
+
 def shown(out) -> str:
     """What the person is shown of a turn's end: its block, which at a turn held open is the reason the host shows."""
     return out.get("reason", "") if out.get("decision") == "block" else out.get("systemMessage", "")

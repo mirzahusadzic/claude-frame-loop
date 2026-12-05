@@ -570,14 +570,11 @@ class OneTurnTests(unittest.TestCase):
         scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop done {handle}", call="c-1")
         person = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
-        self.assertTrue(person[0].startswith("frame-loop · 1 of 2 tasks passed"), person[0])
-        row = next(line for line in person if alone in line)
-        self.assertTrue(row.lstrip().startswith(f"· {words.OPEN}"), row)
+        self.assertTrue(person[0].startswith("frame-loop · 1 of 2 tasks passed"), person[0])  # the head counts all
+        self.assertFalse(any(alone in line for line in person[1:]))  # this turn's end touched it not: not listed
+        row = next(line for line in hooks.frame_told(scene.project).splitlines() if alone in line)  # /frame-loop's
+        self.assertTrue(row.lstrip().startswith(f"- {words.OPEN}:"), row)
         self.assertTrue(row.endswith(f"{alone} · {words.BLOCK_SETTLE}"), row)  # the way on, on its own row
-        context = scene.hook("UserPromptSubmit", prompt="Next.").get("hookSpecificOutput", {})
-        told = context.get("additionalContext", "")  # the session's own, at its next prompt
-        self.assertIn(words.close_way(alone, words.OPEN), told.splitlines())
-        self.assertNotIn(words.close_way(alone, words.OPEN), "\n".join(person))  # never the person's
 
     def test_a_task_that_failed_where_the_turn_ends_on_it_tells_the_session_how_to_close_it(self):
         scene, handle = tasked(self, passes=False)  # the piece's command fails, so its task fails
@@ -1010,7 +1007,7 @@ class OneTurnTests(unittest.TestCase):
         scene.shell(f": frame-loop carries {handle}", call="c")  # in the middle of its work: a turn ends to wait
         out = scene.hook("Stop", stop_hook_active=False)
         self.assertNotIn("decision", out)  # no problem shown, and no turn of the model spent on it
-        self.assertIn(TASK, shown(out))  # its task stands open in the block
+        self.assertEqual(shown(out), "")  # nothing checked: no block, the band's line counts it open
         self.assertEqual(scene.standing("", TASK).tension, "open")
 
     def test_a_piece_of_commands_done_again_with_no_work_changed_is_told_as_the_plans_block(self):

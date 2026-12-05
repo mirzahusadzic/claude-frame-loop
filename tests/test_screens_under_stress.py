@@ -17,7 +17,7 @@ from pathlib import Path
 import launch
 from scene import Scene, claim, frame
 
-from frameloop import cells, claims, hooks, machine, reading, words
+from frameloop import cells, claims, hooks, machine, now, reading, words
 from frameloop import piece as piece_mod
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,8 +47,14 @@ def prepare(test, held):
 
 
 def touch(scene):
-    """A real change of the work inside the turn, so the turn's end tells its block."""
+    """A real change of the work inside the turn, outside the plan: the turn's end touches no task."""
     scene.write("scratch.txt", "a note\n")
+
+
+def every(scene):
+    """The block a turn's end draws where it touched every task, so each is listed: the turn's end's own writer, so
+    the layout held at scale is the one the person reads."""
+    return hooks._pieces_block(hooks.see(scene.project), now.Spent(0, 0, 0, None), [], [], [])[0]
 
 
 def numbered(rows):
@@ -164,9 +170,11 @@ class ScaledScreensTests(unittest.TestCase):
                 self.assertEqual(status, hooks.frame_told(scene.project))
                 for row in tree.frames[""]["claims"]:
                     self.assertEqual(status.count(row["words"]), 1)
-                block = scene.person(lambda scene=scene: touch(scene))
+                turned = scene.person(lambda scene=scene: touch(scene))
+                block = every(scene)
                 rows = hooks._task_rows(hooks.see(scene.project))
                 cores = numbered(rows)
+                self.assertFalse(any(core in turned for core in cores))  # a change outside the plan lists no task
                 self.assertEqual(len(cores), len(set(cores)))  # no duplicate rows
                 for core in cores:
                     self.assertEqual(block.count(core), 1)
@@ -183,7 +191,7 @@ class ScaledScreensTests(unittest.TestCase):
                 tree = claims.load(scene.project)
                 raw = (scene.project / claims.file_of("")).read_bytes()
                 self.assertLessEqual(len(raw), claims.FRAME_BYTES)
-                block = scene.person(lambda scene=scene: touch(scene))
+                block = every(scene)
                 rows = hooks._task_rows(hooks.see(scene.project))
                 cores = numbered(rows)
                 self.assertEqual(len(rows), ntasks)  # task lines count 1, then 60
@@ -230,7 +238,8 @@ class ScaledScreensTests(unittest.TestCase):
                     )
                 scene = prepare(self, frame("", taken, held))
                 status = hand(scene, "status")
-                block = scene.person(lambda scene=scene: touch(scene))
+                scene.person(lambda scene=scene: touch(scene))
+                block = every(scene)
                 line = hand(scene, "line", scene.session)
                 rows = hooks._task_rows(hooks.see(scene.project))
                 cores = numbered(rows)
@@ -269,7 +278,7 @@ class ScaledScreensTests(unittest.TestCase):
         scene = prepare(self, frame("", [claim(rtl, owner="parts", step=None), claim(mark, step=None)], []))
         tree = claims.load(scene.project)
         self.assertEqual(tree.faults, {})
-        status, block = hand(scene, "status"), scene.person(lambda scene=scene: touch(scene))
+        status, block = hand(scene, "status"), every(scene)
         rows = hooks._task_rows(hooks.see(scene.project))
         cores = numbered(rows)
         for said in (rtl, mark):

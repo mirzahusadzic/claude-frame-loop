@@ -9,7 +9,7 @@ import os
 import unittest
 from unittest import mock
 
-from scene import C, D, Scene, claim, entry, frame, lay, plan, shop, shown, texts
+from scene import C, D, Scene, alert, claim, entry, frame, lay, plan, shop, shown, texts
 from test_hooks import earlier
 from test_judged import asked, judging
 from test_pieces import P, approved
@@ -200,7 +200,7 @@ class StandingTests(unittest.TestCase):
         path = scene.project / ".frame" / "frame.json"
         path.write_text(json.dumps({**json.loads(path.read_text("utf-8")), "holds": []}), "utf-8")
         line = words.unlike(".frame/frame.json", [("went", guard["words"])])
-        self.assertIn(line, scene.person(lambda: scene.write("web/page.py", "changed\n")))  # once
+        self.assertIn(alert(line), scene.person(lambda: scene.write("web/page.py", "changed\n")))  # once
         self.stands(scene, line, "unlike")
 
 

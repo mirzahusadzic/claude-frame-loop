@@ -443,6 +443,7 @@ def _stop(event: dict, project: Path) -> tuple:
     away = None  # the one line for work no piece was declared for, where any
     unplanned = None  # the files outside the plan as this turn's end leaves them, which its row keeps for the next
     first_told: set = set()  # those this turn's end tells for the first time
+    heading = None  # in a plan, the block's head alone, which an alert told for the first time stands under
     try:
         held = work.chain(project, where)
         base, gone = _base(held, session), None
@@ -622,11 +623,23 @@ def _stop(event: dict, project: Path) -> tuple:
             person = "\n".join([own, *read, *moved, *failing, *_fresh(faults, told_before)])
             held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
             if block["rows"] or _pieced(seen):  # in a plan, a turn's end that changed the work: one line a task
-                person, ways = _pieces_block(seen, took, block["rows"], holds, reopened, block.get("parts"), held_open)
-                aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
-                rowed = _turn_faults(seen, checks, gone, hidden, rowed=True)
-                waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work done while one waited, first
-                person = "\n".join([person, *waited, *_fresh(rowed, told_before)])  # faults last, a standing one once
+                ran = {check[1] for check in checks}
+                touched = _touched(seen, {*addresses, *again, *judge}, block["rows"], reopened, block.get("parts"), ran)
+                rowed = _fresh(_turn_faults(seen, checks, gone, hidden, rowed=True), told_before)  # a standing one once
+                heading = _pieces_block(seen, took, [], [], [], None, False, set())[0]
+                if touched or holds or failure or held_open:  # it checked something: the tasks it touched
+                    parts_ = block.get("parts")
+                    person, ways = _pieces_block(seen, took, block["rows"], holds, reopened, parts_, held_open, touched)
+                    aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
+                    waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work while one waited, first
+                    person = words.alerted(person, [*waited, *rowed])  # faults last
+                else:  # nothing checked: a row only for what this turn's end tells for the first time
+                    new = isinstance(unapproved, dict) and unapproved.get("new")
+                    told = [
+                        *filter(None, [_failed_work(unapproved) if new else None]),
+                        *(undeclared_ if first_told else []),
+                    ]
+                    person = words.alerted(heading, [*told, *rowed]) if told or rowed else ""
         elif (
             changed and isinstance(unapproved, dict) and unapproved.get("new")
         ):  # no frame yet, and work done all the same
@@ -655,20 +668,30 @@ def _stop(event: dict, project: Path) -> tuple:
                 [*([words.still([*routine, *spend])] if routine or spend or fresh else []), *read, *fresh]
             )
             held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
-            if block["rows"] or (_pieced(seen) and (finished or held_open)):  # a piece done again, no work changed
-                held_ = _held_rows(seen, done_checks)
-                person, ways = _pieces_block(seen, took, block["rows"], held_, [], block.get("parts"), held_open)
-                aside = [*aside, *ways]
-                rowed = [*words.check_faults(done_checks, rowed=True), *_open_faults(seen, ran)]
-                away = words.outside_plan(len(unplanned)) if unplanned else None  # still outside the plan
-                person = "\n".join([person, *filter(None, [away]), *_fresh(rowed, told_before)])  # faults, last
+            if block["rows"] or _pieced(seen):  # in a plan: the tasks a piece done again touched, no work changed
+                words_ran = {check[1] for check in done_checks}
+                touched = _touched(seen, {*addresses, *again, *judge}, block["rows"], [], block.get("parts"), words_ran)
+                rowed = _fresh([*words.check_faults(done_checks, rowed=True), *_open_faults(seen, ran)], told_before)
+                heading = _pieces_block(seen, took, [], [], [], None, False, set())[0]
+                if touched or done_checks or failure or held_open:  # it checked something
+                    held_ = _held_rows(seen, done_checks)
+                    parts_ = block.get("parts")
+                    person, ways = _pieces_block(seen, took, block["rows"], held_, [], parts_, held_open, touched)
+                    aside = [*aside, *ways]
+                    away = words.outside_plan(len(unplanned)) if unplanned else None  # still outside the plan
+                    person = words.alerted(person, [*filter(None, [away]), *rowed])  # faults, last
+                else:  # nothing checked: a row only for what this turn's end found, a fault told for the first time
+                    person = words.alerted(heading, [*read, *rowed]) if read or rowed else ""
     finally:  # the row is logged whatever came before it, so the next turn's end has a base that exists
 
         def person_stopped() -> bool:  # the person's off stopped this check: it holds no turn open, and has no way on
             return stopped or any(len(check) > 2 and check[2] == hold.STOPPED for check in done_checks)
 
         def text_of(late: list[str]) -> str:  # the person's block, and the way on where the turn is held open
-            return "\n".join(filter(None, [said if person is None else person, *_persons([*lines, *late])]))
+            extra = _persons([*lines, *late])
+            if heading is not None:  # in a plan, what else it tells stands under the block, or under its head alone
+                return words.alerted(person or (heading if extra else ""), extra)
+            return "\n".join(filter(None, [said if person is None else person, *extra]))
 
         def row(late: list[str]) -> dict:  # `aside`: told to this session at its next prompt, never to the person
             held = not person_stopped() and _holds_open(seen, block, done_checks, acted, where, session, event)
@@ -1036,11 +1059,14 @@ def _pieces_block(
     reopened: list,
     parts: Optional[dict] = None,
     held_open: bool = False,
+    touched: Optional[set] = None,
 ) -> tuple[str, list[str]]:
     """The person's block at a turn's end in a root of pieces, one line a task of theirs: its state, and under it each
     row that did not hold, a part read now that did not pass, or a piece open again, failed, not done or not passing
-    by its last reading; then the checks, those of the pieces read where no check ran in the turn. Beside it, for
-    the session alone, the way to close each task the block tells the person to ask Claude to fix or close."""
+    by its last reading; then the checks, those of the pieces read where no check ran in the turn. With `touched`,
+    the tasks listed are those it names, and where the turn is held open each it sends back; the head counts all.
+    Beside it, for the session alone, the way to close each task the block tells the person to ask Claude to fix or
+    close."""
     if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
         holds = [
             (said_, "held" if ok else "failed", None, (), False)
@@ -1048,12 +1074,39 @@ def _pieces_block(
             for said_, ok in getattr(seen.pieces.get(_row_key(seen, said)), "held", ())
         ]
     found = _task_rows(seen, rows, reopened, parts)
+    sent = (  # where the turn is held open, each task the worker is sent back to settle
+        {n for n, _, _, state, _, under in found if state in ("failed", "doubt") or (state == "open" and under)}
+        if held_open
+        else set()
+    )
+    listed = None if touched is None else touched | sent  # what the worker is sent back is what it reads
     settled = [  # where the person reads the way on, the session's: a close by reason alone, of a task or an extra
         words.close_way(said, words.TASK_STATES[state])
-        for _, _, said, state, detail, _ in found
-        if (state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_SETTLE
+        for n, _, said, state, detail, _ in found
+        if ((state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_SETTLE)
+        and (listed is None or n in listed)
     ]
-    return words.pieces_block(took, found, holds, read=bool(parts or rows), held_open=held_open), settled
+    read = bool(parts or rows)
+    return words.pieces_block(took, found, holds, read=read, held_open=held_open, listed=listed), settled
+
+
+def _touched(seen: Seen, keys, rows: list, reopened: list, parts: Optional[dict], ran: set) -> set:
+    """The numbers of the person's tasks a turn's end touched, as the picker numbers them: a task whose own words it
+    read, or one a piece it touched rests on. A piece is touched where it was declared done or its commands were due
+    (`keys`), a part of it was read, this turn's change opened it again, or a command of it or a contract across it
+    ran (`ran`, by their words)."""
+    of = piece.of(seen.tree)
+    pieces = {of[key]["words"] for key in keys if key in of} | set(parts or {}) | {said for said, _ in reopened}
+    for frame in seen.tree.frames.values():
+        for thing in frame["holds"]:
+            if thing["words"] in ran and isinstance(thing.get("piece"), str):
+                pieces.add(thing["piece"])
+            if thing["words"] in ran and isinstance(thing.get("contract"), dict):
+                pieces |= {thing["contract"]["provider"], *thing["contract"]["dependents"]}
+    tasks, keeps = _tasks(seen)
+    read = {said for said, _, _ in rows}
+    numbers = {n for n, extra, said in tasks if said in read or (extra and said in pieces)}
+    return numbers | {n for said, held in keeps.items() if said in pieces for n in held}
 
 
 def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional[dict] = None) -> list:

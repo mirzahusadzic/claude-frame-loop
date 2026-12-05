@@ -1,14 +1,10 @@
-# Work done and not declared: the session changes a piece's files and declares no piece done, so each task stays open
-# with its piece not done, the turn is not held open for it, and the work is outside the plan. The plan of two tasks is
-# approved before the first frame.
+# Work done and not declared: the session changes a piece's files and declares no piece done, so no task is touched:
+# the block lists none, only the work outside the plan under its head, and the turn is not held open for it. The plan
+# of two tasks is approved before the first frame.
 # shows: COUNT
 
 the session   changes the list and declares nothing
 
 you see       frame-loop · 2 tasks open
-                · open      1  Notes are listed in the order they came.
-                    · not done  The list keeps the order notes came in.
-                · open      2  Notes can be exported.
-                    · not done  Notes leave as files.
-              frame-loop · 1 file changed outside the plan · not checked
+                1 file changed outside the plan · not checked
 at rest       frame-loop · 1 file changed outside the plan · not checked

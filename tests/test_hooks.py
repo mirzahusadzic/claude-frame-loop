@@ -18,7 +18,7 @@ from unittest import mock
 import hold_lock
 import launch
 import link
-from scene import FILES, C, D, Scene, claim, frame, passing, plan, planned, shop, texts, told_pieces, unmade
+from scene import FILES, C, D, Scene, claim, frame, passing, plan, planned, shop, shown, texts, told_pieces, unmade
 from test_footprint import work_on
 from test_judged import SAID, judging
 from test_pieces import P
@@ -357,7 +357,7 @@ class OwnWritesTests(unittest.TestCase):
 
         scene.hook("UserPromptSubmit", prompt="More.")
         with mock.patch.object(work, "snapshot", wiped):
-            said = scene.ended()
+            said = shown(scene.hook("Stop", stop_hook_active=False))  # what the person reads
         self.assertNotIn(words.foreign(machine.LAST, words.WHEN_SINCE), said)  # a record of the tool's: never shown
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         self.assertIn(words.foreign(machine.LAST, words.WHEN_SINCE), turn["said"])  # the session is told

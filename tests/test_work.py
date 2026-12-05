@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from scene import C, Scene, passing, shop
+from scene import C, Scene, alert, passing, shop
 
 from frameloop import machine, words, work
 
@@ -253,7 +253,7 @@ class SnapshotTests(unittest.TestCase):
             )
         )
         self.assertEqual(told.split(words.SEP)[0], words.BLOCK_NAME)  # in a plan, the person's block
-        self.assertIn(words.hidden_changed(3), told)
+        self.assertIn(alert(words.hidden_changed(3)), told)  # under the block's head
 
     def test_a_command_that_cannot_start_is_said_as_never_started(self):
         scene = Scene(self)

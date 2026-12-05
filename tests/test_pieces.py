@@ -14,6 +14,7 @@ from unittest import mock
 
 from scene import (
     Scene,
+    alert,
     by_command,
     by_paths,
     claim,
@@ -577,7 +578,7 @@ class DeclaredTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Add a flag.")
         scene.write("flag.py", "utc = True\n")  # no piece carried: its lines wait for the plan's next piece
         said = shown(scene.hook("Stop", stop_hook_active=False))
-        self.assertIn(words.outside_plan(1), said.splitlines())
+        self.assertIn(alert(words.outside_plan(1)), said.splitlines())  # under the block's head
         self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 1)
         scene.hook("UserPromptSubmit", prompt="Declare it.")
         scene.shell(f": frame-loop carries {handle}", call="c1")  # the next piece carried takes them, untouched
@@ -602,7 +603,8 @@ class DeclaredTests(unittest.TestCase):
 
     def test_work_outside_the_plan_stays_told_until_declared_work_changes_it_or_a_plan_comes_after_it(self):
         scene, handle = approved(self)
-        outside = words.outside_plan(1)
+        outside = words.outside_plan(1)  # the band's alert
+        held = alert(outside)  # as the person's block holds it, under its head
 
         def person(**more) -> tuple:  # what the person reads of the turn's end, and the band's count of it after
             said = shown(scene.hook("Stop", **{"stop_hook_active": False, **more}))
@@ -611,21 +613,22 @@ class DeclaredTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Add a flag.")
         scene.write("flag.py", "utc = True\n")  # no piece declared: outside the plan
         said, counted = person()
-        self.assertIn(outside, said.splitlines())
+        self.assertIn(held, said.splitlines())
         self.assertEqual(counted, 1)
         scene.shell(f": frame-loop done {handle}", call="d1")  # gone on: a piece declared, that file untouched
         said, counted = person(stop_hook_active=True)
-        self.assertIn(outside, said.splitlines())  # still told in the block
+        self.assertIn(held, said.splitlines())  # still told in the block
         self.assertEqual(counted, 1)  # and on the band at rest
         self.assertNotEqual(machine.live(scene.where, scene.session).get("alert"), outside)  # no alert: a count
         scene.hook("UserPromptSubmit", prompt="Go on.")
         said, counted = person()  # a later turn that changes nothing
-        self.assertEqual(counted, 1)
+        self.assertEqual(said, "")  # nothing checked and nothing told for the first time: no row in the transcript
+        self.assertEqual(counted, 1)  # the band still counts it
         scene.hook("UserPromptSubmit", prompt="Declare it.")
         scene.shell(f": frame-loop carries {handle}", call="c1")
         scene.write("flag.py", "utc = False\n")  # changed while a piece is declared: covered
         said, counted = person()
-        self.assertNotIn(outside, said)
+        self.assertNotIn(held, said)
         self.assertEqual(counted, 0)
         scene.hook("UserPromptSubmit", prompt="Another flag.")
         scene.write("zone.py", "zone = 1\n")
