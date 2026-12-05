@@ -232,6 +232,8 @@ Claude goes on with these.
 
 - **Its head** counts your tasks passed, with the time and the spend where anything was read. Where none passed
   and none failed, it counts what is open, as «1 task open again».
+- **Where you closed a task,** the head leads with those settled, passed and closed together, then gives each once,
+  as «8 of 8 tasks settled · 4 passed · 4 closed by you».
 - **Then each task,** numbered as the picker numbered them, with its state: passed, failed, not sure, open, skipped
   with the check off, or closed by you. Under a task stands each row of its work that did not hold, in its own words.
 - **Then the checks,** those that held in one count, and each that did not, whole.
@@ -267,6 +269,8 @@ Claude goes on with these.
 
 - <a id="n26"></a>**The band above the prompt shows only what bears value.** At rest it counts your tasks, as
   `frame-loop · 1 of 3 tasks passed · 2 open · 12.3k tokens`, and with no plan it shows nothing.
+- **A task you closed** is never counted as passed. Where you closed any, the count leads with those settled, as
+  `frame-loop · 8 of 8 tasks settled · 4 passed · 4 closed by you`.
 - **What needs your eye.** It adds that the check is off where work waits for it, and the counts of rows open again,
   files nobody asked for, files outside the plan, checks that failed, frame files left out, and files not as you
   ticked them. A count of nothing is never drawn.

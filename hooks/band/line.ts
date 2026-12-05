@@ -100,14 +100,21 @@ const counted = (k: number, [one, many]: readonly [string, string]) => `${k} ${k
 // The whole tree's tension, its total said once: "1 of 6 passed", then each other state that is not naught, and the
 // open ones beside them, where any are, so the line adds up; with nothing passed, no count of naught leads it, and
 // the open ones are said where nothing else is. In a plan the counts are tasks, and the open ones always said: «1 of
-// 3 tasks passed · 2 open», or with none passed «2 tasks open».
+// 3 tasks passed · 2 open», or with none passed «2 tasks open». Where the person closed any, the total leads with
+// those settled, passed and closed together, then each part once: «8 of 8 tasks settled · 4 passed · 4 closed by
+// you», so no reader takes the closed for passed.
 export const tensionText = (l: Line): string[] => {
   const [open = 0, fulfilled = 0, rest = 0] = l.counts
   const tasks = (k: number) => (l.plan ? ` ${k === 1 ? LABELS.tasks[0] : LABELS.tasks[1]}` : '')
+  if (rest) return [
+    `${fulfilled + rest} ${LABELS.of} ${total(l)}${tasks(total(l))} ${LABELS.counts.settled}`,
+    ...(fulfilled ? [`${fulfilled} ${LABELS.counts.fulfilled}`] : []),
+    `${rest} ${LABELS.counts.rest}`,
+    ...(open > 0 ? [`${open}${fulfilled ? '' : tasks(open)} ${LABELS.counts.open}`] : []),
+  ]
   return [
     ...(fulfilled ? [`${fulfilled} ${LABELS.of} ${total(l)}${tasks(total(l))} ${LABELS.counts.fulfilled}`] : []),
-    ...(open > 0 && (l.plan || rest > 0 || fulfilled === 0) ? [`${open}${fulfilled ? '' : tasks(open)} ${LABELS.counts.open}`] : []),
-    ...(rest ? [`${rest} ${LABELS.counts.rest}`] : []),
+    ...(open > 0 && (l.plan || fulfilled === 0) ? [`${open}${fulfilled ? '' : tasks(open)} ${LABELS.counts.open}`] : []),
   ]
 }
 // Each flag counted, but the switch, said once where work waits on it: the person reads tasks, never pieces.

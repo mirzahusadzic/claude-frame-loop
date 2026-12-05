@@ -32,6 +32,7 @@ LAY_ANSWER · test_ledger.FormTests
 LAY_NO_REQUEST · test_faults.ProposeTests
 HANDLE · unassigned
 REST · test_words.WordsTests
+SETTLED · unassigned
 PROJECTS · unassigned
 PERSONS · unassigned
 FAULT_FIX · unassigned
@@ -350,6 +351,7 @@ laying out · band.test.tsx › the propose call is one quiet line in the transc
 proposing · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
 sent back, nothing kept · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
 closed by you · line.spec.ts › at rest in a plan, the tasks: those passed of all, and those open always said, never a piece or a part
+settled · unassigned
 of · band.test.tsx › after the turn their approval started, the band at rest says how many passed of how many, not what was approved
 open again · line.spec.ts › the resting line is short, holds no file name, no naught, and no sentence of the turn
 file nobody asked for · line.spec.ts › each flag the band counts says its count with its own noun, one or more

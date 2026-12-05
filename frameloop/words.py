@@ -191,6 +191,7 @@ HANDLE = "  its handle, to declare work for it: {handle}"
 OPEN = "open"
 FULFILLED = "passed"
 REST = "closed by you"
+SETTLED = "settled"  # passed and closed by the person, together, where the person closed any
 PROJECTS = "the project's, not ticked by the person"
 PERSONS = "ticked by the person"
 
@@ -375,7 +376,7 @@ BLOCK_TASK = "{n}  {words}"
 BLOCK_EXTRA_TASK = "{n}  Extra: {words}"
 STATE_SKIPPED = "skipped"
 BLOCK_SKIPPED = "the check is off"  # beside a task not read, as the check is off
-BLOCK_CLOSED = "{n} closed by you"  # after the head's count, the tasks the person closed: settled, not passed
+BLOCK_CLOSED = "{n} closed by you"  # in the head's count, the tasks the person closed: settled, not passed
 BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held open, in every state
 BLOCK_SETTLE = "ask Claude to fix it or close it"  # after a task failed or not sure, where the turn ends on it
 BLOCK_DUE = "read at the next turn's end"  # a task every piece under it passed, its own words not read yet
@@ -972,7 +973,7 @@ TOLD = (
     ),
     (
         "A claim's tension, and whose a thing is",
-        (OPEN, FULFILLED, REST, PROJECTS, PERSONS),
+        (OPEN, FULFILLED, REST, SETTLED, PROJECTS, PERSONS),
     ),
     (
         "A frame file left out as it is read",
@@ -1970,7 +1971,7 @@ TASK_STATES = {
 
 def pieces_block(spent, tasks: list, holds: list = (), read: bool = False, held_open: bool = False) -> str:
     """What the person reads at a turn's end in a plan, and the session too where the turn is held open. The head
-    counts their tasks passed, with the time and the spend where anything was `read`, and those they closed. Then each
+    counts their tasks, as `_tasks_head` says, with the time and the spend where anything was `read`. Then each
     of `tasks`, as (its number, whether it is an extra, its words, its state, a detail or none, and the rows under it
     that did not hold as (outcome, words)), the state one of TASK_STATES; then the checks that held as one count, and
     each that did not as a row whole; and with `held_open`, that Claude goes on with these, else after each task failed
@@ -1978,8 +1979,6 @@ def pieces_block(spent, tasks: list, holds: list = (), read: bool = False, held_
     head = [BLOCK_NAME, _tasks_head(tasks)]
     head += [BLOCK_SKIPPED] if any(each[3] == "off" for each in tasks) else []  # as the band says it, once
     head += [duration(spent.seconds), *filter(None, [spend(spent)])] if read else []
-    closed = sum(1 for each in tasks if each[3] == "rest")
-    head += [BLOCK_CLOSED.format(n=closed)] if closed else []
     found = []
     for n, extra_, said, state, detail, under in tasks:
         line = (BLOCK_EXTRA_TASK if extra_ else BLOCK_TASK).format(n=n, words=said)
@@ -1997,15 +1996,24 @@ def pieces_block(spent, tasks: list, holds: list = (), read: bool = False, held_
 def _tasks_head(tasks: list) -> str:
     """The block's count of the person's tasks: those passed of all; where none passed and none failed or is not sure,
     those open, a task skipped with the check off among them, open again where each of them is open since its files
-    changed after it was done."""
+    changed after it was done. Where they closed any, it leads with those settled of all, passed and closed together,
+    then gives those passed, those closed, and those open where it would have said them, each once."""
     passed, total = sum(1 for each in tasks if each[3] == "rests"), len(tasks)
+    closed = sum(1 for each in tasks if each[3] == "rest")
     opened = [each for each in tasks if each[3] in ("open", "off")]  # one skipped with the check off is open too
-    if passed or not opened or any(each[3] in ("failed", "doubt") for each in tasks):
+    said_open = bool(opened) and not passed and not any(each[3] in ("failed", "doubt") for each in tasks)
+    again = all(each[5] and all(got == "reopened" for got, _ in each[5]) for each in opened)
+    open_head = BLOCK_OPEN_AGAIN_HEAD if again else BLOCK_OPEN_HEAD
+    if closed:
+        settled = f"{BLOCK_SOME.format(n=passed + closed, total=total)} {_one(total, TASK, TASKS)} {SETTLED}"
+        parts = [settled, *([f"{passed} {FULFILLED}"] if passed else []), BLOCK_CLOSED.format(n=closed)]
+        parts += [open_head.format(count=len(opened), tasks=_one(len(opened), TASK, TASKS))] if said_open else []
+        return SEP.join(parts)
+    if not said_open:
         counted = BLOCK_TASKS_HEAD if passed else BLOCK_NONE_PASSED
         return counted.format(passed=passed, total=total, tasks=_one(total, TASK, TASKS))
-    again = all(each[5] and all(got == "reopened" for got, _ in each[5]) for each in opened)
     count = str(len(opened)) if len(opened) == total else BLOCK_SOME.format(n=len(opened), total=total)
-    return (BLOCK_OPEN_AGAIN_HEAD if again else BLOCK_OPEN_HEAD).format(count=count, tasks=_one(total, TASK, TASKS))
+    return open_head.format(count=count, tasks=_one(total, TASK, TASKS))
 
 
 def piece_reopened(said: str, paths: list[str]) -> str:

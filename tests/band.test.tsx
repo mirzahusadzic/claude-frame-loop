@@ -115,9 +115,9 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const text = seen.files[`${FOLDER}/live/${args[0]}.json`]
       if (text === undefined && given.fresh) return ok({ flags: {}, faults: [], tasks: [], ...given.fresh })
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null, ...(given.waits ? { waits: true } : {}) })
-      const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks } = JSON.parse(text) // spend as `line` says it
+      const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks, parts } = JSON.parse(text) // spend as `line` says it
       const switched = seen.check === 'on' && flags?.off ? { ...flags, off: 0 } : flags // as `line` lets the off flag go once on
-      return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [] })
+      return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [], parts: parts ?? null })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
@@ -1293,6 +1293,24 @@ test('after the turn their approval started, the band at rest says how many pass
   await clock.advance(1000)
   await $.turn.complete(ended) // the turn that built it ended
   expect((await peek($)).text).toBe(`${LABELS.name} · 1 ${LABELS.of} 2 ${LABELS.counts.fulfilled} · 168.1k tokens`)
+})
+
+test('with tasks the person closed, the band and /frame-loop lead with those settled, then each part once', async ($, on) => {
+  // the line that read «4 of 8 tasks passed · 4 closed by you», where 4 or 8 could be taken for passed
+  const at = (tension: unknown) => JSON.stringify({ line: '', tension, parts: { passed: 0, total: 8, pieces: 0 }, at: 1 })
+  const live = `${FOLDER}/live/s1.json`
+  const { seen, clock } = await world($, on, { files: { [live]: at({ open: 0, fulfilled: 4, rest: 4 }) } })
+  await clock.advance(1000)
+  const settled = 'frame-loop · 8 of 8 tasks settled · 4 passed · 4 closed by you'
+  expect((await peek($)).lines).toEqual([settled]) // one line, drawn on the terminal's band
+  expect(((await $.command.run(typed(''))).text ?? '').split('\n')[0]).toBe(settled.replace('frame-loop · ', ''))
+  seen.files[live] = at({ open: 2, fulfilled: 4, rest: 2 })
+  await clock.advance(1000)
+  expect((await peek($)).lines).toEqual(['frame-loop · 6 of 8 tasks settled · 4 passed · 2 closed by you · 2 open'])
+  seen.files[live] = at({ open: 2, fulfilled: 1, rest: 0 }) // none closed: as it was
+  await clock.advance(1000)
+  expect((await peek($)).lines).toEqual(['frame-loop · 1 of 3 tasks passed · 2 open'])
+  expect(((await $.command.run(typed(''))).text ?? '').split('\n')[0]).toBe('1 of 3 tasks passed · 2 open')
 })
 
 test('where the host leaves the pane undrawn, the band says a plan waits and /frame-loop opens it, which draws it', async ($, on) => {

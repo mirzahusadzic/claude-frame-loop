@@ -29,7 +29,10 @@ test('at rest in a plan, the tasks: those passed of all, and those open always s
   assert.equal(plan({ open: 2 }, { passed: 0, total: 5, pieces: 2 }), 'frame-loop · 2 tasks open')
   assert.equal(plan({ open: 1 }, { passed: 0, total: 5, pieces: 1 }), 'frame-loop · 1 task open')
   assert.equal(plan({ fulfilled: 2 }, { passed: 5, total: 5, pieces: 0 }, { spent: '32 model calls' }), 'frame-loop · 2 of 2 tasks passed · 32 model calls')
-  assert.equal(plan({ rest: 2 }, { passed: 0, total: 5, pieces: 0 }), 'frame-loop · 2 closed by you') // alone, no naught before it
+  assert.equal(plan({ rest: 2 }, { passed: 0, total: 5, pieces: 0 }), 'frame-loop · 2 of 2 tasks settled · 2 closed by you') // no naught passed
+  assert.equal(plan({ fulfilled: 4, rest: 4 }, { passed: 0, total: 8, pieces: 0 }), 'frame-loop · 8 of 8 tasks settled · 4 passed · 4 closed by you')
+  assert.equal(plan({ open: 2, fulfilled: 4, rest: 2 }, { passed: 4, total: 8, pieces: 0 }), 'frame-loop · 6 of 8 tasks settled · 4 passed · 2 closed by you · 2 open')
+  assert.equal(plan({ open: 3, rest: 2 }, { passed: 0, total: 5, pieces: 0 }), 'frame-loop · 2 of 5 tasks settled · 2 closed by you · 3 tasks open')
   assert.equal(plan({ fulfilled: 1 }, { passed: 1, total: 1, pieces: 0 }), 'frame-loop · 1 of 1 task passed')
   for (const drawn of [plan({ open: 1, fulfilled: 1 }, { passed: 4, total: 5, pieces: 1 }), plan({ open: 2 }, null, { flags: { off: 2 } })])
     assert.doesNotMatch(drawn, /\bpieces?\b|\bparts?\b/)
@@ -65,7 +68,7 @@ test('the numbers the band draws add up to its total', () => {
     const pieces = restText(lineOf(live('', tension))).split(' · ').slice(1)
     const counted = /^\d+ of \d+ /.test(pieces[0] ?? '')
     const [head = '', ...rest] = counted ? pieces : ['0 of 0 ', ...pieces] // nothing passed: no total is drawn
-    const [fulfilled, total] = (head.match(/^(\d+) of (\d+) /)?.slice(1) ?? []).map(Number)
+    const [led, total] = (head.match(/^(\d+) of (\d+) /)?.slice(1) ?? []).map(Number)
     if (!counted) {
       assert.equal(tension.fulfilled, 0, JSON.stringify(tension))
       assert.ok(rest.every(piece => !piece.startsWith('0 ')), JSON.stringify(rest))
@@ -73,6 +76,11 @@ test('the numbers the band draws add up to its total', () => {
     }
     const named = Object.fromEntries(rest.map(piece => [piece.replace(/^\d+ /, ''), Number(piece.split(' ')[0])]))
     const closed = named[LABELS.counts.rest] ?? 0
+    const settled = head.endsWith(` ${LABELS.counts.settled}`) // led by those settled where any are closed, then each part
+    assert.equal(settled, closed > 0, head)
+    assert.notEqual(named[LABELS.counts.fulfilled], 0, head) // no naught passed beside the settled
+    const fulfilled = settled ? named[LABELS.counts.fulfilled] ?? 0 : led
+    if (settled) assert.equal(led, (fulfilled ?? 0) + closed, head)
     const open = named[LABELS.counts.open] ?? (total ?? 0) - (fulfilled ?? 0) - closed // left out only where it is what is left
     assert.notEqual(named[LABELS.counts.open], 0, head) // no naught: open is drawn only where some is open
     if (named[LABELS.counts.open] === undefined && closed) assert.equal(open, 0, head) // beside a close, left out only at none

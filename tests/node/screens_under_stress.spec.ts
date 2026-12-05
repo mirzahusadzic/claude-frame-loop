@@ -398,9 +398,8 @@ test('band line with every count at once adds up with no duplicate task row', ()
   const live = (line: unknown, tension: unknown, more: Record<string, unknown> = {}) => JSON.stringify({ line, tension, at: 1, units: UNITS, ...more });
   const l = lineOf(live('', { open: 2, fulfilled: 3, rest: 1 }, { flags: { off: 0, opened: 1, outside: 2, unplanned: 1, failing: 1, leftout: 1, unlike: 1 }, spent: '12 model calls' }));
   for (const line of [restText(l), ...commandText(l, 1047).split('\n')]) assert.ok(cells(line) <= 250, `full over 250: ${line}`);
-  const m = restText(l).match(/(\d+) of (\d+)/)!;
-  assert.equal(Number(m[1]), 3, 'passed shown');
-  assert.equal(Number(m[2]), 6, 'total adds open, passed and closed');
+  const m = restText(l).match(/(\d+) of (\d+) settled · (\d+) passed · (\d+) closed by you · (\d+) open/)!;
+  assert.deepEqual(m.slice(1).map(Number), [4, 6, 3, 1, 2], 'settled leads, then passed, closed and open, adding up');
   const listed = lineOf(live('', { open: 1, fulfilled: 1 }, { tasks: ['  \u00b7 open  2  Notes can be exported.', '  \u00b7 open  3  Notes keep their tags.'] }));
   const told = commandText(listed, 0).split('\n');
   for (const line of told) assert.ok(cells(line) <= 250, `task line fits: ${line}`);

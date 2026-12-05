@@ -118,17 +118,45 @@ class RestTests(unittest.TestCase):
             (5, False, "Notes are tagged.", "rest", None, []),
         ]
         block = words.pieces_block(spent, tasks, read=True, held_open=True).splitlines()
-        took = words.SEP.join(["frame-loop", "1 of 5 tasks passed", words.duration(100), words.spend(spent)])
-        self.assertEqual(block[0], f"{took}{words.SEP}{words.BLOCK_CLOSED.format(n=1)}")  # passed, never the closed
+        counted = "2 of 5 tasks settled · 1 passed · 1 closed by you"  # passed, never the closed
+        self.assertEqual(block[0], words.SEP.join(["frame-loop", counted, words.duration(100), words.spend(spent)]))
         marks = [line.lstrip()[:1] for line in block[1:-1]]
         self.assertEqual(marks, ["✓", "✗", "✗", "~", "?", "?", "·", "–"])  # every state by its mark and its word
         self.assertTrue(block[3].strip().endswith("An export writes one file a note."), block[3])  # under its task
         self.assertTrue(block[2].endswith(words.BLOCK_TASK.format(n=2, words="Notes export.")), block[2])
         self.assertEqual(block[-1], words.BLOCK_GOES_ON)  # a turn held open says so, last
         self.assertNotIn(words.BLOCK_GOES_ON, words.pieces_block(spent, tasks))
-        self.assertEqual(
-            words.pieces_block(spent, tasks).splitlines()[0], "frame-loop · 1 of 5 tasks passed · 1 closed by you"
-        )
+        self.assertEqual(words.pieces_block(spent, tasks).splitlines()[0], f"frame-loop · {counted}")
+
+    def test_where_the_person_closed_any_task_the_head_leads_with_those_settled_then_each_part_once(self):
+        spent = Spent(seconds=3, writer=0, records=0, tokens=None)
+        again = [("reopened", "The clock tells UTC when asked.")]
+
+        def task(n, state, under=()):
+            return (n, False, f"Task {n} holds.", state, None, list(under))
+
+        for tasks, head in (
+            (
+                [*(task(n, "rests") for n in range(1, 5)), *(task(n, "rest") for n in range(5, 9))],
+                "8 of 8 tasks settled · 4 passed · 4 closed by you",
+            ),
+            (
+                [task(1, "rests"), task(2, "failed"), task(3, "rest")],
+                "2 of 3 tasks settled · 1 passed · 1 closed by you",
+            ),
+            ([task(1, "failed"), task(2, "rest")], "1 of 2 tasks settled · 1 closed by you"),  # no naught passed
+            (
+                [task(1, "open", again), task(2, "open", again), task(3, "rest")],
+                "1 of 3 tasks settled · 1 closed by you · 2 tasks open again",
+            ),
+            (
+                [task(1, "off"), task(2, "rest")],
+                "1 of 2 tasks settled · 1 closed by you · 1 task open · the check is off",
+            ),
+            ([task(1, "rests"), task(2, "open"), task(3, "open")], "1 of 3 tasks passed"),  # none closed: as before
+        ):
+            with self.subTest(head=head):
+                self.assertEqual(words.pieces_block(spent, tasks).splitlines()[0], f"frame-loop · {head}")
 
     def test_where_none_passed_and_none_failed_the_head_says_what_is_open(self):
         spent = Spent(seconds=3, writer=0, records=0, tokens=None)

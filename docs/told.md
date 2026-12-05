@@ -83,6 +83,7 @@ frame-loop: propose: not kept: no request of the person's seen in this session; 
 open
 passed
 closed by you
+settled
 the project's, not ticked by the person
 ticked by the person
 ````
@@ -620,6 +621,7 @@ sent back, nothing kept
 open
 passed
 closed by you
+settled
 of
 the check is off
 open again

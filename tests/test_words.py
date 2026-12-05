@@ -43,7 +43,7 @@ def constants(tree):
 
 # How many sentences the tool may say, as docs/told.md holds them, set at the count after the faults were folded into
 # one shape: a new sentence takes an old one's place, and only the person moves the number.
-SENTENCES_BOUND = 537  # 536, and one for a proposal refused while a check runs behind the prompt
+SENTENCES_BOUND = 539  # 536, one for a proposal refused while a check runs behind the prompt, two for a count settled
 
 
 class WordsTests(unittest.TestCase):
@@ -109,7 +109,10 @@ class WordsTests(unittest.TestCase):
     def test_the_bands_counts_are_the_tensions_words_says(self):
         source = told.block(told.LABELS.read_text("utf-8"), "LABELS")
         counts = dict(re.findall(r"(\w+): '([^']*)'", source.split("counts: {", 1)[1].split("}", 1)[0]))
-        self.assertEqual(counts, {"open": words.OPEN, "fulfilled": words.FULFILLED, "rest": words.REST})
+        self.assertEqual(
+            counts,
+            {"open": words.OPEN, "fulfilled": words.FULFILLED, "rest": words.REST, "settled": words.SETTLED},
+        )
 
     def test_the_band_says_why_a_claim_is_not_read_in_the_turns_own_words(self):
         source = told.block(told.LABELS.read_text("utf-8"), "LABELS")

@@ -125,7 +125,7 @@ export const LABELS = {
   layingOut: 'laying out',
   proposing: 'proposing',
   sentBack: 'sent back, nothing kept',
-  counts: { open: 'open', fulfilled: 'passed', rest: 'closed by you' },
+  counts: { open: 'open', fulfilled: 'passed', rest: 'closed by you', settled: 'settled' },
   // The band at rest: the tree's tension with its total, "1 of 6 passed", then what needs the person's eye, each
   // counted, as one and as many, then what the checks of this session spent.
   of: 'of',
