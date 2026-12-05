@@ -1515,8 +1515,9 @@ def prompts(where: Path, current: bool = True) -> set:
         and held["kept"]["sets"]
         and not any(entry["by"] == "hand" and entry.get("sets") for entry in held["chain"].values())
     )
-    if lost:  # an older watch trimmed its approval away: no request can be shown to stand
-        return set()
+    if lost:  # an older watch trimmed its approval away: only a message after all it still keeps can stand
+        oldest = watch._numbers(held)[0] if held["chain"] else 0
+        return {row["asked"] for row in rows if watch.after(row, oldest)}
     if boundary is not None:
         rows = [row for row in rows if watch.after(row, boundary)] or rows
     return {row["asked"] for row in rows}

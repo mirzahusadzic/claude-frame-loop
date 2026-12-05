@@ -128,6 +128,25 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(hooks.prompts(scene.where, current=True), set())
         self.assertIn(ledger.asked_digest(old["asked"]), hooks.prompts(scene.where, current=False))
 
+    def test_a_public_main_watch_that_trimmed_its_approval_takes_the_next_message_as_the_request(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        scene.sent("Keep the old notes.")
+        machine.approve(scene.where, [], {"": approval.set_of(scene.framed())})
+        scene.sent("Keep the new notes.")  # a prompt takes the approval, so the chain may trim it
+        with mock.patch.object(watch, "KEEP", 4):
+            for _ in range(12):
+                watch.kept(scene.where, ())
+        held, how = watch._read(scene.where)
+        self.assertEqual(how, "ok")
+        held.pop("boundary")  # as public main kept it, its approval trimmed away
+        last = held["chain"][str(watch._numbers(held)[-1])]
+        last["state"] = claims.digest("watch-state", held["files"], held["calls"], held["kept"])
+        machine.keep_json(scene.where / watch.WATCH, held)
+        self.assertEqual(hooks.prompts(scene.where, current=True), set())  # nothing older can be shown to stand
+        scene.sent("Count the notes.")  # their next message, after the upgrade
+        self.assertEqual(hooks.prompts(scene.where, current=True), {ledger.asked_digest("Count the notes.")})
+
     def test_a_boundary_not_in_its_form_breaks_the_watch(self):
         scene = shop(Scene(self))
         scene.hook("SessionStart")
