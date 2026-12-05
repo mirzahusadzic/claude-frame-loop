@@ -3,7 +3,6 @@
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
-import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -72,8 +71,8 @@ class UnrulyCwdTests(unittest.TestCase):
 
     def test_stop_from_a_removed_folder_ends_the_started_projects_turn(self):
         gone = Path(tempfile.mkdtemp(prefix="gone-"))
-        self.addCleanup(shutil.rmtree, gone, True)
-        shutil.rmtree(gone)
+        gone.rmdir()  # the test's own empty folder, so the hook starts from one that is gone: nothing recursive
+        self.addCleanup(lambda: gone.rmdir() if gone.is_dir() else None)
         _unruly_stop(self, gone)
 
 
