@@ -325,6 +325,12 @@ def vouched(where: Path, name: str, raw: bytes, fresh: bool = False) -> bool:
     return name in adopted and adopted[name] == _digest(where / name)
 
 
+def _vouched_record(name: str) -> bool:
+    """A record read only where the watch keeps its bytes: once the watch keeps one, it is past the upgrade. The other
+    records whose bytes it keeps, an account, the index or the addresses, were kept so before and tell nothing."""
+    return name in (READINGS, LAST, SNAPSHOTS) or name.startswith((f"{READINGS_DIR}/", f"../{SESSIONS}/"))
+
+
 def _adoptable(where: Path) -> dict[str, str]:
     """The records a watch from before their bytes were kept saw as they stand, once: none from a watch that already
     keeps a session file, so a record another hand writes after the upgrade is never taken as old. A machine folder
@@ -334,7 +340,7 @@ def _adoptable(where: Path) -> dict[str, str]:
     try:
         held, how = watch._read(where)
         content = held.get(watch.CONTENT, {}) if held is not None else {}
-        upgraded = any(name != STOOD and not name.startswith(f"{ACCOUNTS}/") for name in content)
+        upgraded = any(_vouched_record(name) for name in content)
         if how != "ok" or upgraded:
             return {}
         recorded = {name: state for name, state in held["files"].items() if watch._bytes_kept(name)}

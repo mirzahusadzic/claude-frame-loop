@@ -165,6 +165,27 @@ class VouchedLastsTests(unittest.TestCase):
         raw = (scene.where / machine.LAST).read_bytes()
         self.assertTrue(watch.own(scene.where, machine.LAST, raw, strict=True))
 
+    def test_a_watch_that_kept_the_index_and_addresses_bytes_still_adopts_its_records(self):
+        guard = {"words": "Protected files stay untouched.", "untouched": ["protected/**"]}
+        scene = one_piece(self, [guard])
+        scene.hook("UserPromptSubmit", prompt="Start.")
+        scene.done(C)
+        scene.ended()
+        scene.hook("UserPromptSubmit", prompt="Change protected work.")
+        scene.write("protected/token.txt", "changed\n")
+        scene.ended()
+        before = machine.lasts(scene.where)
+        held = json.loads((scene.where / watch.WATCH).read_text("utf-8"))
+        kept_before = {"accounts/a.json": "0" * 64, machine.INDEX: "1" * 64, machine.ADDRESSES: "2" * 64}
+        held[watch.CONTENT] = kept_before  # as the release before this one kept bytes, of none of these records
+        machine.write_whole(scene.where / watch.WATCH, json.dumps(held) + "\n")
+
+        self.assertEqual(machine.lasts(scene.where), before)
+        scene.hook("UserPromptSubmit", prompt="Next.")
+        self.assertEqual(machine.lasts(scene.where), before)
+        raw = (scene.where / machine.LAST).read_bytes()
+        self.assertTrue(watch.own(scene.where, machine.LAST, raw, strict=True))
+
     def test_a_legacy_record_changed_before_the_next_hook_write_is_not_adopted(self):
         guard = {"words": "Protected files stay untouched.", "untouched": ["protected/**"]}
         scene = one_piece(self, [guard])
