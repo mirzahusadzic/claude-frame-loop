@@ -401,6 +401,10 @@ def pieces_now(
     for place, row, asked, keys in aboves(tree):  # each row above, by its own reading at its address
         address = above_address(place, row, [addresses[key] for key in keys])
         own = claims.row_id(place, row)
+        if ledger.self_checked(tree.frames[place], row):  # settled by its own check: no reading of its words counts,
+            # one kept from a plan that read it before among them
+            found[(place, own)] = recoil.Piece(True, False, True, False, None, False)
+            continue
         stood = _kept_at(where, rows, place, asked, address, deadline, on, ABOVE)
         ever = any(each["claim"] == own and set(each["sides"]) == {ABOVE} for each in rows)
         found[(place, own)] = recoil.Piece(True, False, True, False, stood, ever)

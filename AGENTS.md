@@ -333,7 +333,7 @@ These keep [a task in its own words](docs/checking.md#n21): the person's own com
 - **Whole, where no item reaches it.** A task a piece rests on through no item of its own waits for every row of that piece.
 - **Its reading** is its own words, in one turn, over all its pieces' work (`reading.above_claim`, `recoil.above_standing`), read once due, at a piece's done, at the task laid out again, or after a reading that could not run.
 - **Never by its pieces alone.** Where its pieces hold no part to read, its own words are its one line, so what its commands show is never taken for them.
-- **A task with a check of its own.** An ask a step carries is its task and that piece's part or command at once, one id in two places, which the frame counts once (`claims`). Due, it is fulfilled by that check, no reading of its words counts, and none is made (`ledger.self_checked`, `recoil.above_standing`, `reading._aboves_due`).
+- **A task with a check of its own.** An ask a step carries is its task and that piece's part or command at once, one id in two places, which the frame counts once (`claims`). Due, it is fulfilled by that check, no reading of its words counts, one kept from a plan that read it before among them, and none is made (`ledger.self_checked`, `recoil.above_standing`, `reading.pieces_now`, `reading._aboves_due`).
 
 #### The recoil of a plan
 

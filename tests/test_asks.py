@@ -10,7 +10,7 @@ import shlex
 import unittest
 from pathlib import Path
 
-from scene import Scene, by_command, entry, lay
+from scene import Scene, by_command, declared, entry, lay, on_item
 from test_checked import handle_for
 from test_footprint import work_on
 
@@ -64,6 +64,43 @@ class SettledTests(unittest.TestCase):
         self.assertEqual(task["owner"], "parts")
         self.assertEqual(seen.shown[("", claims.row_id("", task))].tension, "fulfilled")  # by its command alone
         self.assertEqual(machine.readings(scene.where, claims.plans(claims.load(scene.project).frames[""])), [])
+
+    def test_a_task_read_before_and_laid_out_again_with_a_command_passes_by_it_and_holds_no_turn(self):
+        scene = Scene(self)
+        scene.write("README.md", "A clock.\n")
+        ok = shlex.quote(str(scene.outside / "pass"))
+        (scene.outside / "pass").write_text("yes\n", "utf-8")
+        said, step = "--epoch comes with a test.", "The suite holds --epoch."
+        runs = entry("IM1", "The suite runs.", by_command("Run it.", f"test -f {ok}"), [on_item("UP2")])
+        first = scene.propose(lay([declared("UP2", said), runs], [(step, ["IM1"])]))
+        code, answer = scene.approving(first["id"], "--ticked", "0,1")
+        self.assertEqual(code, 0, answer)
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "silent"}})  # its words not seen
+        handle = handle_for(scene, step)
+        work_on(scene, {"test_clock.py": "assert True\n"}, f"carries {handle}", f"done {handle}")
+        task = next(row for row in claims.load(scene.project).frames[""]["claims"] if row["words"] == said)
+        key = ("", claims.row_id("", task))
+        self.assertEqual(hooks.see(scene.project).shown[key].tension, "open")  # read in its words, and not seen
+
+        why = {"words": "No account tells a test.", "about": said}
+        again = [ask("UP2", said, by_command("Run its test.", f"test -f {ok}")), runs]
+        second = scene.propose(lay(again, [(step, ["UP2", "IM1"])], reason=why), current=True)
+        self.assertIsNotNone(second["id"], second)
+        code, answer = scene.approving(second["id"], "--ticked", "0,1")
+        self.assertEqual(code, 0, answer)
+        handle = handle_for(scene, step)
+        scene.hook("UserPromptSubmit", prompt="Declare it done again.")
+        scene.shell(f": frame-loop carries {handle}", call="carry-again")
+        scene.shell(f": frame-loop done {handle}", call="done-again")
+        out = scene.hook("Stop", stop_hook_active=False)  # no file changed: the piece declared done again alone
+
+        task = next(row for row in claims.load(scene.project).frames[""]["claims"] if row["words"] == said)
+        self.assertTrue(ledger.self_checked(claims.load(scene.project).frames[""], task))
+        self.assertEqual(hooks.see(scene.project).shown[("", claims.row_id("", task))].tension, "fulfilled")
+        self.assertNotEqual(out.get("decision"), "block", out)  # no turn held for a task its command settled
+        self.assertNotIn("failed", json.dumps(out, ensure_ascii=False), out)
 
 
 if __name__ == "__main__":
