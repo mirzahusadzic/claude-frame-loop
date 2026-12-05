@@ -493,6 +493,8 @@ def request_boundary(where: Path) -> Optional[int]:
     held, how = _read(where)
     if how != "ok":
         return None
+    if type(held.get("boundary")) is int:
+        return held["boundary"]
     for n in reversed(_numbers(held)):
         entry = held["chain"][str(n)]
         if entry["by"] == "hand" and entry.get("sets"):
@@ -606,7 +608,7 @@ def _sound(held) -> bool:
     """A chain that hangs together: each entry numbered as it is keyed, in a run, carrying the digest of the one
     before; the last one's state the state the file holds; the calls and what is kept in their form."""
     base = {"chain", "files", "calls", "kept"}
-    if not isinstance(held, dict) or not base <= set(held) <= {*base, "rows", CONTENT}:
+    if not isinstance(held, dict) or not base <= set(held) <= {*base, "rows", CONTENT, "boundary"}:
         return False
     held.setdefault("rows", [])  # a watch kept before its rows were kept apart
     content = held.get(CONTENT, {})  # absent from a watch an older release kept, and so left
@@ -621,12 +623,22 @@ def _sound(held) -> bool:
     numbers = _numbers(held)
     if numbers and numbers != list(range(numbers[0], numbers[-1] + 1)):
         return False
+    if "boundary" in held and (
+        type(held["boundary"]) is not int or held["boundary"] < 0 or not numbers or held["boundary"] > numbers[-1]
+    ):
+        return False
     for n in numbers:
         entry = held["chain"][str(n)]
         if not isinstance(entry, dict) or entry.get("n") != n or entry.get("by") not in ("hook", "hand"):
             return False
         if n - 1 in numbers and entry.get("prev") != _digest(held["chain"][str(n - 1)]):
             return False
+    newest = max(
+        (n for n in numbers if held["chain"][str(n)]["by"] == "hand" and held["chain"][str(n)].get("sets")),
+        default=-1,
+    )
+    if "boundary" in held and newest > held["boundary"]:
+        return False
     if numbers and held["chain"][str(numbers[-1])].get("state") != _state(held):
         return False
     kept = held["kept"]
@@ -899,6 +911,13 @@ def _append(held: dict, entry: dict) -> None:
     numbers = _numbers(held)
     n = numbers[-1] + 1 if numbers else held["kept"]["upto"] + 1
     entry = {**entry, "n": n, "prev": _digest(held["chain"][str(n - 1)]) if str(n - 1) in held["chain"] else ""}
+    newest = max(
+        [n for n in numbers if held["chain"][str(n)]["by"] == "hand" and held["chain"][str(n)].get("sets")]
+        + ([n] if entry["by"] == "hand" and entry.get("sets") else []),
+        default=-1,
+    )
+    if newest > held.get("boundary", -1):
+        held["boundary"] = newest
     entry["state"] = _state(held)
     entry["word"] = _kept_digest(held["kept"])
     held["chain"][str(n)] = entry
@@ -924,7 +943,7 @@ def _kept_from(held: dict) -> float:
 
 
 def _write(where: Path, held: dict) -> None:
-    held = {key: held[key] for key in ("chain", "files", "calls", "kept", "rows", CONTENT) if key in held}
+    held = {key: held[key] for key in ("chain", "files", "calls", "kept", "rows", CONTENT, "boundary") if key in held}
     machine.write_whole(where / WATCH, json.dumps(held, ensure_ascii=False, sort_keys=True) + "\n")
     event = _EVENT.get()
     if event is not None:
@@ -940,6 +959,8 @@ def _digest(entry: dict) -> str:
 
 
 def _state(held: dict) -> str:
+    if "boundary" in held:
+        return claims.digest("watch-state", held["files"], held["calls"], held["kept"], held["boundary"])
     return claims.digest("watch-state", held["files"], held["calls"], held["kept"])
 
 

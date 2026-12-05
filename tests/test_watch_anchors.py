@@ -4,10 +4,11 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
 import unittest
+from unittest import mock
 
-from scene import Scene, claim, frame, shop
+from scene import Scene, claim, frame, plan, shop
 
-from frameloop import approval, claims, hooks, machine, watch, words
+from frameloop import approval, claims, hooks, ledger, machine, watch, words
 
 
 class BrokenAnchorTests(unittest.TestCase):
@@ -57,5 +58,99 @@ class BrokenAnchorTests(unittest.TestCase):
         seen = hooks.see(scene.project)
         self.assertTrue(seen.on)
         self.assertEqual(set(seen.ticks), ticked)
+
+
+class BoundaryTests(unittest.TestCase):
+    def test_a_boundary_outlives_many_trims_and_refuses_the_request_before_it(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        old = plan("Old notes are counted.", rest="Old notes are listed.")
+        old.update(title="Old notes", asked="Keep the old notes.", laid=ledger.laid_of("Keep the old notes."))
+        scene.sent(old["asked"])
+        machine.approve(scene.where, [], {"": approval.set_of(scene.framed())})
+        boundary = watch.request_boundary(scene.where)
+        self.assertIsNotNone(boundary)
+        new = plan("New notes are counted.", rest="New notes are listed.")
+        new.update(title="New notes", asked="Keep the new notes.", laid=ledger.laid_of("Keep the new notes."))
+        scene.sent(new["asked"])
+        self.assertEqual(hooks.prompts(scene.where, current=True), {ledger.asked_digest(new["asked"])})
+
+        with mock.patch.object(watch, "KEEP", 4):
+            for _ in range(12):
+                watch.kept(scene.where, ())
+
+        held, how = watch._read(scene.where)
+        self.assertEqual(how, "ok")
+        self.assertEqual(held.get("boundary"), boundary)
+        self.assertNotIn(str(boundary), held["chain"])
+        self.assertLessEqual(len(held["chain"]), watch.KEEP)
+        self.assertEqual(watch.request_boundary(scene.where), boundary)
+        self.assertEqual(hooks.prompts(scene.where, current=True), {ledger.asked_digest(new["asked"])})
+
+        refused = scene.propose(old)
+        self.assertIsNone(refused["id"])
+        self.assertEqual(refused["said"], words.LAY_NO_REQUEST)
+        kept = scene.propose(new)
+        self.assertIsNotNone(kept["id"])
+
+    def test_a_public_main_watch_without_a_boundary_still_loads(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        held, how = watch._read(scene.where)
+        self.assertEqual(how, "ok")
+        boundary = held.pop("boundary", None)
+        self.assertIsNotNone(boundary)
+        last = held["chain"][str(watch._numbers(held)[-1])]
+        last["state"] = claims.digest("watch-state", held["files"], held["calls"], held["kept"])
+        machine.keep_json(scene.where / watch.WATCH, held)
+        self.assertEqual(watch._read(scene.where)[1], "ok")
+        self.assertEqual(watch.request_boundary(scene.where), boundary)
+
+    def test_a_public_main_watch_that_trimmed_its_approval_refuses_a_stale_request(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        old = plan("Old notes are counted.", rest="Old notes are listed.")
+        old.update(title="Old notes", asked="Keep the old notes.", laid=ledger.laid_of("Keep the old notes."))
+        scene.sent(old["asked"])
+        machine.approve(scene.where, [], {"": approval.set_of(scene.framed())})
+        scene.sent("Keep the new notes.")
+        with mock.patch.object(watch, "KEEP", 4):
+            for _ in range(12):
+                watch.kept(scene.where, ())
+        held, how = watch._read(scene.where)
+        self.assertEqual(how, "ok")
+        held.pop("boundary")
+        last = held["chain"][str(watch._numbers(held)[-1])]
+        last["state"] = claims.digest("watch-state", held["files"], held["calls"], held["kept"])
+        machine.keep_json(scene.where / watch.WATCH, held)
+
+        self.assertIsNone(watch.request_boundary(scene.where))
+        self.assertEqual(hooks.prompts(scene.where, current=True), set())
+        self.assertIn(ledger.asked_digest(old["asked"]), hooks.prompts(scene.where, current=False))
+
+    def test_a_boundary_not_in_its_form_breaks_the_watch(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        machine.approve(scene.where, [], {"": approval.set_of(scene.framed())})
+        held, _ = watch._read(scene.where)
+        self.assertIn("boundary", held)
+        stale = json.loads(json.dumps(held))
+        stale["boundary"] = 0
+        stale["chain"][str(watch._numbers(stale)[-1])]["state"] = watch._state(stale)
+        machine.keep_json(scene.where / watch.WATCH, stale)
+        self.assertEqual(watch._read(scene.where)[1], "broken")
+        for bad in ("0", -1, watch._numbers(held)[-1] + 1):
+            with self.subTest(bad=bad):
+                altered = json.loads(json.dumps(held))
+                altered["boundary"] = bad
+                altered["chain"][str(watch._numbers(altered)[-1])]["state"] = watch._state(altered)
+                machine.keep_json(scene.where / watch.WATCH, altered)
+                self.assertEqual(watch._read(scene.where)[1], "broken")
+        empty = watch._empty()
+        empty["boundary"] = 0
+        machine.keep_json(scene.where / watch.WATCH, empty)
+        self.assertEqual(watch._read(scene.where)[1], "broken")
+
+
 if __name__ == "__main__":
     unittest.main()

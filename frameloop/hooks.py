@@ -1507,6 +1507,16 @@ def prompts(where: Path, current: bool = True) -> set:
     back with a reason asks for every message, since it answers the request it was approved under."""
     boundary = watch.request_boundary(where) if current else None
     rows = [row for row in _recorded(where) if row.get("event") == "prompt" and isinstance(row.get("asked"), str)]
+    held, how = watch._read(where)
+    lost = (
+        current
+        and boundary is None
+        and how == "ok"
+        and held["kept"]["sets"]
+        and not any(entry["by"] == "hand" and entry.get("sets") for entry in held["chain"].values())
+    )
+    if lost:  # an older watch trimmed its approval away: no request can be shown to stand
+        return set()
     if boundary is not None:
         rows = [row for row in rows if watch.after(row, boundary)] or rows
     return {row["asked"] for row in rows}
