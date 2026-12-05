@@ -156,9 +156,15 @@ def _elsewhere(project: Path, event: dict) -> list[str]:
 
 
 def _finish_cut(project: Path) -> None:
-    """Finish or drop an approval cut short before an event looks at this project, where its folder can be held."""
+    """Finish or drop an approval cut short before an event looks at this project, where its folder can be held: the
+    watch's lock is asked for only where a journal is there, so an event with none waits on no other process."""
+    from frameloop import proposal as writer  # as watch.hand reaches it
+
+    where = machine.folder(project)
+    if writer.journal(where) == (None, None):
+        return
     try:
-        watch.hand(machine.folder(project), None, project)
+        watch.hand(where, None, project)
     except (machine.Locked, OSError):
         pass
 

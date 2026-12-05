@@ -687,12 +687,14 @@ def note_session(session: str, project: Path, started: bool = False, write_file:
     text = json.dumps({"projects": kept, **({"started": str(began)} if began else {})}) + "\n"
     path = _session_file(session)
 
-    def put_file() -> None:
+    def standing() -> Optional[bytes]:
         try:
-            now = claims.plain_bytes(home(), path, 1 << 16)
+            return claims.plain_bytes(home(), path, 1 << 16)
         except (OSError, claims.NotPlain, claims.TooLarge):
-            now = None
-        if now != text.encode("utf-8"):
+            return None
+
+    def put_file() -> None:
+        if standing() != text.encode("utf-8"):
             write_whole(path, text)
 
     def write() -> None:
@@ -706,6 +708,9 @@ def note_session(session: str, project: Path, started: bool = False, write_file:
         for now in [_digest(where / name)]
         if now == state or watch.own(where, name, strict=True)
     }
+    raw = text.encode("utf-8")
+    if not adopted and standing() == raw and watch.own(where, _session_key(session), raw, strict=True):
+        return  # the file stands as this project's watch kept it: nothing to write, so no lock to wait on
     names = (_session_key(session), *adopted)
     try:
         watch.kept(where, names, write)
