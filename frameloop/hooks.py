@@ -1060,9 +1060,9 @@ def _pieces_now(seen: Seen) -> list[str]:
 
 def _outside_kept(seen: Seen, rows: list) -> list[str]:
     """The files the newest turn's end told outside the plan, where they still are: none once a plan is approved
-    after it, which a piece it did not know shows, and none a piece carried since took whole, as the owners the
-    newest turn's end kept show. What is read never turns on them; they are told in the block and counted on the
-    band."""
+    after it, which a piece it did not know shows; none a piece carried since took whole, as the owners the newest
+    turn's end kept show; and none gone or blank in the work as it stands. What is read never turns on them; they
+    are told in the block and counted on the band."""
     turns = [row for row in rows if row.get("event") == "turn"]
     kept = turns[-1].get("outside") if turns else None
     if not _pieced(seen) or not isinstance(kept, dict) or not isinstance(kept.get("pieces"), list):
@@ -1075,7 +1075,12 @@ def _outside_kept(seen: Seen, rows: list) -> list[str]:
         snaps = work.chain(seen.project, seen.where).snaps
         turn = next((snap for snap in reversed(snaps) if snap.kind == "turn" and snap.owners is not None), None)
     owners = dict(turn.owners) if turn is not None else {}
-    return [path for path in paths if not piece.owned(owners.get(path))]
+    paths = [path for path in paths if not piece.owned(owners.get(path))]
+    if paths and seen.project is not None and seen.snap is not None:  # a file gone, or blank, is no work left
+        there = work.entries(seen.project, seen.where, seen.snap, paths)
+        blank = work.blank(seen.project, seen.where, seen.snap, [path for path in paths if path in there])
+        paths = [path for path in paths if path in there and path not in blank]
+    return paths
 
 
 def _undeclared(seen: Seen, ours: list[str], mine: dict, finished: dict, strayed) -> list[str]:

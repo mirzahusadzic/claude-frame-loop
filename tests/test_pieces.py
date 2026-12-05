@@ -585,6 +585,21 @@ class DeclaredTests(unittest.TestCase):
         scene.hook("Stop", stop_hook_active=False)
         self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 0)  # its piece's work now
 
+    def test_work_outside_the_plan_is_told_no_more_once_a_piece_deletes_its_file(self):
+        scene, handle = approved(self)
+        scene.hook("UserPromptSubmit", prompt="Add a flag.")
+        scene.write("flag.py", "utc = True\n")  # no piece carried: outside the plan
+        scene.hook("Stop", stop_hook_active=False)
+        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 1)
+        scene.hook("UserPromptSubmit", prompt="Take it out.")
+        scene.shell(f": frame-loop carries {handle}", call="c1")
+        (scene.project / "flag.py").unlink()  # the piece's own work deletes it: no line of it is left anywhere
+        scene.shell(f": frame-loop done {handle}", call="d1")
+        scene.hook("Stop", stop_hook_active=False)
+        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 0)
+        last = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
+        self.assertNotIn("flag.py", (last.get("outside") or {}).get("paths", []))
+
     def test_work_outside_the_plan_stays_told_until_declared_work_changes_it_or_a_plan_comes_after_it(self):
         scene, handle = approved(self)
         outside = words.outside_plan(1)
