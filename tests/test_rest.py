@@ -329,6 +329,10 @@ class PieceStateTests(unittest.TestCase):
                 state(reopened={P: ["list.py"]}),
                 ("reopened", words.BLOCK_REOPENED.format(files="list.py")),
             ),
+            "open again in six files": (
+                state(reopened={P: [f"f{n}.py" for n in range(6)]}),
+                ("reopened", words.BLOCK_REOPENED.format(files="f0.py, f1.py, f2.py, f3.py, f4.py and 1 more")),
+            ),
             "a check failed": (state(now=done._replace(failing=True)), ("failed", words.BLOCK_PIECE_FAILED)),
             "moved before": (state(now=done._replace(moved=True)), ("reopened", words.BLOCK_MOVED)),
             "read this turn": (state(judged={P: ("doubt", None)}), ("doubt", words.BLOCK_DOUBT)),
@@ -356,6 +360,19 @@ class PieceStateTests(unittest.TestCase):
                 "  ✗ failed   Nothing under vendor. · vendor · touched: vendor/a.py, vendor/b.py",
                 "  ✓ holds    The list tests pass. · make test · it left something it started still running",
                 "  ! not run  The docs build. · make docs · not started",
+            ],
+        )
+
+    def test_a_check_that_touched_six_paths_names_five_and_counts_the_rest(self):
+        spent = type("Spent", (), {"seconds": 5, "tokens": 0, "writer": 0, "maker": 0, "records": 0})()
+        touched = tuple(f"vendor/{n}.py" for n in range(6))
+        holds = [("Nothing under vendor.", "failed", "vendor", touched, False)]
+        block = words.pieces_block(spent, [(1, False, TASK_ONE, "rests", None, [])], holds).splitlines()
+        self.assertEqual(
+            block[2:],
+            [
+                "  ✗ failed  Nothing under vendor. · vendor · touched: "
+                + words.MORE.format(paths=", ".join(touched[: words.SHOWN]), n=1)
             ],
         )
 

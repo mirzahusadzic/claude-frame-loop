@@ -1892,7 +1892,7 @@ def hold_row(said: str, result: str, detail: Optional[str], touched: tuple = (),
     did not hold or left something running, every piece whole."""
     state, why = (STATE_HOLDS, None) if result == "held" else COMMAND_SAID.get(result, COMMAND_SAID["failed"])
     whys = [*filter(None, [detail, why])]
-    whys += [BLOCK_HOLD_TOUCHED.format(paths=files_named(touched))] if touched else []
+    whys += [BLOCK_HOLD_TOUCHED.format(paths=listed(touched))] if touched else []
     whys += [BLOCK_HOLD_LINGERS] if lingers else []
     return BLOCK_HOLD_MARKS.get(result, "!"), state, said, whys
 
@@ -1942,7 +1942,8 @@ def joined(items: list) -> str:
 
 
 def files_named(paths: list) -> str:
-    """Paths in a run of words, each made safe to show: «a.py, b.py»."""
+    """Paths in a run of words, each made safe to show, every one of them: «a.py, b.py», for a line the session alone
+    reads; the person's lines take `listed`."""
     return ", ".join(inert(path) for path in paths)
 
 

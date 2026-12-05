@@ -915,7 +915,7 @@ def _piece_state(seen: Seen, said: str, judged: dict, reopened: dict) -> Optiona
     if now is not None and now.across:  # opened by a contract that did not hold, from the other side
         return "failed", words.BLOCK_ACROSS
     if said in reopened:
-        return "reopened", words.BLOCK_REOPENED.format(files=words.files_named(reopened[said]))
+        return "reopened", words.BLOCK_REOPENED.format(files=words.listed(reopened[said]))
     if now is not None and now.failing:
         return "failed", words.BLOCK_PIECE_FAILED
     if now is not None and now.moved:
