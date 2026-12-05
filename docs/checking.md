@@ -288,6 +288,9 @@ Claude goes on with these.
   model calls, is told once on the turn's line and added to the session's count on the band.
 - **It never holds your prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how
   far it is. A message you send meanwhile waits and goes in as it ends, and a new proposal waits too.
+- **A session closed while a check runs.** The check is cut, and what it had written is kept. The next session still
+  shows the task's earlier pass, and tells that last work as changed outside the plan and not checked. Ask the agent
+  to declare the piece done again, and its check runs.
 - **What reaches the agent.** Where the check finds work left, the agent is told with your next message, or, where none
   waited, it goes on by itself, once. Your block is shown in the transcript as the check ends.
 - **Nothing answered is asked again.** Each answer of the account's writer is kept on your machine by exactly what its
