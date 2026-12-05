@@ -5095,7 +5095,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide    2: Work 1    3: Found 1    4: Checks 1\n To answer\n   1a  You said order; I take it as the time added. OK?                 │ Yes\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes\n About 36 reader calls.\n ❯ OK, build it\n o: build · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide    2: Work 1    3: Found 1    4: Checks 1\n To answer\n   1a  You said order; I take it as the time added. OK?                 │ Yes\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes\n About 36 reader calls.\n ❯ OK, build it\n o: build · enter build · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {

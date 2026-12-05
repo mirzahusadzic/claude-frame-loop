@@ -25,7 +25,7 @@ you see        frame-loop · pick · shop
                  1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes
                About 36 reader calls.
                ❯ OK, build it
-               o: build · 1–4 groups · h: help · esc close
+               o: build · enter build · 1–4 groups · h: help · esc close
 
 you press     h
 you see        frame-loop · pick · shop
