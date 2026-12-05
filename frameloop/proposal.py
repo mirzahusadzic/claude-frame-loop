@@ -187,6 +187,7 @@ def tick(
     strict: bool = False,
     finished=frozenset(),
     finished_from: Optional[dict] = None,
+    finished_now=None,
 ) -> Ticked:
     """Writes what the person picked of a proposal into the frame file, with the proposal's holds, and ticks it all
     as theirs, all of it under the watch's lock, so that nothing is read here that another hand changes before it is
@@ -203,7 +204,8 @@ def tick(
         if seen != shown(raw):
             raise Refused(words.changed_since_shown(proposal["id"]))
         plan = proposal["plan"] if "plan" in proposal else shown(raw)[:16]
-        done, digests, sets = _written(project, where, proposal, ticked, plan, set(finished), finished_from)
+        current, current_from = finished_now() if finished_now is not None else (finished, finished_from)
+        done, digests, sets = _written(project, where, proposal, ticked, plan, set(current), current_from)
         wrote = [path.relative_to(project).as_posix() for path in done.written] + [approval.FILE]
         return watch.Wrote(done, wrote, digests, sets, unticked=list(done.unticked))
 

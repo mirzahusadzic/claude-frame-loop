@@ -247,7 +247,7 @@ These keep [tasks in your words](docs/proposing.md#n4): from a ledger in its for
 
 These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/proposing.md#n8): nothing is approved but the bytes the person was shown, and nothing is half-written.
 
-- **Ticked whole.** A plan is written at the root alone, into a frame of pieces or a root with none yet, with `--ticked` naming every item (`proposal.tick`). It carries its plan id, from the proposal or the shown bytes, and moves each other finished plan beside the frame (`proposal._composed`).
+- **Ticked whole.** A plan is written at the root alone, into a frame of pieces or a root with none yet, with `--ticked` naming every item (`proposal.tick`). It carries its plan id, from the proposal or the shown bytes, and moves each other plan that still stands finished, read again under the same lock, beside the frame (`proposal._composed`).
 - **Only what was shown.** `approve` reads the proposal once under the watch's lock, writes nothing unless its digest is the one `--shown` names, and holds the lock until the ticks are recorded.
 - **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault. The retired copies and `approved.json` are written before the frame, and a failed frame write restores the word so the approval can be repeated.
 - **A frame changed meanwhile.** Before writing, it reads the frame again, sets the plan anew on what is there up to `proposal.AGAIN` times, and writes nothing (`words.UNWRITTEN`) if a finished plan changed meanwhile or a frame was left out.
