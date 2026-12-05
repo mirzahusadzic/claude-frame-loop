@@ -62,6 +62,9 @@ WINDOWS_NAMES = {
     *(f"lpt{n}" for n in range(1, 10)),
 }
 _RESTRICTED: set[str] = set()  # machine folders this process has already kept to the Windows account
+_PROJECTS: dict[Path, Path] = {}  # each machine folder this process has been told the project of
+_ADOPTED: dict[Path, dict[str, str]] = {}  # records an older watch left, by their state, until a hook writes them
+_OWN_BYTES: dict[tuple[Path, str], str] = {}  # the readings a hook last read or wrote whole, while its process lives
 
 
 def home() -> Path:
@@ -285,7 +288,102 @@ def keep_reading(
         "records": records,
     }
     name = READINGS if plan == "" else f"{READINGS_DIR}/{plan_folder(plan)}.jsonl"
-    watch.kept(where, (name,), lambda: _append(where / name, row))  # a hook's own write, recorded
+    text = json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n"
+
+    def write() -> None:
+        try:
+            raw = mine(where, name, RECORD_BYTES)
+        except FileNotFoundError:
+            raw = None
+        if raw is not None and vouched(where, name, raw):
+            _append(where / name, row)
+            with suppress(UnicodeDecodeError):
+                _OWN_BYTES[(where, name)] = raw.decode("utf-8") + text
+        else:
+            base = _OWN_BYTES.get((where, name), "") if raw is not None else ""
+            whole = base + text  # none foreign kept, and the rows this hook read before it stay
+            write_whole(where / name, whole)
+            _OWN_BYTES[(where, name)] = whole
+
+    watch.kept(where, (name,), write)  # a hook's own write, recorded
+
+
+def vouched(where: Path, name: str, raw: bytes, fresh: bool = False) -> bool:
+    """Whether a record's bytes are those a hook's own write left. A watch from before this record's bytes were kept
+    takes a record it saw unchanged as the hooks' own, without a write in a read; a broken watch or bytes another
+    hand wrote are none of the hooks'."""
+    from frameloop import watch
+
+    if fresh:
+        held, how = watch._read(where)
+        own = how == "ok" and held.get(watch.CONTENT, {}).get(name) == hashlib.sha256(raw).hexdigest()
+    else:
+        own = watch.own(where, name, raw, strict=True)
+    if own:
+        return True
+    adopted = _ADOPTED[where] if where in _ADOPTED else _adoptable(where)
+    return name in adopted and adopted[name] == _digest(where / name)
+
+
+def _adoptable(where: Path) -> dict[str, str]:
+    """The records a watch from before their bytes were kept saw as they stand, once: none from a watch that already
+    keeps a session file, so a record another hand writes after the upgrade is never taken as old. A machine folder
+    copied whole keeps every machine file's kind and size but none of their entries, so its records move together."""
+    from frameloop import watch
+
+    try:
+        held, how = watch._read(where)
+        content = held.get(watch.CONTENT, {}) if held is not None else {}
+        upgraded = any(name != STOOD and not name.startswith(f"{ACCOUNTS}/") for name in content)
+        if how != "ok" or upgraded:
+            return {}
+        recorded = {name: state for name, state in held["files"].items() if watch._bytes_kept(name)}
+        if recorded:
+            found = {
+                name: state
+                for name, state in recorded.items()
+                if name not in content and _digest(where / name) == state
+            }
+            if found or not _copied(where, held["files"]):
+                return found
+            return {name: _digest(where / name) for name in recorded if name not in content and _digest(where / name)}
+        names = [name for name in (READINGS, LAST, SNAPSHOTS) if name not in content]
+        return {name: _digest(where / name) for name in names if os.path.lexists(where / name)}
+    except (OSError, ValueError):
+        return {}
+
+
+def _copied(where: Path, files: dict[str, str]) -> bool:
+    """Whether every machine file the watch names is still a file of its recorded kind and size, but at another entry:
+    the shape of a machine folder copied whole, never of selected tool records written by another hand."""
+    machine_files = {name: state for name, state in files.items() if not name.startswith(".frame/")}
+    if not machine_files:
+        return False
+    for name, state in machine_files.items():
+        now = _digest(where / name)
+        before, after = state.split(":"), (now or "").split(":")
+        if len(before) < 3 or len(after) < 3 or before[:1] + before[2:3] != after[:1] + after[2:3]:
+            return False
+        if before[1] == after[1]:
+            return False
+    return True
+
+
+class _AdoptionChanged(Exception):
+    """A record an older watch left changed before the next hook write could record its bytes."""
+
+
+def _vouched_rows(where: Path, name: str) -> list[dict]:
+    """The rows of a record whose bytes a hook's own write left; a foreign or torn record holds none."""
+    try:
+        raw = mine(where, name, RECORD_BYTES)
+        if not vouched(where, name, raw):
+            return []
+        text = raw.decode("utf-8")
+        _OWN_BYTES[(where, name)] = text
+        return [row for row in map(_row, text.split("\n")) if row is not None]
+    except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
+        return []
 
 
 def readings(where: Path, plans=None) -> list[dict]:
@@ -293,19 +391,70 @@ def readings(where: Path, plans=None) -> list[dict]:
     joined plan's flat readings alone; with plans, the flat ones where "" is among them and each named plan's own
     readings/<digest>.jsonl."""
     if plans is None:
-        return [row for row in _rows(where, READINGS) if is_reading(row)]
-    found = [row for row in _rows(where, READINGS) if is_reading(row)] if "" in plans else []
+        return [row for row in _vouched_rows(where, READINGS) if is_reading(row)]
+    found = [row for row in _vouched_rows(where, READINGS) if is_reading(row)] if "" in plans else []
     for plan in sorted({each for each in plans if each}):
         name = f"{READINGS_DIR}/{plan_folder(plan)}.jsonl"
-        found += [row for row in _rows(where, name) if is_reading(row)]
+        found += [row for row in _vouched_rows(where, name) if is_reading(row)]
     return found
+
+
+def _unknown_lasts(where: Path) -> dict:
+    """Every ticked check of the project this process was last told this machine folder belongs to, unknown: what a
+    foreign holds.json supplies, so no check it left out counts as held."""
+    project = _PROJECTS.get(where) or _project_at(where)
+    if project is None:
+        return {}
+    from frameloop import hold, watch
+
+    tree = claims.load(project)
+    trust = watch.trust(where, take=False)
+    return {
+        key: {"place": place, "kind": kind, "name": thing["words"], "result": "unknown"}
+        for place, kind, thing, key in hold.applying(tree, trust.sets)
+        if approval.hold_is_persons(trust.ticks, place, thing)
+    }
+
+
+def _project_at(where: Path) -> Optional[Path]:
+    """The project whose machine folder this is, from the folder the command runs in or a session file's absolute
+    paths: each is kept only where its own hash names `where`, so a session file can name no other folder here."""
+    seen = [Path.cwd()]
+    sessions = home().joinpath(*MACHINE, SESSIONS)
+    try:
+        paths = sorted(sessions.glob("*.json")) if sessions.is_dir() and not sessions.is_symlink() else []
+    except OSError:
+        paths = []
+    for path in paths:
+        try:
+            held = claims.strict(claims.plain_bytes(home(), path, 1 << 16).decode("utf-8"))
+        except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
+            continue
+        if not isinstance(held, dict):
+            continue
+        projects = held.get("projects") if isinstance(held.get("projects"), list) else []
+        seen += [
+            Path(each)
+            for each in [*projects, held.get("started")]
+            if isinstance(each, str) and Path(each).is_absolute()
+        ]
+    for each in seen:
+        try:
+            if folder(each) == where:
+                return each.resolve()
+        except (OSError, ValueError):
+            continue
+    return None
 
 
 def lasts(where: Path) -> dict:
     """The holds and contract checks whose last result was no pass, by key: their place, kind, name and result."""
     try:
-        held = claims.strict(mine(where, LAST, RECORD_BYTES).decode("utf-8"))
-    except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
+        raw = mine(where, LAST, RECORD_BYTES)
+        if not vouched(where, LAST, raw):
+            return _unknown_lasts(where)
+        held = claims.strict(raw.decode("utf-8"))
+    except (OSError, ValueError, KeyError, RecursionError, claims.NotPlain, claims.TooLarge):
         return {}
     if not isinstance(held, dict):
         return {}
@@ -327,6 +476,8 @@ def starts(where: Path) -> dict:
 
 
 def keep_lasts(where: Path, held: dict) -> None:
+    if held and all(isinstance(each, dict) and each.get("result") == "unknown" for each in held.values()):
+        held = {**lasts(where), **held}  # a late foreign write: keep each path rule it left out unknown too
     write_whole(where / LAST, json.dumps(held, ensure_ascii=False, sort_keys=True, indent=1) + "\n")
 
 
@@ -492,22 +643,60 @@ def session_projects(session: str) -> list[Path]:
     )
 
 
-def note_session(session: str, project: Path, started: bool = False) -> None:
-    """The project an event of the session worked in, noted latest; at its start, also as the one it started in."""
+def note_session(session: str, project: Path, started: bool = False, write_file: bool = True) -> None:
+    """The project an event of the session worked in, noted latest; at its start, also as the one it started in. The
+    file is a hook's own write, its bytes kept in the project's watch, so no later hand's file is read."""
+    from frameloop import watch
+
+    where = folder(project)
+    _PROJECTS[where] = project
+    if where not in _ADOPTED:
+        _ADOPTED[where] = _adoptable(where)  # before this event's look takes another hand's write as its state
+    if not write_file:
+        return
+    adopted = _ADOPTED.pop(where, {})
+    if not os.path.lexists(where / WATCH):
+        watch.look(where, project, "SessionStart", session)
     held, began = session_projects(session), session_started(session)
     began = project if started else began
-    if held[-1:] == [project] and began == session_started(session):
-        return
     kept = [str(each) for each in held if each != project][-(SESSION_PROJECTS - 1) :] + [str(project)]
-    write_whole(
-        _session_file(session),
-        json.dumps({"projects": kept, **({"started": str(began)} if began else {})}) + "\n",
-    )
+    text = json.dumps({"projects": kept, **({"started": str(began)} if began else {})}) + "\n"
+    path = _session_file(session)
+
+    def put_file() -> None:
+        try:
+            now = claims.plain_bytes(home(), path, 1 << 16)
+        except (OSError, claims.NotPlain, claims.TooLarge):
+            now = None
+        if now != text.encode("utf-8"):
+            write_whole(path, text)
+
+    def write() -> None:
+        if any(_digest(where / name) != state for name, state in adopted.items()):
+            raise _AdoptionChanged()
+        put_file()
+
+    adopted = {
+        name: now
+        for name, state in adopted.items()
+        for now in [_digest(where / name)]
+        if now == state or watch.own(where, name, strict=True)
+    }
+    names = (_session_key(session), *adopted)
+    try:
+        watch.kept(where, names, write)
+    except _AdoptionChanged:  # one old record moved meanwhile: record the session alone, and none as the hooks' own
+        watch.kept(where, (_session_key(session),), put_file)
 
 
 def _session_file(session: str) -> Path:
     plain = plain_name(session)
     return home().joinpath(*MACHINE, SESSIONS, f"{plain or claims.digest('session', session)[:32]}.json")
+
+
+def _session_key(session: str) -> str:
+    """The session file's name from a project's machine folder, which holds its hook-written bytes in the watch."""
+    return f"../{SESSIONS}/{_session_file(session).name}"
 
 
 def live(where: Path, session: str) -> dict:

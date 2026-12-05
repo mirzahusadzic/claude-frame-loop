@@ -1040,11 +1040,18 @@ _STAMP = {
 
 def head(where: Path) -> Optional[str]:
     """The chain's newest commit as the machine folder names it; None where there is none in its form."""
+    return _head(where)[0]
+
+
+def _head(where: Path) -> tuple[Optional[str], bool]:
+    """The newest commit in its form, and whether a hook's own write left those bytes."""
     try:
-        said = claims.plain_bytes(where.parents[2], where / HEAD, 128).decode("utf-8").strip()
+        raw = claims.plain_bytes(where.parents[2], where / HEAD, 128)
+        own = machine.vouched(where, HEAD, raw, fresh=True)
+        said = raw.decode("utf-8").strip()
     except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
-        return None
-    return said if re.fullmatch(r"[0-9a-f]{40,64}", said) else None
+        return None, False
+    return (said, own) if re.fullmatch(r"[0-9a-f]{40,64}", said) else (None, False)
 
 
 def mark(
@@ -1066,7 +1073,8 @@ def mark(
     it declared done with the address of each and what their commands gave there, and in a root of pieces the owner
     of each line the pieces changed (`piece.turn_owners`). Gives the commit; the hooks write it as the head, as their
     own write."""
-    parent = head(where)
+    parent, held = _head(where)
+    parent = parent if held else None
     objects = {**store(project, where), **_STAMP}
     # asked of the store alone, as every other lookup is, so the event's one batch reader answers it
     asked = store(project, where)
@@ -1141,9 +1149,10 @@ def lines(project: Path, where: Path, tree: str, path: str):
 
 def chain(project: Path, where: Path) -> Chain:
     """The chain of snapshots from the head back, by git's own first parents, oldest first: no log row decides it."""
-    top = head(where)
+    top, own = _head(where)
     if top is None:
-        return Chain([], False, (where / HEAD).exists())
+        lost = os.path.lexists(where / HEAD)
+        return Chain([], lost, lost)  # a head another hand wrote is a cut chain, never a fallback pass
     listed = git(
         project,
         "log",
@@ -1158,7 +1167,29 @@ def chain(project: Path, where: Path) -> Chain:
     if listed not in _CHAINS:  # the same log read again in an event is parsed once: its answer is kept (`git`)
         _CHAINS[listed] = _parsed(listed)
     snaps, cut, lost = _CHAINS[listed]
-    return Chain(list(snaps), cut, lost)
+    return Chain(_only_trusted(snaps, own), cut, lost)
+
+
+def _only_trusted(snaps: list, own: bool) -> list:
+    """A chain whose head the watch did not vouch for, as that head alone with every decision it could make emptied:
+    its kind and session stay for a parser to read, while its tree is the one before it and it carries, does, checks,
+    owns and adopts nothing. No older snapshot stays to declare a done or a check the forged head did not own."""
+    if own or not snaps:
+        return list(snaps)
+    top = snaps[-1]
+    return [
+        top._replace(
+            tree=snaps[-2].tree if len(snaps) > 1 else top.tree,
+            began=None,
+            carries=(),
+            lost=False,
+            done=(),
+            addresses=(),
+            checked=(),
+            owners=None,
+            adopted=(),
+        ),
+    ]
 
 
 def _parsed(listed: str) -> tuple:

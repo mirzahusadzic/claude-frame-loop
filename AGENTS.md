@@ -406,6 +406,12 @@ These keep [the checks never write into the repository](docs/trust.md#n33) and [
 - **Filter commands.** Git takes a filter's command from its local, global and system configuration, not from the versioned `.gitattributes` alone (`work.FILTER_CONFIG`), so a filter runs as the person.
 - **Filter trust:** a snapshot refuses before `git add` where a clean or process filter is configured, a global one too, and trust is not the person's: `filters` says `on` and the watch took it from their hand (`machine.filters_on`, `watch.Trust.filters`). The alert `words.FILTERS_UNTRUSTED` gives `hooks/hand.sh filters on` with the `installPath` of `claude plugin list --json`.
 
+#### The head of the chain
+
+These keep the newest snapshot to the bytes the hooks wrote.
+
+- **A head the watch kept.** `work.head` still gives a foreign head's commit in its form, while `work._only_trusted` empties every decision it carries and the next `work.mark` starts a lost chain rather than making it a parent.
+
 #### The watch
 
 These keep the watch of [the record](docs/trust.md#n31): a change by another hand is told, and never counts as the person's.
@@ -413,6 +419,13 @@ These keep the watch of [the record](docs/trust.md#n31): a change by another han
 - **Hands apart by records.** A hook's own writes are recorded by that hook, so another session's rows are no change; a write of the person's writer outside the picker is told by the band's witness.
 - **What it covers.** Each file `machine._hashes` names, by `machine._digest`: the flat records and each plan's own `readings/<digest>.jsonl` and `accounts/<digest>/*.json` (`machine.watched`). Only the plans the frame still names are kept (`watch._active`); one's records gone since are no change, and a run folder is not among them (`watch._changed`).
 - **A hook's own write** goes through `watch.kept`, recorded only where the file stood as the watch last left it. The plain `machine.log` records nothing, as another hand's append would.
+
+#### What the watch vouches for
+
+These keep a record's decisions to the bytes its own hook wrote.
+
+- **Records by bytes.** The readings, `holds.json` and the chain head are read only where `watch.own(..., strict=True)` finds the bytes a hook's `watch.kept` left (`machine.vouched`). A foreign reading or head supplies no result; a foreign `holds.json` makes every ticked check unknown rather than empty (`machine._unknown_lasts`); and a foreign row is not kept beside the next reading.
+- **A watch before the bytes.** An older watch takes each record unchanged from its files state once, without a read taking the lock. A machine folder copied whole moves every machine file's entry together; the next hook write records those bytes.
 - **Rows by digest.** A log row is told, or taken as a marker, only where the watch recorded its digest (`watch.ROWS`). A log anchor is read only where that row's digest was recorded.
 - **No look.** A hook's entry is no look, so `watch.close` takes no change it finds as the event's own.
 - **The band's look** is silent to the hooks, puts the copies back but never the record, and keeps under `waiting` the proposals its picker held.
@@ -561,7 +574,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `live/<session id>.json` | The band's line, as the live file gives it. |
 | `stood.json` | The outcome Gadfly read again from a kept reading's records, by those records and its version, the newest `reading.STOOD_KEEP`; a hook's own write, its bytes in the watch. |
 | `addresses.json` | Each done's address by the release before and this one, by a digest of the form, commit, place, words, rows and paths (`piece._translated`), the newest `machine.ADDRESSES_KEEP`; a hook's own write, its bytes in the watch. |
-| `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, the newest approval's number, the digests of the last `watch.ROWS` log rows, and of the bytes each hook write of an account left. |
+| `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, the newest approval's number, the digests of the last `watch.ROWS` log rows, and of the bytes each hook write of an account, a reading, `holds.json`, the chain head or a session file left. |
 | `watch.lock`, `commands.lock`, `mark.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; the mark's, held while any snapshot is committed and the head written; and the reading's, held while it reads. Never deleted. |
 | `writer/`, `withhold.json` | Where the writer runs, and the patterns Gadfly withholds. |
 | `~/.frame/loop/claude/sessions/<session id>.json` | The last `machine.SESSION_PROJECTS` projects a session worked in, latest last, and under `started` the one its last start was in: every later event of the session takes that project, wherever its shell has moved (`machine.session_started`). |
