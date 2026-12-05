@@ -15,7 +15,7 @@ These hold for every change.
 | Standard library | Python 3.9 or later, nothing installed; the band is TypeScript the host loads, with no package. `host.py` alone branches on the system, and no module imports Gadfly's `midwife`: frame-loop runs the `gadfly` command. No module opens a connection, so every model is reached through the `claude` or `gadfly` program it runs ([nothing beyond them](docs/setup.md#n41)). |
 | Every system | macOS and Linux keep their POSIX forms; Windows uses its account profile, byte locks, reparse-point-safe handles, ACLs and system tools. The pages promise macOS and Linux alone, as the pipeline runs on no Windows ([where it runs](docs/setup.md#n43)). |
 | House rules | Ruff 0.17.4 reads the Python as 3.9, with lines at 120 and `E`, `W`, `F`, `I` and `B` selected (`ruff.toml`). Branch coverage of `frameloop/` stays at 100%, the hooks' own processes included (`.coveragerc`). |
-| No settings | The environment is read for three names alone: `machine.PIN`, `machine.IN_HOOK`, and `FRAME_LOOP_READER` in `reading.chosen`. |
+| No settings | No name of the environment is read as a setting but three: `machine.PIN`, `machine.IN_HOOK`, and `FRAME_LOOP_READER` in `reading.chosen`. The rest passes to Git children as it is, less Git's pointer names (`work._git_env`). |
 | One module of words | Every sentence the session or the person meets is made in `frameloop/words.py`, and the band's fixed words are in `hooks/band/labels.ts`. `scripts/told.py` makes `docs/told.md` from both, and `tests/test_words.py` holds their count under `SENTENCES_BOUND`, which only the person moves. |
 | Plain words | What the person reads keeps the words of [What the person reads](#what-the-person-reads); code, frame files and state names keep their own. |
 | Nothing by colour alone | Every state is told by its words and glyphs, and a test reads the picker with every tone taken away (`view.plain`). |
@@ -469,7 +469,7 @@ These keep [a turn's end within its time](docs/checking.md#n27). Each hook has t
 
 #### The band's contract
 
-The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON it answers, and reads the machine folder's files; [how it works](README.md#how-it-works) gives people the same three parts. Each answer carries its one sentence from `words.py` under `said`, a refusal's too, with exit code 1.
+The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON it answers, and reads the machine folder's files; [how it works](README.md#how-it-works) gives people the same three parts. A verb whose answer has a sentence from `words.py` carries it under `said`; a refusal always does, with exit code 1, and other answers carry the fields the table names.
 
 | Verb | Takes, and answers |
 | --- | --- |
@@ -516,7 +516,7 @@ How a plan is laid out in the pane, row by row, and what its rows ask.
 - **A rest chain is walked once.** `frameloop.restingOn` keeps the first row above a single-successor chain, so later parts that enter it read the answer already found rather than walk the chain again.
 - **Where it opens.** On Decide where anything asks, else on Work (`view.firstGroup`), so no plan is approved with no task seen.
 - **In four groups.** `view.groupRows` puts Decide, Work, Found and Checks on the keys 1 to 4, and only Decide draws OK (`view.stopsOf`). The bar leaves out an empty group (`view.groupsOf`).
-- **Layer and status** stand under `d` as the ledger gives them. They decide no state, but a row's tick covers its labels (`claims.claim_tick`), so another hand's change to one unticks the row.
+- **Layer, role, provenance and status** decide no state, and the picker shows none of them. A row's tick covers its labels all the same (`claims.claim_tick`), so another hand's change to one unticks the row.
 - **What was found** stands in Found alone, and under `d` of each row that rests on it (`frameloop.proposalOf`). A declared item nothing rests on asks as `Your words: …`.
 - **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work and the rows elsewhere, with no naught (`view.groupCount`), and the closing line the tasks (`view.tasksOf`).
 - **Answers kept.** A proposal that takes another's place keeps each `Yes` whose row's words and question stand, without the picker's number in its key (`picker.keptKey`).
@@ -613,7 +613,7 @@ Which file holds what, and the names to look for.
 | `frameloop/__main__.py` | The command line the band calls, with the person's own hand in it. |
 | `hooks/band.tsx` | The band's shell: host events, effects, the pane and the line, the tools, and the look. |
 | `hooks/band/picker.ts` | The picker as `(state, event) -> (state, effects)`. |
-| `hooks/band/view.ts` | What the picker shows: `paneScreen`, `pieceGroups`, `fit`, `pageTo`, `heightOf`, `plain`. |
+| `hooks/band/view.ts` | What the picker shows: `paneScreen`, `groupRows`, `groupCount`, `groupsOf`, `fit`, `pageTo`, `heightOf`, `plain`. |
 | `hooks/band/cells.ts` | Text measured in a terminal's cells: `cells`, `chars`, `tailIn`, `padTo`, and the table `frameloop/cells.py` holds too. |
 | `hooks/band/line.ts` | The line above the prompt, and the `/frame-loop` command. |
 | `hooks/band/frameloop.ts` | Each verb's arguments, and each answer and file read back. |

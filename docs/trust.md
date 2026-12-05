@@ -11,8 +11,8 @@ of every other hand, and what it never sends anywhere.
 What you approve and whether the check is on are your word. frame-loop keeps both in your machine folder, never in the
 project: your ticks in `approved.json` and the check's switch in `switch`.
 
-- <a id="n29"></a>**Your ticks and your switch are written only by your own hand.** Only the picker's approval and
-  `/frame-loop on` or `off` set your word, and no hook ever does.
+- <a id="n29"></a>**Your ticks and your switch are written only by your own hand.** The picker's approval and
+  `/frame-loop on` or `off` set your word, as does `hooks/hand.sh` where you run it yourself, and no hook ever does.
 - **Never inside a hook or a call.** Even run from inside a hook, the writer of your ticks and switch refuses. It
   refuses too while any call of any session in this project is still out, or a check's command runs, and says which.
 - **When a write counts.** A write made between calls counts from your next prompt, or at once where no turn is under
@@ -109,16 +109,17 @@ models it asks is sent only what its job needs.
 - **The change as data.** The writer runs in a folder of frame-loop's own, where its hooks stand aside, and the change
   reaches it only between two fence lines that name it as data. So text inside the change reaches it as data,
   though no test can show that a model always keeps to the fence.
-- <a id="n38"></a>**The reader trains on nothing it reads, whichever you choose.** Every reading goes through the reader
-  you choose, through the unified model router (see [setup](setup.md#the-reader)). No question frame-loop sends gives
-  consent to train on what it reads.
+- <a id="n38"></a>**The reader trains on nothing it reads, where the router keeps its policy.** Every reading goes
+  through the reader you choose, through the unified model router (see [setup](setup.md#the-reader)), and no question
+  frame-loop sends gives consent to train on it. Where a call goes, and that nothing of it is kept to train on, is the
+  router's policy, which frame-loop needs and cannot check.
 
-| Reader | Model | Sent to | Reasoning | Trains on what it reads |
+| Reader | Model | The router must send it to | Reasoning | Trains on what it reads, by the router's policy |
 | --- | --- | --- | --- | --- |
 | Luna, the default | `openrouter/openai/gpt-6-luna` | OpenAI's own endpoint alone, with data collection denied | None | No |
 | Sonnet | `anthropic/claude-sonnet-5-5` | Anthropic's own API | None | No |
 
-By default the account of a change goes to the Luna reader, on OpenAI's endpoint. Sonnet, chosen with
+By default the account of a change goes to the Luna reader, which the router sends to OpenAI's endpoint. Sonnet, chosen with
 `FRAME_LOOP_READER=sonnet`, goes to Anthropic instead. Any value of the variable but `luna` or `sonnet` stops every
 reading, and says why.
 

@@ -121,7 +121,7 @@ Only what you ticked runs at a turn's end: path rules against every change, and 
   end, whichever piece the work was for. A change that touches one of its paths fails it and names the paths, and until
   it holds again the place stays open.
 - **How a path is written.** A rule's pattern is read from the top of the project: a leading `./` and repeated
-  separators are read as the same path, and a pattern that climbs out of the project is refused.
+  separators are read as the same path, and a pattern with any `..` step in it is refused.
 - **A contract** joins a step whose work other steps use to those steps, with one command. It runs as any piece it
   joins is done, and where it fails, the pieces across it are open again until it holds.
 
@@ -246,6 +246,8 @@ Claude goes on with these.
   turn's end reads those rows along with its own, where their piece still stands as it was done.
 - **Why it could not run.** Gadfly may be missing or too old, the writer may not have answered in time, the change may
   hold a secret, the turn may have run out of time, or another turn's end may have held the check.
+- **A writer whose every line broke its rules.** That is no failure to wait out: the turn says the same work gives the
+  same answer, and asks you to check the row by a command or change the work.
 - <a id="n25"></a>**Switching the check off stops it at once, and nothing passes while it is off.** `/frame-loop off`
   turns it off and `/frame-loop on` back on. Only you can type it.
 - **Refused while a call is out.** Like a tick, the switch is refused while a tool call of any session in this project

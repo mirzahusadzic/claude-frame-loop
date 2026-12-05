@@ -227,7 +227,13 @@ class PagesTests(unittest.TestCase):
         settings = (DOCS / "setup.md").read_text("utf-8")
         self.assertRegex(privacy, r"\| Luna, the default \|.*\| None \| No \|")
         self.assertRegex(privacy, r"\| Sonnet \|.*\| None \| No \|")
-        self.assertIn("By default the account of a change goes to the Luna reader, on OpenAI's endpoint.", privacy)
+        default = (
+            "By default the account of a change goes to the Luna reader, which the router sends to OpenAI's endpoint."
+        )
+        self.assertIn(default, privacy)
+        self.assertIn(
+            "router's policy, which frame-loop needs and cannot check", privacy
+        )  # never told as frame-loop's own
         self.assertIn("| `FRAME_LOOP_READER` |", settings)
         self.assertIn("checked when you open it again with the check on", settings)
         self.assertIn("- **The reader.**", (DOCS / "checking.md").read_text("utf-8"))

@@ -171,7 +171,7 @@ The keys, while the pane holds the keyboard:
 | `tab`, shift+tab, the arrows | Move between the group's rows, and OK in Decide, round again at either end. |
 | `pgup`, `pgdn` | Move a page. |
 | `h` | Lists the keys. |
-| `esc` | Closes the picker for now with nothing approved, and `/frame-loop` reopens it as you left it. |
+| `esc` | Closes a typed line, the help or a row's details first; from the list, closes the picker for now with nothing approved, and `/frame-loop` reopens it as you left it. |
 
 #### Approving it
 

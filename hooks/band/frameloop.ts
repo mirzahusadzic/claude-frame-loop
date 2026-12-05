@@ -204,7 +204,7 @@ const obj = (x: unknown): Record<string, unknown> => (x !== null && typeof x ===
 // The ledger a plan was built from, each item by its id.
 type Ledger = Map<string, Record<string, unknown>>
 // What a row of a plan is: its words, whose it is, the session's own question, and what it is in the build.
-// An item's layer and status as the ledger gives them, one line: shown under its details, deciding nothing yet.
+// No layer, role, provenance or status of the ledger is kept here: the picker shows none of them.
 const itemOf = (x: unknown, items: Ledger, above: Set<string>, resolved: Map<string, string>, resting: (x: unknown) => string[]): Item => {
   const i = obj(x)
   const l = obj(i.ledger)

@@ -132,5 +132,6 @@ list --json` gives the plugin's folder as its `installPath`.
   [trust](trust.md#n34)).
   Once trusted, Git filters still run at each snapshot, even with the check off.
 - **`hooks/hand.sh where`** names the project's machine folder.
-- **Approving and switching are the picker's and `/frame-loop`'s.** frame-loop puts back a write of your ticks
+- **Approving and switching are the picker's and `/frame-loop`'s.** `hooks/hand.sh approve` and `switch`, which the
+  band calls, write them too where you run them yourself, outside a call; frame-loop puts back a write of your ticks
   or switch that it did not make (see [trust](trust.md#n32)).

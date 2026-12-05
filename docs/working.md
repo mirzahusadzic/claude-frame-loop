@@ -19,8 +19,8 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 - **Declared late.** Work done after a plan is approved, while none of its pieces is carried, counts for the first
   piece of that plan carried next, in that turn or a later one.
 - **Outside the plan for good.** Work done before a plan is approved, or while no approved plan has a piece open, is
-  no piece's. No piece declared later takes it as its own, in that session or another, and no writer or reader is
-  given it.
+  no piece's, and no writer or reader is given it. Work done after an approval while none of its pieces is carried
+  waits for that plan's next piece, as above.
 - **Until no such line is left.** The line stays at every later turn's end, and the band counts those files at rest,
   until a piece's own work replaces every line changed outside the plan, or a plan is approved after them.
 - **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line.
@@ -33,8 +33,8 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 The lines the agent changes between a piece's `carries` and its next marker are that piece's own, and frame-loop follows
 them through later changes. This is how a piece is known again later.
 
-- **Lines of no piece.** A line changed before a piece is carried, after it is done, or outside any piece's work,
-  belongs to none. A later change made outside every piece's work opens only a piece whose own lines it changes or
+- **Lines of no piece.** A line changed before its plan is approved, after a piece is done, or outside any piece's
+  work, belongs to none; one changed after an approval while no piece is carried waits for that plan's next piece. A later change made outside every piece's work opens only a piece whose own lines it changes or
   comes between.
 - **A piece that owns no line** has no work of its own to read, and holds whole only the files its turns changed that
   frame-loop cannot follow line by line.
