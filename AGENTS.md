@@ -414,7 +414,7 @@ These keep the watch of [the record](docs/trust.md#n31): a change by another han
 
 These keep what the watch may still vouch for, and how long it keeps it.
 
-- **The word borne out.** Each entry keeps the digest of the word kept after it under `word`, and a hook's look names the writes it took under `took`. Past the newest anchor the word changes only where a look took a write of the person's hand, the band's look set it, or the entry right after that look carries what it put back (`watch._licensed`), else the watch is broken.
+- **The word borne out.** Each entry keeps the digest of the word kept after it under `word`, and a hook's look names the writes it took under `took`. Past the newest anchor the word changes only where a look took the person's write, the band's look set it, or the entry after that look carries it (`watch._licensed`); else the watch is broken.
 - **A write inside a call** is never taken, whatever its `during` says, where the chain shows the call begun and not ended or the calls kept show it out (`watch._in_call`).
 - **The chain's bound.** It keeps the last `watch.KEEP` entries, never dropping the person's hand or the band's look before a hook takes it, nor a write the newest look took.
 - **One event, one watch parse.** Each turn's end and each listing of current accounts opens one `watch.event`; every account read there uses its parsed copy (`watch.own`), and a write of the event replaces that copy (`watch._write`). Another event reads the file again.
