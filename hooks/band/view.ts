@@ -54,7 +54,9 @@ export const rowsOf = (o: Open): RowView[] => {
     const lead = cells(/^\s*(?:\d+[a-z]?\s+)?/.exec(text)?.[0] ?? '') // a row's number, or a piece's indent
     return { id, text, status, notes, details, hang: label >= 0 && label < 24 ? label + 2 : Math.max(2, lead), ...(before ? { before } : {}) }
   }
-  const pieces = p.items.map((it, n) => ({ it, n })).filter(e => e.it.owner !== 'parts')
+  const pieces: { it: Item; n: number }[] = []
+  const tasks: { it: Item; n: number }[] = []
+  p.items.forEach((it, n) => (it.owner === 'parts' ? tasks : pieces).push({ it, n }))
   // each part in its words, never the ledger's labels; and under it the words the check reads it in, where they are
   // not its own
   const linesOf = (it: Item): string[] => [
@@ -70,10 +72,28 @@ export const rowsOf = (o: Open): RowView[] => {
       : part.kind === 'open' ? `${LABELS.staysOpen}${withAsk(shown(part.words), LABELS.isOk)}`
         : part.kind === 'risk' ? `${LABELS.riskRow}${withAsk(shown(part.words), LABELS.isOk)}`
         : `${LABELS.extra}${withAsk(shown(part.words), LABELS.keepIt)}`
-  const lids = new Set(p.items.filter(it => it.owner === 'parts').map(it => it.lid))
+  const lids = new Set(tasks.map(e => e.it.lid))
   const questions = pieces.flatMap(e => e.it.parts.flatMap((part, j) => (part.ask
     ? [{ to: lids.has(part.under) ? part.under : e.it.under.find(id => lids.has(id)) ?? '', n: e.n, j, part }]
     : [])))
+  const piecesByTask = new Map<string, typeof pieces>()
+  for (const e of pieces) for (const id of new Set(e.it.under)) {
+    const mine = piecesByTask.get(id)
+    if (mine) mine.push(e)
+    else piecesByTask.set(id, [e])
+  }
+  const questionsByTask = new Map<string, typeof questions>()
+  const questionsByPiece = new Map<number, typeof questions>()
+  for (const q of questions) {
+    const task = questionsByTask.get(q.to)
+    if (task) task.push(q)
+    else questionsByTask.set(q.to, [q])
+    if (!q.to) {
+      const piece = questionsByPiece.get(q.n)
+      if (piece) piece.push(q)
+      else questionsByPiece.set(q.n, [q])
+    }
+  }
   const letter = (k: number) => String.fromCharCode(97 + k)
   const rows: RowView[] = []
   let k = 0
@@ -86,25 +106,25 @@ export const rowsOf = (o: Open): RowView[] => {
   // each piece a row of its own under the first task it rests on, in the order of work, its words indented under the
   // task's, its parts and commands under its details; a piece that rests on several tasks is drawn once
   const drawn = new Set<number>()
-  p.items.forEach((it, n) => {
-    if (it.owner !== 'parts') return
+  for (const { it, n } of tasks) {
     k += 1
-    const mine = pieces.filter(e => e.it.under.includes(it.lid) && !drawn.has(e.n))
+    const mine = (piecesByTask.get(it.lid) ?? []).filter(e => !drawn.has(e.n))
+    piecesByTask.delete(it.lid)
     const notes = it.ask ? [shown(it.ask)] : []
     rows.push(row(`c${n}`, `${k}  ${shown(it.words)}`, notes, []))
     for (const e of mine) {
       drawn.add(e.n)
       rows.push(row(`w${e.n}`, `     ${shown(e.it.words)}`, [], linesOf(e.it)))
     }
-    rows.push(...under(k, questions.filter(q => q.to === it.lid)))
-  })
+    rows.push(...under(k, questionsByTask.get(it.lid) ?? []))
+  }
   for (const e of pieces.filter(e => !e.it.under.some(id => lids.has(id)))) { // what rests on nothing they asked for
     k += 1
     // kept or not; in a close that names it, the close's own question under it, as a task's is
     const closing = p.kind === 'close' && e.it.ask ? [shown(e.it.ask)] : []
     const text = `${k}  ${LABELS.extra}${shown(e.it.words)}${closing.length ? '' : ` ${LABELS.keepIt}`}`
     rows.push(row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length))
-    rows.push(...under(k, questions.filter(q => !q.to && q.n === e.n)))
+    rows.push(...under(k, questionsByPiece.get(e.n) ?? []))
   }
   // what the session found: under the details of each row resting on it; and what the person said that became no
   // task, nothing resting on it, a row each, asking whether to leave it out. Found holds every one, and Checks every

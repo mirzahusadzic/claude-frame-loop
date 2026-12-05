@@ -495,7 +495,7 @@ These keep [the picker and its keys](docs/proposing.md#the-picker) and [a change
 
 How a plan is laid out in the pane, row by row, and what its rows ask.
 
-- **A plan as the person reads it.** A row a task, each piece under it, then each question a part puts (`view.rowsOf`); a piece counts the parts its check reads (`Part.read`), and one resting on nothing asked is extra.
+- **A plan as the person reads it.** A row a task, each piece under it, then each question a part puts (`view.rowsOf`); a piece counts the parts its check reads (`Part.read`), and one resting on nothing asked is extra. The pieces and questions are indexed by their task once, so building the rows grows with the rows, never tasks times pieces.
 - **Where it opens.** On Decide where anything asks, else on Work (`view.firstGroup`), so no plan is approved with no task seen.
 - **In four groups.** `view.groupRows` puts Decide, Work, Found and Checks on the keys 1 to 4, and only Decide draws OK (`view.stopsOf`). The bar leaves out an empty group (`view.groupsOf`).
 - **Layer and status** stand under `d` as the ledger gives them. They decide no state, but a row's tick covers its labels (`claims.claim_tick`), so another hand's change to one unticks the row.
