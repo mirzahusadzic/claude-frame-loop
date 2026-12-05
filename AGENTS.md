@@ -157,7 +157,7 @@ These keep [your ticks and your switch](docs/trust.md#n29) and [your word put ba
 - **Where they refuse.** `approve`, `switch` and `filters` refuse inside a hook, which marks every command it runs with `FRAME_LOOP_IN_HOOK`, and while a call is out, looked for again under the watch's lock (`watch.hand` with `strict`).
 - **A call let go.** A call whose later hook never comes is let go as its turn ends, or after `watch.CALL_SECONDS` for an agent's (`watch.AGENTS`).
 - **The word.** The band keeps the text of `approved.json` and the switch under `word:<folder>` in the host's store, as `approve` and `switch` answer it. It looks as a session starts, at each prompt, before each turn's end hook and as each main turn completes.
-- **A look** puts back each copy that differs from the word, never the watch's record, and tells what it put back. The record heals only through a hook's recorded hand or a recorded anchor.
+- **A look** puts back each copy that differs from the word, never the watch's record, and tells what it put back. The record heals only through a hook's recorded hand, the band's look, or an anchor the watch can still check.
 - **A first look** takes the copies as the word only where the digests under `kept-digests:<folder>` are theirs; else the word is nothing, and the copies are emptied.
 - **A word no longer read** is set aside (`words.WORD_SET_ASIDE`), and the band takes one afresh as a first look does.
 - **A frame of a release before 0.3** (`claims.earlier`) is kept beside the first plan the person approves (`machine.keep_aside`, `claims.EARLIER_ASIDE`): a second name through the held folder, never over a file there, nothing deleted, and told in the approval's answer. Any other frame left out is still refused, so an agent cannot break a frame to have the person's press retire its rows.
@@ -408,13 +408,13 @@ These keep the watch of [the record](docs/trust.md#n31): a change by another han
 - **Rows by digest.** A log row is told, or taken as a marker, only where the watch recorded its digest (`watch.ROWS`). A log anchor is read only where that row's digest was recorded.
 - **No look.** A hook's entry is no look, so `watch.close` takes no change it finds as the event's own.
 - **The band's look** is silent to the hooks, puts the copies back but never the record, and keeps under `waiting` the proposals its picker held.
-- **A broken watch,** gone, cut short or rewritten, is told and never a first look. Its ticks stand only where the copies match its newest recorded anchor, and with no watch at all the first look takes copies but never filter trust.
+- **A broken watch,** gone, cut short or rewritten, is told and never a first look. Its ticks and switch count for nothing from a live file or a log row alone; the band's look records the copies again (`watch._looked`), and with no watch at all the first look takes copies but never filter trust.
 
 #### The watch's word and its bounds
 
 These keep what the watch may still vouch for, and how long it keeps it.
 
-- **The word borne out.** Each entry keeps the digest of the word kept after it under `word`, and a hook's look names the writes it took under `took`. Past the newest anchor the word changes only where a look took a write of the person's hand or the band's look set it (`watch._licensed`), else the watch is broken.
+- **The word borne out.** Each entry keeps the digest of the word kept after it under `word`, and a hook's look names the writes it took under `took`. Past the newest anchor the word changes only where a look took a write of the person's hand, the band's look set it, or the entry right after that look carries what it put back (`watch._licensed`), else the watch is broken.
 - **A write inside a call** is never taken, whatever its `during` says, where the chain shows the call begun and not ended or the calls kept show it out (`watch._in_call`).
 - **The chain's bound.** It keeps the last `watch.KEEP` entries, never dropping the person's hand or the band's look before a hook takes it, nor a write the newest look took.
 - **One event, one watch parse.** Each turn's end and each listing of current accounts opens one `watch.event`; every account read there uses its parsed copy (`watch.own`), and a write of the event replaces that copy (`watch._write`). Another event reads the file again.

@@ -530,8 +530,8 @@ def _kept_of(trust: Trust, upto: int) -> dict:
 
 def _opened(where: Path, project: Path, session: str, call: str, tool: str) -> tuple[dict, list]:
     """The watch as it stands, checked against itself and against the anchors kept elsewhere. A watch that is gone
-    while an anchor is there, cut shorter than one, or rewritten is told, and begun again; what the person ticked is
-    kept only where approved.json and the switch are as the anchors last kept them."""
+    while an anchor is there, cut shorter than one, or rewritten is told, and begun again. A recorded anchor restores
+    the word only where the copies match it; after a break, only the band's own look can put the copies back."""
     held, how = _read(where)
     anchors = _anchors(where, session, held if how == "ok" else None)
     if how == "ok" and not (_anchored(held, anchors) and _licensed(held, anchors)):
@@ -539,6 +539,10 @@ def _opened(where: Path, project: Path, session: str, call: str, tool: str) -> t
     if how == "absent" and (anchors or _records(where)):
         how = "broken"  # a watch gone beside records it kept: never a silent first look
     if how == "ok":
+        if _looked(held):  # the band's look put the copies back; the next event keeps them as the word
+            filters = held["kept"].get("filters") == "on"
+            held["kept"] = _kept_of(_found(where)._replace(filters=filters), held["kept"]["upto"])
+            held["files"] = files(where, project)
         return held, []
     fresh = _empty()
     fresh["files"] = files(where, project)
@@ -547,15 +551,25 @@ def _opened(where: Path, project: Path, session: str, call: str, tool: str) -> t
         fresh["kept"] = _kept_of(found._replace(filters=False), -1)
         fresh["baseline"] = True
         return fresh, []
-    kept = _kept_of(found, -1)
+    filters = held is not None and held["kept"].get("filters") == "on"
+    kept = _kept_of(found._replace(filters=filters), -1)
     newest = max((anchor for anchor in anchors if anchor["_recorded"]), key=lambda anchor: anchor["n"], default={})
-    restored = newest.get("kept") == _kept_digest(kept)
+    restored = _looked(held) or newest.get("kept") == _kept_digest(kept)
     if restored:
         fresh["kept"] = kept
     fresh["kept"]["upto"] = max([anchor["n"] for anchor in anchors] + [-1])
     fresh["baseline"] = True
     when = "during" if call else "since"
     return fresh, [Change(WATCH, "watch" if restored else "watch-lost", when, tool)]
+
+
+def _looked(held: Optional[dict]) -> bool:
+    """Whether the newest entry is the band's look with no call out: the recorded hand that may put back the copies
+    after a broken watch."""
+    if not isinstance(held, dict) or not (numbers := _numbers(held)):
+        return False
+    entry = held["chain"][str(numbers[-1])]
+    return entry.get("by") == "hand" and entry.get("look") is True and not entry.get("during")
 
 
 def _records(where: Path) -> bool:
@@ -632,12 +646,12 @@ def _sound(held) -> bool:
 
 def _anchors(where: Path, session: str, held: Optional[dict] = None) -> list[dict]:
     """The heads of the chain as kept elsewhere: this session's live file, where the watch recorded it, and the log's
-    last row, where the watch recorded that row. With no sound watch, only the live file can anchor a recovery."""
+    last row, where the watch recorded that row. A broken watch records neither, so neither can restore its word."""
     path = machine._live(where, session)
     name = path.relative_to(where).as_posix()
     live = machine.live(where, session).get("watch")
     found = (
-        [{**live, "_recorded": held is None or held["files"].get(name) == machine._digest(path)}]
+        [{**live, "_recorded": held is not None and held["files"].get(name) == machine._digest(path)}]
         if isinstance(live, dict)
         else []
     )
@@ -681,8 +695,18 @@ def _licensed(held: dict, anchors: list[dict]) -> bool:
 
 def _licence(held: dict, n: int, named: set) -> bool:
     """Whether entry n may change the word kept: a hook's that took writes of the person's own hand, each in the
-    chain, before it, made with no call out and taken once; or the band's look, made with no call out."""
+    chain, before it, made with no call out and taken once; or the band's look, made with no call out, or the entry
+    right after one, which carries the word that look put back."""
     entry = held["chain"][str(n)]
+    prior = held["chain"].get(str(n - 1))
+    if (
+        prior is not None
+        and prior["by"] == "hand"
+        and prior.get("look") is True
+        and not prior.get("during")
+        and not _in_call(held, n - 1)
+    ):
+        return True
     if entry["by"] == "hand":
         return bool(entry.get("look")) and not entry.get("during") and not _in_call(held, n)
     took = entry.get("took")
