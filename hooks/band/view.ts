@@ -476,6 +476,13 @@ const footRows = (sc: Screen) => {
 }
 // The rows the header takes, its lines wrapped where they are wider than the picker.
 const headRows = (sc: Screen) => sc.lines.slice(0, sc.head).reduce((n, l) => n + heightAt(l.segs.map(x => x.text).join(''), sc.width), 0)
+// The rows fit may give the body without drawing past the pane: the `more` count takes one where another row remains.
+const bodyRoom = (sc: Screen, rows: number) => {
+  const end = sc.lines.at(-1)?.kind === 'blank' ? -1 : undefined
+  const body = sc.lines.slice(sc.head, end)
+  const room = Math.max(0, rows - headRows(sc) - footRows(sc))
+  return body.length > room && room > 1 ? room - 1 : room
+}
 // The rows the whole screen takes: what the pane asks for while seated inline.
 export const heightOf = (sc: Screen) => sc.lines.length - sc.head + headRows(sc) + footRows(sc)
 // The screen as the pane draws it in `rows` of its body: with the page keys on the last line where the whole is
@@ -493,13 +500,16 @@ export const fit = (sc: Screen, rows: number, top: number): { lines: ScreenLine[
   const tail = sc.lines.at(-1)?.kind === 'blank' ? 1 : 0
   const head = sc.lines.slice(0, sc.head)
   const body = sc.lines.slice(sc.head, sc.lines.length - tail)
-  const room = rows - headRows(sc) - 1 - footRows(sc)
-  if (!(body.length > room)) return { lines: sc.lines, top: 0 }
-  const size = Math.max(1, room)
+  if (heightOf(sc) <= rows) return { lines: sc.lines, top: 0 }
+  // The header and footer take their wrapped rows before the body. A `more` line takes one body row, so where only one
+  // remains the cursor comes first and the counts wait for a taller pane.
+  const room = Math.max(0, rows - headRows(sc) - footRows(sc))
+  const size = bodyRoom(sc, rows)
+  const more = size < room
   const most = body.length - size
   const block = body.flatMap((line, i) => (sc.cursor && line.stop === sc.cursor ? [i] : []))
   let at = Math.min(Math.max(0, top), most)
-  if (block.length) {
+  if (block.length && size > 0) {
     const first = block[0]!
     const last = block[block.length - 1]!
     if (sc.cursor === sc.stops[0] && last < size) at = 0 // on the first stop, all that stands above it
@@ -508,13 +518,15 @@ export const fit = (sc: Screen, rows: number, top: number): { lines: ScreenLine[
   }
   at = Math.max(0, Math.min(at, most))
   const below = body.length - at - size
-  const told = [...(at ? [`${LABELS.above} ${at} ${LABELS.more}`] : []), ...(below ? [`${LABELS.below} ${below} ${LABELS.more}`] : [])]
-  return { lines: [...head, ...body.slice(at, at + size), { kind: 'more', segs: [{ text: ` ${told.join(' · ')}`, tone: 'dim' }] }], top: at }
+  const told = more ? [...(at ? [`${LABELS.above} ${at} ${LABELS.more}`] : []), ...(below ? [`${LABELS.below} ${below} ${LABELS.more}`] : [])] : []
+  const lines = [...head, ...body.slice(at, at + size)]
+  if (more) lines.push({ kind: 'more', segs: [{ text: ` ${told.join(' · ')}`, tone: 'dim' }] })
+  return { lines, top: at }
 }
 // Where page down or page up takes the cursor: to the furthest stop whose first line is within the window's room for
 // the list, at least the next stop, and no further than the first or the last; and how many lines it moved.
 export const pageTo = (sc: Screen, rows: number, by: 1 | -1): { stop: string; lines: number } => {
-  const room = Math.max(1, rows - headRows(sc) - 1 - footRows(sc))
+  const room = bodyRoom(sc, rows)
   const firsts = sc.stops.map(stop => sc.lines.findIndex(l => l.stop === stop))
   const at = sc.stops.indexOf(sc.cursor)
   if (at < 0) return { stop: sc.stops[0] ?? '', lines: 0 }

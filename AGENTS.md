@@ -141,7 +141,7 @@ Four rules hold for every length, width and cut the tool makes. The screen's sta
 
 - **A width from the screen (4)** where the code can know it; where it cannot, the state comes first and free text after it wraps by itself.
 - **The block** (`words.pieces_block`) knows no width: its state first, each task's or row's words whole, nothing padded after.
-- **The picker** is the pane's `bodyColumns` wide, at most `view.MAX_WIDTH`, and all in it wraps under its own first word. `view.fit` windows a long list and counts what is out of view (2).
+- **The picker** is the pane's `bodyColumns` wide, at most `view.MAX_WIDTH`, and all in it wraps under its own first word. `view.fit` windows a long list and counts what is out of view (2); at the minimum height the cursor's row comes before that count, which waits for a taller pane.
 - **Measured in cells.** Every width, pad, cut and wrap of the picker, and the block's column of states, counts a terminal's cells by one table on both sides (`cells.ts`, `frameloop/cells.py`), never `.length` or `len`. A wide character or emoji takes two, a cut falls between whole characters, and a row's `ledger.ROW_CHARS` still counts characters.
 - **The band** is cut at its end by the host: a warning wraps (3), and every other line puts its state and counts before any quoted words (2).
 - **A list stops at five** in a line the person reads (`words.listed`, `words.SHOWN`), and so do the rows not as ticked. A line the session alone reads may keep the whole list.

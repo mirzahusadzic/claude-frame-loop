@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { cells } from '../../hooks/band/cells'
 import { LABELS } from '../../hooks/band/labels'
 import { answersTold, step } from '../../hooks/band/picker'
 import { filesIn, fit, footerText, footPieces, groupRows, heightOf, isLeave, isRisk, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
@@ -332,6 +333,21 @@ const shownIn = (sc: Screen, rows: number, top = 0) => {
   const win = fit(sc, rows, top)
   return { lines: plain({ ...sc, lines: win.lines }), top: win.top }
 }
+// The footer in the rows the host lays it out, each piece whole, as `view.footPieces` gives them.
+const footRows = (sc: Screen): number => {
+  const width = sc.width - 1
+  let rows = 0
+  let used = width
+  for (const piece of footPieces(sc)) {
+    const cellsIn = cells(piece)
+    if (used + cellsIn <= width) used += cellsIn
+    else {
+      rows += Math.max(1, Math.ceil(cellsIn / width))
+      used = cellsIn > width ? width : cellsIn
+    }
+  }
+  return Math.max(1, rows)
+}
 
 test('the whole stands in the pane where it fits, nothing cut and nothing windowed', () => {
   const sc = paneScreen(opened(MANY), 78, 60, 'notes', '', false, true)
@@ -389,6 +405,22 @@ test('the keys line is counted as the pane lays it out: each piece whole, on the
   // at the widest, the page keys and the groups both in it, the keys line takes one row: every key fits
   assert.equal(heightOf(paneScreen(o, 110, 14, 'notes', '', false, true)) - paneScreen(o, 110, 14, 'notes', '', false, true).lines.length, 1)
   assert.ok(fit(sc, 14, 0).lines.length + 2 <= 14) // the window never draws past the pane, its wrapped rows counted
+})
+
+test('four, five and six rows draw only what the pane holds, the header and footer wrapping counted', () => {
+  const o = opened(MANY)
+  for (const width of [60, 78, 81]) {
+    for (const rows of [4, 5, 6]) {
+      const sc = paneScreen(o, width, rows, 'notes', '', false, true)
+      const win = fit(sc, rows, 0)
+      const head = win.lines.slice(0, sc.head).reduce((n, line) => {
+        const text = line.segs.map(x => x.text).join('')
+        return n + Math.max(1, Math.ceil(cells(text) / sc.width))
+      }, 0)
+      const drawn = head + win.lines.length - sc.head + footRows(sc)
+      assert.ok(drawn <= rows, `${width} columns, ${rows} rows: ${drawn} drawn`)
+    }
+  }
 })
 
 test('a proposal of pieces shows each task numbered, its pieces as rows under it with their parts counted, then its questions', () => {
