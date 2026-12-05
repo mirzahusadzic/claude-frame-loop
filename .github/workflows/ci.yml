@@ -17,7 +17,7 @@ jobs:
   test:
     name: Python ${{ matrix.python }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45  # the suite runs forward and then reversed, and a macOS runner passed 25
+    timeout-minutes: 90  # the suite runs forward and then reversed, and a macOS runner passed 45 with both
     env:
       PYTHONUTF8: "1"
     strategy:
@@ -45,7 +45,7 @@ jobs:
   coverage:
     name: Coverage on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60  # the suite once under coverage, the hooks' own processes too: 28 at the last run
     env:
       PYTHONUTF8: "1"
     strategy:
