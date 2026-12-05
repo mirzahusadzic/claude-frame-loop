@@ -129,6 +129,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       seen.copies = { ...seen.copies, 'approved.json': `ticks-${seen.ran.length}` } // the writer wrote them
       return ok({ written: ['.frame/frame.json'], approved: 2, said: 'I approved 2 rows.', word: seen.copies })
     }
+    if (verb === 'stop') return ok({ stopping: true }) // the person's off, asked of the check behind the prompt
     if (verb === 'switch') {
       seen.check = args[0] === 'on' ? 'on' : 'off'
       seen.copies = { ...seen.copies, switch: `${args[0]}\n` }
@@ -1468,7 +1469,7 @@ const STOP = { hook_event_name: 'Stop', session_id: 's1', stop_hook_active: fals
 
 test('a turn ends at once: every hook beneath runs, ours told to answer, and the check runs as the band\'s child', async ($, on) => {
   const gate = gated()
-  const block = 'frame-loop · 1 of 1 task passed'
+  const block = 'frame-loop · 1 of 1 task passed\n  ✓ passed  1  Notes are listed in the order they came.'
   const { seen, propose } = await world($, on, { behind: async () => (await gate.opened, { systemMessage: block }) })
   await $.classic.Stop(STOP as any) // it returns while the check still runs
   await pause(30)
@@ -1480,7 +1481,7 @@ test('a turn ends at once: every hook beneath runs, ours told to answer, and the
   expect(await propose()).toEqual({ deny: `frame-loop: propose: ${LABELS.checkRuns}` }) // nothing new while it runs
   gate.open()
   await pause(30)
-  expect(seen.logs).toContain(block) // the person's block, into the transcript with no turn
+  expect(seen.logs).toEqual(['1 of 1 task passed', '  ✓ passed  1  Notes are listed in the order they came.']) // a line a call, the name the host's
 })
 
 test('where a prompt waits in its own hook for the check, the band sends no way on of its own', async ($, on) => {
@@ -1501,4 +1502,20 @@ test('where nothing waited, the band sends the way on itself, and that turn\'s o
   await $.classic.Stop(STOP as any) // that turn's own end, as the host holds a turn once
   await pause(30)
   expect(JSON.parse(seen.spawned.at(-1)?.input ?? '{}').stop_hook_active).toBe(true)
+})
+
+test('/frame-loop off while a check runs behind the prompt stops that check first, then switches as the person', async ($, on) => {
+  const gate = gated()
+  const { seen } = await world($, on, { behind: async () => (await gate.opened, {}) })
+  await $.classic.Stop(STOP as any)
+  await pause(30)
+  const off = $.command.run(typed('off'))
+  await pause(30)
+  const verbOf = (each: string[]) => each[1]
+  expect(seen.ran.map(verbOf)).toContain('stop')
+  expect(seen.ran.map(verbOf)).not.toContain('switch') // never while the check's window stands
+  gate.open()
+  expect((await off).text).toBe('The check is off. Commands still run.')
+  const order = seen.ran.map(verbOf)
+  expect(order.indexOf('stop')).toBeLessThan(order.indexOf('switch'))
 })

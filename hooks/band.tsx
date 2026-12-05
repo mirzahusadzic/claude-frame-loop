@@ -173,13 +173,17 @@ const runBehind = async ($: $): Promise<void> => {
   const e = behind.shift()
   if (!e) return
   checking = true
+  let end = () => {}
+  ended = new Promise<void>(done => { end = done })
   try {
     const answer = await hookOf($, e)
     const block = typeof answer.systemMessage === 'string' ? answer.systemMessage : ''
-    if (block) $.ui.log(block)
+    // a line a call, as the transcript draws one; the first without the name the host already puts before it
+    block.split('\n').forEach((said, n) => { if (said.trim()) $.ui.log(n === 0 ? answered(said) : said) })
     if (answer.decision === 'block' && typeof answer.reason === 'string') wayOn = answer.reason
   } finally {
     checking = false
+    end()
     lastLive = ''
     await tick($)
   }
@@ -391,6 +395,7 @@ let checking = false
 const behind: Record<string, unknown>[] = []
 let wayHeld = false
 let wayOn = ''
+let ended: Promise<void> = Promise.resolve() // settles as the check that runs ends
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
 const tick = async ($: $) => {
@@ -611,6 +616,10 @@ export const register: Register = on => {
     if (c.kind === 'say') return { text: answered(c.text) }
     if (!(await where($))) return { text: answered(whyNot) }
     if (c.kind === 'switch') {
+      if (checking && c.to === 'off') { // a check runs behind the prompt: it stops first, then the switch is theirs
+        await run($, 'stop', [await $.session.id()], 15000)
+        await Promise.race([ended, $.clock.sleep(8000)])
+      }
       const ran = await run($, 'switch', [c.to], 15000)
       await keep($, ran)
       if (ran.exitCode === 0) { // a switch writes no live file, so the line is asked again: no surface keeps the old state

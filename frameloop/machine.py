@@ -738,6 +738,7 @@ def live(where: Path, session: str) -> dict:
 
 BEHIND = "behind"  # a session's turn's end whose check the band runs behind the prompt, while it is due or runs
 WAITING = "waiting"  # a session's prompt that waits in its hook for that check to end
+STOP = "stop"  # the person asked that check to stop, as their off does, before the switch is written
 BEHIND_GRACE = 20  # how long a check stands due before its run has begun, for the band's child to start
 
 

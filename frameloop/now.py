@@ -154,6 +154,8 @@ def halted() -> bool:
     run = _RUN
     if run is None or not run.on:
         return False
+    if not run.halted and machine.marked(run.where, machine.STOP, run.session, machine.BEHIND_GRACE):
+        run.halted, run.foreign = True, False  # the person's off, asked before their switch could be written
     if not run.halted and not machine.reading_on(run.where):
         run.halted, run.foreign = True, _others_off(run.where)
     return run.halted

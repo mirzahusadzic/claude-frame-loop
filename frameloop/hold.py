@@ -140,6 +140,10 @@ def _run(kind: str, name: str, command: str, persons: Callable[[], bool], projec
     left = deadline - time.monotonic()
     if left <= 0:
         return (kind, name, "spent", [], None)
+    if now.halted():  # the person's off stopped this check: no command starts after it
+        return (kind, name, "unstarted", [], None)
     ran = work.run(command, project, left)
+    if now.halted():  # and one it stopped is told not run, never failed
+        return (kind, name, "unstarted", [], None)
     result = "unstarted" if not ran.started else "late" if ran.code is None else "held" if ran.code == 0 else "failed"
     return (kind, name, result, ["lingers"] if ran.lingers else [], ran.code)

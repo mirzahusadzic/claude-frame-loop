@@ -395,6 +395,7 @@ def stop(event: dict, project: Path) -> tuple:
     finally:
         if behind:
             machine.unmark(where, machine.BEHIND, session)
+            machine.unmark(where, machine.STOP, session)  # asked of this check alone
 
 
 def _wait_behind(where: Path, session: str) -> None:

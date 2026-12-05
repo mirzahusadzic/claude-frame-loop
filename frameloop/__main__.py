@@ -69,6 +69,8 @@ def _main(argv: list[str]) -> int:
         return show(argv[1])
     if len(argv) == 2 and argv[0] == "line":
         return line(argv[1])
+    if len(argv) == 2 and argv[0] == "stop":
+        return stop(argv[1])
     waits = _waits(argv[1:]) if argv[:1] == ["look"] else None
     if waits is not None:
         return look(sys.stdin.buffer.read().decode("utf-8", "replace"), waits or None)
@@ -485,8 +487,8 @@ def line(session: str) -> int:
         count = {key: running[key] if type(running.get(key)) is int and running[key] > 0 else 0 for key in RUN_COUNTS}
         about = running.get("about") if type(running.get("about")) is int and running["about"] > 0 else 0
         spent = words.spent_said(count["tokens"], count["writer"] + count["records"])
-        if about and not count["records"] and count["writer"]:  # the writer at work, no reader asked yet: its calls
-            running = {**running, "said": words.NOW_TURN, "spent": spent}  # move, never «0 of about 84» standing still
+        if about and not count["records"]:  # the writer at work, no reader asked yet: its calls move as they start,
+            running = {**running, "said": words.NOW_TURN, "spent": spent}  # never «0 of about 84» standing still
         else:  # a reading counts its calls against about how many, «12 of about 40 calls»: a count that moves
             running = {**running, "spent": words.NOW_CALLS.format(n=count["records"], about=about) if about else spent}
     flags = held.get("flags") if isinstance(held.get("flags"), dict) else {}
@@ -585,6 +587,20 @@ def look(given: str, waiting: Optional[tuple] = None) -> int:
     except machine.Locked:
         return _answer({"restored": [], "said": words.hand_locked("look")}, 1)
     return _answer({"restored": restored, **({"said": words.restored(restored)} if restored else {})}, 0)
+
+
+def stop(session: str) -> int:
+    """The person's off, asked of their session's check that runs behind the prompt before their switch can be
+    written: a mark the check halts at, as at an off. It writes no word of theirs, so a call out never refuses it, and
+    one another hand writes can only stop a check. Answers whether a check runs to stop."""
+    project, refused = _project()
+    if refused is not None:
+        return _answer({"stopping": False, "said": refused}, 1)
+    where = machine.folder(project)
+    running = machine.marked(where, machine.BEHIND, session, hooks.STOP_SECONDS + 60)
+    if running:
+        machine.mark(where, machine.STOP, session)
+    return _answer({"stopping": running}, 0)
 
 
 def where() -> int:

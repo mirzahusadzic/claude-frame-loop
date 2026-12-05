@@ -476,6 +476,7 @@ The band runs each turn's end's check itself, so the host never holds the prompt
 - **Nothing new meanwhile.** The marked turn's end leaves `behind/<session>.json`, which the band's child owns by its process id and takes out as it ends. The session's prompt hook waits while that mark stands (`machine.marked`), its own `waiting/<session>.json` beside it, and the propose tool refuses (`LABELS.checkRuns`).
 - **Its answer.** The block goes to the transcript by `$.ui.log`. A way on is kept under the turn row's `way` and told with the prompt that waited; where `line` says none waits, the band sends it as its own message.
 - **Held once.** A turn's end of a turn the band's own way on started runs with `stop_hook_active`, so it holds nothing more.
+- **The person's off.** While a check runs, `/frame-loop off` first asks `hand.sh stop <session>`, a mark (`machine.STOP`) that no command's window refuses and `now.halted` takes as the person's own. A command it stops is told not run (`hold._run`); then the switch is written.
 - **Its life.** The child dies with the module: a session's end, a reload or an update. What it kept stays kept, and the turn's done markers are taken by the next turn's end.
 - **Where no band runs,** the host runs the hook itself and holds the prompt as before.
 
@@ -491,7 +492,8 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `approve <id or path> --ticked <n,…> --shown <digests>` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`. |
 | `switch on\|off`, `filters on\|off` | `{"switch", "said", "word"}` and `{"filters", "said"}`; `switch on` says what the owed pieces read (`hooks.owed_pieces`). |
 | `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`; with nothing, `{"copies", "digests"}`, writing nothing. |
-| `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts", "faults", "tasks", "check"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither, and `check`, the person's own switch at once, is said only where there is no row (`__main__._check_said`). |
+| `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts", "faults", "tasks", "check", "waits"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither, and `check`, the person's own switch at once, is said only where there is no row (`__main__._check_said`). |
+| `stop <session id>` | `{"stopping"}`: where the session's check runs behind the prompt, the mark it halts at as at the person's off; never refused while a call is out. |
 | `status` | The whole frame as text, every row with its state, and a task not passed with why and the way on. |
 
 - **Digests.** The band works out a digest only to see that a proposal changed, and asks `show` again where it did; the writer is held to `show`'s.

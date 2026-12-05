@@ -21,7 +21,7 @@ from test_footprint import work_on
 from test_judged import judging, row_id
 from test_pieces import P
 
-from frameloop import account, hooks, host, machine, now, reading, watch, words, work
+from frameloop import account, hold, hooks, host, machine, now, reading, watch, words, work
 
 SAID = "1. Each client's requests are counted.\n2. A test checks the count."
 
@@ -266,6 +266,37 @@ class SwitchedOffTests(unittest.TestCase):
             self.assertFalse(now.halted())  # begun with the switch off, as a measure's folder holds none
 
 
+class StopAskedTests(unittest.TestCase):
+    """The person's off, asked of a check that runs behind the prompt before their switch can be written: a mark the
+    check halts at as at their off, which no command's window refuses, and a command it stops told not run."""
+
+    def scene(self):
+        scene = shop(Scene(self))
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")
+        return scene
+
+    def test_the_stop_is_asked_inside_a_commands_window_and_halts_the_run_as_the_persons(self):
+        scene = self.scene()
+        self.assertEqual(scene.by_hand("stop", scene.session)[1], {"stopping": False})  # no check runs: nothing asked
+        machine.mark(scene.where, machine.BEHIND, scene.session, os.getpid())  # a check runs behind the prompt
+        with now.running(scene.where, scene.session, words.NOW_TURN, time.monotonic() + 60):
+            self.assertFalse(now.halted())
+            with watch.commanding(scene.where):  # its command runs: the person's hand refuses, the stop does not
+                self.assertEqual(scene.by_hand("stop", scene.session)[1], {"stopping": True})
+            self.assertTrue(now.halted())
+            self.assertFalse(now._RUN.foreign)  # the person's own off, never another hand's
+
+    def test_a_command_the_stop_halts_is_told_not_run_and_none_starts_after_it(self):
+        scene = self.scene()
+        with now.running(scene.where, scene.session, words.NOW_TURN, time.monotonic() + 60):
+            with mock.patch.object(now, "halted", return_value=True):
+                ran = hold._run(
+                    "command", "The list tests pass.", "true", lambda: True, scene.project, time.monotonic() + 30
+                )
+        self.assertEqual(ran[2], "unstarted")  # «not run», never failed
+
+
 class LeftBehindTests(unittest.TestCase):
     def test_the_bands_bound_for_a_silent_run_lies_well_past_the_hooks_beat(self):
         source = (ROOT / "hooks" / "band" / "line.ts").read_text("utf-8")
@@ -330,7 +361,7 @@ class LeftBehindTests(unittest.TestCase):
         held = scene.by_hand("line", scene.session)[1]["now"]
         self.assertEqual(held["ended"], words.NOW_STOPPED)  # left behind, and said to have been stopped
         self.assertGreater(held["about"], 0)  # about how many reader calls it takes, known as it began
-        if held["writer"] and not held["records"]:  # stopped while the writer wrote: its calls, as they moved
+        if not held["records"]:  # stopped while the writer wrote, before any reader: its calls, as they moved
             self.assertEqual((held["said"], held["spent"]), (words.NOW_TURN, words.spent_said(0, held["writer"])))
         else:  # the calls so far of about how many, as the band draws them
             calls = words.NOW_CALLS.format(n=held["records"], about=held["about"])
@@ -341,7 +372,7 @@ class LeftBehindTests(unittest.TestCase):
         scene.hook("SessionStart")
         held = {"said": words.NOW_READING, "began": time.time(), "at": time.time(), "about": 84, "records": 0}
         cases = (
-            ({"writer": 0}, words.NOW_READING, words.NOW_CALLS.format(n=0, about=84)),  # nothing asked yet
+            ({"writer": 0}, words.NOW_TURN, ""),  # nothing asked yet: no reading said, and no naught counted
             ({"writer": 46}, words.NOW_TURN, words.spent_said(0, 46)),  # the account written, call by call
             ({"writer": 46, "records": 9}, words.NOW_READING, words.NOW_CALLS.format(n=9, about=84)),  # reading
         )

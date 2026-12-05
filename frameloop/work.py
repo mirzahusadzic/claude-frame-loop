@@ -84,7 +84,7 @@ def _ran(line, through_shell: bool, cwd: Path, seconds: float) -> Ran:
     drain.start()
     timed_out = False
     try:
-        with now.ticking():  # inside a run, the band is told it lives while the command runs
+        with now.ticking(lambda: _stop(child.pid)):  # the band told it lives; the person's off stops it
             code: Optional[int] = child.wait(timeout=seconds)
     except subprocess.TimeoutExpired:
         with contextlib.suppress(OSError):
