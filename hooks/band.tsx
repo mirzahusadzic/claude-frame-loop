@@ -178,7 +178,9 @@ const runBehind = async ($: $): Promise<void> => {
   ended = new Promise<void>(done => { end = done })
   try {
     const answer = await hookOf($, e)
-    const block = typeof answer.systemMessage === 'string' ? answer.systemMessage : ''
+    // the person's block, whatever then goes to the agent: where the check holds the turn open, its reason is the block
+    const block = typeof answer.systemMessage === 'string' ? answer.systemMessage
+      : answer.decision === 'block' && typeof answer.reason === 'string' ? answer.reason : ''
     // a line a call, as the transcript draws one; the first without the name the host already puts before it
     block.split('\n').forEach((said, n) => { if (said.trim()) $.ui.log(n === 0 ? answered(said) : said) })
     // a prompt that waited through it carries the way on in, from the turn's row: the band then sends none
