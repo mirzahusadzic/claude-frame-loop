@@ -147,13 +147,14 @@ export const sameDigests = (a: unknown, b: Digests) =>
   JSON.stringify(Object.entries(a as Record<string, unknown>).sort()) === JSON.stringify(Object.entries(b).sort())
 
 // The line `line` answers, as the text the band draws from: the hooks' sentence, tension, flags, alert, what runs
-// now, and work done while a proposal waited, where the watch recorded their write; and nothing where it did not.
+// now, work done while a proposal waited, and the check where there is no row, where the watch recorded their
+// write; and nothing where it did not.
 export const lineOfRan = (ran: Ran): string => {
   const out = parsed(ran)
   return ran.exitCode === 0 && typeof out?.line === 'string' && out.tension !== null && typeof out?.tension === 'object'
     ? JSON.stringify({ line: out.line, tension: out.tension, flags: out.flags ?? {}, alert: out.alert ?? null, now: out.now ?? null, spent: out.spent ?? '',
       units: out.units ?? null, unapproved: out.unapproved ?? null, parts: out.parts ?? null, faults: out.faults ?? [],
-      tasks: out.tasks ?? [] })
+      tasks: out.tasks ?? [], check: typeof out.check === 'boolean' ? out.check : null })
     : ''
 }
 

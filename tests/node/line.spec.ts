@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { lineOfRan } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 import { answered, askAgain, commandOf, commandText, duration, isEnded, isPlain, isQuiet, lineOf, nowText, restText, STALE_SECONDS, unitsOf } from '../../hooks/band/line'
 
@@ -252,4 +253,11 @@ test('each flag the band counts says its count with its own noun, one or more', 
   assert.ok(at({ outside: 1 }).endsWith(' · 1 file nobody asked for'), at({ outside: 1 }))
   assert.ok(at({ unlike: 1 }).endsWith(' · 1 file not as you ticked it'), at({ unlike: 1 }))
   assert.ok(at({ unlike: 2 }).endsWith(' · 2 files not as you ticked it'), at({ unlike: 2 }))
+})
+
+test('the check as `line` answered it reaches the bare command through the band\'s own read of the answer', () => {
+  const answer = { line: '', tension: {}, flags: {}, alert: null, now: null, spent: '', check: false }
+  const l = lineOf(lineOfRan({ exitCode: 0, stdout: JSON.stringify(answer), stderr: '' }))
+  assert.equal(l.check, false)
+  assert.ok(answered(commandText(l, 0)).includes(LABELS.offWaits)) // the switch off, said where there is no plan
 })
