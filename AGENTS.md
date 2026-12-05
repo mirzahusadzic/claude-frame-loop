@@ -731,7 +731,7 @@ How a page is written:
 
 ### Tests and the pipeline
 
-The tests use stand-ins and temporary homes alone, with no network and no model. The pipeline, `.github/workflows/ci.yml`, runs on every push and pull request, each action pinned to the commit of its release.
+The tests use stand-ins and temporary homes alone, with no network and no model. The pipeline, `.github/workflows/ci.yml`, runs on each push to a branch but `main`, each pull request and by hand, its actions pinned to their releases' commits. Since `main` moves only by fast-forward to a commit it passed, neither `main` nor a tag runs it again.
 
 - **Tests stay home.** Each test module imports `pinned_home` first, which pins a home in `tests/.work`, puts `tests/bin` first on PATH, and stops any other child of those names. No test touches the real `~/.frame`, the host's or the system's configuration, or writes in the home outside this repository, the temporary folder and Python's bytecode cache.
 - **Links on Windows.** A link test skips where Windows denies the test account a link.
