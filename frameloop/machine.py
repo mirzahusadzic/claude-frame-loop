@@ -31,6 +31,7 @@ SWITCH, FILTERS, READINGS = "switch", "filters", "readings.jsonl"
 READINGS_DIR = "readings"  # a finished plan's readings live under readings/<its digest>.jsonl
 RETIRED = "retired"  # each retired plan's ticks, out of approved.json, by its file's name; the check never reads it
 LOG, WATCH, LOCK = "log.jsonl", "watch.json", "watch.lock"
+JOURNAL = "approval-journal.json"  # an approval's writes, until the watch records its hand at the end
 SWITCH_TEXT = {True: "on\n", False: "off\n"}
 LAST = "holds.json"  # the last result of each hold and contract check that did not hold, by its key
 SNAPSHOTS = "snapshots"  # the newest commit of the chain of the hooks' snapshots, in the tool's own store

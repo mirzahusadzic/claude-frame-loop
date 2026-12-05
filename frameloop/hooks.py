@@ -115,6 +115,7 @@ def answer(event: dict) -> dict:
     ]
     if project is not None:
         machine.note_session(session, project, started=name == "SessionStart")
+        _finish_cut(project)
     if name == "SessionEnd":
         for each in [*others, *([project] if project else [])]:
             watch.end(machine.folder(each), session)
@@ -135,12 +136,21 @@ def answer(event: dict) -> dict:
 def _elsewhere(project: Path, event: dict) -> list[str]:
     """The watch of another project the session worked in, at this event: what changed there, under its name."""
     try:
+        _finish_cut(project)
         looked = watch.look(
             machine.folder(project), project, event.get("hook_event_name"), _session(event), _call(event), _tool(event)
         )
     except machine.Locked:
         return [words.elsewhere(str(project), words.locked(_tool(event)))]
     return [words.elsewhere(str(project), line) for line in _watch_lines(project, looked.changes)]
+
+
+def _finish_cut(project: Path) -> None:
+    """Finish or drop an approval cut short before an event looks at this project, where its folder can be held."""
+    try:
+        watch.hand(machine.folder(project), None, project)
+    except (machine.Locked, OSError):
+        pass
 
 
 class Aside(str):

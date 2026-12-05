@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import time
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -205,11 +206,11 @@ def tick(
             raise Refused(words.changed_since_shown(proposal["id"]))
         plan = proposal["plan"] if "plan" in proposal else shown(raw)[:16]
         current, current_from = finished_now() if finished_now is not None else (finished, finished_from)
-        done, digests, sets = _written(project, where, proposal, ticked, plan, set(current), current_from)
+        done, digests, sets = _written(project, where, proposal, ticked, plan, set(current), current_from, seen)
         wrote = [path.relative_to(project).as_posix() for path in done.written] + [approval.FILE]
         return watch.Wrote(done, wrote, digests, sets, unticked=list(done.unticked))
 
-    return watch.hand(where, write, project, strict)
+    return watch.hand(where, write, project, strict, journal=True)
 
 
 def _written(
@@ -220,6 +221,7 @@ def _written(
     plan: str,
     finished: set,
     finished_from: Optional[dict] = None,
+    journal_id: str = "",
 ) -> tuple:
     place, tree = proposal["place"], claims.load(project)
     earlier = place == "" and claims.earlier(tree) is not None  # kept beside the plan, never written over
@@ -238,11 +240,46 @@ def _written(
         tree = now
     else:  # changed each time it was read: nothing written
         raise Refused(words.UNWRITTEN)
-    word = approval.read(where)  # before it is written
-    unlike = tuple(claims.drift(tree.frames.get(place), word.sets.get(place), word.ticks, place))
+    before = approval.read(where)
+    unlike = tuple(claims.drift(tree.frames.get(place), before.sets.get(place), before.ticks, place))
     digests = _ticks(tree, after, frames, place, items, proposal, plan)
     written = [project / claims.file_of(each) for each in sorted(frames)]
     left = _left_texts(leaving)
+    retired_writes = []
+    gone = _retired_ticks(where, leaving, left, before.ticks, retired_writes)
+    sets = {each: approval.set_of(frames[each]) for each in frames}
+    ticks = (before.ticks - gone) | set(digests)
+    kept_word = approval.text_of(ticks, {**before.sets, **sets})
+    frame_text = {each: json.dumps(frames[each], ensure_ascii=False, indent=1) + "\n" for each in frames}
+    left_paths = [project / claims.FRAME / claims.RETIRED / name for _, name, _ in left]
+    wrote = [path.relative_to(project).as_posix() for path in [*written, *left_paths]] + [approval.FILE]
+    files = [
+        _journal_entry(where, project, path, "project", "new", text) for path, (_, _, text) in zip(left_paths, left)
+    ]
+    files += [_journal_entry(where, project, path, "machine", "whole", text) for path, text in retired_writes]
+    files += [
+        _journal_entry(where, project, where / approval.FILE, "machine", "whole", kept_word),
+        *(
+            _journal_entry(where, project, path, "project", "whole", frame_text[each])
+            for each, path in zip(sorted(frames), written)
+        ),
+    ]
+    frame_name, frame_before = written[0].relative_to(project).as_posix(), files[-1]["before"]
+    attempt = claims.digest("approval", journal_id, time.time_ns())
+    at = time.time()
+    record = {
+        "version": 1,
+        "id": attempt,
+        "at": at,
+        "files": files,
+        "aside": {"path": frame_name, "name": claims.EARLIER_ASIDE, "before": frame_before} if earlier else None,
+        "wrote": wrote,
+        "ticked": sorted(digests),
+        "sets": sets,
+        "unticked": sorted(before.ticks & gone),
+    }
+    machine.write_whole(where / machine.JOURNAL, json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+    _seal_journal(where, attempt, at)
     for path in [*(project / claims.FRAME / claims.RETIRED / name for _, name, _ in left), *written]:
         # every folder first, so a link under the frame leaves nothing half-written
         machine.folders(path.parent, project)
@@ -251,20 +288,16 @@ def _written(
     for _, name, text in left:  # beside the frame, and never over a file already there
         if not _kept_already(project / claims.FRAME / claims.RETIRED / name, text):  # an approval cut short, repeated
             machine.write_new(project / claims.FRAME / claims.RETIRED / name, text, project)
-    before = approval.read(where)
-    gone = _retired_ticks(where, leaving, left, before.ticks)  # the ticks of what left go with it, kept apart
-    sets = {each: approval.set_of(frames[each]) for each in frames}
-    ticks = (before.ticks - gone) | set(digests)
-    word = approval.text_of(ticks, {**before.sets, **sets})
-    machine.write_whole(where / approval.FILE, word)
+    for path, text in retired_writes:  # the person's ticks of what left, kept apart from the frame
+        machine.write_whole(path, text)
+    machine.write_whole(where / approval.FILE, kept_word)
     try:  # the frame is last: a failure before it leaves the old frame with a word an approval can repeat
         for each, path in zip(sorted(frames), written):
-            machine.write_whole(path, json.dumps(frames[each], ensure_ascii=False, indent=1) + "\n", project)
+            machine.write_whole(path, frame_text[each], project)
     except OSError:
         machine.write_whole(where / approval.FILE, approval.text_of(before.ticks, before.sets))
         raise
     kept = aside.relative_to(project).as_posix() if aside is not None else None
-    left_paths = [project / claims.FRAME / claims.RETIRED / name for _, name, _ in left]
     retired = sum(1 for each, _, _ in left if each != plan)  # a plan laid out again leaves rows, and retires not
     gave = tuple(sorted(before.ticks & gone))
     tasks = tuple(  # what a close closed: each task or extra it asked of, an extra said so
@@ -294,9 +327,10 @@ def _finished_still(tree: claims.Tree, place: str, finished: set, before: Option
     return all(claims.only(now, plan) == claims.only(before, plan) for plan in finished)
 
 
-def _retired_ticks(where: Path, leaving: dict, left: list, ticked: set) -> set:
+def _retired_ticks(where: Path, leaving: dict, left: list, ticked: set, writes: Optional[list] = None) -> set:
     """The person's ticks of each plan or row that left the frame, kept on the machine under the name of the file it
-    left as, where the check never reads them; given back, to take out of approved.json."""
+    left as, where the check never reads them; given back, to take out of approved.json. With `writes`, the texts are
+    given back to be written with the journal instead."""
     gone = set()
     for plan, name, _ in left:
         held = leaving[plan]
@@ -304,9 +338,212 @@ def _retired_ticks(where: Path, leaving: dict, left: list, ticked: set) -> set:
         own |= {claims.claim_tick(held["place"], {"version": claims.PIECES}, claim) for claim in held["claims"]}
         if own & ticked:
             text = json.dumps({"plan": plan, "ticks": sorted(own & ticked)}, ensure_ascii=False, indent=1) + "\n"
-            machine.write_whole(machine.folders(where / machine.RETIRED) / name, text)
+            path = machine.folders(where / machine.RETIRED) / name if writes is None else where / machine.RETIRED / name
+            if writes is None:
+                machine.write_whole(path, text)
+            else:
+                writes.append((path, text))
         gone |= own
     return gone
+
+
+def _journal_entry(where: Path, project: Path, path: Path, scope: str, mode: str, after: str) -> dict:
+    """A file an approval writes, with its state before and its text after, as the journal keeps them."""
+    top, root = (project, project) if scope == "project" else (machine.home(), where)
+    try:
+        before = hashlib.sha256(claims.plain_bytes(top, path, machine.RECORD_BYTES)).hexdigest()
+    except FileNotFoundError:
+        before = None
+    except (OSError, claims.NotPlain, claims.TooLarge) as error:
+        raise OSError(str(path)) from error
+    return {"scope": scope, "name": path.relative_to(root).as_posix(), "mode": mode, "before": before, "after": after}
+
+
+def _journal_digest(where: Path) -> str:
+    return hashlib.sha256(machine.mine(where, machine.JOURNAL, machine.RECORD_BYTES)).hexdigest()
+
+
+def _seal_journal(where: Path, ident: str, at: float) -> None:
+    """Records the journal's bytes in the watch before any file it names is written."""
+    from frameloop import watch
+
+    digest = _journal_digest(where)
+    held, how = watch._read(where)
+    if how == "absent":
+        held = watch._empty()
+    elif how != "ok":
+        raise machine.Locked()
+    watch._append(
+        held,
+        {
+            "by": "hook",
+            "event": watch.KEPT,
+            "session": "",
+            "call": "",
+            "at": at,
+            "journal": ident,
+            "journal-digest": digest,
+        },
+    )
+    watch._write(where, held)
+
+
+def _safe_name(name: str) -> bool:
+    path = Path(name)
+    return bool(name) and not path.is_absolute() and all(part not in ("", ".", "..") for part in path.parts)
+
+
+def _allowed_file(scope: str, name: str, mode: str) -> bool:
+    retired = re.escape(f"{claims.FRAME}/{claims.RETIRED}/")
+    if scope == "project":
+        return _safe_name(name) and (
+            mode == "whole"
+            and name == claims.file_of("")
+            or mode == "new"
+            and re.fullmatch(rf"{retired}[^/]+\.json", name) is not None
+        )
+    return mode == "whole" and (
+        name == approval.FILE or re.fullmatch(rf"{machine.RETIRED}/[^/]+\.json", name) is not None
+    )
+
+
+def journal(where: Path) -> tuple[Optional[dict], Optional[str]]:
+    """The approval cut short and its journal's digest, (None, None) where there is none, and ({}, digest) where it is
+    not in its form."""
+    try:
+        raw = machine.mine(where, machine.JOURNAL, machine.RECORD_BYTES)
+    except FileNotFoundError:
+        return None, None
+    except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
+        return {}, ""
+    digest = hashlib.sha256(raw).hexdigest()
+    try:
+        held = claims.strict(raw.decode("utf-8"))
+    except (ValueError, RecursionError):
+        return {}, digest
+    if (
+        not isinstance(held, dict)
+        or set(held) != {"version", "id", "at", "files", "aside", "wrote", "ticked", "sets", "unticked"}
+        or held.get("version") != 1
+        or not isinstance(held.get("id"), str)
+        or re.fullmatch(r"[0-9a-f]{16,64}", held["id"]) is None
+        or not isinstance(held.get("at"), (int, float))
+        or not isinstance(held.get("files"), list)
+        or not held["files"]
+        or not isinstance(held.get("wrote"), list)
+        or not isinstance(held.get("ticked"), list)
+        or not all(isinstance(each, str) for each in held["ticked"])
+        or not isinstance(held.get("sets"), dict)
+        or not isinstance(held.get("unticked"), list)
+        or not all(isinstance(each, str) for each in held["unticked"])
+    ):
+        return {}, digest
+    for file in held["files"]:
+        if (
+            not isinstance(file, dict)
+            or set(file) != {"scope", "name", "mode", "before", "after"}
+            or file.get("scope") not in ("project", "machine")
+            or file.get("mode") not in ("new", "whole")
+            or not isinstance(file.get("name"), str)
+            or file.get("before") is not None
+            and not isinstance(file.get("before"), str)
+            or not isinstance(file.get("after"), str)
+            or not _allowed_file(file["scope"], file["name"], file["mode"])
+        ):
+            return {}, digest
+    frame = claims.file_of("")
+    if not any(file["scope"] == "machine" and file["name"] == approval.FILE for file in held["files"]):
+        return {}, digest
+    if not any(file["scope"] == "project" and file["name"] == frame for file in held["files"]):
+        return {}, digest
+    wrote = {approval.FILE, frame}
+    wrote |= {file["name"] for file in held["files"] if file["scope"] == "project" and file["mode"] == "new"}
+    if not all(isinstance(each, str) and _safe_name(each) and each in wrote for each in held["wrote"]):
+        return {}, digest
+    if approval.parse(approval.text_of(held["ticked"], held["sets"])).fault is not None:
+        return {}, digest
+    aside = held.get("aside")
+    if aside is not None and not (
+        isinstance(aside, dict)
+        and set(aside) == {"path", "name", "before"}
+        and aside.get("path") == frame
+        and isinstance(aside.get("name"), str)
+        and _safe_name(aside["name"])
+        and Path(aside["name"]).name == aside["name"]
+        and (aside.get("before") is None or isinstance(aside.get("before"), str))
+    ):
+        return {}, digest
+    return held, digest
+
+
+def finish_journal(where: Path, project: Path, held: dict) -> bool:
+    """Writes every file a cut approval named, where none was changed by another hand; False where one was."""
+    current = []
+    for file in held["files"]:
+        try:
+            if file["scope"] == "project":
+                raw = claims.plain_bytes(project, project / file["name"], machine.RECORD_BYTES)
+            else:
+                raw = machine.mine(where, file["name"], machine.RECORD_BYTES)
+        except FileNotFoundError:
+            found = None
+        except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
+            return False
+        else:
+            found = hashlib.sha256(raw).hexdigest()
+        allowed = {file["before"], hashlib.sha256(file["after"].encode("utf-8")).hexdigest()}
+        if file["scope"] == "machine" and file["name"] == approval.FILE and file["before"] is None:
+            allowed.add(hashlib.sha256(approval.text_of((), {}).encode("utf-8")).hexdigest())
+        if found not in allowed:
+            return False
+        current.append(found)
+    aside = held.get("aside")
+    if aside is not None:
+        frame = claims.file_of("")
+        at = next(n for n, file in enumerate(held["files"]) if file["scope"] == "project" and file["name"] == frame)
+        if not _aside_taken(project, aside, held["files"][at]["before"]) and current[at] == held["files"][at]["before"]:
+            machine.keep_aside(project / aside["path"], aside["name"], project)
+    for file in held["files"]:
+        top = project if file["scope"] == "project" else machine.home()
+        path = top / file["name"] if file["scope"] == "project" else where / file["name"]
+        if file["mode"] == "new" and _kept_already(path, file["after"]):
+            continue
+        if file["mode"] == "new":
+            machine.write_new(path, file["after"], top)
+        else:
+            machine.write_whole(path, file["after"], top)
+    return True
+
+
+def _aside_taken(project: Path, aside: dict, before: Optional[str]) -> bool:
+    """Whether a file beside the frame already keeps the earlier frame's bytes."""
+    if before is None:
+        return False
+    stem, dot, ending = aside["name"].rpartition(".")
+    pattern = re.compile(rf"{re.escape(stem)}(?:-\d+)?{re.escape(dot + ending)}")
+    folder = (project / aside["path"]).parent
+    try:
+        names = machine.names(folder, project)
+    except OSError:
+        return False
+    for name in names:
+        if pattern.fullmatch(name) is None:
+            continue
+        try:
+            digest = hashlib.sha256(claims.plain_bytes(project, folder / name, machine.RECORD_BYTES)).hexdigest()
+        except (OSError, claims.NotPlain, claims.TooLarge):
+            continue
+        if digest == before:
+            return True
+    return False
+
+
+def drop_journal(where: Path) -> None:
+    """Removes the one file an approval may delete: its journal, once the watch holds the approval or refuses it."""
+    try:
+        machine.remove(where / machine.JOURNAL)
+    except OSError:
+        pass
 
 
 def _framed(

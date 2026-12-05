@@ -21,7 +21,7 @@ These hold for every change.
 | Nothing by colour alone | Every state is told by its words and glyphs, and a test reads the picker with every tone taken away (`view.plain`). |
 | A hook never breaks the session | A hook catches every error and says `words.failed` (`hooks.main`, [never breaks your session](docs/trust.md#n40)); with no Python 3.9, `hooks/run.sh` stands aside in silence. |
 | The person's own hand | Ticks, the switch and filter trust are written only through `hooks/hand.sh`, at the person's press or typed command; no hook calls the writers. |
-| Deletes | The tool deletes only files it named itself in the machine folder, and nothing recursive, in code or in tests. |
+| Deletes | The tool deletes only files it named itself in the machine folder, and nothing recursive, in code or in tests; an approval deletes its own journal once the watch seals it, or recovery finds it cannot finish or was not sealed. |
 | No write through a link | Every folder on the way is held open while it is used, so a folder swapped for a link is not followed. |
 | No model in a test | `tests/bin` holds a `claude` and a `gadfly` that call nothing. |
 | One rule for a reading | Every reader of the readings goes through `reading.stands`, over the plans the frame still names (`machine.readings`, `account.current`). |
@@ -249,7 +249,7 @@ These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/propo
 
 - **Ticked whole.** A plan is written at the root alone, into a frame of pieces or a root with none yet, with `--ticked` naming every item (`proposal.tick`). It carries its plan id, from the proposal or the shown bytes, and moves each other plan that still stands finished, read again under the same lock, beside the frame (`proposal._composed`).
 - **Only what was shown.** `approve` reads the proposal once under the watch's lock, writes nothing unless its digest is the one `--shown` names, and holds the lock until the ticks are recorded.
-- **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault. The retired copies and `approved.json` are written before the frame, and a failed frame write restores the word so the approval can be repeated.
+- **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault. Before any write, the journal records each file's state and text after, and the watch seals it; the next approval or event finishes it under the lock, or drops it if another hand moved it, and removes only the journal.
 - **A frame changed meanwhile.** Before writing, it reads the frame again, sets the plan anew on what is there up to `proposal.AGAIN` times, and writes nothing (`words.UNWRITTEN`) if a finished plan changed meanwhile or a frame was left out.
 - **A command gives way** only to one of the same words and the same piece (`proposal._hold`).
 - **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A member gone or come opens the place, and a ticked hold gone from its file still runs.
@@ -540,6 +540,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | File | Holds |
 | --- | --- |
 | `approved.json` | `{"version": 1, "ticked", "sets"}` (`approval.text_of`); past `approval.TICKS_BYTES` it is no ticks. |
+| `approval-journal.json` | One approval cut short: each file it writes with the digest before and text after, the aside, and the hand entry's names, ticks, sets and unticked ticks, and when (`proposal.journal`). Written before the first write and removed once the watch seals it or recovery finds it cannot finish. |
 | `switch`, `filters` | `on` or `off` and a newline; anything else is off. |
 | `proposals/<id>.json` | A plan as `ledger.build` makes it: `id`, `kind` `piece`, `place` `""`, `title`, `items`, `holds`, `reason`, `found` and the `ledger` whole, with `plan` where laid out again. Ids count up from 1. |
 | A ledger, in a plan | `ledger.KEYS`, an item `ledger.ITEM_KEYS` with values from `ledger.ROLES`, `ledger.PROVENANCE`, `ledger.STATUSES` and `ledger.CHECKS`; a step of the order holds `words` and `carries`. |

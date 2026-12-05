@@ -199,21 +199,64 @@ class CallOut(Exception):
     """A call is out on this machine, of any session, as the person's own hand would write: nothing is written."""
 
 
-def hand(where: Path, write, project: Optional[Path] = None, strict: bool = False):
+def hand(where: Path, write, project: Optional[Path] = None, strict: bool = False, journal: bool = False):
     """The person's own hand writes, by `write`, which gives a Wrote, and records the write in the same hold of the
     lock: what it wrote, as each file then stands (a frame file by its path in `project`), what it ticked or switched,
     and the calls out at that moment, of any session. It takes nothing as the person's itself; the hooks do. Gives
     the write's result; raises machine.Locked before anything is written. `strict`, as the command line writes, raises
     CallOut with the tool of a call out instead, as the hold of the lock finds one: a call that began after the command
-    line looked writes nothing either, so the band never keeps a word written in a call."""
+    line looked writes nothing either, so the band never keeps a word written in a call. With no `write`, it finishes
+    or drops an approval journal it finds; an approval writes with `journal`, beside the entry that seals it."""
+    from frameloop import proposal as writer
+
     with machine._locked(where):
         held, how = _read(where)
         if how != "ok":
             held = _empty()  # a new chain, which the hooks find shorter than its anchors, and tell
         _age(held)
+        cut, digest = writer.journal(where) if project is not None else (None, None)
+        if cut is not None:
+            authentic = bool(cut) and any(
+                entry.get("journal") == cut.get("id") and entry.get("journal-digest") == digest
+                for entry in held["chain"].values()
+            )
+            sealed = authentic and any(
+                entry["by"] == "hand"
+                and entry.get("journal") == cut.get("id")
+                and entry.get("journal-digest") == digest
+                for entry in held["chain"].values()
+            )
+            if authentic and not sealed and writer.finish_journal(where, project, cut):
+                stand = {
+                    name: machine._digest(where / name if machine.watched(name) else project / name)
+                    for name in cut["wrote"]
+                }
+                _append(
+                    held,
+                    {
+                        "by": "hand",
+                        "wrote": stand,
+                        "ticked": sorted(cut["ticked"]),
+                        **({"unticked": sorted(cut["unticked"])} if cut["unticked"] else {}),
+                        "sets": cut["sets"],
+                        "switch": None,
+                        "journal": cut["id"],
+                        "journal-digest": digest,
+                        "during": [],
+                        "at": cut["at"],
+                    },
+                )
+                _write(where, held)
+            writer.drop_journal(where)
+        if write is None:
+            return None
         if strict and held["calls"]:
             raise CallOut(str(next(iter(held["calls"].values())).get("tool") or ""))
         done = write()
+        cut, digest = writer.journal(where) if journal else (None, None)
+        held_now, how_now = _read(where)
+        if how_now == "ok":
+            held = held_now  # the journal's own seal, written through this lock before the files
         stand = {
             name: machine._digest(where / name if machine.watched(name) else project / name) for name in done.wrote
         }
@@ -226,10 +269,13 @@ def hand(where: Path, write, project: Optional[Path] = None, strict: bool = Fals
             "switch": None if done.switch is None else ("on" if done.switch else "off"),
             **({} if done.filters is None else {"filters": "on" if done.filters else "off"}),
             "during": sorted(held["calls"]),
-            "at": time.time(),
+            **({"journal": cut["id"], "journal-digest": digest} if cut else {}),
+            "at": cut["at"] if cut else time.time(),
         }
         _append(held, entry)
         _write(where, held)
+        if cut:
+            writer.drop_journal(where)
         return done.result
 
 
