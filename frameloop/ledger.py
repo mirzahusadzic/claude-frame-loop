@@ -25,6 +25,7 @@ first commitment the person declared that it rests on; a proposed item resting o
 from __future__ import annotations
 
 import re
+from collections import deque
 from pathlib import Path
 from typing import Optional
 
@@ -388,6 +389,61 @@ def _words(steps: list) -> list:
 def _acyclic(items: list, where: str) -> None:
     """No item rests on itself through other items."""
     by_id = {item["id"]: item for item in items}
+    ids = [item["id"] for item in items]
+    if len(set(ids)) != len(ids):  # the form refuses this first; a direct call keeps the old walk's answer
+        return _acyclic_walk(items, where)
+    try:
+        dangling = any(ref["kind"] == "item" and ref["id"] not in by_id for item in items for ref in item["rests"])
+    except (AttributeError, KeyError, TypeError):
+        return _acyclic_walk(items, where)
+    if dangling:  # the hand-made form's KeyError is kept exactly, in its old walk's order
+        return _acyclic_walk(items, where)
+    ahead = {ident: [ref["id"] for ref in item["rests"] if ref["kind"] == "item"] for ident, item in by_id.items()}
+    behind: dict = {ident: [] for ident in by_id}
+    loops = set()
+    for ident, rests in ahead.items():
+        for under in rests:
+            behind[under].append(ident)
+            if under == ident:
+                loops.add(ident)
+    done, finish = set(), []
+    for root in ahead:
+        if root in done:
+            continue
+        done.add(root)
+        walk = [(root, iter(ahead[root]))]
+        while walk:
+            at, refs = walk[-1]
+            for under in refs:
+                if under not in done:
+                    done.add(under)
+                    walk.append((under, iter(ahead[under])))
+                    break
+            else:
+                finish.append(at)
+                walk.pop()
+    seen, cyclic = set(), set(loops)
+    for root in reversed(finish):
+        if root in seen:
+            continue
+        seen.add(root)
+        group, walk = [], [root]
+        while walk:
+            at = walk.pop()
+            group.append(at)
+            for under in behind[at]:
+                if under not in seen:
+                    seen.add(under)
+                    walk.append(under)
+        if len(group) > 1:
+            cyclic.update(group)
+    for n, item in enumerate(items):
+        claims.need(item["id"] not in cyclic, f"{where}.items[{n}].rests", "cycle", item["id"])
+
+
+def _acyclic_walk(items: list, where: str) -> None:
+    """The cycle check's original walk, kept where an id names nothing so its exact refusal is unchanged."""
+    by_id = {item["id"]: item for item in items}
     for n, item in enumerate(items):
         seen, queue = set(), [ref["id"] for ref in item["rests"] if ref["kind"] == "item"]
         while queue:
@@ -447,19 +503,42 @@ def declared(item: dict) -> bool:
     return item["role"] == "commitment" and item["provenance"] == "declared"
 
 
-def _roots(by_id: dict, ident: str) -> list[str]:
+def _roots(by_id: dict, ident: str, known: Optional[dict] = None) -> list[str]:
     """The declared commitments an item rests on at any depth, itself among them where it is one, each once, in the
-    order its references reach them."""
-    found, seen, queue = [], set(), [ident]
-    while queue:
-        at = queue.pop(0)
-        if at in seen:
-            continue
-        seen.add(at)
-        if declared(by_id[at]):
-            found.append(at)
-        queue += [ref["id"] for ref in by_id[at]["rests"] if ref["kind"] == "item"]
-    return found
+    order its references reach them. A shared `known` keeps every step of a one-reference chain once."""
+    if known is not None and ident in known:
+        return known[ident]
+    path, at = [], ident
+    if known is not None:
+        walked = set()
+        while at not in known and at not in walked:
+            refs = [ref["id"] for ref in by_id[at]["rests"] if ref["kind"] == "item"]
+            if len(refs) != 1:
+                break
+            walked.add(at)
+            path.append(at)
+            at = refs[0]
+    if known is not None and at in known:
+        downstream = known[at]
+    else:
+        found, seen, queue = [], set(), deque([at])
+        while queue:
+            each = queue.popleft()
+            if each in seen:
+                continue
+            seen.add(each)
+            if declared(by_id[each]):
+                found.append(each)
+            queue.extend(ref["id"] for ref in by_id[each]["rests"] if ref["kind"] == "item")
+        downstream = found
+        if known is not None:
+            known[at] = downstream
+    if known is not None:
+        for each in reversed(path):
+            downstream = list(dict.fromkeys(([each] if declared(by_id[each]) else []) + downstream))
+            known[each] = downstream
+        return known[ident]
+    return downstream
 
 
 def kept_labels(item: dict) -> dict:
@@ -473,7 +552,10 @@ def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
     items, order = ledger["items"], ledger["order"]
     by_id = {item["id"]: item for item in items}
     carried = {ident for step in order for ident in step["carries"]}
-    reach = [list(dict.fromkeys(root for ident in step["carries"] for root in _roots(by_id, ident))) for step in order]
+    known: dict = {}
+    reach = [
+        list(dict.fromkeys(root for ident in step["carries"] for root in _roots(by_id, ident, known))) for step in order
+    ]
     above = [
         _row(
             item,
@@ -505,7 +587,7 @@ def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
                     }
                 )
                 continue
-            ask = _ask(item, _roots(by_id, ident), bool(reach[k]))
+            ask = _ask(item, _roots(by_id, ident, known), bool(reach[k]))
             parts.append({**kept_labels(item), "words": item["words"], "check": check, **({"ask": ask} if ask else {})})
         first = by_id[reach[k][0]]["words"] if reach[k] else step["words"]
         opens = any(by_id[part["id"]]["opening"] for part in parts)  # a risk the person takes keeps nothing open

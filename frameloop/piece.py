@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Optional
 
-from frameloop import claims, ledger, watch, words, work
+from frameloop import claims, watch, words, work
 
 UNSAID = "?"  # the owner of a line changed outside every piece's window: outside the plan, no piece's for good
 PENDING = "+"  # before a plan's id: a line changed after that plan was approved while none of its pieces was carried
@@ -658,12 +658,37 @@ def numbered(tree: claims.Tree) -> tuple[list, dict]:
     frame = tree.frames.get("")
     if frame is None:
         return [], {}
-    above = [claim for claim in frame["claims"] if claim["owner"] == "parts" and claim["narrows"] is None]
-    rests = {n: set(ledger.above_parts(frame, claim)) for n, claim in enumerate(above, 1)}
-    order = [claim["words"] for claim in frame["claims"]]
-    pieces = sorted(of(tree).values(), key=lambda each: order.index(each["words"]))
-    keeps = {each["words"]: [n for n in rests if each["words"] in rests[n]] for each in pieces}
-    extras = [each["words"] for each in pieces if not keeps[each["words"]]]
+    taken = frame["claims"]
+    above = [claim for claim in taken if claim["owner"] == "parts" and claim["narrows"] is None]
+    at: dict = {}
+    for n, claim in enumerate(above, 1):
+        at.setdefault((claim.get("ledger") or {}).get("id"), []).append(n)
+    rests: dict = {n: set() for n in range(1, len(above) + 1)}
+    for claim in taken:
+        if claim["narrows"] is not None or claim["owner"] != "work":
+            continue
+        for ref in (claim.get("ledger") or {}).get("rests") or []:
+            for n in at.get(ref.get("id"), ()):
+                rests[n].add(claim["words"])
+    order = [claim["words"] for claim in taken]
+    first: dict = {}
+    for i, said in enumerate(order):
+        first.setdefault(said, i)
+
+    def place(each: dict) -> int:
+        try:
+            return first[each["words"]]
+        except KeyError:
+            return order.index(each["words"])
+
+    pieces = sorted(of(tree).values(), key=place)
+    open_: dict = {said: [] for said in dict.fromkeys(each["words"] for each in pieces)}
+    for n in range(1, len(above) + 1):
+        for said in rests[n]:
+            if said in open_:
+                open_[said].append(n)
+    keeps = {said: numbers for said, numbers in open_.items() if numbers}
+    extras = [each["words"] for each in pieces if not open_[each["words"]]]
     return [
         *((n, False, claim["words"]) for n, claim in enumerate(above, 1)),
         *((n, True, said) for n, said in enumerate(extras, len(above) + 1)),

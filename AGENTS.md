@@ -240,6 +240,7 @@ These keep [tasks in your words](docs/proposing.md#n4): from a ledger in its for
 - **The build.** `ledger.build` makes each step of the order a piece, and each item it carries a command or a part: seen, asked, needing opening, or a risk the person takes.
 - **Its step** is made by code from its parts (`ledger._step`); a piece its commands alone show has none, and is never read.
 - **Above and beside.** A declared commitment is a task, carried by a step or not (`ledger.above_ask`), a path rule the root's, and every other item found. Work that rests on no declared commitment is asked as extra (`words.LEDGER_EXTRA`).
+- **One walk.** `ledger._acyclic` marks cycles in one walk of the draft, and `ledger._roots` keeps a one-reference chain's roots once (`ledger.build`), so proposal work grows with its rows, not their square.
 - **Where a ledger goes.** An id the frame gives to other words in the same plan is refused (`ledger.taken`).
 - **Nothing read before approval.** A part's question goes to the picker alone, never into the frame file, and no model reads the plan before it is approved.
 
@@ -320,6 +321,7 @@ A row of a piece stands with its piece at the address the work holds now, and is
 - **How a row stands.** With its piece, never by itself (`recoil.piece_standing`, from `reading.pieces_now`).
 - **Passed.** Its piece is done, every command held there, and its reading at the address now rests. A piece with no step passes on its commands where it has one, and with the check off no row of a piece passes.
 - **Its tension** in the band's line counts the person's own rows alone, as the picker numbers them (`hooks._tasks`).
+- **Numbered once.** `piece.numbered` indexes the root's task ids and piece positions once, so the status and band number rows without a scan for every task.
 
 #### A task above its pieces
 
