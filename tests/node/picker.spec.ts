@@ -373,3 +373,11 @@ test('in Work the last yes stays on its row, as OK is drawn in Decide alone; o b
   assert.deepEqual([built.state.open?.group, built.state.open?.cursor, built.state.open?.writing, built.effects[0]?.kind],
     ['decide', 'ok', true, 'approve'])
 })
+
+test('a plan shown again with no reader calls drops the count it had: no spend that no longer stands is said', () => {
+  const reads = { parts: 2, tasks: 1, calls: 40 }
+  const counted = run([proposed(PLAN), { type: 'reshown', id: '4', proposal: read(PLAN), shown: 'shown-4', check: 'on', reads }]).state
+  assert.deepEqual(counted.open?.reads, { parts: 2, tasks: 1, calls: 40 })
+  const again = run([{ type: 'reshown', id: '4', proposal: read(PLAN), shown: 'shown-4b', check: 'on' }], counted).state
+  assert.equal(again.open?.reads, undefined) // `show` answers every count: none given is none to read
+})

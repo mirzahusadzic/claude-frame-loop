@@ -124,7 +124,8 @@ export const step = (s: Picker, e: Event): Step => {
   switch (e.type) {
     case 'reshown': {
       if (e.id !== o.id || o.writing) return same_ // under the writer nothing changes: the write tells what it found
-      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, ...(e.reads ? { reads: e.reads } : {}) }
+      // `show` answers every count, so none given is none to read: the count before it is dropped, never kept stale
+      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, reads: e.reads }
       if (e.shown !== o.shown) { // the plan itself changed: shown as it now stands, the answers given here gone
         const fresh = { ...next, answered: [], changing: '', typed: '', details: '' }
         const answered = keptAnswers(fresh)
