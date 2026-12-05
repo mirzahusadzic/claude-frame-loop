@@ -167,9 +167,9 @@ export const saidOf = (ran: Ran, verb: string): string => {
 
 // The person's request as the band gathers it, a line for each message of theirs since the last plan finished. A
 // message of more than PASTE_LINES lines is a paste, kept as one line: its first, and how many lines it held. The
-// request sent is its newest REQUEST_LINES lines or REQUEST_BYTES, whichever is reached first, with how many earlier
-// lines were left out said first. A cut of the person's own words against the first rule of lengths, by their own
-// choice in design call 6, named in AGENTS.md's list of lengths and cuts.
+// request sent is its newest whole messages, REQUEST_LINES or REQUEST_BYTES at most with how many earlier lines were
+// left out said first. A cut of the person's own words against the first rule of lengths, by their own choice in
+// design call 6, named in AGENTS.md's list of lengths and cuts.
 export const PASTE_LINES = 10
 export const REQUEST_LINES = 20
 export const REQUEST_BYTES = 4096
@@ -180,16 +180,16 @@ export const folded = (text: string): string => {
 }
 export const requestOf = (gathered: string): string => {
   const lines = gathered.split('\n').filter(line => line.trim())
-  const kept: string[] = []
-  let bytes = 0
-  for (const line of [...lines].reverse()) {
-    const size = new TextEncoder().encode(line).length + 1
-    if (kept.length >= REQUEST_LINES || (kept.length && bytes + size > REQUEST_BYTES)) break
-    kept.unshift(line)
-    bytes += size
+  const newest = lines.slice(-REQUEST_LINES)
+  const sizeOf = (text: string) => new TextEncoder().encode(text).length
+  const leftOut = (n: number) => `(${n} ${n === 1 ? LABELS.earlierLeftOut[0] : LABELS.earlierLeftOut[1]})`
+  for (let kept = newest.length; kept >= 0; kept--) {
+    const left = lines.length - kept
+    const held = kept ? newest.slice(-kept) : []
+    const said = [...(left ? [leftOut(left)] : []), ...held].join('\n')
+    if (sizeOf(said) <= REQUEST_BYTES) return said
   }
-  const left = lines.length - kept.length
-  return [...(left ? [`(${left} ${left === 1 ? LABELS.earlierLeftOut[0] : LABELS.earlierLeftOut[1]})`] : []), ...kept].join('\n')
+  return ''
 }
 
 // A stored file read back: whatever its shape, every text a string and every list a list.
