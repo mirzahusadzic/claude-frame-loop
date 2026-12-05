@@ -485,8 +485,10 @@ def line(session: str) -> int:
         count = {key: running[key] if type(running.get(key)) is int and running[key] > 0 else 0 for key in RUN_COUNTS}
         about = running.get("about") if type(running.get("about")) is int and running["about"] > 0 else 0
         spent = words.spent_said(count["tokens"], count["writer"] + count["records"])
-        # a reading of about how many calls counts its calls against that, «12 of about 40 calls»: a count that moves
-        running = {**running, "spent": words.NOW_CALLS.format(n=count["records"], about=about) if about else spent}
+        if about and not count["records"] and count["writer"]:  # the writer at work, no reader asked yet: its calls
+            running = {**running, "said": words.NOW_TURN, "spent": spent}  # move, never «0 of about 84» standing still
+        else:  # a reading counts its calls against about how many, «12 of about 40 calls»: a count that moves
+            running = {**running, "spent": words.NOW_CALLS.format(n=count["records"], about=about) if about else spent}
     flags = held.get("flags") if isinstance(held.get("flags"), dict) else {}
     if flags.get("off") and machine.reading_on(where):  # switched on since the hooks wrote: no row waits on it now
         flags = {**flags, "off": 0}

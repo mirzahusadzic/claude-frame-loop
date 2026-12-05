@@ -330,9 +330,27 @@ class LeftBehindTests(unittest.TestCase):
         held = scene.by_hand("line", scene.session)[1]["now"]
         self.assertEqual(held["ended"], words.NOW_STOPPED)  # left behind, and said to have been stopped
         self.assertGreater(held["about"], 0)  # about how many reader calls it takes, known as it began
-        calls = words.NOW_CALLS.format(n=held["records"], about=held["about"])
-        self.assertEqual(held["spent"], calls)  # the calls so far of about how many, as the band draws it
-        self.assertEqual(held["said"], words.NOW_READING)
+        if held["writer"] and not held["records"]:  # stopped while the writer wrote: its calls, as they moved
+            self.assertEqual((held["said"], held["spent"]), (words.NOW_TURN, words.spent_said(0, held["writer"])))
+        else:  # the calls so far of about how many, as the band draws them
+            calls = words.NOW_CALLS.format(n=held["records"], about=held["about"])
+            self.assertEqual((held["said"], held["spent"]), (words.NOW_READING, calls))
+
+    def test_while_the_writer_works_the_line_counts_its_calls_and_never_a_reading_standing_still(self):
+        scene = shop(Scene(self), on=False)
+        scene.hook("SessionStart")
+        held = {"said": words.NOW_READING, "began": time.time(), "at": time.time(), "about": 84, "records": 0}
+        cases = (
+            ({"writer": 0}, words.NOW_READING, words.NOW_CALLS.format(n=0, about=84)),  # nothing asked yet
+            ({"writer": 46}, words.NOW_TURN, words.spent_said(0, 46)),  # the account written, call by call
+            ({"writer": 46, "records": 9}, words.NOW_READING, words.NOW_CALLS.format(n=9, about=84)),  # reading
+        )
+        for counts, said, spent in cases:
+            with self.subTest(counts=counts):
+                run = {**held, **counts, "pid": os.getpid(), "until": time.time() + 600}
+                self.assertTrue(machine.set_now(scene.where, scene.session, run))
+                got = scene.by_hand("line", scene.session)[1]["now"]
+                self.assertEqual((got["said"], got["spent"]), (said, spent))
 
     def test_the_line_says_why_a_run_ended_where_its_process_is_gone_or_its_limit_passed(self):
         scene = shop(Scene(self), on=False)
