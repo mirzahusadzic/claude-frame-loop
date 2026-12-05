@@ -195,7 +195,8 @@ class SwitchedOffTests(unittest.TestCase):
         writer = scene.calls("claude")
         self.assertEqual(len(writer), 1)
         self.assertFalse(host.alive(writer[0]["pid"]))
-        self.assertEqual(live(scene)["alert"], words.foreign(machine.SWITCH, words.when("since", "")))
+        on = words.foreign(machine.SWITCH, words.when("since", ""), True)  # the check as the person set it: on
+        self.assertEqual(live(scene)["alert"], on)
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         self.assertEqual(turn["owed"], [["", row_id(scene, P)]])
         self.assertIn(words.read_line(P, "unread", "fulfilled", words.STOPPED_OTHER), turn["aside"])  # never theirs
