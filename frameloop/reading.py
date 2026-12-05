@@ -179,9 +179,26 @@ def verdict(said: dict, asked: dict) -> tuple[str, Optional[str]]:
     found = outcome(said)
     if found == "rests" and not turned(asked):
         return "doubt", words.BLOCK_DOUBT_UNREVERSED
-    if found == "doubt" and not said.get("firm"):
+    if found == "doubt" and (not said.get("firm") or wavered(said)):
         return found, words.BLOCK_DOUBT_UNSETTLED
     return found, words.OUTCOME_WHYS.get(found)
+
+
+def kept_why(row: Optional[dict]) -> Optional[str]:
+    """Why a kept reading was not sure, where its trials tell it as the verdict does: the readers did not agree, where
+    its answers were not firm or the reader answered otherwise when asked again; none else."""
+    if not isinstance(row, dict) or row.get("outcome") != "doubt" or not isinstance(row.get("trials"), list):
+        return None
+    levels = dict(each.split(" ", 1) for each in row["trials"] if isinstance(each, str) and " " in each)
+    shaky = levels.get("firm") == "False" or ("repeat" in levels and levels["repeat"] != levels.get("baseline"))
+    return words.BLOCK_DOUBT_UNSETTLED if shaky else None
+
+
+def wavered(said: dict) -> bool:
+    """Whether the reader, asked the same claim again unchanged, answered otherwise than it first did: the readers
+    did not agree, whatever the other trials gave."""
+    levels = _levels(said)
+    return "repeat" in levels and levels["repeat"] != levels.get("baseline")
 
 
 def _levels(said: dict) -> dict:

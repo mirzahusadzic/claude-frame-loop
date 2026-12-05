@@ -730,9 +730,11 @@ class OneTurnTests(unittest.TestCase):
                 alone.fakes(claude={"result": SAID}, gadfly={"readers": readers})
                 out = done_turn(alone, other)
                 self.assertEqual(out["decision"], "block")
+                waver = reader == "waver"  # the reader answered otherwise when asked again: said so, beside its words
+                said = f"{S}{words.SEP}{words.BLOCK_DOUBT_UNSETTLED}" if waver else S
                 self.assertEqual(
                     under(out["reason"], tags),
-                    [f"{words.PIECE_MARKS[{'waver': 'doubt', 'unclear': 'silent'}[reader]]} {state}  {S}"],
+                    [f"{words.PIECE_MARKS[{'waver': 'doubt', 'unclear': 'silent'}[reader]]} {state}  {said}"],
                 )
 
     def test_a_plan_proposed_as_it_stands_with_the_reason_about_a_task_lets_the_person_dismiss_it(self):
@@ -1151,7 +1153,7 @@ class OneTurnTests(unittest.TestCase):
         )  # a thinker talks itself out
 
     def test_a_task_whose_parts_passed_but_its_own_words_did_not_stays_open_and_says_why(self):
-        whys = {"gap": words.BLOCK_GAP, "unclear": words.BLOCK_UNSPOKEN, "waver": words.BLOCK_DOUBT}
+        whys = {"gap": words.BLOCK_GAP, "unclear": words.BLOCK_UNSPOKEN, "waver": words.BLOCK_DOUBT_UNSETTLED}
         for reader, (state, why) in zip(whys, [(words.STATE_FAILED, each) for each in whys.values()]):
             with self.subTest(reader=reader):  # missing, not seen, or not sure: why, after its words
                 scene, handle = tasked(self)

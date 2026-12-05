@@ -1109,6 +1109,12 @@ def _touched(seen: Seen, keys, rows: list, reopened: list, parts: Optional[dict]
     return numbers | {n for said, held in keeps.items() if said in pieces for n in held}
 
 
+def _part_row(part: str, why: Optional[str]) -> str:
+    """A part's row under its task: its words, and where the reader answered it otherwise when asked again, that the
+    readers did not agree, since the person would not otherwise tell a wavering reader from work that is missing."""
+    return f"{part}{words.SEP}{why}" if why == words.BLOCK_DOUBT_UNSETTLED else part
+
+
 def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional[dict] = None) -> list:
     """Each task of the person's in a root of pieces as the block tells it, as (number, whether an extra, its words,
     its state, a detail or none, the rows under it that did not hold): by this turn's `rows` read and pieces
@@ -1126,10 +1132,10 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
     for said, numbers in keeps.items():
         got = parts.get(said)
         labels = {part["words"]: part for part in (claims_[said].get("ledger") or {}).get("parts") or []}
-        for part, outcome, _ in got or []:  # a part that did not pass: under the tasks it rests on alone
+        for part, outcome, why in got or []:  # a part that did not pass: under the tasks it rests on alone
             on = {number[i] for i in reach.get(labels.get(part, {}).get("id"), set()) if i in number} or numbers
             for n in on if outcome != "rests" else ():
-                under.setdefault(n, []).append((outcome, part))
+                under.setdefault(n, []).append((outcome, _part_row(part, why)))
         state = _piece_state(seen, said, judged, moved)
         for n in numbers if state and not got else ():  # a piece not read now that does not pass: under each task
             under.setdefault(n, []).append((state[0], said))
@@ -1139,12 +1145,12 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
         mine = shown_ = under.get(n, [])
         if extra_:  # a piece the person kept as extra: its parts under it, its own state on its line alone
             got, state = parts.get(said) or [], _piece_state(seen, said, judged, moved)
-            shown_ = [(outcome, part) for part, outcome, _ in got if outcome != "rests"]
+            shown_ = [(outcome, _part_row(part, why)) for part, outcome, why in got if outcome != "rests"]
             mine = shown_ or ([(state[0], said)] if state and not got else [])
             shown_ = shown_ or [row for row in mine if row[0] == "undone"]  # carried, not done: said under it
         now = seen.pieces.get(_row_key(seen, said))
         kept = None if said in judged else ((now.reading if now else None) or {}).get("outcome")
-        judged_ = {**judged, **({said: (kept, None)} if kept else {})}
+        judged_ = {**judged, **({said: (kept, reading.kept_why(now.reading if now else None))} if kept else {})}
         state, detail = _task_state(seen, tension, said, judged_, mine, n in carried or extra_, extra_)
         if extra_ and state == "open" and any(got == "reopened" for got, _ in mine):  # on its own line, as it has none
             detail = words.STATE_OPEN_AGAIN
