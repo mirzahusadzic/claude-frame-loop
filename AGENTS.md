@@ -387,7 +387,7 @@ These keep [the markers](docs/working.md#n11) of `carries` and `done`, and [work
 
 These keep [the checks never write into the repository](docs/trust.md#n33) and [filters run only where trusted](docs/trust.md#n34): the tool never commits, and writes nothing into the person's `.git`.
 
-- **The person's index.** `git status` rewrites the index, so the snapshot works on a copy in the machine folder.
+- **The person's index.** `git status` rewrites the index, so the snapshot works on the tool's own index in the machine folder. It keeps that index between events and reads it again only where the watch vouches for its bytes, else it starts from a copy of the person's; untracked and hidden paths are still found against the person's current index.
 - **Never another repository.** Every git child runs without what the shell exported to point git elsewhere (`work.ELSEWHERE`), the person's own git settings kept.
 - **The snapshot's store.** Git runs on snapshots with `GIT_OBJECT_DIRECTORY` set to `objects/` and the project's objects as an alternate.
 - **Hidden work.** The snapshot clears assume-unchanged and skip-worktree in its copy, and adds what `.git/info/exclude` or an untracked `.gitignore` leave out, kept under `hidden/`. A repository of its own counts by its HEAD.
@@ -542,6 +542,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `runs/` | A folder each Gadfly run: its frame, named for the claim, step, tree and sides, each span with its two trees, and its records under `runs` or `runs-again`. |
 | `log.jsonl` | A JSON row a line: each prompt's snapshot, each turn's end with its line, the watch's head and `owed`, and the `carries`, `done`, `marker` and `gadfly` rows. Past 4 MiB it keeps its last 1 MiB. |
 | `snapshots`, `objects/` | The chain's newest commit, and the git store of every snapshot (`work.mark`). |
+| `index` | The tool's git index between snapshots, kept whole through `watch.kept` and read only where `watch.own` vouches for its bytes; an index gone, empty, cut short or written by another hand is replaced from the person's. |
 | `starts.json` | By row, the chain's commit at which the hooks first found it ticked. |
 | `holds.json` | The last result of each check that did not hold (`machine.RISES`), with `across` for a contract. |
 | `.frame/retired/<hash>.json` | A plan retired from the frame whole: `version`, `place`, `plan`, `claims`, `holds` and `found`, named by its text's digest (`proposal._left_texts`). Never read as a frame. |

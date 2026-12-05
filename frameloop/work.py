@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from frameloop import claims, host, machine, now
+from frameloop import claims, host, machine, now, watch
 
 LINK = "120000"  # the mode git gives a symbolic link
 OBJECTS = "objects"  # the store of the tool's snapshots, in the machine folder
@@ -601,9 +601,9 @@ def root(cwd: str) -> Optional[Path]:
 
 def snapshot(project: Path, scratch: Path) -> str:
     """The working tree as a git tree, tracked and untracked files alike, without the root's .frame: the frame is
-    the claims, never the work. It goes through an index of the tool's own, made in the machine folder from a copy
-    of the person's, and writes its objects to the tool's own store, so their index, their files and their .git are
-    never touched."""
+    the claims, never the work. It goes through an index of the tool's own in the machine folder, kept between events
+    where the watch vouches for it and made from a copy of the person's otherwise, and writes its objects to the
+    tool's own store, so their index, their files and their .git are never touched."""
     if not machine.filters_on(scratch) and _filter_commands(project):
         raise Filters()
     real = Path(_must(git(project, "rev-parse", "--git-path", "index")).rstrip("\r\n"))
@@ -612,18 +612,19 @@ def snapshot(project: Path, scratch: Path) -> str:
     objects = store(project, scratch)
     mine = scratch / f"index-{os.getpid()}-{threading.get_ident()}-{time.time_ns()}"
     try:
-        if real.exists():
-            # The copy keeps the index's own time: a newer one hides git's racy-clean check, and a same-size edit
-            # made within the second of the index's last write would read as unchanged.
-            shutil.copy2(real, mine)
+        reused = _reuse_index(scratch, real, mine)
         indexed = {**objects, "GIT_INDEX_FILE": str(mine)}
+        fresh = {**objects, "GIT_INDEX_FILE": str(real)} if reused else indexed
         _reveal(project, indexed)
-        listed = _must(git(project, "ls-files", "-o", "--exclude-standard", "-z", more=indexed)).split("\0")
-        hidden, nested = _hidden(project, indexed)
+        listed = _must(git(project, "ls-files", "-o", "--exclude-standard", "-z", more=fresh)).split("\0")
+        hidden, nested, excluded, tracked_ignored = _hidden(project, fresh)
         nested += [name.rstrip("/") for name in listed if name.endswith("/") and _repository(project / name)]
+        if reused:
+            _drop_excluded(project, indexed, excluded)
         others = [f":(top,exclude,literal){name}" for name in nested]
         _must(git(project, "add", "-A", "--", ".", *others, more=indexed))
-        if hidden:
+        forced = sorted({name for name in (*hidden, *tracked_ignored) if os.path.lexists(project / name)})
+        if forced:
             _must(
                 git(
                     project,
@@ -632,7 +633,7 @@ def snapshot(project: Path, scratch: Path) -> str:
                     "--pathspec-from-file=-",
                     "--pathspec-file-nul",
                     more=indexed,
-                    given="".join(f":(top,literal){name}\0" for name in hidden),
+                    given="".join(f":(top,literal){name}\0" for name in forced),
                 )
             )
         # A repository of its own under the project is counted by its HEAD, as a submodule is, so a commit there
@@ -644,10 +645,70 @@ def snapshot(project: Path, scratch: Path) -> str:
             )
         tree = _without_frame(project, objects, _must(git(project, "write-tree", more=indexed)).strip())
         _keep_hidden(project, scratch, tree, hidden, objects)
+        _keep_index(scratch, mine)
         return tree
     finally:
         machine.remove(mine)
         machine.remove(Path(f"{mine}.lock"))
+
+
+def _reuse_index(where: Path, real: Path, mine: Path) -> bool:
+    """Makes the tool's index at `mine` from the one the watch vouches for in `where`, or from the person's where it
+    is gone, cut short or not vouched for. Gives whether the kept index was used. The copy keeps the index's own time:
+    a newer one hides git's racy-clean check, and a same-size edit made within the second of the index's last write
+    would read as unchanged."""
+    kept = where / machine.INDEX
+    try:
+        raw = machine.mine(where, machine.INDEX, machine.RECORD_BYTES)
+        if len(raw) >= 32 and raw.startswith(b"DIRC") and watch.own(where, machine.INDEX, raw, strict=True):
+            mine.write_bytes(raw)
+            shutil.copystat(kept, mine)
+            return True
+    except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
+        machine.remove(mine)
+    if real.exists():
+        shutil.copy2(real, mine)
+    return False
+
+
+def _keep_index(where: Path, mine: Path) -> None:
+    """Moves the index this snapshot built into `where` as the watch's own record, with one rename under its lock."""
+    try:
+        machine.mine(where, machine.WATCH, watch.WATCH_BYTES)
+    except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
+        return
+
+    def write() -> None:
+        if host.WINDOWS:
+            machine.folders(where)
+            host.replace(mine, where / machine.INDEX)
+            return
+        with host.open_folder(machine.home(), where) as folder:
+            host.replace(mine.name, machine.INDEX, src_dir_fd=folder, dst_dir_fd=folder)
+
+    with contextlib.suppress(OSError):
+        watch.kept(where, (machine.INDEX,), write, optional=True)
+
+
+def _drop_excluded(project: Path, indexed: dict, names: list[str]) -> None:
+    """Takes from the tool's index the paths the person's index leaves ignored by a tracked or outside rule, so a
+    rule that came since the index was last kept hides them now as it would a fresh copy."""
+    if not names:
+        return
+    _must(
+        git(
+            project,
+            "rm",
+            "--cached",
+            "-r",
+            "--ignore-unmatch",
+            "--quiet",
+            "--pathspec-from-file=-",
+            "--pathspec-file-nul",
+            more=indexed,
+            given="".join(f":(top,literal){name}\0" for name in names),
+        )
+    )
 
 
 def _reveal(project: Path, indexed: dict) -> None:
@@ -669,19 +730,20 @@ def _reveal(project: Path, indexed: dict) -> None:
             )
 
 
-def _hidden(project: Path, indexed: dict) -> tuple[list[str], list[str]]:
+def _hidden(project: Path, indexed: dict) -> tuple[list[str], list[str], list[str], list[str]]:
     """The files hidden from git by a rule the repository does not hold, which are work all the same: a line of
     .git/info/exclude, or a .gitignore git does not track. A file the repository's own .gitignore files leave out,
-    or the person's own excludes file outside it, stays out. Also the repositories of their own found among them."""
+    or the person's own excludes file outside it, stays out. Also the repositories of their own found among them,
+    the paths left out, and the paths the person's index tracks though a rule ignores them."""
     ignored = [
         name
         for name in _must(
-            git(project, "ls-files", "-o", "-i", "--exclude-standard", "--directory", "-z", more=indexed)
+            git(project, "ls-files", "-c", "-o", "-i", "--exclude-standard", "--directory", "-z", more=indexed)
         ).split("\0")
         if name
     ]
     if not ignored:
-        return [], []
+        return [], [], [], []
     said = git(
         project,
         "check-ignore",
@@ -693,14 +755,18 @@ def _hidden(project: Path, indexed: dict) -> tuple[list[str], list[str]]:
         given="".join(f"{name}\0" for name in ignored),
     )
     fields = (said or "").split("\0")
-    tracked = set(_must(git(project, "ls-files", "-z", more=indexed)).split("\0"))
+    tracked = {name for name in _must(git(project, "ls-files", "-z", more=indexed)).split("\0") if name}
     exclude = Path(_must(git(project, "rev-parse", "--git-path", "info/exclude")).rstrip("\r\n"))
     exclude = (exclude if exclude.is_absolute() else project / exclude).resolve()
-    found, nested = [], []
+    found, nested, excluded, forced = [], [], [], []
     for source, _, _, name in zip(fields[0::4], fields[1::4], fields[2::4], fields[3::4]):
+        if name in tracked:
+            forced.append(name)
+            continue
         rule = Path(source) if Path(source).is_absolute() else project / source
         inside = rule.resolve() == exclude or (project in rule.resolve().parents and source not in tracked)
         if not inside:
+            excluded.append(name.rstrip("/"))
             continue
         under = (
             [name]
@@ -715,7 +781,7 @@ def _hidden(project: Path, indexed: dict) -> tuple[list[str], list[str]]:
         )
         for each in under:
             (nested if each.endswith("/") and _repository(project / each) else found).append(each.rstrip("/"))
-    return found, nested
+    return found, nested, excluded, forced
 
 
 def _keep_hidden(project: Path, where: Path, tree: str, names: list[str], objects: dict) -> None:

@@ -34,6 +34,7 @@ LOG, WATCH, LOCK = "log.jsonl", "watch.json", "watch.lock"
 SWITCH_TEXT = {True: "on\n", False: "off\n"}
 LAST = "holds.json"  # the last result of each hold and contract check that did not hold, by its key
 SNAPSHOTS = "snapshots"  # the newest commit of the chain of the hooks' snapshots, in the tool's own store
+INDEX = "index"  # the tool's own git index between snapshots, read only where the watch vouches for its bytes
 STARTS = "starts.json"  # the commit of the chain at which each of the person's claims was first found ticked
 PROPOSALS, LIVE, SESSIONS = "proposals", "live", "sessions"
 ACCOUNTS = "accounts"  # the writer's accounts, by their trees and rules; only the current rules are read
