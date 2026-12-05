@@ -33,6 +33,7 @@ from frameloop import now as running  # `now` is a snapshot's tree id here
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
+WAITED = "frame_loop_waited"  # in the band's child's answer: a prompt waited through it, and carries the way on
 STOP_SECONDS = 540  # what holds and the reading may take at a turn's end, inside the Stop hook's 600 seconds
 SEE_SECONDS = 20  # what reading kept evidence again may take as the frame is seen, inside a session start's 30
 MARKER = re.compile(r"[\x20\t]*:[\x20\t]+frame-loop[\x20\t]+(carries|done)[\x20\t]+(\S.*?)[\x20\t\n]*")
@@ -391,7 +392,12 @@ def stop(event: dict, project: Path) -> tuple:
     if behind:
         machine.mark(where, machine.BEHIND, session, os.getpid())
     try:
-        return _stop(event, project)
+        held = _stop(event, project)
+        # asked before the mark goes, while a prompt that waits still waits: it carries the way on in, so the band
+        # sends none of its own
+        if behind and machine.marked(where, machine.WAITING, session, STOP_SECONDS + 60):
+            held = ({**held[0], WAITED: True}, *held[1:])
+        return held
     finally:
         if behind:
             machine.unmark(where, machine.BEHIND, session)
@@ -402,6 +408,8 @@ def _wait_behind(where: Path, session: str) -> None:
     """A prompt sent while its session's check runs behind the prompt waits here, in its own hook, until it ends, so
     nothing new starts beside it; marked as waiting meanwhile, so the band sends no way on of its own."""
     if not machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60):
+        for kind in (machine.BEHIND, machine.WAITING, machine.STOP):  # any its session's process left as it died
+            machine.unmark(where, kind, session)
         return
     machine.mark(where, machine.WAITING, session, os.getpid())
     try:

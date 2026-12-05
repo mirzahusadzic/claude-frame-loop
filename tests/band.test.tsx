@@ -1486,7 +1486,7 @@ test('a turn ends at once: every hook beneath runs, ours told to answer, and the
 
 test('where a prompt waits in its own hook for the check, the band sends no way on of its own', async ($, on) => {
   const way = 'Part «the list is sorted» did not pass: nothing in what changed speaks to it.'
-  const { seen } = await world($, on, { waits: true, behind: async () => ({ decision: 'block', reason: way }) })
+  const { seen } = await world($, on, { behind: async () => ({ decision: 'block', reason: way, frame_loop_waited: true }) })
   const before = seen.submitted.length
   await $.classic.Stop(STOP as any)
   await pause(30)

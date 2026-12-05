@@ -180,7 +180,8 @@ const runBehind = async ($: $): Promise<void> => {
     const block = typeof answer.systemMessage === 'string' ? answer.systemMessage : ''
     // a line a call, as the transcript draws one; the first without the name the host already puts before it
     block.split('\n').forEach((said, n) => { if (said.trim()) $.ui.log(n === 0 ? answered(said) : said) })
-    if (answer.decision === 'block' && typeof answer.reason === 'string') wayOn = answer.reason
+    // a prompt that waited through it carries the way on in, from the turn's row: the band then sends none
+    if (answer.decision === 'block' && typeof answer.reason === 'string' && answer[WAITED] !== true) wayOn = answer.reason
   } finally {
     checking = false
     end()
@@ -397,6 +398,7 @@ let wayHeld = false
 let wayOn = ''
 let ended: Promise<void> = Promise.resolve() // settles as the check that runs ends
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
+const WAITED = 'frame_loop_waited' // as hooks.WAITED: a prompt waited through the check, and carries its way on
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
 const tick = async ($: $) => {
   if (!folder) return
