@@ -234,8 +234,8 @@ Claude goes on with these.
   and none failed, it counts what is open, as «1 task open again».
 - **Where you closed a task,** the head leads with those settled, passed and closed together, then gives each once,
   as «8 of 8 tasks settled · 4 passed · 4 closed by you».
-- **Only what this turn's end touched.** It lists the tasks whose own words it read, or whose pieces it checked,
-  read or found opened again; the head still counts them all. A turn's end that checked nothing shows no block,
+- **Only what this turn's end touched.** It lists the tasks whose own words it read, whose pieces it checked, read
+  or found opened again, and where it sends work back to Claude, each task still to settle; the head counts them all. A turn's end that checked nothing shows no block,
   unless it finds something new, which then stands under the head alone.
 - **Then each task,** numbered as the picker numbered them, with its state: passed, failed, not sure, open, skipped
   with the check off, or closed by you. Under a task stands each row of its work that did not hold, and nothing under
