@@ -323,6 +323,7 @@ A row of a piece stands with its piece at the address the work holds now, and is
 - **Passed.** Its piece is done, every command held there, and its reading at the address now rests. A piece with no step passes on its commands where it has one, and with the check off no row of a piece passes.
 - **Its tension** in the band's line counts the person's own rows alone, as the picker numbers them (`hooks._tasks`).
 - **Numbered once.** `piece.numbered` indexes the root's task ids and piece positions once, so the status and band number rows without a scan for every task.
+- **Finished with the check off.** No row passes with the check off, so a plan counts as finished for retiring where each piece is closed by the person, or done and unmoved with its commands held (`hooks._done_off`). Retired so, it is never read.
 
 #### A task above its pieces
 

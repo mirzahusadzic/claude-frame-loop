@@ -99,6 +99,26 @@ class FinishedPlanTests(unittest.TestCase):
         self.assertIn(A, [claim["words"] for claim in held["claims"]])
         self.assertIn(guard, held["holds"])
 
+    def test_with_the_check_off_a_plan_done_with_its_commands_held_leaves_at_the_next_approval(self):
+        from test_checked import handle_for
+
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        approve(scene, command_plan("Order", P, "Y1", "The order command passes."))
+        self.assertFalse(machine.reading_on(scene.where))  # the check as it starts: off
+        self.assertEqual(hooks.finished(hooks.see(scene.project)), set())  # not done yet: nothing to retire
+        handle = handle_for(scene, P)
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        first = claims.plan_of(row(scene, P))
+        self.assertEqual(hooks.finished(hooks.see(scene.project)), {first})  # done, its command held: finished
+        self.assertNotEqual(hooks.see(scene.project).shown[("", row_id(scene, P))].tension, "fulfilled")  # not passed
+
+        _, answer = approve(scene, command_plan("Export", PB, "B1", F))
+        self.assertEqual(claims.plans(scene.framed()), {claims.plan_of(row(scene, PB))})
+        self.assertEqual(answer["retired"], words.retired(1))
+        ((_, held),) = lefted(scene).items()
+        self.assertEqual((held["plan"], [each["words"] for each in held["claims"]]), (first, [P]))
+
     def test_a_finished_plan_leaves_at_the_next_approval_and_not_before(self):
         scene = Scene(self)
         scene.frame(finished_frame(A))

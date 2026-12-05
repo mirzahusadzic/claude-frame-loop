@@ -134,8 +134,8 @@ What frame-loop cannot promise:
 frame-loop 0.3.0 is an alpha. It runs on macOS and Linux, and Windows is not supported yet.
 
 The check is the newer part: it is strict, and it can fail a part the work meets. A frame file from a release before
-0.3 is never read, and never written over. One frame file may hold several plans, and a finished plan is retired whole to
-`.frame/retired/`, kept but never read.
+0.3 is never read, and never written over. One frame file may hold several plans, and a finished plan, or one done
+with its commands held while the check is off, is retired whole to `.frame/retired/`, kept but never read.
 
 ---
 

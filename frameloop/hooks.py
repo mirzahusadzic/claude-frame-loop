@@ -886,7 +886,10 @@ def _row_key(seen: Seen, said: str) -> tuple:
 
 def finished(seen: Seen) -> set:
     """Each plan the person finished: the root frame names at least one numbered row of it (`piece.numbered`),
-    and every numbered row of it stands fulfilled or rest in `seen.shown`. A plan with no numbered row never counts."""
+    and every numbered row of it stands fulfilled or rest in `seen.shown`. A plan with no numbered row never counts.
+    With the check off nothing stands fulfilled, so a plan counts as finished, for retiring alone, where every piece of
+    it stands closed by the person or done with its commands held at its address now (`_done_off`): nothing of it is
+    said to pass, and, retired, it is never read."""
     frame = seen.tree.frames.get("")
     if frame is None:
         return set()
@@ -901,13 +904,41 @@ def finished(seen: Seen) -> set:
     failed = {
         claims.plan_of(thing) for place, _, thing, key in hold.applying(seen.tree, seen.sets) if key in seen.lasts
     }
-    return {
+    standing = {
         plan
         for plan, owned in rows.items()
         if owned
         and plan not in failed
         and all(seen.shown[("", claims.row_id("", claim))].tension in ("fulfilled", "rest") for claim in owned)
     }
+    left = set(rows) - standing - failed
+    if seen.on or not left:
+        return standing
+    return standing | (_done_off(seen) & left)
+
+
+def _done_off(seen: Seen) -> set:
+    """With the check off, each plan every piece of which stands closed by the person, or declared done, not moved
+    since, its commands held at its address now and none failing nor opened across a contract, as the chain gives it
+    with no reading. None where the work cannot be snapshot, as with Git filters untrusted."""
+    if not piece.of(seen.tree):
+        return set()
+    try:
+        now = seen.snap or work.snapshot(seen.project, seen.where)
+    except (work.Filters, work.GitFailed, work.GitMissing):
+        return set()
+    down, crossed = _opened(seen.tree, seen.lasts, seen.sets)
+    pieces = reading.pieces_now(
+        seen.project, seen.where, seen.tree, now, [], down, False, time.monotonic() + SEE_SECONDS, crossed
+    )
+    plans: dict = {}
+    for (place, _), each in piece.of(seen.tree).items():
+        key = (place, claims.row_id(place, each["rows"][0]))
+        got = pieces.get(key)
+        done = got is not None and got.done and not got.moved and got.checked and not got.failing and not got.across
+        closed = getattr(seen.shown.get(key), "tension", None) == "rest"
+        plans.setdefault(claims.plan_of(each["rows"][0]), []).append(done or closed)
+    return {plan for plan, all_done in plans.items() if all_done and all(all_done)}
 
 
 def _piece_state(seen: Seen, said: str, judged: dict, reopened: dict) -> Optional[tuple]:

@@ -252,6 +252,8 @@ Claude goes on with these.
   about how many reader calls that takes. Turned off, it says your commands still run.
 - **While it is off.** Your commands and path rules still run, but nothing is read and no row is said to pass. A piece
   done while it is off is read at the first turn's end after you turn it on, where it still stands as it was done.
+- **A plan done while it is off.** Where each of its pieces is done with its commands held, the next plan you approve
+  retires it, and it is never read, even once you turn the check on.
 - **Off during a check.** It stops that check where it is, with no model call after it, and nothing is owed. Turned off
   by any hand but yours, the check stops all the same, and is told as another hand's off and owed.
 
