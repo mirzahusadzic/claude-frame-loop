@@ -36,6 +36,25 @@ PATTERNS = (
         r"(?=(?:[A-Za-z0-9._-]*?(?:[A-Z]?[a-z]{3,}|(?<![A-Za-z0-9])[A-Z]{3,}(?![A-Za-z0-9]))){2})"
         r"(?![A-Za-z._-]*[0-9]+[A-Za-z._-]+[0-9]+[A-Za-z._-]+[0-9]))[A-Za-z0-9/+_=.-]{32,}",
     ),
+    # The same names with a quoted random value that the words-only guards would call a name: hex has no words, and
+    # these symbols are not in a name. Both need a digit, 32 characters, the whole quoted value, and a name above.
+    (
+        "assigned-key",
+        r"(?<![A-Za-z0-9])(?:(?:[A-Za-z0-9]+_)*(?:KEY|[Kk]ey|SECRET|[Ss]ecret|TOKEN|[Tt]oken|PASSWORD|[Pp]assword"
+        r"|PASSWD|[Pp]asswd)|"
+        r"[A-Za-z][A-Za-z0-9]*?(?:Key|KEY|Secret|SECRET|Token|TOKEN|Password|PASSWORD|Passwd|PASSWD))"
+        r"[\"']?\s*[:=]\s*"
+        r"(?:[\"'](?=[^\"'\n]{32,}[\"'])(?=[^\"'\n]*\d)(?=[^\"'\n]*[#$%&*!^~])"
+        r"[A-Za-z0-9/+_=.\-!#$%&*?@^~]{32,}[\"']"
+        r"|[\"'](?=[0-9A-Fa-f]{32,}[\"'])(?=[0-9A-Fa-f]*\d)[0-9A-Fa-f]{32,}[\"'])",
+    ),
+    # Each is a provider's token prefix and body, known whole: a prefix alone, a short or truncated body, or the same
+    # text inside a longer word is no secret.
+    (
+        "api-key",
+        r"(?<![A-Za-z0-9_-])(?:glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|dop_v1_[0-9a-f]{64}"
+        r"|shpat_[0-9A-Fa-f]{32}|SK[0-9A-Fa-f]{32})(?![A-Za-z0-9_-])",
+    ),
 )
 COMPILED = tuple((kind, re.compile(pattern)) for kind, pattern in PATTERNS)
 HUNK = re.compile(r"^(?:@@\x20|diff\x20--git\x20)", re.M)  # where a diff's next stretch, or its next file, begins

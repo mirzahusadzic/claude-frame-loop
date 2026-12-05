@@ -6,12 +6,32 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import random
 import string
+import time
 import unittest
 
-from frameloop import screen, words
+from scene import Scene
+
+from frameloop import account, screen, words, work
 
 BODY = "a1B2c3D4e5F6g7H8i9J0" + "k1L2m3N4o5P6q7R8s9T0"
 KEY = "AKIA" + "ABCDEFGHIJKLMNOP"
+GITLAB = "glpat-" + "0123456789abcdefghij"
+NPM = "npm_" + "0123456789abcdefghijklmnopqrstuvwxyz"
+DIGITALOCEAN = "dop_v1_" + "0123456789abcdef" * 4
+SHOPIFY = "shpat_" + "0123456789abcdef" * 2
+TWILIO = "SK" + "0123456789abcdef" * 2
+HEX = "abcdef1234567890" * 2 + "abcd"
+SYMBOL_LADEN = "xK9#" + "mQ2$" + "vL8@" + "nP4!" + "wR6&" + "tY3*" + "zA7b" + "C5dE1f"
+NEW_FORMS = (
+    ("token", GITLAB, "api-key"),
+    ("token", NPM, "api-key"),
+    ("token", DIGITALOCEAN, "assigned-key"),
+    ("token", SHOPIFY, "api-key"),
+    ("token", TWILIO, "api-key"),
+    ("api_key", HEX, "assigned-key"),
+    ("api_key", SYMBOL_LADEN, "assigned-key"),
+)
+SAID = "1. Each client's requests are counted.\n2. A test checks the count.\nNo number here."
 
 
 class KindTests(unittest.TestCase):
@@ -143,6 +163,70 @@ class EdgeTests(unittest.TestCase):
         for line in ("password = 'hunter2-correct-horse'", "auth = 'tok_" + "live_" + BODY[:30] + "'"):
             with self.subTest(line=line[:20]):
                 self.assertIsNone(screen.secret_in(line))
+
+
+class NewFormTests(unittest.TestCase):
+    def test_each_provider_token_is_found_bare_and_under_a_key(self):
+        for name, value, kind in NEW_FORMS[:5]:
+            with self.subTest(name=name, value=value[:12]):
+                self.assertEqual(screen.secret_in(value), "api-key")
+                self.assertEqual(screen.secret_in(f"{name} = '{value}'"), kind)
+        for line in (
+            "token = 'https://example.com/callback?state=0123456789abcdef'",
+            'token = "user@example.com?state=0123456789abcdef"',
+            'password = "correct-horse-battery-staple-42"',
+        ):
+            with self.subTest(ordinary=line[:20]):
+                self.assertIsNone(screen.secret_in(line))
+
+    def test_a_quoted_hex_or_symbol_laden_value_under_a_key_is_found(self):
+        for name, value, kind in NEW_FORMS[5:]:
+            with self.subTest(name=name):
+                self.assertEqual(screen.secret_in(f'{name} = "{value}"'), kind)
+        for line in (
+            'api_key = "abcdef1234567890"',
+            'note = "' + HEX + '"',
+            "token = 'https://example.com/callback?state=0123456789abcdef'",
+            'password = "correct-horse-battery-staple-42"',
+        ):
+            with self.subTest(ordinary=line[:20]):
+                self.assertIsNone(screen.secret_in(line))
+
+    def test_each_new_form_cuts_its_stretch_and_keeps_the_rest(self):
+        for name, value, kind in NEW_FORMS:
+            with self.subTest(name=name, value=value[:12]):
+                diff = (
+                    "diff --git a/settings.py b/settings.py\n--- a/settings.py\n+++ b/settings.py\n"
+                    "@@ -1 +1 @@\n-old = 1\n+new = 2\n"
+                    f"@@ -40 +40 @@\n-old = 3\n+{name} = '{value}'\n"
+                )
+                sent, cut = screen.cut(diff)
+                self.assertEqual(cut, kind)
+                self.assertNotIn(value, sent)
+                self.assertIn("+new = 2", sent)
+
+
+class WriterInputTests(unittest.TestCase):
+    def test_each_new_form_never_reaches_the_writer(self):
+        for name, value, _ in NEW_FORMS:
+            with self.subTest(name=name, value=value[:12]):
+                scene = Scene(self)
+                scene.fakes(claude={"result": SAID})
+                lines = [f"VALUE_{n} = {n}\n" for n in range(40)]
+                scene.write("settings.py", "".join(lines))
+                before = work.trees(scene.project, scene.where, work.snapshot(scene.project, scene.where), [""])[""]
+                lines[1] = f"{name} = '{value}'\n"
+                lines[35] = "SAFE = 2\n"
+                scene.write("settings.py", "".join(lines))
+                after = work.trees(scene.project, scene.where, work.snapshot(scene.project, scene.where), [""])[""]
+                held, why = account.make(
+                    scene.project, scene.where, before, after, time.monotonic() + 60, (), "settings.py"
+                )
+                self.assertIsNone(why)
+                self.assertIsNotNone(held)
+                given = "\n".join(call["stdin"] for call in scene.calls("claude"))
+                self.assertNotIn(value, given)
+                self.assertIn("+SAFE = 2", given)
 
 
 if __name__ == "__main__":

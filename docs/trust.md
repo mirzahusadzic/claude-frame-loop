@@ -96,8 +96,9 @@ models it asks is sent only what its job needs.
 - **What it cannot see.** The screening goes by known forms, so a short password, or a secret under a name it does not
   know, is not recognised. Neither is a key split across lines or percent-encoded, and such a secret is sent with the
   change.
-- **What it looks for.** API keys, AWS keys and session tokens, GitHub and Slack tokens, Stripe secret keys, Google
-  keys, private keys, JSON web tokens, and a key, secret, token or password assigned a long value in code.
+- **What it looks for.** API keys, AWS keys and session tokens, GitHub, GitLab, npm, Slack, DigitalOcean, Shopify and
+  Twilio tokens, Stripe secret keys, Google keys, private keys, JSON web tokens, and a key, secret, token or password
+  assigned a long value in code.
 - **When nothing is sent.** If a secret is left after cutting, or nothing of the change is left, nothing of it is sent,
   and the reading says so. Gadfly withholds the same patterns, and every string of every question is screened again.
 - **The log.** Lines of a program's error output that look like a secret or the environment are held back from it.
