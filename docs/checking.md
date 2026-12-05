@@ -297,6 +297,8 @@ Claude goes on with these.
   to declare the piece done again, and its check runs.
 - **What reaches the agent.** Where the check finds work left, the agent is told with your next message, or, where none
   waited, it goes on by itself, once. Your block is shown in the transcript as the check ends.
+- **The block in the transcript is a view.** It is drawn there once, single-spaced, and a resumed session does not bring
+  it back. `/frame-loop` holds it whole.
 - **Nothing answered is asked again.** Each answer of the account's writer is kept on your machine by exactly what its
   call was given. A turn's end that runs out of time keeps what the writer already told, and the next one asks only the
   rest.

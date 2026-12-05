@@ -475,7 +475,8 @@ The band runs each turn's end's check itself, so the host never holds the prompt
 - **Passed on marked.** The band's `classic.Stop` passes the turn's end on with `hooks.BEHIND`, so every settings hook beneath runs and frame-loop's own answers at once.
 - **Run as the band's child.** It then runs `hooks/run.sh` with the event as it came (`$.process.spawn`): the hook's own code, with the hook's mark, one at a time, a turn's end that comes meanwhile after it.
 - **Nothing new meanwhile.** The marked turn's end leaves `behind/<session>.json`, which the band's child owns by its process id and takes out as it ends. The session's prompt hook waits while that mark stands (`machine.marked`), its own `waiting/<session>.json` beside it, and the propose tool refuses (`LABELS.checkRuns`).
-- **Its answer.** The block goes to the transcript by `$.ui.log`. A way on is kept under the turn row's `way` and told with the prompt that waited; where `line` says none waits, the band sends it as its own message.
+- **Its block.** One row the band places and draws itself (`$.ui.place`, `Placed`), a `Text` a line, kept in the session's state (`blocks`). Where no row can stand, it goes by `$.ui.log` a line a call.
+- **Its way on** is kept under the turn row's `way` and told with the prompt that waited; where `line` says none waits, the band sends it as its own message.
 - **Held once.** A turn's end of a turn the band's own way on started runs with `stop_hook_active`, so it holds nothing more.
 - **The person's off.** While a check runs, `/frame-loop off` first asks `hand.sh stop <session>`, a mark (`machine.STOP`) that no command's window refuses and `now.halted` takes as the person's own. A command it stops is told not run (`hold._run`); then the switch is written.
 - **Its life.** The child dies with the module: a session's end, a reload or an update. What it kept stays kept, and the turn's done markers are taken by the next turn's end.

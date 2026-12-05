@@ -91,7 +91,7 @@ declare module 'claude-code' {
   interface PluginState {
     'frame-loop': {
       picker: Shaped<Picker>; live: string; witness: Shaped<Witness>; beat: number; asked: string; drafted: boolean; seat: Shaped<Seat>
-      laid: Shaped<Laid>; fresh: boolean; approvedAsked: string
+      laid: Shaped<Laid>; fresh: boolean; approvedAsked: string; blocks: Record<string, string[]>
     }
   }
 }

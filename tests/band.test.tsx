@@ -56,6 +56,7 @@ type Given = {
   slowRead?: number // the band's read of a proposal answers this many real milliseconds late, as on a slow runner
   fresh?: Record<string, unknown> // `line` with no live file yet: the line as the frame stands, as the start hook runs
   behind?: () => Promise<Record<string, unknown>> // the turn's end hook run behind the prompt: what it answers, when
+  bare?: boolean // no conversation to place a row in, as a host with none
   waits?: boolean // `line` finds a prompt of the session waiting in its own hook for that check
 }
 // Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
@@ -71,7 +72,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     order: [] as string[], looks: [] as (string | undefined)[], forged: [] as string[], check: given.check ?? 'on',
     lookArgs: [] as string[][], opened: [] as any[], closed: 0, up: false, placed: false, holding: true, narrow: given.narrow ?? false,
     paneChecks: 0,
-    stops: [] as Record<string, unknown>[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[],
+    stops: [] as Record<string, unknown>[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
   }
   const inside = (path: string) => {
@@ -210,6 +211,11 @@ const world = async ($: any, on: any, given: Given = {}) => {
     return { value: { code: 0, signal: null } }
   })
   on('ui.log', (_: unknown, e: { text: string }) => { seen.logs.push(e.text); return { value: undefined } })
+  on('ui.place', (_: unknown, e: { id: string }) => { // the host's conversation, which the kit holds none of
+    if (given.bare) return { value: { isPlaced: false, reason: 'no conversation' } }
+    seen.rows.push(e.id)
+    return { value: { isPlaced: true, requestId: `placed:${e.id}` } }
+  })
   on('ui.render', ($: any, e: any) => { // the engine's own row, where the band draws none
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>
@@ -1477,6 +1483,23 @@ test('the /frame-loop command says what it does where the host lists it', async 
   expect(command?.argumentHint).toBe('[on|off]')
 })
 
+// A block a turn's end placed in the transcript, as the terminal is handed its row to draw: the tree, and each of its
+// lines as drawn, in order.
+const placed = async ($: any, id: string) => {
+  const ui = await $.ui.mount({ plugin: 'frame-loop', component: 'Placed', requestId: id, surface: 'terminal', props: { id, plugin: 'frame-loop' } })
+  const tree = await ui.drawn()
+  await ui.unmount()
+  return { tree, lines: (tree?.children ?? []).map(flat) as string[] }
+}
+// The block as the person reads it, single-spaced, the name once: what a turn's end that held the turn open shows.
+const SKETCH = [
+  'frame-loop · 1 of 2 tasks passed · 31 s · 9.8k tokens',
+  '  ✓ passed  1  Add a --date flag to clock.py that prints the date today',
+  '  ✗ failed  2  It comes with a test.',
+  '      ✗ failed  The suite passes. · exit 1',
+  'Claude goes on with these.',
+]
+
 // The check of a turn's end runs behind the prompt (W8): the gate is opened by the test, as a check ends.
 const gated = () => {
   let open = () => {}
@@ -1499,7 +1522,36 @@ test('a turn ends at once: every hook beneath runs, ours told to answer, and the
   expect(await propose()).toEqual({ deny: `frame-loop: propose: ${LABELS.checkRuns}` }) // nothing new while it runs
   gate.open()
   await pause(30)
-  expect(seen.logs).toEqual(['1 of 1 task passed', '  ✓ passed  1  Notes are listed in the order they came.']) // a line a call, the name the host's
+  expect(seen.logs).toEqual([]) // never a line a call, each a row of the host's with the name before it
+  expect((await placed($, 'block-1')).lines).toEqual(block.split('\n'))
+})
+
+test('a turn\'s end block is one row in the transcript: its lines one under another, the name once, a task a line', async ($, on) => {
+  // as the person saw it before: every line its own row, «frame-loop:» before it and an empty line after it
+  const { seen } = await world($, on, { behind: async () => ({ systemMessage: SKETCH.join('\n') }) })
+  await $.classic.Stop(STOP as any)
+  await pause(30)
+  const { tree, lines } = await placed($, 'block-1')
+  expect(tree.type).toBe('Box') // one row of the transcript, one column
+  expect(tree.props.flexDirection).toBe('column')
+  expect(lines).toEqual(SKETCH) // in order, none blank between them
+  expect(tree.children.every((child: any) => child.type === 'Text' && !flat(child).includes('\n'))).toBe(true) // none runs on
+  expect(lines.filter(said => /^\s*frame-loop\s*[:·]/.test(said))).toEqual([SKETCH[0]]) // the name once, on the head
+  expect(lines.slice(1, 3).every(said => /^  [✓✗?·–] /.test(said))).toBe(true) // each task one line, under the head
+  expect(lines[3]?.startsWith('      ✗ ')).toBe(true) // the row that did not hold, under its task
+  expect(seen.logs).toEqual([])
+  await $.classic.Stop(STOP as any) // a second turn's end: a row of its own, the first still drawn
+  await pause(30)
+  expect((await placed($, 'block-2')).lines).toEqual(SKETCH)
+  expect((await placed($, 'block-1')).lines).toEqual(SKETCH)
+  expect(seen.rows).toEqual(['block-1', 'block-2'])
+})
+
+test('where no row can stand in a conversation, the block goes in a line a call, never lost', async ($, on) => {
+  const { seen } = await world($, on, { bare: true, behind: async () => ({ systemMessage: SKETCH.join('\n') }) })
+  await $.classic.Stop(STOP as any)
+  await pause(30)
+  expect(seen.logs).toEqual([(SKETCH[0] ?? '').replace('frame-loop · ', ''), ...SKETCH.slice(1)]) // the host names the first
 })
 
 test('where a prompt waits in its own hook for the check, the band sends no way on of its own', async ($, on) => {
@@ -1509,7 +1561,7 @@ test('where a prompt waits in its own hook for the check, the band sends no way 
   await $.classic.Stop(STOP as any)
   await pause(30)
   expect(seen.submitted.slice(before)).toEqual([]) // the waiting prompt carries it in, from the turn's row: one thing
-  expect(seen.logs).toEqual(['none of 1 task passed']) // and the person sees the block all the same
+  expect((await placed($, 'block-1')).lines).toEqual([way]) // and the person sees the block all the same
 })
 
 test('where nothing waited, the band sends the way on itself, and that turn\'s own end is held no more', async ($, on) => {

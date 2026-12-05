@@ -49,6 +49,9 @@ const seat = atom({ plugin: 'frame-loop', key: 'seat' } as const, { id: '', seat
 // drawn again to move the spinner and the seconds; at rest it stays, and nothing is drawn again.
 const beat = atom({ plugin: 'frame-loop', key: 'beat' } as const, 0)
 const witnessed = atom({ plugin: 'frame-loop', key: 'witness' } as const, { line: '', told: false }, { shape: 'witness-1' })
+// Each block a turn's end drew in the transcript, its lines by the id its row was placed under: kept in the session's
+// state, so a reload of the module draws them still.
+const blocks = atom({ plugin: 'frame-loop', key: 'blocks' } as const, {} as Record<string, string[]>)
 // The person's word, kept in the host's own store for each machine folder, apart from the files a session's shell
 // writes: approved.json's text and the switch's as the band's own writes left them, written only at the person's
 // press in the picker or their typed command. KEPT is where the band's first witness kept their digests alone.
@@ -181,8 +184,7 @@ const runBehind = async ($: $): Promise<void> => {
     // the person's block, whatever then goes to the agent: where the check holds the turn open, its reason is the block
     const block = typeof answer.systemMessage === 'string' ? answer.systemMessage
       : answer.decision === 'block' && typeof answer.reason === 'string' ? answer.reason : ''
-    // a line a call, as the transcript draws one; the first without the name the host already puts before it
-    block.split('\n').forEach((said, n) => { if (said.trim()) $.ui.log(n === 0 ? answered(said) : said) })
+    await drawBlock($, block)
     // a prompt that waited through it carries the way on in, from the turn's row: the band then sends none
     const sendsOn = !stoppedHere && answer[WAITED] !== true // a stop of theirs, or a prompt that carries it, sends none
     if (answer.decision === 'block' && typeof answer.reason === 'string' && sendsOn) wayOn = answer.reason
@@ -194,6 +196,20 @@ const runBehind = async ($: $): Promise<void> => {
   }
   if (behind.length) return runBehind($)
   await checked($)
+}
+// The person's block in the transcript as one row the band draws itself (`Placed`): its lines one under another, the
+// name once on its head. Where no row can stand, as with no conversation or past the host's cap, a line a call, so it
+// is never lost; /frame-loop holds it whole either way.
+const drawBlock = async ($: $, block: string) => {
+  const lines = block.split('\n').filter(said => said.trim())
+  if (!lines.length) return
+  let id = ''
+  await update($, blocks, all => {
+    id = `block-${Object.keys(all).length + 1}`
+    return { ...all, [id]: lines }
+  })
+  const placed = await $.ui.place({ id }).catch(() => undefined)
+  if (!placed || (!placed.isPlaced && placed.requestId === undefined)) lines.forEach((said, n) => $.ui.log(n === 0 ? answered(said) : said))
 }
 // A check ended and none waits behind it, with a way on: where a prompt waits in its own hook (the Python side's, which
 // alone may hold it), the way on goes in with it from the turn's row; else the band sends it as the plugin's message,
@@ -741,6 +757,17 @@ export const register: Register = on => {
       : e.props.isRunning ? LABELS.proposing
         : `${e.props.isErrored ? LABELS.sentBack : LABELS.inPicker} · ${LABELS.proposed}`
     return <Text dimColor wrap="truncate-end">{`${LABELS.name} · ${what} ${title}`}</Text>
+  })
+  // A block a turn's end placed: its lines one under another in one column, each its own line, no blank between them.
+  on('ui.render', { component: 'Placed' }, async ($, e, next) => {
+    const lines = e.props.plugin === LABELS.name ? (await read($, blocks))[e.props.id] : undefined
+    if (!lines) return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    return (
+      <Box flexDirection="column">
+        {lines.map((said, n) => <Text key={String(n)} wrap="wrap">{said}</Text>)}
+      </Box>
+    )
   })
   on('ui.render', { component: 'ToolResult' }, async ($, e, next) => {
     if (e.props.tool !== TOOL || e.props.isExpanded) return next(e)
