@@ -1,9 +1,10 @@
 """A record supplies what it holds only where the watch kept the bytes a hook's own write left: another hand's
-reading, last results or chain head count for nothing."""
+reading, last results or chain head count for nothing, and a session file another hand wrote redirects no event."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import subprocess
 import time
 import unittest
 from unittest import mock
@@ -262,10 +263,57 @@ class ReadOnlyTests(unittest.TestCase):
         scene = Scene(self)
         machine.write_whole(scene.where / machine.LAST, "{}\n")
         watch.look(scene.where, scene.project, "SessionStart", scene.session)
+        machine.note_session(scene.session, scene.project)
         with mock.patch.object(watch, "kept", side_effect=AssertionError("a reader wrote")):
             self.assertEqual(machine.lasts(scene.where), {})
             self.assertEqual(machine.readings(scene.where), [])
             self.assertEqual(work.chain(scene.project, scene.where).snaps, [])
+            self.assertEqual(machine.session_projects(scene.session), [scene.project])
+            self.assertIsNone(machine.session_started(scene.session))
+
+
+class VouchedSessionTests(unittest.TestCase):
+    def test_a_foreign_session_file_does_not_move_a_turn_to_another_project(self):
+        scene = one_piece(self)
+        scene.hook("SessionStart")
+        other = scene.outside / "other"
+        other.mkdir()
+        subprocess.run(["git", "init", "-q", str(other)], check=True)
+        machine.write_whole(
+            machine._session_file(scene.session),
+            json.dumps({"projects": [str(other)], "started": str(other)}) + "\n",
+        )
+        scene.write("README.md", "changed\n")
+        scene.hook("Stop", stop_hook_active=False)
+        self.assertTrue(any(row.get("event") == "turn" for row in machine.logged(scene.where)))
+        self.assertFalse((machine.folder(other) / machine.LIVE / f"{scene.session}.json").exists())
+
+    def test_a_session_end_outside_git_with_no_session_file_has_no_project(self):
+        scene = Scene(self)
+        event = {"hook_event_name": "SessionEnd", "cwd": str(scene.outside), "session_id": "a-session-never-seen"}
+        self.assertEqual(hooks.respond(json.dumps(event)), "")
+
+    def test_an_unknown_event_in_a_project_is_still_noted(self):
+        scene = Scene(self)
+        self.assertEqual(scene.hook("Notification"), {})
+        self.assertTrue(machine._session_file(scene.session).is_file())
+
+    def test_a_direct_session_note_makes_the_watch_it_records_in(self):
+        scene = Scene(self)
+        machine.note_session("a-direct-session", scene.project)
+        self.assertTrue((scene.where / watch.WATCH).is_file())
+        self.assertEqual(machine.session_projects("a-direct-session"), [scene.project])
+
+    def test_a_session_file_that_is_not_an_object_is_no_session(self):
+        machine.write_whole(machine._session_file("a-bad-shape"), "[]\n")
+        self.assertEqual(machine.session_projects("a-bad-shape"), [])
+        machine.write_whole(machine._session_file("a-bad-projects"), '{"projects": "all"}\n')
+        self.assertEqual(machine.session_projects("a-bad-projects"), [])
+
+    def test_a_session_project_whose_folder_cannot_be_asked_is_ignored(self):
+        machine.write_whole(machine._session_file("a-bad-project"), json.dumps({"projects": [1, "/made/up"]}) + "\n")
+        with mock.patch.object(machine, "folder", side_effect=OSError()):
+            self.assertEqual(machine.session_projects("a-bad-project"), [])
 
 
 if __name__ == "__main__":

@@ -106,26 +106,36 @@ def answer(event: dict) -> dict:
     if project is not None and machine.held_by(project):
         return _context(name, words.MACHINE_INSIDE) if name == "SessionStart" else {}
     began = machine.session_started(session)
-    if name != "SessionStart" and began is not None and began != project and work.root(str(began)) == began:
-        project = began  # the project the session started in, wherever its shell has moved since
+    if name != "SessionStart" and began is not None and began != project:
+        try:
+            rooted = work.root(str(began))
+        except work.GitMissing:
+            rooted = None
+        if rooted == began:
+            project = began  # the project the session started in, wherever its shell has moved since
     others = [
         each
         for each in machine.session_projects(session)
         if each != project and each.is_dir() and not machine.held_by(each)
     ]
     if project is not None:
-        machine.note_session(session, project, started=name == "SessionStart")
+        machine.note_session(session, project, started=name == "SessionStart", write_file=False)
         _finish_cut(project)
     if name == "SessionEnd":
+        if project is not None:
+            machine.note_session(session, project)
         for each in [*others, *([project] if project else [])]:
             watch.end(machine.folder(each), session)
         return {}
     elsewhere = [line for each in others for line in _elsewhere(each, event)]
     if handler is None or project is None:
+        if project is not None:
+            machine.note_session(session, project)
         out = _context(name, words.NOT_GIT) if name == "SessionStart" else {}
         return _told_too(out, name, elsewhere)
     said = _said(project, session)  # read before the event's look takes another hand's change as told
     out, line, seen, anchor, alert, *more = handler(event, project)
+    machine.note_session(session, project, started=name == "SessionStart")
     try:
         _band(project, session, said if line is AS_WAS else line, seen, anchor, alert, more[0] if more else AS_WAS)
     except machine.Linked:  # a machine folder that is a link: no line is written through it, and the event answers

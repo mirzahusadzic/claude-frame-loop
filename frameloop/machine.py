@@ -620,11 +620,29 @@ def _elsewhere(now) -> bool:
 
 
 def _session_held(session: str) -> dict:
+    """The session's projects and start, only where the whole file's bytes are those a hook's own write left in a
+    watch of one of the projects it names; none where another hand wrote it."""
     try:
-        held = claims.strict(claims.plain_bytes(home(), _session_file(session), 1 << 16).decode("utf-8"))
+        raw = claims.plain_bytes(home(), _session_file(session), 1 << 16)
+        held = claims.strict(raw.decode("utf-8"))
     except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
         return {}
-    return held if isinstance(held, dict) else {}
+    if not isinstance(held, dict):
+        return {}
+    projects = held.get("projects") if isinstance(held.get("projects"), list) else []
+    found = [*projects, held.get("started")]
+    from frameloop import watch
+
+    for each in found:
+        try:
+            if not isinstance(each, str) or not Path(each).is_absolute():
+                continue
+            where = folder(Path(each))
+            if watch.own(where, _session_key(session), raw, strict=True):
+                return held
+        except (OSError, ValueError):
+            continue
+    return {}
 
 
 def session_started(session: str) -> Optional[Path]:
