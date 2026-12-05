@@ -852,7 +852,7 @@ def _reads(seen: Seen, where: Path, judge) -> tuple[str, int]:
         said for (place, cid), each in piece.of(seen.tree).items() for said in [each["words"]] if (place, cid) in judge
     }
     pieces |= set(owed_pieces(seen.tree, where))
-    parts, _, calls = reading.cost(seen.tree.frames[""]["claims"], pieces)
+    parts, _, calls = reading.cost(seen.tree.frames[""]["claims"], pieces, seen.tree.frames[""]["holds"])
     return (words.NOW_READING, calls) if parts else (words.NOW_TURN, 0)
 
 

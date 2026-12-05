@@ -102,6 +102,16 @@ class SettledTests(unittest.TestCase):
         self.assertNotEqual(out.get("decision"), "block", out)  # no turn held for a task its command settled
         self.assertNotIn("failed", json.dumps(out, ensure_ascii=False), out)
 
+    def test_the_picker_prices_no_reading_for_a_task_its_own_command_settles(self):
+        scene = Scene(self)
+        scene.write("README.md", "A clock.\n")
+        ok = shlex.quote(str(scene.outside / "pass"))
+        said, step = "The clock prints the time as whole seconds with --epoch.", "The clock learns --epoch."
+        kept = scene.propose(lay([ask("UP1", said, by_command("Run its test.", f"test -f {ok}"))], [(step, ["UP1"])]))
+        code, shown = scene.by_hand("show", kept["id"])
+        self.assertEqual(code, 0, shown)
+        self.assertEqual(shown["reads"], {"parts": 0, "tasks": 0, "calls": 0})  # never read in its words: no call
+
 
 if __name__ == "__main__":
     unittest.main()

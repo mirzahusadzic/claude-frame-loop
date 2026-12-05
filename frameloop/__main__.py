@@ -402,7 +402,7 @@ def show(ref: str) -> int:
         parts, tasks, calls = 0, 0, 0
     else:
         finished = hooks.finished(hooks.see(project))
-        parts, tasks, calls = reading.cost(items, _anew(project, items, held[0], finished))
+        parts, tasks, calls = reading.cost(items, _anew(project, items, held[0], finished), held[0].get("holds") or [])
     return _answer(
         {
             "proposal": held[0],
@@ -439,7 +439,7 @@ def switch(on: bool) -> int:
     tree = claims.load(project)
     if on and "" in tree.frames:  # what waits to be read, done while it was off, and what it will spend
         waiting = hooks.owed_pieces(tree, where)
-        _, _, calls = reading.cost(tree.frames[""]["claims"], set(waiting))
+        _, _, calls = reading.cost(tree.frames[""]["claims"], set(waiting), tree.frames[""]["holds"])
         said = words.switched(on, len(waiting), calls)
     return _answer({"switch": "on" if on else "off", "said": said, "word": machine.copies(where)}, 0)
 

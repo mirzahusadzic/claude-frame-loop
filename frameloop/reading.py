@@ -240,20 +240,25 @@ WORST = ("unread", "gap", "silent", "doubt")
 READING_CALLS = 12
 
 
-def cost(rows: list, pieces: Optional[set] = None) -> tuple[int, int, int]:
-    """What reading a plan costs, from its rows as a frame or a proposal of pieces holds them: how many parts its
-    pieces read, of the pieces named by their words in `pieces` or of every piece; how many tasks above rest on those
-    pieces and are read once they pass; and about how many reader calls those readings take."""
+def cost(rows: list, pieces: Optional[set] = None, holds: list = ()) -> tuple[int, int, int]:
+    """What reading a plan costs, from its rows and `holds` as a frame or a proposal of pieces holds them: how many
+    parts its pieces read, of the pieces named by their words in `pieces` or of every piece; how many tasks above rest
+    on those pieces and are read once they pass, never one its own part or command settles (`ledger.self_checked`);
+    and about how many reader calls those readings take."""
     chosen = [
         row
         for row in rows
         if row["owner"] == "work" and row["narrows"] is None and (pieces is None or row["words"] in pieces)
     ]
     named = {ref.get("id") for row in chosen for ref in (row.get("ledger") or {}).get("rests") or []}
+    whole = {"claims": rows, "holds": list(holds)}
     tasks = sum(
         1
         for row in rows
-        if row["owner"] == "parts" and row["narrows"] is None and (row.get("ledger") or {}).get("id") in named
+        if row["owner"] == "parts"
+        and row["narrows"] is None
+        and (row.get("ledger") or {}).get("id") in named
+        and not ledger.self_checked(whole, row)
     )
     parts = sum(len(part_claims(row)) for row in chosen)
     return parts, tasks, (parts + tasks) * READING_CALLS
