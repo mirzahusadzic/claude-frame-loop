@@ -471,19 +471,21 @@ def turn_owners(
     each stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries`
     marker of this session's turn to its next marker. What changed before the turn's prompt is no turn's, UNSAID;
     where an approval follows the last turn and no prompt follows it, the proposal's tree stands as that prompt, so work
-    before approval stays UNSAID. What the turn changed while no piece was carried is, where `waiting` names a plan with
-    a piece not done, as (its plan, its pieces' claim ids), that plan's pending work (`pending`), which the first piece
-    of it carried takes, in this turn or a later one, with the commit that work began at; else UNSAID, outside the plan
-    for good. A marker bounds a window by the snapshot it kept (`hooks._window`). With them, each path that still holds
-    work no piece took: work outside the plan; and each piece that took pending work, with the commit it began at."""
+    before approval stays UNSAID. What the turn changed while no piece was carried is, where `waiting` names each plan
+    with a piece not done, as its newest plan and each plan's pieces' claim ids, that plan's pending work (`pending`),
+    which the first piece of it carried takes, in this turn or a later one, with the commit that work began at; else
+    UNSAID, outside the plan for good. A marker bounds a window by the snapshot it kept (`hooks._window`). With them,
+    each path that still holds work no piece took: work outside the plan; and each piece that took pending work, with
+    the commit it began at."""
     tree, owners = _kept_owners(held, len(held.snaps))
     if tree is None:
         return {}, frozenset(), {}
     last = max(
         [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session], default=-1
     )
-    plan, pieces = waiting if waiting is not None else (None, frozenset())
+    plan, plans = waiting if waiting is not None else (None, {})
     idle = pending(plan) if plan is not None else UNSAID
+    piece_plan = {cid: each for each, cids in plans.items() for cid in cids}
     strayed: set = set()
     adopted: dict = {}
     mine = [row for row in rows[last + 1 :] if row.get("session") == session and isinstance(row.get("tree"), str)]
@@ -498,14 +500,17 @@ def turn_owners(
         owners, paths = _followed(project, where, owners, tree, base, UNSAID)
         strayed |= set(paths)
         tree, owner = base, idle
-    since = _pending_since(held, idle, start[0].get("commit") if start else None)
+    began = start[0].get("commit") if start else None
     for row in markers:
         owners, paths = _followed(project, where, owners, tree, row["tree"], owner)
         strayed |= set(paths) if _nobody(owner) else set()
         tree, owner = row["tree"], (row.get("claim") if row.get("verb") == "carries" else idle)
-        if owner in pieces and owner not in adopted and since is not None:  # the plan's next piece takes its work
+        owner_plan = piece_plan.get(owner)
+        tag = pending(owner_plan) if owner_plan is not None else None
+        since = _pending_since(held, tag, began) if tag is not None else None
+        if tag is not None and owner not in adopted and since is not None:  # the plan's next piece takes its work
             taken = {
-                path: tags if tags == work.UNREAD else [owner if tag == idle else tag for tag in tags]
+                path: tags if tags == work.UNREAD else [owner if each == tag else each for each in tags]
                 for path, tags in owners.items()
             }
             if taken != owners:
@@ -537,9 +542,7 @@ def _approved_base(rows: list, boundary: Optional[int]) -> Optional[str]:
 
 def _pending_since(held: work.Chain, tag: str, began: Optional[str]) -> Optional[str]:
     """The commit a plan's pending work began at: the prompt of the earliest turn, of those just before this one, whose
-    end kept lines of it; this turn's own prompt where none did. None for work outside the plan."""
-    if tag == UNSAID:
-        return None
+    end kept lines of it; this turn's own prompt where none did."""
     since = began
     for snap in reversed(held.snaps):
         if snap.kind != "turn":

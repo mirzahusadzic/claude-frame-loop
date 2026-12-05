@@ -1447,8 +1447,8 @@ MARK_SECONDS = 5  # how long a commit waits for another's: a commit takes a mome
 
 
 def _waits_for(seen: Seen, held: work.Chain) -> Optional[tuple]:
-    """The plan whose next piece carried takes the work done while none is carried: the newest approved, by the frame's
-    order, that holds a piece not done, as (its plan, its pieces' claim ids); None where no plan holds one."""
+    """The plans whose next piece carried takes the work done while none is carried: the newest approved, by the frame's
+    order, as its plan, and every such plan with its pieces' claim ids; None where no plan holds one."""
     found = piece.of(seen.tree)
     open_ = [(place, cid) for (place, cid) in found if piece.last_done(held, cid) is None]
     if not open_:
@@ -1457,7 +1457,11 @@ def _waits_for(seen: Seen, held: work.Chain) -> Optional[tuple]:
     order = {claims.row_id("", row): n for n, row in enumerate(rows)}
     newest = max(open_, key=lambda key: order.get(claims.row_id(key[0], found[key]["rows"][0]), -1))
     plan = claims.plan_of(found[newest]["rows"][0])
-    return plan, frozenset(cid for (_, cid), each in found.items() if claims.plan_of(each["rows"][0]) == plan)
+    plans: dict = {}
+    for key in open_:
+        each = found[key]
+        plans.setdefault(claims.plan_of(each["rows"][0]), set()).add(key[1])
+    return plan, {each: frozenset(cids) for each, cids in plans.items()}
 
 
 def _mark(

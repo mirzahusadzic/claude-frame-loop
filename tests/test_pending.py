@@ -5,8 +5,9 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 
 from scene import Scene, entry, lay
+from test_footprint import Q
 from test_judged import SAID, asked
-from test_pieces import P, R
+from test_pieces import P, R, S
 
 from frameloop import claims, machine, piece, reading, work
 
@@ -34,6 +35,30 @@ class PendingTests(unittest.TestCase):
         self.assertEqual(asked(scene, "reading-"), [])
         self.assertTrue(piece.outside(owners, "list.py"))
         self.assertIsNone(piece._approved_base([{"event": "prompt"}], 1))
+
+    def test_work_pending_for_a_plan_survives_a_newer_plan(self):
+        scene = Scene(self)
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="Plan A.")
+        scene.picked(lay([entry("R", R)], [(P, ["R"])], asked="Plan A."), "--ticked", "0")
+        scene.turn(lambda: scene.write("a.py", "a = 1\n"))
+        scene.picked(lay([entry("S", S)], [(Q, ["S"])], asked="Made up."), "--ticked", "0")
+
+        frame = claims.load(scene.project)
+        key = next(key for key, each in piece.of(frame).items() if each["words"] == P)
+        handle = reading.handles(frame)[key]
+        scene.hook("UserPromptSubmit", prompt="Carry A now.")
+        scene.shell(f": frame-loop carries {handle}", call="carry-a")
+        scene.shell(f": frame-loop done {handle}", call="done-a")
+        scene.hook("Stop", stop_hook_active=False)
+
+        held = work.chain(scene.project, scene.where)
+        owners = piece.owners_at(scene.project, scene.where, held.snaps[-1].tree)
+        writer = "\n".join(call["stdin"] for call in scene.calls("claude"))
+        self.assertFalse(piece.outside(owners, "a.py"))
+        self.assertIn("a = 1", writer)
+        self.assertEqual(len(asked(scene, "reading-")), 1)
 
 
 if __name__ == "__main__":
