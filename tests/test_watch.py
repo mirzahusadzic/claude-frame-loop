@@ -30,6 +30,16 @@ class KeptTests(unittest.TestCase):
 
 
 class WatchTests(unittest.TestCase):
+    def test_the_persons_switch_before_a_sessions_end_is_theirs_at_the_next_start(self):
+        scene = Scene(self)
+        scene.hook("SessionStart", source="startup")
+        scene.by_hand("switch", "on")  # typed in a session with no prompt in it, as a first look at a project is
+        scene.hook("SessionEnd", reason="prompt_input_exit")  # lets the session's calls go, and looks at nothing
+        said = json.dumps(scene.hook("SessionStart", source="startup"))
+        self.assertNotIn(words.OWN_THINGS["switch"], said)  # no other hand is told
+        self.assertIsNone(machine.live(scene.where, scene.session).get("alert"))
+        self.assertTrue(watch.trust(scene.where, take=False).switch)  # taken as theirs
+
     def test_own_follows_the_bytes_a_hooks_write_left_and_nothing_else(self):
         scene = Scene(self)
         name = f"{machine.ACCOUNTS}/made-up.json"

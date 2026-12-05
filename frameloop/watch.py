@@ -748,10 +748,16 @@ def _changed(held: dict, now: dict, when: str, tool: str, plans=None) -> list[Ch
 
 
 def _since_hook(held: dict) -> list[dict]:
-    """The entries since the hooks last looked: a hook's own write in the middle of its event is no look."""
+    """The entries since the hooks last looked: a hook's own write in the middle of its event is no look, nor a
+    session's end, which lets its calls go and records no file, so a write of the person's own hand before it is
+    still theirs at the next look."""
     numbers = _numbers(held)
     last = max(
-        (n for n in numbers if held["chain"][str(n)]["by"] == "hook" and held["chain"][str(n)].get("event") != KEPT),
+        (
+            n
+            for n in numbers
+            if held["chain"][str(n)]["by"] == "hook" and held["chain"][str(n)].get("event") not in (KEPT, "SessionEnd")
+        ),
         default=-1,
     )
     return [held["chain"][str(n)] for n in numbers if n > last]
