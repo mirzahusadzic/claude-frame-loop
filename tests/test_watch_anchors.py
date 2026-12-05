@@ -171,5 +171,39 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(watch._read(scene.where)[1], "broken")
 
 
+class LicenceHandTests(unittest.TestCase):
+    def test_hand_entry_takes_hand_branch_only_for_a_look_outside_a_call(self):
+        """Calls the private helper because the road is a form check of the hand branch."""
+        kept = {"ticks": [], "sets": {}, "switch": "off", "upto": 0}
+        look = {
+            "chain": {"0": {"n": 0, "by": "hand", "look": True, "during": [], "at": 1000.0}},
+            "kept": dict(kept),
+            "calls": {},
+        }
+        self.assertTrue(watch._licence(look, 0, set()))
+        plain = {
+            "chain": {"0": {"n": 0, "by": "hand", "at": 1000.0}},
+            "kept": dict(kept),
+            "calls": {},
+        }
+        self.assertFalse(watch._licence(plain, 0, set()))
+        in_call = {
+            "chain": {
+                "0": {
+                    "n": 0,
+                    "by": "hook",
+                    "event": "PreToolUse",
+                    "session": "s",
+                    "call": "c1",
+                    "at": 1000.0,
+                },
+                "1": {"n": 1, "by": "hand", "look": True, "during": [], "at": 1010.0},
+            },
+            "kept": dict(kept),
+            "calls": {},
+        }
+        self.assertFalse(watch._licence(in_call, 1, set()))
+
+
 if __name__ == "__main__":
     unittest.main()

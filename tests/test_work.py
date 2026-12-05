@@ -481,5 +481,37 @@ class ElsewhereTests(unittest.TestCase):
         self.assertEqual(code, 0, said)  # never «not a git repository» for a folder in one
 
 
+class SnapshotIndexTests(unittest.TestCase):
+    def test_snapshot_clears_assume_unchanged_and_skip_worktree_so_work_counts(self):
+        scene = Scene(self)
+        scene.write("a.py", "one\n")
+        scene.write("b.py", "one\n")
+        scene.commit()
+        before = work.snapshot(scene.project, scene.where)
+        scene.git("update-index", "--assume-unchanged", "a.py")
+        scene.git("update-index", "--skip-worktree", "b.py")
+        scene.write("a.py", "two\n")
+        scene.write("b.py", "two\n")
+        after = work.snapshot(scene.project, scene.where)
+        self.assertEqual(work.changed(scene.project, scene.where, before, after), ["a.py", "b.py"])
+
+
+class BlankRoadsTests(unittest.TestCase):
+    def test_blank_fails_where_batch_header_is_not_plain(self):
+        scene = Scene(self)
+        scene.write("shop.py", "hello\n")
+        tree = work.snapshot(scene.project, scene.where)
+        real_git = work.git
+
+        def fake(cwd, *args, **kwargs):
+            if "cat-file" in args and "--batch" in args and "--batch-check" not in args:
+                return "not-a-header\n"
+            return real_git(cwd, *args, **kwargs)
+
+        with mock.patch.object(work, "git", side_effect=fake):
+            with self.assertRaises(work.GitFailed):
+                work.blank(scene.project, scene.where, tree, ["shop.py"])
+
+
 if __name__ == "__main__":
     unittest.main()

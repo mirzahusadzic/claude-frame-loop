@@ -4,6 +4,9 @@ during a call, is told as any file the tool decides by is."""
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import os
+import sys
+import time
 import unittest
 
 from scene import Scene, shop
@@ -146,6 +149,56 @@ class ShapeTests(unittest.TestCase):
                 machine.keep_json(scene.where / watch.WATCH, held)
                 self.assertEqual(watch._read(scene.where)[1], "broken")
                 self.assertEqual(watch.trust(scene.where), watch.Trust(frozenset(), {}, False))
+
+
+class SwitchedSinceTests(unittest.TestCase):
+    def test_switched_since_needs_a_sound_watch_a_time_and_a_hand_write_out_of_any_call(self):
+        scene = Scene(self)
+        self.assertFalse(watch.switched_since(scene.where, time.time()))  # no watch kept yet
+        machine.keep_json(scene.where / watch.WATCH, {})  # well formed JSON, but no sound watch
+        self.assertFalse(watch.switched_since(scene.where, time.time()))
+        before = time.time()
+        code, answer = scene.by_hand("switch", "on")
+        self.assertEqual(code, 0, answer)
+        self.assertTrue(watch.switched_since(scene.where, before))  # the person's own hand, after the time
+        self.assertFalse(watch.switched_since(scene.where, time.time()))  # nothing set since
+        self.assertFalse(watch.switched_since(scene.where, "now"))  # no time to stand after
+        self.assertFalse(watch.switched_since(scene.where, None))
+        scene.hook("SessionStart")
+        scene.hook("PreToolUse", tool_name="Bash", tool_use_id="call-1", tool_input={})
+        during = time.time()
+        machine.set_switch(scene.where, False)  # the person's hand while a call is out: recorded with the call
+        self.assertFalse(watch.switched_since(scene.where, during))  # a switch made in a call counts for nothing
+
+
+class ContentLinkTests(unittest.TestCase):
+    @unittest.skipIf(sys.platform == "win32", "a link needs a right Windows hands seldom grant")
+    def test_a_link_is_no_plain_file_so_it_digests_to_none(self):
+        scene = Scene(self)
+        machine.folders(scene.where)
+        (scene.where / "target.json").write_text("{}\n", "utf-8")
+        os.symlink(scene.where / "target.json", scene.where / "linked.json")
+        self.assertIsNone(watch._content(scene.where, "linked.json"))  # a link is never opened, not a failure
+        self.assertIsNotNone(watch._content(scene.where, "target.json"))
+
+
+class FiltersOffTakeTests(unittest.TestCase):
+    def test_a_recorded_filters_off_entry_taken_from_the_chain_drops_the_kept_trust(self):
+        scene = shop(Scene(self))
+        code, answer = scene.by_hand("filters", "on")
+        self.assertEqual(code, 0, answer)
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        self.assertTrue(watch.trust(scene.where, take=False).filters)
+        held, how = watch._read(scene.where)
+        self.assertEqual(how, "ok")
+        self.assertEqual(held["kept"].get("filters"), "on")
+        code, answer = scene.by_hand("filters", "off")
+        self.assertEqual(code, 0, answer)
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        self.assertFalse(watch.trust(scene.where, take=False).filters)
+        held, how = watch._read(scene.where)
+        self.assertEqual(how, "ok")
+        self.assertNotIn("filters", held["kept"])
 
 
 if __name__ == "__main__":

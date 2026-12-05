@@ -924,5 +924,15 @@ class FrameTests(unittest.TestCase):
         self.assertFalse(recoil.ready(tree, ticks, recoil.standings(tree, ticks, True, pieces={}), {}))
 
 
+class AcyclicRoadsTests(unittest.TestCase):
+    def test_duplicate_ids_keep_the_old_walk_answer(self):
+        """The helper is called directly: the form refuses duplicate ids first, so no proposal reaches it with them,
+        and a direct call keeps the old walk's answer."""
+        first = entry("R", IM1, rests=[on_item("Q")])
+        second = entry("R", EV1, rests=[])
+        third = entry("Q", IM2, rests=[])
+        self.assertIsNone(ledger._acyclic([first, second, third], "ledger"))
+
+
 if __name__ == "__main__":
     unittest.main()

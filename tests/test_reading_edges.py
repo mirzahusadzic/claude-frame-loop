@@ -11,10 +11,12 @@ from contextlib import nullcontext
 from pathlib import Path
 from unittest import mock
 
+import hold_lock
 from scene import Scene, claim
+from test_evidence import judged, part
 from test_footprint import work_on
 from test_judged import judging
-from test_pieces import P
+from test_pieces import P, R
 
 from frameloop import claims, machine, reading, words
 
@@ -258,6 +260,50 @@ class EvidenceEdgeTests(unittest.TestCase):
         ):
             self.assertIsNone(reading._inside(where, "runs/a-place/runs"))
         self.assertFalse(reading._of([], "limits", claim(L), {}))
+
+
+class StoodEdgeTests(unittest.TestCase):
+    def test_a_reading_with_no_gadfly_version_is_read_again_but_not_kept_as_stood(self):
+        """A reread needs a version to key what it keeps; without one, its outcome still stands for this process."""
+        scene, (first, _) = judged(self)
+        reading._STOOD.clear()
+        with mock.patch.object(reading, "_gadfly_version", return_value=None):
+            self.assertIsNone(reading.stands(scene.where, first, "", part(scene, R), soon()))
+        self.assertFalse((scene.where / machine.STOOD).exists())
+
+    def test_a_missing_or_too_old_gadfly_gives_no_version_for_a_stood_reading(self):
+        """Directly reach the version lookup's two refusal states, before any reading can be asked."""
+        with mock.patch.object(reading.shutil, "which", return_value=None):
+            self.assertIsNone(reading._gadfly_version(soon()))
+        with (
+            mock.patch.object(reading.shutil, "which", return_value="/a-made-up-gadfly"),
+            mock.patch.object(reading, "_too_old", return_value=words.GADFLY_NO_VERSION),
+        ):
+            self.assertIsNone(reading._gadfly_version(soon()))
+
+    def test_a_stat_that_disappears_after_the_version_check_uses_the_stateless_key(self):
+        """Directly reach the version lookup's stat race: the executable passed its floor, then its path vanished."""
+        program, version = "/a-made-up-gadfly", (0, 17, 2)
+        with (
+            mock.patch.object(reading.shutil, "which", return_value=program),
+            mock.patch.object(reading, "_too_old", return_value=None),
+            mock.patch.object(reading.Path, "stat", side_effect=OSError),
+            mock.patch.dict(reading._VERSIONS, {(program, None): version}, clear=True),
+        ):
+            self.assertEqual(reading._gadfly_version(soon()), version)
+
+
+class StoodLockTests(unittest.TestCase):
+    def test_a_stood_result_is_let_go_where_the_watch_is_locked(self):
+        """Hold the watch's lock by another process: the optional write is let go, not cached or written."""
+        scene = Scene(self)
+        hold_lock.holder(self, scene.where)
+        before = {scene.where: {"kept": "rests"}}
+        with mock.patch.dict(reading._KEPT, before, clear=True):
+            with mock.patch.object(machine, "LOCK_SECONDS", 0.01):
+                self.assertIsNone(reading._keep_stood(scene.where, "new", "gap"))
+            self.assertEqual(reading._KEPT, before)
+        self.assertFalse((scene.where / machine.STOOD).exists())
 
 
 class CallEdgeTests(unittest.TestCase):

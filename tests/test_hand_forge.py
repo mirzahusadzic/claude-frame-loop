@@ -114,6 +114,32 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(ran, work.Ran(None, False, False))
         self.assertFalse(marker.exists())
 
+    def test_a_command_whose_end_cannot_take_the_lock_keeps_its_call(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        where = scene.where
+        real, calls = machine._locked, []
+
+        def locked(where_arg, seconds=None):
+            calls.append(seconds)
+            if len(calls) == 2:
+                raise machine.Locked()
+            return real(where_arg, seconds)
+
+        ran = []
+        with mock.patch.object(machine, "_locked", locked):
+            with watch.commanding(where) as may:
+                self.assertTrue(may)
+                ran.append(True)
+                self.assertEqual(watch.out(where), [watch.COMMAND])
+            self.assertEqual(ran, [True])
+            self.assertEqual(watch.out(where), [watch.COMMAND])
+            with self.assertRaises(watch.CallOut) as refused:
+                machine.set_filters(where, True, strict=True)
+            self.assertEqual(refused.exception.args, (watch.COMMAND,))
+        self.assertEqual(ran, [True])
+        self.assertEqual(watch.out(where), [watch.COMMAND])
+
 
 if __name__ == "__main__":
     unittest.main()

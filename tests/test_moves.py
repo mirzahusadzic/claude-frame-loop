@@ -4,6 +4,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import difflib
 import re
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -133,6 +134,22 @@ class MoveTests(unittest.TestCase):
         self.assertEqual(moves(text), [(4, "pkg/move.py")])
         self.assertIn("def copied():", added(text))
         self.assertNotIn("pkg/copy_source.py", {path for _, path in moves(text)})
+
+    def test_two_sources_for_one_new_run_tell_the_move_once_and_a_copy_left_behind_is_no_move(self):
+        block = "def shared():\n    first = 1\n    second = 2\n    return first + second\n"
+        scene = Scene(self)
+        scene.fakes(claude={"result": "1. The shared block moves to its new file."})
+        old, new, _ = stage(
+            scene,
+            {"pkg/a.py": block, "pkg/b.py": block, "pkg/copy_source.py": block + block},
+            {"pkg/copy_source.py": block, "pkg/target.py": block},
+        )
+        account.make(scene.project, scene.where, old, new, time.monotonic() + 60)
+        (call,) = scene.calls("claude")
+        mark = words.MOVED.format(n=4, path="pkg/a.py")
+        self.assertEqual(call["stdin"].count(mark), 1)
+        self.assertNotIn(words.MOVED.format(n=4, path="pkg/b.py"), call["stdin"])
+        self.assertNotIn(words.MOVED.format(n=4, path="pkg/copy_source.py"), call["stdin"])
 
     def test_files_in_any_order_give_the_same_writer_input(self):
         scene = Scene(self)

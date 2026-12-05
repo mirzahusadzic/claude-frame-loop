@@ -533,5 +533,124 @@ class FinishedPlansSilentDropTests(unittest.TestCase):
         self.assertIn(name, watch.files(scene.where, scene.project))
 
 
+class SoundFormTests(unittest.TestCase):
+    """Direct form checks of every unsound shape: each mutates one thing of a valid watch."""
+
+    def valid(self):
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        scene.approve("")
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        return scene, json.loads((scene.where / watch.WATCH).read_text("utf-8"))
+
+    def check_broken(self, scene, bad, name):
+        self.assertFalse(watch._sound(json.loads(json.dumps(bad))), name)
+        (scene.where / watch.WATCH).write_text(json.dumps(bad) + "\n", "utf-8")
+        self.assertEqual(watch._read(scene.where), (None, "broken"), name)
+        said = json.dumps(scene.hook("UserPromptSubmit", prompt="Made up."), ensure_ascii=False)
+        self.assertTrue(any(words.watch_changed(lost, words.WHEN_SINCE) in said for lost in (False, True)), name)
+
+    def test_each_unsound_form_is_broken(self):
+        scene, valid = self.valid()
+
+        def copy():
+            return json.loads(json.dumps(valid))
+
+        numbers = watch._numbers(valid)
+        first = str(numbers[0])
+        last = str(numbers[-1])
+        newest_sets = max(
+            n for n in numbers if valid["chain"][str(n)]["by"] == "hand" and valid["chain"][str(n)].get("sets")
+        )
+        cases = []
+
+        def mutate(name, fn):
+            bad = copy()
+            fn(bad)
+            cases.append((name, bad))
+
+        mutate("extra key", lambda bad: bad.update(extra=1))
+        mutate("missing key", lambda bad: bad.pop("calls"))
+        mutate("content not a dict", lambda bad: bad.update({watch.CONTENT: []}))
+        mutate("content values not strings", lambda bad: bad.update({watch.CONTENT: {"a": 123}}))
+        mutate("rows not a list", lambda bad: bad.update(rows={}))
+        mutate("rows element not a string", lambda bad: bad.update(rows=[None]))
+        mutate("calls not a dict", lambda bad: bad.update(calls=[]))
+
+        def bad_key(bad):
+            bad["chain"]["bad"] = bad["chain"].pop(first)
+
+        mutate("chain key not canonical", bad_key)
+
+        def gap(bad):
+            mid = str(numbers[len(numbers) // 2])
+            del bad["chain"][mid]
+
+        mutate("chain run with a gap", gap)
+        mutate("boundary of the wrong form", lambda bad: bad.update(boundary="bad"))
+        mutate("boundary below zero", lambda bad: bad.update(boundary=-1))
+        mutate("boundary past the end", lambda bad: bad.update(boundary=numbers[-1] + 100))
+        mutate("entry by neither hand", lambda bad: bad["chain"][first].update(by="other"))
+        mutate("entry number mismatch", lambda bad: bad["chain"][first].update(n=9999))
+        mutate("entry prev mismatch", lambda bad: bad["chain"][last].update(prev="bad"))
+
+        def below_sets(bad):
+            bad.update(boundary=newest_sets - 1)
+            self.assertGreaterEqual(bad["boundary"], 0)
+            self.assertLess(bad["boundary"], newest_sets)
+
+        mutate("boundary below a newer sets entry", below_sets)
+        mutate("last state not the files", lambda bad: bad["files"].update({"extra-name": "state-1"}))
+
+        def restate(bad):
+            bad["chain"][last]["state"] = watch._state(bad)
+
+        def extra_kept(bad):
+            bad["kept"]["extra"] = 1
+            restate(bad)
+
+        mutate("kept with an extra key", extra_kept)
+
+        def missing_upto(bad):
+            del bad["kept"]["upto"]
+            restate(bad)
+
+        mutate("kept missing upto", missing_upto)
+
+        def switch_case(bad):
+            bad["kept"]["switch"] = "ON"
+            restate(bad)
+
+        mutate("kept switch neither on nor off", switch_case)
+
+        def filters_bad(bad):
+            bad["kept"]["filters"] = "maybe"
+            restate(bad)
+
+        mutate("kept filters kept off", filters_bad)
+
+        def sets_bad(bad):
+            bad["kept"]["sets"] = []
+            restate(bad)
+
+        mutate("kept sets not a dict", sets_bad)
+
+        def upto_bad(bad):
+            bad["kept"]["upto"] = "bad"
+            restate(bad)
+
+        mutate("kept upto not an int", upto_bad)
+
+        def tick_bad(bad):
+            bad["kept"]["ticks"] = [123]
+            restate(bad)
+
+        mutate("kept tick not a string", tick_bad)
+        for name, bad in cases:
+            with self.subTest(case=name):
+                self.check_broken(scene, bad, name)
+        (scene.where / watch.WATCH).write_text(json.dumps(valid) + "\n", "utf-8")
+
+
 if __name__ == "__main__":
     unittest.main()
