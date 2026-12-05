@@ -764,7 +764,8 @@ class OneTurnTests(unittest.TestCase):
         out = done_turn(scene, handle)
         self.assertNotIn("decision", out)  # its mismatch is under a task the person closed: it recoils no more
         head = shown(out).splitlines()[0]
-        self.assertTrue(head.endswith(words.SEP + words.BLOCK_CLOSED.format(n=1)), head)  # closed, never passed
+        counted = words.SEP.join([f"1 {words.FULFILLED}", words.BLOCK_CLOSED.format(n=1)])
+        self.assertIn(f"{words.SEP}{counted}{words.SEP}", head)  # closed, never passed: «1 passed · 1 closed by you»
 
     def test_a_plan_changed_under_a_task_with_the_reason_about_it_is_a_reframe_never_a_dismissal(self):
         other = "Every note keeps its tags."
