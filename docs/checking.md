@@ -143,6 +143,8 @@ software do, written for that change.
   reads a file whose path marks it as a test, or one the project marks as made by a program.
 - **What the writer reads.** Python that parses, with every comment and docstring taken out, and
   other code with its whole-line comments taken out, in the languages it knows. Each page of the documentation it reads on its own, as what that page now tells.
+- **Moved code.** Three lines or more of code moved unchanged from one place to another reach the writer as moved,
+  with where they came from, so the account does not tell them as new.
 - **What a line of it says.** One thing a person using or running the software could observe. The form faults a line
   that quotes code or a name of the change's code, names a path or a file of the change but in a command a person
   types, or tells how the code was before.

@@ -121,6 +121,9 @@ Only the first road goes through the reader.
   passes, the readings found it in that account.
 - **What the first road cannot show.** Nothing ran the software, and an account can be wrong or leave something out. So
   a row that must be true of the software as it runs takes the second road.
+- **What no account shows.** An account tells what the software does, never a test, a comment or a page's layout. So
+  a task such as «It comes with a test.» or «It has a heading of its own.» takes a command of its own, such as the
+  whole suite passing or a search for the heading.
 - **The second road: a command.** A command you approved runs
   on your machine as you at the turn's end that declares its piece done. When it passes, it ran here and ended well,
   exiting with 0.
@@ -243,3 +246,6 @@ A frame file an older release wrote is never read as this release's, and never s
 - **Any other frame left out stays.** A frame file that is not JSON, or of a form no release wrote, is a fault to mend:
   no plan is written over it until you mend it or move it aside.
 - **0.2.1's folder.** Its `.frame-loop/` folder is never read, and you can remove it.
+- **Approvals kept in an older form.** Approvals and a switch an earlier release kept in a form this one does not read
+  start afresh, with the check off, and one line says so. Turn the check on with `/frame-loop on`, and ask for the
+  plan again.
