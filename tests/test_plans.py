@@ -17,7 +17,7 @@ from test_judged import TASK, judging, relaid, tasked
 from test_pieces import P, S, piece
 
 from frameloop import __main__ as command
-from frameloop import approval, claims, hold, hooks, ledger, machine, proposal, reading, watch, words
+from frameloop import approval, claims, hold, hooks, ledger, machine, proposal, reading, watch, words, work
 from frameloop import piece as pieces
 
 E = "Counts are kept for a year."
@@ -118,6 +118,31 @@ class FinishedPlanTests(unittest.TestCase):
         self.assertEqual(answer["retired"], words.retired(1))
         ((_, held),) = lefted(scene).items()
         self.assertEqual((held["plan"], [each["words"] for each in held["claims"]]), (first, [P]))
+
+    def test_with_the_check_off_a_plan_done_is_not_found_done_where_its_work_cannot_be_snapshot(self):
+        """The helper is called directly, with the snapshot each event may lack: Git filters untrusted, or git gone."""
+        from test_checked import handle_for
+
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        approve(scene, command_plan("Order", P, "Y1", "The order command passes."))
+        handle = handle_for(scene, P)
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        seen = hooks.see(scene.project)._replace(snap=None)
+        self.assertEqual(hooks._done_off(seen), {claims.plan_of(row(scene, P))})  # done, as the snapshot shows it
+        for failure in (work.Filters, work.GitFailed, work.GitMissing):
+            with self.subTest(failure=failure.__name__), mock.patch.object(work, "snapshot", side_effect=failure()):
+                self.assertEqual(hooks._done_off(seen), set())
+
+    def test_files_told_outside_the_plan_are_kept_as_told_where_no_project_is_known(self):
+        """The helper is called directly: with no project, neither the chain nor the work can be read for them."""
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        approve(scene, command_plan("Order", P, "Y1", "The order command passes."))
+        seen = hooks.see(scene.project)
+        told = {"event": "turn", "outside": {"pieces": hooks._pieces_now(seen), "paths": ["notes.txt"]}}
+        self.assertEqual(hooks._outside_kept(seen._replace(project=None), [told]), ["notes.txt"])
+        self.assertEqual(hooks._outside_kept(seen, [{**told, "outside": {**told["outside"], "paths": []}}]), [])
 
     def test_a_finished_plan_leaves_at_the_next_approval_and_not_before(self):
         scene = Scene(self)

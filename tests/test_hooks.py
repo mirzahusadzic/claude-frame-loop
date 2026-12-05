@@ -111,6 +111,31 @@ def unmade_pattern(template):
     return "^" + template.replace("{n}", r"\d+") + "$"
 
 
+class StartedTests(unittest.TestCase):
+    def test_a_start_folder_git_cannot_root_leaves_the_event_its_own_folder(self):
+        """The session's start folder is read back, and git cannot be run for it: the event's own folder is the
+        project, as though the session had started there."""
+        scene = shop(Scene(self))
+        scene.hook("SessionStart")
+        gone = scene.project.parent / "gone"
+        rooted = work.root
+
+        def root(path):
+            if path == str(gone):
+                raise work.GitMissing()
+            return rooted(path)
+
+        before = len(machine.logged(scene.where))
+        with (
+            mock.patch.object(machine, "session_started", return_value=gone),
+            mock.patch.object(work, "root", side_effect=root) as asked,
+        ):
+            scene.hook("UserPromptSubmit", prompt="Made up.")
+        self.assertIn(mock.call(str(gone)), asked.call_args_list)
+        rows = machine.logged(scene.where)[before:]
+        self.assertEqual([row["session"] for row in rows if row.get("event") == "prompt"], [scene.session])
+
+
 class SaysWhatItDoesTests(unittest.TestCase):
     """The sentences that claimed more than the code does now say what it does."""
 

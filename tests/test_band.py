@@ -12,6 +12,7 @@ from scene import C, D, Scene, passing, shop, texts, unmade
 from test_footprint import work_on
 from test_judged import TASK, judging, tasked
 
+from frameloop import __main__ as command
 from frameloop import hooks, machine, words
 
 BAND_FORM = re.compile(r"\d+ of \d+ ")  # the band's count of the whole tree, "1 of 6 fulfilled"
@@ -274,6 +275,17 @@ class DrawingNameTests(unittest.TestCase):
         source = (Path(__file__).resolve().parent.parent / "hooks" / "band.tsx").read_text("utf-8")
         hidden = re.findall(r"\(\s*h\s*[,):]|\bh\s*=>|\b(?:const|let|var)\s+h\b", source)
         self.assertEqual(hidden, [])
+
+
+class TaskFormTests(unittest.TestCase):
+    def test_a_task_line_out_of_form_is_not_listed(self):
+        """The helper is called directly: it keeps the live file's open tasks in the forms the hooks wrote."""
+        for each in ([1, "Notes are listed."], [1, "Notes are listed.", "open", None, False]):
+            with self.subTest(each=each):
+                self.assertTrue(command._task_in_form(each))
+        for each in ([1], ["1", "Notes are listed."], [1, 2], [1, "Notes.", "open"], [1, "Notes.", "made up", None, 0]):
+            with self.subTest(each=each):
+                self.assertFalse(command._task_in_form(each))
 
 
 if __name__ == "__main__":
