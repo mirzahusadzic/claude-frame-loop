@@ -469,12 +469,13 @@ def turn_owners(
 ) -> tuple[dict, frozenset, dict]:
     """The owner of each line of the work as this turn's end leaves it: from the owners the last turn's end kept,
     each stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries`
-    marker of this session's turn to its next marker. What changed before the turn's prompt is no turn's, UNSAID. What
-    the turn changed while no piece was carried is, where `waiting` names a plan with a piece not done, as (its plan,
-    its pieces' claim ids), that plan's pending work (`pending`), which the first piece of it carried takes, in this
-    turn or a later one, with the commit that work began at; else UNSAID, outside the plan for good. A marker bounds a
-    window by the snapshot it kept (`hooks._window`). With them, each path that still holds work no piece took: work
-    outside the plan; and each piece that took pending work, with the commit it began at."""
+    marker of this session's turn to its next marker. What changed before the turn's prompt is no turn's, UNSAID;
+    where an approval follows the last turn and no prompt follows it, the proposal's tree stands as that prompt, so work
+    before approval stays UNSAID. What the turn changed while no piece was carried is, where `waiting` names a plan with
+    a piece not done, as (its plan, its pieces' claim ids), that plan's pending work (`pending`), which the first piece
+    of it carried takes, in this turn or a later one, with the commit that work began at; else UNSAID, outside the plan
+    for good. A marker bounds a window by the snapshot it kept (`hooks._window`). With them, each path that still holds
+    work no piece took: work outside the plan; and each piece that took pending work, with the commit it began at."""
     tree, owners = _kept_owners(held, len(held.snaps))
     if tree is None:
         return {}, frozenset(), {}
@@ -490,13 +491,14 @@ def turn_owners(
     boundary = watch.request_boundary(where)
     found = [row for row in (mine[: mine.index(markers[0])] if markers else mine) if row.get("event") == "prompt"]
     current = [row for row in found if watch.after(row, boundary)]
-    prompts = found if boundary is None else current or found[-1:]
+    start = (found if boundary is None else current)[:1]
+    base = start[0]["tree"] if start else _approved_base(rows, boundary)
     owner: Optional[str] = UNSAID
-    if prompts:  # what changed before the turn's prompt is no turn's
-        owners, paths = _followed(project, where, owners, tree, prompts[0]["tree"], UNSAID)
+    if base is not None:  # what changed before the turn's prompt, or the approval where none follows it, is no turn's
+        owners, paths = _followed(project, where, owners, tree, base, UNSAID)
         strayed |= set(paths)
-        tree, owner = prompts[0]["tree"], idle
-    since = _pending_since(held, idle, prompts[0].get("commit") if prompts else None)
+        tree, owner = base, idle
+    since = _pending_since(held, idle, start[0].get("commit") if start else None)
     for row in markers:
         owners, paths = _followed(project, where, owners, tree, row["tree"], owner)
         strayed |= set(paths) if _nobody(owner) else set()
@@ -511,6 +513,26 @@ def turn_owners(
     owners, paths = _followed(project, where, owners, tree, now, owner)
     strayed |= set(paths) if _nobody(owner) else set()
     return owners, frozenset(path for path in strayed if outside(owners, path)), adopted
+
+
+def _approved_base(rows: list, boundary: Optional[int]) -> Optional[str]:
+    """The tree of the newest proposal before an approval that follows the last turn: where no prompt follows approval,
+    that is the work the person had before it. None where no such proposal is kept."""
+    if boundary is None:
+        return None
+    for row in reversed(rows):
+        if row.get("event") == "turn":
+            return None
+        anchor = row.get("watch")
+        if (
+            row.get("event") == "proposal"
+            and isinstance(row.get("tree"), str)
+            and isinstance(anchor, dict)
+            and type(anchor.get("n")) is int
+            and anchor["n"] <= boundary
+        ):
+            return row["tree"]
+    return None
 
 
 def _pending_since(held: work.Chain, tag: str, began: Optional[str]) -> Optional[str]:
