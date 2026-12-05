@@ -145,6 +145,7 @@ class RestTests(unittest.TestCase):
         listed = words.pieces_block(spent, tasks, listed={2}).splitlines()
         self.assertTrue(listed[0].endswith("1 of 2 tasks settled · 1 closed by you"), listed[0])  # the head counts all
         self.assertFalse(any("The marker file exists." in line for line in listed))  # the list, those listed alone
+        self.assertEqual(words.alerted(told[0], ["No name before it."]), f"{told[0]}\n  No name before it.")
 
     def test_where_the_person_closed_any_task_the_head_leads_with_those_settled_then_each_part_once(self):
         spent = Spent(seconds=3, writer=0, records=0, tokens=None)

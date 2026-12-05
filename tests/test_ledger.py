@@ -933,6 +933,13 @@ class AcyclicRoadsTests(unittest.TestCase):
         third = entry("Q", IM2, rests=[])
         self.assertIsNone(ledger._acyclic([first, second, third], "ledger"))
 
+    def test_the_old_walk_reads_a_shared_rest_once(self):
+        """The helper is called directly: two items resting on one item, which the walk reads once."""
+        top = entry("T", IM1, rests=[on_item("A"), on_item("B")])
+        left, right = entry("A", IM2, rests=[on_item("D")]), entry("B", EV1, rests=[on_item("D")])
+        shared = entry("D", "Each note keeps its tags.", rests=[])
+        self.assertIsNone(ledger._acyclic_walk([top, left, right, shared], "ledger"))
+
 
 if __name__ == "__main__":
     unittest.main()

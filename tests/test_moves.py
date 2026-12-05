@@ -194,5 +194,14 @@ class MoveTests(unittest.TestCase):
             self.assertNotEqual(account._rules(), account.RULES)
 
 
+class InPlaceTests(unittest.TestCase):
+    def test_lines_that_changed_only_at_their_ends_are_no_move(self):
+        """The helper is called directly: a run the diff counts as removed and added at the same lines of one file,
+        its words unchanged, moved nowhere."""
+        before = "def shared():\n    first = 1\n    second = 2\n    return first + second\n"
+        after = "".join(f"{line}  \n" for line in before.splitlines())
+        self.assertEqual(account._moved([("pkg/a.py", before, after)]), [])
+
+
 if __name__ == "__main__":
     unittest.main()

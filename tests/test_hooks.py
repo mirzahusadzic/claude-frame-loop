@@ -672,6 +672,21 @@ class BehindTests(unittest.TestCase):
     def turns(self, scene):
         return [row for row in machine.logged(scene.where) if row.get("event") == "turn"]
 
+    def test_a_marked_turns_end_and_a_stop_from_no_project_mark_nothing_and_say_why(self):
+        scene = Scene(self)
+        event = {"hook_event_name": "Stop", "cwd": str(scene.outside), "session_id": scene.session, hooks.BEHIND: True}
+        self.assertEqual(hooks.respond(json.dumps(event)), "")  # in no repository: no project to mark
+        refused = scene.by_hand("where", cwd=scene.outside)[1]["said"]
+        self.assertEqual(
+            scene.by_hand("stop", scene.session, cwd=scene.outside), (1, {"stopping": False, "said": refused})
+        )
+
+    def test_a_mark_older_than_its_longest_stands_no_longer(self):
+        scene = shop(Scene(self))
+        machine.mark(scene.where, machine.BEHIND, scene.session, os.getpid())
+        self.assertTrue(machine.marked(scene.where, machine.BEHIND, scene.session, 600))
+        self.assertFalse(machine.marked(scene.where, machine.BEHIND, scene.session, 0))  # past its longest
+
     def test_the_marked_turns_end_leaves_its_mark_and_the_bands_child_owns_it_and_takes_it_out(self):
         scene = shop(Scene(self))
         scene.hook("UserPromptSubmit", prompt="Change the page.")

@@ -12,6 +12,7 @@ import sys
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import hold_lock
@@ -298,6 +299,16 @@ class StopAskedTests(unittest.TestCase):
 
 
 class StoppedCheckTests(unittest.TestCase):
+    def test_a_command_the_persons_off_stopped_while_it_ran_is_told_stopped(self):
+        """The helper is called directly: the off comes while the command runs, after it was let start."""
+        with (
+            mock.patch.object(hold.now, "halted", side_effect=[False, True]),
+            mock.patch.object(hold.work, "run", return_value=work.Ran(1, True, False)) as ran,
+        ):
+            got = hold._run("command", "The tests pass.", "exit 1", lambda: True, Path("."), time.monotonic() + 60)
+        ran.assert_called_once()
+        self.assertEqual(got, ("command", "The tests pass.", hold.STOPPED, [], None))  # stopped, never failed
+
     def test_a_check_the_person_stopped_holds_no_turn_and_its_command_is_told_not_run_never_failed(self):
         from test_checked import counted, passing
 
