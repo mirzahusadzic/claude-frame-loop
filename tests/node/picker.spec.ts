@@ -259,6 +259,20 @@ test('answers survive a new proposal: a row whose words and question stand uncha
   assert.deepEqual(rowsOf(done.open!).map(r => r.status), ['', '', 'Yes', 'Review', '', '', 'Review'])
 })
 
+test('an answer survives renumbering when its words and question stand', () => {
+  const answered = run([{ type: 'go', stop: 'c2p2' }, { type: 'yes' }], ready).state
+  const raw = JSON.parse(JSON.stringify({ ...PLAN, id: '5' }))
+  raw.items[2].ledger.parts.splice(0, 1) // removing 1a moves the answered extra from 1b to 1a
+  const done = run([{ type: 'changed', text: 'drop the first question' }, proposed(raw)], answered).state
+  const row = rowsOf(done.open!).find(r => r.text.includes('add prints the tags it kept.'))
+  assert.equal(done.open?.id, '5')
+  assert.equal(row?.id, 'c2p1')
+  assert.match(row?.text ?? '', /^   1a  Extra:/)
+  assert.equal(row?.status, 'Yes')
+  assert.deepEqual(done.open?.answered, ['c2p1'])
+  assert.equal(done.open?.cursor, 'c4')
+})
+
 test('a main turn ended: the line that told what they approved gives way to the band at rest', () => {
   const s = { ...EMPTY, ever: true, closing: 'frame-loop · approved 3 tasks in notes' }
   assert.equal(run([{ type: 'turned' }], s).state.closing, '')

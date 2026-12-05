@@ -10,7 +10,7 @@
 import type { Group, Open, Picker, Proposal } from '../../types'
 import { approveArgs } from './frameloop'
 import { LABELS } from './labels'
-import { answerKey, carried, firstCursor, firstGroup, groupRows, groupsOf, INPUT, isOffered, rowsOf, stopsOf } from './view'
+import { answerKey, firstCursor, firstGroup, groupRows, groupsOf, INPUT, isOffered, rowsOf, stopsOf } from './view'
 import type { RowView } from './view'
 
 type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; reads?: Open['reads'] }
@@ -76,12 +76,17 @@ const opened = (e: Shown, kept: string[] = []): Open => {
     id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.reads ? { reads: e.reads } : {}), cursor: '', answered: [], kept,
     changing: '', typed: '', changed: '', details: '', help: false, aside: false, writing: false, failed: '',
   }
-  const answered = carried(o)
+  const answered = keptAnswers(o)
   const group = firstGroup({ ...o, answered })
   return { ...o, answered, group, cursor: firstCursor({ ...o, answered, group }) }
 }
-// What a proposal that takes another's place keeps of it: each row answered yes, by its words and its question.
-const keptOf = (o: Open): string[] => [...o.kept, ...rowsOf(o).filter(r => r.status === 'Yes' && o.answered.includes(r.id)).map(answerKey)]
+// A row as a kept answer is known: its words and its question, without the picker's number.
+const keptKey = (r: RowView): string => answerKey({ ...r, text: r.text.replace(/^\s*\d+[a-z]?\s{2}/, '') })
+// Each row this proposal keeps answered yes by the one it takes the place of, or by the plan the person approved.
+const keptAnswers = (o: Open): string[] =>
+  rowsOf({ ...o, answered: [] }).filter(r => r.status === 'Review' && (o.kept.includes(keptKey(r)) || r.before)).map(r => r.id)
+// What a proposal that takes another's place keeps of it: each row answered yes, by its unnumbered words and question.
+const keptOf = (o: Open): string[] => [...o.kept, ...rowsOf(o).filter(r => r.status === 'Yes' && o.answered.includes(r.id)).map(keptKey)]
 
 // The line closed, nothing sent: the cursor back on the stop it opened under.
 const shut = (o: Open): Partial<Open> => ({ changing: '', typed: '', cursor: o.changing || o.cursor })
@@ -122,7 +127,7 @@ export const step = (s: Picker, e: Event): Step => {
       const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, ...(e.reads ? { reads: e.reads } : {}) }
       if (e.shown !== o.shown) { // the plan itself changed: shown as it now stands, the answers given here gone
         const fresh = { ...next, answered: [], changing: '', typed: '', details: '' }
-        const answered = carried(fresh)
+        const answered = keptAnswers(fresh)
         const group = firstGroup({ ...fresh, answered })
         return set({ ...fresh, answered, group, cursor: firstCursor({ ...fresh, answered, group }) }, [{ kind: 'focus' }])
       }

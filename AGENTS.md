@@ -496,7 +496,7 @@ How a plan is laid out in the pane, row by row, and what its rows ask.
 - **Layer and status** stand under `d` as the ledger gives them. They decide no state, but a row's tick covers its labels (`claims.claim_tick`), so another hand's change to one unticks the row.
 - **What was found** stands in Found alone, and under `d` of each row that rests on it (`frameloop.proposalOf`). A declared item nothing rests on asks as `Your words: …`.
 - **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work and the rows elsewhere, with no naught (`view.groupCount`), and the closing line the tasks (`view.tasksOf`).
-- **Answers kept.** A proposal that takes another's place keeps each `Yes` whose row's words and question stand (`view.answerKey`).
+- **Answers kept.** A proposal that takes another's place keeps each `Yes` whose row's words and question stand, without the picker's number in its key (`picker.keptKey`).
 - **What would leave.** Each row the plan laid out again would leave out stands in Decide under what the person takes on, answered yes like a risk (`view.rowsOf`, `proposal.leaving`).
 - **One line under a row.** Enter opens one `Input` (`Open.changing`): an empty Enter on a row under review answers yes, words go through the band's own submit, and esc or the ring moved off sends nothing.
 
