@@ -453,8 +453,24 @@ export const footLines = (sc: Screen): string[] => (sc.help.length ? [...helpLin
 // `y: yes`.
 export const footPieces = (sc: Screen): string[] => {
   const f = sc.foot
-  const keys = f.keys.map((k, i) => `${k.hotkey && sc.focused ? `${k.hotkey}: ${k.means}` : `${k.key} ${k.means}`}${i < f.keys.length - 1 ? ' · ' : ''}`)
-  return [...(f.lead ? [`${f.lead}${keys.length ? ' ' : ''}`] : []), ...keys]
+  const navigation = new Set([LABELS.keys.page, LABELS.keys.groups])
+  const pieces = (brief = false) => {
+    const keys = f.keys.map((k, i) => {
+      const means = brief && navigation.has(k.key) ? '' : k.means
+      const key = k.hotkey && sc.focused ? `${k.hotkey}: ${means}` : `${k.key} ${means}`
+      return `${key}${i < f.keys.length - 1 ? ' · ' : ''}`
+    })
+    return [...(f.lead ? [`${f.lead}${keys.length ? ' ' : ''}`] : []), ...keys]
+  }
+  const full = pieces()
+  // The host draws these keys too. Where leaving out only the two navigation meanings keeps them on one row, leave them
+  // out here as well, so what is measured and what is drawn do not diverge; the help list keeps both meanings whole.
+  const compact = pieces(true)
+  if (cells(full.join('')) > sc.width - 1 && cells(compact.join('')) <= sc.width - 1) {
+    for (const k of f.keys) if (navigation.has(k.key)) k.means = ''
+    return compact
+  }
+  return full
 }
 // The rows a text takes at the picker's width.
 const heightAt = (x: string, width: number) => Math.max(1, Math.ceil(cells(x) / Math.max(1, width)))

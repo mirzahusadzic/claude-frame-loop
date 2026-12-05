@@ -423,6 +423,19 @@ test('four, five and six rows draw only what the pane holds, the header and foot
   }
 })
 
+test('a paged review row with details keeps every acting key on one 81-column line', () => {
+  const o = run([{ type: 'group', to: 'work' }, { type: 'focus', stop: 'c4' }],
+    { open: opened(PIECES_FILE), waiting: [], told: [], ever: true, closing: '' }).state.open!
+  const sc = paneScreen(o, 81, 10, 'notes', '', false, true)
+  assert.ok(sc.foot.keys.some(k => k.key === LABELS.keys.page))
+  assert.equal(footRows(sc), 1)
+  assert.ok(cells(footPieces(sc).join('')) <= sc.width - 1)
+  assert.ok(cells(` ${footerText(sc.foot)}`) <= sc.width)
+  for (const key of ['y', LABELS.keys.enter, 'd', LABELS.keys.page, LABELS.keys.groups, 'h', LABELS.keys.esc]) {
+    assert.ok(sc.foot.keys.some(k => k.key === key), key)
+  }
+})
+
 test('a proposal of pieces shows each task numbered, its pieces as rows under it with their parts counted, then its questions', () => {
   const o = opened(PIECES_FILE)
   assert.deepEqual(rowsOf(o).map(r => [r.id, r.text, r.status]), [
