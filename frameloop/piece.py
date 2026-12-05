@@ -92,8 +92,8 @@ def address(
     footprint that is its own. Where the owners are kept (`owners_at`, or `owners` as this turn's end leaves them), a
     path where the piece owns lines is the text of its own lines, run by run, so a sibling's window or a line outside
     every window leaves it where it was; a path whose lines are not followed is its object there, a path gone as none;
-    and a path where it owns no line is not in it, as no work of its own lies there. Where no owners are kept, each
-    path is its object. The same address is the same content under the same question."""
+    and a path where it owns no line, or a link, is not in it, as no work of its own lies there. Where no owners are
+    kept, each path is its object. The same address is the same content under the same question."""
     rows = sorted([claims.row_id(place, each), claims.step_digest(each)] for each in piece["rows"])
     cid = claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0]))
     owners = owners_at(project, where, tree) if owners is None else owners
@@ -102,6 +102,8 @@ def address(
     for path in paths:
         tags = work.UNREAD if owners is None else owners.get(path, work.UNREAD)
         text = work.lines(project, where, tree, path) if tags != work.UNREAD else work.UNREAD
+        if ids.get(path) is None and text not in ([], work.UNREAD):
+            continue  # a link: its text is where it points, no work of its own (`work.trees`), so no line of the piece
         if text == work.UNREAD or len(text) != len(tags):
             found.append([path, ids.get(path)])
             continue

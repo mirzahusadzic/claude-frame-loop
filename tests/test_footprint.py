@@ -150,6 +150,27 @@ class FootprintTests(unittest.TestCase):
         link.make(self, scene.project / "notes.md", "tomorrow.md")
         self.assertEqual(address(scene), first)  # a link is no work: its work lies where it points
 
+    def test_a_link_made_in_its_window_and_pointed_elsewhere_after_its_done_opens_nothing(self):
+        from test_checked import counted, passing
+
+        scene = Scene(self)
+        scene.write("one.py", "one = 1\n")
+        scene.write("two.py", "two = 2\n")
+        handle, _ = counted(scene, on=True)
+        passing(scene)
+        scene.fakes(claude={"result": "1. The list is shown."}, gadfly={"readers": {"reading-": "rests"}})
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="carry")
+        link.make(self, scene.project / "link.py", "one.py")
+        scene.shell(f": frame-loop done {handle}", call="done")
+        scene.hook("Stop", stop_hook_active=False)
+        first = address(scene)
+        (scene.project / "link.py").unlink()  # the test's own link, made again to another file
+        link.make(self, scene.project / "link.py", "two.py")
+        said = scene.turn(lambda: None)
+        self.assertNotIn("link.py", said)  # a link is no work of the piece's: its text is where it points
+        self.assertEqual(address(scene), first)
+
     def test_the_turn_that_declares_it_done_keeps_its_address_in_the_chain(self):
         scene, handle = approved(self)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle[P]}", f"done {handle[P]}")
