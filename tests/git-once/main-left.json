@@ -1,5 +1,5 @@
 {
- "block": "frame-loop: no work changed since the last turn's end\nframe-loop: .frame/frame.json: not as the person ticked it; what rests on it is open\n  ~ The year flag has tests that run with all the rest.",
+ "block": "frame-loop · 7 of 12 tasks passed\n  .frame/frame.json: not as the person ticked it; what rests on it is open\n    ~ The year flag has tests that run with all the rest.",
  "chain": [
   [
    "40ec52f7b561c71886d79a18bae90550e57248aa",

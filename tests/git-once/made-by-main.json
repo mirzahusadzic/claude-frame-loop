@@ -1,5 +1,5 @@
 {
- "block": "frame-loop · none of 2 tasks passed\n  · open    1  Extra: The clock can shout the time. · open again\n  ✗ failed  2  Extra: The clock can print a dash. · ask Claude to fix it or close it\nframe-loop · 1 file changed outside the plan · not checked",
+ "block": "frame-loop · none of 2 tasks passed\n  1 file changed outside the plan · not checked",
  "chain": [
   [
    "ed0814c9da0519159c8821e1faa7b97cc1d3aead",
