@@ -102,6 +102,17 @@ test('the last line shows only the keys that act at the cursor, and all of them 
   assert.ok(footPieces(paneScreen(at(group(answered, 'work'), { type: 'focus', stop: piece.id }), 81, 30, 'notes', '', false, true)).join('').includes('o: build'))
 })
 
+test('the footer names Enter when Enter on OK builds the plan', () => {
+  const all = at(opened(PLAN), { type: 'yes' }, { type: 'yes' }, { type: 'yes' })
+  assert.equal(all.cursor, 'ok')
+  const sc = paneScreen(all, 81, 30, 'notes', '', false, true)
+  assert.deepEqual(sc.foot.keys.slice(0, 2), [
+    { key: 'o', means: LABELS.keys.build, hotkey: 'o' },
+    { key: LABELS.keys.enter, means: LABELS.keys.build },
+  ])
+  assert.ok(footPieces(sc).join('').length <= 80)
+})
+
 test('the bar counts down what is left to answer, and the cursor goes to the next row under review, then to OK', () => {
   const o = opened(PLAN)
   assert.equal(o.cursor, 'c2p0') // the first row under review

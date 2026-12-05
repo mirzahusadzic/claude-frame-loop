@@ -265,7 +265,7 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   if (o.writing) return close
   const offered = isOffered(o)
   const build: Key[] = offered ? [{ key: 'o', means: LABELS.keys.build, hotkey: 'o' }] : []
-  if (o.cursor === 'ok') return [...build, ...tail] // o approves here as everywhere it is offered, and enter on OK too
+  if (o.cursor === 'ok') return [...build, ...(offered ? [{ key: LABELS.keys.enter, means: LABELS.keys.build }] : []), ...tail]
   const enter = (means: string): Key => ({ key: LABELS.keys.enter, means })
   const row = groupRows(o).find(r => r.id === o.cursor)
   const review = row?.status === 'Review'
