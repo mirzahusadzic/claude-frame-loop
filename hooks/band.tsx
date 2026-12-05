@@ -188,10 +188,12 @@ const runBehind = async ($: $): Promise<void> => {
     // the person's block, whatever then goes to the agent: where the check holds the turn open, its reason is the block
     const block = typeof answer.systemMessage === 'string' ? answer.systemMessage
       : answer.decision === 'block' && typeof answer.reason === 'string' ? answer.reason : ''
-    await drawBlock($, block)
     // a prompt that waited through it carries the way on in, from the turn's row: the band then sends none
     const sendsOn = !stoppedHere && answer[WAITED] !== true // a stop of theirs, or a prompt that carries it, sends none
-    if (answer.decision === 'block' && typeof answer.reason === 'string' && sendsOn) wayOn = answer.reason
+    if (answer.decision === 'block' && typeof answer.reason === 'string' && sendsOn) {
+      if (wayOn) await drawBlock($, wayOn) // one a later check takes the place of: the person reads it here
+      wayOn = answer.reason // drawn once, where it goes: in the band's own message, or as a row where a prompt waits
+    } else await drawBlock($, block)
   } finally {
     checking = false
     end()
@@ -222,9 +224,9 @@ const checked = async ($: $) => {
   wayOn = ''
   if (!way) return
   const ran = await run($, 'line', [await $.session.id()], 15000)
-  if (waitsOf(ran)) return
+  if (waitsOf(ran)) return drawBlock($, way) // the waiting prompt carries it unseen: the person reads it as a row
   wayHeld = true
-  await $.prompt.submit({ text: way }).catch(() => undefined)
+  await $.prompt.submit({ text: way }).catch(() => drawBlock($, way))
 }
 
 // One event through the picker and its effects in order; answers what an effect has for the session to be told. Then

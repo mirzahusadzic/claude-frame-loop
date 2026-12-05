@@ -1574,9 +1574,20 @@ test('where nothing waited, the band sends the way on itself, and that turn\'s o
   await $.classic.Stop(STOP as any)
   await pause(30)
   expect(seen.submitted.at(-1)).toBe(way) // the band's own message, so the agent goes on by itself
+  expect(seen.rows).toEqual([]) // drawn once, in that message: never a row above it as well
   await $.classic.Stop(STOP as any) // that turn's own end, as the host holds a turn once
   await pause(30)
   expect(JSON.parse(seen.spawned.at(-1)?.input ?? '{}').stop_hook_active).toBe(true)
+})
+
+test('where `line` says a prompt waits, the way on goes in with it unseen, so the person reads it as a row', async ($, on) => {
+  const way = 'frame-loop · none of 1 task passed'
+  const { seen } = await world($, on, { waits: true, behind: async () => ({ decision: 'block', reason: way }) })
+  const before = seen.submitted.length
+  await $.classic.Stop(STOP as any)
+  await pause(30)
+  expect(seen.submitted.slice(before)).toEqual([]) // the waiting prompt carries it: no message of the band's
+  expect((await placed($, seen.rows[0] ?? '')).lines).toEqual([way])
 })
 
 test('/frame-loop off while a check runs behind the prompt stops that check first, then switches as the person', async ($, on) => {
