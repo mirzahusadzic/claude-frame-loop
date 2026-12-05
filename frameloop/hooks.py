@@ -1060,15 +1060,22 @@ def _pieces_now(seen: Seen) -> list[str]:
 
 def _outside_kept(seen: Seen, rows: list) -> list[str]:
     """The files the newest turn's end told outside the plan, where they still are: none once a plan is approved
-    after it, which a piece it did not know shows. What is read never turns on them; they are told in the block and
-    counted on the band."""
+    after it, which a piece it did not know shows, and none a piece carried since took whole, as the owners the
+    newest turn's end kept show. What is read never turns on them; they are told in the block and counted on the
+    band."""
     turns = [row for row in rows if row.get("event") == "turn"]
     kept = turns[-1].get("outside") if turns else None
     if not _pieced(seen) or not isinstance(kept, dict) or not isinstance(kept.get("pieces"), list):
         return []
     if not set(_pieces_now(seen)) <= set(kept["pieces"]):
         return []
-    return [path for path in kept.get("paths") or [] if isinstance(path, str)]
+    paths = [path for path in kept.get("paths") or [] if isinstance(path, str)]
+    turn = None
+    if paths and seen.project is not None:  # the chain is read once an event, and kept
+        snaps = work.chain(seen.project, seen.where).snaps
+        turn = next((snap for snap in reversed(snaps) if snap.kind == "turn" and snap.owners is not None), None)
+    owners = dict(turn.owners) if turn is not None else {}
+    return [path for path in paths if not piece.owned(owners.get(path))]
 
 
 def _undeclared(seen: Seen, ours: list[str], mine: dict, finished: dict, strayed) -> list[str]:

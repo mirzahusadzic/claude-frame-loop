@@ -373,6 +373,12 @@ def _followed(
     return found, paths
 
 
+def owned(runs) -> bool:
+    """Whether every line of a path, as the chain keeps its owners in runs, is a piece's: none changed outside every
+    window and none waiting for its plan's next piece; never for a path whose lines were not followed."""
+    return isinstance(runs, (list, tuple)) and not any(_nobody(tag) for tag in _expanded(runs))  # as kept or as read
+
+
 def _expanded(runs) -> list:
     return work.UNREAD if runs == work.UNREAD else [owner for owner, count in runs for _ in range(count)]
 
