@@ -489,6 +489,8 @@ def line(session: str) -> int:
     if flags.get("off") and machine.reading_on(where):  # switched on since the hooks wrote: no row waits on it now
         flags = {**flags, "off": 0}
     alert = held.get("alert") if isinstance(held.get("alert"), str) else None
+    if alert is not None and words.foreign_switch(alert) and watch.switched_since(where, held.get("at")):
+        alert = None  # the person's own switch since: the check stands as they set it, and nothing is to be said
     _, unread = reading.chosen()
     if unread is not None and check_on(where):  # no reader chosen: the counts the hooks last wrote stand on none
         alert = unread

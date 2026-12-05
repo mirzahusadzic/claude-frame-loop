@@ -474,7 +474,8 @@ What the hooks write for the band at each event, and what `line` answers from it
 - **A plan's parts** (`hooks._parts`) tell the band the root is a plan, so it counts tasks; it names no piece or part, and says the switch once where work waits on it (`LABELS.offWaits`).
 - **Its flags** are `hooks.FLAGS`.
 - **A standing fault** reaches the person's message once, where it first shows or its words change, kept under the turn row's `standing` (`hooks._standing`, `hooks._fresh`). The session is told it every time, and the live file keeps it under `faults` for `/frame-loop`.
-- **The alert** is the first thing an event told that the tool could not do or another hand did, else a turn that declared no piece. A start, a prompt and a turn's end set it anew; a call that told nothing leaves it.
+- **The alert** is the first thing an event told that the tool could not do or another hand did, else a turn that declared no piece. A start, a prompt and a turn's end set it anew; a call that told nothing leaves it, but `line` drops another hand's switch once the person's own stands since (`words.foreign_switch`, `watch.switched_since`).
+- **What is the person's own** (`words.OWN_THINGS`), changed by another hand, is one sentence, `words.FOREIGN_OWN`; the switch's ends with the check as the person set it, in the switch's own words (`words.foreign`).
 - **Null where there is none.** `line` gives `alert`, `now` and `unapproved` as null where there is none, and a dead run's `now` with `ended`; the band asks again whenever the file's text changes.
 
 #### The picker and the band's line

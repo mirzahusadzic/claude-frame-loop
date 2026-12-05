@@ -298,9 +298,7 @@ frame-loop, since your last prompt, at a turn's end:
 
 ````text
 frame-loop: {name}: changed {when} by another hand than the tool's hooks, so it counts for nothing
-frame-loop: your approvals: changed {when} by a hand other than yours, so the change counts for nothing. You approve only in the picker.
-frame-loop: the check's switch: changed {when} by a hand other than yours, so the check stays as you set it. You switch it only with /frame-loop on or off.
-frame-loop: your trust in Git filters: changed {when} by a hand other than yours, so the change counts for nothing.
+frame-loop: {name}: changed {when} by a hand other than yours, which counts for nothing.
 frame-loop: {name}: set {when}, so it counts for nothing. Set it again once Claude's turn ends.
 frame-loop: {name}: set {when}, during Claude's turn, so it counts from your next prompt.
 frame-loop: {file}: changed {when}; what changed is the project's until the person ticks it, and what went opens its place

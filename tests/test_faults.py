@@ -226,10 +226,19 @@ class WatchTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Made up.")
         (scene.where / machine.SWITCH).write_text("on\n", "utf-8")  # no writer of the person's: another hand
         out = scene.hook("UserPromptSubmit", prompt="Next.")
-        line = "frame-loop: the check's switch: changed since frame-loop last looked by a hand other than yours, so"
-        line += " the check stays as you set it. You switch it only with /frame-loop on or off."
+        line = "frame-loop: the check's switch: changed since frame-loop last looked by a hand other than yours, which"
+        line += " counts for nothing. The check is off. Commands still run."  # the check as they set it, now
         self.assertIn(line, out.get("systemMessage", "").splitlines())  # the person
         self.assertIn(line, out["hookSpecificOutput"]["additionalContext"].splitlines())  # the session
+
+    def test_the_switch_alert_goes_quiet_once_the_persons_own_switch_stands(self):
+        scene = shop(Scene(self), on=False)
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        (scene.where / machine.SWITCH).write_text("on\n", "utf-8")  # another hand
+        scene.hook("UserPromptSubmit", prompt="Next.")
+        self.assertTrue(words.foreign_switch(scene.by_hand("line", scene.session)[1]["alert"]))  # told, and drawn
+        scene.by_hand("switch", "on")  # their own, as the band sends it
+        self.assertIsNone(scene.by_hand("line", scene.session)[1]["alert"])  # the check is as they set it: quiet
 
 
 class RefusalTests(unittest.TestCase):

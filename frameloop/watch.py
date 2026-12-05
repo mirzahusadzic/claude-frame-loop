@@ -448,6 +448,21 @@ def own(where: Path, name: str, data: Optional[bytes] = None, strict: bool = Fal
     return found is not None and held[CONTENT].get(name) == found
 
 
+def switched_since(where: Path, at) -> bool:
+    """Whether the person's own hand set the switch after `at`, out of any call, as the watch recorded it: read
+    without writing; none where the watch is broken or keeps no such entry."""
+    held, how = _read(where)
+    if how != "ok" or not isinstance(at, (int, float)):
+        return False
+    return any(
+        entry["by"] == "hand"
+        and entry.get("switch") in ("on", "off")
+        and not entry.get("during")
+        and entry.get("at", 0) > at
+        for entry in held["chain"].values()
+    )
+
+
 def _bytes_kept(name: str) -> bool:
     """Whether the watch keeps the bytes a hook's write of this record left: an account, and what Gadfly read again."""
     return name.startswith(f"{machine.ACCOUNTS}/") or name == machine.STOOD

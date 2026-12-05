@@ -521,18 +521,9 @@ LANDED = "frame-loop, since your last prompt, at a turn's end:"
 # them too, in their words and with what they do next; every other is the session's alone (hooks.Aside).
 OWN_THINGS = {"approved.json": "your approvals", "switch": "the check's switch", "filters": "your trust in Git filters"}
 FOREIGN = "frame-loop: {name}: changed {when} by another hand than the tool's hooks, so it counts for nothing"
-FOREIGN_TICKS = (
-    "frame-loop: your approvals: changed {when} by a hand other than yours, so the change counts for nothing. You "
-    "approve only in the picker."
-)
-FOREIGN_SWITCH = (
-    "frame-loop: the check's switch: changed {when} by a hand other than yours, so the check stays as you set it. "
-    "You switch it only with /frame-loop on or off."
-)
-FOREIGN_FILTERS = (
-    "frame-loop: your trust in Git filters: changed {when} by a hand other than yours, so the change counts for "
-    "nothing."
-)
+# What is the person's own, changed by another hand: one sentence for each of OWN_THINGS, and for the switch the
+# check as they set it, in the switch's own words.
+FOREIGN_OWN = "frame-loop: {name}: changed {when} by a hand other than yours, which counts for nothing."
 HAND_IN_CALL = "frame-loop: {name}: set {when}, so it counts for nothing. Set it again once Claude's turn ends."
 HAND_LATER = "frame-loop: {name}: set {when}, during Claude's turn, so it counts from your next prompt."
 WATCHED_FRAME = (
@@ -560,7 +551,7 @@ INSIDE += (ELSEWHERE,)
 
 # Where the watch's lock cannot be had in time: the event is not watched, and says so.
 LOCKED = "frame-loop: {tool} call: not watched, as the watch's lock is held by another process or is no plain file"
-FAULTS += (FOREIGN, FOREIGN_TICKS, FOREIGN_SWITCH, FOREIGN_FILTERS, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
+FAULTS += (FOREIGN, FOREIGN_OWN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
 FAULTS += (WATCHED_PROPOSAL,)
 FAULTS += (WATCH_CHANGED, WATCH_LOST, LOCKED)
 # FAULTS gains the band's look below, where its sentences are.
@@ -1138,7 +1129,7 @@ TOLD = (
     ("As a prompt is sent, before the lines it carries", (LANDED,)),
     (
         "At any event, where a file the tool decides by changed by a hand it did not record",
-        (FOREIGN, FOREIGN_TICKS, FOREIGN_SWITCH, FOREIGN_FILTERS, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
+        (FOREIGN, FOREIGN_OWN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
         + (
             WATCHED_PROPOSAL,
             *OWN_THINGS.values(),
@@ -1621,11 +1612,20 @@ def when(at: str, tool: str) -> str:
     )
 
 
-def foreign(name: str, at: str) -> str:
+def foreign(name: str, at: str, on: Optional[bool] = None) -> str:
     """A file the tool decides by, changed by another hand: what is the person's own in their words, else by its
-    name, for the session."""
-    own = {"approved.json": FOREIGN_TICKS, "switch": FOREIGN_SWITCH, "filters": FOREIGN_FILTERS}.get(name)
-    return own.format(when=at) if own else FOREIGN.format(name=inert(name), when=at)
+    name, for the session; the switch with the check as the person set it, where `on` says how."""
+    if name not in OWN_THINGS:
+        return FOREIGN.format(name=inert(name), when=at)
+    said = FOREIGN_OWN.format(name=OWN_THINGS[name], when=at)
+    if name != "switch" or on is None:
+        return said
+    return f"{said} {(SWITCHED if on else SWITCHED_OFF).removeprefix('frame-loop: ')}"
+
+
+def foreign_switch(said: str) -> bool:
+    """Whether a sentence is the one that tells the switch changed by another hand, whenever it was."""
+    return said.startswith(FOREIGN_OWN.split("{when}")[0].format(name=OWN_THINGS["switch"]))
 
 
 def hand_in_call(name: str, at: str) -> str:

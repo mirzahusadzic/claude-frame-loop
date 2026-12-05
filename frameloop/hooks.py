@@ -174,8 +174,14 @@ def _look(where: Path, project: Path, event: dict) -> tuple[Optional[watch.Looke
 
 
 def _watch_lines(project: Path, changes: list) -> list[str]:
-    """One sentence for each file the tool decides by that changed by a hand the tool did not record."""
+    """One sentence for each file the tool decides by that changed by a hand the tool did not record; the switch's
+    with the check as the person set it, which another hand's write leaves as it was."""
     lines, seen = [], set()
+    on = (
+        watch.trust(machine.folder(project), take=False).switch
+        if any(c.name == machine.SWITCH for c in changes)
+        else None
+    )
     for change in changes:  # one line a file, kind and time: a change during a call never hides behind one before it
         if (change.name, change.kind, change.when) in seen:
             continue
@@ -193,7 +199,7 @@ def _watch_lines(project: Path, changes: list) -> list[str]:
         elif change.kind == "hand":
             lines.append(words.hand_later(change.name, when))
         else:  # what is the person's own is told them too; a record of the tool's, the session alone
-            said = words.foreign(change.name, when)
+            said = words.foreign(change.name, when, on)
             lines.append(said if change.name in words.OWN_THINGS else Aside(said))
     return lines
 
@@ -580,7 +586,12 @@ def stop(event: dict, project: Path) -> tuple:
         _alert(_persons([*lines, *late])) or unchecked or (away if first_told else None)
     )  # what stays is on the band's counts
     alert = words.STOPPED_ALERT if stopped else alert  # the person's own switch stopped it: said first
-    other = words.foreign(machine.SWITCH, words.when("since", ""))  # an off of another hand's: named so
+    # an off of another hand's: named so, with the check as the person set it
+    other = (
+        words.foreign(machine.SWITCH, words.when("since", ""), watch.trust(where, take=False).switch)
+        if forged
+        else None
+    )
     alert = other if forged else alert
     shown = (
         {key: unapproved[key] for key in ("said", "files", "proposals")} if isinstance(unapproved, dict) else unapproved
