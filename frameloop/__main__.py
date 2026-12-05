@@ -357,7 +357,7 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
         except proposal.Refused as refusal:
             refused = refusal.args[0]
         except watch.CallOut as out:
-            refused = words.during_call("approve", out.args[0])
+            refused = _during("approve", out.args[0])
         except machine.Locked:
             refused = words.hand_locked("approve")
         except OSError:
@@ -428,7 +428,7 @@ def switch(on: bool) -> int:
         try:
             machine.set_switch(machine.folder(project), on, strict=True)
         except watch.CallOut as out:
-            refused = words.during_call("switch", out.args[0])
+            refused = _during("switch", out.args[0])
         except machine.Locked:
             refused = words.hand_locked("switch")
     if refused is not None:
@@ -451,7 +451,7 @@ def filters(on: bool) -> int:
         try:
             machine.set_filters(machine.folder(project), on, strict=True)
         except watch.CallOut as out:
-            refused = words.during_call("filters", out.args[0])
+            refused = _during("filters", out.args[0])
         except machine.Locked:
             refused = words.hand_locked("filters")
     if refused is not None:
@@ -607,7 +607,12 @@ def _out(project: Optional[Path], verb: str) -> Optional[str]:
     """Why the person's own hand will not write now: a call is out on this machine, of any session, and the person
     writes only between calls."""
     tools = watch.out(machine.folder(project)) if project is not None else []
-    return words.during_call(verb, tools[0]) if tools else None
+    return _during(verb, tools[0]) if tools else None
+
+
+def _during(verb: str, tool: str) -> str:
+    """A call out, or a check's command a hook runs, which is inside the hook whatever its environment now says."""
+    return words.in_hook(verb) if tool == watch.COMMAND else words.during_call(verb, tool)
 
 
 def _waits(rest: list[str]) -> Optional[tuple]:

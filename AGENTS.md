@@ -154,7 +154,7 @@ Four rules hold for every length, width and cut the tool makes. The screen's sta
 These keep [your ticks and your switch](docs/trust.md#n29) and [your word put back](docs/trust.md#n32): only the person's own press or typed command approves, switches or trusts a filter.
 
 - **The writers,** `proposal.tick`, `machine.approve`, `machine.set_switch` and `machine.set_filters`, are called by the command line alone, and each write is recorded in the watch (`watch.hand`).
-- **Where they refuse.** `approve`, `switch` and `filters` refuse inside a hook, which marks every command it runs with `FRAME_LOOP_IN_HOOK`, and while a call is out, looked for again under the watch's lock (`watch.hand` with `strict`).
+- **Where they refuse.** `approve`, `switch` and `filters` refuse inside a hook, which marks every command it runs with `FRAME_LOOP_IN_HOOK`, and while a call is out, looked for again under the watch's lock (`watch.hand` with `strict`). A check's command is a call out while it runs (`watch.commanding`), so one that takes the mark out of what it starts writes nothing either.
 - **A call let go.** A call whose later hook never comes is let go as its turn ends, or after `watch.CALL_SECONDS` for an agent's (`watch.AGENTS`).
 - **The word.** The band keeps the text of `approved.json` and the switch under `word:<folder>` in the host's store, as `approve` and `switch` answer it. It looks as a session starts, at each prompt, before each turn's end hook and as each main turn completes.
 - **A look** puts back each copy that differs from the word, never the watch's record, and tells what it put back. The record heals only through a hook's recorded hand, the band's look, or an anchor the watch can still check.
@@ -264,6 +264,7 @@ These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/propo
 These keep the command's road of [two roads](docs/proposing.md#two-roads), [a command held by exit 0](docs/checking.md#n15) and [path rules against every change](docs/checking.md#n16). A command the person approved runs on the machine as them, at a turn's end, until it holds.
 
 - **A hold's command** runs from the top of the project as the person, with no sandbox around it (`work.run`), and holds only where it exits 0 (`hold._run`). A child that closes its output or leaves its group may outlive the stop by group.
+- **A command's run is a call out** of no session in the watch, with the hook's process id, so `watch._age` lets it go once that hook is gone. A run the watch's lock refuses is not started.
 - **A rise from a hold.** A check that did not hold stays in `holds.json` (`machine.RISES`) and keeps its own piece open, never its place (`hooks.see`); a path rule keeps its place open.
 - **A path rule** is held against every change at every turn's end, whichever piece the work was for (`hold.checks`).
 - **Another hand.** A change to `holds.json` by another hand makes every result there unknown.

@@ -14,11 +14,11 @@ project: your ticks in `approved.json` and the check's switch in `switch`.
 - <a id="n29"></a>**Your ticks and your switch are written only by your own hand.** Only the picker's approval and
   `/frame-loop on` or `off` set your word, and no hook ever does.
 - **Never inside a hook or a call.** Even run from inside a hook, the writer of your ticks and switch refuses. It refuses too
-  while any call of any session in this project is still out, and says which.
+  while any call of any session in this project is still out, or a check's command runs, and says which.
 - **When a write counts.** A write made between calls counts from your next prompt, or at once where no turn is under
   way.
 - **What it cannot stop.** frame-loop cannot stop a program running as you from writing as you: a process the agent
-  leaves behind can run the same writer once its call has ended. What guards your word then is frame-loop's copy of
+  or a check's command leaves behind can run the same writer once its call or command has ended. What guards your word then is frame-loop's copy of
   it, below.
 - <a id="n30"></a>**A tick arriving in a frame file counts for nothing until you make it in the picker.** Each row and
   check you tick is kept on your machine by all it says. A row that arrives in `.frame/frame.json` any other way is "the

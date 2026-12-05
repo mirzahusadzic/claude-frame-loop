@@ -247,7 +247,7 @@ Claude goes on with these.
 - <a id="n25"></a>**Switching the check off stops it at once, and nothing passes while it is off.** `/frame-loop off`
   turns it off and `/frame-loop on` back on. Only you can type it.
 - **Refused while a call is out.** Like a tick, the switch is refused while a tool call of any session in this project
-  is out, saying which. A background agent's call can hold it off for up to an hour.
+  is out, or a check's command runs, saying which. A background agent's call can hold it off for up to an hour.
 - **Turned on, it says what waits.** Where work was done while it was off, it says the next turn's end reads it, and
   about how many reader calls that takes. Turned off, it says your commands still run.
 - **While it is off.** Your commands and path rules still run, but nothing is read and no row is said to pass. A piece

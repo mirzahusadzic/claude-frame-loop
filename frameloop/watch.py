@@ -22,9 +22,9 @@ import re
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from typing import NamedTuple, Optional
+from typing import Iterator, NamedTuple, Optional
 
-from frameloop import approval, claims, machine
+from frameloop import approval, claims, host, machine
 
 WATCH = machine.WATCH
 FRAME_FILE = re.compile(r"(?:.+/)?\.frame/(?:.+/)?frame\.json")  # a project's frame file, by its path from the project
@@ -42,6 +42,9 @@ KINDS = ("foreign", "hand", "hand-in-call", "proposal", "frame", "watch", "watch
 ENDS = ("PostToolUse", "PostToolUseFailure")  # the events that end a call
 LET_GO = ("Stop", "UserPromptSubmit", "SessionEnd")  # the events that let a session's calls go, as `_calls` does
 KEPT = "kept"  # the event of an entry that records a hook's own write in the middle of its event, which is no look
+# The tool of a call out that is a check's command a hook runs: it runs as the person, so the person's own hand
+# writes nothing while it runs, whatever the environment it was started with now says; refused as inside a hook.
+COMMAND = "command"
 # The bytes each hook write of an account left, by its path from the machine folder, kept apart from the entries as the
 # rows are, so no bound of the chain ages an account out of being the hooks' own. Absent from a watch an older release
 # kept, until its first hook write adopts the accounts as it last left them.
@@ -408,6 +411,40 @@ def kept(where: Path, names: tuple, write=None, rows: tuple = (), optional: bool
         for row in rows:
             machine.log(where, row)
         return True
+
+
+@contextmanager
+def commanding(where: Path) -> Iterator[bool]:
+    """A check's command runs as the person, from a hook that has no call of its own session out, and the hook's mark
+    in its environment is all that tells it from the person: a command that takes the mark out could write as their
+    own hand. So its run is a call out in the watch, of no session, begun before it starts and ended as it ends, with
+    the hook's process id so a hook stopped mid-run leaves none: the command line refuses while it stands, and a write
+    made in it is never taken as the person's. Yields whether the command may run, not where the watch's lock cannot
+    be had; a watch absent or broken takes no write of the hand as the person's, so there it runs unrecorded."""
+    call = f"command-{os.getpid()}-{time.time_ns()}"
+    try:
+        with machine._locked(where):
+            held, how = _read(where)
+            if how == "ok":
+                _age(held)
+                held["calls"][call] = {"tool": COMMAND, "at": time.time(), "found": [], "pid": os.getpid()}
+                _append(held, {"by": "hook", "event": KEPT, "session": "", "call": call, "at": time.time()})
+                _write(where, held)
+    except machine.Locked:
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        try:
+            with machine._locked(where):
+                held, how = _read(where)
+                if how == "ok" and call in held["calls"]:
+                    held["calls"].pop(call)
+                    _append(held, {"by": "hook", "event": KEPT, "session": "", "call": call, "at": time.time()})
+                    _write(where, held)
+        except machine.Locked:  # left to its process id: let go once the hook ends
+            pass
 
 
 def drawn(where: Path, session_file: Path) -> Optional[dict]:
@@ -949,7 +986,12 @@ def _calls(held: dict, event: str, session: str, call: str, tool: str, changes: 
 
 
 def _age(held: dict) -> None:
-    held["calls"] = {call: each for call, each in held["calls"].items() if time.time() - each["at"] < CALL_SECONDS}
+    """Lets go a call out past the hour, and a check's command whose hook no longer lives."""
+    held["calls"] = {
+        call: each
+        for call, each in held["calls"].items()
+        if time.time() - each["at"] < CALL_SECONDS and (type(each.get("pid")) is not int or host.alive(each["pid"]))
+    }
 
 
 def _append(held: dict, entry: dict) -> None:

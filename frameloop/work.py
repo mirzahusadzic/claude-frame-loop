@@ -53,11 +53,16 @@ def run(command: str, cwd: Path, seconds: float) -> Ran:
     """Runs a command of what holds in a process group of its own, its output read and dropped as it comes, so none
     of it is held. Where the command has ended but what it started still holds the output, that group is stopped and
     waited for once more, and lingers only where it still holds it. One still running at its time is stopped with its
-    group where the system allows."""
+    group where the system allows. It runs as a call out in the watch, so nothing it starts writes as the person's own
+    hand; where the watch cannot record that, it is not started."""
     ready = host.shell(command)
     if ready is None:
         return Ran(None, False, False)
-    line, through_shell = ready
+    with watch.commanding(machine.folder(cwd)) as may:
+        return _ran(*ready, cwd, seconds) if may else Ran(None, False, False)
+
+
+def _ran(line, through_shell: bool, cwd: Path, seconds: float) -> Ran:
     try:
         child = subprocess.Popen(
             line,
