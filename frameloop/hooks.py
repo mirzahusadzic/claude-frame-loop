@@ -664,11 +664,14 @@ def _stop(event: dict, project: Path) -> tuple:
                 person = "\n".join([person, *filter(None, [away]), *_fresh(rowed, told_before)])  # faults, last
     finally:  # the row is logged whatever came before it, so the next turn's end has a base that exists
 
+        def person_stopped() -> bool:  # the person's off stopped this check: it holds no turn open, and has no way on
+            return stopped or any(len(check) > 2 and check[2] == hold.STOPPED for check in done_checks)
+
         def text_of(late: list[str]) -> str:  # the person's block, and the way on where the turn is held open
             return "\n".join(filter(None, [said if person is None else person, *_persons([*lines, *late])]))
 
         def row(late: list[str]) -> dict:  # `aside`: told to this session at its next prompt, never to the person
-            held = _holds_open(seen, block, done_checks, acted, where, session, event)
+            held = not person_stopped() and _holds_open(seen, block, done_checks, acted, where, session, event)
             kept = owed if owed is not None else [list(key) for key in sorted(reading.owed_of(_recorded(where)))]
             waited = (
                 {"proposals": unapproved["proposals"], "paths": unapproved["paths"]}
@@ -699,7 +702,7 @@ def _stop(event: dict, project: Path) -> tuple:
     alert = (
         _alert(_persons([*lines, *late])) or unchecked or (away if first_told else None)
     )  # what stays is on the band's counts
-    alert = words.STOPPED_ALERT if stopped else alert  # the person's own switch stopped it: said first
+    alert = words.STOPPED_ALERT if person_stopped() else alert  # the person's own switch stopped it: said first
     # an off of another hand's: named so, with the check as the person set it
     other = (
         words.foreign(machine.SWITCH, words.when("since", ""), watch.trust(where, take=False).switch)
@@ -712,7 +715,7 @@ def _stop(event: dict, project: Path) -> tuple:
     )
     alert = shown["said"] if isinstance(shown, dict) and unapproved.get("new") else alert  # the failure comes first
     out = {"systemMessage": text} if text else {}
-    if _holds_open(seen, block, done_checks, acted, where, session, event):
+    if not person_stopped() and _holds_open(seen, block, done_checks, acted, where, session, event):
         # the host shows a block's reason to the person, and every field beside it too: the reason is their block,
         # which the session reads as well, and how to settle each state it was told as it started
         out = {"decision": "block", "reason": text}
@@ -1318,6 +1321,8 @@ def _lasts_after(seen: Seen, checks: list[tuple], done: frozenset = frozenset())
     held = dict(seen.lasts)
     pacts = {claims.hold_tick(place, thing): named for place, thing, named in hold.pacts(seen.tree, seen.sets)}
     for kind, name, result, _, key, place, *_ in checks:
+        if result == hold.STOPPED:  # the person stopped it: its last result that ran stands as it was
+            continue
         if result in machine.RISES:
             sides = hold.across(pacts[key], done) if key in pacts else []  # a plan's contract: the pieces across it
             sides = sorted(set(sides) | set(_crossed(seen.lasts.get(key, {}))))  # open across it until it holds

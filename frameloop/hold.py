@@ -131,6 +131,9 @@ def _untouched(hold: dict, changed: list[str], persons: bool) -> list[tuple]:
     return [("path", hold["words"], "failed" if broken else "held", broken)]
 
 
+STOPPED = "stopped"  # a command the person's off stopped, or kept from starting: no result of its own
+
+
 def _run(kind: str, name: str, command: str, persons: Callable[[], bool], project: Path, deadline: float) -> tuple:
     """A command's result, never an error: held, failed, late, unstarted (it could not be started), or spent (the
     time for what holds was spent before its turn); and, held or failed, whether it left something running; then its
@@ -141,9 +144,9 @@ def _run(kind: str, name: str, command: str, persons: Callable[[], bool], projec
     if left <= 0:
         return (kind, name, "spent", [], None)
     if now.halted():  # the person's off stopped this check: no command starts after it
-        return (kind, name, "unstarted", [], None)
+        return (kind, name, STOPPED, [], None)
     ran = work.run(command, project, left)
-    if now.halted():  # and one it stopped is told not run, never failed
-        return (kind, name, "unstarted", [], None)
+    if now.halted():  # and one it stopped is told stopped, never failed, its last result left as it was
+        return (kind, name, STOPPED, [], None)
     result = "unstarted" if not ran.started else "late" if ran.code is None else "held" if ran.code == 0 else "failed"
     return (kind, name, result, ["lingers"] if ran.lingers else [], ran.code)

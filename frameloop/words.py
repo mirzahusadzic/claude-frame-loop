@@ -85,6 +85,7 @@ COMMAND_SAID = {
     "late": (STATE_FAILED, WHY_TIMED_OUT),
     "unstarted": (STATE_NOT_RUN, WHY_NOT_STARTED),
     "spent": (STATE_NOT_RUN, NO_TIME),
+    "stopped": (STATE_NOT_RUN, None),  # the person's off stopped it: not run, and no failure
 }
 RESULT_UNKNOWN = "not known, as another hand changed the record of it"
 RESULT_WHY = "{state}, {why}"  # a result and why, inside a fault line
@@ -350,7 +351,7 @@ BLOCK_DOUBT_UNSETTLED = "the readers did not agree"
 BLOCK_DOUBT_UNREVERSED = "it was not tried turned around"
 # A hold of the person's checked at this turn's end, as a row of the block: its words, then its command, or the paths
 # it keeps untouched; where it did not hold, its state says so, with what else the tool tells of it.
-BLOCK_HOLD_MARKS = {"held": "✓", "failed": "✗", "late": "✗", "unstarted": "!", "spent": "!"}
+BLOCK_HOLD_MARKS = {"held": "✓", "failed": "✗", "late": "✗", "unstarted": "!", "spent": "!", "stopped": "!"}
 BLOCK_HOLD_TOUCHED = "touched: {paths}"
 BLOCK_HOLD_LINGERS = "it left something it started still running"
 BLOCK_REOPENED_MARK = "~"

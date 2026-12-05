@@ -173,6 +173,7 @@ const runBehind = async ($: $): Promise<void> => {
   const e = behind.shift()
   if (!e) return
   checking = true
+  stoppedHere = false
   let end = () => {}
   ended = new Promise<void>(done => { end = done })
   try {
@@ -181,7 +182,8 @@ const runBehind = async ($: $): Promise<void> => {
     // a line a call, as the transcript draws one; the first without the name the host already puts before it
     block.split('\n').forEach((said, n) => { if (said.trim()) $.ui.log(n === 0 ? answered(said) : said) })
     // a prompt that waited through it carries the way on in, from the turn's row: the band then sends none
-    if (answer.decision === 'block' && typeof answer.reason === 'string' && answer[WAITED] !== true) wayOn = answer.reason
+    const sendsOn = !stoppedHere && answer[WAITED] !== true // a stop of theirs, or a prompt that carries it, sends none
+    if (answer.decision === 'block' && typeof answer.reason === 'string' && sendsOn) wayOn = answer.reason
   } finally {
     checking = false
     end()
@@ -397,6 +399,7 @@ const behind: Record<string, unknown>[] = []
 let wayHeld = false
 let wayOn = ''
 let ended: Promise<void> = Promise.resolve() // settles as the check that runs ends
+let stoppedHere = false // the person's off stopped the check that runs: it has no way on
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
 const WAITED = 'frame_loop_waited' // as hooks.WAITED: a prompt waited through the check, and carries its way on
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
@@ -619,6 +622,7 @@ export const register: Register = on => {
     if (!(await where($))) return { text: answered(whyNot) }
     if (c.kind === 'switch') {
       if (checking && c.to === 'off') { // a check runs behind the prompt: it stops first, then the switch is theirs
+        stoppedHere = true
         await run($, 'stop', [await $.session.id()], 15000)
         await Promise.race([ended, $.clock.sleep(8000)])
       }

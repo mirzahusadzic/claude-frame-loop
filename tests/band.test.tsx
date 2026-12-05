@@ -1506,7 +1506,8 @@ test('where nothing waited, the band sends the way on itself, and that turn\'s o
 
 test('/frame-loop off while a check runs behind the prompt stops that check first, then switches as the person', async ($, on) => {
   const gate = gated()
-  const { seen } = await world($, on, { behind: async () => (await gate.opened, {}) })
+  const way = 'frame-loop · none of 1 task passed'
+  const { seen } = await world($, on, { behind: async () => (await gate.opened, { decision: 'block', reason: way }) })
   await $.classic.Stop(STOP as any)
   await pause(30)
   const off = $.command.run(typed('off'))
@@ -1518,4 +1519,6 @@ test('/frame-loop off while a check runs behind the prompt stops that check firs
   expect((await off).text).toBe('The check is off. Commands still run.')
   const order = seen.ran.map(verbOf)
   expect(order.indexOf('stop')).toBeLessThan(order.indexOf('switch'))
+  await pause(30)
+  expect(seen.submitted).not.toContain(way) // a check they stopped sends the agent on to nothing
 })

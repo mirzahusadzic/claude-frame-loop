@@ -297,6 +297,30 @@ class StopAskedTests(unittest.TestCase):
         self.assertEqual(ran[2], "unstarted")  # «not run», never failed
 
 
+class StoppedCheckTests(unittest.TestCase):
+    def test_a_check_the_person_stopped_holds_no_turn_and_its_command_is_told_not_run_never_failed(self):
+        from test_checked import counted, passing
+
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        handle, _ = counted(scene, on=True)
+        passing(scene, False)  # its command would fail, had it run to its end
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="carry")
+        scene.write("list.py", "notes = sorted(notes)\n")
+        scene.shell(f": frame-loop done {handle}", call="done")
+        scene.hook("Stop", stop_hook_active=False, **{hooks.BEHIND: True})  # due, run behind the prompt
+        machine.mark(scene.where, machine.STOP, scene.session)  # the person's off, asked as it began
+        out = scene.hook("Stop", stop_hook_active=False)  # the band's child
+        self.assertNotIn("decision", out)  # no turn of the agent's starts from a stop of theirs
+        turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
+        self.assertNotIn("way", turn)
+        self.assertEqual(machine.lasts(scene.where), {})  # no failure kept for a command that never ended
+        said = json.dumps(out, ensure_ascii=False)
+        self.assertIn(words.STATE_NOT_RUN, said)
+        self.assertNotIn(words.WHY_NOT_STARTED, said)  # it was stopped, not never started
+
+
 class LeftBehindTests(unittest.TestCase):
     def test_the_bands_bound_for_a_silent_run_lies_well_past_the_hooks_beat(self):
         source = (ROOT / "hooks" / "band" / "line.ts").read_text("utf-8")
