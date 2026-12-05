@@ -277,7 +277,7 @@ test('an answer survives renumbering when its words and question stand', () => {
   const row = rowsOf(done.open!).find(r => r.text.includes('add prints the tags it kept.'))
   assert.equal(done.open?.id, '5')
   assert.equal(row?.id, 'c2p1')
-  assert.match(row?.text ?? '', /^   1a  Extra:/)
+  assert.ok(/^   1a  Extra:/.test(row?.text ?? ''), row?.text)
   assert.equal(row?.status, 'Yes')
   assert.deepEqual(done.open?.answered, ['c2p1'])
   assert.equal(done.open?.cursor, 'c4')

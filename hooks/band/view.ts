@@ -473,7 +473,7 @@ export const footLines = (sc: Screen): string[] => (sc.help.length ? [...helpLin
 // `y: yes`.
 export const footPieces = (sc: Screen): string[] => {
   const f = sc.foot
-  const navigation = new Set([LABELS.keys.page, LABELS.keys.groups])
+  const navigation = new Set<string>([LABELS.keys.page, LABELS.keys.groups])
   const pieces = (brief = false) => {
     const keys = f.keys.map((k, i) => {
       const means = brief && navigation.has(k.key) ? '' : k.means
