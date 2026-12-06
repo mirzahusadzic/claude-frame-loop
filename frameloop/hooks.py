@@ -1202,22 +1202,23 @@ def _kept_parts(seen: Seen, said: str) -> list:
 def _task_state(
     seen: Seen, tension: str, said: str, judged: dict, under: list, carried: bool, extra: bool = False
 ) -> tuple:
-    """How a task of the person's stands at a turn's end, as (state, detail or none): closed by them; failed where a
-    row under it did not hold or its own words were missing or not seen; not sure; passed; skipped with the check off;
-    open, read at the next turn's end, where it is due and not read yet; else open, and where nothing of the work
-    rests on it, open with the person's way on."""
+    """How a task of the person's stands at a turn's end, as (state, detail or none): closed by them; failed where the
+    work under it was found missing or a command failed, or its own words were missing; doubt, told open, where a row
+    under it or its own words were not seen or not sure, the rows or the cause saying why, never a verdict on its
+    words; passed; skipped with the check off; open, read at the next turn's end, where it is due and not read yet;
+    else open, and where nothing of the work rests on it, open with the person's way on."""
     own, told = judged.get(said, ("rests", None))
     why = words.block_why(own, told) or words.OUTCOME_WHYS.get(own)  # where its own words did not pass, why
     if tension == "rest":
         return "rest", None
-    if any(got in ("gap", "silent", "failed") for got, _ in under):
+    if any(got in ("gap", "failed") for got, _ in under):  # the work found missing, or a command failed
         return "failed", None
-    if own in ("gap", "silent"):  # every row under it held, and its own words did not: why, after them
+    if own == "gap":  # every row under it held, and its own words were missing: why, after them
         return "failed", why
-    if any(got == "doubt" for got, _ in under):
+    if any(got in ("silent", "doubt") for got, _ in under):  # not seen or not sure: open, its rows say why
         return "doubt", None
-    if own == "doubt":
-        return "doubt", why
+    if own in ("silent", "doubt"):  # its own words not seen or not sure: open, and the cause after them
+        return "doubt", why or words.BLOCK_STATES[own]
     if tension == "fulfilled":
         return "rests", None
     if not seen.on:

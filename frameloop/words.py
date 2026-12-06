@@ -1883,11 +1883,13 @@ def _one(n: int, one: str, many: str) -> str:
 
 
 # How a task of the person's stands at a turn's end: its mark and its state, one word for one thing.
-TASK_MARKS = {"rests": "✓", "failed": "✗", "doubt": "?", "open": "·", "off": "–", "rest": "–"}
+# A task in doubt, a row under it or its own words not seen or not sure, is told open: the rows under it, or the cause
+# after its words, say why, so the state beside the person's own words is never a verdict on them.
+TASK_MARKS = {"rests": "✓", "failed": "✗", "doubt": "·", "open": "·", "off": "–", "rest": "–"}
 TASK_STATES = {
     "rests": FULFILLED,
     "failed": STATE_FAILED,
-    "doubt": STATE_NOT_SURE,
+    "doubt": OPEN,
     "open": OPEN,
     "off": STATE_SKIPPED,
     "rest": REST,

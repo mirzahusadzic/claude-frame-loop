@@ -121,7 +121,7 @@ class RestTests(unittest.TestCase):
         counted = "2 of 5 tasks settled · 1 passed · 1 closed by you"  # passed, never the closed
         self.assertEqual(block[0], words.SEP.join(["frame-loop", counted, words.duration(100), words.spend(spent)]))
         marks = [line.lstrip()[:1] for line in block[1:-1]]
-        self.assertEqual(marks, ["✓", "✗", "✗", "~", "?", "?", "·", "–"])  # every state by its mark and its word
+        self.assertEqual(marks, ["✓", "✗", "✗", "~", "·", "?", "·", "–"])  # every state by its mark and its word
         self.assertTrue(block[3].strip().endswith("An export writes one file a note."), block[3])  # under its task
         self.assertTrue(block[2].endswith(words.BLOCK_TASK.format(n=2, words="Notes export.")), block[2])
         self.assertEqual(block[-1], words.BLOCK_GOES_ON)  # a turn held open says so, last

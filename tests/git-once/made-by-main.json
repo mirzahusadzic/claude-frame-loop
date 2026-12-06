@@ -130,7 +130,7 @@
   "spent": "",
   "tasks": [
    "  · open  1  Extra: The clock can shout the time. · open again",
-   "  ✗ failed  2  Extra: The clock can print a dash."
+   "  · open  2  Extra: The clock can print a dash."
   ],
   "tension": {
    "fulfilled": 0,
@@ -383,7 +383,7 @@
    false
   ]
  },
- "status": "frame-loop · plan · check on\nAt the root:\n- open: The clock can shout the time. · open again\n  handle: ffdee8\n- failed · against its prediction (passed): The clock can print a dash.\n  handle: 133323\n- command, ticked by the person: --shout prints the time followed by an exclamation mark. (python3 -m unittest test_clock)\n- command, ticked by the person: Running the clock with --shout prints HH:MM! on one line. (python3 -m unittest test_clock)\n- command, ticked by the person: Every existing clock test still passes. (python3 -m unittest test_clock)\n- command, ticked by the person: --dash prints a single dash. (python3 -m unittest test_clock)\n- command, ticked by the person: Running the clock with --dash prints - alone on one line. (python3 -m unittest test_clock)\n- command, ticked by the person: Every other clock test still passes. (python3 -m unittest test_clock)",
+ "status": "frame-loop · plan · check on\nAt the root:\n- open: The clock can shout the time. · open again\n  handle: ffdee8\n- open · against its prediction (passed): The clock can print a dash.\n  handle: 133323\n- command, ticked by the person: --shout prints the time followed by an exclamation mark. (python3 -m unittest test_clock)\n- command, ticked by the person: Running the clock with --shout prints HH:MM! on one line. (python3 -m unittest test_clock)\n- command, ticked by the person: Every existing clock test still passes. (python3 -m unittest test_clock)\n- command, ticked by the person: --dash prints a single dash. (python3 -m unittest test_clock)\n- command, ticked by the person: Running the clock with --dash prints - alone on one line. (python3 -m unittest test_clock)\n- command, ticked by the person: Every other clock test still passes. (python3 -m unittest test_clock)",
  "work": {
   "blank": [],
   "changes": {

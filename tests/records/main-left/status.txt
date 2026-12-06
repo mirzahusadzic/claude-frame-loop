@@ -4,7 +4,7 @@ At the root:
 - passed: The clock can be asked for the year alone, in local time.
   handle: 2c908f
 - passed: With --week, the clock prints today's ISO week number.
-- failed: The --week flag uses week_of.
+- open: The --week flag uses week_of. · not seen
 - passed: The clock can tell the ISO week of any date.
   handle: e39899
 - passed: The clock prints today's week when run with --week.

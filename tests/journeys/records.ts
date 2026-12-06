@@ -2516,7 +2516,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"28 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 3, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported.\"], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"28 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 3, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  2  Notes can be exported.\"], \"check\": null, \"waits\": false}\n"
       },
       "args": [
        "journey"
@@ -2528,7 +2528,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"28 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":3,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported.\"],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"28 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":3,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  2  Notes can be exported.\"],\"check\":null,\"waits\":false}"
     },
     "running": [
      {
@@ -2573,7 +2573,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 1 of 2 tasks passed · 0 s · 28 model calls\n  ✓ passed    1  Notes are listed in the order they came.\n  ✗ failed    2  Notes can be exported.\n      ? not sure  The export writes one file per note.\n      · not seen  An export keeps a file that is already there.\n  ✓ held      commands 1 of 1\nClaude goes on with these."
+      "text": "frame-loop · 1 of 2 tasks passed · 0 s · 28 model calls\n  ✓ passed    1  Notes are listed in the order they came.\n  · open      2  Notes can be exported.\n      ? not sure  The export writes one file per note.\n      · not seen  An export keeps a file that is already there.\n  ✓ held      commands 1 of 1\nClaude goes on with these."
      }
     ],
     "see": [
@@ -2590,7 +2590,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 1 of 2 tasks passed · {time} · {spent}\n  ✓ passed    1  Notes are listed in the order they came.\n  ✗ failed    2  Notes can be exported.\n      ? not sure  The export writes one file per note.\n      · not seen  An export keeps a file that is already there.\n  ✓ held      commands 1 of 1\nClaude goes on with these."
+      "text": "frame-loop · 1 of 2 tasks passed · {time} · {spent}\n  ✓ passed    1  Notes are listed in the order they came.\n  · open      2  Notes can be exported.\n      ? not sure  The export writes one file per note.\n      · not seen  An export keeps a file that is already there.\n  ✓ held      commands 1 of 1\nClaude goes on with these."
      },
      {
       "kind": "at rest",
@@ -2599,7 +2599,7 @@ export const JOURNEYS: Record<string, any> = {
      }
     ],
     "sent back": [
-     "frame-loop · 1 of 2 tasks passed · 0 s · 28 model calls\n  ✓ passed    1  Notes are listed in the order they came.\n  ✗ failed    2  Notes can be exported.\n      ? not sure  The export writes one file per note.\n      · not seen  An export keeps a file that is already there.\n  ✓ held      commands 1 of 1\nClaude goes on with these."
+     "frame-loop · 1 of 2 tasks passed · 0 s · 28 model calls\n  ✓ passed    1  Notes are listed in the order they came.\n  · open      2  Notes can be exported.\n      ? not sure  The export writes one file per note.\n      · not seen  An export keeps a file that is already there.\n  ✓ held      commands 1 of 1\nClaude goes on with these."
     ],
     "step": {
      "kind": "the session",

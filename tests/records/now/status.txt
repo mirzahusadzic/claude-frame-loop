@@ -6,7 +6,7 @@ At the root:
 - not read: The year flag has tests that run with all the rest.
   handle: f7c868
 - passed: With --week, the clock prints today's ISO week number.
-- failed: The --week flag uses week_of.
+- open: The --week flag uses week_of. · not seen
 - passed: The clock can tell the ISO week of any date.
   handle: e39899
 - passed: The clock prints today's week when run with --week.

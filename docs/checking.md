@@ -238,9 +238,10 @@ Claude goes on with these.
 - **Only what this turn's end touched.** It lists the tasks whose own words it read, whose pieces it checked, read
   or found opened again, and where it sends work back to Claude, each task still to settle; the head counts them all. A turn's end that checked nothing shows no block,
   unless it finds something new, which then stands under the head alone.
-- **Then each task,** numbered as the picker numbered them, with its state: passed, failed, not sure, open, skipped
-  with the check off, or closed by you. Under a task stands each row of its work that did not hold, and nothing under
-  one you closed.
+- **Then each task,** numbered as the picker numbered them, with its state: passed, failed, open, skipped with the
+  check off, or closed by you. A task fails only where its work was found missing or a command failed; where a row
+  was not seen or not sure, the task stays open. Under a task stands each row of its work that did not hold, with its
+  own state, and nothing under one you closed.
 - **Then the checks,** those that held in one count, and each that did not, whole.
 - **What else it found** stands under the tasks, without the tool's name, as «3 files changed · no piece carried» for
   work changed while no piece was carried.
@@ -288,7 +289,7 @@ Claude goes on with these.
 - **A fault that stands.** As a check that still fails, it is told at the turn's end where it first shows, then lives
   on the band and on `/frame-loop` until it is mended. A turn's end with nothing new shows you nothing.
 - **`/frame-loop` with no word** shows the line at rest, each task still open as the block tells it, the alert, each
-  fault that stands, and what runs. A task that failed or is not sure says why and asks you to have Claude fix or close it.
+  fault that stands, and what runs. A task that failed or stays open on a row not seen or not sure says why.
 - **With no plan yet,** `/frame-loop` says «no plan», and «check off» where the check is off.
 
 #### Time and spend
