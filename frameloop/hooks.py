@@ -1114,7 +1114,8 @@ def _pieces_block(
         and (listed is None or n in listed)
     ]
     read = bool(parts or rows)
-    return words.pieces_block(took, found, holds, read=read, held_open=held_open, listed=listed), settled
+    block = words.pieces_block(took, found, holds, read=read, held_open=held_open, listed=listed, off=not seen.on)
+    return block, settled
 
 
 def _touched(seen: Seen, keys, rows: list, reopened: list, parts: Optional[dict], ran: set) -> set:

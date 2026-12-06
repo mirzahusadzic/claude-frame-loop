@@ -1003,6 +1003,17 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(under(out["reason"], TASK), [f"~ {words.PIECE_STATES['reopened']}  {P}"])  # under its task
         self.assertNotIn("decision", scene.hook("Stop", stop_hook_active=True))  # once a turn
 
+    def test_a_check_off_block_where_a_command_failed_says_check_off_on_its_head(self):
+        scene, handle = tasked(self, passes=False)
+        machine.set_switch(scene.where, False)
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="c")
+        scene.write("list.py", "notes = sorted(notes)\n")
+        scene.shell(f": frame-loop done {handle}", call="d")
+        block = shown(scene.hook("Stop", stop_hook_active=False)).splitlines()
+        self.assertTrue(block, "a command ran and failed: the block is drawn")
+        self.assertIn(words.BLOCK_SKIPPED, block[0].split(words.SEP))  # as the band beside it says, whatever failed
+
     def test_a_piece_carried_and_not_yet_declared_done_holds_no_turn_open(self):
         scene, handle = tasked(self)
         scene.hook("UserPromptSubmit", prompt="Start it.")

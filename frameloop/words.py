@@ -1895,7 +1895,13 @@ TASK_STATES = {
 
 
 def pieces_block(
-    spent, tasks: list, holds: list = (), read: bool = False, held_open: bool = False, listed: Optional[set] = None
+    spent,
+    tasks: list,
+    holds: list = (),
+    read: bool = False,
+    held_open: bool = False,
+    listed: Optional[set] = None,
+    off: bool = False,
 ) -> str:
     """What the person reads at a turn's end in a plan, and the session too where the turn is held open. The head
     counts all their tasks, as `_tasks_head` says, with the time and the spend where anything was `read`. Then each
@@ -1903,9 +1909,10 @@ def pieces_block(
     words, its state, a detail or none, and the rows under it that did not hold as (outcome, words)), the state one of
     TASK_STATES, a task the person closed on its line alone; then the checks that held as one count, and each that did
     not as a row whole; and with `held_open`, that Claude goes on with these, else after each task failed or not sure
-    the person's way on. Nothing is cut, and nothing padded after the words."""
+    the person's way on. With the check `off`, the head says so, whatever failed. Nothing is cut, and nothing padded
+    after the words."""
     head = [BLOCK_NAME, _tasks_head(tasks)]
-    head += [BLOCK_SKIPPED] if any(each[3] == "off" for each in tasks) else []  # as the band says it, once
+    head += [BLOCK_SKIPPED] if off or any(each[3] == "off" for each in tasks) else []  # as the band says it, once
     head += [duration(spent.seconds), *filter(None, [spend(spent)])] if read else []
     found = []
     for n, extra_, said, state, detail, under in tasks:
