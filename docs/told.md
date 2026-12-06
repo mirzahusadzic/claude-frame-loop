@@ -127,37 +127,37 @@ the item id {id} names two things
 
 ````text
 frame-loop: the work changed in {places}
-frame-loop: turn: read against {base}, as the tree of the last turn's end is gone from git
-frame-loop: turn: read against {base}, as the chain of the tool's snapshots on this machine could not be followed, so the work before this turn could not be found
+frame-loop: turn: read against {base}: the last turn's tree is gone from git
+frame-loop: turn: read against {base}: the snapshot chain could not be followed
 the head commit
-the work as this turn began
-an empty tree, since there is no commit yet
+the turn's first snapshot
+an empty tree: no commit yet
 {n} held
 frame-loop: check «{words}»: {result}
 {state}, {why}
-frame-loop: check «{words}»: ended, and left something it started still running
+frame-loop: check «{words}»: ended · process left running
 frame-loop: check «{words}»: touched {paths}
-frame-loop: checks: {n} not ticked by the person, so not run
+frame-loop: checks: {n} not approved, not run
 files nobody asked for: {paths}
-frame-loop: turn: {n} of the files a local ignore rule hides changed, and their content was not read
-frame-loop: no work changed since the last turn's end
-frame-loop: check «{words}»: still {result} at its last run
+frame-loop: turn: {n} files a local ignore rule hides changed, not read
+frame-loop: no work changed
+frame-loop: check «{words}»: {result} at its last run
 of {n} the change touches: {counts}
 {n} {tension}
 {n} of them not read: check off
 {n} of them open again
-{n} of them not ticked by the person, so not read
-{n} of them wait for their piece to be declared done
+{n} of them not approved
+{n} of them not done
 {n} of them not read: {why}
-frame-loop: check: could not run for {rows}: {why}; it runs again at the next turn's end
-frame-loop: check: could not run for {rows}: {why}; the same work gives the same answer, so check the row by a command or change the work
+frame-loop: check: not run for {rows}: {why} · next turn's end
+frame-loop: check: not run for {rows}: {why} · same answer for the same work
 1 row
 {n} rows
-frame-loop: check: stopped, as you switched it off while it ran; no call to a model started after it
+frame-loop: check: stopped · switched off · no model call after it
 {n} against their prediction
 ready: nothing under the frame is open
 {paths} and {n} more
-frame-loop: {files}: changed while {proposals} waited in the picker, and nothing of it is approved. Approve it there, or send the change you want.
+frame-loop: {files}: changed · {proposals} in the picker · not approved
 1 file
 {n} files
 proposal {ids}
@@ -170,17 +170,17 @@ proposals {ids}
 frame-loop checked «{words}»: {outcome}.
 frame-loop checked «{words}»: {outcome}, against its prediction ({predicts}).
 and
-no line of what changed is about it, so no reader was asked
-{said}; the writer of what changed lost {n} of its lines to its form, so the work may show it all the same
-another turn's end held the check until no time was left
+no line about it · no reader asked
+{said} · writer dropped {n} lines
+lock held · no time left
 frame-loop: «{words}»: declared, but nothing in its place changed
 frame-loop · {n} {files} changed outside the plan · not checked
 file
 files
 frame-loop: this turn changed files while no piece was carried, so that work is no piece's: declare the piece it works for with `: frame-loop carries <handle>`, in a shell call of its own, before you change its files.
 frame-loop: «{words}» {state}: fix it, or to close it as it stands propose a title and a reason whose `about` is these words, with no items
-frame-loop: the piece «{words}»: {state}, as {why}.
-frame-loop: the pieces {pieces} each changed {files}, so a change there opens each of them again.
+frame-loop: piece «{words}»: {state} · {why}
+frame-loop: pieces {pieces}: each changed {files}
 ````
 
 ### At a turn's end, what the person reads: a small block, a line a row
@@ -189,7 +189,6 @@ frame-loop: the pieces {pieces} each changed {files}, so a change there opens ea
   {mark} {state}{gap}{words}
   {mark} {state}{gap}{words} · {why}
   {mark} {state}{gap}{words} · {detail} · {why}
-missing
 not sure
 not seen
 not read
@@ -236,21 +235,21 @@ no row to read
 ### Why a row was not read
 
 ````text
-no work of its own changed while a piece of it was carried: do the work again with that piece carried, or close the task as it stands
+no work carried
 no time was left in the turn
-stopped, as the person switched the check off
-stopped, as another hand than the person's switched the check off
-a folder on the way to its records is a link, so nothing was written
-its records could not be kept, so the check counts for nothing
-git could not show the change here, as with a repository of its own there
-it looks like a secret ({kind}), so nothing was sent
-{path}: one line of its change makes a part of {size} characters, more than the {limit} one call reads
-no claude command, so the change's writer could not start
-the change's writer did not answer in time
-the change's writer did not answer in time ({size} characters, the largest {files})
+stopped: switched off
+stopped: switched off by another hand
+records folder is a link · nothing written
+records not kept · counts for nothing
+git could not show the change
+secret ({kind}) · nothing sent
+{path}: a line of {size} characters · limit {limit}
+writer: no claude command
+writer: no answer in time
+writer: no answer in time ({size} characters, the largest {files})
 {path} ({size})
-the change's writer gave no answer
-every line the change's writer wrote broke its rules, though it was asked once more
+writer: no answer
+writer: every line broke its rules, twice
 Gadfly is not installed
 Gadfly gave no version
 Gadfly {version} is older than {floor}
@@ -258,9 +257,9 @@ Gadfly did not answer in time
 Gadfly exited with {code}
 Gadfly exited with {code}: «{said}»
 Gadfly exited with {code}: «{said}» (its error output: {log})
-a line held back here, as it looked like a secret or the environment
-the router refused every call, and again when asked once more
-FRAME_LOOP_READER «{reader}» is neither sonnet nor luna, so nothing is read; set it to one of them, or unset it, and start Claude Code again
+a line held back: secret or environment
+router refused every call, twice
+FRAME_LOOP_READER «{reader}»: not sonnet or luna · nothing read
 an API key
 an AWS key
 an AWS secret key
@@ -278,53 +277,52 @@ a key, secret, token or password assigned in the code
 
 ````text
 frame-loop: noted that this turn's work in {place} carries «{words}».
-frame-loop: marker: not read: no row the work owns has the handle {handle}, nor words that hold it; use a handle the prompt told, or words held in the row's own words
-frame-loop: marker: not read: «{name}» is in the words of more than one row: {claims}; name one by its handle
-frame-loop: noted that the piece «{words}» is done; the turn's end keeps that with this turn.
+frame-loop: marker: not read: no row has the handle or words {handle}
+frame-loop: marker: not read: «{name}» names more than one row: {claims}
+frame-loop: noted: piece «{words}» done
 frame-loop: newly ticked. Declare work on a piece by its handle, `: frame-loop carries <handle>`, and the piece done by `: frame-loop done <handle>`, each alone in a shell call of its own; each piece is checked at its next done, one laid out again among them:
   {handle}  {words}
-frame-loop: marker: not read: the call failed, was stopped or was not watched; run it again in a call of its own
-frame-loop: marker: not read: a marker is read only as the whole command of a shell call of its own, once that call has run
+frame-loop: marker: not read: call failed, stopped or not watched
+frame-loop: marker: not read: not the call's whole command
 ````
 
 ### As a prompt is sent, before the lines it carries
 
 ````text
-frame-loop, since your last prompt, at a turn's end:
+frame-loop, after the last prompt, at a turn's end:
 ````
 
 ### At any event, where a file the tool decides by changed by a hand it did not record
 
 ````text
-frame-loop: {name}: changed {when} by another hand than the tool's hooks, so it counts for nothing
-frame-loop: {name}: changed {when} by a hand other than yours, which counts for nothing.
-frame-loop: {name}: set {when}, so it counts for nothing. Set it again once Claude's turn ends.
-frame-loop: {name}: set {when}, during Claude's turn, so it counts from your next prompt.
-frame-loop: {file}: changed {when}; what changed is the project's until the person ticks it, and what went opens its place
-frame-loop: {name}: changed {when} by another hand than propose's; the picker shows it checked again, and nothing of it is written until the person approves it
-your approvals
-the check's switch
-your trust in Git filters
-frame-loop: your approvals and switch: their record was removed or rewritten {when}, so they stand as frame-loop last kept them.
-frame-loop: your approvals and switch: their record was removed or rewritten {when}, so nothing counts as approved and the check is off. Turn it on with /frame-loop on, and ask Claude for the plan again.
-since frame-loop last looked
+frame-loop: {name}: changed {when} by another hand · counts for nothing
+frame-loop: {name}: set {when} · counts for nothing
+frame-loop: {name}: set {when} · counts from the next prompt
+frame-loop: {file}: changed {when} · not approved
+frame-loop: {name}: changed {when} by another hand · checked again · not approved
+approvals
+switch
+filter trust
+frame-loop: approvals and switch: record rewritten {when} · as last kept
+frame-loop: approvals and switch: record rewritten {when} · nothing approved · check off
+after frame-loop's last look
 before Claude's {tool} call
 during Claude's {tool} call
 frame-loop: {path}: {said}
-frame-loop: {tool} call: not watched, as the watch's lock is held by another process or is no plain file
+frame-loop: {tool} call: not watched · lock held
 ````
 
 ### Where a hook fails
 
 ````text
-frame-loop: {thing}: failed ({what}). Nothing it would check or tell here was done, and Claude goes on.
-frame-loop: Git filters: not trusted here, so frame-loop stopped before running them; run `hooks/hand.sh filters on` from the project to allow them, the script in the plugin's own folder, which `claude plugin list --json` gives as frame-loop's `installPath`, or remove the filter
+frame-loop: {thing}: failed ({what}) · nothing checked
+frame-loop: Git filters: not trusted · not run · hooks/hand.sh filters on (its path: claude plugin list --json)
 ````
 
 ### The band's look, at each prompt, before each turn's end and as a session starts
 
 ````text
-frame-loop: your approvals and switch: put back to your word as you last gave it; what another hand wrote there counts for nothing
+frame-loop: approvals and switch: put back
 ````
 
 ### While a check runs, for the band

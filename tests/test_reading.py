@@ -157,15 +157,13 @@ class OutcomeTests(unittest.TestCase):
         scene, lines = done(self, firm=False)
         self.assertIn(words.read_line(R, "doubt", "fulfilled", words.BLOCK_DOUBT_UNSETTLED), lines)
         self.assertNotEqual(words.BLOCK_DOUBT, words.BLOCK_DOUBT_UNSETTLED)
-        for outcome, state in (("gap", words.STATE_MISSING), ("silent", words.STATE_NOT_SEEN)):  # the state alone
+        for outcome, state in (("gap", words.STATE_FAILED), ("silent", words.STATE_NOT_SEEN)):  # the state alone
             self.assertEqual(words.read_line(R, outcome, "open"), words.READ.format(words=R, outcome=state))
 
     def test_an_outcome_against_its_prediction_is_told_as_a_mismatch(self):
         scene, lines = done(self, reader="gap")
         said = words.read_line(R, "gap", "fulfilled", None)
-        self.assertEqual(
-            said, words.READ_AGAINST.format(words=R, outcome=words.STATE_MISSING, predicts=words.FULFILLED)
-        )
+        self.assertEqual(said, words.READ_AGAINST.format(words=R, outcome=words.STATE_FAILED, predicts=words.FULFILLED))
         self.assertIn(said, lines)
         self.assertIn(words.AGAINST.format(n=1), lines[0].split(words.SEP))
         self.assertEqual(scene.standing("", P), recoil.Standing("open", True))
@@ -669,11 +667,11 @@ class LateWriterTests(unittest.TestCase):
             [],
         )
         self.assertNotEqual(scene.standing("", P).tension, "fulfilled")  # no row told as passed
-        line = next(each for each in told if each.startswith("frame-loop: check: could not run"))
+        line = next(each for each in told if each.startswith("frame-loop: check: not run"))
         self.assertRegex(
             line,
-            r"^frame-loop: check: could not run for 1 row: data/big\.py: one line of its change makes a part of [\d,]+ "
-            r"characters, more than the 1,000 one call reads; it runs again at the next turn's end$",
+            r"^frame-loop: check: not run for 1 row: data/big\.py: a line of [\d,]+ characters · limit 1,000 · "
+            r"next turn's end$",
         )
 
 

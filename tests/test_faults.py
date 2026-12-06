@@ -218,16 +218,16 @@ class WatchTests(unittest.TestCase):
         for line in said:
             with self.subTest(line=line):
                 self.assertNotIn(".json", line)  # no file of the tool's own
-                self.assertTrue(line.startswith("frame-loop: ") and line.endswith("."), line)  # the one shape, whole
-        self.assertIn("/frame-loop on", words.watch_changed(True, at))  # what they do next, where the check went off
+                self.assertTrue(line.startswith("frame-loop: ") and "\n" not in line, line)  # the one shape, one line
+        self.assertIn(words.BLOCK_SKIPPED, words.watch_changed(True, at))  # the check as it now stands
 
     def test_a_switch_written_by_another_hand_counts_for_nothing(self):
         scene = shop(Scene(self), on=False)
         scene.hook("UserPromptSubmit", prompt="Made up.")
         (scene.where / machine.SWITCH).write_text("on\n", "utf-8")  # no writer of the person's: another hand
         out = scene.hook("UserPromptSubmit", prompt="Next.")
-        line = "frame-loop: the check's switch: changed since frame-loop last looked by a hand other than yours, which"
-        line += " counts for nothing. The check is off. Commands still run."  # the check as they set it, now
+        line = "frame-loop: switch: changed after frame-loop's last look by another hand · counts for nothing"
+        line += " · The check is off. Commands still run."  # the check as they set it, now
         self.assertIn(line, out.get("systemMessage", "").splitlines())  # the person
         self.assertIn(line, out["hookSpecificOutput"]["additionalContext"].splitlines())  # the session
 
@@ -249,12 +249,11 @@ class RefusalTests(unittest.TestCase):
         scene = shop(Scene(self))
         with mock.patch.object(hooks.claims, "load", side_effect=OSError()):
             out = scene.hook("SessionStart")
-        line = "frame-loop: hook: failed (OSError). Nothing it would check or tell here was done, and Claude goes"
-        self.assertEqual(out, {"systemMessage": line + " on."})  # the person
+        self.assertEqual(out, {"systemMessage": "frame-loop: hook: failed (OSError) · nothing checked"})  # the person
 
     def test_work_while_a_proposal_waited_is_one_line_for_both_and_the_alert(self):
-        line = "frame-loop: 2 files: changed while proposal 4 waited in the picker, and nothing of it is approved."
-        self.assertEqual(words.unapproved_work(2, ["4"]), line + " Approve it there, or send the change you want.")
+        said = "frame-loop: 2 files: changed · proposal 4 in the picker · not approved"
+        self.assertEqual(words.unapproved_work(2, ["4"]), said)
 
     def test_the_writer_refuses_an_approval_with_nothing_ticked(self):
         scene = Scene(self)
@@ -387,23 +386,20 @@ class MarkerTests(unittest.TestCase):
         self.assertNotIn("systemMessage", out)  # never the person's
         return out["hookSpecificOutput"]["additionalContext"].splitlines()[0]
 
-    def test_each_marker_not_read_says_why_and_how_to_send_it_again(self):
+    def test_each_marker_not_read_says_why(self):
         scene = shop(Scene(self))
         handle = handle_for(scene, C)
         self.assertEqual(
             self.told(scene, f": frame-loop carries {handle}", "failed", failed=True),
-            "frame-loop: marker: not read: the call failed, was stopped or was not watched; run it again in a call of "
-            "its own",
+            "frame-loop: marker: not read: call failed, stopped or not watched",
         )
         self.assertEqual(
             self.told(scene, f": frame-loop carries {handle} && make test", "joined"),
-            "frame-loop: marker: not read: a marker is read only as the whole command of a shell call of its own, once "
-            "that call has run",
+            "frame-loop: marker: not read: not the call's whole command",
         )
         self.assertEqual(
             self.told(scene, ": frame-loop carries 0123456789", "unknown"),
-            "frame-loop: marker: not read: no row the work owns has the handle 0123456789, nor words that hold it; "
-            "use a handle the prompt told, or words held in the row's own words",
+            "frame-loop: marker: not read: no row has the handle or words 0123456789",
         )
 
 

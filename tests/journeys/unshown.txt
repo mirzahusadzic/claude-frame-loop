@@ -174,14 +174,13 @@ HANDLE_LINE · test_pieces.DeclaredTests
 MARKER_UNRUN · test_faults.MarkerTests
 MARKER_NOT_ALONE · test_faults.MarkerTests
 FOREIGN · test_band.DrawnTests
-FOREIGN_OWN · unassigned
 HAND_IN_CALL · test_hooks.WatchTests
 HAND_LATER · test_hooks.TrustTests
 WATCHED_FRAME · test_approval.ApprovalTests
 WATCHED_PROPOSAL · test_hooks.WatchTests
-your approvals · unassigned
-the check's switch · unassigned
-your trust in Git filters · unassigned
+approvals · unassigned
+switch · unassigned
+filter trust · unassigned
 WATCH_CHANGED · test_word.WordTests
 WATCH_LOST · test_word.WordTests
 WHEN_SINCE · test_approval.ApprovalTests

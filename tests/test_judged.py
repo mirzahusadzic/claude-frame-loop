@@ -665,7 +665,7 @@ class OneTurnTests(unittest.TestCase):
         out = done_turn(scene, handle)
         self.assertEqual(out["decision"], "block")  # the turn does not end on it: the worker settles it first
         self.assertNotIn("hookSpecificOutput", out)  # the block alone, which the session reads too
-        self.assertEqual(under(out["reason"], other), [f"✗ {words.STATE_MISSING}  {S}"])  # under its task, its state
+        self.assertEqual(under(out["reason"], other), [f"✗ {words.STATE_FAILED}  {S}"])  # under its task, its state
         again = scene.hook("Stop", stop_hook_active=True)  # the turn that went on for it: no second send-back
         self.assertNotIn("decision", again)
 
@@ -680,7 +680,7 @@ class OneTurnTests(unittest.TestCase):
         self.assertNotIn("hookSpecificOutput", out)  # and prints every field beside it too: nothing stands there
         lines = out["reason"].splitlines()
         self.assertTrue(lines[0].startswith(f"{words.BLOCK_NAME}{words.SEP}"), lines[0])  # the block, one line a task
-        self.assertEqual(under(out["reason"], other), [f"✗ {words.STATE_MISSING}  {S}"])  # what did not hold
+        self.assertEqual(under(out["reason"], other), [f"✗ {words.STATE_FAILED}  {S}"])  # what did not hold
         self.assertEqual(lines[-1], words.BLOCK_GOES_ON)
         told = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"]
         self.assertIn(words.SETTLE, told.splitlines())  # how to settle each state: told once, as a session starts
@@ -708,7 +708,7 @@ class OneTurnTests(unittest.TestCase):
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
         out = done_turn(scene, handle)
         self.assertEqual(out["decision"], "block")  # a part a row predicted could stay open goes back all the same
-        self.assertEqual(under(out["reason"], TASK), [f"✗ {words.STATE_MISSING}  {S}"])
+        self.assertEqual(under(out["reason"], TASK), [f"✗ {words.STATE_FAILED}  {S}"])
 
     def test_a_task_whose_own_words_did_not_pass_goes_back_as_the_task_and_a_part_as_its_row(self):
         states = (("gap", words.STATE_FAILED), ("unclear", words.STATE_FAILED), ("waver", words.STATE_NOT_SURE))

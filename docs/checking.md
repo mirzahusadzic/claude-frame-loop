@@ -169,7 +169,7 @@ The answers become one outcome by fixed rules:
 | Outcome | When |
 | --- | --- |
 | passed | the reader firmly said yes, the yes went when the lines were cut, and it turned when reversed |
-| missing | the reader firmly said no: no line of what changed tells it |
+| failed | the reader firmly said no: no line of what changed tells it |
 | not seen | the reader firmly said unclear: nothing in what changed speaks to it yet |
 | not sure | anything else, as when the readers did not agree, or the question was not tried reversed |
 | not read | the reading could not run, with the reason |
@@ -224,7 +224,7 @@ where a piece was declared done or opened again, or that holds the turn open, sh
 frame-loop · 1 of 3 tasks passed · 1 m 40 s · 12.3k tokens
   ✓ passed  1  Notes are listed in the order they came.
   ✗ failed  2  Notes can be exported.
-      ✗ missing  The export writes one file per note.
+      ✗ failed  The export writes one file per note.
   · open    3  Notes can be searched.
   ✓ held    commands 1 of 1
 Claude goes on with these.

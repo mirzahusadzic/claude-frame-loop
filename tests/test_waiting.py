@@ -45,10 +45,10 @@ class WaitingTests(unittest.TestCase):
         ident = self.scene.propose(plan())["id"]
         self.looked(ident)
         told = self.scene.ended()
-        self.assertNotIn("waited in the picker", told)
+        self.assertNotIn("in the picker", told)
         self.assertIsNone(self.line()["unapproved"])
         self.assertTrue(
-            words.unapproved_work(1, ["4"]).startswith("frame-loop: 1 file: changed while proposal 4 waited")
+            words.unapproved_work(1, ["4"]).startswith("frame-loop: 1 file: changed · proposal 4 in the picker")
         )
 
     def kept_with_no_work_noted(self, patched):
@@ -144,12 +144,12 @@ class WaitingTests(unittest.TestCase):
 
     def test_no_failure_where_the_picker_holds_nothing_or_no_band_looks(self):
         told = self.turn(lambda: self.scene.write("jot.py", "x = 1\n"))
-        self.assertNotIn("waited in the picker", told)
+        self.assertNotIn("in the picker", told)
         self.assertIsNone(self.line()["unapproved"])
         self.scene.hook("UserPromptSubmit", prompt="Again.")  # no look at all: no band is there to say what waits
         self.scene.write("more.py", "y = 2\n")
         told = self.scene.ended()
-        self.assertNotIn("waited in the picker", told)
+        self.assertNotIn("in the picker", told)
 
     def test_a_look_names_what_waits_only_in_its_form(self):
         word = json.dumps(self.scene.word)

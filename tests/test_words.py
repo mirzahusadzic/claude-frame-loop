@@ -129,7 +129,7 @@ class WordsTests(unittest.TestCase):
     def test_a_firm_no_is_told_by_its_state_alone_never_as_a_change_against_a_row(self):
         page = (ROOT / "docs" / "told.md").read_text("utf-8")
         self.assertNotIn("speaks against", page)
-        self.assertEqual(words.read_line("x", "gap", "open"), words.READ.format(words="x", outcome=words.STATE_MISSING))
+        self.assertEqual(words.read_line("x", "gap", "open"), words.READ.format(words="x", outcome=words.STATE_FAILED))
 
     def test_no_other_module_makes_a_sentence(self):
         found = []
@@ -166,7 +166,7 @@ class WordsTests(unittest.TestCase):
             words.WRITER_FAILED,
             words.WRITER_FAULTED,
         )
-        self.assertTrue(all("change's writer" in said for said in accounts))  # not the person's own writer, the frame's
+        self.assertTrue(all(said.startswith("writer: ") for said in accounts))  # the one object, named the one way
 
     def test_no_sentence_asks_ok_after_a_question_it_already_asks(self):
         told = [template for _, said in words.TOLD for template in said]
@@ -193,12 +193,12 @@ class WordsTests(unittest.TestCase):
                     self.assertLess(max(counts, default=-1), said.index("«"), said)
         self.assertEqual(words.NOW_CALLS.format(n=12, about=40), "12 of about 40 calls")
 
-    def test_a_task_open_for_want_of_work_says_why_and_the_way_on(self):
+    def test_a_task_open_for_want_of_work_says_why(self):
         seen = SimpleNamespace(on=True)
         said = "Add a --hello flag to clock.py that prints hello."
         state = hooks._task_state(seen, "open", said, {said: ("unread", words.NO_WORK)}, [], True)
         self.assertEqual(state, ("open", words.NO_WORK))  # never a bare «open»
-        self.assertIn("close the task as it stands", words.NO_WORK)
+        self.assertEqual(words.NO_WORK, "no work carried")  # what it found, never what to do
 
     def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
         for told in (
@@ -216,18 +216,17 @@ class WordsTests(unittest.TestCase):
         self.assertIn("about: { type: ['string', 'array'], items: text }", schema)
         self.assertIn("reason alone, no items", source)
 
-    def test_a_check_whose_writer_broke_every_rule_says_the_way_on_and_promises_no_run(self):
+    def test_a_check_whose_writer_broke_every_rule_says_the_same_answer_and_promises_no_run(self):
         said = words.check_failed(1, words.WRITER_FAULTED)
-        self.assertNotIn("runs again", said)  # the same work gives the same answer, kept
-        self.assertIn("check the row by a command or change the work", said)
-        self.assertIn("runs again", words.check_failed(1, words.WRITER_LATE))  # a late writer may answer next time
+        self.assertNotIn(words.BLOCK_DUE, said)  # the same work gives the same answer, kept
+        self.assertTrue(said.endswith("same answer for the same work"), said)
+        self.assertTrue(words.check_failed(1, words.WRITER_LATE).endswith(words.BLOCK_DUE))  # may answer next time
 
     def test_a_line_past_what_one_call_reads_says_its_size_and_the_limit(self):
         said = words.change_too_large("data/big.json", 512300, 400000)
         self.assertEqual(
             said,
-            "data/big.json: one line of its change makes a part of 512,300 characters, more than the 400,000 "
-            "one call reads",
+            "data/big.json: a line of 512,300 characters · limit 400,000",
         )
 
     def test_the_files_set_aside_for_a_secret_say_so_and_name_the_place(self):

@@ -115,7 +115,7 @@ class BadTests(unittest.TestCase):
         self.assertFalse(any(carried in line for line in told[1:]), told)  # carried, not done: not touched, not listed
         self.assertNotEqual(scene.standing("", carried).tension, "fulfilled")  # never closed by the other's done
 
-    def test_a_handle_that_matches_nothing_says_what_to_send_in_its_place(self):
+    def test_a_handle_that_matches_nothing_says_so_and_advises_nothing(self):
         scene = Scene(self)
         scene.picked(
             one("The list keeps its order.", "C1", {"words": "The list tests pass.", "command": "true"}),
@@ -129,7 +129,7 @@ class BadTests(unittest.TestCase):
         out = scene.shell(f": frame-loop done {UNKNOWN}", call="unknown")
         answer = texts(out)[0]
         self.assertIn(words.carries_unknown(UNKNOWN), answer)
-        self.assertRegex(answer, WAY_ON)
+        self.assertNotRegex(answer, WAY_ON)  # what it found, never what to do
         told = turn_end(scene)
         self.assertIn(alert(words.outside_plan(1)), told)
 

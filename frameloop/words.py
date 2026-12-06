@@ -48,9 +48,7 @@ MACHINE_INSIDE = (
 TICKS_UNREADABLE = "frame-loop: approved.json: unreadable or out of its form, so nothing counts as ticked"
 SWITCH_UNREADABLE = "frame-loop: switch: unreadable, so the check is off"
 FILTERS_UNTRUSTED = (
-    "frame-loop: Git filters: not trusted here, so frame-loop stopped before running them; run `hooks/hand.sh filters "
-    "on` from the project to allow them, the script in the plugin's own folder, which `claude plugin list --json` "
-    "gives as frame-loop's `installPath`, or remove the filter"
+    "frame-loop: Git filters: not trusted · not run · hooks/hand.sh filters on (its path: claude plugin list --json)"
 )
 MINE_NOT_PLAIN = "frame-loop: {name}: not a plain file inside the machine folder ({kind}), so it counts for nothing"
 NO_FRAME = "There is no frame here yet: the project has no .frame/frame.json."
@@ -259,23 +257,20 @@ FAULTS = (
 
 # At a turn's end, for the person, and for the session at its next prompt: one line, its pieces joined by SEP.
 TURN = "frame-loop: the work changed in {places}"
-BASE_GONE = "frame-loop: turn: read against {base}, as the tree of the last turn's end is gone from git"
-BASE_LOST = (
-    "frame-loop: turn: read against {base}, as the chain of the tool's snapshots on this machine could not be "
-    "followed, so the work before this turn could not be found"
-)
+BASE_GONE = "frame-loop: turn: read against {base}: the last turn's tree is gone from git"
+BASE_LOST = "frame-loop: turn: read against {base}: the snapshot chain could not be followed"
 BASE_HEAD = "the head commit"
-BASE_PROMPT = "the work as this turn began"
-BASE_EMPTY = "an empty tree, since there is no commit yet"
+BASE_PROMPT = "the turn's first snapshot"
+BASE_EMPTY = "an empty tree: no commit yet"
 HELD = "{n} held"
 CHECK_RESULT = "frame-loop: check «{words}»: {result}"
-LINGERS = "frame-loop: check «{words}»: ended, and left something it started still running"
+LINGERS = "frame-loop: check «{words}»: ended · process left running"
 TOUCHED = "frame-loop: check «{words}»: touched {paths}"
-UNTICKED = "frame-loop: checks: {n} not ticked by the person, so not run"
+UNTICKED = "frame-loop: checks: {n} not approved, not run"
 UNCOVERED = "files nobody asked for: {paths}"
-HIDDEN_CHANGED = "frame-loop: turn: {n} of the files a local ignore rule hides changed, and their content was not read"
-STILL = "frame-loop: no work changed since the last turn's end"
-STILL_FAILED = "frame-loop: check «{words}»: still {result} at its last run"
+HIDDEN_CHANGED = "frame-loop: turn: {n} files a local ignore rule hides changed, not read"
+STILL = "frame-loop: no work changed"
+STILL_FAILED = "frame-loop: check «{words}»: {result} at its last run"
 FAULTS += (BASE_GONE, BASE_LOST, CHECK_RESULT, LINGERS, TOUCHED, UNTICKED, HIDDEN_CHANGED, STILL_FAILED)
 # Templates said only inside another, never a line of their own: the bare shape of a fault, and fragments of slots
 # and marks that any line would match, so no check that a line was made by words takes them as a line.
@@ -287,19 +282,16 @@ COUNTED = "of {n} the change touches: {counts}"
 COUNT = "{n} {tension}"
 NOT_READ_OFF = "{n} of them not read: check off"
 NOT_READ_OPENED = "{n} of them open again"
-NOT_READ_UNTICKED = "{n} of them not ticked by the person, so not read"
-NOT_READ_UNDONE = "{n} of them wait for their piece to be declared done"
+NOT_READ_UNTICKED = "{n} of them not approved"
+NOT_READ_UNDONE = "{n} of them not done"
 NOT_READ_WHY = "{n} of them not read: {why}"
 # A check that could not run, in the one shape of a fault: a line after the turn's, and the band's alert; and the
 # person's own off, which stopped it, on the band alone.
-CHECK_FAILED = "frame-loop: check: could not run for {rows}: {why}; it runs again at the next turn's end"
+CHECK_FAILED = "frame-loop: check: not run for {rows}: {why} · next turn's end"
 # Where every line the writer wrote broke its rules: asked again, the same work gives the same answer, kept.
-CHECK_STUCK = (
-    "frame-loop: check: could not run for {rows}: {why}; the same work gives the same answer, so check the row by a "
-    "command or change the work"
-)
+CHECK_STUCK = "frame-loop: check: not run for {rows}: {why} · same answer for the same work"
 ROW, ROWS = "1 row", "{n} rows"
-STOPPED_ALERT = "frame-loop: check: stopped, as you switched it off while it ran; no call to a model started after it"
+STOPPED_ALERT = "frame-loop: check: stopped · switched off · no model call after it"
 AGAINST = "{n} against their prediction"
 AT_REST = "ready: nothing under the frame is open"
 MORE = "{paths} and {n} more"
@@ -307,10 +299,7 @@ SEP = " · "
 # Work done while the picker held a proposal and nothing of it was approved: a failure, first on the turn's line and
 # the band's alert, which stays until a proposal is approved or withdrawn at the person's word. The files are those
 # changed since it first waited.
-UNAPPROVED_WORK = (
-    "frame-loop: {files}: changed while {proposals} waited in the picker, and nothing of it is approved. Approve it "
-    "there, or send the change you want."
-)
+UNAPPROVED_WORK = "frame-loop: {files}: changed · {proposals} in the picker · not approved"
 UNAPPROVED_FILE = "1 file"
 UNAPPROVED_FILES = "{n} files"
 UNAPPROVED_PROPOSAL = "proposal {ids}"
@@ -322,11 +311,9 @@ READ = "frame-loop checked «{words}»: {outcome}."
 READ_AGAINST = "frame-loop checked «{words}»: {outcome}, against its prediction ({predicts})."
 AND = "and"
 # Two reasons a row is not seen that only the session is told, as the block's state says it whole.
-SILENT_NO_LINE = "no line of what changed is about it, so no reader was asked"
-SILENT_LOST = (
-    "{said}; the writer of what changed lost {n} of its lines to its form, so the work may show it all the same"
-)
-READING_LOCKED = "another turn's end held the check until no time was left"
+SILENT_NO_LINE = "no line about it · no reader asked"
+SILENT_LOST = "{said} · writer dropped {n} lines"
+READING_LOCKED = "lock held · no time left"
 # At a turn's end, what the person reads of it: a small block, its header the rows checked, the time and the spend
 # and how many passed, or that nothing was read as the check is off; then a line a row, state first: its mark and its
 # state in words, in a column as wide as the longest state shown, then the row's words whole, and where it did not
@@ -337,10 +324,10 @@ BLOCK_ROW = "  {mark} {state}{gap}{words}"
 BLOCK_WHY = "  {mark} {state}{gap}{words} · {why}"
 BLOCK_WHY_TWO = "  {mark} {state}{gap}{words} · {detail} · {why}"
 BLOCK_MARKS = {"rests": "✓", "doubt": "?", "gap": "✗", "silent": "·", "unread": "!"}
-STATE_MISSING, STATE_NOT_SURE, STATE_NOT_SEEN, STATE_NOT_READ = "missing", "not sure", "not seen", "not read"
+STATE_NOT_SURE, STATE_NOT_SEEN, STATE_NOT_READ = "not sure", "not seen", "not read"
 BLOCK_STATES = {
     "rests": FULFILLED,
-    "gap": STATE_MISSING,
+    "gap": STATE_FAILED,
     "doubt": STATE_NOT_SURE,
     "silent": STATE_NOT_SEEN,
     "unread": STATE_NOT_READ,
@@ -414,35 +401,30 @@ UNDECLARED_HOW = (
 )
 # A piece declared done whose files a later change touched, or whose checks did not all hold, in the block's words;
 # and the files two pieces or more changed.
-PIECE_LINE = "frame-loop: the piece «{words}»: {state}, as {why}."
-PIECES_OVERLAP = "frame-loop: the pieces {pieces} each changed {files}, so a change there opens each of them again."
+PIECE_LINE = "frame-loop: piece «{words}»: {state} · {why}"
+PIECES_OVERLAP = "frame-loop: pieces {pieces}: each changed {files}"
 
 # Why a claim was not read.
-NO_WORK = (
-    "no work of its own changed while a piece of it was carried: do the work again with that piece carried, or close "
-    "the task as it stands"
-)
+NO_WORK = "no work carried"
 # The person's switch off while a check ran: it stops there, no call starts after it and the one in flight is
 # stopped; no failure, and nothing is owed for it.
-STOPPED = "stopped, as the person switched the check off"
+STOPPED = "stopped: switched off"
 # An off the chain does not show as the person's: the run stops all the same, and what it stopped is owed.
-STOPPED_OTHER = "stopped, as another hand than the person's switched the check off"
-MACHINE_LINKED = "a folder on the way to its records is a link, so nothing was written"
-NOT_KEPT = "its records could not be kept, so the check counts for nothing"
-GIT_UNSHOWN = "git could not show the change here, as with a repository of its own there"
-SECRET = "it looks like a secret ({kind}), so nothing was sent"
+STOPPED_OTHER = "stopped: switched off by another hand"
+MACHINE_LINKED = "records folder is a link · nothing written"
+NOT_KEPT = "records not kept · counts for nothing"
+GIT_UNSHOWN = "git could not show the change"
+SECRET = "secret ({kind}) · nothing sent"
 # A file's change past what the check reads of one file: refused whole, never cut, and owed as a secret's refusal is.
-CHANGE_TOO_LARGE = (
-    "{path}: one line of its change makes a part of {size} characters, more than the {limit} one call reads"
-)
-WRITER_MISSING = "no claude command, so the change's writer could not start"
-WRITER_LATE = "the change's writer did not answer in time"
+CHANGE_TOO_LARGE = "{path}: a line of {size} characters · limit {limit}"
+WRITER_MISSING = "writer: no claude command"
+WRITER_LATE = "writer: no answer in time"
 # A late writer, told with what it was given: the change's size in characters and its largest files, each by its name
 # and size alone, never what it holds.
-WRITER_LATE_SIZED = "the change's writer did not answer in time ({size} characters, the largest {files})"
+WRITER_LATE_SIZED = "writer: no answer in time ({size} characters, the largest {files})"
 WRITER_LATE_FILE = "{path} ({size})"
-WRITER_FAILED = "the change's writer gave no answer"
-WRITER_FAULTED = "every line the change's writer wrote broke its rules, though it was asked once more"
+WRITER_FAILED = "writer: no answer"
+WRITER_FAULTED = "writer: every line broke its rules, twice"
 NO_GADFLY = "Gadfly is not installed"
 GADFLY_NO_VERSION = "Gadfly gave no version"
 GADFLY_OLD = "Gadfly {version} is older than {floor}"
@@ -451,12 +433,9 @@ GADFLY_FAILED = "Gadfly exited with {code}"
 # Gadfly's own error output: its last line, outside text shown inert, and where the tool's log keeps it all.
 GADFLY_FAILED_SAID = "Gadfly exited with {code}: «{said}»"
 GADFLY_FAILED_LOGGED = "Gadfly exited with {code}: «{said}» (its error output: {log})"
-GADFLY_WITHHELD = "a line held back here, as it looked like a secret or the environment"
-ROUTER_REFUSED = "the router refused every call, and again when asked once more"
-READER_UNKNOWN = (
-    "FRAME_LOOP_READER «{reader}» is neither sonnet nor luna, so nothing is read; set it to one of them, or unset it, "
-    "and start Claude Code again"
-)
+GADFLY_WITHHELD = "a line held back: secret or environment"
+ROUTER_REFUSED = "router refused every call, twice"
+READER_UNKNOWN = "FRAME_LOOP_READER «{reader}»: not sonnet or luna · nothing read"
 SECRET_API_KEY = "an API key"
 SECRET_AWS_KEY = "an AWS key"
 SECRET_AWS_SECRET = "an AWS secret key"
@@ -487,66 +466,39 @@ SECRETS = {
 # Before a shell call that holds a marker of the tool's own, said to the session after the call.
 CARRIES_NOTED = "frame-loop: noted that this turn's work in {place} carries «{words}»."
 # A marker not read, the session's alone: each says why, and the one next step, to send it again as it should be.
-CARRIES_UNKNOWN = FAULT.format(
-    thing="marker",
-    reason=(
-        "not read: no row the work owns has the handle {handle}, nor words that hold it; use a handle the prompt "
-        "told, or words held in the row's own words"
-    ),
-)
-CARRIES_AMBIGUOUS = FAULT.format(
-    thing="marker", reason="not read: «{name}» is in the words of more than one row: {claims}; name one by its handle"
-)
-DONE_NOTED = "frame-loop: noted that the piece «{words}» is done; the turn's end keeps that with this turn."
+CARRIES_UNKNOWN = "frame-loop: marker: not read: no row has the handle or words {handle}"
+CARRIES_AMBIGUOUS = "frame-loop: marker: not read: «{name}» names more than one row: {claims}"
+DONE_NOTED = "frame-loop: noted: piece «{words}» done"
 HANDLES_PIECES = (
     "frame-loop: newly ticked. Declare work on a piece by its handle, `: frame-loop carries <handle>`, and the piece "
     "done by `: frame-loop done <handle>`, each alone in a shell call of its own; each piece is checked at its next "
     "done, one laid out again among them:"
 )
 HANDLE_LINE = "  {handle}  {words}"
-MARKER_UNRUN = FAULT.format(
-    thing="marker",
-    reason="not read: the call failed, was stopped or was not watched; run it again in a call of its own",
-)
-MARKER_NOT_ALONE = FAULT.format(
-    thing="marker",
-    reason="not read: a marker is read only as the whole command of a shell call of its own, once that call has run",
-)
+MARKER_UNRUN = "frame-loop: marker: not read: call failed, stopped or not watched"
+MARKER_NOT_ALONE = "frame-loop: marker: not read: not the call's whole command"
 FAULTS += (CARRIES_UNKNOWN, CARRIES_AMBIGUOUS, MARKER_UNRUN, MARKER_NOT_ALONE)
 FAULTS += (CARRIES_IDLE,)
 FAULTS += (LAY_NO_REQUEST,)
 
 # As a prompt is sent: what turn ends told since the session's last prompt, each line after this one.
-LANDED = "frame-loop, since your last prompt, at a turn's end:"
+LANDED = "frame-loop, after the last prompt, at a turn's end:"
 
 # At any event, where a file the tool decides by changed by a hand the tool did not record: each is told at the
 # event that finds it, and to the session after the call where the event cannot tell it. A change to what is the
 # person's own, their approvals, the check's switch, their trust in Git filters and the record of them, is said to
 # them too, in their words and with what they do next; every other is the session's alone (hooks.Aside).
-OWN_THINGS = {"approved.json": "your approvals", "switch": "the check's switch", "filters": "your trust in Git filters"}
-FOREIGN = "frame-loop: {name}: changed {when} by another hand than the tool's hooks, so it counts for nothing"
+OWN_THINGS = {"approved.json": "approvals", "switch": "switch", "filters": "filter trust"}
+FOREIGN = "frame-loop: {name}: changed {when} by another hand · counts for nothing"
 # What is the person's own, changed by another hand: one sentence for each of OWN_THINGS, and for the switch the
 # check as they set it, in the switch's own words.
-FOREIGN_OWN = "frame-loop: {name}: changed {when} by a hand other than yours, which counts for nothing."
-HAND_IN_CALL = "frame-loop: {name}: set {when}, so it counts for nothing. Set it again once Claude's turn ends."
-HAND_LATER = "frame-loop: {name}: set {when}, during Claude's turn, so it counts from your next prompt."
-WATCHED_FRAME = (
-    "frame-loop: {file}: changed {when}; what changed is the project's until the person ticks it, and what went opens "
-    "its place"
-)
-WATCHED_PROPOSAL = (
-    "frame-loop: {name}: changed {when} by another hand than propose's; the picker shows it checked again, and nothing "
-    "of it is written until the person approves it"
-)
-WATCH_CHANGED = (
-    "frame-loop: your approvals and switch: their record was removed or rewritten {when}, so they stand as "
-    "frame-loop last kept them."
-)
-WATCH_LOST = (
-    "frame-loop: your approvals and switch: their record was removed or rewritten {when}, so nothing counts as "
-    "approved and the check is off. Turn it on with /frame-loop on, and ask Claude for the plan again."
-)
-WHEN_SINCE = "since frame-loop last looked"
+HAND_IN_CALL = "frame-loop: {name}: set {when} · counts for nothing"
+HAND_LATER = "frame-loop: {name}: set {when} · counts from the next prompt"
+WATCHED_FRAME = "frame-loop: {file}: changed {when} · not approved"
+WATCHED_PROPOSAL = "frame-loop: {name}: changed {when} by another hand · checked again · not approved"
+WATCH_CHANGED = "frame-loop: approvals and switch: record rewritten {when} · as last kept"
+WATCH_LOST = "frame-loop: approvals and switch: record rewritten {when} · nothing approved · check off"
+WHEN_SINCE = "after frame-loop's last look"
 WHEN_BEFORE = "before Claude's {tool} call"
 WHEN_DURING = "during Claude's {tool} call"
 # A line from another project the session worked in: its folder, then the line's own thing and reason.
@@ -554,14 +506,14 @@ ELSEWHERE = "frame-loop: {path}: {said}"
 INSIDE += (ELSEWHERE,)
 
 # Where the watch's lock cannot be had in time: the event is not watched, and says so.
-LOCKED = "frame-loop: {tool} call: not watched, as the watch's lock is held by another process or is no plain file"
-FAULTS += (FOREIGN, FOREIGN_OWN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
+LOCKED = "frame-loop: {tool} call: not watched · lock held"
+FAULTS += (FOREIGN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
 FAULTS += (WATCHED_PROPOSAL,)
 FAULTS += (WATCH_CHANGED, WATCH_LOST, LOCKED)
 # FAULTS gains the band's look below, where its sentences are.
 
 # Where a hook fails: it says this, and the session goes on.
-FAILED = "frame-loop: {thing}: failed ({what}). Nothing it would check or tell here was done, and Claude goes on."
+FAILED = "frame-loop: {thing}: failed ({what}) · nothing checked"
 
 # The band's line: one sentence the hooks write at each event, for the band to show.
 
@@ -794,10 +746,7 @@ HAND_LOCKED = (
 )
 
 # The band's look: the person's word as the band keeps it in the host's own store, held to what this machine holds.
-RESTORED = (
-    "frame-loop: your approvals and switch: put back to your word as you last gave it; what another hand wrote there "
-    "counts for nothing"
-)
+RESTORED = "frame-loop: approvals and switch: put back"
 FAULTS += (RESTORED, WORD_SET_ASIDE)
 FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, NOTHING_TICKED, UNWRITTEN, NOT_SHOWN)
 FAULTS += (CHANGED_SINCE_SHOWN, NO_ITEM, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED)
@@ -1050,7 +999,7 @@ TOLD = (
     ),
     (
         "At a turn's end, what the person reads: a small block, a line a row",
-        (BLOCK_ROW, BLOCK_WHY, BLOCK_WHY_TWO, STATE_MISSING, STATE_NOT_SURE)
+        (BLOCK_ROW, BLOCK_WHY, BLOCK_WHY_TWO, STATE_NOT_SURE)
         + (STATE_NOT_SEEN, STATE_NOT_READ, BLOCK_DOUBT, BLOCK_DOUBT_UNSETTLED)
         + (BLOCK_DOUBT_UNREVERSED, STATE_HOLDS, STATE_FAILED, STATE_NOT_RUN, WHY_TIMED_OUT, WHY_NOT_STARTED)
         + (BLOCK_HOLD_TOUCHED, BLOCK_HOLD_LINGERS)
@@ -1135,7 +1084,7 @@ TOLD = (
     ("As a prompt is sent, before the lines it carries", (LANDED,)),
     (
         "At any event, where a file the tool decides by changed by a hand it did not record",
-        (FOREIGN, FOREIGN_OWN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
+        (FOREIGN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
         + (
             WATCHED_PROPOSAL,
             *OWN_THINGS.values(),
@@ -1413,7 +1362,7 @@ def failed_check(why: str) -> bool:
 
 def check_failed(n: int, why: str) -> str:
     """A check that could not run for n rows, and why: a fault line after the turn's, and the band's alert; where the
-    writer's every line broke its rules, the way on in place of a run that would give the same."""
+    writer's every line broke its rules, that the same work gives the same answer, in place of a run."""
     stuck = why == WRITER_FAULTED
     return (CHECK_STUCK if stuck else CHECK_FAILED).format(rows=ROW if n == 1 else ROWS.format(n=n), why=why)
 
@@ -1624,15 +1573,15 @@ def foreign(name: str, at: str, on: Optional[bool] = None) -> str:
     name, for the session; the switch with the check as the person set it, where `on` says how."""
     if name not in OWN_THINGS:
         return FOREIGN.format(name=inert(name), when=at)
-    said = FOREIGN_OWN.format(name=OWN_THINGS[name], when=at)
+    said = FOREIGN.format(name=OWN_THINGS[name], when=at)
     if name != "switch" or on is None:
         return said
-    return f"{said} {(SWITCHED if on else SWITCHED_OFF).removeprefix('frame-loop: ')}"
+    return f"{said}{SEP}{(SWITCHED if on else SWITCHED_OFF).removeprefix('frame-loop: ')}"
 
 
 def foreign_switch(said: str) -> bool:
     """Whether a sentence is the one that tells the switch changed by another hand, whenever it was."""
-    return said.startswith(FOREIGN_OWN.split("{when}")[0].format(name=OWN_THINGS["switch"]))
+    return said.startswith(FOREIGN.split("{when}")[0].format(name=OWN_THINGS["switch"]))
 
 
 def hand_in_call(name: str, at: str) -> str:

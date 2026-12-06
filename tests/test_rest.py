@@ -270,7 +270,7 @@ class RestTests(unittest.TestCase):
         self.assertEqual(tensions(scene), ["open"])  # one part short keeps its piece open
         at = next(n for n, line in enumerate(person) if P in line)
         self.assertTrue(person[at].lstrip().startswith(f"✗ {words.STATE_FAILED}"), person[at])  # its task, one line
-        self.assertTrue(person[at + 1].strip().startswith(f"✗ {words.STATE_MISSING}"), person[at + 1])
+        self.assertTrue(person[at + 1].strip().startswith(f"✗ {words.STATE_FAILED}"), person[at + 1])
         self.assertTrue(person[at + 1].endswith(R), person[at + 1])  # in its own words, under its task
         self.assertFalse(any(S in line for line in person))  # the part that passed is no row
 

@@ -1061,9 +1061,9 @@ class HoldOutputTests(unittest.TestCase):
         with mock.patch.object(hooks, "STOP_SECONDS", 4):
             with mock.patch.object(work, "_stop", side_effect=OSError("made up")):
                 pieces = scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C)))
-        pieces = told_pieces(pieces)
-        self.assertIn(words.HELD.format(n=1), pieces)
-        self.assertIn(words.LINGERS.format(words="The server starts."), pieces)
+        lines = pieces.splitlines()
+        self.assertIn(words.HELD.format(n=1), told_pieces(pieces))
+        self.assertIn(words.LINGERS.format(words="The server starts."), lines)  # a line of its own
         self.assertTrue(_alive(int(pids.read_text("utf-8").split()[0])))
 
 
