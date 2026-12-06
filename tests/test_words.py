@@ -221,7 +221,7 @@ class WordsTests(unittest.TestCase):
     def test_a_check_whose_writer_broke_every_rule_says_the_same_answer_and_promises_no_run(self):
         said = words.check_failed(1, words.WRITER_FAULTED)
         self.assertNotIn(words.BLOCK_DUE, said)  # the same work gives the same answer, kept
-        self.assertTrue(said.endswith("same answer for the same work"), said)
+        self.assertTrue(said.endswith(" · final"), said)  # the same work gives the same answer: final
         self.assertTrue(words.check_failed(1, words.WRITER_LATE).endswith(words.BLOCK_DUE))  # may answer next time
 
     def test_a_line_past_what_one_call_reads_says_its_size_and_the_limit(self):
@@ -271,7 +271,7 @@ PERSON = (
     "NOT_READ_WHY",
     "CHECK_FAILED",
     "READ",
-    "READ_AGAINST",
+    "AGAINST_PREDICTION",
     "SILENT_NO_LINE",
     "SILENT_LOST",
     "READING_LOCKED",

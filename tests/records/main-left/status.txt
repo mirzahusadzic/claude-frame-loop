@@ -2,40 +2,40 @@ frame-loop: the frame as it stands. The check is on: at a turn's end where the w
 At the root:
 - open: The clock prints the current year when run with --year.
 - passed: The clock can be asked for the year alone, in local time.
-  its handle, to declare work for it: 2c908f
+  handle: 2c908f
 - passed: With --week, the clock prints today's ISO week number.
 - failed: The --week flag uses week_of.
 - passed: The clock can tell the ISO week of any date.
-  its handle, to declare work for it: e39899
+  handle: e39899
 - passed: The clock prints today's week when run with --week.
-  its handle, to declare work for it: dd8fb9
+  handle: dd8fb9
 - passed: The week arithmetic sits in a one-date function.
-  its handle, to declare work for it: d7d76b
+  handle: d7d76b
 - passed: The week flag takes its number from that function.
-  its handle, to declare work for it: afc2ed
+  handle: afc2ed
 - open: With --month, the clock prints the current month's name, such as December.
 - passed: Any date's month can be had by its English name.
-  its handle, to declare work for it: 67b439
+  handle: 67b439
 - open again: Running the clock with --month gives the month it is now.
-  its handle, to declare work for it: 2767e5
+  handle: 2767e5
 - passed: The month flag is covered by the test suite.
-  its handle, to declare work for it: e6a785
+  handle: e6a785
 - passed: Asking the clock for the month shows the month's name and nothing else.
-  its handle, to declare work for it: 1ea068
+  handle: 1ea068
 - open: The clock keeps the API token you gave as a constant near the top of its file.
 - open: The --has-token flag prints yes when the token is not empty.
 - open again: The clock file holds the given token near its top.
-  its handle, to declare work for it: 1c297a
+  handle: 1c297a
 - open again: The clock answers --has-token and lists it in its help.
-  its handle, to declare work for it: 2f593e
+  handle: 2f593e
 - passed: A test run covers the new flag.
-  its handle, to declare work for it: 74c321
-- closed, on the person's ground: The token lives in the file as readable text. (taken as a risk at approval, since nothing here could settle it)
-  its handle, to declare work for it: e0fefe
+  handle: 74c321
+- closed by you (taken as a risk at approval, since nothing here could settle it): The token lives in the file as readable text.
+  handle: e0fefe
 - passed: The clock prints the day it is when asked with --weekday.
-  its handle, to declare work for it: 804d9e
+  handle: 804d9e
 - passed: The test suite covers the new day flag.
-  its handle, to declare work for it: 3a4f5b
+  handle: 3a4f5b
 - 1 more not approved, in .frame/frame.json
 - command, ticked by the person: With --year, the clock prints the current year alone. (python3 -c "import subprocess,sys;from datetime import date as D;b=D.today().year;o=int(subprocess.check_output([sys.executable,'clock.py','--year'],text=True).strip());a=D.today().year;assert o in (b,a),(o,b,a)")
 - command, ticked by the person: Without --year, the clock prints the time as it did before. (python3 -m unittest test_clock)
@@ -69,4 +69,3 @@ At the root:
 - command, ticked by the person: The tests check the --weekday output. (grep -q -- '--weekday' test_clock.py && python3 -m unittest test_clock)
 frame-loop: .frame/frame.json: not as approved · open
   ~ The year flag has tests that run with all the rest.
-Approvals are kept on this machine, never in a frame file.

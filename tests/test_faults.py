@@ -219,7 +219,7 @@ class WatchTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Made up.")
         (scene.where / machine.SWITCH).write_text("on\n", "utf-8")  # no writer of the person's: another hand
         out = scene.hook("UserPromptSubmit", prompt="Next.")
-        line = "frame-loop: switch: changed after frame-loop's last look by another hand · counts for nothing"
+        line = "frame-loop: switch: changed after frame-loop's last look by another hand · not counted"
         line += " · check off · commands still run"  # the check as they set it, now
         self.assertIn(line, out.get("systemMessage", "").splitlines())  # the person
         self.assertIn(line, out["hookSpecificOutput"]["additionalContext"].splitlines())  # the session
@@ -310,7 +310,7 @@ class StandAsideTests(unittest.TestCase):
 
     def test_a_folder_in_no_git_repository(self):
         scene = Scene(self)
-        line = "frame-loop: this folder: not a git repository. frame-loop does nothing here."
+        line = "frame-loop: this folder: not a git repository · frame-loop stands aside"
         outside = {"hook_event_name": "SessionStart", "cwd": str(scene.outside)}
         out = json.loads(hooks.respond(json.dumps(outside)))
         self.assertEqual((out["hookSpecificOutput"]["additionalContext"], out.get("systemMessage")), (line, None))
@@ -410,7 +410,7 @@ class DeclarationTests(unittest.TestCase):
     def test_a_declaration_whose_place_did_not_change(self):
         scene, handle = approved(self)
         said = scene.turn(lambda: scene.shell(f": frame-loop carries {handle}", call="idle")).splitlines()
-        self.assertIn(f"frame-loop: «{P}»: declared, but nothing in its place changed", said)
+        self.assertIn(f"frame-loop: «{P}»: carried · nothing changed", said)
 
 
 class ProposeTests(unittest.TestCase):

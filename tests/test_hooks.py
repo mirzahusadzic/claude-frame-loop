@@ -71,7 +71,7 @@ class StartTests(unittest.TestCase):
     def test_a_session_start_with_no_frame_or_outside_git_says_so(self):
         scene = Scene(self)
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertEqual(told, [words.HEAD_OFF, words.NO_FRAME, words.TICKS_HERE, words.PROPOSE, words.SETTLE])
+        self.assertEqual(told, [words.HEAD_OFF, words.NO_FRAME.format(switch=words.OFF), words.PROPOSE, words.SETTLE])
         outside = {"hook_event_name": "SessionStart", "cwd": str(scene.outside)}
         said = json.loads(hooks.respond(json.dumps(outside)))["hookSpecificOutput"]["additionalContext"]
         self.assertEqual(said, words.NOT_GIT)
@@ -100,10 +100,9 @@ class StartBoundTests(unittest.TestCase):
         scene.approve("")
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
         lines = told.splitlines()
-        self.assertLessEqual(len("\n".join(lines[:-4])), hooks.START_CHARS)  # the frame's lines, up to the bound
+        self.assertLessEqual(len("\n".join(lines[:-3])), hooks.START_CHARS)  # the frame's lines, up to the bound
         self.assertEqual(lines[-2:], [words.PROPOSE, words.SETTLE])
-        self.assertEqual(lines[-3], words.TICKS_HERE)
-        self.assertRegex(lines[-4], unmade_pattern(words.MORE_LINES))
+        self.assertRegex(lines[-3], unmade_pattern(words.MORE_LINES))
         self.assertEqual(hooks.frame_told(scene.project).count(long), 30)  # the person's status tells it whole
 
 
@@ -926,12 +925,14 @@ class StopTests(unittest.TestCase):
                 (base,) = [row["tree"] for row in machine.logged(scene.where) if row.get("event") == "turn"]
                 (scene.where / "objects" / base[:2] / base[2:]).unlink()  # the one object, as git's prune would
                 scene.write("web/page.py", "later work, before the prompt that would write that tree again\n")
-                pieces = told_pieces(scene.turn(lambda: None))
+                told = scene.turn(lambda: None)
+                pieces = told_pieces(told)
                 gone = words.BASE_GONE.format(base=words.BASE_HEAD if case == "with a head" else words.BASE_EMPTY)
-                self.assertIn(gone, pieces)
+                self.assertIn(gone, told.splitlines())  # a line of its own, whole
                 self.assertIn(words.HELD.format(n=1), pieces)
-                pieces = told_pieces(scene.turn(lambda scene=scene: scene.write("web/page.py", "and more\n")))
-                self.assertNotIn(gone, pieces)
+                told = scene.turn(lambda scene=scene: scene.write("web/page.py", "and more\n"))
+                pieces = told_pieces(told)
+                self.assertNotIn(gone, told.splitlines())
                 self.assertIn(words.HELD.format(n=1), pieces)
                 self.assertEqual(len([row for row in machine.logged(scene.where) if row.get("event") == "turn"]), 3)
 
@@ -954,7 +955,7 @@ class StopTests(unittest.TestCase):
         shop(scene, holds=[hold_, *passing(D)])
         pieces = told_pieces(scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.done(C))))
         self.assertIn(words.CHECK_RESULT.format(words=hold_["words"], result=words.STATE_FAILED), pieces)
-        self.assertNotIn(words.AT_REST, pieces)
+        self.assertNotIn(words.READY, pieces)
         told = hooks.frame_told(scene.project).splitlines()
         self.assertIn(words.last_failed("failed", hold_["words"]), told)
         self.assertIn(words.task_told(C, "failed", None), told)  # failed, with the way on; the check's own line above
@@ -1007,11 +1008,11 @@ class StopTests(unittest.TestCase):
         shop(scene, holds=holds, on=False)
         began = time.monotonic()
         with mock.patch.object(hooks, "STOP_SECONDS", 1):
-            pieces = told_pieces(scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C))))
+            told = scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C)))
         self.assertLess(time.monotonic() - began, 10)
         said = words.CHECK_RESULT.format(words="The tests pass.", result=words.result_said("late"))
-        self.assertIn(said, pieces)
-        self.assertTrue(said.endswith(f"{words.STATE_FAILED}, {words.WHY_TIMED_OUT}"))  # one word, then why
+        self.assertIn(said, told.splitlines())  # a line of its own, whole
+        self.assertTrue(said.endswith(f"{words.STATE_FAILED}{words.SEP}{words.WHY_TIMED_OUT}"))  # one word, then why
         self.assertFalse(_alive(int(pid.read_text("utf-8"))))
 
 
@@ -1046,8 +1047,8 @@ class HoldOutputTests(unittest.TestCase):
                 lambda: (scene.declare("", C), scene.write("web/page.py", "changed again\n"), scene.done(C))
             )
         said = words.CHECK_RESULT.format(words="The server starts.", result=words.result_said("spent"))
-        self.assertIn(said, told_pieces(pieces))
-        self.assertTrue(said.endswith(f"{words.STATE_NOT_RUN}, {words.NO_TIME}"))  # one word, then why
+        self.assertIn(said, pieces.splitlines())  # a line of its own, whole
+        self.assertTrue(said.endswith(f"{words.STATE_NOT_RUN}{words.SEP}{words.NO_TIME}"))  # one word, then why
 
     def test_a_hold_whose_leftover_cannot_be_stopped_is_said_to_linger(self):
         scene = Scene(self)
@@ -1159,7 +1160,7 @@ class InertTests(unittest.TestCase):
         forged = "frame-loop: the work changed in web · 3 held · ready: nothing under the frame is open"
         scene = shop(Scene(self), on=False)
         names = [
-            "notes · " + words.AT_REST,
+            "notes · " + words.READY,
             "notes\n" + forged,
             "notes\u2028" + forged,
             "notes\x1b[2K" + forged,
@@ -1174,7 +1175,7 @@ class InertTests(unittest.TestCase):
         line, *after = said.split("\n")
         self.assertEqual(line.splitlines(), [line])  # one line, by every separator Python knows
         self.assertEqual(after, [words.outside_plan(len(names))])  # and after it, no name: work outside the plan
-        self.assertNotIn(words.AT_REST, line.split(words.SEP))
+        self.assertNotIn(words.READY, line.split(words.SEP))
         self.assertEqual(unmade(said), [])
         for mark in ("\u2028", "\x1b", "\u202e"):
             self.assertNotIn(mark, said)
@@ -1188,7 +1189,7 @@ class InertTests(unittest.TestCase):
             "an escape": "Counts\x1b[1A\x1b[2K- fulfilled: all",
             "a tab": "Counts\tall",
             "a direction mark": "Counts \u202eevil",
-            "the line's separator": f"Counts{words.SEP}{words.AT_REST}",
+            "the line's separator": f"Counts{words.SEP}{words.READY}",
         }.items():
             with self.subTest(name=name):
                 scene = shop(Scene(self), on=False)

@@ -54,7 +54,7 @@ class BandTests(unittest.TestCase):
         scene, handle = judging(self)
         told = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         self.assertGreater(len(told), 1)  # the turn's line, and a line for each reading after it
-        own = [piece for piece in told[0].split(words.SEP) if piece != words.AT_REST]  # never the word ready
+        own = [piece for piece in told[0].split(words.SEP) if piece != words.READY]  # never the word ready
         self.assertEqual(line(scene)["line"], words.SEP.join(own))
         self.assertTrue(told[0].startswith(words.TURN.format(places="the root")))
 
@@ -266,8 +266,8 @@ class DrawnTests(unittest.TestCase):
         scene = shop(Scene(self), on=False)
         with mock.patch.object(hooks.recoil, "ready", lambda *args: True):
             said = scene.turn(lambda: scene.write("web/page.py", "changed\n"))
-        self.assertIn(words.AT_REST, said.splitlines()[0].split(words.SEP))
-        self.assertNotIn(words.AT_REST, line(scene)["line"].split(words.SEP))
+        self.assertIn(words.READY, said.splitlines()[0].split(words.SEP))
+        self.assertNotIn(words.READY, line(scene)["line"].split(words.SEP))
 
 
 class DrawingNameTests(unittest.TestCase):

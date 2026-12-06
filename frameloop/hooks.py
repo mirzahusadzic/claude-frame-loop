@@ -264,7 +264,7 @@ def told(seen: Seen, whole: bool = False) -> str:
     if seen.on and unread is not None:  # no reader chosen: no reading is made, and none kept counts
         lines.append(unread)
     if not seen.tree.frames and not seen.tree.faults:
-        lines.append(words.NO_FRAME)
+        lines.append(words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF))
     handles = reading.handles(seen.tree)
     for place in sorted(seen.tree.frames):
         lines += _place_told(seen, place, handles)
@@ -282,7 +282,7 @@ def told(seen: Seen, whole: bool = False) -> str:
             kept.append(line)
             size += len(line) + 1
         lines = kept
-    return "\n".join([*lines, words.TICKS_HERE, *([] if whole else [words.PROPOSE, words.SETTLE])])
+    return "\n".join([*lines, *([] if whole else [words.PROPOSE, words.SETTLE])])
 
 
 def start(event: dict, project: Path) -> tuple:
@@ -720,7 +720,7 @@ def _stop(event: dict, project: Path) -> tuple:
     text = text_of(late)
     # The band's line is one line: the turn's own, not the readings'; and never the word ready, which it shows by the
     # counts alone.
-    line = words.SEP.join(piece for piece in said.split("\n", 1)[0].split(words.SEP) if piece != words.AT_REST)
+    line = words.SEP.join(piece for piece in said.split("\n", 1)[0].split(words.SEP) if piece != words.READY)
     unchecked = words.check_failed(sum(1 for _, why in failed if why == failure), failure) if failure else None
     alert = (
         _alert(_persons([*lines, *late])) or unchecked or (away if first_told else None)

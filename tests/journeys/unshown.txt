@@ -24,7 +24,6 @@ LAST_FAILED · test_hooks.StopTests
 RESULT_UNKNOWN · unassigned
 DRIFT_ROW · test_approval.ApprovalTests
 DRIFT_MORE · unassigned
-READY · test_approval.ApprovalTests
 UNCOVERED_HERE · unassigned
 MORE_LINES · test_hooks.StartBoundTests
 LAY_OUT · unassigned
@@ -126,7 +125,6 @@ BLOCK_PIECE_FAILED · test_rest.PieceStateTests
 BLOCK_ACROSS · test_judged.OneTurnTests
 BLOCK_MOVED · test_rest.PieceStateTests
 PIECE_NONE_READ · test_judged.OneTurnTests
-AS_WHY · test_reading.OutcomeTests
 SAID · unassigned
 DATA · unassigned
 work · unassigned

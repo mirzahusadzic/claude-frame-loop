@@ -163,7 +163,8 @@ class OutcomeTests(unittest.TestCase):
     def test_an_outcome_against_its_prediction_is_told_as_a_mismatch(self):
         scene, lines = done(self, reader="gap")
         said = words.read_line(R, "gap", "fulfilled", None)
-        self.assertEqual(said, words.READ_AGAINST.format(words=R, outcome=words.STATE_FAILED, predicts=words.FULFILLED))
+        against = words.AGAINST_PREDICTION.format(predicts=words.FULFILLED)
+        self.assertEqual(said, words.SEP.join([words.READ.format(words=R, outcome=words.STATE_FAILED), against]))
         self.assertIn(said, lines)
         self.assertIn(words.AGAINST.format(n=1), lines[0].split(words.SEP))
         self.assertEqual(scene.standing("", P), recoil.Standing("open", True))

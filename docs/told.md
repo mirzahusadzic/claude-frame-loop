@@ -9,18 +9,18 @@ Every sentence frame-loop can say to a session, to the person, or to the models 
 ````text
 frame-loop: the frame as it stands. The check is off: nothing is said to pass. At a turn's end where the work changed, what the person ticked is run: a command where the change touched its place, a path against every change.
 frame-loop: the frame as it stands. The check is on: at a turn's end where the work changed, what the person ticked is run, as with the check off, and each of their rows where it changed is checked against what changed. A row passes only by a check kept on this machine whose evidence stands.
-frame-loop: this folder: not a git repository. frame-loop does nothing here.
+frame-loop: this folder: not a git repository · frame-loop stands aside
 frame-loop: git: could not be run · frame-loop stands aside
 frame-loop: ~/.frame: inside this project · frame-loop stands aside
 frame-loop: approved.json: unreadable or out of its form · nothing approved
 frame-loop: switch: unreadable · check off
-frame-loop: {name}: not a plain file in the machine folder ({kind}) · counts for nothing
-There is no frame here yet: the project has no .frame/frame.json.
+frame-loop: {name}: not a plain file in the machine folder ({kind}) · not counted
+frame-loop · no plan · check {switch}
 At {place}:
 the root
 - {tension}: {words}
 - {n} more not approved, in {file}
-- closed, on the person's ground: {words} ({ground})
+- closed by you ({ground}): {words}
 - {tension}, against its prediction ({predicts}): {words}
 - command, {whose}: {words} ({command})
 - path rule, {whose}: {words} (untouched: {paths})
@@ -31,10 +31,9 @@ frame-loop: check «{words}»: {result} at its last run · open
 not known: another hand changed its record
   {mark} {words}
   and {n} more
-Nothing open: at rest.
-Every row rests · files nobody asked for: {paths}
+ready
+ready · files outside the plan: {paths}
 frame-loop: {n} lines more · hooks/hand.sh status
-Approvals are kept on this machine, never in a frame file.
 To propose: call the tool propose of frame-loop's band (mcp__frame-loop__propose). Its first call for a request of the person's keeps nothing and answers with a prompt that lays the request out: answer that prompt in the next call, as the ledger its fields ask for, each item with its id, words, layer, role, provenance and status, what it rests on, how it is checked and whether it needs opening, and the order of work, each step naming the items it carries. frame-loop builds the proposal from the ledger: each step a piece, worked, checked and judged once as it is done, one claim a row. What a person using or running the software could see for themselves is a row of its piece, and what only a run can show, such as how the software is made, a command that fails while it is not so. Each item's status is what you say of it as you lay it out, and frame-loop works out its own. The picker shows the proposal at once in a pane of its own, with nothing more checked before approval: say one sentence that points there, and do not retell the proposal. Frame files are written at the person's approval; one written any other way is told, and stays the project's until they tick it. Before you change a piece's files, declare the piece your work carries with `: frame-loop carries <handle>`, and its end with `: frame-loop done <handle>`, each alone in a shell call of its own: frame-loop tells each piece's handle as it is approved, and enough of its words to name it alone serve as well.
 When a turn's end holds the turn open, its block lists under each task what did not hold, and the turn goes on for it once. A part missing or not seen: do the work and declare its piece done again, or propose the plan again with the part reframed, or checked by a command where no account of what a person sees can show it. A part not sure: make what changed show it plainly, or propose it checked by a command. A piece open again, not done, or whose check failed: finish it and declare it done again. A task that did not pass in its own words: propose the plan again with the task reframed. To close tasks or extras as they stand, send the reason alone: a title and reason whose `about` names their words, no items. frame-loop lays each out from the frame, one closing question each; their yes closes it by them, never as passed; other rows stay. A ledger with items is a reframe and may lay out every row at once; a task left out stays.
 {asked}
@@ -74,7 +73,7 @@ Before you send it, hold it to these rules. Its form checks some of them, and th
 - An item the person settles by a question says what the software then does, as «Results at 0 °C and above stay as they are.», never what a word means: it is read against what changed, as any part is.
 - Last, for each item checked seen, write for yourself the line the account of the finished change would hold for it. An item with no such line is checked another way, or asked.
 frame-loop: propose: not kept: no request of the person's seen in this session
-  its handle, to declare work for it: {handle}
+  handle: {handle}
 ````
 
 ### A claim's tension, and whose a thing is
@@ -129,18 +128,18 @@ the item id {id} names two things
 
 ````text
 frame-loop: the work changed in {places}
-frame-loop: turn: read against {base}: the last turn's tree is gone from git
-frame-loop: turn: read against {base}: the snapshot chain could not be followed
+frame-loop: turn: read against {base} · last tree missing
+frame-loop: turn: read against {base} · chain not followed
 the head commit
 the turn's first snapshot
 an empty tree: no commit yet
 {n} held
 frame-loop: check «{words}»: {result}
-{state}, {why}
+{state} · {why}
 frame-loop: check «{words}»: ended · process left running
 frame-loop: check «{words}»: touched {paths}
 frame-loop: checks: {n} not approved, not run
-files nobody asked for: {paths}
+files outside the plan: {paths}
 frame-loop: turn: {n} files a local ignore rule hides changed, not read
 frame-loop: no work changed
 frame-loop: check «{words}»: {result} at its last run
@@ -152,12 +151,11 @@ of {n} the change touches: {counts}
 {n} of them not done
 {n} of them not read: {why}
 frame-loop: check: not run for {rows}: {why} · next turn's end
-frame-loop: check: not run for {rows}: {why} · same answer for the same work
+frame-loop: check: not run for {rows}: {why} · final
 1 row
 {n} rows
 frame-loop: check: stopped · switched off · no model call after it
 {n} against their prediction
-ready: nothing under the frame is open
 {paths} and {n} more
 frame-loop: {files}: changed · {proposals} in the picker · not approved
 1 file
@@ -169,13 +167,13 @@ proposals {ids}
 ### At a turn's end: a line for every check, after the turn's line
 
 ````text
-frame-loop checked «{words}»: {outcome}.
-frame-loop checked «{words}»: {outcome}, against its prediction ({predicts}).
+frame-loop checked «{words}»: {outcome}
+against its prediction ({predicts})
 and
 no line about it · no reader asked
 {said} · writer dropped {n} lines
-lock held · no time left
-frame-loop: «{words}»: declared, but nothing in its place changed
+lock held
+frame-loop: «{words}»: carried · nothing changed
 frame-loop · {n} {files} changed outside the plan · not checked
 file
 files
@@ -231,7 +229,6 @@ command failed
 contract failed
 files changed after done
 no row to read
-, as {why}
 ````
 
 ### Why a row was not read
@@ -305,9 +302,9 @@ frame-loop, after the last prompt, at a turn's end:
 ### At any event, where a file the tool decides by changed by a hand it did not record
 
 ````text
-frame-loop: {name}: changed {when} by another hand · counts for nothing
-frame-loop: {name}: set {when} · counts for nothing
-frame-loop: {name}: set {when} · counts from the next prompt
+frame-loop: {name}: changed {when} by another hand · not counted
+frame-loop: {name}: set {when} · not counted
+frame-loop: {name}: set {when} · from next prompt
 frame-loop: {file}: changed {when} · not approved
 frame-loop: {name}: changed {when} by another hand · checked again · not approved
 approvals

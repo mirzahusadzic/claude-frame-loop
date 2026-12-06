@@ -34,7 +34,7 @@ def ready(seen, ticks=None, sets=None, failing=None):
 class ReadyTests(unittest.TestCase):
     def test_ready_is_an_equilibrium_of_the_whole_frame(self):
         scene = rested(self)
-        self.assertEqual(hooks.frame_told(scene.project).splitlines()[-2], words.READY)
+        self.assertEqual(hooks.frame_told(scene.project).splitlines()[-1], words.READY)
         scene.write("limits/count.py", "changed\n")  # C's own file: open again
         self.assertNotIn(words.READY, hooks.frame_told(scene.project).splitlines())
         self.assertEqual(scene.standing("", C).tension, "opened")

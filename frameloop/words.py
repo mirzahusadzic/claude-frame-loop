@@ -37,7 +37,7 @@ HEAD_ON = (
 )
 # Where frame-loop stands aside, in the one shape of a fault (FAULT): the session as it starts, and the person where
 # /frame-loop asks.
-NOT_GIT = "frame-loop: this folder: not a git repository. frame-loop does nothing here."
+NOT_GIT = "frame-loop: this folder: not a git repository · frame-loop stands aside"
 NO_GIT = "frame-loop: git: could not be run · frame-loop stands aside"
 MACHINE_INSIDE = "frame-loop: ~/.frame: inside this project · frame-loop stands aside"
 # The machine folder's own files that cannot be read, in the one shape of a fault: the person's word is never taken
@@ -47,13 +47,13 @@ SWITCH_UNREADABLE = "frame-loop: switch: unreadable · check off"
 FILTERS_UNTRUSTED = (
     "frame-loop: Git filters: not trusted · not run · hooks/hand.sh filters on (its path: claude plugin list --json)"
 )
-MINE_NOT_PLAIN = "frame-loop: {name}: not a plain file in the machine folder ({kind}) · counts for nothing"
-NO_FRAME = "There is no frame here yet: the project has no .frame/frame.json."
+MINE_NOT_PLAIN = "frame-loop: {name}: not a plain file in the machine folder ({kind}) · not counted"
+NO_FRAME = "frame-loop · no plan · check {switch}"
 PLACE = "At {place}:"
 ROOT = "the root"
 CLAIM = "- {tension}: {words}"
 PROJECTS_HERE = "- {n} more not approved, in {file}"
-CLAIM_CLOSED = "- closed, on the person's ground: {words} ({ground})"
+CLAIM_CLOSED = "- closed by you ({ground}): {words}"
 MISMATCH = "- {tension}, against its prediction ({predicts}): {words}"
 HOLD_COMMAND = "- command, {whose}: {words} ({command})"
 HOLD_PATH = "- path rule, {whose}: {words} (untouched: {paths})"
@@ -125,11 +125,10 @@ COMMAND_SAID = {
     "stopped": (STATE_NOT_RUN, None),  # the person's off stopped it: not run, and no failure
 }
 RESULT_UNKNOWN = "not known: another hand changed its record"
-RESULT_WHY = "{state}, {why}"  # a result and why, inside a fault line
-READY = "Nothing open: at rest."
-UNCOVERED_HERE = "Every row rests · files nobody asked for: {paths}"
+RESULT_WHY = "{state} · {why}"  # a result and why, inside a fault line
+READY = "ready"
+UNCOVERED_HERE = "ready · files outside the plan: {paths}"
 MORE_LINES = "frame-loop: {n} lines more · hooks/hand.sh status"
-TICKS_HERE = "Approvals are kept on this machine, never in a frame file."
 PROPOSE = (
     "To propose: call the tool propose of frame-loop's band (mcp__frame-loop__propose). Its first call for a request "
     "of the person's keeps nothing and answers with a prompt that lays the request out: answer that prompt in the next "
@@ -216,7 +215,7 @@ LAY_ANSWER = (
     "for it. An item with no such line is checked another way, or asked."
 )
 LAY_NO_REQUEST = "frame-loop: propose: not kept: no request of the person's seen in this session"
-HANDLE = "  its handle, to declare work for it: {handle}"
+HANDLE = "  handle: {handle}"
 
 # A claim's tension, and whose a thing is.
 OPEN = "open"
@@ -282,8 +281,8 @@ FAULTS = (
 
 # At a turn's end, for the person, and for the session at its next prompt: one line, its pieces joined by SEP.
 TURN = "frame-loop: the work changed in {places}"
-BASE_GONE = "frame-loop: turn: read against {base}: the last turn's tree is gone from git"
-BASE_LOST = "frame-loop: turn: read against {base}: the snapshot chain could not be followed"
+BASE_GONE = "frame-loop: turn: read against {base} · last tree missing"
+BASE_LOST = "frame-loop: turn: read against {base} · chain not followed"
 BASE_HEAD = "the head commit"
 BASE_PROMPT = "the turn's first snapshot"
 BASE_EMPTY = "an empty tree: no commit yet"
@@ -292,7 +291,7 @@ CHECK_RESULT = "frame-loop: check «{words}»: {result}"
 LINGERS = "frame-loop: check «{words}»: ended · process left running"
 TOUCHED = "frame-loop: check «{words}»: touched {paths}"
 UNTICKED = "frame-loop: checks: {n} not approved, not run"
-UNCOVERED = "files nobody asked for: {paths}"
+UNCOVERED = "files outside the plan: {paths}"
 HIDDEN_CHANGED = "frame-loop: turn: {n} files a local ignore rule hides changed, not read"
 STILL = "frame-loop: no work changed"
 STILL_FAILED = "frame-loop: check «{words}»: {result} at its last run"
@@ -314,11 +313,10 @@ NOT_READ_WHY = "{n} of them not read: {why}"
 # person's own off, which stopped it, on the band alone.
 CHECK_FAILED = "frame-loop: check: not run for {rows}: {why} · next turn's end"
 # Where every line the writer wrote broke its rules: asked again, the same work gives the same answer, kept.
-CHECK_STUCK = "frame-loop: check: not run for {rows}: {why} · same answer for the same work"
+CHECK_STUCK = "frame-loop: check: not run for {rows}: {why} · final"
 ROW, ROWS = "1 row", "{n} rows"
 STOPPED_ALERT = "frame-loop: check: stopped · switched off · no model call after it"
 AGAINST = "{n} against their prediction"
-AT_REST = "ready: nothing under the frame is open"
 MORE = "{paths} and {n} more"
 SEP = " · "
 # Work done while the picker held a proposal and nothing of it was approved: a failure, first on the turn's line and
@@ -332,13 +330,14 @@ UNAPPROVED_PROPOSALS = "proposals {ids}"
 
 # At a turn's end with the reading on, a line for every reading, after the turn's line: the outcome worded once, in
 # the person's block's words, its state and why after it.
-READ = "frame-loop checked «{words}»: {outcome}."
-READ_AGAINST = "frame-loop checked «{words}»: {outcome}, against its prediction ({predicts})."
+# A reading's line: its state, then why and whether it went against the row's prediction, each a piece of its own.
+READ = "frame-loop checked «{words}»: {outcome}"
+AGAINST_PREDICTION = "against its prediction ({predicts})"
 AND = "and"
 # Two reasons a row is not seen that only the session is told, as the block's state says it whole.
 SILENT_NO_LINE = "no line about it · no reader asked"
 SILENT_LOST = "{said} · writer dropped {n} lines"
-READING_LOCKED = "lock held · no time left"
+READING_LOCKED = "lock held"
 # At a turn's end, what the person reads of it: a small block, its header the rows checked, the time and the spend
 # and how many passed, or that nothing was read as the check is off; then a line a row, state first: its mark and its
 # state in words, in a column as wide as the longest state shown, then the row's words whole, and where it did not
@@ -407,7 +406,6 @@ SETTLE = (
     "each; their yes closes it by them, never as passed; other rows stay. A ledger with items is a reframe and "
     "may lay out every row at once; a task left out stays."
 )
-AS_WHY = ", as {why}"  # a state and why in a sentence the session reads, as the block lays them side by side
 BLOCK_CHECKS = "commands {n} of {m}"
 STATE_NOT_DONE = "not done"
 BLOCK_PIECE_FAILED = "command failed"
@@ -415,7 +413,7 @@ EXITED = "exit {code}"  # how a command that failed ended, its command in the pl
 BLOCK_ACROSS = "contract failed"
 BLOCK_MOVED = "files changed after done"
 PIECE_NONE_READ = "no row to read"
-CARRIES_IDLE = FAULT.format(thing="«{words}»", reason="declared, but nothing in its place changed")
+CARRIES_IDLE = FAULT.format(thing="«{words}»", reason="carried · nothing changed")
 # Work no piece was declared for, this turn's or from before it: one line for the person, as the band's alert too, and
 # the session's own step, told it alone at its next prompt.
 OUTSIDE_PLAN = "frame-loop · {n} {files} changed outside the plan · not checked"
@@ -542,11 +540,11 @@ LANDED = "frame-loop, after the last prompt, at a turn's end:"
 # person's own, their approvals, the check's switch, their trust in Git filters and the record of them, is said to
 # them too, in their words and with what they do next; every other is the session's alone (hooks.Aside).
 OWN_THINGS = {"approved.json": "approvals", "switch": "switch", "filters": "filter trust"}
-FOREIGN = "frame-loop: {name}: changed {when} by another hand · counts for nothing"
+FOREIGN = "frame-loop: {name}: changed {when} by another hand · not counted"
 # What is the person's own, changed by another hand: one sentence for each of OWN_THINGS, and for the switch the
 # check as they set it, in the switch's own words.
-HAND_IN_CALL = "frame-loop: {name}: set {when} · counts for nothing"
-HAND_LATER = "frame-loop: {name}: set {when} · counts from the next prompt"
+HAND_IN_CALL = "frame-loop: {name}: set {when} · not counted"
+HAND_LATER = "frame-loop: {name}: set {when} · from next prompt"
 WATCHED_FRAME = "frame-loop: {file}: changed {when} · not approved"
 WATCHED_PROPOSAL = "frame-loop: {name}: changed {when} by another hand · checked again · not approved"
 WATCH_CHANGED = "frame-loop: approvals and switch: record rewritten {when} · as last kept"
@@ -925,7 +923,6 @@ TOLD = (
             READY,
             UNCOVERED_HERE,
             MORE_LINES,
-            TICKS_HERE,
             PROPOSE,
             SETTLE,
             LAY_OUT,
@@ -975,12 +972,12 @@ TOLD = (
         )
         + (CHECK_FAILED, CHECK_STUCK, ROW, ROWS)
         + (STOPPED_ALERT,)
-        + (AGAINST, AT_REST, MORE, UNAPPROVED_WORK, UNAPPROVED_FILE, UNAPPROVED_FILES)
+        + (AGAINST, MORE, UNAPPROVED_WORK, UNAPPROVED_FILE, UNAPPROVED_FILES)
         + (UNAPPROVED_PROPOSAL, UNAPPROVED_PROPOSALS),
     ),
     (
         "At a turn's end: a line for every check, after the turn's line",
-        (READ, READ_AGAINST, AND)
+        (READ, AGAINST_PREDICTION, AND)
         + (
             SILENT_NO_LINE,
             SILENT_LOST,
@@ -1031,8 +1028,7 @@ TOLD = (
             BLOCK_ACROSS,
             BLOCK_MOVED,
             PIECE_NONE_READ,
-        )
-        + (AS_WHY,),
+        ),
     ),
     (
         "Why a row was not read",
@@ -1289,7 +1285,7 @@ def turn(
         pieces.append(AGAINST.format(n=against))
     pieces += spend
     if ready:
-        pieces.append(AT_REST)
+        pieces.append(READY)
     return SEP.join(pieces)
 
 
@@ -1433,13 +1429,11 @@ def read_line(said: str, outcome: str, predicts: str, told: Optional[str] = None
     """A reading's line: what it found, in the sentence the reading gave for it or the outcome's own, said against
     the claim's prediction where it goes against it; or, for a claim not read, why."""
     if outcome == "unread":  # not read, and why, as the block's row says it
-        return READ.format(words=said, outcome=STATE_NOT_READ + AS_WHY.format(why=told))
+        return SEP.join([READ.format(words=said, outcome=STATE_NOT_READ), told])
     tension = "fulfilled" if outcome == "rests" else "open"
     why = told or OUTCOME_WHYS.get(outcome)
-    found = BLOCK_STATES[outcome] + (AS_WHY.format(why=why) if why else "")
-    if tension != predicts:
-        return READ_AGAINST.format(words=said, outcome=found, predicts=TENSIONS[predicts])
-    return READ.format(words=said, outcome=found)
+    against = [AGAINST_PREDICTION.format(predicts=TENSIONS[predicts])] if tension != predicts else []
+    return SEP.join([READ.format(words=said, outcome=BLOCK_STATES[outcome]), *([why] if why else []), *against])
 
 
 def carries_idle(said: str) -> str:
