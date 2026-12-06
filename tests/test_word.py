@@ -202,8 +202,7 @@ class WordTests(unittest.TestCase):
         ]  # as the person reads it: their things, the check off, the fix
         self.assertEqual(
             said,
-            "frame-loop: your approvals and switch: kept by an earlier release, so they start afresh, with the check "
-            "off. Turn it on with /frame-loop on, and ask Claude for the plan again.",
+            "frame-loop: approvals and switch: kept by an earlier release · start afresh · check off",
         )
         self.assertNotIn(".json", said)  # no file of the tool's own
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="out", tool_input={})

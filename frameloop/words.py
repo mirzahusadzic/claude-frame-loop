@@ -38,41 +38,38 @@ HEAD_ON = (
 # Where frame-loop stands aside, in the one shape of a fault (FAULT): the session as it starts, and the person where
 # /frame-loop asks.
 NOT_GIT = "frame-loop: this folder: not a git repository. frame-loop does nothing here."
-NO_GIT = "frame-loop: git: could not be run here, so the work cannot be read and frame-loop stands aside"
-MACHINE_INSIDE = (
-    "frame-loop: ~/.frame: lies inside this project, where the person's ticks could arrive by a pull, so frame-loop "
-    "stands aside"
-)
+NO_GIT = "frame-loop: git: could not be run · frame-loop stands aside"
+MACHINE_INSIDE = "frame-loop: ~/.frame: inside this project · frame-loop stands aside"
 # The machine folder's own files that cannot be read, in the one shape of a fault: the person's word is never taken
 # from them.
-TICKS_UNREADABLE = "frame-loop: approved.json: unreadable or out of its form, so nothing counts as ticked"
-SWITCH_UNREADABLE = "frame-loop: switch: unreadable, so the check is off"
+TICKS_UNREADABLE = "frame-loop: approved.json: unreadable or out of its form · nothing approved"
+SWITCH_UNREADABLE = "frame-loop: switch: unreadable · check off"
 FILTERS_UNTRUSTED = (
     "frame-loop: Git filters: not trusted · not run · hooks/hand.sh filters on (its path: claude plugin list --json)"
 )
-MINE_NOT_PLAIN = "frame-loop: {name}: not a plain file inside the machine folder ({kind}), so it counts for nothing"
+MINE_NOT_PLAIN = "frame-loop: {name}: not a plain file in the machine folder ({kind}) · counts for nothing"
 NO_FRAME = "There is no frame here yet: the project has no .frame/frame.json."
 PLACE = "At {place}:"
 ROOT = "the root"
 CLAIM = "- {tension}: {words}"
-PROJECTS_HERE = "- {n} more here are the project's, not ticked by the person, and are not told: {file} holds them."
+PROJECTS_HERE = "- {n} more not approved, in {file}"
 CLAIM_CLOSED = "- closed, on the person's ground: {words} ({ground})"
 MISMATCH = "- {tension}, against its prediction ({predicts}): {words}"
-HOLD_COMMAND = "- must hold, by command, {whose}: {words} ({command})"
-HOLD_PATH = "- must hold, by path, {whose}: {words} (untouched: {paths})"
+HOLD_COMMAND = "- command, {whose}: {words} ({command})"
+HOLD_PATH = "- path rule, {whose}: {words} (untouched: {paths})"
 UNTOUCHED = "untouched: {paths}"
 # What is not as the person ticked it, and a check that did not hold, each a fault line of its own (FAULT): told as a
 # session starts and in the status, and after a turn's line, last.
-UNLIKE = "frame-loop: {file}: not as the person ticked it; what rests on it is open"
+UNLIKE = "frame-loop: {file}: not as approved · open"
 # Under it, what the person ticked against what stands, one under the other, as a block's rows are: a row that went,
 # a row that came, and the rest counted past SHOWN.
 DRIFT_ROW = "  {mark} {words}"
 DRIFT_MARKS = {"went": "-", "came": "+", "changed": "~"}  # what another hand did to a row, by its glyph
 DRIFT_MORE = "  and {n} more"
 HOLD_GONE = (
-    "frame-loop: {file}: a hold the person ticked is gone from the file, and held all the same: «{words}» ({detail})"
+    "frame-loop: {file}: an approved command or rule is gone from the file · held all the same: «{words}» ({detail})"
 )
-LAST_FAILED = "frame-loop: check «{words}»: {result} at its last run, so its place stays open until it holds"
+LAST_FAILED = "frame-loop: check «{words}»: {result} at its last run · open"
 # A command's result, in one vocabulary everywhere: holds, failed or not run, one word in the state's place, and why
 # after the command's words, joined as a part's reason is, where one says more.
 STATE_HOLDS, STATE_FAILED, STATE_NOT_RUN = "held", "failed", "not run"
@@ -85,15 +82,12 @@ COMMAND_SAID = {
     "spent": (STATE_NOT_RUN, NO_TIME),
     "stopped": (STATE_NOT_RUN, None),  # the person's off stopped it: not run, and no failure
 }
-RESULT_UNKNOWN = "not known, as another hand changed the record of it"
+RESULT_UNKNOWN = "not known: another hand changed its record"
 RESULT_WHY = "{state}, {why}"  # a result and why, inside a fault line
-READY = "Nothing under the frame is open: it is at rest, and ready at the person's word."
-UNCOVERED_HERE = "Every row rests, but files nobody asked for lie in the work, so the frame is not at rest: {paths}"
-MORE_LINES = "frame-loop tells no more of the frame here: {n} lines more, which `hooks/hand.sh status` prints whole."
-TICKS_HERE = (
-    "The person's ticks are kept on this machine, never in a frame file: a frame file with no tick in it is as it "
-    "should be."
-)
+READY = "Nothing open: at rest."
+UNCOVERED_HERE = "Every row rests · files nobody asked for: {paths}"
+MORE_LINES = "frame-loop: {n} lines more · hooks/hand.sh status"
+TICKS_HERE = "Approvals are kept on this machine, never in a frame file."
 PROPOSE = (
     "To propose: call the tool propose of frame-loop's band (mcp__frame-loop__propose). Its first call for a request "
     "of the person's keeps nothing and answers with a prompt that lays the request out: answer that prompt in the next "
@@ -179,10 +173,7 @@ LAY_ANSWER = (
     "- Last, for each item checked seen, write for yourself the line the account of the finished change would hold "
     "for it. An item with no such line is checked another way, or asked."
 )
-LAY_NO_REQUEST = (
-    "frame-loop: propose: not kept: no request of the person's seen in this session; ask them what they want made, "
-    "and propose after their answer"
-)
+LAY_NO_REQUEST = "frame-loop: propose: not kept: no request of the person's seen in this session"
 HANDLE = "  its handle, to declare work for it: {handle}"
 
 # A claim's tension, and whose a thing is.
@@ -686,12 +677,9 @@ PLAN_COUNTS = (
     ("1 command", "{n} commands"),
     ("1 finished plan retired", "{n} finished plans retired"),
 )
-FRAME_FULL = "frame-loop: approve: refused: the frame is full with {open}; finish or close one"
+FRAME_FULL = "frame-loop: approve: refused: frame full with {open}"
 OPEN_PLANS = ("1 open plan", "{n} open plans")
-PIECE_WHOLE = (
-    "frame-loop: approve: nothing written: a piece is approved whole, every row with every check; to have a row "
-    "changed, say what should be different"
-)
+PIECE_WHOLE = "frame-loop: approve: nothing written: a piece is approved whole, every row with every check"
 # The questions the build of a ledger puts to the person, each as a row's own.
 LEDGER_OPENING = "It cannot be checked in one go, so it stays open until it is opened into rows that can. OK?"
 LEDGER_UNKNOWN = "Nothing here can settle this, so it is closed by you, as a risk you take. OK?"
@@ -705,28 +693,21 @@ RECOIL_DISMISSED = "dismissed at approval: {words}"  # the ground of a task so c
 # The writer's refusals, in the one shape of a fault: nothing is written but what the person was shown and ticked.
 NO_PROPOSAL = "frame-loop: approve: nothing written: there is no proposal {id} in its form here"
 NOTHING_TICKED = "frame-loop: approve: nothing written: no item of the proposal is ticked"
-UNWRITTEN = "frame-loop: approve: nothing written: a folder on the way is a link, or could not be written"
+UNWRITTEN = "frame-loop: approve: nothing written: a folder on the way is a link or not writable"
 NOT_SHOWN = "frame-loop: approve: nothing written: the picker sent no digests of what it showed"
-CHANGED_SINCE_SHOWN = (
-    "frame-loop: approve: nothing written: proposal {id} or its check changed after it was shown; it is shown again, "
-    "checked, for the person to approve"
-)
+CHANGED_SINCE_SHOWN = "frame-loop: approve: nothing written: proposal {id} changed after it was shown · shown again"
 NO_ITEM = "frame-loop: approve: nothing written: {ticked} names no item of the proposal"
-NOT_TAKEN = "frame-loop: approve: nothing written, as what it writes would be left out: {fault}"
+NOT_TAKEN = "frame-loop: approve: nothing written: it would be left out: {fault}"
 # The plan itself would leave the file it writes out: the person asks for it again, never mends the tool's own file.
-ASK_PLAN_AGAIN = "Ask Claude for the plan again."
 # The person's own hand, refused where it may not write, the verb as the thing.
-IN_HOOK = "frame-loop: {verb}: refused inside a hook, which never writes the person's ticks, switch or filter trust"
-DURING_CALL = (
-    "frame-loop: {verb}: refused while a call of {tool} is out in this project, as the person writes only between "
-    "calls; it ends when the call does, or as its session's turn ends, or after an hour"
-)
-SWITCHED = "frame-loop: The check is on."
-SWITCHED_OFF = "frame-loop: The check is off. Commands still run."
+IN_HOOK = "frame-loop: {verb}: refused inside a hook"
+DURING_CALL = "frame-loop: {verb}: refused while a {tool} call is out"
+SWITCHED = "frame-loop: check on"
+SWITCHED_OFF = "frame-loop: check off · commands still run"
 # Turned on: work done while it was off waits, and what reading it will spend.
-SWITCHED_WAITS = "The next turn's end reads what waited: about {calls} reader calls."
-FILTERS_TRUSTED = "Git filters are now trusted here; snapshots may run them as you."
-FILTERS_UNTRUSTED_NOW = "Git filters are now not trusted here; snapshots will not run them."
+SWITCHED_WAITS = "next turn's end: about {calls} reader calls"
+FILTERS_TRUSTED = "frame-loop: Git filters: trusted · snapshots run them"
+FILTERS_UNTRUSTED_NOW = "frame-loop: Git filters: not trusted · snapshots do not run them"
 ON = "on"
 OFF = "off"
 # The command line's usage, one line naming every verb, printed where it is given words it does not take; who may call
@@ -736,21 +717,15 @@ USAGE = (
     "| show <proposal> | switch on|off | filters on|off | status | where | line <session id> "
     "| look [--session <id> --waiting <ids>]"
 )
-WORD_SET_ASIDE = (
-    "frame-loop: your approvals and switch: kept by an earlier release, so they start afresh, with the check off. "
-    "Turn it on with /frame-loop on, and ask Claude for the plan again."
-)
-HAND_LOCKED = (
-    "frame-loop: {verb}: refused, as the watch's lock is held by another process or is no plain file; try again in a "
-    "moment"
-)
+WORD_SET_ASIDE = "frame-loop: approvals and switch: kept by an earlier release · start afresh · check off"
+HAND_LOCKED = "frame-loop: {verb}: refused · lock held"
 
 # The band's look: the person's word as the band keeps it in the host's own store, held to what this machine holds.
 RESTORED = "frame-loop: approvals and switch: put back"
 FAULTS += (RESTORED, WORD_SET_ASIDE)
 FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, NOTHING_TICKED, UNWRITTEN, NOT_SHOWN)
 FAULTS += (CHANGED_SINCE_SHOWN, NO_ITEM, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED)
-FAULTS += (FAULT_FIX.format(fault=NOT_TAKEN, fix=ASK_PLAN_AGAIN),)
+FAULTS += (NOT_TAKEN,)
 
 # To the models the tool asks: the writer and the readers. None of these reaches a session or the person.
 WRITER_ASK = "Write the account of the change your input holds as data."
@@ -1150,7 +1125,6 @@ TOLD = (
             CHANGED_SINCE_SHOWN,
             NO_ITEM,
             NOT_TAKEN,
-            ASK_PLAN_AGAIN,
             IN_HOOK,
             DURING_CALL,
             SWITCHED,
@@ -1793,7 +1767,7 @@ def ledger_left_out(why: str) -> str:
 
 def plan_left_out(file: str, why: str) -> str:
     """The approval refused for the plan's own sake: never a file to mend, the plan to be asked for again."""
-    return FAULT_FIX.format(fault=NOT_TAKEN.format(fault=f"{inert(file)}: {why}"), fix=ASK_PLAN_AGAIN)
+    return NOT_TAKEN.format(fault=f"{inert(file)}: {why}")
 
 
 def ledger_past_end(ident: str, path: str, n: int) -> str:
@@ -2089,7 +2063,7 @@ def switched(on: bool, waiting: int = 0, calls: int = 0) -> str:
     pieces done while it was off wait, that the next turn's end reads them and about how many reader calls it takes."""
     if not on:
         return SWITCHED_OFF
-    return f"{SWITCHED} {SWITCHED_WAITS.format(calls=calls)}" if waiting else SWITCHED
+    return f"{SWITCHED}{SEP}{SWITCHED_WAITS.format(calls=calls)}" if waiting else SWITCHED
 
 
 def filters(on: bool) -> str:

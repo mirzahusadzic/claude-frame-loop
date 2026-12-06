@@ -3,7 +3,7 @@
 # shows: PLAN_ROW
 
 you type      /frame-loop on
-you see       frame-loop: The check is on.
+you see       frame-loop: check on
 
 you type      Keep my notes in the order they came.
 the session   lays the request out

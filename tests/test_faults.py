@@ -139,7 +139,7 @@ class TurnFaultTests(unittest.TestCase):
         path = scene.project / ".frame" / "frame.json"
         path.write_text(json.dumps({**json.loads(path.read_text("utf-8")), "holds": []}), "utf-8")
         said = scene.turn(lambda: scene.write("web/page.py", "changed\n")).splitlines()
-        head = "frame-loop: .frame/frame.json: not as the person ticked it; what rests on it is open"
+        head = "frame-loop: .frame/frame.json: not as approved · open"
         self.assertEqual(said[-2:], [head, "  - The payment code stays untouched."])  # last; what went, under it
         self.assertNotIn(head, said[0].split(words.SEP))
 
@@ -227,7 +227,7 @@ class WatchTests(unittest.TestCase):
         (scene.where / machine.SWITCH).write_text("on\n", "utf-8")  # no writer of the person's: another hand
         out = scene.hook("UserPromptSubmit", prompt="Next.")
         line = "frame-loop: switch: changed after frame-loop's last look by another hand · counts for nothing"
-        line += " · The check is off. Commands still run."  # the check as they set it, now
+        line += " · check off · commands still run"  # the check as they set it, now
         self.assertIn(line, out.get("systemMessage", "").splitlines())  # the person
         self.assertIn(line, out["hookSpecificOutput"]["additionalContext"].splitlines())  # the session
 
@@ -264,9 +264,7 @@ class RefusalTests(unittest.TestCase):
     def test_the_persons_own_hand_is_refused_inside_a_hook(self):
         scene = shop(Scene(self), on=False)
         code, said = scene.by_hand("switch", "on", marked=True)
-        line = (
-            "frame-loop: switch: refused inside a hook, which never writes the person's ticks, switch or filter trust"
-        )
+        line = "frame-loop: switch: refused inside a hook"
         self.assertEqual((code, said["said"]), (1, line))
 
 
@@ -327,7 +325,7 @@ class StandAsideTests(unittest.TestCase):
 
     def test_git_that_cannot_be_run(self):
         scene = Scene(self)
-        line = "frame-loop: git: could not be run here, so the work cannot be read and frame-loop stands aside"
+        line = "frame-loop: git: could not be run · frame-loop stands aside"
         with mock.patch.dict(os.environ, {"PATH": str(scene.outside)}):  # a PATH with no git on it
             self.assertEqual(told_at_start(scene), (line, ""))
             self.assertEqual(scene.by_hand("where"), (1, {"folder": None, "said": line}))
@@ -346,7 +344,7 @@ class MachineFileTests(unittest.TestCase):
     def test_ticks_out_of_their_form(self):
         scene = shop(Scene(self))
         (scene.where / machine.approval.FILE).write_text('{"version": 1, "ticked": "all"}', "utf-8")
-        self.held(scene, "frame-loop: approved.json: unreadable or out of its form, so nothing counts as ticked")
+        self.held(scene, "frame-loop: approved.json: unreadable or out of its form · nothing approved")
 
     @unittest.skipIf(os.name == "nt", "chmod does not refuse a read on Windows; test_host holds its ACL")
     def test_a_switch_that_cannot_be_read(self):
@@ -354,7 +352,7 @@ class MachineFileTests(unittest.TestCase):
         switch = scene.where / machine.SWITCH
         switch.chmod(0)
         try:
-            self.held(scene, "frame-loop: switch: unreadable, so the check is off")
+            self.held(scene, "frame-loop: switch: unreadable · check off")
         finally:
             switch.chmod(0o600)
 
@@ -465,8 +463,7 @@ class ProposeTests(unittest.TestCase):
         )
         self.assertEqual(
             said["said"],
-            "frame-loop: propose: not kept: no request of the person's seen in this session; ask them what they want "
-            "made, and propose after their answer",
+            "frame-loop: propose: not kept: no request of the person's seen in this session",
         )
 
 

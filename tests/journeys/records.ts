@@ -70,7 +70,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -650,7 +650,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -680,7 +680,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "frame-loop: The check is on."
+      "text": "frame-loop: check on"
      }
     ],
     "step": {
@@ -1166,7 +1166,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -1196,7 +1196,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "frame-loop: The check is on."
+      "text": "frame-loop: check on"
      }
     ],
     "step": {
@@ -2074,7 +2074,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -2678,7 +2678,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -3282,7 +3282,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -3969,7 +3969,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -4381,7 +4381,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"off\", \"said\": \"frame-loop: The check is off. Commands still run.\", \"word\": {\"approved.json\": \"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"7265e97f09dcbe709ca7fe36cb3e776b370e7fe965a63cff067ee2c4caf95235\\\",\\n  \\\"c4a37c36839341ca4acdf1849d1c9b254fab693c94798396e71550d599edc77d\\\",\\n  \\\"d313bf8264278b850316a896e52439e1f9391d3da2011de5f7893a0c6ff221a1\\\",\\n  \\\"da3b3c5e4f78708a5d030415be8f200a6f4fbf01ae178551d3d2d150d5800c94\\\",\\n  \\\"ef6d993c8f06480e3f0b345a35eeb4cfd335edae8939981e6a25102728d81ef2\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"Notes can be exported.\\\",\\n    \\\"The list keeps the order notes came in.\\\",\\n    \\\"Notes leave as files.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM11\\\"\\n       }\\n      ]\\n     },\\n     \\\"plan\\\": \\\"018ca21d52dfcae3\\\"\\n    }\\n   ]\\n  }\\n }\\n}\\n\", \"switch\": \"off\\n\"}}\n"
+       "stdout": "{\"switch\": \"off\", \"said\": \"frame-loop: check off · commands still run\", \"word\": {\"approved.json\": \"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"7265e97f09dcbe709ca7fe36cb3e776b370e7fe965a63cff067ee2c4caf95235\\\",\\n  \\\"c4a37c36839341ca4acdf1849d1c9b254fab693c94798396e71550d599edc77d\\\",\\n  \\\"d313bf8264278b850316a896e52439e1f9391d3da2011de5f7893a0c6ff221a1\\\",\\n  \\\"da3b3c5e4f78708a5d030415be8f200a6f4fbf01ae178551d3d2d150d5800c94\\\",\\n  \\\"ef6d993c8f06480e3f0b345a35eeb4cfd335edae8939981e6a25102728d81ef2\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"Notes can be exported.\\\",\\n    \\\"The list keeps the order notes came in.\\\",\\n    \\\"Notes leave as files.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM11\\\"\\n       }\\n      ]\\n     },\\n     \\\"plan\\\": \\\"018ca21d52dfcae3\\\"\\n    }\\n   ]\\n  }\\n }\\n}\\n\", \"switch\": \"off\\n\"}}\n"
       },
       "args": [
        "off"
@@ -4411,7 +4411,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "frame-loop: The check is off. Commands still run."
+      "text": "frame-loop: check off · commands still run"
      }
     ],
     "step": {
@@ -4524,7 +4524,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on. The next turn's end reads what waited: about 84 reader calls.\", \"word\": {\"approved.json\": \"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"7265e97f09dcbe709ca7fe36cb3e776b370e7fe965a63cff067ee2c4caf95235\\\",\\n  \\\"c4a37c36839341ca4acdf1849d1c9b254fab693c94798396e71550d599edc77d\\\",\\n  \\\"d313bf8264278b850316a896e52439e1f9391d3da2011de5f7893a0c6ff221a1\\\",\\n  \\\"da3b3c5e4f78708a5d030415be8f200a6f4fbf01ae178551d3d2d150d5800c94\\\",\\n  \\\"ef6d993c8f06480e3f0b345a35eeb4cfd335edae8939981e6a25102728d81ef2\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"Notes can be exported.\\\",\\n    \\\"The list keeps the order notes came in.\\\",\\n    \\\"Notes leave as files.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM11\\\"\\n       }\\n      ]\\n     },\\n     \\\"plan\\\": \\\"018ca21d52dfcae3\\\"\\n    }\\n   ]\\n  }\\n }\\n}\\n\", \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on · next turn's end: about 84 reader calls\", \"word\": {\"approved.json\": \"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"7265e97f09dcbe709ca7fe36cb3e776b370e7fe965a63cff067ee2c4caf95235\\\",\\n  \\\"c4a37c36839341ca4acdf1849d1c9b254fab693c94798396e71550d599edc77d\\\",\\n  \\\"d313bf8264278b850316a896e52439e1f9391d3da2011de5f7893a0c6ff221a1\\\",\\n  \\\"da3b3c5e4f78708a5d030415be8f200a6f4fbf01ae178551d3d2d150d5800c94\\\",\\n  \\\"ef6d993c8f06480e3f0b345a35eeb4cfd335edae8939981e6a25102728d81ef2\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"Notes can be exported.\\\",\\n    \\\"The list keeps the order notes came in.\\\",\\n    \\\"Notes leave as files.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM11\\\"\\n       }\\n      ]\\n     },\\n     \\\"plan\\\": \\\"018ca21d52dfcae3\\\"\\n    }\\n   ]\\n  }\\n }\\n}\\n\", \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -4554,7 +4554,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "frame-loop: The check is on. The next turn's end reads what waited:\nabout {calls} reader calls."
+      "text": "frame-loop: check on · next turn's end: about {calls} reader calls"
      }
     ],
     "step": {
@@ -4748,7 +4748,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -5448,7 +5448,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -5999,7 +5999,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"
@@ -6726,7 +6726,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: The check is on.\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
+       "stdout": "{\"switch\": \"on\", \"said\": \"frame-loop: check on\", \"word\": {\"approved.json\": null, \"switch\": \"on\\n\"}}\n"
       },
       "args": [
        "on"

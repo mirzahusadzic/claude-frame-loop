@@ -215,7 +215,7 @@ class ScaledScreensTests(unittest.TestCase):
         self.assertEqual((parts, tasks), (20, 1))  # 20 parts read, resting on one task; cost reads nothing
         self.assertEqual(scene.calls("gadfly"), [])  # no model was called
         status = hand(scene, "status")
-        holds = [line for line in status.splitlines() if "must hold, by command" in line]
+        holds = [line for line in status.splitlines() if line.startswith(words.HOLD_COMMAND.split("{whose}")[0])]
         self.assertEqual(len(holds), 40)  # 40 held commands are 40 rows in the status
         said = words.pieces_block(0, [], [(f"audit {h}", "held", None, (), False) for h in range(40)])
         self.assertIn(words.BLOCK_CHECKS.format(n=40, m=40), said)  # one summary, and count equals

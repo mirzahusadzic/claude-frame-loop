@@ -192,7 +192,11 @@ class UpgradeTests(unittest.TestCase):
         self.assertTrue(ticks <= seen.ticks and seen.on)  # every tick of the person's, and their switch
         status = project.status()
         self.assertEqual(unlike(status), [])  # nothing reads as not ticked
-        ticked = [line for line in status.splitlines() if line.startswith("- must hold, by command, ticked by")]
+        ticked = [
+            line
+            for line in status.splitlines()
+            if line.startswith(words.HOLD_COMMAND.split("{words}")[0].format(whose="ticked by the person"))
+        ]
         self.assertEqual(len(ticked), 6)  # the six commands main's person ticked, ticked still
         self.assertIsNone(project.line()["alert"])  # no other hand told, by the upgrade alone
         self.assertEqual(reader_calls(project.calls), [])

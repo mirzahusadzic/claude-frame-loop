@@ -239,7 +239,7 @@ class RelaidTests(unittest.TestCase):
         self.assertEqual(code, 1)
         why = '`claims[2].words`: expected words that no other claim here has, got "Notes keep the order they came in."'
         self.assertEqual(answer["said"], words.plan_left_out(ROOT, why))
-        self.assertTrue(answer["said"].endswith(words.ASK_PLAN_AGAIN))
+        self.assertTrue(answer["said"].startswith(words.NOT_TAKEN.split("{fault}")[0]), answer["said"])  # no advice
         self.assertNotIn(words.MEND_FILE, answer["said"])  # never a file of the tool's own to mend
 
     def test_a_plan_the_writer_would_refuse_is_sent_back_at_propose_with_why(self):
