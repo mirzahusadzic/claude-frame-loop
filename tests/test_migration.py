@@ -80,8 +80,7 @@ class MigrationTests(unittest.TestCase):
         self.ends(scene, answer, person)
         kept = scene.project / ".frame" / claims.EARLIER_ASIDE
         self.assertEqual(kept.read_bytes(), before)  # nothing of it lost
-        line = "frame-loop: .frame/frame.json: from a release before 0.3. It is kept as .frame/frame-before-0.3.json, "
-        line += "and your plan is in its place."
+        line = "frame-loop: .frame/frame.json: from a release before 0.3 · kept as .frame/frame-before-0.3.json"
         self.assertEqual(answer["said"].splitlines()[-1], line)  # told in one plain line, where it went
 
     def test_a_kept_name_already_taken_is_never_written_over(self):
@@ -140,7 +139,7 @@ class MigrationTests(unittest.TestCase):
         said = scene.propose(piece())
         code, answer = scene.approving(said["id"], "--ticked", "0")
         self.assertEqual(code, 1)  # a fault in the present: it wants the person's eye
-        self.assertIn("Mend it, or move it aside.", answer["said"])
+        self.assertIn("not JSON", answer["said"])  # the fault named, in its present
         self.assertEqual((scene.project / ROOT).read_text("utf-8"), "{")
         self.assertFalse((scene.project / ".frame" / claims.EARLIER_ASIDE).exists())
 

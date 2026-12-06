@@ -35,13 +35,14 @@ REST · test_words.WordsTests
 SETTLED · unassigned
 PROJECTS · unassigned
 PERSONS · unassigned
-FAULT_FIX · unassigned
 LEFT_OUT_UNTIL · test_faults.FrameFileTests
-MEND_FILE · unassigned
-NOT_JSON · test_faults.FrameFileTests
 EARLIER_RELEASE · test_faults.FrameFileTests
-EARLIER_FIX · unassigned
 KEPT_ASIDE · unassigned
+UNFORMED · test_faults.FrameFileTests
+EXPECTED_GOT · test_faults.FrameFileTests
+KEYS_EXTRA · test_faults.KeysTests
+KEYS_LACKS · test_faults.KeysTests
+NOT_JSON · test_faults.FrameFileTests
 NOT_TEXT · test_faults.FrameFileTests
 NOT_PLAIN · test_faults.FrameFileTests
 a link · test_faults.FrameFileTests
@@ -49,15 +50,11 @@ a folder · test_faults.FrameFileTests
 a pipe · test_faults.FrameFileTests
 a socket · test_faults.FrameFileTests
 a device · test_faults.FrameFileTests
-in a folder that is a link · test_faults.FrameFileTests
+in a linked folder · test_form.FormTests
 TOO_LARGE · test_faults.FrameFileTests
 UNREADABLE · test_faults.FrameFileTests
 TWICE · test_faults.FrameFileTests
-UNFORMED · test_faults.FrameFileTests
 FILE_ITSELF · test_faults.FrameFileTests
-EXPECTED_GOT · test_faults.FrameFileTests
-KEYS_EXTRA · test_faults.KeysTests
-KEYS_LACKS · test_faults.KeysTests
 MISPLACED · test_faults.FrameFileTests
 OWNER · test_faults.FrameFileTests
 PUT_WITH_NONE · test_faults.FrameFileTests
@@ -146,9 +143,9 @@ none carried · unassigned
 spent · unassigned
 OFF · unassigned
 off by another hand · unassigned
-linked · unassigned
+is a link · unassigned
 not kept · unassigned
-not shown · unassigned
+change not shown · unassigned
 held back · unassigned
 not installed · unassigned
 no answer in time · unassigned

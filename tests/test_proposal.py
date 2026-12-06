@@ -716,7 +716,7 @@ class BoundTests(unittest.TestCase):
             proposal_.tick(scene.project, scene.where, held, [0], shown)
         said = words.plan_left_out(claims.file_of(""), words.TOO_LARGE.format(n=300))
         self.assertEqual(str(refused.exception), said)  # the plan to ask for again, never the tool's own file to mend
-        self.assertNotIn(words.MEND_FILE, said)
+        self.assertNotIn(words.LEFT_OUT_UNTIL.format(reason=""), said)  # the plan refused, no file of the tool's
         self.assertFalse((scene.project / claims.file_of("")).exists())  # nothing written that a read would leave out
 
     def test_a_frame_file_is_held_to_its_own_bytes_when_read(self):

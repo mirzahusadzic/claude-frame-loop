@@ -941,9 +941,10 @@ class StopTests(unittest.TestCase):
         shop(scene, holds=[rule], on=False)
         path = scene.project / ".frame" / "frame.json"
         path.write_text(path.read_text("utf-8").replace('"version": 2', '"version": 2,', 1), "utf-8")
-        pieces = told_pieces(scene.turn(lambda: scene.write("limits/count.py", "changed\n")))
+        told = scene.turn(lambda: scene.write("limits/count.py", "changed\n"))
+        pieces = told_pieces(told)
         self.assertIn("", claims.load(scene.project).faults)
-        self.assertIn(words.fault(words.NOT_JSON, ".frame/frame.json"), pieces)  # the file's own line, as it starts
+        self.assertIn(words.fault(words.NOT_JSON, ".frame/frame.json"), told.splitlines())  # the file's own line, whole
         self.assertIn(words.TOUCHED.format(words=rule["words"], paths="limits/count.py"), pieces)  # as ticked
 
     def test_a_ticked_hold_that_fails_is_a_rise_until_it_holds(self):

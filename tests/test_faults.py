@@ -54,27 +54,24 @@ class FrameFileTests(unittest.TestCase):
         self.assertIn(line, scene.by_hand("status")[1].splitlines())  # the person, through status
 
     def test_a_file_that_is_not_json(self):
-        self.held("{", "frame-loop: .frame/frame.json: not JSON, so it is left out. Mend it, or move it aside.")
+        self.held("{", "frame-loop: .frame/frame.json: not JSON · left out")
 
     def test_a_key_named_twice(self):
         text = '{"version": 2, "version": 2}'
         self.held(
             text,
-            "frame-loop: .frame/frame.json: the key «version» appears twice in one object, so it is left out. Mend it, "
-            "or move it aside.",
+            "frame-loop: .frame/frame.json: the key «version» appears twice in one object · left out",
         )
 
     def test_a_field_out_of_its_form(self):
         text = json.dumps(frame("", [claim(C, owner="me")]))
-        line = 'frame-loop: .frame/frame.json: `claims[0].owner`: expected "work" or "parts", got "me", so it is left '
-        line += "out. Mend it, or move it aside."
+        line = 'frame-loop: .frame/frame.json: `claims[0].owner`: expected "work" or "parts", got "me" · left out'
         self.held(text, line)
 
-    def test_a_frame_of_an_earlier_release_is_left_out_with_its_way_on(self):
+    def test_a_frame_of_an_earlier_release_is_left_out(self):
         scene = earlier(Scene(self))
-        line = "frame-loop: .frame/frame.json: from a release before 0.3, so it is left out. Approving your first plan "
-        line += "keeps it beside the new one."
-        self.assertIn(line, told_at_start(scene)[0].splitlines())  # the session, as it starts: no dead end ahead
+        line = "frame-loop: .frame/frame.json: from a release before 0.3 · left out"
+        self.assertIn(line, told_at_start(scene)[0].splitlines())  # the session, as it starts
 
 
 class KeysTests(unittest.TestCase):
@@ -82,10 +79,7 @@ class KeysTests(unittest.TestCase):
 
     def test_a_frame_with_a_key_too_many_and_one_too_few_names_those_two_alone(self):
         held = {key: value for key, value in frame("", [claim(C)]).items() if key != "holds"}
-        line = (
-            "frame-loop: .frame/frame.json: keys it does not read: notes; keys it lacks: holds, so it is left out. "
-            "Mend it, or move it aside."
-        )
+        line = "frame-loop: .frame/frame.json: keys it does not read: notes; keys it lacks: holds · left out"
         FrameFileTests.held(self, json.dumps({**held, "notes": []}), line)
         for right in ("version", "place", "claims"):
             self.assertNotIn(right, line.split(": ", 2)[2])
@@ -95,8 +89,7 @@ class KeysTests(unittest.TestCase):
         FrameFileTests.held(
             self,
             text,
-            "frame-loop: .frame/frame.json: `claims[0]`: keys it does not read: old, so it is left out. Mend it, or "
-            "move it aside.",
+            "frame-loop: .frame/frame.json: `claims[0]`: keys it does not read: old · left out",
         )
 
 

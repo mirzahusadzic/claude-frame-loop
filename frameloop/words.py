@@ -90,9 +90,9 @@ FOUND = {
     "spent": "spent",
     "off": "off",
     "off_other": "off by another hand",
-    "linked": "linked",
+    "linked": "is a link",
     "lost": "not kept",
-    "unshown": "not shown",
+    "unshown": "change not shown",
     "withheld": "held back",
     "missing": "not installed",
     "late": "no answer in time",
@@ -229,18 +229,13 @@ PERSONS = "ticked by the person"
 # Every fault and refusal the tool says takes one shape: the program, the thing it is about, and what went wrong; and
 # where the person can do something, what to do as its own last sentence (fault_said).
 FAULT = "frame-loop: {thing}: {reason}"
-FAULT_FIX = "{fault}. {fix}"
 
 # A frame file left out as it is read: its rows and checks count for nothing until it is mended. Each reason is said
 # after the file, then that it is left out, and last what to do.
-LEFT_OUT_UNTIL = "{reason}, so it is left out"
-MEND_FILE = "Mend it, or move it aside."
+LEFT_OUT_UNTIL = "{reason} · left out"
 NOT_JSON = "not JSON"
-EARLIER_RELEASE = "from a release before 0.3, so it is left out"
-EARLIER_FIX = "Approving your first plan keeps it beside the new one."
-KEPT_ASIDE = (
-    "frame-loop: .frame/frame.json: from a release before 0.3. It is kept as {path}, and your plan is in its place."
-)
+EARLIER_RELEASE = "from a release before 0.3 · left out"
+KEPT_ASIDE = "frame-loop: .frame/frame.json: from a release before 0.3 · kept as {path}"
 NOT_TEXT = "not UTF-8 text"
 NOT_PLAIN = "not a plain file ({kind})"
 PLAIN_KINDS = {
@@ -249,34 +244,31 @@ PLAIN_KINDS = {
     "pipe": "a pipe",
     "socket": "a socket",
     "device": "a device",
-    "linked": "in a folder that is a link",
+    "linked": "in a linked folder",
 }
 TOO_LARGE = "larger than {n} bytes"
 UNREADABLE = "unreadable"
 TWICE = "the key «{key}» appears twice in one object"
-FILE_ITSELF = "the file as a whole"
+FILE_ITSELF = "the whole file"
 UNFORMED = "{field}: {mismatch}"  # the field left out where it is the file as a whole
 EXPECTED_GOT = "expected {expected}, got {got}"
 # An object whose keys are not its form's: the keys it does not read, and those it lacks, never the ones that are right.
 KEYS_EXTRA = "keys it does not read: {keys}"
 KEYS_LACKS = "keys it lacks: {keys}"
 MISPLACED = "its place is not the folder it lies in"
-OWNER = "«{words}» is owned by {owner}, as a row above the pieces is, but narrows another row"
+OWNER = "«{words}»: owned by {owner} and narrows a row"
 # A frame of pieces, version 2: a row put with another of its place is read with that piece, and a command names the
 # piece it checks.
-PUT_WITH_NONE = "«{words}» is put with «{piece}», which is no piece of its place"
-CHECK_WITH_NONE = "the check «{words}» names «{piece}», which is no piece of its place"
+PUT_WITH_NONE = "«{words}»: put with «{piece}», no piece here"
+CHECK_WITH_NONE = "command «{words}»: names «{piece}», no piece here"
 LEDGER_ID_TWICE = "the item id {id} names two things"
-LEDGER_REF_NONE = "«{words}» rests on {id}, which is nothing in its frame"
+LEDGER_REF_NONE = "«{words}»: rests on {id}, nothing here"
 FRAME_LEFT_OUT = (NOT_JSON, NOT_TEXT, NOT_PLAIN, TOO_LARGE, UNREADABLE, TWICE, UNFORMED, MISPLACED, OWNER)
 FRAME_LEFT_OUT += (PUT_WITH_NONE, CHECK_WITH_NONE, LEDGER_ID_TWICE, LEDGER_REF_NONE)
 # Every fault whole, declared: the guard of the one shape reads this list, never the text; each group adds its own.
 FAULTS = (
-    *(
-        FAULT_FIX.format(fault=FAULT.format(thing="{file}", reason=LEFT_OUT_UNTIL.format(reason=reason)), fix=MEND_FILE)
-        for reason in FRAME_LEFT_OUT
-    ),
-    FAULT_FIX.format(fault=FAULT.format(thing="{file}", reason=EARLIER_RELEASE), fix=EARLIER_FIX),
+    *(FAULT.format(thing="{file}", reason=LEFT_OUT_UNTIL.format(reason=reason)) for reason in FRAME_LEFT_OUT),
+    FAULT.format(thing="{file}", reason=EARLIER_RELEASE),
     NOT_GIT,
     NO_GIT,
     MACHINE_INSIDE,
@@ -969,30 +961,12 @@ TOLD = (
     ),
     (
         "A frame file left out as it is read",
-        (
-            FAULT,
-            FAULT_FIX,
-            LEFT_OUT_UNTIL,
-            MEND_FILE,
-            NOT_JSON,
-            EARLIER_RELEASE,
-            EARLIER_FIX,
-            KEPT_ASIDE,
-            NOT_TEXT,
-            NOT_PLAIN,
-            *PLAIN_KINDS.values(),
-            TOO_LARGE,
-            UNREADABLE,
-            TWICE,
-            UNFORMED,
-            FILE_ITSELF,
-            EXPECTED_GOT,
-            KEYS_EXTRA,
-            KEYS_LACKS,
-            MISPLACED,
-        )
-        + (OWNER, PUT_WITH_NONE)
-        + (CHECK_WITH_NONE, LEDGER_ID_TWICE, LEDGER_REF_NONE),
+        (FAULT, LEFT_OUT_UNTIL, EARLIER_RELEASE, KEPT_ASIDE, UNFORMED, EXPECTED_GOT, KEYS_EXTRA, KEYS_LACKS),
+    ),
+    (
+        "Names: why a frame file is left out",
+        (NOT_JSON, NOT_TEXT, NOT_PLAIN, *PLAIN_KINDS.values(), TOO_LARGE, UNREADABLE, TWICE, FILE_ITSELF, MISPLACED)
+        + (OWNER, PUT_WITH_NONE, CHECK_WITH_NONE, LEDGER_ID_TWICE, LEDGER_REF_NONE),
     ),
     (
         "At a turn's end: one line, its pieces joined by a middle dot",
@@ -1083,8 +1057,9 @@ TOLD = (
     ),
     (
         "Why a row was not read",
-        (SAID, DATA, *WHO.values(), *FOUND.values(), WRITER_LATE_FILE, *SECRETS.values()),
+        (SAID, DATA, *WHO.values(), *FOUND.values(), WRITER_LATE_FILE),
     ),
+    ("Names: the kinds of secret", tuple(SECRETS.values())),
     (
         "After a shell call that holds a marker of the tool's own",
         (
@@ -1288,23 +1263,20 @@ def kept_aside(path: str) -> str:
     return KEPT_ASIDE.format(path=inert(path))
 
 
-def fault_said(thing: str, reason: str, fix: Optional[str] = None) -> str:
-    """A fault or a refusal, in the one shape every one takes, and what to do as its own last sentence where the
-    person can do something: «frame-loop: .frame/frame.json: not JSON, so it is left out. Mend it, or move it
-    aside.»."""
-    said = FAULT.format(thing=thing, reason=reason)
-    return said if fix is None else FAULT_FIX.format(fault=said, fix=fix)
+def fault_said(thing: str, reason: str) -> str:
+    """A fault or a refusal, in the one shape every one takes: «frame-loop: .frame/frame.json: not JSON · left out»."""
+    return FAULT.format(thing=thing, reason=reason)
 
 
 def fault(template: str, file: str, **slots: str) -> str:
     """A frame file left out: its path, made from a folder's name, and a key it names are shown inert; the reason,
-    then that it is left out, and last what to do: mend it, or for an earlier release's, move it aside."""
+    then that it is left out."""
     if "key" in slots:
         slots["key"] = inert(slots["key"])
     reason = template.format(**slots)
     if template == EARLIER_RELEASE:
-        return fault_said(inert(file), reason, EARLIER_FIX)
-    return fault_said(inert(file), LEFT_OUT_UNTIL.format(reason=reason), MEND_FILE)
+        return fault_said(inert(file), reason)
+    return fault_said(inert(file), LEFT_OUT_UNTIL.format(reason=reason))
 
 
 def turn(
@@ -1725,7 +1697,7 @@ def unformed_file(file: str, fault) -> str:
     whole, then what it got against its form."""
     field, mismatch = _field(fault.where), _mismatch(fault)
     reason = mismatch if fault.where == FILE_ITSELF else UNFORMED.format(field=field, mismatch=mismatch)
-    return fault_said(inert(file), LEFT_OUT_UNTIL.format(reason=reason), MEND_FILE)
+    return fault_said(inert(file), LEFT_OUT_UNTIL.format(reason=reason))
 
 
 def _differs(fault) -> bool:

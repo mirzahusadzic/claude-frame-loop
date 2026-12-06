@@ -108,7 +108,7 @@ class PiecesTests(unittest.TestCase):
         self.assertEqual(older.picked(piece(), "--ticked", "0")["written"], [str(older.project / ROOT)])
         main = project("main")  # the pushed main's version 1: left out, and kept beside the plan its approval writes
         self.assertEqual(claims.load(main.project).faults, {"": words.fault(words.EARLIER_RELEASE, ROOT)})
-        self.assertTrue(claims.earlier(claims.load(main.project)).endswith(". " + words.EARLIER_FIX))  # its way, last
+        self.assertTrue(claims.earlier(claims.load(main.project)).endswith(words.EARLIER_RELEASE))  # what it is, last
         self.assertEqual(main.picked(piece(), "--ticked", "0")["written"], [str(main.project / ROOT)])
         built = project("build-2026-12-01")  # the build of 1 December: read, and mended by the next approval
         self.assertEqual(claims.load(built.project).faults, {})

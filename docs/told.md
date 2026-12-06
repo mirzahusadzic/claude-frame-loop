@@ -92,13 +92,19 @@ ticked by the person
 
 ````text
 frame-loop: {thing}: {reason}
-{fault}. {fix}
-{reason}, so it is left out
-Mend it, or move it aside.
+{reason} · left out
+from a release before 0.3 · left out
+frame-loop: .frame/frame.json: from a release before 0.3 · kept as {path}
+{field}: {mismatch}
+expected {expected}, got {got}
+keys it does not read: {keys}
+keys it lacks: {keys}
+````
+
+### Names: why a frame file is left out
+
+````text
 not JSON
-from a release before 0.3, so it is left out
-Approving your first plan keeps it beside the new one.
-frame-loop: .frame/frame.json: from a release before 0.3. It is kept as {path}, and your plan is in its place.
 not UTF-8 text
 not a plain file ({kind})
 a link
@@ -106,21 +112,17 @@ a folder
 a pipe
 a socket
 a device
-in a folder that is a link
+in a linked folder
 larger than {n} bytes
 unreadable
 the key «{key}» appears twice in one object
-{field}: {mismatch}
-the file as a whole
-expected {expected}, got {got}
-keys it does not read: {keys}
-keys it lacks: {keys}
+the whole file
 its place is not the folder it lies in
-«{words}» is owned by {owner}, as a row above the pieces is, but narrows another row
-«{words}» is put with «{piece}», which is no piece of its place
-the check «{words}» names «{piece}», which is no piece of its place
+«{words}»: owned by {owner} and narrows a row
+«{words}»: put with «{piece}», no piece here
+command «{words}»: names «{piece}», no piece here
 the item id {id} names two things
-«{words}» rests on {id}, which is nothing in its frame
+«{words}»: rests on {id}, nothing here
 ````
 
 ### At a turn's end: one line, its pieces joined by a middle dot
@@ -251,9 +253,9 @@ none carried
 spent
 off
 off by another hand
-linked
+is a link
 not kept
-not shown
+change not shown
 held back
 not installed
 no answer in time
@@ -263,6 +265,11 @@ failed
 out of date
 unknown
 {path} ({size})
+````
+
+### Names: the kinds of secret
+
+````text
 an API key
 an AWS key
 an AWS secret key

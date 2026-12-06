@@ -240,7 +240,7 @@ class RelaidTests(unittest.TestCase):
         why = '`claims[2].words`: expected words that no other claim here has, got "Notes keep the order they came in."'
         self.assertEqual(answer["said"], words.plan_left_out(ROOT, why))
         self.assertTrue(answer["said"].startswith(words.NOT_TAKEN.split("{fault}")[0]), answer["said"])  # no advice
-        self.assertNotIn(words.MEND_FILE, answer["said"])  # never a file of the tool's own to mend
+        self.assertNotIn(words.LEFT_OUT_UNTIL.format(reason=""), answer["said"])  # never a file of the tool's own
 
     def test_a_plan_the_writer_would_refuse_is_sent_back_at_propose_with_why(self):
         scene = self.scene
@@ -253,7 +253,7 @@ class RelaidTests(unittest.TestCase):
         self.assertIsNone(said["id"])
         got = '`claims[2].words`: expected words that no other claim here has, got "Notes keep the order they came in."'
         self.assertEqual(said["faults"], [words.ledger_left_out(got)])
-        self.assertNotIn(words.MEND_FILE, " ".join(said["faults"]) + said["said"])  # never a file of the tool's to mend
+        self.assertNotIn(words.LEFT_OUT_UNTIL.format(reason=""), " ".join(said["faults"]) + said["said"])  # no file
 
 
 if __name__ == "__main__":
