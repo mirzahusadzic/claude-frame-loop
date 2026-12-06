@@ -193,7 +193,7 @@ LAY_ANSWER = (
     "- Last, for each item checked seen, write for yourself the line the account of the finished change would hold "
     "for it. An item with no such line is checked another way, or asked."
 )
-LAY_NO_REQUEST = "frame-loop: propose: not kept: no request of the person's seen in this session"
+LAY_NO_REQUEST = "frame-loop: propose: not kept · no request seen"
 HANDLE = "  handle: {handle}"
 
 # A claim's tension, and whose a thing is.
@@ -269,9 +269,9 @@ HELD = "{n} held"
 CHECK_RESULT = "frame-loop: check «{words}»: {result}"
 LINGERS = "frame-loop: check «{words}»: ended · process left running"
 TOUCHED = "frame-loop: check «{words}»: touched {paths}"
-UNTICKED = "frame-loop: checks: {n} not approved, not run"
+UNTICKED = "frame-loop: checks: {n} not approved · not run"
 UNCOVERED = "files outside the plan: {paths}"
-HIDDEN_CHANGED = "frame-loop: turn: {n} files a local ignore rule hides changed, not read"
+HIDDEN_CHANGED = "frame-loop: turn: {n} hidden files changed · not read"
 STILL = "frame-loop: no work changed"
 STILL_FAILED = "frame-loop: check «{words}»: {result} at its last run"
 FAULTS += (BASE_GONE, BASE_LOST, CHECK_RESULT, LINGERS, TOUCHED, UNTICKED, HIDDEN_CHANGED, STILL_FAILED)
@@ -283,11 +283,20 @@ INSIDE = (FAULT, UNFORMED, RESULT_WHY)
 # the failure it is, owed until the next turn's end.
 COUNTED = "of {n} the change touches: {counts}"
 COUNT = "{n} {tension}"
-NOT_READ_OFF = "{n} of them not read: check off"
-NOT_READ_OPENED = "{n} of them open again"
-NOT_READ_UNTICKED = "{n} of them not approved"
-NOT_READ_UNDONE = "{n} of them not done"
-NOT_READ_WHY = "{n} of them not read: {why}"
+# Those the change bears on that were not read: how many, and their state, a name of NOT_READ_STATES.
+NOT_READ_OF = "{n} of them {state}"
+NOT_READ_STATES = {
+    "off": "not read: check off",
+    "opened": "open again",
+    "unticked": "not approved",
+    "undone": "not done",
+    "why": "not read: {why}",
+}
+NOT_READ_OFF = NOT_READ_OF.format(n="{n}", state=NOT_READ_STATES["off"])
+NOT_READ_OPENED = NOT_READ_OF.format(n="{n}", state=NOT_READ_STATES["opened"])
+NOT_READ_UNTICKED = NOT_READ_OF.format(n="{n}", state=NOT_READ_STATES["unticked"])
+NOT_READ_UNDONE = NOT_READ_OF.format(n="{n}", state=NOT_READ_STATES["undone"])
+NOT_READ_WHY = NOT_READ_OF.format(n="{n}", state=NOT_READ_STATES["why"])
 # A check that could not run, in the one shape of a fault: a line after the turn's, and the band's alert; and the
 # person's own off, which stopped it, on the band alone.
 CHECK_FAILED = "frame-loop: check: not run for {rows}: {why} · next turn's end"
@@ -446,6 +455,10 @@ READER_UNKNOWN = _said("reader", "unknown", "FRAME_LOOP_READER={reader}")
 # The names built from the lists' words (`_said`): no sentence of their own, as the page tells the lists.
 COMPOSED = frozenset(
     {
+        *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "NOTHING_TICKED", "UNWRITTEN", "NOT_SHOWN"),
+        *("CHANGED_SINCE_SHOWN", "NO_ITEM", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED"),
+        *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_UNRUN", "MARKER_NOT_ALONE"),
+        *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
         "UNDECLARED_HOW",
         "NO_TIME",
         "NO_WORK",
@@ -502,21 +515,28 @@ SECRETS = {
 # A kept reading counts only where its evidence stands; one that does not is told once.
 
 # Before a shell call that holds a marker of the tool's own, said to the session after the call.
-CARRIES_NOTED = "frame-loop: noted that this turn's work in {place} carries «{words}»."
-# A marker not read, the session's alone: each says why, and the one next step, to send it again as it should be.
-CARRIES_UNKNOWN = "frame-loop: marker: not read: no row has the handle or words {handle}"
-CARRIES_AMBIGUOUS = "frame-loop: marker: not read: «{name}» names more than one row: {claims}"
-DONE_NOTED = "frame-loop: noted: piece «{words}» done"
+CARRIES_NOTED = "frame-loop: noted · {place} carries «{words}»"
+DONE_NOTED = "frame-loop: noted · done «{words}»"
+# A marker not read, the session's alone, and why, a name of MARKER_WHY.
+MARKER_REFUSED = "frame-loop: marker: not read · {why}"
+MARKER_WHY = {
+    "unknown": "no row named {handle}",
+    "ambiguous": "«{name}» names several rows: {claims}",
+    "unrun": "call failed, stopped or not watched",
+    "alone": "not the whole command",
+}
+CARRIES_UNKNOWN = MARKER_REFUSED.format(why=MARKER_WHY["unknown"])
+CARRIES_AMBIGUOUS = MARKER_REFUSED.format(why=MARKER_WHY["ambiguous"])
 HANDLES_PIECES = "frame-loop · approved · handles:"
 HANDLE_LINE = "  handle: {handle} · {words}"
-MARKER_UNRUN = "frame-loop: marker: not read: call failed, stopped or not watched"
-MARKER_NOT_ALONE = "frame-loop: marker: not read: not the call's whole command"
+MARKER_UNRUN = MARKER_REFUSED.format(why=MARKER_WHY["unrun"])
+MARKER_NOT_ALONE = MARKER_REFUSED.format(why=MARKER_WHY["alone"])
 FAULTS += (CARRIES_UNKNOWN, CARRIES_AMBIGUOUS, MARKER_UNRUN, MARKER_NOT_ALONE)
 FAULTS += (CARRIES_IDLE,)
 FAULTS += (LAY_NO_REQUEST,)
 
 # As a prompt is sent: what turn ends told since the session's last prompt, each line after this one.
-LANDED = "frame-loop, after the last prompt, at a turn's end:"
+LANDED = "frame-loop · last turn's end:"
 
 # At any event, where a file the tool decides by changed by a hand the tool did not record: each is told at the
 # event that finds it, and to the session after the call where the event cannot tell it. A change to what is the
@@ -556,7 +576,7 @@ FAILED = "frame-loop: {thing}: failed ({what}) · nothing checked"
 NOW_TURN = "checking this turn's work"
 NOW_READING = "reading"  # a turn's end that reads pieces, the calls it has made of about how many beside it
 NOW_CALLS = "{n} of about {about} calls"
-NOW_WAITING = "waiting for another turn's end on this machine to finish its check"
+NOW_WAITING = "waiting · another turn's check runs"
 NOW_COMMAND, NOW_COMMANDS = "running 1 command", "running {n} commands"  # the person's, at a turn's end
 # A run the live file still holds whose process no longer runs it, as `line` tells it, for the band to show in
 # place of its own words for a run that ended without a word: stopped before it finished, as when its hook was
@@ -699,9 +719,7 @@ PLAN_COUNTS = (
     ("1 command", "{n} commands"),
     ("1 finished plan retired", "{n} finished plans retired"),
 )
-FRAME_FULL = "frame-loop: approve: refused: frame full with {open}"
 OPEN_PLANS = ("1 open plan", "{n} open plans")
-PIECE_WHOLE = "frame-loop: approve: nothing written: a piece is approved whole, every row with every check"
 # The questions the build of a ledger puts to the person, each as a row's own.
 LEDGER_OPENING = "It cannot be checked in one go, so it stays open until it is opened into rows that can. OK?"
 LEDGER_UNKNOWN = "Nothing here can settle this, so it is closed by you, as a risk you take. OK?"
@@ -712,18 +730,35 @@ RECOIL_DISMISS = "The check found: {words}. Keep this row as it stands, closed b
 # A task the person asked to close by the reason alone: nothing was found by a check, and the reason stands above.
 CLOSE_ASK = "Keep this row as it stands, closed by you?"
 RECOIL_DISMISSED = "dismissed at approval: {words}"  # the ground of a task so closed
-# The writer's refusals, in the one shape of a fault: nothing is written but what the person was shown and ticked.
-NO_PROPOSAL = "frame-loop: approve: nothing written: there is no proposal {id} in its form here"
-NOTHING_TICKED = "frame-loop: approve: nothing written: no item of the proposal is ticked"
-UNWRITTEN = "frame-loop: approve: nothing written: a folder on the way is a link or not writable"
-NOT_SHOWN = "frame-loop: approve: nothing written: the picker sent no digests of what it showed"
-CHANGED_SINCE_SHOWN = "frame-loop: approve: nothing written: proposal {id} changed after it was shown · shown again"
-NO_ITEM = "frame-loop: approve: nothing written: {ticked} names no item of the proposal"
-NOT_TAKEN = "frame-loop: approve: nothing written: it would be left out: {fault}"
-# The plan itself would leave the file it writes out: the person asks for it again, never mends the tool's own file.
-# The person's own hand, refused where it may not write, the verb as the thing.
-IN_HOOK = "frame-loop: {verb}: refused inside a hook"
-DURING_CALL = "frame-loop: {verb}: refused while a {tool} call is out"
+# The writer's refusals, in the one shape of a fault: nothing is written but what the person was shown and ticked, and
+# why, a name of APPROVE_WHY. The plan itself that would leave the file it writes out is asked for again, never mended.
+APPROVE_REFUSED = "frame-loop: approve: nothing written · {why}"
+APPROVE_WHY = {
+    "full": "frame full with {open}",
+    "whole": "a piece is approved whole",
+    "none": "no proposal {id}",
+    "unticked": "nothing ticked",
+    "unwritten": "a folder linked or not writable",
+    "unshown": "no digests shown",
+    "changed": "proposal {id} changed after shown · shown again",
+    "no-item": "{ticked}: no such item",
+    "left-out": "would be left out: {fault}",
+}
+FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])
+PIECE_WHOLE = APPROVE_REFUSED.format(why=APPROVE_WHY["whole"])
+NO_PROPOSAL = APPROVE_REFUSED.format(why=APPROVE_WHY["none"])
+NOTHING_TICKED = APPROVE_REFUSED.format(why=APPROVE_WHY["unticked"])
+UNWRITTEN = APPROVE_REFUSED.format(why=APPROVE_WHY["unwritten"])
+NOT_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["unshown"])
+CHANGED_SINCE_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["changed"])
+NO_ITEM = APPROVE_REFUSED.format(why=APPROVE_WHY["no-item"])
+NOT_TAKEN = APPROVE_REFUSED.format(why=APPROVE_WHY["left-out"])
+# The person's own hand, refused where it may not write, the verb as the thing and why a name of HAND_WHY.
+HAND_REFUSED = "frame-loop: {verb}: refused · {why}"
+HAND_WHY = {"hook": "inside a hook", "call": "a {tool} call is out", "lock": "lock held"}
+IN_HOOK = HAND_REFUSED.format(verb="{verb}", why=HAND_WHY["hook"])
+DURING_CALL = HAND_REFUSED.format(verb="{verb}", why=HAND_WHY["call"])
+HAND_LOCKED = HAND_REFUSED.format(verb="{verb}", why=HAND_WHY["lock"])
 SWITCHED = "frame-loop: check on"
 SWITCHED_OFF = "frame-loop: check off · commands still run"
 # Turned on: work done while it was off waits, and what reading it will spend.
@@ -740,7 +775,6 @@ USAGE = (
     "| look [--session <id> --waiting <ids>]"
 )
 WORD_SET_ASIDE = "frame-loop: approvals and switch: kept by an earlier release · start afresh · check off"
-HAND_LOCKED = "frame-loop: {verb}: refused · lock held"
 
 # The band's look: the person's word as the band keeps it in the host's own store, held to what this machine holds.
 RESTORED = "frame-loop: approvals and switch: put back"
@@ -936,9 +970,6 @@ TOLD = (
             TURN,
             BASE_GONE,
             BASE_LOST,
-            BASE_HEAD,
-            BASE_PROMPT,
-            BASE_EMPTY,
             HELD,
             CHECK_RESULT,
             RESULT_WHY,
@@ -950,16 +981,17 @@ TOLD = (
             STILL_FAILED,
             COUNTED,
             COUNT,
-            NOT_READ_OFF,
-            NOT_READ_OPENED,
-            NOT_READ_UNTICKED,
-            NOT_READ_UNDONE,
-            NOT_READ_WHY,
+            NOT_READ_OF,
         )
-        + (CHECK_FAILED, CHECK_STUCK, ROW, ROWS)
+        + (CHECK_FAILED, CHECK_STUCK)
         + (STOPPED_ALERT,)
-        + (AGAINST, MORE, UNAPPROVED_WORK, UNAPPROVED_FILE, UNAPPROVED_FILES)
-        + (UNAPPROVED_PROPOSAL, UNAPPROVED_PROPOSALS),
+        + (AGAINST, MORE, UNAPPROVED_WORK),
+    ),
+    ("Names: what a turn is read against", (BASE_HEAD, BASE_PROMPT, BASE_EMPTY)),
+    ("Names: the state of those of them not read", tuple(NOT_READ_STATES.values())),
+    (
+        "Names: the counted words of a turn's line",
+        (ROW, ROWS, UNAPPROVED_FILE, UNAPPROVED_FILES, UNAPPROVED_PROPOSAL, UNAPPROVED_PROPOSALS),
     ),
     (
         "At a turn's end: a line for every check, after the turn's line",
@@ -1024,15 +1056,13 @@ TOLD = (
         "After a shell call that holds a marker of the tool's own",
         (
             CARRIES_NOTED,
-            CARRIES_UNKNOWN,
-            CARRIES_AMBIGUOUS,
             DONE_NOTED,
             HANDLES_PIECES,
             HANDLE_LINE,
-            MARKER_UNRUN,
-            MARKER_NOT_ALONE,
+            MARKER_REFUSED,
         ),
     ),
+    ("Names: why a marker is not read", tuple(MARKER_WHY.values())),
     ("As a prompt is sent, before the lines it carries", (LANDED,)),
     (
         "At any event, where a file the tool decides by changed by a hand it did not record",
@@ -1065,12 +1095,8 @@ TOLD = (
     ),
     (
         "A proposal, as `propose` keeps it",
-        (PROPOSAL_ITSELF, PROPOSAL_FAULT, KEYS_EXACTLY)
+        (PROPOSAL_FAULT,)
         + (
-            KEYS_MAYBE,
-            GOT_KEYS,
-            GOT_EMPTY,
-            GOT_CUT,
             REASON_UNKNOWN,
             PROPOSED,
             CLOSE_PASSED,
@@ -1082,12 +1108,14 @@ TOLD = (
             LEDGER_ID_TAKEN,
         ),
     ),
-    ("Names: the rules a proposal's field keeps", tuple(EXPECTED.values())),
+    (
+        "Names: the rules a proposal's field keeps",
+        (PROPOSAL_ITSELF, KEYS_EXACTLY, KEYS_MAYBE, GOT_KEYS, GOT_EMPTY, GOT_CUT, *EXPECTED.values()),
+    ),
     (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
-        (PLAN_APPROVED, PLAN_ROW, PLAN_EXTRA, FRAME_FULL)
+        (PLAN_APPROVED, PLAN_ROW, PLAN_EXTRA, APPROVE_REFUSED, HAND_REFUSED)
         + (
-            PIECE_WHOLE,
             LEDGER_OPENING,
             LEDGER_UNKNOWN,
             RISK_TAKEN,
@@ -1095,15 +1123,6 @@ TOLD = (
             RECOIL_DISMISS,
             CLOSE_ASK,
             RECOIL_DISMISSED,
-            NO_PROPOSAL,
-            NOTHING_TICKED,
-            UNWRITTEN,
-            NOT_SHOWN,
-            CHANGED_SINCE_SHOWN,
-            NO_ITEM,
-            NOT_TAKEN,
-            IN_HOOK,
-            DURING_CALL,
             SWITCHED,
             SWITCHED_OFF,
             SWITCHED_WAITS,
@@ -1115,9 +1134,10 @@ TOLD = (
         + (
             USAGE,
             WORD_SET_ASIDE,
-            HAND_LOCKED,
         ),
     ),
+    ("Names: why approve writes nothing", tuple(APPROVE_WHY.values())),
+    ("Names: why the person's own hand is refused", tuple(HAND_WHY.values())),
     (
         "For a maintainer: what the writer kept and dropped, by scripts/accounts.py",
         (ACCOUNTS_USAGE, ACCOUNTS_NO_FOLDER, ACCOUNTS_NONE, ACCOUNTS_HEAD, ACCOUNTS_HEAD_ALL, ACCOUNTS_DROPPED),

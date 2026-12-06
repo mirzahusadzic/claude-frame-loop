@@ -178,7 +178,7 @@ class ApprovalTests(unittest.TestCase):
         )
         line = scene.turn(lambda: (scene.write("limits/count.py", "changed\n"), scene.done(C)))
         self.assertFalse(ran.exists())
-        self.assertIn(words.UNTICKED.format(n=2), told_pieces(line))  # a fault line of its own
+        self.assertIn(words.UNTICKED.format(n=2), line.splitlines())  # a fault line of its own, whole
         scene.approve("")
         line = scene.turn(lambda: (scene.write("limits/count.py", "changed again\n"), scene.done(C)))
         self.assertTrue(ran.exists())

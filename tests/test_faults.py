@@ -252,12 +252,12 @@ class RefusalTests(unittest.TestCase):
         scene = Scene(self)
         kept = scene.propose(plan())
         said = scene.approving(kept["id"], "--ticked", "")[1]["said"]
-        self.assertEqual(said, "frame-loop: approve: nothing written: no item of the proposal is ticked")
+        self.assertEqual(said, "frame-loop: approve: nothing written · nothing ticked")
 
     def test_the_persons_own_hand_is_refused_inside_a_hook(self):
         scene = shop(Scene(self), on=False)
         code, said = scene.by_hand("switch", "on", marked=True)
-        line = "frame-loop: switch: refused inside a hook"
+        line = "frame-loop: switch: refused · inside a hook"
         self.assertEqual((code, said["said"]), (1, line))
 
 
@@ -382,15 +382,15 @@ class MarkerTests(unittest.TestCase):
         handle = handle_for(scene, C)
         self.assertEqual(
             self.told(scene, f": frame-loop carries {handle}", "failed", failed=True),
-            "frame-loop: marker: not read: call failed, stopped or not watched",
+            "frame-loop: marker: not read · call failed, stopped or not watched",
         )
         self.assertEqual(
             self.told(scene, f": frame-loop carries {handle} && make test", "joined"),
-            "frame-loop: marker: not read: not the call's whole command",
+            "frame-loop: marker: not read · not the whole command",
         )
         self.assertEqual(
             self.told(scene, ": frame-loop carries 0123456789", "unknown"),
-            "frame-loop: marker: not read: no row has the handle or words 0123456789",
+            "frame-loop: marker: not read · no row named 0123456789",
         )
 
 
@@ -453,7 +453,7 @@ class ProposeTests(unittest.TestCase):
         )
         self.assertEqual(
             said["said"],
-            "frame-loop: propose: not kept: no request of the person's seen in this session",
+            "frame-loop: propose: not kept · no request seen",
         )
 
 

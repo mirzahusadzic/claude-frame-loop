@@ -70,7 +70,7 @@ Before you send it, hold it to these rules. Its form checks some of them, and th
 - A row speaks of the software and its files, never of "the person". A question asks them as "you".
 - An item the person settles by a question says what the software then does, as «Results at 0 °C and above stay as they are.», never what a word means: it is read against what changed, as any part is.
 - Last, for each item checked seen, write for yourself the line the account of the finished change would hold for it. An item with no such line is checked another way, or asked.
-frame-loop: propose: not kept: no request of the person's seen in this session
+frame-loop: propose: not kept · no request seen
   handle: {handle}
 ````
 
@@ -148,34 +148,50 @@ the item id {id} names two things
 frame-loop: the work changed in {places}
 frame-loop: turn: read against {base} · last tree missing
 frame-loop: turn: read against {base} · chain not followed
-the head commit
-the turn's first snapshot
-an empty tree: no commit yet
 {n} held
 frame-loop: check «{words}»: {result}
 {state} · {why}
 frame-loop: check «{words}»: ended · process left running
 frame-loop: check «{words}»: touched {paths}
-frame-loop: checks: {n} not approved, not run
+frame-loop: checks: {n} not approved · not run
 files outside the plan: {paths}
-frame-loop: turn: {n} files a local ignore rule hides changed, not read
+frame-loop: turn: {n} hidden files changed · not read
 frame-loop: no work changed
 frame-loop: check «{words}»: {result} at its last run
 of {n} the change touches: {counts}
 {n} {tension}
-{n} of them not read: check off
-{n} of them open again
-{n} of them not approved
-{n} of them not done
-{n} of them not read: {why}
+{n} of them {state}
 frame-loop: check: not run for {rows}: {why} · next turn's end
 frame-loop: check: not run for {rows}: {why} · final
-1 row
-{n} rows
 frame-loop: check: stopped · switched off · no model call after it
 {n} against their prediction
 {paths} and {n} more
 frame-loop: {files}: changed · {proposals} in the picker · not approved
+````
+
+### Names: what a turn is read against
+
+````text
+the head commit
+the turn's first snapshot
+an empty tree: no commit yet
+````
+
+### Names: the state of those of them not read
+
+````text
+not read: check off
+open again
+not approved
+not done
+not read: {why}
+````
+
+### Names: the counted words of a turn's line
+
+````text
+1 row
+{n} rows
 1 file
 {n} files
 proposal {ids}
@@ -300,20 +316,26 @@ a key, secret, token or password assigned in the code
 ### After a shell call that holds a marker of the tool's own
 
 ````text
-frame-loop: noted that this turn's work in {place} carries «{words}».
-frame-loop: marker: not read: no row has the handle or words {handle}
-frame-loop: marker: not read: «{name}» names more than one row: {claims}
-frame-loop: noted: piece «{words}» done
+frame-loop: noted · {place} carries «{words}»
+frame-loop: noted · done «{words}»
 frame-loop · approved · handles:
   handle: {handle} · {words}
-frame-loop: marker: not read: call failed, stopped or not watched
-frame-loop: marker: not read: not the call's whole command
+frame-loop: marker: not read · {why}
+````
+
+### Names: why a marker is not read
+
+````text
+no row named {handle}
+«{name}» names several rows: {claims}
+call failed, stopped or not watched
+not the whole command
 ````
 
 ### As a prompt is sent, before the lines it carries
 
 ````text
-frame-loop, after the last prompt, at a turn's end:
+frame-loop · last turn's end:
 ````
 
 ### At any event, where a file the tool decides by changed by a hand it did not record
@@ -355,7 +377,7 @@ frame-loop: approvals and switch: put back
 checking this turn's work
 reading
 {n} of about {about} calls
-waiting for another turn's end on this machine to finish its check
+waiting · another turn's check runs
 running 1 command
 running {n} commands
 stopped before it finished
@@ -380,13 +402,7 @@ m
 ### A proposal, as `propose` keeps it
 
 ````text
-the proposal as a whole
 frame-loop: propose: {reason}
-an object of exactly {keys}
-an object of {keys}, and maybe {maybe}
-an object of {keys}
-an empty object
-{shown}…
 `reason.about` · the words of a row at {place} · got «{about}» · the reason alone, no items, closes rows as they stand
 frame-loop · proposal {id}: kept
 frame-loop: «{words}»: passed · not closed
@@ -401,6 +417,12 @@ frame-loop: propose: «{words}» · one claim a row
 ### Names: the rules a proposal's field keeps
 
 ````text
+the proposal as a whole
+an object of exactly {keys}
+an object of {keys}, and maybe {maybe}
+an object of {keys}
+an empty object
+{shown}…
 words on one line, with no line break, control or separator
 a list of one or more lines of words
 a list
@@ -466,8 +488,8 @@ the rows and checks its ledger builds
 I approved the plan: {counted}.
   {n}  {words}
   {n}  Extra: {words}
-frame-loop: approve: refused: frame full with {open}
-frame-loop: approve: nothing written: a piece is approved whole, every row with every check
+frame-loop: approve: nothing written · {why}
+frame-loop: {verb}: refused · {why}
 It cannot be checked in one go, so it stays open until it is opened into rows that can. OK?
 Nothing here can settle this, so it is closed by you, as a risk you take. OK?
 taken as a risk at approval, since nothing here could settle it
@@ -475,15 +497,6 @@ Nothing you asked for rests under this row, so it is extra. Keep it?
 The check found: {words}. Keep this row as it stands, closed by you?
 Keep this row as it stands, closed by you?
 dismissed at approval: {words}
-frame-loop: approve: nothing written: there is no proposal {id} in its form here
-frame-loop: approve: nothing written: no item of the proposal is ticked
-frame-loop: approve: nothing written: a folder on the way is a link or not writable
-frame-loop: approve: nothing written: the picker sent no digests of what it showed
-frame-loop: approve: nothing written: proposal {id} changed after it was shown · shown again
-frame-loop: approve: nothing written: {ticked} names no item of the proposal
-frame-loop: approve: nothing written: it would be left out: {fault}
-frame-loop: {verb}: refused inside a hook
-frame-loop: {verb}: refused while a {tool} call is out
 frame-loop: check on
 frame-loop: check off · commands still run
 next turn's end: about {calls} reader calls
@@ -493,7 +506,28 @@ on
 off
 usage: hooks/hand.sh propose <file> [--again] | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off | filters on|off | status | where | line <session id> | look [--session <id> --waiting <ids>]
 frame-loop: approvals and switch: kept by an earlier release · start afresh · check off
-frame-loop: {verb}: refused · lock held
+````
+
+### Names: why approve writes nothing
+
+````text
+frame full with {open}
+a piece is approved whole
+no proposal {id}
+nothing ticked
+a folder linked or not writable
+no digests shown
+proposal {id} changed after shown · shown again
+{ticked}: no such item
+would be left out: {fault}
+````
+
+### Names: why the person's own hand is refused
+
+````text
+inside a hook
+a {tool} call is out
+lock held
 ````
 
 ### For a maintainer: what the writer kept and dropped, by scripts/accounts.py

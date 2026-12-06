@@ -661,7 +661,7 @@ class TrustTests(unittest.TestCase):
         pieces = told_pieces(changed)
         self.assertFalse(ran.exists())
         self.assertIn(words.HELD.format(n=1), pieces)
-        self.assertIn(words.UNTICKED.format(n=1), pieces)  # the second hold
+        self.assertIn(words.UNTICKED.format(n=1), changed.splitlines())  # the second hold, a line of its own
 
 
 class BehindTests(unittest.TestCase):

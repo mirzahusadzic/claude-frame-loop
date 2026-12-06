@@ -75,9 +75,6 @@ LEDGER_ID_TWICE · test_faults.FrameFileTests
 LEDGER_REF_NONE · test_faults.FrameFileTests
 BASE_GONE · test_hooks.StopTests
 BASE_LOST · test_reading.ChainTests
-BASE_HEAD · test_hooks.StopTests
-BASE_PROMPT · test_reading.ChainTests
-BASE_EMPTY · test_hooks.StopTests
 CHECK_RESULT · test_hooks.HoldOutputTests
 RESULT_WHY · test_hooks.StopTests
 LINGERS · test_hooks.HoldOutputTests
@@ -87,16 +84,20 @@ UNCOVERED · test_hooks.StopTests
 HIDDEN_CHANGED · test_account.AccountTests
 STILL · test_band.BandTests
 STILL_FAILED · test_faults.StandingTests
-NOT_READ_OPENED · test_words.WordsTests
-NOT_READ_UNTICKED · unassigned
-NOT_READ_UNDONE · test_rest.RestTests
 CHECK_FAILED · test_judged.JudgedOnceTests
 CHECK_STUCK · test_words.WordsTests
-ROW · test_judged.JudgedOnceTests
-ROWS · test_judged.JudgedOnceTests
 STOPPED_ALERT · test_now.SwitchedOffTests
 MORE · test_faults.ListTests
 UNAPPROVED_WORK · test_faults.RefusalTests
+BASE_HEAD · test_hooks.StopTests
+BASE_PROMPT · test_reading.ChainTests
+BASE_EMPTY · test_hooks.StopTests
+not read: check off · test_words.WordsTests
+STATE_OPEN_AGAIN · test_rest.RestTests
+not approved · test_words.WordsTests
+not read: {why} · test_words.WordsTests
+ROW · test_judged.JudgedOnceTests
+ROWS · test_judged.JudgedOnceTests
 UNAPPROVED_FILE · test_waiting.WaitingTests
 UNAPPROVED_FILES · test_faults.RefusalTests
 UNAPPROVED_PROPOSALS · test_waiting.WaitingTests
@@ -119,7 +120,6 @@ WHY_TIMED_OUT · test_hooks.StopTests
 WHY_NOT_STARTED · test_rest.PieceStateTests
 BLOCK_HOLD_TOUCHED · test_rest.PieceStateTests
 BLOCK_HOLD_LINGERS · test_rest.PieceStateTests
-STATE_OPEN_AGAIN · test_rest.RestTests
 BLOCK_REOPENED · test_rest.PieceStateTests
 BLOCK_OPEN_AGAIN_HEAD · unassigned
 BLOCK_SOME · unassigned
@@ -175,12 +175,13 @@ SECRET_STRIPE · test_screen.KindTests
 SECRET_WEB_TOKEN · test_screen.KindTests
 SECRET_ASSIGNED · test_words.WordsTests
 CARRIES_NOTED · unassigned
-CARRIES_UNKNOWN · test_faults.MarkerTests
-CARRIES_AMBIGUOUS · test_turn.HandleTests
 DONE_NOTED · unassigned
 HANDLE_LINE · test_pieces.DeclaredTests
-MARKER_UNRUN · test_faults.MarkerTests
-MARKER_NOT_ALONE · test_faults.MarkerTests
+MARKER_REFUSED · test_faults.MarkerTests
+no row named {handle} · test_faults.MarkerTests
+«{name}» names several rows: {claims} · test_turn.HandleTests
+call failed, stopped or not watched · test_faults.MarkerTests
+not the whole command · test_faults.MarkerTests
 FOREIGN · test_band.DrawnTests
 HAND_IN_CALL · test_hooks.WatchTests
 HAND_LATER · test_hooks.TrustTests
@@ -211,13 +212,7 @@ SPENT_CALLS_ONE · test_now.CountTests
 NO_CALL · test_now.SpentTests
 THOUSANDS · test_now.SpentTests
 MILLIONS · test_now.SpentTests
-PROPOSAL_ITSELF · test_ledger.FormTests
 PROPOSAL_FAULT · test_faults.ProposeTests
-KEYS_EXACTLY · unassigned
-KEYS_MAYBE · unassigned
-GOT_KEYS · unassigned
-GOT_EMPTY · unassigned
-GOT_CUT · unassigned
 REASON_UNKNOWN · unassigned
 CLOSE_PASSED · test_plans.ClosingReasonOnlyTests
 NOT_PROPOSED · test_faults.ProposeTests
@@ -226,6 +221,12 @@ SEVERAL_ROW · test_proposal.SeveralTests
 LEDGER_NO_FILE · test_faults.ProposeTests
 LEDGER_PAST_END · test_faults.ProposeTests
 LEDGER_ID_TAKEN · unassigned
+PROPOSAL_ITSELF · test_ledger.FormTests
+KEYS_EXACTLY · unassigned
+KEYS_MAYBE · unassigned
+GOT_KEYS · unassigned
+GOT_EMPTY · unassigned
+GOT_CUT · unassigned
 words on one line, with no line break, control or separator · unassigned
 a list of one or more lines of words · unassigned
 a list · test_ledger.PromptTests
@@ -284,8 +285,8 @@ carried no earlier than the items it rests on · unassigned
 an item that does not rest on itself · unassigned
 the rows and checks its ledger builds · unassigned
 PLAN_EXTRA · test_pieces.DeclaredTests
-FRAME_FULL · test_plans.FinishedPlanTests
-PIECE_WHOLE · test_pieces.PieceProposalTests
+APPROVE_REFUSED · test_faults.RefusalTests
+HAND_REFUSED · test_faults.RefusalTests
 LEDGER_OPENING · test_ledger.BuildTests
 LEDGER_UNKNOWN · test_ledger.BuildTests
 RISK_TAKEN · test_judged.OneTurnTests
@@ -293,21 +294,22 @@ LEDGER_EXTRA · test_ledger.BuildTests
 RECOIL_DISMISS · test_judged.OneTurnTests
 CLOSE_ASK · test_plans.ClosingReasonOnlyTests
 RECOIL_DISMISSED · test_judged.OneTurnTests
-NO_PROPOSAL · test_proposal.ProposeTests
-NOTHING_TICKED · test_faults.RefusalTests
-UNWRITTEN · test_cli_edges.CliEdgeTests
-NOT_SHOWN · test_proposal.ShownTests
-CHANGED_SINCE_SHOWN · test_proposal.ShownTests
-NO_ITEM · test_proposal.WriterTests
-NOT_TAKEN · test_proposal.BoundTests
-IN_HOOK · test_faults.RefusalTests
-DURING_CALL · test_pages.PagesTests
 FILTERS_TRUSTED · unassigned
 FILTERS_UNTRUSTED_NOW · unassigned
 ON · unassigned
 USAGE · test_hooks.SaysWhatItDoesTests
 WORD_SET_ASIDE · test_word.WordTests
-HAND_LOCKED · test_cli_edges.CliEdgeTests
+frame full with {open} · test_plans.FinishedPlanTests
+a piece is approved whole · test_pieces.PieceProposalTests
+no proposal {id} · test_proposal.ProposeTests
+nothing ticked · test_faults.RefusalTests
+a folder linked or not writable · test_cli_edges.CliEdgeTests
+no digests shown · test_proposal.ShownTests
+proposal {id} changed after shown · shown again · test_proposal.ShownTests
+{ticked}: no such item · test_proposal.WriterTests
+would be left out: {fault} · test_proposal.BoundTests
+inside a hook · test_faults.RefusalTests
+a {tool} call is out · test_pages.PagesTests
 ctrl+x tab to answer: · band.test.tsx › the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s
 What do you want to change? · band.test.tsx › the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s
 enter sends it as your change to the whole proposal · band.test.tsx › without the keyboard the pane says what a line typed at the prompt sends, and the hint goes as it closes

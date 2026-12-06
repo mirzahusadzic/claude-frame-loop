@@ -305,7 +305,7 @@ class PagesTests(unittest.TestCase):
         self.assertIn("any call of any session in this project is still out", trust)  # the watch is the project's
         self.assertIn("cannot stop a program running as you from writing as you", trust)
         for verb in ("approve", "switch", "filters"):
-            self.assertIn("refused while a Bash call is out", told_words.during_call(verb, "Bash"))
+            self.assertIn("refused · a Bash call is out", told_words.during_call(verb, "Bash"))
 
     def test_the_pages_tell_what_the_writer_is_spared_and_what_a_piece_with_no_line_holds(self):
         check = (DOCS / "checking.md").read_text("utf-8").replace("\n", " ")

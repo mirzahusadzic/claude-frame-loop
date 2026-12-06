@@ -84,6 +84,10 @@ class WordsTests(unittest.TestCase):
             *words.WHO.values(),
             *words.FOUND.values(),
             *(words.NEXT_ACT.format(state=state, act=act) for state, act in words.NEXT_ACTS),  # the next-act table
+            *words.APPROVE_WHY.values(),  # the names a refusal is made of
+            *words.HAND_WHY.values(),
+            *words.MARKER_WHY.values(),
+            *words.NOT_READ_STATES.values(),
         ]
         self.assertEqual(sorted(template for template in made if any(c.isalpha() for c in template)), sorted(told))
 
