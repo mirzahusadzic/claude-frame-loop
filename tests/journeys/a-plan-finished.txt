@@ -32,4 +32,4 @@ you see       {spinner} frame-loop · running 1 command · {time}
 you see       frame-loop · 1 of 1 task passed · {time} · {spent}
                 ✓ passed  1  Notes can be searched.
                 ✓ held    commands 1 of 1
-at rest       frame-loop · 1 of 1 task passed · 20 model calls
+at rest       frame-loop · 1 of 1 task passed · 19 model calls

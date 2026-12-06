@@ -130,8 +130,8 @@ Only what you ticked runs at a turn's end: path rules against every change, and 
 ### What is read
 
 When the check is on and a piece is declared done, each of its parts that is seen in the work or settled by you is read
-on its own. A part is read against an account of the piece's work: one plain line for each thing the change makes the
-software do, written for that change.
+on its own. A part is read against an account of the piece's own lines: one plain line for each thing the change makes
+the software do, written for that change. Lines another piece wrote in the same file are not in it.
 
 #### The account
 

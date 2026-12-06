@@ -446,12 +446,13 @@ def aboves(tree: claims.Tree) -> list:
     return found
 
 
-def piece_body(project: Path, where: Path, held: work.Chain, cid: str) -> tuple:
+def piece_body(project: Path, where: Path, held: work.Chain, cid: str, mine: Optional[frozenset] = None) -> tuple:
     """A piece's work, from the chain, as a reading takes it: the work as it stood before the piece's first turn
     that changed it, where it held any, as (before, after); each of its turns that changed its own work, as (before,
     after, its index); and the paths that are its own (piece.own_paths), or None where all of it is. Where its paths
-    are known, each turn is its own change alone (piece.own_step), so a line changed while no piece was carried is in
-    no side of it, nor in what stood before."""
+    are known, each turn is its own lines alone (piece.own_step), the lines of `mine` where given, the pieces of a task
+    above read as one: a line a sibling's window changed, or one changed while no piece was carried, is in no side of
+    it."""
     nothing, turns = account.empty(project, where), []
     for n in piece.turns(held, cid):
         at = piece.adopted_base(held, cid, n)  # from the pending work it took, where it took any
@@ -459,7 +460,14 @@ def piece_body(project: Path, where: Path, held: work.Chain, cid: str) -> tuple:
             turns.append((at, n))
     own = piece.own_paths(project, where, held, cid, held.snaps[turns[-1][1]].tree) if turns else None
     steps = [
-        (*(piece.own_step(project, where, held, at, n, own) if own is not None else (held.snaps[at].tree, tree)), n)
+        (
+            *(
+                piece.own_step(project, where, held, at, n, own, mine or frozenset({cid}))
+                if own is not None
+                else (held.snaps[at].tree, tree)
+            ),
+            n,
+        )
         for at, n in turns
         for tree in [held.snaps[n].tree]
     ]
@@ -801,7 +809,7 @@ def _address_of(project: Path, where: Path, tree: claims.Tree, now: str, key: tu
 def _bodies(project: Path, where: Path, held: work.Chain, cids: list) -> tuple:
     """The work of several pieces as one body: the place as it stood before the first of their turns, and each of
     their turns once, in the chain's order."""
-    found = [piece_body(project, where, held, cid) for cid in cids]
+    found = [piece_body(project, where, held, cid, frozenset(cids)) for cid in cids]
     standing = next(
         (body[0] for body in sorted(found, key=lambda body: body[1][0][2] if body[1] else 1 << 30) if body[0]), None
     )

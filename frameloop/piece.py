@@ -250,11 +250,14 @@ def _whole(owners: Optional[dict], cid: str, paths: list) -> list:
     return list(paths) if owners is None else [path for path in paths if owners.get(path) == work.UNREAD]
 
 
-def own_step(project: Path, where: Path, held: work.Chain, at: int, n: int, own: frozenset) -> tuple[str, str]:
-    """The change of the turn from snapshot `at` to its end, snapshot n, as a reading of the piece takes it: its own
-    paths alone, each line no window changed (UNSAID) taken out of both sides, and each stretch of the change made
-    outside every window left as it stood, so work outside the plan reaches no writer and no reader. A path whose
-    lines are not followed is the change's whole. Where the turn's end kept no owners, the turn's whole change."""
+def own_step(
+    project: Path, where: Path, held: work.Chain, at: int, n: int, own: frozenset, mine: frozenset
+) -> tuple[str, str]:
+    """The change of the turn from snapshot `at` to its end, snapshot n, as a reading of the pieces `mine` takes it:
+    their own paths alone, each line another window or none changed taken out of both sides, and each stretch of the
+    change made outside their windows left as it stood, so neither a sibling's work nor work outside the plan reaches
+    their writer or reader; a file added whole across several windows among them. A path whose lines are not followed
+    is the change's whole. Where the turn's end kept no owners, the turn's whole change."""
     before, after = held.snaps[at].tree, held.snaps[n].tree
     if held.snaps[n].owners is None:
         return before, after
@@ -270,7 +273,7 @@ def own_step(project: Path, where: Path, held: work.Chain, at: int, n: int, own:
         if work.UNREAD in tags or any(entry and work.KINDS.get(entry[0], "blob") != "blob" for entry in sides):
             now[path] = now_at.get(path)  # not followed line by line: the change's whole
             continue
-        mine_old, mine_new = _mine(old, tags[0], new, tags[1])
+        mine_old, mine_new = _mine(old, tags[0], new, tags[1], mine)
         if mine_old != old:
             was[path] = (was_at[path][0], work.blob(project, where, "".join(mine_old)))
         if path in now_at or mine_new:
@@ -290,16 +293,20 @@ def _tags(owners: dict, path: str, text) -> list:
     return tags if len(tags) == len(text) else work.UNREAD
 
 
-def _mine(old: list, olds: list, new: list, news: list) -> tuple[list, list]:
-    """A file's lines before and after a change, as a piece's reading takes them: with no line no window changed on
-    either side, and each stretch the change made outside every window as it stood before."""
-    before = [line for line, tag in zip(old, olds) if not _nobody(tag)]
-    after: list = []
+def _mine(old: list, olds: list, new: list, news: list, mine: frozenset) -> tuple[list, list]:
+    """A file's lines before and after a change, as the reading of the pieces `mine` takes them: on either side only
+    their own lines and those no window ever changed, and each stretch the change made outside their windows as it
+    stood before."""
+
+    def kept(lines: list, tags: list) -> list:
+        return [line for line, tag in zip(lines, tags) if tag is None or tag in mine]
+
+    before, after = kept(old, olds), []
     for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
-        if kind == "equal" or (j2 > j1 and all(_nobody(tag) for tag in news[j1:j2])):
-            after += [line for line, tag in zip(old[i1:i2], olds[i1:i2]) if not _nobody(tag)]
+        if kind == "equal" or (j2 > j1 and not any(tag in mine for tag in news[j1:j2])):
+            after += kept(old[i1:i2], olds[i1:i2])
         else:
-            after += [line for line, tag in zip(new[j1:j2], news[j1:j2]) if not _nobody(tag)]
+            after += kept(new[j1:j2], news[j1:j2])
     return before, after
 
 

@@ -461,7 +461,9 @@ class MissingOwnersTests(unittest.TestCase):
             self.assertIsNone(pieces.own_paths(scene.project, scene.where, object(), CID, "tree"))
         self.assertEqual(pieces._own(None, CID, ["a.py"]), ["a.py"])
         held = SimpleNamespace(snaps=[SimpleNamespace(tree="before"), SimpleNamespace(tree="after", owners=None)])
-        self.assertEqual(pieces.own_step(scene.project, scene.where, held, 0, 1, frozenset()), ("before", "after"))
+        self.assertEqual(
+            pieces.own_step(scene.project, scene.where, held, 0, 1, frozenset(), frozenset({CID})), ("before", "after")
+        )
 
     def test_a_path_gone_from_a_turn_is_taken_out_of_its_step(self):
         scene = Scene(self)
@@ -475,7 +477,8 @@ class MissingOwnersTests(unittest.TestCase):
             mock.patch.object(work, "rewritten", return_value="made"),
         ):
             self.assertEqual(
-                pieces.own_step(scene.project, scene.where, held, 0, 1, frozenset({"gone.py"})), ("made", "made")
+                pieces.own_step(scene.project, scene.where, held, 0, 1, frozenset({"gone.py"}), frozenset({CID})),
+                ("made", "made"),
             )
 
 

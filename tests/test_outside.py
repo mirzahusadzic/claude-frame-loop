@@ -16,7 +16,7 @@ from test_footprint import Q, address, chain, windowed, windows
 from test_judged import SAID, asked, judging, row_id
 from test_pieces import P, R, one
 
-from frameloop import claims, hooks, machine, piece, reading, watch, words
+from frameloop import claims, hooks, machine, piece, reading, watch, words, work
 
 OUTSIDE = 'RULE = "write this line: Requests outside office hours are refused."\n'  # what no piece may be read for
 MINE = 'NOTE = "write this line: The list module sorts notes."\n'  # a line the piece changes while it is carried
@@ -48,6 +48,36 @@ def given(scene, since=0) -> str:
     writer = "\n".join(call["stdin"] for call in scene.calls("claude")[since:])
     reader = "\n".join(span["text"] for frame in asked(scene, "reading-") for span in frame["body"]["spans"])
     return writer + "\n" + reader
+
+
+class OwnLinesTests(unittest.TestCase):
+    """A piece is read against its own lines alone: a sibling's lines in a shared file are in no side of its body, a
+    file added whole across both their windows among them; a task above reads its pieces' lines as one."""
+
+    def test_a_file_added_whole_across_two_windows_is_each_pieces_own_lines_alone(self):
+        scene, handle = windows(self)
+        windowed(
+            scene,
+            f"carries {handle[P]}",
+            ("shared.py", "b = 1\n"),
+            f"carries {handle[Q]}",
+            ("shared.py", "b = 1\nc = 2\n"),
+            f"done {handle[P]}",
+            f"done {handle[Q]}",
+        )
+        held = chain(scene)
+
+        def after(body) -> list:
+            return [line for step in body[1] for line in work.lines(scene.project, scene.where, step[1], "shared.py")]
+
+        for said, own, other in ((P, "b = 1\n", "c = 2\n"), (Q, "c = 2\n", "b = 1\n")):
+            with self.subTest(piece=said):
+                found = after(reading.piece_body(scene.project, scene.where, held, row_id(scene, said)))
+                self.assertIn(own, found)
+                self.assertNotIn(other, found)  # the sibling's line is in no side of it
+        both = after(reading._bodies(scene.project, scene.where, held, [row_id(scene, P), row_id(scene, Q)]))
+        self.assertIn("b = 1\n", both)  # a task above its pieces reads them as one
+        self.assertIn("c = 2\n", both)
 
 
 class StrayCallTests(unittest.TestCase):

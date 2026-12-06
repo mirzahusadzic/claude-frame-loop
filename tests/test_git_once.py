@@ -82,9 +82,9 @@ def gathered(test, name: str) -> dict:
     def turn_paths(n: int) -> list:
         return piece.turn_paths(project, where, held, held.snaps[n].began, held.snaps[n].tree, n)
 
-    def step(at: int, n: int, own) -> list:
+    def step(at: int, n: int, own, cid: str) -> list:
         try:
-            return list(piece.own_step(project, where, held, at, n, own))
+            return list(piece.own_step(project, where, held, at, n, own, frozenset({cid})))
         except work.GitFailed:  # as the code before failed it, so the mended code fails it too
             return ["GitFailed"]
 
@@ -117,7 +117,7 @@ def gathered(test, name: str) -> dict:
             )
         own = piece.own_paths(project, where, held, cid, held.snaps[-1].tree) if held.snaps else None
         steps = [
-            [n, *step(at, n, own)]
+            [n, *step(at, n, own, cid)]
             for n in piece.turns(held, cid)
             for at in [piece.adopted_base(held, cid, n)]
             if at is not None and own is not None
