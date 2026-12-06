@@ -549,6 +549,28 @@ class AccountTests(unittest.TestCase):
         )
         self.assertEqual(none["claims"], [words.NOTHING_NEW_ALONE])  # a scope with no path tells nothing
 
+    def test_a_context_of_python_keeps_its_imports_and_constants_beside_the_function_the_change_touched(self):
+        scene = Scene(self)
+        scene.fakes(claude={"result": SAID})
+        nothing = account.empty(scene.project, scene.where)
+        module = (
+            '"""A clock."""\n\nimport argparse\nimport sys\n\nVERSION = "1.0"\n\n\n'
+            "def hhmm(now):\n    return now.strftime('%H:%M')\n\n\n"
+            "def main(argv):\n    parser = argparse.ArgumentParser()\n    return parser.parse_args(argv)\n"
+        )
+        scene.write("clock.py", module)
+        base = trees_of(scene, "")
+        scene.write("clock.py", module.replace("return parser.parse_args(argv)", "return parser.parse_args(argv[1:])"))
+        near = trees_of(scene, "")
+        held, why = account.make(
+            scene.project, scene.where, nothing, base, time.monotonic() + 60, (), "", account.Scope(("clock.py",), near)
+        )
+        self.assertIsNone(why)
+        told = " ".join(call["stdin"] for call in scene.calls("claude"))
+        for stands in ("import argparse", "import sys", 'VERSION = "1.0"', "parser = argparse.ArgumentParser()"):
+            self.assertIn(stands, told)  # what the touched function uses, and the module's own constants
+        self.assertNotIn("def hhmm", told)  # a function the change left alone
+
     def test_a_context_of_a_file_the_change_left_alone_or_not_read_as_text_tells_nothing_of_it(self):
         scene = Scene(self)
         scene.fakes(claude={"result": SAID})

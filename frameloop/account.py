@@ -685,8 +685,10 @@ def _changed(project: Path, where: Path, base: str, near: str, path: str) -> lis
 
 
 def _python_spans(text: str, changed: list) -> Optional[list]:
-    """The top-level statements of Python that the changed lines touch, each by its first and last line, decorators
-    in; a changed line between them is told with its lines around. None where the text does not parse."""
+    """The top-level statements of Python that stand near a change, each by its first and last line, decorators in:
+    every one that is no function or class, as its imports and constants, so the cut never reads as a module using
+    names it never imports; and each function or class the changed lines touch. A changed line between them is told
+    with its lines around. None where the text does not parse."""
     try:
         body = ast.parse(text).body
     except (SyntaxError, ValueError):
@@ -695,7 +697,8 @@ def _python_spans(text: str, changed: list) -> Optional[list]:
         (min([node.lineno, *(each.lineno for each in getattr(node, "decorator_list", []))]), node.end_lineno)
         for node in body
     ]
-    spans = []
+    defined = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+    spans = [span for span, node in zip(nodes, body) if not isinstance(node, defined)]
     for a, b in changed:
         hit = [(first, last) for first, last in nodes if first <= b and last >= a]
         spans += hit or [(a - REGION_LINES, b + REGION_LINES)]

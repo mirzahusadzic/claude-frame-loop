@@ -564,7 +564,7 @@ These are the contracts with the two programs the check calls; [what it needs](d
   in a run's own folder, its records that folder's digest, and its frame the row's own, read among the plans the frame names (`machine.readings`, `account.current`). With the check on, it reads again to its outcome.
 - **The writer's calls.** Code up to `account.SECTION_CHARS` is one call, else a call a file, and a page a call, or one a section past that size; `account.WRITERS` run at once.
 - **A line of one file** is read only for a piece whose own work is in it, shown with the file's name (`words.PAGED`).
-- **The context before** a piece's first turn is no trial's to cut, and is told near the change alone (`account.Scope`, `account.REGION_LINES`).
+- **The context before** a piece's first turn is no trial's to cut, and is told near the change alone (`account.Scope`, `account.REGION_LINES`). In Python every top-level statement that is no function or class stands in it, its imports among them (`account._python_spans`).
 - **Status at start.** A session is told the frame as `status` prints it, with how to propose, cut to `hooks.START_CHARS`.
 - **Luna's question** carries no fallback setting, Claude's models' alone (`reading.py`).
 - **The writer** is the person's own `claude -p` with `--tools`, `--safe-mode`, `--setting-sources`, `--settings`, `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence` and `--max-turns 1` (`account._write`); on Windows a batch file runs through its PowerShell script, or not (`host.program`).
