@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import threading
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -1017,7 +1018,7 @@ class Snap(NamedTuple):
     done: tuple = ()  # the pieces the session declared done in the turn this snapshot ends
     addresses: tuple = ()  # each of those pieces with its address as the turn left it, as (claim id, address)
     checked: tuple = ()  # each of their commands that ran, as (digest of its tick and the address, its result)
-    owners: Optional[tuple] = None  # by path, each line's owner as runs (owner, count), or UNREAD; None: not kept
+    owners: Optional[tuple] = None  # by path, each line's owner as runs (owner, count), Whole or UNREAD; None: not kept
     adopted: tuple = ()  # kept by an earlier release: each piece that took work pending for its plan, and its commit
 
 
@@ -1103,19 +1104,36 @@ def mark(
     ).strip()
 
 
-UNREAD = "*"  # a path whose lines are not followed, as a file past TEXT_BYTES or not text: its owners are unknown
+UNREAD = "*"  # a path whose lines are not followed and whose owner is not known, as past a tree gone from the store
 TEXT_BYTES = 262144  # a file larger than this is not read line by line for who changed which line
 
 
+@dataclass(frozen=True)
+class Whole:
+    """A path whose lines are not followed, as a file past TEXT_BYTES or not text, held whole: `by`, the piece whose
+    window last changed it, or none's; and `left`, each piece whose window changed it, with the object its window last
+    left there, as sorted (claim id, object) pairs. A change in another window passes it on and leaves those as they
+    were, so no former owner is opened by it."""
+
+    by: Optional[str]
+    left: tuple = ()
+
+
 def _owners(said) -> Optional[tuple]:
-    """A snapshot's owners as its commit keeps them, each path's runs in their form, or UNREAD; None where it keeps
-    none, or keeps them out of form."""
+    """A snapshot's owners as its commit keeps them, each path's runs in their form, a Whole, or UNREAD; None where it
+    keeps none, or keeps them out of form."""
     if not isinstance(said, dict):
         return None
     found = []
     for path, runs in sorted(said.items()):
         if runs == UNREAD:
             found.append((path, UNREAD))
+            continue
+        if isinstance(runs, dict):
+            whole = _whole_of(runs)
+            if whole is None:
+                return None
+            found.append((path, whole))
             continue
         if not isinstance(runs, list) or not all(
             isinstance(run, list)
@@ -1129,6 +1147,26 @@ def _owners(said) -> Optional[tuple]:
             return None
         found.append((path, tuple((owner, count) for owner, count in runs)))
     return tuple(found)
+
+
+def _whole_of(said: dict) -> Optional[Whole]:
+    """A path held whole as a commit keeps it, `by` and `left`; None out of its form."""
+    left = said.get("left")
+    if (
+        set(said) != {"by", "left"}
+        or not (said["by"] is None or isinstance(said["by"], str))
+        or not isinstance(left, list)
+        or not all(
+            isinstance(pair, list)
+            and len(pair) == 2
+            and isinstance(pair[0], str)
+            and (pair[1] is None or isinstance(pair[1], str))
+            for pair in left
+        )
+        or len({pair[0] for pair in left}) != len(left)
+    ):
+        return None
+    return Whole(said["by"], tuple(sorted((piece, obj) for piece, obj in left)))
 
 
 def lines(project: Path, where: Path, tree: str, path: str):

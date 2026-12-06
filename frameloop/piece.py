@@ -22,6 +22,16 @@ def _nobody(tag) -> bool:
     return tag == UNSAID or (isinstance(tag, str) and tag.startswith(PENDING))
 
 
+def _unfollowed(tags) -> bool:
+    """Whether a path's lines are not followed: held whole by the window that last changed it, or by no one known."""
+    return tags == work.UNREAD or isinstance(tags, work.Whole)
+
+
+def _lines_of(tags, cid: str) -> bool:
+    """Whether a path's owners, followed line by line, give the piece a line."""
+    return isinstance(tags, list) and cid in tags
+
+
 def of(tree: claims.Tree, sets: Optional[dict] = None) -> dict:
     """Each piece of the tree's frames of pieces, by (place, its claim id): its words, its rows with its own first,
     and the commands that name it. With `sets`, a command the person ticked and another hand took out is kept too."""
@@ -87,9 +97,11 @@ def address(
     """The piece's address at a snapshot: its claim id, each row's id and step digest, and each path of its
     footprint that is its own. Where the owners are kept (`owners_at`, or `owners` as this turn's end leaves them), a
     path where the piece owns lines is the text of its own lines, run by run, so a sibling's window or a line outside
-    every window leaves it where it was; a path whose lines are not followed is its object there, a path gone as none;
-    and a path where it owns no line, or a link, is not in it, as no work of its own lies there. Where no owners are
-    kept, each path is its object. The same address is the same content under the same question."""
+    every window leaves it where it was. A path held whole is the object the piece's own window last left there, so a
+    change in another window or in none leaves it where it was too, and is not in it where its window never changed
+    it; one whose owner is not known is its object there, a path gone as none. A path where it owns no line, or a
+    link, is not in it, as no work of its own lies there. Where no owners are kept, each path is its object. The same
+    address is the same content under the same question."""
     rows = sorted([claims.row_id(place, each), claims.step_digest(each)] for each in piece["rows"])
     cid = claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0]))
     owners = owners_at(project, where, tree) if owners is None else owners
@@ -97,6 +109,11 @@ def address(
     found = []
     for path in paths:
         tags = work.UNREAD if owners is None else owners.get(path, work.UNREAD)
+        if isinstance(tags, work.Whole):  # as its own window last left it, where one ever changed it
+            left = dict(tags.left)
+            if cid in left:
+                found.append([path, left[cid]])
+            continue
         text = work.lines(project, where, tree, path) if tags != work.UNREAD else work.UNREAD
         if ids.get(path) is None and text not in ([], work.UNREAD):
             continue  # a link: its text is where it points, no work of its own (`work.trees`), so no line of the piece
@@ -120,6 +137,8 @@ def legacy_address(
     rows = sorted([claims.claim_id(place, each["words"]), claims.step_digest(each)] for each in piece["rows"])
     cid = claims.claim_id(place, piece["words"])
     owners = owners_at(project, where, tree) if owners is None else owners
+    if owners is not None:  # that release held a file whole by no owner
+        owners = {path: work.UNREAD if _unfollowed(tags) else tags for path, tags in owners.items()}
     if owners is None or not any(tags != work.UNREAD and cid in tags for tags in owners.values()):
         return claims.digest("piece", place, cid, rows, [[path, ids.get(path)] for path in paths])
     found = []
@@ -231,22 +250,27 @@ def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str)
     owners = owners_at(project, where, tree)
     if owners is None:
         return None
-    owned = {path for path, tags in owners.items() if tags != work.UNREAD and cid in tags}
+    owned = {path for path, tags in owners.items() if _lines_of(tags, cid)}
     return frozenset(owned | set(_own(owners, cid, footprint(project, where, held, cid))))
 
 
 def _own(owners: Optional[dict], cid: str, paths) -> list:
-    """The paths of a footprint that are the piece's own: each where it owns a line, and each whose lines are not
-    followed, or that the owners no longer hold; every path where no owners are kept. A path its turns changed only
-    while no piece was carried is not its own."""
+    """The paths of a footprint that are the piece's own: each where it owns a line, each held whole whose window last
+    changed it, and each whose owner is not known, or that the owners no longer hold; every path where no owners are
+    kept. A path its turns changed only while no piece was carried is not its own."""
     if owners is None:
         return list(paths)
-    return [path for path in paths if owners.get(path, work.UNREAD) == work.UNREAD or cid in owners[path]]
+    found = []
+    for path in paths:
+        tags = owners.get(path, work.UNREAD)
+        if tags == work.UNREAD or (tags.by == cid if isinstance(tags, work.Whole) else cid in tags):
+            found.append(path)
+    return found
 
 
 def _whole(owners: Optional[dict], cid: str, paths: list) -> list:
     """The paths of a footprint the piece is known by whole: every one where no owners are kept, else those whose
-    lines are not followed. Only there does any change to the file open it."""
+    lines are not followed and whose owner is not known. Only there does any change to the file open it."""
     return list(paths) if owners is None else [path for path in paths if owners.get(path) == work.UNREAD]
 
 
@@ -288,7 +312,7 @@ def own_step(
 def _tags(owners: dict, path: str, text) -> list:
     """A path's owners in step with its lines, None for a line no window ever changed; UNREAD where they cannot be."""
     tags = owners.get(path)
-    if text == work.UNREAD or tags == work.UNREAD:
+    if text == work.UNREAD or _unfollowed(tags):
         return work.UNREAD
     tags = [None] * len(text) if tags is None else tags
     return tags if len(tags) == len(text) else work.UNREAD
@@ -399,7 +423,8 @@ def _follow(project: Path, where: Path, owners: dict, before: str, after: str, o
 def _followed(
     project: Path, where: Path, owners: dict, before: str, after: str, owner: Optional[str]
 ) -> tuple[dict, list]:
-    """The owners as `_follow` gives them, with the paths the change touched."""
+    """The owners as `_follow` gives them, with the paths the change touched. A path not followed line by line is
+    passed whole to `owner`, each former owner's object kept (`_passed`)."""
     found = dict(owners)
     if before == after:
         return found, []
@@ -407,38 +432,60 @@ def _followed(
         paths = work.changed(project, where, before, after)
     except work.GitFailed:  # a tree gone from the store, as when the chain began again: no line is followed past it
         return {path: work.UNREAD for path in found}, []
+    whole = []
     for path in paths:
         old, new, tags = (
             work.lines(project, where, before, path),
             work.lines(project, where, after, path),
             found.get(path),
         )
-        if work.UNREAD in (old, new) or tags == work.UNREAD or (tags is not None and len(tags) != len(old)):
-            found[path] = work.UNREAD
+        if work.UNREAD in (old, new) or _unfollowed(tags) or (tags is not None and len(tags) != len(old)):
+            whole.append(path)
         elif not new:
             found.pop(path, None)
         else:
             found[path] = _carry([None] * len(old) if tags is None else tags, old, new, owner)
+    objects = work.trees(project, where, after, whole) if whole else {}
+    for path in whole:
+        found[path] = _passed(found.get(path), owner, objects.get(path))
     return found, paths
+
+
+def _passed(tags, owner: Optional[str], obj: Optional[str]) -> work.Whole:
+    """A path not followed line by line as a change in `owner`'s window leaves it: whole, `owner`'s, with the object
+    it left there beside each former owner's, which stay as they were. A change in no piece's window takes it from
+    every piece and leaves each where it was."""
+    left = dict(tags.left) if isinstance(tags, work.Whole) else {}
+    if owner is not None and not _nobody(owner):
+        left[owner] = obj
+    return work.Whole(owner, tuple(sorted(left.items())))
 
 
 def owned(runs) -> bool:
     """Whether every line of a path, as the chain keeps its owners in runs, is a piece's: none changed outside every
-    window and none waiting for its plan's next piece; never for a path whose lines were not followed."""
+    window and none waiting for its plan's next piece; for a path held whole, whether a piece's window last changed
+    it; never for one whose owner is not known."""
+    if isinstance(runs, work.Whole):
+        return runs.by is not None and not _nobody(runs.by)
     return isinstance(runs, (list, tuple)) and not any(_nobody(tag) for tag in _expanded(runs))  # as kept or as read
 
 
 def _expanded(runs) -> list:
-    return work.UNREAD if runs == work.UNREAD else [owner for owner, count in runs for _ in range(count)]
+    if _unfollowed(runs):
+        return runs
+    return [owner for owner, count in runs for _ in range(count)]
 
 
 def stored(owners: dict) -> dict:
     """The owners as the chain keeps them: by path, runs of (owner, count), each path any piece or no window
-    changed, or UNREAD."""
-    found = {}
+    changed; a path held whole as its `by` and `left`; or UNREAD."""
+    found: dict = {}
     for path, tags in sorted(owners.items()):
         if tags == work.UNREAD:
             found[path] = work.UNREAD
+            continue
+        if isinstance(tags, work.Whole):
+            found[path] = {"by": tags.by, "left": [list(pair) for pair in tags.left]}
             continue
         runs: list = []
         for tag in tags:
@@ -527,9 +574,12 @@ def adopted_base(held: work.Chain, cid: str, n: int) -> Optional[int]:
 
 
 def outside(owners: Optional[dict], path: str) -> bool:
-    """Whether a path told outside the plan still holds work no piece took: a line no window changed, or lines not
-    followed, or none the owners hold, as a file gone. Where no owners are kept, it is told as it was."""
+    """Whether a path told outside the plan still holds work no piece took: a line no window changed, a file held whole
+    whose last change no piece's window made, lines whose owner is not known, or none the owners hold, as a file gone.
+    Where no owners are kept, it is told as it was."""
     tags = None if owners is None else owners.get(path)
+    if isinstance(tags, work.Whole):
+        return not owned(tags)
     return tags is None or tags == work.UNREAD or any(_nobody(tag) for tag in tags)
 
 

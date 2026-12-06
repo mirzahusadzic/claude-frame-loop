@@ -193,17 +193,35 @@ class FootprintTests(unittest.TestCase):
         said = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle[P]}")  # as it was when done
         self.assertNotIn(words.piece_reopened(P, ["list.py"]), said)  # the same address
 
-    def test_two_pieces_that_changed_one_file_both_open_again_and_the_overlap_is_told(self):
-        scene, handle = approved(self, Q)  # a file that is not text is held whole by each piece that changed it
-        work_on(scene, {"notes.bin": "sorted\0\n"}, f"carries {handle[P]}", f"done {handle[P]}")
-        said = work_on(scene, {"notes.bin": "sorted\0by time\n"}, f"carries {handle[Q]}")
-        self.assertIn(words.piece_reopened(P, ["notes.bin"]), said)
-        self.assertIn(words.pieces_overlap(sorted([P, Q]), ["notes.bin"]), said)
-        work_on(scene, {"time.py": "added = now()\n"}, f"carries {handle[Q]}", f"done {handle[Q]}")
-        said = work_on(scene, {"notes.bin": "listed\0\n"})
-        self.assertIn(words.piece_reopened(P, ["notes.bin"]), said)
-        self.assertIn(words.piece_reopened(Q, ["notes.bin"]), said)
-        self.assertIn(words.pieces_overlap(sorted([P, Q]), ["notes.bin"]), said)
+    def test_a_build_output_rebuilt_in_each_pieces_window_opens_no_piece_done_before(self):
+        T = "Each note can be found by a word."
+        scene, handle = windows(
+            self, (T, "T1", "third")
+        )  # pieces of their own plans, every command holding, one output all build
+        overlap = words.PIECES_OVERLAP.split("{")[0]
+        done = []
+        for n, said in enumerate((P, Q, T)):  # an edit, then the output built again, a file that is not text
+            told = windowed(
+                scene,
+                f"carries {handle[said]}",
+                (f"part{n}.py", f"part = {n}\n"),
+                ("paper.pdf", f"%PDF {n}\0\n"),
+                f"done {handle[said]}",
+            )
+            for before in done:  # passed on to the piece that built it last: each done before stays where it was
+                self.assertNotIn(words.piece_reopened(before, ["paper.pdf"]), told)
+            self.assertFalse(any(line.startswith(overlap) or "failed" in line for line in told), told)
+            done.append(said)
+        owners = pieces.owners_at(scene.project, scene.where, chain(scene).snaps[-1].tree)
+        self.assertEqual(owners["paper.pdf"].by, row_id(scene, T))  # one owner: the window that last changed it
+        told = windowed(scene, ("paper.pdf", "%PDF by hand\0\n"))  # no piece carried: none opens, told outside
+        for said in (P, Q, T):
+            self.assertNotIn(words.piece_reopened(said, ["paper.pdf"]), told)
+        self.assertIn(words.outside_plan(1), told)
+        told = windowed(scene, f"carries {handle[Q]}", ("paper.pdf", "%PDF again\0\n"))
+        self.assertIn(words.piece_reopened(Q, ["paper.pdf"]), told)  # its own window moved what it left: open again
+        self.assertNotIn(words.piece_reopened(P, ["paper.pdf"]), told)
+        self.assertNotIn(words.piece_reopened(T, ["paper.pdf"]), told)
 
     def test_nothing_is_told_of_pieces_where_there_is_none_or_no_change(self):
         rows = Scene(self)  # no frame, so no piece
@@ -220,17 +238,17 @@ class FootprintTests(unittest.TestCase):
 CALLS = itertools.count()
 
 
-def windows(test):
-    """A scene with the pieces P and Q approved at its root, each checked by a command that holds while its file in
-    the folder beside the project stands; the handle of each."""
+def windows(test, *more):
+    """A scene with the pieces P and Q approved at its root, and each piece of `more` after them, each checked by a
+    command that holds while its file in the folder beside the project stands; the handle of each."""
     scene = Scene(test)
-    for said, ident, which in ((P, "P1", "first"), (Q, "Q1", "second")):
+    for said, ident, which in ((P, "P1", "first"), (Q, "Q1", "second"), *more):
         ok = scene.outside / f"ok-{ident}"
         ok.write_text("yes\n", "utf-8")
         check = {"words": f"The {which} check holds.", "command": f"test -f {shlex.quote(str(ok))}"}
         scene.picked(one(said, ident, check), "--ticked", "0")
     handles = reading.handles(claims.load(scene.project))
-    return scene, {said: handles[("", row_id(scene, said))] for said in (P, Q)}
+    return scene, {said: handles[("", row_id(scene, said))] for said in (P, Q, *(each[0] for each in more))}
 
 
 def windowed(scene, *steps):
@@ -368,6 +386,38 @@ class OwnersTests(unittest.TestCase):
                 self.assertIsNone(work._owners({"a.py": bad}))
         self.assertEqual(pieces.stored({"a.py": [None, None], "b.py": work.UNREAD}), {"b.py": work.UNREAD})
 
+    def test_a_file_held_whole_is_kept_in_its_form_and_is_its_one_owners(self):
+        whole = work.Whole("x", (("w", None), ("x", "o")))
+        kept = {"a.pdf": {"by": "x", "left": [["x", "o"], ["w", None]]}}
+        self.assertEqual(work._owners(kept), (("a.pdf", whole),))
+        self.assertEqual(work._owners(pieces.stored({"a.pdf": whole})), (("a.pdf", whole),))
+        for bad in (
+            {"by": "x"},
+            {"by": 1, "left": []},
+            {"by": "x", "left": "o"},
+            {"by": "x", "left": [["x"]]},
+            {"by": "x", "left": [[1, "o"]]},
+            {"by": "x", "left": [["x", 2]]},
+            {"by": "x", "left": [["x", "o"], ["x", "p"]]},
+            {"by": "x", "left": [], "more": 1},
+        ):
+            with self.subTest(bad=bad):
+                self.assertIsNone(work._owners({"a.pdf": bad}))
+        self.assertEqual(work._owners({"a.pdf": {"by": None, "left": []}}), (("a.pdf", work.Whole(None, ())),))
+        self.assertTrue(pieces.owned(work.Whole("x")))  # a piece's window changed it last
+        self.assertFalse(pieces.owned(work.Whole(pieces.UNSAID, (("x", "o"),))))
+        self.assertFalse(pieces.owned(work.Whole(None)))
+        self.assertTrue(pieces.outside({"a.pdf": work.Whole(pieces.UNSAID)}, "a.pdf"))
+        self.assertFalse(pieces.outside({"a.pdf": work.Whole("x")}, "a.pdf"))
+        held = {"a.pdf": work.Whole(CID), "b.pdf": work.Whole("x", ((CID, "o"),)), "c.py": [CID], "d.py": ["x"]}
+        self.assertEqual(pieces._own(held, CID, ["a.pdf", "b.pdf", "c.py", "d.py", "e.py"]), ["a.pdf", "c.py", "e.py"])
+        self.assertEqual(pieces._whole(held, CID, ["a.pdf", "b.pdf"]), [])  # its owner known: no overlap to tell
+        self.assertEqual(pieces._tags(held, "a.pdf", ["%PDF\n"]), work.UNREAD)  # the change's whole, for a reading
+        self.assertEqual(pieces._passed(None, pieces.UNSAID, "o"), work.Whole(pieces.UNSAID, ()))
+        self.assertEqual(
+            pieces._passed(work.Whole("x", (("x", "o"),)), "y", "p"), work.Whole("y", (("x", "o"), ("y", "p")))
+        )
+
     def test_owners_are_followed_through_a_change_each_path_on_its_own(self):
         scene, _ = windows(self)
         windowed(scene, ("keep.py", "a\n"), ("gone.py", "a\n"), ("odd.py", "a\n"), ("big.py", "a\n"))
@@ -379,7 +429,11 @@ class OwnersTests(unittest.TestCase):
         found = pieces._follow(scene.project, scene.where, start, before, after, "y")
         self.assertEqual(found["keep.py"], ["x", "y"])
         self.assertNotIn("gone.py", found)
-        self.assertEqual((found["odd.py"], found["big.py"]), (work.UNREAD, work.UNREAD))  # out of step, not read
+        objects = work.trees(scene.project, scene.where, after, ["odd.py", "big.py"])
+        for path in ("odd.py", "big.py"):  # out of step, or not followed: whole, the changing window's
+            self.assertEqual(found[path], work.Whole("y", (("y", objects[path]),)))
+        back = pieces._follow(scene.project, scene.where, found, after, before, pieces.UNSAID)
+        self.assertEqual(back["big.py"], work.Whole(pieces.UNSAID, (("y", objects["big.py"]),)))  # y's left kept
         self.assertEqual(found["new.py"], ["y"])
         self.assertEqual(pieces._follow(scene.project, scene.where, start, after, after, "y"), start)
 
@@ -424,6 +478,18 @@ class OwnersTests(unittest.TestCase):
         self.assertNotEqual(unread, lined)
         short = pieces.address(scene.project, scene.where, now, "", found, prints, {**owners, "other.py": ["x", "y"]})
         self.assertEqual(short, unread)  # out of step with the file: its object, as a path not followed
+        cid, there = row_id(scene, P), work.trees(scene.project, scene.where, now, ["other.py"])["other.py"]
+        passed = {**owners, "other.py": work.Whole("x", ((cid, there), ("x", "o")))}
+        self.assertEqual(pieces.address(scene.project, scene.where, now, "", found, prints, passed), unread)  # as left
+        never = {**owners, "other.py": work.Whole("x", (("x", "o"),))}
+        none = pieces.address(scene.project, scene.where, now, "", found, prints, {**owners, "other.py": ["x"]})
+        self.assertEqual(pieces.address(scene.project, scene.where, now, "", found, prints, never), none)
+        self.assertEqual(
+            pieces.legacy_address(scene.project, scene.where, now, "", found, prints, passed),
+            pieces.legacy_address(
+                scene.project, scene.where, now, "", found, prints, {**owners, "other.py": work.UNREAD}
+            ),
+        )  # the release before held it whole by no owner
         with mock.patch.object(work, "lines", return_value=work.UNREAD):
             self.assertEqual(
                 pieces.address(scene.project, scene.where, now, "", found, prints, owners),

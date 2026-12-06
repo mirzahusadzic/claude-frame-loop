@@ -34,10 +34,10 @@ them through later changes. This is how a piece is known again later.
 - **Lines of no piece.** A line changed before its plan is approved, after a piece is done, or outside any piece's
   work, belongs to none, whichever piece is carried later. A later change made outside every piece's work opens only a
   piece whose own lines it changes or comes between.
-- **A piece that owns no line** has no work of its own to read, and holds whole only the files its turns changed that
-  frame-loop cannot follow line by line.
+- **A piece that owns no line** has no work of its own to read, but a file frame-loop cannot follow line by line that
+  its work changed last.
 - **Followed through later changes.** A line left as it was keeps its piece. A file frame-loop cannot follow line by
-  line, such as one that is not text or is larger than 256 KiB, is held by the piece whole.
+  line, such as one that is not text or is larger than 256 KiB, is held whole by the piece whose work changed it last.
 - **Known again.** A piece is known by its rows, its plan, and the text of its own lines, so the same content under
   the same question in the same plan is the same piece.
 - <a id="n13"></a>**A piece's work is known by its own lines, and a change to them opens it again.** When a later turn
@@ -46,7 +46,8 @@ them through later changes. This is how a piece is known again later.
 - **A change beside it.** When a change touches other lines of its files, in another piece's work or in none, the piece
   is not opened again. Its commands run again at that turn's end all the same, since a change beside a piece's lines
   may still break it.
-- **A file two pieces hold whole.** Any change there opens each of them, and it is told.
+- **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next.
+  Such a change opens no piece that held it before, only one whose own work changes it again.
 
 A pass says something only about the work it read. When that work changes the pass no longer stands, and a change
 elsewhere does not open work it did not touch unless a check of that work then fails.
