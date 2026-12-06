@@ -72,10 +72,12 @@ def environment_reads(tree):
 
 class HandTests(unittest.TestCase):
     def test_any_failure_is_one_of_the_tools_own_sentences_in_the_commands_own_answer(self):
+        scene = Scene(self)  # run in a project of its own, wherever the checkout stands
         failed = words.failed("OSError", "command")  # the command line's own, never a hook's
         for verb, answer in (("where", {"said": failed}), ("status", failed)):
             with (
                 self.subTest(verb=verb),
+                mock.patch.object(command.os, "getcwd", return_value=str(scene.project)),
                 mock.patch.object(machine, "folder", side_effect=OSError()),
                 mock.patch.object(command.sys, "stdout", io.StringIO()) as out,
             ):
