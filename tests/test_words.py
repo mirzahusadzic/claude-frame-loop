@@ -43,7 +43,7 @@ def constants(tree):
 
 # How many sentences the tool may say, as docs/told.md holds them, set at the count after the faults were folded into
 # one shape: a new sentence takes an old one's place, and only the person moves the number.
-SENTENCES_BOUND = 539  # 536, one for a proposal refused while a check runs behind the prompt, two for a count settled
+SENTENCES_BOUND = 427  # the exact count: a new sentence takes an old one's place, or the bound is raised on purpose
 
 
 class WordsTests(unittest.TestCase):
