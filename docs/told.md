@@ -365,6 +365,25 @@ m
 ````text
 the proposal as a whole
 frame-loop: propose: {reason}
+an object of exactly {keys}
+an object of {keys}, and maybe {maybe}
+an object of {keys}
+an empty object
+{shown}…
+`reason.about` · the words of a row at {place} · got «{about}» · the reason alone, no items, closes rows as they stand
+Proposal {id} is kept on this machine, for the person to pick from.
+frame-loop: «{words}»: passed · not closed
+frame-loop: propose: not kept
+frame-loop: propose: not kept · {n} of {m} rows may say several things · sent again, kept as written
+frame-loop: propose: «{words}» · one claim a row
+{id} · rests on {path} · not a file of the project
+{id} · rests on {path} · line {n} past its end
+{id} · id taken by «{words}»
+````
+
+### Names: the rules a proposal's field keeps
+
+````text
 words on one line, with no line break, control or separator
 a list of one or more lines of words
 a list
@@ -422,20 +441,6 @@ carried by a step, or resting under an item a step carries
 carried no earlier than the items it rests on
 an item that does not rest on itself
 the rows and checks its ledger builds
-an object of exactly {keys}
-an object of {keys}, and maybe {maybe}
-an object of {keys}
-an empty object
-{shown}…
-`reason.about` · the words of a row at {place} · got «{about}» · the reason alone, no items, closes rows as they stand
-Proposal {id} is kept on this machine, for the person to pick from.
-frame-loop: «{words}»: passed · not closed
-frame-loop: propose: not kept
-frame-loop: propose: not kept · {n} of {m} rows may say several things · sent again, kept as written
-frame-loop: propose: «{words}» · one claim a row
-{id} · rests on {path} · not a file of the project
-{id} · rests on {path} · line {n} past its end
-{id} · id taken by «{words}»
 ````
 
 ### The writer, the switch and filter trust: the person's own hand, which the band calls

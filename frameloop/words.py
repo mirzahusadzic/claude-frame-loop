@@ -1080,8 +1080,7 @@ TOLD = (
     ),
     (
         "A proposal, as `propose` keeps it",
-        (PROPOSAL_ITSELF, PROPOSAL_FAULT, *EXPECTED.values())
-        + (KEYS_EXACTLY,)
+        (PROPOSAL_ITSELF, PROPOSAL_FAULT, KEYS_EXACTLY)
         + (
             KEYS_MAYBE,
             GOT_KEYS,
@@ -1098,6 +1097,7 @@ TOLD = (
             LEDGER_ID_TAKEN,
         ),
     ),
+    ("Names: the rules a proposal's field keeps", tuple(EXPECTED.values())),
     (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
         (PLAN_APPROVED, PLAN_ROW, PLAN_EXTRA, FRAME_FULL)
