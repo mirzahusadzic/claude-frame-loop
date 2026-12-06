@@ -1112,8 +1112,8 @@ TEXT_BYTES = 262144  # a file larger than this is not read line by line for who 
 class Whole:
     """A path whose lines are not followed, as a file past TEXT_BYTES or not text, held whole: `by`, the piece whose
     window last changed it, or none's; and `left`, each piece whose window changed it, with the object its window last
-    left there, as sorted (claim id, object) pairs. A change in another window passes it on and leaves those as they
-    were, so no former owner is opened by it."""
+    left there, as sorted (claim id, object) pairs, and under UNREAD the object each piece held it by while its owner
+    was not known. A change in another window passes it on and leaves those as they were, so no former owner opens."""
 
     by: Optional[str]
     left: tuple = ()

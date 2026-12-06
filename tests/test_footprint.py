@@ -413,7 +413,9 @@ class OwnersTests(unittest.TestCase):
         self.assertEqual(pieces._own(held, CID, ["a.pdf", "b.pdf", "c.py", "d.py", "e.py"]), ["a.pdf", "c.py", "e.py"])
         self.assertEqual(pieces._whole(held, CID, ["a.pdf", "b.pdf"]), [])  # its owner known: no overlap to tell
         self.assertEqual(pieces._tags(held, "a.pdf", ["%PDF\n"]), work.UNREAD)  # the change's whole, for a reading
-        self.assertEqual(pieces._passed(None, pieces.UNSAID, "o"), work.Whole(pieces.UNSAID, ()))
+        self.assertEqual(pieces._passed(None, pieces.UNSAID, "o"), work.Whole(pieces.UNSAID, ()))  # a new file
+        self.assertEqual(pieces._passed(None, "y", "o", "w"), work.Whole("y", ((work.UNREAD, "w"), ("y", "o"))))
+        self.assertEqual(pieces._passed(["x"], "y", "o", "w"), work.Whole("y", (("y", "o"),)))  # its lines' owners
         self.assertEqual(
             pieces._passed(work.Whole("x", (("x", "o"),)), "y", "p"), work.Whole("y", (("x", "o"), ("y", "p")))
         )
@@ -430,10 +432,11 @@ class OwnersTests(unittest.TestCase):
         self.assertEqual(found["keep.py"], ["x", "y"])
         self.assertNotIn("gone.py", found)
         objects = work.trees(scene.project, scene.where, after, ["odd.py", "big.py"])
-        for path in ("odd.py", "big.py"):  # out of step, or not followed: whole, the changing window's
-            self.assertEqual(found[path], work.Whole("y", (("y", objects[path]),)))
+        was = work.trees(scene.project, scene.where, before, ["big.py"])["big.py"]
+        self.assertEqual(found["odd.py"], work.Whole("y", (("y", objects["odd.py"]),)))  # out of step: whole, y's
+        self.assertEqual(found["big.py"], work.Whole("y", ((work.UNREAD, was), ("y", objects["big.py"]))))
         back = pieces._follow(scene.project, scene.where, found, after, before, pieces.UNSAID)
-        self.assertEqual(back["big.py"], work.Whole(pieces.UNSAID, (("y", objects["big.py"]),)))  # y's left kept
+        self.assertEqual(back["big.py"], work.Whole(pieces.UNSAID, found["big.py"].left))  # what each left, kept
         self.assertEqual(found["new.py"], ["y"])
         self.assertEqual(pieces._follow(scene.project, scene.where, start, after, after, "y"), start)
 
@@ -500,6 +503,20 @@ class OwnersTests(unittest.TestCase):
         self.assertEqual(pieces._texts(["a\n", "b\n", "c\n"], [CID, "x", CID], CID), ["a\n", "c\n"])
         self.assertEqual(pieces._whole(None, CID, ["a.py", "b.py"]), ["a.py", "b.py"])  # owning no line: whole
         self.assertEqual(pieces._whole({"a.py": [CID], "b.py": work.UNREAD}, CID, ["a.py", "b.py"]), ["b.py"])
+
+    def test_a_file_held_with_no_owner_known_opens_none_of_its_holders_at_its_next_change(self):
+        scene, handle = windows(self)
+        windowed(scene, f"carries {handle[P]}", ("paper.pdf", "%PDF 0\0\n"), f"done {handle[P]}")
+        held, tree = chain(scene), claims.load(scene.project)
+        found, before = pieces.of(tree)[("", row_id(scene, P))], held.snaps[-1].tree
+        prints = footprint(scene)
+        earlier = {**pieces.owners_at(scene.project, scene.where, before), "paper.pdf": work.UNREAD}  # as main kept it
+        then = pieces.address(scene.project, scene.where, before, "", found, prints, earlier)
+        windowed(scene, f"carries {handle[Q]}", ("paper.pdf", "%PDF 1\0\n"))
+        after = chain(scene).snaps[-1].tree
+        now = pieces._follow(scene.project, scene.where, earlier, before, after, row_id(scene, Q))
+        self.assertEqual(now["paper.pdf"].by, row_id(scene, Q))
+        self.assertEqual(pieces.address(scene.project, scene.where, after, "", found, prints, now), then)
 
     def test_a_piece_unmoved_with_no_command_or_done_now_is_not_run_again(self):
         scene, handle = windows(self)

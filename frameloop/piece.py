@@ -97,11 +97,11 @@ def address(
     """The piece's address at a snapshot: its claim id, each row's id and step digest, and each path of its
     footprint that is its own. Where the owners are kept (`owners_at`, or `owners` as this turn's end leaves them), a
     path where the piece owns lines is the text of its own lines, run by run, so a sibling's window or a line outside
-    every window leaves it where it was. A path held whole is the object the piece's own window last left there, so a
-    change in another window or in none leaves it where it was too, and is not in it where its window never changed
-    it; one whose owner is not known is its object there, a path gone as none. A path where it owns no line, or a
-    link, is not in it, as no work of its own lies there. Where no owners are kept, each path is its object. The same
-    address is the same content under the same question."""
+    every window leaves it where it was. A path held whole is the object the piece's own window last left there, else
+    the one it was held by while no owner was known, so a change in another window or in none leaves it where it was
+    too; it is not in it where neither is kept. One whose owner is not known is its object there, a path gone as
+    none. A path where it owns no line, or a link, is not in it, as no work of its own lies there. Where no owners are
+    kept, each path is its object. The same address is the same content under the same question."""
     rows = sorted([claims.row_id(place, each), claims.step_digest(each)] for each in piece["rows"])
     cid = claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0]))
     owners = owners_at(project, where, tree) if owners is None else owners
@@ -109,10 +109,11 @@ def address(
     found = []
     for path in paths:
         tags = work.UNREAD if owners is None else owners.get(path, work.UNREAD)
-        if isinstance(tags, work.Whole):  # as its own window last left it, where one ever changed it
+        if isinstance(tags, work.Whole):  # as its own window last left it, or as all held it while no owner was known
             left = dict(tags.left)
-            if cid in left:
-                found.append([path, left[cid]])
+            held = cid if cid in left else work.UNREAD
+            if held in left:
+                found.append([path, left[held]])
             continue
         text = work.lines(project, where, tree, path) if tags != work.UNREAD else work.UNREAD
         if ids.get(path) is None and text not in ([], work.UNREAD):
@@ -446,16 +447,24 @@ def _followed(
         else:
             found[path] = _carry([None] * len(old) if tags is None else tags, old, new, owner)
     objects = work.trees(project, where, after, whole) if whole else {}
+    unknown = [path for path in whole if found.get(path) in (None, work.UNREAD)]
+    was = work.trees(project, where, before, unknown) if unknown else {}
     for path in whole:
-        found[path] = _passed(found.get(path), owner, objects.get(path))
+        found[path] = _passed(found.get(path), owner, objects.get(path), was.get(path))
     return found, paths
 
 
-def _passed(tags, owner: Optional[str], obj: Optional[str]) -> work.Whole:
+def _passed(tags, owner: Optional[str], obj: Optional[str], was: Optional[str] = None) -> work.Whole:
     """A path not followed line by line as a change in `owner`'s window leaves it: whole, `owner`'s, with the object
     it left there beside each former owner's, which stay as they were. A change in no piece's window takes it from
-    every piece and leaves each where it was."""
-    left = dict(tags.left) if isinstance(tags, work.Whole) else {}
+    every piece and leaves each where it was. Where its owner was not known, as an earlier build kept it, the object
+    `was` it held before is kept under UNREAD, for each piece that held it then, so none of them opens either."""
+    if isinstance(tags, work.Whole):
+        left = dict(tags.left)
+    elif tags == work.UNREAD or (tags is None and was is not None):
+        left = {work.UNREAD: was}
+    else:
+        left = {}
     if owner is not None and not _nobody(owner):
         left[owner] = obj
     return work.Whole(owner, tuple(sorted(left.items())))
