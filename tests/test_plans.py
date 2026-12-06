@@ -11,9 +11,9 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from scene import ROOT, Scene, by_command, claim, declared, entry, frame, lay, on_item
+from scene import ROOT, Scene, by_command, claim, declared, entry, frame, lay, on_item, shown
 from test_footprint import work_on
-from test_judged import TASK, judging, relaid, tasked
+from test_judged import SAID, TASK, judging, relaid, tasked
 from test_pieces import P, S, piece
 
 from frameloop import __main__ as command
@@ -718,6 +718,35 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         named = [about] if isinstance(about, str) else about
         self.approve(scene, about)
         self.unchanged(before, scene.framed(), named)
+
+    def test_a_close_approved_while_a_turns_check_runs_is_the_persons_in_that_turns_block(self):
+        scene, handle = tasked(self, second=SECOND_TASK)
+        unseen = claims.claim_id("", S, claims.plan_of(scene.row("", P)))[:16]  # S, and so the second task, fails
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{unseen}": "unclear"}})
+        approved = []
+        real = reading.turn
+
+        def turn(*given, **more):  # the person answers in the picker while the turn's end reads
+            said = real(*given, **more)
+            if not approved:  # the close the person approves in the picker, as the band sends it
+                kept = scene.propose(self.draft(SECOND_TASK))
+                shown_ = scene.by_hand("show", kept["id"])[1]
+                ticked = ",".join(map(str, range(len(shown_["proposal"]["items"]))))
+                approved.append(scene.approving(kept["id"], "--ticked", ticked))
+            return said
+
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="c")
+        scene.write("list.py", "notes = sorted(notes)\n")
+        scene.shell(f": frame-loop done {handle}", call="d")
+        with mock.patch.object(reading, "turn", turn):
+            block = shown(scene.hook("Stop", stop_hook_active=False))
+        self.assertEqual([code for code, _ in approved], [0], approved)  # approved while the check ran
+        self.assertTrue(block)
+        self.assertNotIn(words.UNLIKE.split("{file}")[1], block)  # the person's own approval, never not as approved
+        closed = next(line for line in block.splitlines() if SECOND_TASK in line)
+        self.assertIn(words.REST, closed)  # closed by them, as the band beside it says
+        self.assertEqual(scene.standing("", SECOND_TASK).tension, "rest")
 
     def test_the_reason_alone_closes_one_task_on_a_plan(self):
         self.closes(self.scene_for([TASK]), TASK)

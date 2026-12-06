@@ -617,7 +617,9 @@ def _stop(event: dict, project: Path) -> tuple:
             checks = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets), *done_checks]
             holds = _held_rows(seen, checks)
             _keep_lasts(seen, checks, _done_words(seen, finished))
-            seen = see(project, now, trust, deadline)  # the tension again, with what held and what was read
+            # the tension again, with what held and what was read, and each write of the person's own hand made while
+            # it ran, as an approval in the picker: taken for what is told now, as the next prompt takes it for runs
+            seen = see(project, now, watch.trust(where), deadline)
             reopened, overlaps = piece.moved(project, where, seen.tree, held, changed)  # open again, and overlaps
             shared = [words.pieces_overlap(owners, paths) for owners, paths in overlaps]
             moved = [*(words.piece_reopened(said, paths) for said, paths in reopened), *shared]
@@ -684,7 +686,7 @@ def _stop(event: dict, project: Path) -> tuple:
             if done_checks:  # a piece declared done with no change: its commands ran all the same
                 _keep_lasts(seen, done_checks, _done_words(seen, finished))
             ran = frozenset(check[4] for check in done_checks)
-            seen = see(project, now, trust, deadline) if read or done_checks else seen
+            seen = see(project, now, watch.trust(where), deadline) if read or done_checks else seen
             routine, faults = words.held(done_checks), [*words.check_faults(done_checks), *_open_faults(seen, ran)]
             standing, fresh = _open_faults(seen), _fresh(faults, told_before)
             said = "\n".join(

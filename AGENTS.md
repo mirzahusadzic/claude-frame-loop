@@ -169,6 +169,7 @@ These keep [only what you ticked is run](docs/checking.md#n14): the watch decide
 
 - **What counts is what the watch took** from the person's own writer, with no call out, at the next prompt or session start (`watch.trust`, `__main__.check_on`). A write made while a call was out never counts.
 - **A tick written in a turn** by another hand is gone before that turn's end reads it, and a hold's command runs only on a tick taken at the session's last prompt. Its tick is read again right before it runs (`hold.done`, given `ticked`).
+- **What a turn's end tells** after its reading takes the watch again (`watch.trust`). So an approval made in the picker while the check ran is the person's in that block; what ran before it ran on what the prompt took.
 - **Where a forgery still counts.** Written between the band's look and the hook's read; where no band runs; or where the host's own store file is written too.
 - **Off by default.** A switch absent or not read as `on` is off, and so is filter trust (`machine.SWITCH_TEXT`).
 
