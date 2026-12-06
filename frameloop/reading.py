@@ -447,12 +447,11 @@ def aboves(tree: claims.Tree) -> list:
 
 
 def piece_body(project: Path, where: Path, held: work.Chain, cid: str, mine: Optional[frozenset] = None) -> tuple:
-    """A piece's work, from the chain, as a reading takes it: the work as it stood before the piece's first turn
-    that changed it, where it held any, as (before, after); each of its turns that changed its own work, as (before,
-    after, its index); and the paths that are its own (piece.own_paths), or None where all of it is. Where its paths
-    are known, each turn is its own lines alone (piece.own_step), the lines of `mine` where given, the pieces of a task
-    above read as one: a line a sibling's window changed, or one changed while no piece was carried, is in no side of
-    it."""
+    """A piece's work, from the chain, as a reading takes it: the work as it stood as the piece's first turn that
+    changed it began, the real tree then, where it held any, as (before, after); each of its turns that changed its own
+    work, as (before, after, its index); and the paths that are its own (piece.own_paths), or None where all of it is.
+    Where its paths are known, each turn is its own lines' change (piece.own_step), the lines of `mine` where given,
+    the pieces of a task above read as one: every other line stands on both sides of it as context."""
     nothing, turns = account.empty(project, where), []
     for n in piece.turns(held, cid):
         at = piece.adopted_base(held, cid, n)  # from the pending work it took, where it took any
@@ -472,7 +471,10 @@ def piece_body(project: Path, where: Path, held: work.Chain, cid: str, mine: Opt
         for tree in [held.snaps[n].tree]
     ]
     steps = [step for step in steps if step[0] != step[1]]
-    standing = (nothing, steps[0][0]) if steps and steps[0][0] != nothing else None
+    # what stood: the real work as the piece's first turn began, never the side its change is read in, which holds
+    # what its siblings wrote in that same turn; a row a sibling made true there is not told as standing before
+    began = next((held.snaps[at].tree for at, n in turns if steps and n == steps[0][2]), None)
+    standing = (nothing, began) if began is not None and began != nothing else None
     return standing, steps, own
 
 

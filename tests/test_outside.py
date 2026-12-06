@@ -111,6 +111,31 @@ class OwnLinesTests(unittest.TestCase):
         self.assertEqual([line for line in after if line not in before], ["        print(day())\n"])  # its change
 
 
+class StoodTests(unittest.TestCase):
+    """What a piece's reading is told stood before is the real work as its first turn began: never what its siblings
+    wrote in that turn, which its change's sides hold around its lines all the same."""
+
+    def test_a_page_two_pieces_write_in_one_turn_is_no_standing_of_the_second_and_both_sides_of_its_change(self):
+        scene, handle = windows(self)
+        first, second = "# Notes\n\nNotes are kept in order.\n", "\nEach note keeps its time.\n"
+        windowed(
+            scene,
+            f"carries {handle[P]}",
+            ("page.md", first),
+            f"carries {handle[Q]}",
+            ("page.md", first + second),
+            f"done {handle[P]}",
+            f"done {handle[Q]}",
+        )
+        standing, steps, _ = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, Q))
+        stood = work.lines(scene.project, scene.where, standing[1], "page.md") if standing else []
+        self.assertEqual(stood, [])  # the page was not there as the turn began: nothing of the first's stood
+        ((before, after, _),) = steps
+        was = work.lines(scene.project, scene.where, before, "page.md")
+        self.assertIn("Notes are kept in order.\n", was)  # the first's paragraph, context on both sides
+        self.assertIn("Notes are kept in order.\n", work.lines(scene.project, scene.where, after, "page.md"))
+
+
 class PulledLinesTests(unittest.TestCase):
     """Lines another hand changed before the turn, as a pull or an editor leaves them, are the real file a piece is
     read in: they stand on both sides of its change, context and never change."""
