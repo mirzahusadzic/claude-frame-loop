@@ -254,10 +254,11 @@ def own_step(
     project: Path, where: Path, held: work.Chain, at: int, n: int, own: frozenset, mine: frozenset
 ) -> tuple[str, str]:
     """The change of the turn from snapshot `at` to its end, snapshot n, as a reading of the pieces `mine` takes it:
-    their own paths alone, each line another window or none changed taken out of both sides, and each stretch of the
-    change made outside their windows left as it stood, so neither a sibling's work nor work outside the plan reaches
-    their writer or reader; a file added whole across several windows among them. A path whose lines are not followed
-    is the change's whole. Where the turn's end kept no owners, the turn's whole change."""
+    their own paths alone, each file as the turn's end leaves it, and only their own stretches as they stood on the
+    side before. A sibling's line stands on both sides as it is at the end, context and no change, so the writer reads
+    the real file and tells of their lines alone, a file added whole across several windows among them; a line changed
+    while no piece was carried stands on neither. A path whose lines are not followed is the change's whole. Where the
+    turn's end kept no owners, the turn's whole change."""
     before, after = held.snaps[at].tree, held.snaps[n].tree
     if held.snaps[n].owners is None:
         return before, after
@@ -275,7 +276,7 @@ def own_step(
             continue
         mine_old, mine_new = _mine(old, tags[0], new, tags[1], mine)
         if mine_old != old:
-            was[path] = (was_at[path][0], work.blob(project, where, "".join(mine_old)))
+            was[path] = ((was_at.get(path) or now_at[path])[0], work.blob(project, where, "".join(mine_old)))
         if path in now_at or mine_new:
             mode = (now_at.get(path) or was_at[path])[0]
             now[path] = (mode, work.blob(project, where, "".join(mine_new)))
@@ -294,20 +295,23 @@ def _tags(owners: dict, path: str, text) -> list:
 
 
 def _mine(old: list, olds: list, new: list, news: list, mine: frozenset) -> tuple[list, list]:
-    """A file's lines before and after a change, as the reading of the pieces `mine` takes them: on either side only
-    their own lines and those no window ever changed, and each stretch the change made outside their windows as it
-    stood before."""
+    """A file's lines before and after a change, as the reading of the pieces `mine` takes them: after, the file as the
+    change leaves it; before, the same file with only their own stretches as they stood. A sibling's line stands on
+    both sides as it is after, context and no change; a line changed while no piece was carried stands on neither, so
+    work outside the plan reaches no writer. A line the change took out is theirs to have taken where it was theirs or
+    no window's, and stands nowhere else."""
 
-    def kept(lines: list, tags: list) -> list:
-        return [line for line, tag in zip(lines, tags) if tag is None or tag in mine]
+    def stands(lines: list, tags: list, also=lambda tag: True) -> list:
+        return [line for line, tag in zip(lines, tags) if not _nobody(tag) and also(tag)]
 
-    before, after = kept(old, olds), []
+    before: list = []
     for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
-        if kind == "equal" or (j2 > j1 and not any(tag in mine for tag in news[j1:j2])):
-            after += kept(old[i1:i2], olds[i1:i2])
-        else:
-            after += kept(new[j1:j2], news[j1:j2])
-    return before, after
+        if kind == "equal" or (kind != "delete" and not any(tag in mine for tag in news[j1:j2])):
+            before += stands(new[j1:j2], news[j1:j2])
+            continue
+        before += stands(old[i1:i2], olds[i1:i2], lambda tag: tag is None or tag in mine)
+        before += stands(new[j1:j2], news[j1:j2], lambda tag: tag not in mine)
+    return before, stands(new, news)
 
 
 def owners_of(project: Path, where: Path, held: work.Chain, n: int) -> dict:

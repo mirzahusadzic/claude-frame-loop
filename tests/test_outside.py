@@ -51,10 +51,15 @@ def given(scene, since=0) -> str:
 
 
 class OwnLinesTests(unittest.TestCase):
-    """A piece is read against its own lines alone: a sibling's lines in a shared file are in no side of its body, a
-    file added whole across both their windows among them; a task above reads its pieces' lines as one."""
+    """A piece is read against its own lines: its file stands whole on both sides as the turn's end leaves it, a
+    sibling's lines in it context and no change, a file added whole across both their windows among them; a task above
+    reads its pieces' lines as one."""
 
-    def test_a_file_added_whole_across_two_windows_is_each_pieces_own_lines_alone(self):
+    def sides(self, scene, body, path) -> tuple:
+        ((before, after, _),) = body[1]
+        return work.lines(scene.project, scene.where, before, path), work.lines(scene.project, scene.where, after, path)
+
+    def test_a_file_added_whole_across_two_windows_stands_whole_and_changes_by_each_pieces_own_lines(self):
         scene, handle = windows(self)
         windowed(
             scene,
@@ -66,18 +71,31 @@ class OwnLinesTests(unittest.TestCase):
             f"done {handle[Q]}",
         )
         held = chain(scene)
-
-        def after(body) -> list:
-            return [line for step in body[1] for line in work.lines(scene.project, scene.where, step[1], "shared.py")]
-
-        for said, own, other in ((P, "b = 1\n", "c = 2\n"), (Q, "c = 2\n", "b = 1\n")):
+        for said, stood in ((P, ["c = 2\n"]), (Q, ["b = 1\n"])):
             with self.subTest(piece=said):
-                found = after(reading.piece_body(scene.project, scene.where, held, row_id(scene, said)))
-                self.assertIn(own, found)
-                self.assertNotIn(other, found)  # the sibling's line is in no side of it
-        both = after(reading._bodies(scene.project, scene.where, held, [row_id(scene, P), row_id(scene, Q)]))
-        self.assertIn("b = 1\n", both)  # a task above its pieces reads them as one
-        self.assertIn("c = 2\n", both)
+                body = reading.piece_body(scene.project, scene.where, held, row_id(scene, said))
+                self.assertEqual(self.sides(scene, body, "shared.py"), (stood, ["b = 1\n", "c = 2\n"]))
+        both = reading._bodies(scene.project, scene.where, held, [row_id(scene, P), row_id(scene, Q)])
+        self.assertEqual(self.sides(scene, both, "shared.py"), ([], ["b = 1\n", "c = 2\n"]))  # a task above: both
+
+    def test_a_line_one_piece_adds_inside_a_block_another_wrote_is_its_change_with_the_block_on_both_sides(self):
+        scene, handle = windows(self)
+        block = "def main(args):\n    if args.week:\n        print(week())\n    return 0\n"
+        added = block.replace("        print(week())\n", "        print(week())\n        print(day())\n")
+        windowed(
+            scene,
+            f"carries {handle[P]}",
+            ("clock.py", block),
+            f"carries {handle[Q]}",
+            ("clock.py", added),
+            f"done {handle[P]}",
+            f"done {handle[Q]}",
+        )
+        body = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, Q))
+        before, after = self.sides(scene, body, "clock.py")
+        self.assertEqual(before, block.splitlines(keepends=True))  # the first piece's block, as it stands
+        self.assertEqual(after, added.splitlines(keepends=True))  # the real file the writer reads
+        self.assertEqual([line for line in after if line not in before], ["        print(day())\n"])  # its change
 
 
 class StrayCallTests(unittest.TestCase):
