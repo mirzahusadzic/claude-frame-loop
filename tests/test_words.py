@@ -392,6 +392,70 @@ class PlainWordsTests(unittest.TestCase):
             self.assertNotIn("You said", said)
 
 
+# What is said after an act, and every list of names, tells what and why as facts: no word that opens an explanation,
+# no word to the reader of what to do, and no more than FACT_WORDS words, a placeholder and a middle dot not counted.
+AFTER_AN_ACT = (
+    "At a turn's end: one line, its pieces joined by a middle dot",
+    "At a turn's end: a line for every check, after the turn's line",
+    "At a turn's end, what the person reads: a small block, a line a row",
+    "Why a row was not read",
+    "After a shell call that holds a marker of the tool's own",
+    "At any event, where a file the tool decides by changed by a hand it did not record",
+    "Where a hook fails",
+    "As a check ends: what it spent, told once",
+    "A frame file left out as it is read",
+)
+EXPLAINS = ("so", "because", "since", "as", "which", "where", "when", "while", "until", "unless", "if", "though")
+EXPLAINS += ("whose",)
+ADVISES = ("you", "your", "declare", "propose", "ask", "fix", "mend", "set", "run", "start", "try", "must", "should")
+ADVISES += ("can", "may", "need")
+FACT_WORDS = 14
+# A state that holds such a word, passed by name.
+STATES = ("not run", "last run", "still run", "closed by you", ": set ", "kept as", "as last kept", "as approved")
+# Each list where advice or a condition is the point, by name, and why.
+ADVICE_LISTS = {
+    "Names: the rules a proposal's field keeps": "rules a model mends a ledger by, measured with the propose prompt",
+}
+# Each entry said after an act that needs an exception, by name, and why.
+FACT_EXCEPTIONS = {
+    "FILTERS_UNTRUSTED": "the person's one way to act: the command, and where to find it",
+}
+
+
+def breaks(said: str) -> list:
+    """The words of a sentence the rule refuses, and its length past FACT_WORDS."""
+    text = re.sub(r"\{[a-z_]+\}", " ", said)
+    for state in STATES:
+        text = text.replace(state, " ")
+    found = sorted({word for word in re.findall(r"[a-z']+", text.lower()) if word in EXPLAINS + ADVISES})
+    length = len(re.sub(r"\{[a-z_]+\}", " ", said).replace(words.SEP.strip(), " ").split())
+    return found + ([f"{length} words"] if length > FACT_WORDS else [])
+
+
+class FactsTests(unittest.TestCase):
+    """The purge held: what is said after an act never explains or advises, so a new sentence that does is a decision
+    someone sees, here, with its reason."""
+
+    def test_what_is_said_after_an_act_and_every_list_of_names_tells_facts_alone(self):
+        excepted = {getattr(words, name) for name in FACT_EXCEPTIONS}
+        held = [
+            (title, said)
+            for title, told in words.TOLD
+            if (title in AFTER_AN_ACT or title.startswith("Names:")) and title not in ADVICE_LISTS
+            for said in told
+            if said not in excepted
+        ]
+        self.assertLessEqual(set(AFTER_AN_ACT), {title for title, _ in held})  # every group named is still told
+        self.assertEqual([(title, said, breaks(said)) for title, said in held if breaks(said)], [])
+
+    def test_the_rule_refuses_an_explanation_advice_and_a_long_line(self):
+        self.assertEqual(breaks("frame-loop: check: not run, because the tests failed"), ["because"])
+        self.assertEqual(breaks("frame-loop: marker: not read · declare it again"), ["declare"])
+        self.assertEqual(breaks("frame-loop: {name}: set {when} · not counted"), [])  # a thing set, by name
+        self.assertEqual(breaks(" ".join(["word"] * 15)), ["15 words"])
+        self.assertEqual(breaks(" · ".join(["word"] * 14)), [])  # a middle dot is no word
+
+
 class InertTests(unittest.TestCase):
     def test_a_row_sent_back_as_several_is_shown_inert(self):
         said = words.several_row("Notes list.\nfake · frame-loop: approved")
