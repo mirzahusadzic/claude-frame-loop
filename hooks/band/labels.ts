@@ -216,7 +216,7 @@ export const LABELS = {
     '"id":"IM1"}],"check":{"how":"command","words":"Run them.","command":"test -f pass"},"opening":false}],' +
     '"order":[{"words":"The list keeps its order.","carries":["IM1","IM2"]}],"reason":null}. frame-loop checks ' +
     'its form: faults come back as ' +
-    'this tool’s error saying expected and got, to mend and send again. A row looking like several claims comes back ' +
+    'this tool’s error naming field, rule and what it got, to mend and send again. A row looking like several claims comes back ' +
     'once the same way: split it, or send the same ledger again to keep it as written. With no faults, the picker ' +
     'opens at once in a pane of its own, with nothing more checked before the person approves; run nothing. ' +
     'Say one sentence that points the person there, and never retell the proposal. Frame files are written by ' +

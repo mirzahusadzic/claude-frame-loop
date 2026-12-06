@@ -95,10 +95,10 @@ frame-loop: {thing}: {reason}
 {reason} · left out
 from a release before 0.3 · left out
 frame-loop: .frame/frame.json: from a release before 0.3 · kept as {path}
-{field}: {mismatch}
-expected {expected}, got {got}
-keys it does not read: {keys}
-keys it lacks: {keys}
+{field} · {mismatch}
+{expected} · got {got}
+extra keys: {keys}
+missing keys: {keys}
 ````
 
 ### Names: why a frame file is left out
@@ -368,77 +368,77 @@ m
 ````text
 the proposal as a whole
 frame-loop: propose: {reason}
-words on one line, with no line break, control or separator in them
+words on one line, with no line break, control or separator
 a list of one or more lines of words
 a list
 a list of one or more
-words that no other claim here has
-the claim reversed as the tool makes it from the claim's words alone: «It is not so that » and the claim
-the number 2, for a frame of pieces at the root
-"" for the root, or the path of a folder from it, such as "src/api"
-the place of its own file, since a row is put with a piece of its own place
-words with a command and the piece it checks or the contract it keeps, or untouched and neither
-a provider and dependents where it is a contract, and neither elsewhere
-the words of steps of the order: one that provides, then one or more others that use it
+words no other claim here has
+«It is not so that » and the claim
+the number 2
+"" for the root, or a folder's path from it
+the place of its own file
+a command with the piece or contract it checks, or untouched with neither
+a provider and dependents for a contract alone
+the words of a step that provides, then of one or more that use it
 "work" or "parts"
-what a reading of the finished work is expected to say, written before any reading: "fulfilled" or "open"
+"fulfilled" or "open"
 "open" or "rest"
 rest with a ground and a whose, or open with neither
-true, where frame-loop found the plan stands as it is, and absent elsewhere
+true where frame-loop found the plan stands, else absent
 "person"
-words with one of command or untouched
-"piece", a plan a ledger builds, or "close", the reason-alone close of tasks
-"" for the root, where a piece stands for now
-the person's request as the band saw it, the first line of the prompt that laid it out
-the digest of the prompt the band gave for this request, as the band sends it
-an id of a letter and up to 31 more letters, digits, dots, dashes or underscores, such as UP1
-an id that no other item has
+words with a command or untouched
+"piece" or "close"
+"", the root
+the person's request as the band saw it
+the digest of the prompt the band gave
+a letter, then up to 31 letters, digits, dots, dashes or underscores
+an id no other item has
 one of user_posture, product_posture, sponsor_posture, architecture, implementation, evidence, uncertainty or consequence
 one of commitment, interpretation, implementation, evidence, unknown or consequence
 one of declared, source_supported, proposed or unverified
 one of established, observed, proposed, disputed, unknown or missing
-an object of kind lines with path, from and to; of kind item with id; or of kind external with words
-the path of a file from the top of the project, such as "src/app.py"
-two line numbers from 1, the first no greater than the second
-the id of another item of the ledger
-words that name no item by its id, such as UP1: say in words what that item says, as the link to it lives in rests and carries alone
-a row's words of at most 80 characters: one short plain sentence that says what the person gets or sees
-one sentence, since a row says one thing
-words that open with what the person gets or sees, never with a path; the files go in rests
-words with none of this ledger's own words, layer, role, provenance, ledger, item, piece, part, claim or account, but those the person used
-a question that asks one thing the person can answer with yes, and ends on its question mark
-a reference of kind item to a commitment the person declared
-the id of an item that is not proposed work: the work rests on the declared commitment it serves, so put this commitment's id in that item's rests in its place
-the number of its step in the order of work, from 1
-true only where the check cannot be decided in one go; false for command and untouched checks
+lines with path, from and to; item with id; or external with words
+a file's path from the root
+two line numbers from 1, in order
+the id of another item
+no item's id, as UP1, in the words
+at most 80 characters
+one sentence
+no path at the start
+none of this ledger's own words
+one question with yes for an answer, ending on «?»
+an item reference to a declared commitment
+a declared commitment rests on no proposed work
+a step's number, from 1
+true only where it cannot be checked in one go
 "command", "seen", "person" or "untouched"
-a check with a command where it is checked by a command, and with none elsewhere
-a check with paths where it is a path rule, and with none elsewhere
-false, since what a command or a path rule checks is checked in one go
-how it is checked, since a proposed item says so, unless it needs opening
-a list of one step or more, the order of work
-words that no item and no other step has
-a list of the ids of the items the step carries, one or more
-the id of an item to work: checked by a command, in the work or by the person, needing opening, or an unknown
-an id that no other step carries
-carried by a step of the order of work, as every item to work is, or for a declared commitment with no check, under an item a step carries, at any depth, since nothing else could ever pass it
-an item carried in a step no earlier than those of the items it rests on
-an item that does not rest on itself through others
-the rows and checks its ledger builds, as frame-loop builds them
+a command only where it is checked by a command
+paths only for a path rule
+false for a command or a path rule
+how it is checked, unless it needs opening
+a list of one step or more
+words no item and no other step has
+a list of one id or more
+an item checked by command, seen or person, one needing opening, or an unknown
+carried by one step
+carried by a step, or resting under an item a step carries
+carried no earlier than the items it rests on
+an item that does not rest on itself
+the rows and checks its ledger builds
 an object of exactly {keys}
 an object of {keys}, and maybe {maybe}
 an object of {keys}
 an empty object
 {shown}…
-`reason.about`: expected the words of a claim at {place} as the frame stands, got «{about}»; to close a task as it stands, send the reason alone
+`reason.about` · the words of a row at {place} · got «{about}» · the reason alone, no items, closes rows as they stand
 Proposal {id} is kept on this machine, for the person to pick from.
-frame-loop: «{words}» has passed, so the close leaves it as it is
-frame-loop: propose: not kept; mend what its faults name, and propose it again
-frame-loop: propose: not kept yet: {n} of {m} rows may say more than one thing; split each into rows of one claim, or send the same proposal again to keep it as written
-frame-loop: propose: «{words}»: may say more than one thing
-{id}: rests on {path}, which is no plain file of the project as it stands
-{id}: rests on lines of {path} past its end, at line {n}
-{id}: already names «{words}» in the frame; give the item another id
+frame-loop: «{words}»: passed · not closed
+frame-loop: propose: not kept
+frame-loop: propose: not kept · {n} of {m} rows may say several things · sent again, kept as written
+frame-loop: propose: «{words}» · one claim a row
+{id} · rests on {path} · not a file of the project
+{id} · rests on {path} · line {n} past its end
+{id} · id taken by «{words}»
 ````
 
 ### The writer, the switch and filter trust: the person's own hand, which the band calls
@@ -670,7 +670,7 @@ refused: only at the person’s word, and no change of theirs stands to proposal
 the picker keeps it
 refused while the check of the last turn runs; propose again once it ends
 frame-loop: look: could not hold the ticks and switch to the person’s word this time:
-Put the person’s request to them in frame-loop’s picker, laid out as a ledger. Call it first with only `title`: it keeps nothing and answers with the prompt that lays the request out. Answer that prompt in the next call: `items`, each { id, words, layer, role, provenance, status, rests, check, opening }, and `order`, the order of work, each step { words, carries }: its words what its work makes so, one claim and never an activity, in words of its own that no item and no other step has, and it carries the ids of its items. frame-loop builds the proposal from the ledger: each step a piece, worked, checked and judged once as it is done, and each item it carries a row of that piece or its command. One claim a row: an item saying several things becomes several items, and a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes back. Each takes one of two roads. What a person using or running the software could see for themselves is checked "seen", in the work. What only a run can show is checked by a "command" failing while it is not so: how the software is made, what it is built from, a number inside it, a published test vector. What only the person can settle, such as the meaning you took of a word of theirs, is checked by the "person", its words one line asking them. A rule that paths stay unchanged is "untouched", with its `paths`, and no step carries it. What cannot be checked in one go has `opening` true, and stays open until it is opened. What nothing here can show, such as how it runs on another operating system, has the role "unknown": the person takes it as a risk as they approve, and it keeps nothing open. A step carries each that needs opening and each unknown. A commitment the person declared that no step carries stands above the pieces, and is read in its own words once the pieces resting on it pass. What you found, with no check, is shown under each row resting on it and never read. `rests`: { kind: "lines", path, from, to } for lines of a file of the project, { kind: "item", id } for another item, { kind: "external", words } for anything else; none for nothing. A proposed item says how it is checked or needs opening, and each item to work is carried by one step, no earlier than the steps of the items it rests on. `status` is what you say of it now; frame-loop works out its own. `reason` null, or { words, about } where a mismatch brought it back. `about` is one task's or extra's words or a list; to close them as they stand, send the reason alone, no items. A ledger in full: {"title":"Notes","items":[{"id":"UP1","words":"Notes stay in order.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established","rests":[],"check":null,"opening":false},{"id":"IM1","words":"The list sorts notes.","layer":"implementation","role":"implementation","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"UP1"}],"check":{"how":"seen","words":"The list shows notes in order."},"opening":false},{"id":"IM2","words":"Tests pass.","layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"IM1"}],"check":{"how":"command","words":"Run them.","command":"test -f pass"},"opening":false}],"order":[{"words":"The list keeps its order.","carries":["IM1","IM2"]}],"reason":null}. frame-loop checks its form: faults come back as this tool’s error saying expected and got, to mend and send again. A row looking like several claims comes back once the same way: split it, or send the same ledger again to keep it as written. With no faults, the picker opens at once in a pane of its own, with nothing more checked before the person approves; run nothing. Say one sentence that points the person there, and never retell the proposal. Frame files are written by frame-loop at the person’s approval, never by you; the approval stays on their machine, never in a frame file.
+Put the person’s request to them in frame-loop’s picker, laid out as a ledger. Call it first with only `title`: it keeps nothing and answers with the prompt that lays the request out. Answer that prompt in the next call: `items`, each { id, words, layer, role, provenance, status, rests, check, opening }, and `order`, the order of work, each step { words, carries }: its words what its work makes so, one claim and never an activity, in words of its own that no item and no other step has, and it carries the ids of its items. frame-loop builds the proposal from the ledger: each step a piece, worked, checked and judged once as it is done, and each item it carries a row of that piece or its command. One claim a row: an item saying several things becomes several items, and a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes back. Each takes one of two roads. What a person using or running the software could see for themselves is checked "seen", in the work. What only a run can show is checked by a "command" failing while it is not so: how the software is made, what it is built from, a number inside it, a published test vector. What only the person can settle, such as the meaning you took of a word of theirs, is checked by the "person", its words one line asking them. A rule that paths stay unchanged is "untouched", with its `paths`, and no step carries it. What cannot be checked in one go has `opening` true, and stays open until it is opened. What nothing here can show, such as how it runs on another operating system, has the role "unknown": the person takes it as a risk as they approve, and it keeps nothing open. A step carries each that needs opening and each unknown. A commitment the person declared that no step carries stands above the pieces, and is read in its own words once the pieces resting on it pass. What you found, with no check, is shown under each row resting on it and never read. `rests`: { kind: "lines", path, from, to } for lines of a file of the project, { kind: "item", id } for another item, { kind: "external", words } for anything else; none for nothing. A proposed item says how it is checked or needs opening, and each item to work is carried by one step, no earlier than the steps of the items it rests on. `status` is what you say of it now; frame-loop works out its own. `reason` null, or { words, about } where a mismatch brought it back. `about` is one task's or extra's words or a list; to close them as they stand, send the reason alone, no items. A ledger in full: {"title":"Notes","items":[{"id":"UP1","words":"Notes stay in order.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established","rests":[],"check":null,"opening":false},{"id":"IM1","words":"The list sorts notes.","layer":"implementation","role":"implementation","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"UP1"}],"check":{"how":"seen","words":"The list shows notes in order."},"opening":false},{"id":"IM2","words":"Tests pass.","layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"IM1"}],"check":{"how":"command","words":"Run them.","command":"test -f pass"},"opening":false}],"order":[{"words":"The list keeps its order.","carries":["IM1","IM2"]}],"reason":null}. frame-loop checks its form: faults come back as this tool’s error naming field, rule and what it got, to mend and send again. A row looking like several claims comes back once the same way: split it, or send the same ledger again to keep it as written. With no faults, the picker opens at once in a pane of its own, with nothing more checked before the person approves; run nothing. Say one sentence that points the person there, and never retell the proposal. Frame files are written by frame-loop at the person’s approval, never by you; the approval stays on their machine, never in a frame file.
 the items of the ledger, one claim each: what you propose and what you found
 its id, such as UP1: a letter, then letters, digits, dots, dashes or underscores
 what it rests on: lines of a file of the project, another item, or something outside it; empty for nothing

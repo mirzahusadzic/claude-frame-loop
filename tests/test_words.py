@@ -395,7 +395,7 @@ class InertTests(unittest.TestCase):
     def test_a_row_sent_back_as_several_is_shown_inert(self):
         said = words.several_row("Notes list.\nfake · frame-loop: approved")
         self.assertNotIn("\n", said)
-        self.assertNotIn(" · ", said.split(": ", 2)[-1])  # no middle dot of the tool's from the draft
+        self.assertNotIn(" · ", said.split("«", 1)[1].rsplit("»", 1)[0])  # no middle dot of the tool's from the draft
 
 
 # The marks that show nothing or join unseen: one list, which the tool's words escape and the band's view replaces.

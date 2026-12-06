@@ -58,7 +58,7 @@ class WordsTests(unittest.TestCase):
         for value in ("标签" * 40, "👍🏽" * 40, "e\u0301" * 80):
             with self.subTest(value=value[:2]):
                 said = words.unformed(claims.Unformed("title", "line", value))
-                got = said.split(", got ", 1)[1]
+                got = said.split(" · got ", 1)[1]
                 self.assertTrue(got.endswith("…"))
                 self.assertLessEqual(cells.cells(got[:-1]), words.GOT_CELLS)
                 cut = got[1:-1]  # whole characters: no tone, accent or half of one left over

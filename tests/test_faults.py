@@ -65,7 +65,7 @@ class FrameFileTests(unittest.TestCase):
 
     def test_a_field_out_of_its_form(self):
         text = json.dumps(frame("", [claim(C, owner="me")]))
-        line = 'frame-loop: .frame/frame.json: `claims[0].owner`: expected "work" or "parts", got "me" · left out'
+        line = 'frame-loop: .frame/frame.json: `claims[0].owner` · "work" or "parts" · got "me" · left out'
         self.held(text, line)
 
     def test_a_frame_of_an_earlier_release_is_left_out(self):
@@ -79,7 +79,7 @@ class KeysTests(unittest.TestCase):
 
     def test_a_frame_with_a_key_too_many_and_one_too_few_names_those_two_alone(self):
         held = {key: value for key, value in frame("", [claim(C)]).items() if key != "holds"}
-        line = "frame-loop: .frame/frame.json: keys it does not read: notes; keys it lacks: holds · left out"
+        line = "frame-loop: .frame/frame.json: extra keys: notes · missing keys: holds · left out"
         FrameFileTests.held(self, json.dumps({**held, "notes": []}), line)
         for right in ("version", "place", "claims"):
             self.assertNotIn(right, line.split(": ", 2)[2])
@@ -89,7 +89,7 @@ class KeysTests(unittest.TestCase):
         FrameFileTests.held(
             self,
             text,
-            "frame-loop: .frame/frame.json: `claims[0]`: keys it does not read: old · left out",
+            "frame-loop: .frame/frame.json: `claims[0]` · extra keys: old · left out",
         )
 
 
@@ -427,12 +427,12 @@ class ProposeTests(unittest.TestCase):
         said = scene.propose(
             lay([entry("R", "The list keeps the order.", rests=rests)], [("The list is kept.", ["R"])])
         )
-        self.assertEqual(said["said"], "frame-loop: propose: not kept; mend what its faults name, and propose it again")
+        self.assertEqual(said["said"], "frame-loop: propose: not kept")
         self.assertEqual(
             said["faults"],
             [
-                "frame-loop: propose: R: rests on lines of notes.py past its end, at line 3",
-                "frame-loop: propose: R: rests on gone.py, which is no plain file of the project as it stands",
+                "frame-loop: propose: R · rests on notes.py · line 3 past its end",
+                "frame-loop: propose: R · rests on gone.py · not a file of the project",
             ],
         )
         said = scene.propose(
@@ -440,16 +440,13 @@ class ProposeTests(unittest.TestCase):
         )
         self.assertEqual(
             said["faults"],
-            [
-                "frame-loop: propose: `title`: expected words on one line, with no line break, control or separator in "
-                "them, got 7"
-            ],
+            ["frame-loop: propose: `title` · words on one line, with no line break, control or separator · got 7"],
         )
 
     def test_a_proposal_that_is_not_json_and_one_with_no_request_seen(self):
         scene = Scene(self)
         self.assertEqual(
-            scene.propose("{")["faults"], [f"frame-loop: propose: {scene.outside / 'proposal.json'}: not JSON"]
+            scene.propose("{")["faults"], [f"frame-loop: propose: {scene.outside / 'proposal.json'} · not JSON"]
         )
         said = scene.propose(
             {**lay([entry("R", "The list keeps the order.")], [("The list is kept.", ["R"])]), "asked": ""}

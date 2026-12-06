@@ -92,7 +92,7 @@ class PiecesTests(unittest.TestCase):
             with self.subTest(kept=kept):  # what those builds never wrote there stays, and the form names it
                 tree = loaded(self, {**bare, **kept})
                 self.assertEqual(list(tree.frames), [])
-                self.assertIn(f"keys it does not read: {named}", tree.faults[""])
+                self.assertIn(f"extra keys: {named}", tree.faults[""])
 
     def test_each_earlier_form_the_tool_wrote_is_read_mended_or_left_out_with_its_way_on(self):
         def project(form):

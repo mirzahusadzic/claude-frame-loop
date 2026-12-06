@@ -263,7 +263,7 @@ class ProposeTests(unittest.TestCase):
             "`status` is what you say of it now; frame-loop works out its own",
             "`reason` null, or { words, about }",
             LEDGER_LEAD,
-            "faults come back as this tool’s error saying expected and got",
+            "faults come back as this tool’s error naming field, rule and what it got",
             "to mend and send again",
             "send the same ledger again to keep it as written",
             "the picker opens at once in a pane of its own",
@@ -560,7 +560,7 @@ class SeveralTests(unittest.TestCase):
                 "faults": [words.several_row(two), words.several_row("The tests pass; the linter too.")],
             },
         )
-        self.assertIn("send the same proposal again to keep it as written", said["said"])
+        self.assertIn("sent again, kept as written", said["said"])  # what sending it again does
         self.assertIn("send the same ledger again to keep it as written", _label("tool"))
         self.assertEqual(kept(scene), [])
         code, said = scene.by_hand("propose", str(file), "--again")
@@ -575,12 +575,10 @@ class SeveralTests(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertEqual(
                     words.several(n, 11),
-                    f"frame-loop: propose: not kept yet: {n} of 11 rows may say more than one thing; split each into "
-                    "rows of one claim, or send the same proposal again to keep it as written",
+                    f"frame-loop: propose: not kept · {n} of 11 rows may say several things · sent again, kept as "
+                    "written",
                 )
-        self.assertEqual(
-            words.several_row("a, b and c"), "frame-loop: propose: «a, b and c»: may say more than one thing"
-        )
+        self.assertEqual(words.several_row("a, b and c"), "frame-loop: propose: «a, b and c» · one claim a row")
 
     def test_propose_names_one_row_and_says_split_it(self):
         scene = Scene(self)
@@ -591,7 +589,7 @@ class SeveralTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(said["said"], words.several(1, 1))
         self.assertEqual(said["faults"], [words.several_row(one)])
-        self.assertIn("split each into rows of one claim", said["said"])
+        self.assertIn("one claim a row", said["faults"][0])  # the rule it breaks, by its name
         self.assertNotIn("each say", said["said"])
 
     def test_a_row_out_of_form_is_told_by_its_fault_first(self):

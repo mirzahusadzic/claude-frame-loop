@@ -237,7 +237,7 @@ class RelaidTests(unittest.TestCase):
         self.approved(lay([declared("UP1", TASK), self.command("C", "The list tests pass.", ["UP1"])], [(P, ["C"])]))
         code, answer = scene.approving(waiting["id"], "--ticked", "0,1")
         self.assertEqual(code, 1)
-        why = '`claims[2].words`: expected words that no other claim here has, got "Notes keep the order they came in."'
+        why = '`claims[2].words` · words no other claim here has · got "Notes keep the order they came in."'
         self.assertEqual(answer["said"], words.plan_left_out(ROOT, why))
         self.assertTrue(answer["said"].startswith(words.NOT_TAKEN.split("{fault}")[0]), answer["said"])  # no advice
         self.assertNotIn(words.LEFT_OUT_UNTIL.format(reason=""), answer["said"])  # never a file of the tool's own
@@ -251,7 +251,7 @@ class RelaidTests(unittest.TestCase):
         ]
         said = scene.propose(lay(fresh, [("Notes can be exported.", ["E"])]))
         self.assertIsNone(said["id"])
-        got = '`claims[2].words`: expected words that no other claim here has, got "Notes keep the order they came in."'
+        got = '`claims[2].words` · words no other claim here has · got "Notes keep the order they came in."'
         self.assertEqual(said["faults"], [words.ledger_left_out(got)])
         self.assertNotIn(words.LEFT_OUT_UNTIL.format(reason=""), " ".join(said["faults"]) + said["said"])  # no file
 

@@ -250,11 +250,11 @@ TOO_LARGE = "larger than {n} bytes"
 UNREADABLE = "unreadable"
 TWICE = "the key «{key}» appears twice in one object"
 FILE_ITSELF = "the whole file"
-UNFORMED = "{field}: {mismatch}"  # the field left out where it is the file as a whole
-EXPECTED_GOT = "expected {expected}, got {got}"
-# An object whose keys are not its form's: the keys it does not read, and those it lacks, never the ones that are right.
-KEYS_EXTRA = "keys it does not read: {keys}"
-KEYS_LACKS = "keys it lacks: {keys}"
+UNFORMED = "{field} · {mismatch}"  # the field left out where it is the file as a whole
+EXPECTED_GOT = "{expected} · got {got}"
+# An object whose keys are not its form's: the extra keys, and the missing ones, never the ones that are right.
+KEYS_EXTRA = "extra keys: {keys}"
+KEYS_LACKS = "missing keys: {keys}"
 MISPLACED = "its place is not the folder it lies in"
 OWNER = "«{words}»: owned by {owner} and narrows a row"
 # A frame of pieces, version 2: a row put with another of its place is read with that piece, and a command names the
@@ -614,37 +614,34 @@ ACCOUNTS_DROPPED = "  dropped · {fault} · {line}"
 PROPOSAL_ITSELF = "the proposal as a whole"
 PROPOSAL_FAULT = FAULT.format(thing="propose", reason="{reason}")
 INSIDE += (PROPOSAL_FAULT,)
-# What a field of the form must be, and what it got instead, as a fault says them.
+# What a field of the form must be, as a fault names it: the allowed values, or the rule's short name as the propose
+# rules word it. No example, no why, no advice: the rules themselves are the propose tool's.
 EXPECTED = {
-    "line": "words on one line, with no line break, control or separator in them",
+    "line": "words on one line, with no line break, control or separator",
     "lines": "a list of one or more lines of words",
     "list": "a list",
     "claims": "a list of one or more",  # a frame file's claims, and a ledger's items
-    "unique": "words that no other claim here has",
-    "reversed": (
-        "the claim reversed as the tool makes it from the claim's words alone: «It is not so that » and the claim"
-    ),
-    "version": "the number 2, for a frame of pieces at the root",
-    "place": '"" for the root, or the path of a folder from it, such as "src/api"',
-    "piece-place": "the place of its own file, since a row is put with a piece of its own place",
-    "piece-hold": "words with a command and the piece it checks or the contract it keeps, or untouched and neither",
-    "check-contract": "a provider and dependents where it is a contract, and neither elsewhere",
-    "contract-steps": "the words of steps of the order: one that provides, then one or more others that use it",
+    "unique": "words no other claim here has",
+    "reversed": "«It is not so that » and the claim",
+    "version": "the number 2",
+    "place": '"" for the root, or a folder\'s path from it',
+    "piece-place": "the place of its own file",
+    "piece-hold": "a command with the piece or contract it checks, or untouched with neither",
+    "check-contract": "a provider and dependents for a contract alone",
+    "contract-steps": "the words of a step that provides, then of one or more that use it",
     "owner": '"work" or "parts"',
-    "predicts": (
-        'what a reading of the finished work is expected to say, written before any reading: "fulfilled" or "open"'
-    ),
+    "predicts": '"fulfilled" or "open"',
     "state": '"open" or "rest"',
     "closed": "rest with a ground and a whose, or open with neither",
-    "kept-true": "true, where frame-loop found the plan stands as it is, and absent elsewhere",
+    "kept-true": "true where frame-loop found the plan stands, else absent",
     "whose": '"person"',
-    "hold": "words with one of command or untouched",
-    "kind": '"piece", a plan a ledger builds, or "close", the reason-alone close of tasks',
-    "piece-root": '"" for the root, where a piece stands for now',
-    "asked": "the person's request as the band saw it, the first line of the prompt that laid it out",
-    "laid": "the digest of the prompt the band gave for this request, as the band sends it",
-    "ledger-id": "an id of a letter and up to 31 more letters, digits, dots, dashes or underscores, such as UP1",
-    "ledger-id-unique": "an id that no other item has",
+    "hold": "words with a command or untouched",
+    "kind": '"piece" or "close"',
+    "piece-root": '"", the root',
+    "asked": "the person's request as the band saw it",
+    "laid": "the digest of the prompt the band gave",
+    "ledger-id": "a letter, then up to 31 letters, digits, dots, dashes or underscores",
+    "ledger-id-unique": "an id no other item has",
     "layer": (
         "one of user_posture, product_posture, sponsor_posture, architecture, implementation, evidence, "
         "uncertainty or consequence"
@@ -652,74 +649,56 @@ EXPECTED = {
     "role": "one of commitment, interpretation, implementation, evidence, unknown or consequence",
     "provenance": "one of declared, source_supported, proposed or unverified",
     "status": "one of established, observed, proposed, disputed, unknown or missing",
-    "ref": "an object of kind lines with path, from and to; of kind item with id; or of kind external with words",
-    "ref-path": 'the path of a file from the top of the project, such as "src/app.py"',
-    "ref-lines": "two line numbers from 1, the first no greater than the second",
-    "ref-item": "the id of another item of the ledger",
-    "words-alone": (
-        "words that name no item by its id, such as UP1: say in words what that item says, as the link to it lives "
-        "in rests and carries alone"
-    ),
-    "row-long": (
-        "a row's words of at most 80 characters: one short plain sentence that says what the person gets or sees"
-    ),
-    "row-sentences": "one sentence, since a row says one thing",
-    "row-path": "words that open with what the person gets or sees, never with a path; the files go in rests",
-    "row-own-words": (
-        "words with none of this ledger's own words, layer, role, provenance, ledger, item, piece, part, claim or "
-        "account, but those the person used"
-    ),
-    "row-question": "a question that asks one thing the person can answer with yes, and ends on its question mark",
-    "ref-commitment": "a reference of kind item to a commitment the person declared",
-    "ref-served": (
-        "the id of an item that is not proposed work: the work rests on the declared commitment it serves, so put "
-        "this commitment's id in that item's rests in its place"
-    ),
-    "step-number": "the number of its step in the order of work, from 1",
-    "opening": "true only where the check cannot be decided in one go; false for command and untouched checks",
+    "ref": "lines with path, from and to; item with id; or external with words",
+    "ref-path": "a file's path from the root",
+    "ref-lines": "two line numbers from 1, in order",
+    "ref-item": "the id of another item",
+    "words-alone": "no item's id, as UP1, in the words",
+    "row-long": "at most 80 characters",
+    "row-sentences": "one sentence",
+    "row-path": "no path at the start",
+    "row-own-words": "none of this ledger's own words",
+    "row-question": "one question with yes for an answer, ending on «?»",
+    "ref-commitment": "an item reference to a declared commitment",
+    "ref-served": "a declared commitment rests on no proposed work",
+    "step-number": "a step's number, from 1",
+    "opening": "true only where it cannot be checked in one go",
     "how": '"command", "seen", "person" or "untouched"',
-    "check-command": "a check with a command where it is checked by a command, and with none elsewhere",
-    "check-paths": "a check with paths where it is a path rule, and with none elsewhere",
-    "opening-run": "false, since what a command or a path rule checks is checked in one go",
-    "checked": "how it is checked, since a proposed item says so, unless it needs opening",
-    "order": "a list of one step or more, the order of work",
-    "step-words": "words that no item and no other step has",
-    "carries": "a list of the ids of the items the step carries, one or more",
-    "carry-worked": (
-        "the id of an item to work: checked by a command, in the work or by the person, needing opening, or an unknown"
-    ),
-    "carried-once": "an id that no other step carries",
-    "uncarried": (
-        "carried by a step of the order of work, as every item to work is, or for a declared commitment with no check, "
-        "under an item a step carries, at any depth, since nothing else could ever pass it"
-    ),
-    "before": "an item carried in a step no earlier than those of the items it rests on",
-    "cycle": "an item that does not rest on itself through others",
-    "built": "the rows and checks its ledger builds, as frame-loop builds them",
+    "check-command": "a command only where it is checked by a command",
+    "check-paths": "paths only for a path rule",
+    "opening-run": "false for a command or a path rule",
+    "checked": "how it is checked, unless it needs opening",
+    "order": "a list of one step or more",
+    "step-words": "words no item and no other step has",
+    "carries": "a list of one id or more",
+    "carry-worked": "an item checked by command, seen or person, one needing opening, or an unknown",
+    "carried-once": "carried by one step",
+    "uncarried": "carried by a step, or resting under an item a step carries",
+    "before": "carried no earlier than the items it rests on",
+    "cycle": "an item that does not rest on itself",
+    "built": "the rows and checks its ledger builds",
 }
 KEYS_EXACTLY = "an object of exactly {keys}"
 KEYS_MAYBE = "an object of {keys}, and maybe {maybe}"
 GOT_KEYS = "an object of {keys}"
 GOT_EMPTY = "an empty object"
 GOT_CUT = "{shown}…"
+# What the field must be, what it got, and what a reason sent alone does, as the propose tool says it.
 REASON_UNKNOWN = (
-    "`reason.about`: expected the words of a claim at {place} as the frame stands, got «{about}»; to close a task as "
-    "it stands, send the reason alone"
+    "`reason.about` · the words of a row at {place} · got «{about}» · the reason alone, no items, closes rows as "
+    "they stand"
 )
 PROPOSED = "Proposal {id} is kept on this machine, for the person to pick from."
-CLOSE_PASSED = "frame-loop: «{words}» has passed, so the close leaves it as it is"  # a task a close names
-NOT_PROPOSED = "frame-loop: propose: not kept; mend what its faults name, and propose it again"
+CLOSE_PASSED = "frame-loop: «{words}»: passed · not closed"  # a task a close names
+NOT_PROPOSED = "frame-loop: propose: not kept"
 FAULTS += (NOT_PROPOSED,)
-# Rows that may say more than one thing: a head with how many, and a line a row; one next step for them all.
-SEVERAL = (
-    "frame-loop: propose: not kept yet: {n} of {m} rows may say more than one thing; split each into rows of one "
-    "claim, or send the same proposal again to keep it as written"
-)
-SEVERAL_ROW = "frame-loop: propose: «{words}»: may say more than one thing"
+# Rows that may say more than one thing: a head with how many and what sending it again does, and a line a row.
+SEVERAL = "frame-loop: propose: not kept · {n} of {m} rows may say several things · sent again, kept as written"
+SEVERAL_ROW = "frame-loop: propose: «{words}» · one claim a row"
 FAULTS += (SEVERAL, SEVERAL_ROW)
-LEDGER_NO_FILE = "{id}: rests on {path}, which is no plain file of the project as it stands"
-LEDGER_PAST_END = "{id}: rests on lines of {path} past its end, at line {n}"
-LEDGER_ID_TAKEN = "{id}: already names «{words}» in the frame; give the item another id"
+LEDGER_NO_FILE = "{id} · rests on {path} · not a file of the project"
+LEDGER_PAST_END = "{id} · rests on {path} · line {n} past its end"
+LEDGER_ID_TAKEN = "{id} · id taken by «{words}»"
 # A proposal's faults as whole lines: a field and what it got against its form, a key twice, each reason of its own.
 FAULTS += tuple(
     PROPOSAL_FAULT.format(reason=reason)
@@ -1714,7 +1693,7 @@ def _mismatch(fault) -> str:
     extra = sorted(str(key) for key in fault.value if key not in required and key not in optional)
     lacks = [key for key in required if key not in fault.value]
     said = [KEYS_EXTRA.format(keys=listed(extra))] if extra else []
-    return "; ".join(said + ([KEYS_LACKS.format(keys=listed(lacks))] if lacks else []))
+    return SEP.join(said + ([KEYS_LACKS.format(keys=listed(lacks))] if lacks else []))
 
 
 def _field(where: str) -> str:
