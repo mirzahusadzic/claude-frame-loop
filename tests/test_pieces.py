@@ -573,18 +573,18 @@ class DeclaredTests(unittest.TestCase):
         self.assertNotIn(outside, said)
         self.assertNotEqual(machine.live(scene.where, scene.session).get("alert"), outside)
 
-    def test_work_outside_the_plan_is_told_no_more_once_the_next_piece_carried_takes_its_lines(self):
+    def test_work_outside_the_plan_stays_told_when_a_piece_carried_later_leaves_its_lines(self):
         scene, handle = approved(self)
         scene.hook("UserPromptSubmit", prompt="Add a flag.")
-        scene.write("flag.py", "utc = True\n")  # no piece carried: its lines wait for the plan's next piece
+        scene.write("flag.py", "utc = True\n")  # no piece carried: its lines are no piece's
         said = shown(scene.hook("Stop", stop_hook_active=False))
         self.assertIn(alert(words.outside_plan(1)), said.splitlines())  # under the block's head
         self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 1)
         scene.hook("UserPromptSubmit", prompt="Declare it.")
-        scene.shell(f": frame-loop carries {handle}", call="c1")  # the next piece carried takes them, untouched
+        scene.shell(f": frame-loop carries {handle}", call="c1")  # the next piece carried takes none of them
         scene.shell(f": frame-loop done {handle}", call="d1")
         scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 0)  # its piece's work now
+        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 1)  # still no piece's
 
     def test_work_outside_the_plan_is_told_no_more_once_a_piece_deletes_its_file(self):
         scene, handle = approved(self)

@@ -11,7 +11,7 @@ import subprocess
 import unittest
 from unittest import mock
 
-from scene import alert, shown
+from scene import Scene, alert, shown
 from test_footprint import Q, address, chain, windowed, windows
 from test_judged import SAID, asked, judging, row_id
 from test_pieces import P, R, one
@@ -50,6 +50,58 @@ def given(scene, since=0) -> str:
     return writer + "\n" + reader
 
 
+class StrayCallTests(unittest.TestCase):
+    """A call that changes the plan's work while no piece is carried is told so in that call's own result, while the
+    agent can still carry the piece; a carry ends with its turn, and with its done."""
+
+    def told(self, out) -> list:
+        return out.get("hookSpecificOutput", {}).get("additionalContext", "").splitlines()
+
+    def test_an_edit_with_no_piece_carried_is_told_in_its_own_call_and_only_what_it_changed(self):
+        scene, _ = obeying(self)
+        scene.hook("UserPromptSubmit", prompt="Sort the notes.")
+        out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)\n"), tool="Edit", call="stray-1")
+        self.assertIn(words.strayed(["list.py"]), self.told(out))
+        self.assertEqual(words.strayed(["list.py"]), "frame-loop · 1 file changed · no piece carried · list.py")
+        out = scene.call(lambda: None, call="stray-2")  # nothing more changed: nothing told again
+        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
+        out = scene.call(lambda: scene.write("rules.py", OUTSIDE), tool="Write", call="stray-3")
+        self.assertIn(words.strayed(["rules.py"]), self.told(out))  # this call's change alone
+
+    def test_an_edit_inside_a_carry_is_told_nothing_and_a_carry_ends_with_its_turn_and_its_done(self):
+        scene, handle = obeying(self)
+        scene.hook("UserPromptSubmit", prompt="Sort the notes.")
+        scene.shell(f": frame-loop carries {handle}", call="carry-1")
+        out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)\n"), tool="Edit", call="carried-1")
+        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
+        scene.shell(f": frame-loop done {handle}", call="done-1")
+        out = scene.call(lambda: scene.write("rules.py", OUTSIDE), tool="Edit", call="after-done")
+        self.assertIn(words.strayed(["rules.py"]), self.told(out))  # a done ends the carry
+        scene.hook("Stop", stop_hook_active=False)
+        scene.hook("UserPromptSubmit", prompt="And again.")
+        scene.shell(f": frame-loop carries {handle}", call="carry-2")
+        scene.hook("Stop", stop_hook_active=False)
+        scene.hook("UserPromptSubmit", prompt="Once more.")
+        out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)[::-1]\n"), tool="Edit", call="next")
+        self.assertIn(words.strayed(["list.py"]), self.told(out))  # the carry of the turn before ended with it
+
+    def test_a_call_with_no_plan_a_read_a_failure_or_no_snapshot_tells_nothing(self):
+        scene = Scene(self)
+        scene.hook("UserPromptSubmit", prompt="No plan.")
+        out = scene.call(lambda: scene.write("list.py", "notes = []\n"), tool="Edit", call="no-plan")
+        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
+        scene, _ = obeying(self)
+        scene.hook("UserPromptSubmit", prompt="Sort the notes.")
+        out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)\n"), tool="Read", call="read")
+        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])  # a read edits nothing
+        scene.hook("PreToolUse", tool_name="Edit", tool_use_id="failed", tool_input={})
+        out = scene.hook("PostToolUseFailure", tool_name="Edit", tool_use_id="failed", tool_input={})
+        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
+        with mock.patch.object(hooks.work, "snapshot", side_effect=hooks.work.GitFailed("no git")):
+            out = scene.call(lambda: scene.write("rules.py", OUTSIDE), tool="Edit", call="no-snapshot")
+        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
+
+
 class OutsideThePlanTests(unittest.TestCase):
     def test_an_outside_line_beside_a_pieces_own_changes_no_address_and_reaches_no_model(self):
         scene, handle = obeying(self)
@@ -83,7 +135,7 @@ class OutsideThePlanTests(unittest.TestCase):
                 self.assertIn("The list module sorts notes.", read)  # the line it changed while carried is its own
                 self.assertIn(words.outside_plan(1), said)  # its file still holds work outside the plan
 
-    def test_work_before_the_first_carries_of_a_turn_counts_for_that_piece(self):
+    def test_work_before_the_first_carries_of_a_turn_stays_outside_the_plan(self):
         scene, handle = obeying(self)
         said = steps(
             scene,
@@ -92,17 +144,15 @@ class OutsideThePlanTests(unittest.TestCase):
             ("list.py", "notes = sorted(notes)\n" + MINE),
             f"done {handle}",
         )
-        self.assertNotIn(words.outside_plan(1), said)  # the turn's own work, declared late
-        read = given(scene)
-        self.assertIn("office hours", read)
-        self.assertIn("The list module sorts notes.", read)
-        body = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))[2]
-        self.assertEqual(body, {"list.py", "rules.py"})
+        self.assertIn(words.outside_plan(1), said)  # no piece takes a line it did not carry, even one carried later
+        held = chain(scene)
+        self.assertTrue(piece.outside(piece.owners_at(scene.project, scene.where, held.snaps[-1].tree), "rules.py"))
+        self.assertIn("The list module sorts notes.", given(scene))
 
     def test_work_before_the_prompt_is_no_turns_and_no_pieces(self):
         scene, handle = obeying(self)
         scene.write("rules.py", OUTSIDE)  # another hand's edit between turns, before the prompt
-        steps(scene, ("list.py", "notes = sorted(notes)\n" + MINE), f"carries {handle}", f"done {handle}")
+        steps(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n" + MINE), f"done {handle}")
         read = given(scene)
         self.assertNotIn("office hours", read)
         self.assertIn("The list module sorts notes.", read)
@@ -318,14 +368,16 @@ class DeclaredLateTests(unittest.TestCase):
     """Work done after a plan's approval while no piece is carried counts for the first piece of that plan carried
     next, in whichever turn that is; work done while no approved plan has a piece open stays outside for good."""
 
-    def test_work_of_a_turn_with_no_marker_counts_for_the_plans_next_piece_carried(self):
+    def test_work_of_a_turn_with_no_marker_is_taken_by_no_piece_carried_later(self):
         scene, handle = obeying(self)
         said = steps(scene, ("list.py", "notes = sorted(notes)\n" + MINE))  # built, and nothing declared
-        self.assertIn(words.outside_plan(1), said)  # not checked yet
-        said = steps(scene, f"carries {handle}", f"done {handle}")  # declared a turn late, nothing changed in it
-        self.assertNotIn(words.outside_plan(1), said)  # taken by the piece
-        self.assertIn("The list module sorts notes.", given(scene))  # and read
-        self.assertEqual(scene.standing("", P).tension, "fulfilled")
+        self.assertIn(words.outside_plan(1), said)  # not checked
+        steps(scene, f"carries {handle}", f"done {handle}")  # declared a turn late, nothing changed in it
+        held = chain(scene)
+        owners = piece.owners_at(scene.project, scene.where, held.snaps[-1].tree)
+        self.assertTrue(piece.outside(owners, "list.py"))  # still no piece's: the piece carried later did not change it
+        self.assertNotIn("The list module sorts notes.", given(scene))  # and never read as the piece's work
+        self.assertNotEqual(scene.standing("", P).tension, "fulfilled")
 
     def test_work_while_no_plan_has_a_piece_open_is_taken_by_no_plan_approved_after(self):
         scene, handle = windows(self)

@@ -40,6 +40,7 @@ MARKER = re.compile(r"[\x20\t]*:[\x20\t]+frame-loop[\x20\t]+(carries|done)[\x20\
 KEPT_MISSES = ("gap", "doubt", "silent")  # what a kept reading may stand at, read before and not passed
 SHELL = re.compile(r"[;&|<>`]|\$\(")  # what makes the shell run more than the marker, or read or write a file
 MARKED = re.compile(r":[\x20\t]+frame-loop[\x20\t]+(?:carries|done)\b")  # what looks like one, anywhere
+EDITS = frozenset({"Bash", "Edit", "Write", "MultiEdit", "NotebookEdit"})  # the calls that may change the work
 # The one call whose permission prompt the tool answers for the person: its own marker line and nothing else, from
 # its first character, single spaces, each word of letters, digits and . , : _ - alone, at most one line end. A `:`
 # line runs nothing; anything that could make the shell do more, or that the shell reads its own way, gets no answer.
@@ -374,14 +375,45 @@ def after(event: dict, project: Path) -> tuple:
         watch.kept(where, (), rows=({"event": "marker", "call": _call(event), "said": marked, **window},))
     elif MARKED.search(command):
         marked = [words.MARKER_NOT_ALONE]
+    strayed = [] if found else _strayed(event, project, where, session)
     looked, lines = _look(where, project, event)
-    # a marker's answer is the session's alone; what changed under the watch the person reads too
-    told, shown = "\n".join([*marked, *lines]), _persons(lines)
+    # a marker's answer is the session's alone, and so is a change no piece carried; what changed under the watch the
+    # person reads too
+    told, shown = "\n".join([*marked, *strayed, *lines]), _persons(lines)
     out = {
         **({"systemMessage": "\n".join(shown)} if shown else {}),
         **(_context(event["hook_event_name"], told) if told else {}),
     }
     return out, AS_WAS, None, _anchor(looked), _alert(shown) if shown else AS_WAS
+
+
+def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]:
+    """A call that changed files of a plan's work while its session carries no piece in this turn, told in that call's
+    own result, while the agent can still carry the piece and do the work again: a carry ends with its turn, and a
+    `done` ends it too. Kept by its snapshot, so the next call tells only what it changed itself. Nothing for a call
+    that changes nothing, with no plan, or where no snapshot can be had."""
+    if event["hook_event_name"] != "PostToolUse" or event.get("tool_name") not in EDITS:
+        return []
+    planned = "" in claims.load(project).frames
+    rows = _recorded(where)
+    ended = [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session]
+    mine = [
+        row
+        for row in rows[ended[-1] + 1 if ended else 0 :]
+        if row.get("session") == session and isinstance(row.get("tree"), str)
+    ]
+    marks = [row for row in mine if row.get("event") == "marker"]
+    if not planned or not mine or (marks and marks[-1].get("verb") == "carries"):
+        return []
+    try:
+        now = work.snapshot(project, where)
+        paths = work.changed(project, where, mine[-1]["tree"], now)
+    except (work.Filters, work.GitFailed, OSError):
+        return []
+    if not paths:
+        return []
+    watch.kept(where, (), rows=({"event": "stray", "session": session, "tree": now},))
+    return [words.strayed(paths)]
 
 
 def stop(event: dict, project: Path) -> tuple:
@@ -473,20 +505,16 @@ def _stop(event: dict, project: Path) -> tuple:
             piece's unchanged address, and the results those addresses already hold. A done piece whose work stood at
             the last done's tree has that done's address, even where the other turn's own ownership no longer shows it:
             the same work has not moved, so its commands need not run again."""
-            owners, strayed, adopted = (
-                piece.turn_owners(project, where, held, rows, session, now, _waits_for(seen, held))
-                if _pieced(seen)
-                else (None, (), {})
+            owners, strayed = (
+                piece.turn_owners(project, where, held, rows, session, now) if _pieced(seen) else (None, ())
             )
-            addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners, adopted)
+            addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners)
             for (place, cid), said in finished.items():  # a concurrent done's own turn hid this turn's ownership
                 done = piece.last_done(held, cid)
                 if done is None or done[1] is None or held.snaps[done[0]].tree != now:
                     continue
                 before = piece.owners_of(project, where, held, done[0])
-                there = piece.done_addresses(
-                    project, where, seen.tree, held, {(place, cid): said}, began, now, before, adopted
-                )
+                there = piece.done_addresses(project, where, seen.tree, held, {(place, cid): said}, began, now, before)
                 if there.get(cid) == done[1]:
                     addresses[cid] = done[1]
             again = (
@@ -500,9 +528,9 @@ def _stop(event: dict, project: Path) -> tuple:
                 if cid in again
                 for hold in each["holds"]
             }
-            return owners, strayed, adopted, addresses, again, rerun
+            return owners, strayed, addresses, again, rerun
 
-        owners, strayed, adopted, addresses, again, rerun = commands_at(held)
+        owners, strayed, addresses, again, rerun = commands_at(held)
 
         def ticked(digest: str) -> bool:  # each command's tick as approved.json holds it at that moment
             return digest in trust.ticks and digest in approval.approved(where)
@@ -513,7 +541,7 @@ def _stop(event: dict, project: Path) -> tuple:
             until = _commanding(one, where, deadline)
             if until:  # decide again from what the turn before us kept, not what stood before we waited
                 held = work.chain(project, where)
-                owners, strayed, adopted, addresses, again, rerun = commands_at(held)
+                owners, strayed, addresses, again, rerun = commands_at(held)
             kept = piece.kept(held)  # what one that held the lock kept
             due = hold.due(seen.tree, {**again, **addresses}, kept - rerun, seen.sets)
             runs = hold.to_run(due) if until else 0  # where any will run, the band says how many while they do
@@ -535,7 +563,6 @@ def _stop(event: dict, project: Path) -> tuple:
                 addresses,
                 results,
                 None if owners is None else piece.stored(owners),
-                adopted,
             )
         held = work.chain(project, where)
         reading.start(where, seen.tree, seen.ticks, commit)
@@ -1614,24 +1641,6 @@ def _began(held: work.Chain, session: str):
 MARK_SECONDS = 5  # how long a commit waits for another's: a commit takes a moment, a prompt's hook 30 s in all
 
 
-def _waits_for(seen: Seen, held: work.Chain) -> Optional[tuple]:
-    """The plans whose next piece carried takes the work done while none is carried: the newest approved, by the frame's
-    order, as its plan, and every such plan with its pieces' claim ids; None where no plan holds one."""
-    found = piece.of(seen.tree)
-    open_ = [(place, cid) for (place, cid) in found if piece.last_done(held, cid) is None]
-    if not open_:
-        return None
-    rows = seen.tree.frames.get("", {}).get("claims", [])
-    order = {claims.row_id("", row): n for n, row in enumerate(rows)}
-    newest = max(open_, key=lambda key: order.get(claims.row_id(key[0], found[key]["rows"][0]), -1))
-    plan = claims.plan_of(found[newest]["rows"][0])
-    plans: dict = {}
-    for key in open_:
-        each = found[key]
-        plans.setdefault(claims.plan_of(each["rows"][0]), set()).add(key[1])
-    return plan, {each: frozenset(cids) for each, cids in plans.items()}
-
-
 def _mark(
     project: Path,
     where: Path,
@@ -1644,7 +1653,6 @@ def _mark(
     addresses: Optional[dict] = None,
     checked: Optional[dict] = None,
     owners: Optional[dict] = None,
-    adopted: Optional[dict] = None,
 ) -> str:
     """A snapshot committed to the chain, and the chain's head written to name it, as the hooks' own write: one commit
     at a time, the head read and written under a lock of their own, so a prompt's and a turn's end's at once never
@@ -1652,9 +1660,7 @@ def _mark(
     with contextlib.ExitStack() as one:
         with contextlib.suppress(machine.Locked):
             one.enter_context(machine.waited(where, machine.MARK_LOCK, time.monotonic() + MARK_SECONDS))
-        commit = work.mark(
-            project, where, tree, kind, session, began, carries, done, addresses, checked, owners, adopted
-        )
+        commit = work.mark(project, where, tree, kind, session, began, carries, done, addresses, checked, owners)
         watch.kept(where, (machine.SNAPSHOTS,), lambda: machine.write_whole(where / machine.SNAPSHOTS, commit + "\n"))
     return commit
 

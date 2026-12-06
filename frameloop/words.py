@@ -1960,6 +1960,11 @@ def outside_plan(n: int) -> str:
     return OUTSIDE_PLAN.format(n=n, files=_one(n, FILE_ONE, FILE_MANY))
 
 
+def strayed(paths: list[str]) -> str:
+    """A call's own change while no piece was carried, as that call's result tells it: how many files, and which."""
+    return SEP.join([outside_plan(len(paths)), listed(paths)])
+
+
 def piece_unjudged(said: str) -> str:
     return PIECE_LINE.format(words=said, state=STATE_NOT_READ, why=BLOCK_PIECE_FAILED)
 

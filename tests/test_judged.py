@@ -74,12 +74,12 @@ def pieced(scene):
 
 
 class JudgedOnceTests(unittest.TestCase):
-    def test_a_mid_prompt_does_not_disown_work_before_the_first_carries(self):
+    def test_a_mid_prompt_does_not_end_a_carry(self):
         scene, handle = judging(self)
         scene.hook("UserPromptSubmit", prompt="Start this piece.")
+        scene.shell(f": frame-loop carries {handle}", call="mid-prompt-carry")
         scene.write("list.py", "FIRST = 1\n")
         scene.hook("UserPromptSubmit", prompt="A remark in the middle of the work.")
-        scene.shell(f": frame-loop carries {handle}", call="mid-prompt-carry")
         scene.write("list.py", "FIRST = 1\nSECOND = 2\n")
         scene.shell(f": frame-loop done {handle}", call="mid-prompt-done")
         out = scene.hook("Stop", stop_hook_active=False)
@@ -232,16 +232,16 @@ class JudgedOnceTests(unittest.TestCase):
         alone = work.Chain([held.snaps[steps[0][2]]], held.cut, held.lost)  # the first snapshot: nothing before it
         self.assertEqual(reading.piece_body(scene.project, scene.where, alone, row_id(scene, P)), (None, [], None))
 
-    def test_work_done_after_its_plan_was_approved_before_a_piece_is_carried_is_that_pieces_own(self):
+    def test_work_done_after_its_plan_was_approved_before_a_piece_is_carried_is_no_pieces(self):
         scene, handle = judging(self)
         work_on(scene, {"early.py": "made before any piece was worked\n"})  # a turn of work declared for no piece
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")
-        standing, steps, _ = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))
-        self.assertNotIn("early.py", work.paths(scene.project, scene.where, standing[1]))  # not what stood before
+        _, steps, _ = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))
         changed = {
             path for before, after, _ in steps for path in work.changed(scene.project, scene.where, before, after)
         }
-        self.assertIn("early.py", changed)  # a step of the piece's own holds it
+        self.assertNotIn("early.py", changed)  # no step of the piece's holds it: a piece carried later takes none
+        self.assertIn("list.py", changed)
 
     def test_a_piece_reads_only_the_pages_of_the_docs_it_wrote(self):
         scene, handle = judging(self)
@@ -1006,8 +1006,8 @@ class OneTurnTests(unittest.TestCase):
     def test_a_piece_carried_and_not_yet_declared_done_holds_no_turn_open(self):
         scene, handle = tasked(self)
         scene.hook("UserPromptSubmit", prompt="Start it.")
-        scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop carries {handle}", call="c")  # in the middle of its work: a turn ends to wait
+        scene.write("list.py", "notes = sorted(notes)\n")
         out = scene.hook("Stop", stop_hook_active=False)
         self.assertNotIn("decision", out)  # no problem shown, and no turn of the model spent on it
         self.assertEqual(shown(out), "")  # nothing checked: no block, the band's line counts it open

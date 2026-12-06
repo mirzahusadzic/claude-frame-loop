@@ -1018,7 +1018,7 @@ class Snap(NamedTuple):
     addresses: tuple = ()  # each of those pieces with its address as the turn left it, as (claim id, address)
     checked: tuple = ()  # each of their commands that ran, as (digest of its tick and the address, its result)
     owners: Optional[tuple] = None  # by path, each line's owner as runs (owner, count), or UNREAD; None: not kept
-    adopted: tuple = ()  # each piece that took work done since its plan's approval, as (claim id, commit it began at)
+    adopted: tuple = ()  # kept by an earlier release: each piece that took work pending for its plan, and its commit
 
 
 class Chain(NamedTuple):
@@ -1071,7 +1071,6 @@ def mark(
     addresses: Optional[dict] = None,
     checked: Optional[dict] = None,
     owners: Optional[dict] = None,
-    adopted: Optional[dict] = None,
 ) -> str:
     """A snapshot committed into the tool's own store, the chain's head its parent: what the work was at a prompt or a
     turn's end, for whose session, and for a turn's end where that session's turn began, what it declared, the pieces
@@ -1095,7 +1094,6 @@ def mark(
             **({"addresses": dict(sorted(addresses.items()))} if addresses else {}),
             **({"checked": dict(sorted(checked.items()))} if checked else {}),
             **({"owners": dict(sorted(owners.items()))} if owners is not None else {}),
-            **({"adopted": dict(sorted(adopted.items()))} if adopted else {}),
             **({"lost": True} if lost else {}),
         },
         sort_keys=True,

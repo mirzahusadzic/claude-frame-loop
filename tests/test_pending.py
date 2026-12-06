@@ -36,7 +36,7 @@ class PendingTests(unittest.TestCase):
         self.assertTrue(piece.outside(owners, "list.py"))
         self.assertIsNone(piece._approved_base([{"event": "prompt"}], 1))
 
-    def test_work_pending_for_a_plan_survives_a_newer_plan(self):
+    def test_work_done_while_no_piece_is_carried_is_taken_by_no_piece_carried_later(self):
         scene = Scene(self)
         scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
         machine.set_switch(scene.where, True)
@@ -56,9 +56,9 @@ class PendingTests(unittest.TestCase):
         held = work.chain(scene.project, scene.where)
         owners = piece.owners_at(scene.project, scene.where, held.snaps[-1].tree)
         writer = "\n".join(call["stdin"] for call in scene.calls("claude"))
-        self.assertFalse(piece.outside(owners, "a.py"))
-        self.assertIn("a = 1", writer)
-        self.assertEqual(len(asked(scene, "reading-")), 1)
+        self.assertTrue(piece.outside(owners, "a.py"))  # no piece takes a line it did not carry
+        self.assertNotIn("a = 1", writer)
+        self.assertEqual(asked(scene, "reading-"), [])  # a piece with no work of its own is not read
 
 
 if __name__ == "__main__":

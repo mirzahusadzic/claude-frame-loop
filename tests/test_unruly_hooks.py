@@ -33,7 +33,7 @@ def turn_end(scene) -> str:
 
 
 class LateTests(unittest.TestCase):
-    def test_work_left_undeclared_for_one_turn_is_taken_by_the_plans_next_piece_carried(self):
+    def test_work_left_undeclared_for_one_turn_stays_outside_the_plan_when_a_piece_is_carried_next(self):
         scene, handle = tasked(self)
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.write("outside.py", "outside = 1\n")
@@ -47,12 +47,12 @@ class LateTests(unittest.TestCase):
         scene.write("inside.py", "inside = 1\n")
         scene.shell(f": frame-loop done {handle}", call="late-done")
         second = turn_end(scene)
-        self.assertNotIn(alert(words.outside_plan(1)), second)  # done after the approval, it waited for the piece
+        self.assertIn(alert(words.outside_plan(1)), second.splitlines())  # still no piece's, told again
         self.assertIn(words.BLOCK_STATES["rests"], second)
 
         given = "\n".join(call.get("stdin", "") for call in scene.calls())
         self.assertIn("inside.py", given)
-        self.assertIn("outside.py", given)
+        self.assertNotIn("outside.py", given)  # no writer or reader is given work no piece carried
 
 
 class NeverTests(unittest.TestCase):
@@ -146,7 +146,9 @@ class BadTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.write("list.py", "notes = []\n")
         out = scene.shell(f": frame-loop done {handle} && echo ok", call="not-alone")
-        self.assertEqual(texts(out)[0], words.MARKER_NOT_ALONE)
+        said = texts(out)[0].splitlines()
+        self.assertEqual(said[0], words.MARKER_NOT_ALONE)
+        self.assertIn(words.strayed(["list.py"]), said)  # and the change made with no piece carried, in the same call
         told = turn_end(scene)
         self.assertIn(alert(words.outside_plan(1)), told)
 

@@ -15,11 +15,10 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
   it cannot be slipped into another command.
 - <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
   piece is carried, one line says how many files changed with no piece carried. The band shows it as its alert.
-- **Declared late.** Work done after a plan is approved, while none of its pieces is carried, counts for the first
-  piece of that plan carried next, in that turn or a later one.
-- **No piece's for good.** Work done before a plan is approved, or while no approved plan has a piece open, is
-  no piece's, and no writer or reader is given it. Work done after an approval while none of its pieces is carried
-  waits for that plan's next piece, as above.
+- **Told in the call.** An edit or a shell call that changes the plan's work while no piece is carried is told so in
+  its own result, with the files it changed. A carry ends with its turn, and with the piece's done.
+- **No piece's for good.** Work done while no piece is carried is no piece's, and no writer or reader is given it. A
+  piece carried later never takes it, in that turn or another.
 - **Until no such line is left.** The line stays at every later turn's end, and the band counts those files at rest,
   until a piece's own work replaces every line changed while no piece was carried, or a plan is approved after them.
 - **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line.
@@ -33,8 +32,8 @@ The lines the agent changes between a piece's `carries` and its next marker are 
 them through later changes. This is how a piece is known again later.
 
 - **Lines of no piece.** A line changed before its plan is approved, after a piece is done, or outside any piece's
-  work, belongs to none; one changed after an approval while no piece is carried waits for that plan's next piece. A later change made outside every piece's work opens only a piece whose own lines it changes or
-  comes between.
+  work, belongs to none, whichever piece is carried later. A later change made outside every piece's work opens only a
+  piece whose own lines it changes or comes between.
 - **A piece that owns no line** has no work of its own to read, and holds whole only the files its turns changed that
   frame-loop cannot follow line by line.
 - **Followed through later changes.** A line left as it was keeps its piece. A file frame-loop cannot follow line by

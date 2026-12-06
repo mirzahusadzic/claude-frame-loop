@@ -292,7 +292,7 @@ class MidWorkPromptTests(unittest.TestCase):
         scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop done {handle}", call="done")
         scene.hook("UserPromptSubmit", prompt="<task-notification>tests passed</task-notification>")  # mid-work
-        self.read_whole(scene)  # the README the turn before changed, after the approval: the piece carried next took it
+        self.read_whole(scene, kept=1)  # the README the turn before changed with no piece carried: no piece's
 
     def test_a_line_the_person_sends_between_a_carries_and_a_done(self):
         scene, handle = judging(self)

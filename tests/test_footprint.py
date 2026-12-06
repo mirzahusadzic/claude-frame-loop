@@ -400,7 +400,7 @@ class OwnersTests(unittest.TestCase):
         old = prompt._replace(kind="turn", tree="u" * 40)  # a turn's end of a release that kept no owners
         self.assertEqual(pieces._kept_owners(work.Chain([prompt, old], False, False), 2), ("u" * 40, {}))
         no_chain = work.Chain([], False, False)
-        self.assertEqual(pieces.turn_owners(scene.project, scene.where, no_chain, [], "s", "t"), ({}, frozenset(), {}))
+        self.assertEqual(pieces.turn_owners(scene.project, scene.where, no_chain, [], "s", "t"), ({}, frozenset()))
         windowed(scene, f"carries {handle[P]}", ("shared.py", "a = 1\n"), f"done {handle[P]}")
         tree = chain(scene).snaps[-1].tree
         here = pieces.owners_at(scene.project, scene.where, tree)

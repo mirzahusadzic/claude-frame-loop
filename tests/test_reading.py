@@ -343,18 +343,16 @@ class PlaceTests(unittest.TestCase):
         scene.ended()  # the setup's turn ends, as a real one does: the library lies before the turn under test
 
         def bumped():
+            scene.shell(f": frame-loop carries {handle}", call="carries")
             (scene.project / "vendor" / "lib.py").write_text("two\n", "utf-8")
             scene.git("commit", "-q", "-am", "Two", cwd=scene.project / "vendor")
-            for marker in (f"carries {handle}", f"done {handle}"):
-                scene.shell(f": frame-loop {marker}", call=marker)
+            scene.shell(f": frame-loop done {handle}", call="done")
 
         lines = scene.turn(bumped).splitlines()
         self.assertTrue(lines[0].startswith(words.TURN.format(places="the root")), lines)
         held = work.chain(scene.project, scene.where)
-        # the library added after the plan's approval, while no piece was carried, is the piece's next carried too
-        self.assertEqual(
-            reading.piece.footprint(scene.project, scene.where, held, row_id(scene, P)), [".gitmodules", "vendor"]
-        )
+        # the library added after the plan's approval, while no piece was carried, is no piece's; its bump is
+        self.assertEqual(reading.piece.footprint(scene.project, scene.where, held, row_id(scene, P)), ["vendor"])
         self.assertEqual(scene.standing("", P).tension, "fulfilled")
         (scene.project / "vendor" / "lib.py").write_text("three\n", "utf-8")
         scene.git("commit", "-q", "-am", "Three", cwd=scene.project / "vendor")
