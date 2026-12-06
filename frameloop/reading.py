@@ -566,7 +566,7 @@ def read(
         return "unread", [], why, None
     found, told = verdict(said, asked)
     held = {"runs": folder.relative_to(where).as_posix(), "records": evidence(where, folder.parent)}
-    _STOOD[claims.digest("stood", held, found)] = found  # read by this hook itself: no need to read it again here
+    _STOOD[claims.digest("stood", held, found, str(where))] = found  # read by this hook itself: not read again here
     return found, trials(said), told, held
 
 
@@ -1021,7 +1021,7 @@ def stands(where: Path, row, place: str, claim: dict, deadline: float, again: bo
         return "other"
     if not again:
         return None
-    key = claims.digest("stood", {"runs": row["runs"], "records": row["records"]}, row["outcome"])
+    key = claims.digest("stood", {"runs": row["runs"], "records": row["records"]}, row["outcome"], str(where))
     if key not in _STOOD:
         version = _gadfly_version(deadline)
         kept = _stood_key(row, version)
