@@ -1160,12 +1160,13 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
     for said, numbers in keeps.items():
         got = parts.get(said)
         labels = {part["words"]: part for part in (claims_[said].get("ledger") or {}).get("parts") or []}
-        for part, outcome, why in got or []:  # a part that did not pass: under the tasks it rests on alone
+        state = _piece_state(seen, said, judged, moved)
+        kept = _kept_parts(seen, said) if state and not got and state[0] in KEPT_OUTCOMES else []
+        for part, outcome, why in got or kept:  # a part that did not pass: under the tasks it rests on alone
             on = {number[i] for i in reach.get(labels.get(part, {}).get("id"), set()) if i in number} or numbers
             for n in on if outcome != "rests" else ():
                 under.setdefault(n, []).append((outcome, _part_row(part, why)))
-        state = _piece_state(seen, said, judged, moved)
-        for n in numbers if state and not got else ():  # a piece not read now that does not pass: under each task
+        for n in numbers if state and not got and not kept else ():  # undone, open again or failing: every task
             under.setdefault(n, []).append((state[0], said))
     found = []
     for n, extra_, said in tasks:
@@ -1184,6 +1185,16 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
             detail = words.STATE_OPEN_AGAIN
         found.append((n, extra_, said, state, detail, shown_))
     return found
+
+
+KEPT_OUTCOMES = ("gap", "doubt", "silent")  # a piece's state that is its kept reading's, as its parts found
+
+
+def _kept_parts(seen: Seen, said: str) -> list:
+    """The parts of a piece not read now that its kept reading at its address found did not pass, as (part, outcome,
+    why), so the block holds open only the tasks each reaches, as the band does (`recoil.holding`)."""
+    now = seen.pieces.get(_row_key(seen, said))
+    return [(part, outcome, None) for part, outcome in (now.parts if now is not None else ()) if outcome != "rests"]
 
 
 def _task_state(

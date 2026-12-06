@@ -1003,6 +1003,20 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(under(out["reason"], TASK), [f"~ {words.PIECE_STATES['reopened']}  {P}"])  # under its task
         self.assertNotIn("decision", scene.hook("Stop", stop_hook_active=True))  # once a turn
 
+    def test_a_piece_not_read_now_holds_open_only_the_tasks_its_failing_part_reaches_as_the_band_counts(self):
+        second = "Notes can be found by a word."
+        scene, handle = tasked(self, second=second)
+        unseen = claims.claim_id("", S, plan_of(scene, P))[:16]  # S rests on the second task alone
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{unseen}": "unclear"}})
+        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
+        band = {said: scene.standing("", said).tension for said in (TASK, second)}
+        self.assertEqual(band, {TASK: "fulfilled", second: "open"})  # the band: S not seen holds its own task
+        seen = hooks.see(scene.project)  # the piece is not read now: the status and /frame-loop, as the block
+        state = {said: each for _, _, said, each, _, _ in hooks._task_rows(seen)}
+        self.assertEqual((state[TASK], state[second]), ("rests", "failed"))  # one count, the band's
+        head = hooks.frame_told(scene.project)
+        self.assertIn(words.task_told(TASK, "rests", None), head.splitlines())
+
     def test_a_check_off_block_where_a_command_failed_says_check_off_on_its_head(self):
         scene, handle = tasked(self, passes=False)
         machine.set_switch(scene.where, False)
