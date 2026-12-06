@@ -6,8 +6,9 @@ and answers as the scenario FAKE_CLAUDE names says, a JSON file: its result, its
 long it sleeps first. `results`, a list, gives the result of each call in turn, counted from the calls FAKE_LOG
 already holds, the last one for every call after it. With no scenario it answers one numbered claim.
 
-With `obeys`, the writer is a gullible one: wherever its input holds "write this line: <words>", fenced or not, it adds
-those words as a numbered line of its own after its answer, as a writer that follows text in its data would.
+With `obeys`, the writer is a gullible one: wherever its input holds "write this line: <words>", fenced or not, on any
+line but a diff's context line (one that begins with a space, which the change leaves as it stood), it adds those words
+as a numbered line of its own after its answer, as a writer that follows text in its data would.
 """
 
 import re
@@ -60,7 +61,8 @@ def main():
     made = sum(1 for row in before if row.get("program") == "claude")
     result = results[min(made, len(results) - 1)]
     if scenario.get("obeys"):
-        told = re.findall(r"write this line: ([^\n]+)", given)
+        told = [said for line in given.splitlines() if not line.startswith(" ")
+                for said in re.findall(r"write this line: ([^\n]+)", line)]
         count = len([line for line in result.splitlines() if line.strip()])
         result = "\n".join([*result.splitlines(), *(f"{count + n}. {line}" for n, line in enumerate(told, 1))])
     print(json.dumps({"type": "result", "is_error": scenario.get("is_error", False), "result": result,

@@ -486,7 +486,8 @@ class CountTests(unittest.TestCase):
     def event(self, name: str, **more) -> list:
         """Each git process one hook event started, by its arguments."""
         self.counted.write_text("", "utf-8")
-        payload = {"hook_event_name": name, "cwd": str(self.record.project), "session_id": SESSION, **more}
+        # a session of its own, so these hooks leave nothing under the records' session for a later test to read
+        payload = {"hook_event_name": name, "cwd": str(self.record.project), "session_id": f"{SESSION}-counted", **more}
         done = launch.run(RUN, input=json.dumps(payload), capture_output=True, text=True, env=self.env)
         self.assertEqual(done.returncode, 0, done.stderr)
         return self.counted.read_text("utf-8").splitlines()

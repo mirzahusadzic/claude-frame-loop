@@ -50,6 +50,19 @@ def given(scene, since=0) -> str:
     return writer + "\n" + reader
 
 
+def changed(scene, since=0) -> str:
+    """What was given as change, never as context, since the writer's call `since`: each line a diff the writer was
+    given adds or takes out, and every line of the account the reader read."""
+    writer = [
+        line
+        for call in scene.calls("claude")[since:]
+        for line in call["stdin"].splitlines()
+        if line[:1] in "+-" and not line.startswith(("+++", "---"))
+    ]
+    reader = [span["text"] for frame in asked(scene, "reading-") for span in frame["body"]["spans"]]
+    return "\n".join(writer + reader)
+
+
 class OwnLinesTests(unittest.TestCase):
     """A piece is read against its own lines: its file stands whole on both sides as the turn's end leaves it, a
     sibling's lines in it context and no change, a file added whole across both their windows among them; a task above
@@ -96,6 +109,24 @@ class OwnLinesTests(unittest.TestCase):
         self.assertEqual(before, block.splitlines(keepends=True))  # the first piece's block, as it stands
         self.assertEqual(after, added.splitlines(keepends=True))  # the real file the writer reads
         self.assertEqual([line for line in after if line not in before], ["        print(day())\n"])  # its change
+
+
+class PulledLinesTests(unittest.TestCase):
+    """Lines another hand changed before the turn, as a pull or an editor leaves them, are the real file a piece is
+    read in: they stand on both sides of its change, context and never change."""
+
+    def test_lines_pulled_before_the_turn_stand_on_both_sides_of_a_pieces_one_line(self):
+        scene, handle = obeying(self)
+        steps(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n"), f"done {handle}")
+        pulled = "notes = sorted(notes)\nlimit = 10\nshown = notes[:limit]\n"
+        scene.write("list.py", pulled)  # as a pull leaves it, before the prompt: no piece's
+        steps(scene, f"carries {handle}", ("list.py", pulled + "print(shown)\n"), f"done {handle}")
+        body = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))
+        before, after = body[1][-1][0], body[1][-1][1]
+        was = work.lines(scene.project, scene.where, before, "list.py")
+        now = work.lines(scene.project, scene.where, after, "list.py")
+        self.assertEqual(was, pulled.splitlines(keepends=True))  # the pulled lines, as they stand
+        self.assertEqual([line for line in now if line not in was], ["print(shown)\n"])  # its one line, the change
 
 
 class StrayCallTests(unittest.TestCase):
@@ -151,7 +182,7 @@ class StrayCallTests(unittest.TestCase):
 
 
 class OutsideThePlanTests(unittest.TestCase):
-    def test_an_outside_line_beside_a_pieces_own_changes_no_address_and_reaches_no_model(self):
+    def test_an_outside_line_beside_a_pieces_own_changes_no_address_and_is_never_its_change(self):
         scene, handle = obeying(self)
         steps(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n"), f"done {handle}")
         first = address(scene)
@@ -162,8 +193,8 @@ class OutsideThePlanTests(unittest.TestCase):
         since = len(scene.calls("claude"))
         text = "notes = sorted(notes)\n" + MINE + OUTSIDE
         said = steps(scene, f"carries {handle}", ("list.py", text), f"done {handle}")
-        read = given(scene, since)
-        self.assertNotIn("office hours", read)  # no writer and no reader is given the line outside the plan
+        read = changed(scene, since)
+        self.assertNotIn("office hours", read)  # the line outside the plan is context, never the change or the account
         self.assertIn("The list module sorts notes.", read)
         self.assertIn(words.outside_plan(1), said)
 
@@ -178,8 +209,8 @@ class OutsideThePlanTests(unittest.TestCase):
                     scene.session = f"{scene.session}-next"
                 since = len(scene.calls("claude"))
                 said = steps(scene, f"carries {handle}", ("rules.py", OUTSIDE + MINE), f"done {handle}")
-                read = given(scene, since)
-                self.assertNotIn("office hours", read)  # no writer and no reader is given the line outside the plan
+                read = changed(scene, since)
+                self.assertNotIn("office hours", read)  # not in the change given, and no line of the account tells it
                 self.assertIn("The list module sorts notes.", read)  # the line it changed while carried is its own
                 self.assertIn(words.outside_plan(1), said)  # its file still holds work outside the plan
 

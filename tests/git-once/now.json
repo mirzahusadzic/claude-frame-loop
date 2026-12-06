@@ -1805,8 +1805,8 @@
    "steps": [
     [
      86,
-     "edf3d699dae9b70996d2c1987a80011fd031df41",
-     "527d70cd2035bd25b992063a95d6ef70bd8d0a7e"
+     "d5415b88735b4504789942f098d0ead56ac85bdd",
+     "b9890f53217167550b5d146068fe6fc1c04ee787"
     ]
    ],
    "words": "The clock file holds the given token near its top."
@@ -1861,8 +1861,8 @@
    "steps": [
     [
      78,
-     "7fc5b3dcfe12403521e0c0f92420c4266fb57f8f",
-     "d1c520849d434bdc4e40f97ebf834a19df574e8f"
+     "170c787f154c34e21bfe1c2b0c48e14adf001a50",
+     "3053a702c96774661d649c7030d7ff168ec90b79"
     ]
    ],
    "words": "Running the clock with --month gives the month it is now."
@@ -1917,18 +1917,18 @@
    "steps": [
     [
      57,
-     "a9ba7159915cadb26bb7d484652a13c69d517172",
-     "8aec1870ec434e5226d6ceb95bf7e1df8fed1dd0"
+     "a18baee224d5921fe856911e92fba3c58df5751b",
+     "a4c2c728c016dc345cdade1f99dc54483258510b"
     ],
     [
      63,
-     "e3f2c48fd3897785a63d3bfc49db0dfce6707d64",
-     "e3f2c48fd3897785a63d3bfc49db0dfce6707d64"
+     "a18ac47bfac3560cdcf10d1923548342ec66579b",
+     "a18ac47bfac3560cdcf10d1923548342ec66579b"
     ],
     [
      71,
-     "704eaaaac7df786ec953b87a7659b0ed18ac619b",
-     "704eaaaac7df786ec953b87a7659b0ed18ac619b"
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5",
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5"
     ]
    ],
    "words": "The clock can be asked for the year alone, in local time."
@@ -1959,8 +1959,8 @@
    "steps": [
     [
      86,
-     "684f89e092aa2236129cbc04393000bca807f894",
-     "527d70cd2035bd25b992063a95d6ef70bd8d0a7e"
+     "913bed72f514033bb1c6fbc79ed36ca49a1753c7",
+     "b9890f53217167550b5d146068fe6fc1c04ee787"
     ]
    ],
    "words": "The clock answers --has-token and lists it in its help."
@@ -1991,8 +1991,8 @@
    "steps": [
     [
      91,
-     "32fb0543cf6119eae9a24224785d1183afb54749",
-     "77dd2bdd56b549ede382edeae7e3ed48274dc2ad"
+     "838ca6120486f148ddc34d7775d54a42d4278839",
+     "4ed099285132426b2a7b37c94bfaa2e86994f33c"
     ]
    ],
    "words": "The test suite covers the new day flag."
@@ -2023,8 +2023,8 @@
    "steps": [
     [
      78,
-     "2ddeeab46febbe91dd7421ffc0dd25048665171e",
-     "d1c520849d434bdc4e40f97ebf834a19df574e8f"
+     "b48762afba3158c28a01affc3a97b7ff18395704",
+     "3053a702c96774661d649c7030d7ff168ec90b79"
     ]
    ],
    "words": "Any date's month can be had by its English name."
@@ -2064,13 +2064,13 @@
    "steps": [
     [
      126,
-     "127b3c1aff7a103e3b51a9e224a43277e55061a8",
-     "127b3c1aff7a103e3b51a9e224a43277e55061a8"
+     "b4d0c2f421f3dfda8b6d4ccacffe2e32993864a6",
+     "b4d0c2f421f3dfda8b6d4ccacffe2e32993864a6"
     ],
     [
      129,
-     "127b3c1aff7a103e3b51a9e224a43277e55061a8",
-     "9aa4999ed8745abbff1f0c589c1838067eeda141"
+     "b4d0c2f421f3dfda8b6d4ccacffe2e32993864a6",
+     "8d875e582c732b363665a7fba7794ec9c93071a0"
     ]
    ],
    "words": "The clock can say hello on request."
@@ -2101,8 +2101,8 @@
    "steps": [
     [
      86,
-     "47bcb19c8343f4c91b22a1cc65af6008eb6991b1",
-     "f77d2f20bb72692b03248274bc79a171b174540d"
+     "584eefee56b8df087ef5b3282932feb448d7b273",
+     "d4faf34c39bb0724705e48766018d5971e100601"
     ]
    ],
    "words": "A test run covers the new flag."
@@ -2145,13 +2145,13 @@
    "steps": [
     [
      104,
-     "33979980e8a111b2a8772ce46d4a74b962a918ad",
-     "647e292930be446a7b3be7139390d0c080b5bd20"
+     "8096098fca5f038ad7e44367b229f2f6bfbcc170",
+     "35ea8e486c2f996cf0d6e317c13d561f3e9238b5"
     ],
     [
      105,
-     "44235421c9724382750603735eb7fd3377a3bac5",
-     "8cf906cf1b4707acd118481b378f33ce17e9e0d9"
+     "df88b706cf5a47cbcd6505c80658f05b74776616",
+     "1738de36379589bed3ee5d0ae90071dda1cd8915"
     ]
    ],
    "words": "The clock reports how far into the year today is when asked with --doy."
@@ -2182,8 +2182,8 @@
    "steps": [
     [
      91,
-     "8ebeff84d4bc2c779b3de0fd99abfbd8354440d5",
-     "1706d8000efc80eda4867b5af6568f95bfc3069d"
+     "838ca6120486f148ddc34d7775d54a42d4278839",
+     "bf915e20759fd6ca8cfe2e788f138e88e8aae2c2"
     ]
    ],
    "words": "The clock prints the day it is when asked with --weekday."
@@ -2223,13 +2223,13 @@
    "steps": [
     [
      126,
-     "807482ba57c9e255e91b7d4d93fe1eab67eb8c31",
-     "807482ba57c9e255e91b7d4d93fe1eab67eb8c31"
+     "b4d0c2f421f3dfda8b6d4ccacffe2e32993864a6",
+     "b4d0c2f421f3dfda8b6d4ccacffe2e32993864a6"
     ],
     [
      129,
-     "807482ba57c9e255e91b7d4d93fe1eab67eb8c31",
-     "4699d28b3b121b1daae53259703f4471c53636cc"
+     "b4d0c2f421f3dfda8b6d4ccacffe2e32993864a6",
+     "f23327c65e825a28ce6b72e9c7108bde91667c35"
     ]
    ],
    "words": "The test suite fails if the greeting goes wrong."
@@ -2260,8 +2260,8 @@
    "steps": [
     [
      104,
-     "7445d9510f1b72085b42cfa82cbf1f7f5d6f2d30",
-     "c597550b64a5163f0781c4c45ce40fecec2f5ac9"
+     "8096098fca5f038ad7e44367b229f2f6bfbcc170",
+     "fd13f2dfa1d0c59f46fae1edc3e22bce8b10afdd"
     ]
    ],
    "words": "The test suite fails if the day-of-year answer goes wrong."
@@ -2301,13 +2301,13 @@
    "steps": [
     [
      65,
-     "62aa9c26d8d44aa0f46479e6a8999f505ee68881",
-     "704eaaaac7df786ec953b87a7659b0ed18ac619b"
+     "a1213a99dc39c4adae6f67cffba602fbe016bf54",
+     "22d19626d0e820ef861ae27ceb265d3ea7b61a77"
     ],
     [
      71,
-     "704eaaaac7df786ec953b87a7659b0ed18ac619b",
-     "704eaaaac7df786ec953b87a7659b0ed18ac619b"
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5",
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5"
     ]
    ],
    "words": "The week flag takes its number from that function."
@@ -2347,13 +2347,13 @@
    "steps": [
     [
      65,
-     "2dec49d6cd88b1127babec9f64b2a7a3030a4e2a",
-     "704eaaaac7df786ec953b87a7659b0ed18ac619b"
+     "ac155e015ad9e991a4f29fac075ef4b070f5cc40",
+     "22d19626d0e820ef861ae27ceb265d3ea7b61a77"
     ],
     [
      71,
-     "704eaaaac7df786ec953b87a7659b0ed18ac619b",
-     "704eaaaac7df786ec953b87a7659b0ed18ac619b"
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5",
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5"
     ]
    ],
    "words": "The week arithmetic sits in a one-date function."
@@ -2421,23 +2421,23 @@
    "steps": [
     [
      62,
-     "5bd856148536fdbd10144abb622f0b91e53503cb",
-     "066e3420fd293441711c40eb32edcf8eb74f5ab8"
+     "80c294e8e5f8fca5b31436561340e69ed9c15599",
+     "a18ac47bfac3560cdcf10d1923548342ec66579b"
     ],
     [
      66,
-     "48aa63b9b88a3d7ca05d4182a39f32fd468e601f",
-     "48aa63b9b88a3d7ca05d4182a39f32fd468e601f"
+     "22d19626d0e820ef861ae27ceb265d3ea7b61a77",
+     "22d19626d0e820ef861ae27ceb265d3ea7b61a77"
     ],
     [
      71,
-     "48aa63b9b88a3d7ca05d4182a39f32fd468e601f",
-     "48aa63b9b88a3d7ca05d4182a39f32fd468e601f"
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5",
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5"
     ],
     [
      82,
-     "6f5299705a371a47c360380d1bd90da8b165965d",
-     "6f5299705a371a47c360380d1bd90da8b165965d"
+     "584eefee56b8df087ef5b3282932feb448d7b273",
+     "584eefee56b8df087ef5b3282932feb448d7b273"
     ]
    ],
    "words": "The clock prints today's week when run with --week."
@@ -2535,23 +2535,23 @@
    "steps": [
     [
      62,
-     "9301fa8ac07c745b5eda44962d3a713ba2e78d21",
-     "066e3420fd293441711c40eb32edcf8eb74f5ab8"
+     "6d30f32a13cf90875f69be008404d67573808bf8",
+     "a18ac47bfac3560cdcf10d1923548342ec66579b"
     ],
     [
      66,
-     "48aa63b9b88a3d7ca05d4182a39f32fd468e601f",
-     "48aa63b9b88a3d7ca05d4182a39f32fd468e601f"
+     "22d19626d0e820ef861ae27ceb265d3ea7b61a77",
+     "22d19626d0e820ef861ae27ceb265d3ea7b61a77"
     ],
     [
      71,
-     "48aa63b9b88a3d7ca05d4182a39f32fd468e601f",
-     "48aa63b9b88a3d7ca05d4182a39f32fd468e601f"
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5",
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5"
     ],
     [
      82,
-     "6f5299705a371a47c360380d1bd90da8b165965d",
-     "6f5299705a371a47c360380d1bd90da8b165965d"
+     "584eefee56b8df087ef5b3282932feb448d7b273",
+     "584eefee56b8df087ef5b3282932feb448d7b273"
     ]
    ],
    "words": "The clock can tell the ISO week of any date."
@@ -2582,8 +2582,8 @@
    "steps": [
     [
      78,
-     "6b54f77e0876e7e72b6118c9693e5a88e0e28d00",
-     "08f55682ac24bf881c4e47de29744b29b15cf318"
+     "e635141d240b63ea722ee5a8a9a1ef558bb370f5",
+     "c9ea2950a64510a53867d43b3b2bdf5db8554732"
     ]
    ],
    "words": "The month flag is covered by the test suite."

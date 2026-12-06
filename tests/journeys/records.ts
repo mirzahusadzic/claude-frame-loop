@@ -1920,7 +1920,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches: 1 passed · the check took 0 s: 9 model calls\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"19 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches: 1 passed · the check took 0 s: 10 model calls\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": null, \"now\": null, \"spent\": \"20 model calls\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"check\": null, \"waits\": false}\n"
       },
       "args": [
        "journey"
@@ -1932,7 +1932,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches: 1 passed · the check took 0 s: 9 model calls\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"19 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches: 1 passed · the check took 0 s: 10 model calls\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":null,\"now\":null,\"spent\":\"20 model calls\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"check\":null,\"waits\":false}"
     },
     "running": [
      {
@@ -1977,7 +1977,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 1 of 1 task passed · 0 s · 9 model calls\n  ✓ passed  1  Notes can be searched.\n  ✓ held    commands 1 of 1"
+      "text": "frame-loop · 1 of 1 task passed · 0 s · 10 model calls\n  ✓ passed  1  Notes can be searched.\n  ✓ held    commands 1 of 1"
      }
     ],
     "see": [
@@ -1994,7 +1994,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 1 of 1 task passed · 19 model calls"
+      "text": "frame-loop · 1 of 1 task passed · 20 model calls"
      }
     ],
     "step": {

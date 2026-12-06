@@ -255,10 +255,10 @@ def own_step(
 ) -> tuple[str, str]:
     """The change of the turn from snapshot `at` to its end, snapshot n, as a reading of the pieces `mine` takes it:
     their own paths alone, each file as the turn's end leaves it, and only their own stretches as they stood on the
-    side before. A sibling's line stands on both sides as it is at the end, context and no change, so the writer reads
-    the real file and tells of their lines alone, a file added whole across several windows among them; a line changed
-    while no piece was carried stands on neither. A path whose lines are not followed is the change's whole. Where the
-    turn's end kept no owners, the turn's whole change."""
+    side before. Every other line, a sibling's or one changed while no piece was carried, as a pull or another hand
+    leaves it, stands on both sides as it is at the end, context and never change, so the writer reads the real file
+    and tells of their lines alone, a file added whole across several windows among them. A path whose lines are not
+    followed is the change's whole. Where the turn's end kept no owners, the turn's whole change."""
     before, after = held.snaps[at].tree, held.snaps[n].tree
     if held.snaps[n].owners is None:
         return before, after
@@ -296,22 +296,18 @@ def _tags(owners: dict, path: str, text) -> list:
 
 def _mine(old: list, olds: list, new: list, news: list, mine: frozenset) -> tuple[list, list]:
     """A file's lines before and after a change, as the reading of the pieces `mine` takes them: after, the file as the
-    change leaves it; before, the same file with only their own stretches as they stood. A sibling's line stands on
-    both sides as it is after, context and no change; a line changed while no piece was carried stands on neither, so
-    work outside the plan reaches no writer. A line the change took out is theirs to have taken where it was theirs or
-    no window's, and stands nowhere else."""
-
-    def stands(lines: list, tags: list, also=lambda tag: True) -> list:
-        return [line for line, tag in zip(lines, tags) if not _nobody(tag) and also(tag)]
-
+    change leaves it; before, the same file with only their own stretches as they stood. Every other line stands on
+    both sides as it is after, context and never change; a line the change took out is theirs to have taken where it
+    was theirs or no window's, and stands nowhere else."""
     before: list = []
     for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
         if kind == "equal" or (kind != "delete" and not any(tag in mine for tag in news[j1:j2])):
-            before += stands(new[j1:j2], news[j1:j2])
-            continue
-        before += stands(old[i1:i2], olds[i1:i2], lambda tag: tag is None or tag in mine)
-        before += stands(new[j1:j2], news[j1:j2], lambda tag: tag not in mine)
-    return before, stands(new, news)
+            before += new[j1:j2]
+        elif kind == "delete":
+            before += [line for line, tag in zip(old[i1:i2], olds[i1:i2]) if tag is None or tag in mine]
+        else:
+            before += old[i1:i2] + [line for line, tag in zip(new[j1:j2], news[j1:j2]) if tag not in mine]
+    return before, list(new)
 
 
 def owners_of(project: Path, where: Path, held: work.Chain, n: int) -> dict:
