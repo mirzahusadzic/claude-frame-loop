@@ -33,13 +33,12 @@ export const LABELS = {
   ok: 'OK, build it',
   // A line the person sends at the host's prompt while the picker is open: their change, to the row they chose or to the
   // whole proposal, as the session is told it beside their line, which reaches it as they typed it.
-  changeRow: 'frame-loop: the person’s message is a change to this row of proposal',
-  changeWhole: 'frame-loop: the person’s message is a change to the whole of proposal',
+  change: 'frame-loop · the person’s message is a change to proposal',
+  row: 'row',
+  nothingApproved: 'nothing approved',
   changeTold:
-    'Nothing of it is approved: propose it again with this change, through the propose tool, and build nothing ' +
-    'until the person approves it in the picker. If the message is not about the proposal at all, answer it, and ' +
-    'the same proposal opens again unchanged. If the person asks to drop the proposal altogether, withdraw it ' +
-    'through the withdraw tool.',
+    'frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → ' +
+    'answer it; it opens again unchanged · asked to drop it → withdraw it',
   writing: 'writing…',
   // A proposal of pieces as the person reads it: what they asked for, each with its pieces under its details; the
   // questions and the extras under the row they belong to; and every check on one row.
@@ -144,44 +143,43 @@ export const LABELS = {
   usage: '/frame-loop · /frame-loop on · /frame-loop off',
   // /frame-loop with nothing else to say and no proposal held: what is so, then the check where off.
   noPlan: 'no plan',
-  personOnly: 'frame-loop: switch: only the person switches frame-loop, typing /frame-loop on or /frame-loop off',
+  personOnly: 'frame-loop: switch: refused · the person’s alone: /frame-loop on or /frame-loop off',
   cannotRun: 'could not run',
   exitCode: 'exit code',
   command: 'The frame here and its tension; on or off switches the check',
   // What the session is told of the picker, which it alone reads.
-  opened:
-    'The picker is open in a pane of its own with this proposal. Say one sentence that points the person ' +
-    'to the picker, and do not retell the proposal; then end your turn: the answer arrives as the person’s next ' +
-    'message.',
-  waitsBehind: 'Another picker is open: this proposal waits behind proposal',
-  waits: 'It opens by itself when those before it close. Say so in one sentence, then end your turn.',
-  replaced: 'It takes the place of proposal',
-  replacedTail: ', kept for the same place and kind, which is dropped from the picker with nothing of it written.',
-  asked:
-    'Each prompt tells you the picker as the person sees it: say what is open or waiting from that alone, never ' +
-    'from memory.',
-  pickerNow: 'frame-loop, the picker as the person sees it now:',
-  pickerHolds: 'the picker holds proposal',
-  pickerAside: 'closed for now by the person, who reopens it with /frame-loop',
-  pickerChanged: 'closed while you answer the person’s change to it, and open again once your turn ends',
-  pickerWaiting: 'waiting behind it:',
+  opened: 'frame-loop · picker: open in a pane of its own',
+  pickerActs:
+    'frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the ' +
+    'person’s next message',
+  waitsBehind: 'frame-loop · picker: waits behind proposal',
+  waits: 'opens when those before it close',
+  replaced: 'frame-loop · replaces proposal',
+  replacedTail: ' · same place and kind · dropped, nothing of it written',
+  asked: 'frame-loop · the picker as it stands: told at each prompt',
+  pickerNow: 'frame-loop · picker:',
+  pickerHolds: 'proposal',
+  pickerOpen: 'open',
+  pickerAside: 'closed for now by the person',
+  pickerChanged: 'closed until this turn ends',
+  pickerWaiting: 'waiting:',
   unapprovedTold:
-    'Nothing of it is approved: build nothing toward it until the person approves it in the picker. A message of ' +
-    'the person’s that answers the proposal means: propose it again with that change, through the propose tool.',
-  proposal: 'frame-loop: the picker of proposal',
-  closedUnwritten: 'closed with nothing written, so nothing of it is approved.',
-  unplaced: 'could not be shown here',
+    'frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with ' +
+    'that change',
+  proposal: 'frame-loop · proposal',
+  closedUnwritten: 'closed · nothing written',
+  unplaced: 'not shown here',
   // The withdraw tool: the session's way to close a proposal at the person's word, and only there.
   withdrawTool:
     'Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent ' +
     'from the picker or typed at the prompt, stands unanswered, and only where they asked to drop it altogether. ' +
     'Nothing of it is approved or written. Otherwise propose it again with their change.',
   withdrawId: 'the id of the proposal to withdraw, as the picker holds it',
-  withdrawn: 'is withdrawn at the person’s word, with nothing of it approved or written.',
-  withdrawRefused: 'refused: only at the person’s word, and no change of theirs stands to proposal',
-  withdrawKept: 'the picker keeps it',
+  withdrawn: 'withdrawn · nothing written',
+  withdrawRefused: 'refused · no change of the person’s stands to proposal',
+  withdrawKept: 'kept',
   // A proposal sent while a turn's end's check runs behind the prompt: nothing new is taken until it ends.
-  checkRuns: 'refused while the check of the last turn runs; propose again once it ends',
+  checkRuns: 'refused · the last turn’s check runs → propose again once it ends',
   cannotLook: 'frame-loop: look: approvals and switch not put back:',
   tool:
     'Put the person’s request to them in frame-loop’s picker, laid out as a ledger. Call it first with only `title`: ' +

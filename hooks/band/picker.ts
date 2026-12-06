@@ -58,7 +58,7 @@ export { INPUT }
 type Step = { state: Picker; effects: Effect[] }
 
 // A closed proposal, as the session is told at its next prompt.
-export const closedTold = (id: string) => `${LABELS.proposal} ${id} ${LABELS.closedUnwritten}`
+export const closedTold = (id: string) => `${LABELS.proposal} ${id}: ${LABELS.closedUnwritten}`
 // The one a re-proposal took the place of, as the tool's answer and the session's next prompt say it.
 export const replacedTold = (id: string) => `${LABELS.replaced} ${id}${LABELS.replacedTail}`
 
@@ -254,9 +254,9 @@ const numberedYes = (r: RowView): string => {
 // answers their change, and those waiting behind it; nothing where it holds none.
 export const pickerLine = (s: Picker): string => {
   if (!s.open) return ''
-  const behind = s.waiting.length ? `; ${LABELS.pickerWaiting} ${s.waiting.map(w => w.id).join(', ')}` : ''
-  const how = s.open.changed ? `, ${LABELS.pickerChanged}` : s.open.aside ? `, ${LABELS.pickerAside}` : ''
-  return `${LABELS.pickerHolds} ${s.open.id}${how}${behind}`
+  const behind = s.waiting.length ? ` · ${LABELS.pickerWaiting} ${s.waiting.map(w => w.id).join(', ')}` : ''
+  const how = s.open.changed ? LABELS.pickerChanged : s.open.aside ? LABELS.pickerAside : LABELS.pickerOpen
+  return `${LABELS.pickerHolds} ${s.open.id} · ${how}${behind}`
 }
 // The proposals the picker holds, open or waiting: none of them is approved.
 export const held = (s: Picker): string[] => [...(s.open ? [s.open.id] : []), ...s.waiting.map(w => w.id)]
@@ -265,10 +265,11 @@ export const held = (s: Picker): string[] => [...(s.open ? [s.open.id] : []), ..
 // what a message of the person's that answers it means. Nothing where this session's picker never held a proposal,
 // and of the picker itself nothing where it holds none.
 export const pickerTold = (s: Picker): string[] =>
-  s.ever ? [...s.told, ...(held(s).length ? [`${LABELS.pickerNow} ${pickerLine(s)}.`, LABELS.unapprovedTold] : [])] : []
+  s.ever ? [...s.told, ...(held(s).length ? [`${LABELS.pickerNow} ${pickerLine(s)}`, LABELS.unapprovedTold] : [])] : []
 // What the session is told beside their change: to the row they chose in the pane or to the whole proposal, and what to do
 // with it. A line they send at the host's prompt is a change to the whole, `whole`.
 export const changeTold = (o: Open, whole = false): string[] => {
   const row = whole ? undefined : groupRows(o).find(r => r.id === o.changing)
-  return [row ? `${LABELS.changeRow} ${o.id}: “${row.text}”.` : `${LABELS.changeWhole} ${o.id}.`, LABELS.changeTold]
+  const to = row ? `${o.id}, ${LABELS.row} “${row.text}”` : o.id
+  return [`${LABELS.change} ${to} · ${LABELS.nothingApproved}`, LABELS.changeTold]
 }

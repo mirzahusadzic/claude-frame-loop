@@ -1,4 +1,4 @@
-frame-loop: the frame as it stands. The check is on: at a turn's end where the work changed, what the person ticked is run, as with the check off, and each of their rows where it changed is checked against what changed. A row passes only by a check kept on this machine whose evidence stands.
+frame-loop · plan · check on
 At the root:
 - open: The clock prints the current year when run with --year.
 - passed: The clock can be asked for the year alone, in local time.

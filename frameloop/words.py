@@ -24,17 +24,9 @@ UNSHOWN = (
 STRAY = r"(?<![^\x00-\x7f\ufe00-\ufe0f])[\ufe00-\ufe0f]"
 _ESCAPED = re.compile(f"[\\\\{UNSHOWN}\u00b7\ud800-\udfff]|{STRAY}")
 
-# As a session starts, and as the person asks for the status.
-HEAD_OFF = (
-    "frame-loop: the frame as it stands. The check is off: nothing is said to pass. At a turn's end where the work "
-    "changed, what the person ticked is run: a command where the change touched its place, a path against every "
-    "change."
-)
-HEAD_ON = (
-    "frame-loop: the frame as it stands. The check is on: at a turn's end where the work changed, what the person "
-    "ticked is run, as with the check off, and each of their rows where it changed is checked against what changed. "
-    "A row passes only by a check kept on this machine whose evidence stands."
-)
+# As a session starts, and as the person asks for the status: the plan and the switch; with no plan, NO_FRAME alone.
+HEAD_OFF = "frame-loop · plan · check off"
+HEAD_ON = "frame-loop · plan · check on"
 # Where frame-loop stands aside, in the one shape of a fault (FAULT): the session as it starts, and the person where
 # /frame-loop asks.
 NOT_GIT = "frame-loop: this folder: not a git repository · frame-loop stands aside"
@@ -128,20 +120,9 @@ READY = "ready"
 UNCOVERED_HERE = "ready · files outside the plan: {paths}"
 MORE_LINES = "frame-loop: {n} lines more · hooks/hand.sh status"
 PROPOSE = (
-    "To propose: call the tool propose of frame-loop's band (mcp__frame-loop__propose). Its first call for a request "
-    "of the person's keeps nothing and answers with a prompt that lays the request out: answer that prompt in the next "
-    "call, as the ledger its fields ask for, each item with its id, words, layer, role, provenance and status, what it "
-    "rests on, how it is checked and whether it needs opening, and the order of work, each step naming the items it "
-    "carries. frame-loop builds the proposal from the ledger: each step a piece, worked, checked and judged once as it "
-    "is done, one claim a row. What a person using or running the software could see for themselves is a row of its "
-    "piece, and what only a run can show, such as how the software is made, a command that fails while it is not so. "
-    "Each item's status is what you say of it as you lay it out, and frame-loop works out its own. "
-    "The picker shows the proposal at once in a pane of its own, with nothing more checked before approval: say "
-    "one sentence that points there, and do not retell the proposal. Frame files are written at the person's "
-    "approval; one written any other way is told, and stays the project's until they tick it. Before you change a "
-    "piece's files, declare the piece your work carries with `: frame-loop carries <handle>`, and its end with "
-    "`: frame-loop done <handle>`, each alone in a shell call of its own: frame-loop tells each piece's handle as it "
-    "is approved, and enough of its words to name it alone serve as well."
+    "frame-loop · propose: mcp__frame-loop__propose · title alone first, then the ledger its prompt asks for · the "
+    "picker opens at once in a pane of its own, with nothing more checked before approval · one sentence pointing to "
+    "it · nothing retold"
 )
 # The prompt that lays a request out, word for word, the person's request in place of its first line; and the
 # tool's own line after it. The lists in it are ledger's, which a test holds it to.
@@ -388,21 +369,31 @@ BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held o
 BLOCK_NO_PIECE = "no piece"  # beside a task no piece rests on
 BLOCK_DUE = "next turn's end"  # a task every piece under it passed, its own words not read yet
 # The same task as the session is told it, at its next prompt: the way on, and the close by the reason alone.
-CLOSE_WAY = (
-    "frame-loop: «{words}» {state}: fix it, or to close it as it stands propose a title and a reason whose `about` "
-    "is these words, with no items"
+CLOSE_WAY = "frame-loop: «{words}»: {state}"
+# What the session does next, by the state or cause it reads: one table, told once as a session starts, after it the
+# two markers, the propose road and the close as it stands. Never again at a stop.
+NEXT_ACTS_HEAD = "frame-loop · next acts"
+NEXT_ACT = "  {state} → {act}"
+NEXT_ACTS = (
+    ("a request for work with no approved plan for it", "propose before any edit"),
+    ("failed, not seen, not sure", "make the work say it plainly; declare the piece done again"),
+    ("open again, files changed after done", "finish the piece; declare it done"),
+    ("not done", "declare the piece done"),
+    ("command failed, exit <code>", "fix the work until the command holds; declare the piece done"),
+    ("no piece carried", "carry the piece before the edit"),
+    ("not read, next turn's end", "nothing: it is read at the next turn's end"),
+    ("frame file, left out", "mend the file by the rule named"),
+    ("not as approved", "propose the plan again"),
+    ("extra", "close it, or bring it into the plan"),
 )
-# How to settle what a turn held open lists, told to the session once, as it starts: never again at a stop.
+CARRY = (
+    "frame-loop · carry: `: frame-loop carries <handle>` before a piece's edits · done: `: frame-loop done <handle>` "
+    "· each alone in a shell call · a carry ends with its turn"
+)
 SETTLE = (
-    "When a turn's end holds the turn open, its block lists under each task what did not hold, and the turn goes on "
-    "for it once. A part missing or not seen: do the work and declare its piece done again, or propose the plan again "
-    "with the part reframed, or checked by a command where no account of what a person sees can show it. A part not "
-    "sure: make what changed show it plainly, or propose it checked by a command. A piece open again, not done, or "
-    "whose check failed: finish it and declare it done again. A task that did not pass in its own words: propose the "
-    "plan again with the task reframed. To close tasks or extras as they stand, send the reason alone: a title and "
-    "reason whose `about` names their words, no items. frame-loop lays each out from the frame, one closing question "
-    "each; their yes closes it by them, never as passed; other rows stay. A ledger with items is a reframe and "
-    "may lay out every row at once; a task left out stays."
+    "frame-loop · reframe: a ledger with items, every row at once, a task left out stays · close as it stands: "
+    "propose a title and a reason whose `about` names its words, with no items · each asked of the person · their yes "
+    "closes it, never as passed"
 )
 BLOCK_CHECKS = "commands {n} of {m}"
 STATE_NOT_DONE = "not done"
@@ -416,10 +407,7 @@ CARRIES_IDLE = FAULT.format(thing="«{words}»", reason="carried · nothing chan
 # the session's own step, told it alone at its next prompt.
 OUTSIDE_PLAN = "frame-loop · {n} {files} changed · no piece carried"
 FILE_ONE, FILE_MANY = "file", "files"
-UNDECLARED_HOW = (
-    "frame-loop: this turn changed files while no piece was carried, so that work is no piece's: declare the piece "
-    "it works for with `: frame-loop carries <handle>`, in a shell call of its own, before you change its files."
-)
+UNDECLARED_HOW = "frame-loop ·" + NEXT_ACT.format(state=NEXT_ACTS[5][0], act=NEXT_ACTS[5][1])[1:]  # the table's row
 # A piece declared done whose files a later change touched, or whose checks did not all hold, in the block's words;
 # and the files two pieces or more changed.
 PIECE_LINE = "frame-loop: piece «{words}»: {state} · {why}"
@@ -458,6 +446,7 @@ READER_UNKNOWN = _said("reader", "unknown", "FRAME_LOOP_READER={reader}")
 # The names built from the lists' words (`_said`): no sentence of their own, as the page tells the lists.
 COMPOSED = frozenset(
     {
+        "UNDECLARED_HOW",
         "NO_TIME",
         "NO_WORK",
         "STOPPED",
@@ -518,12 +507,8 @@ CARRIES_NOTED = "frame-loop: noted that this turn's work in {place} carries «{w
 CARRIES_UNKNOWN = "frame-loop: marker: not read: no row has the handle or words {handle}"
 CARRIES_AMBIGUOUS = "frame-loop: marker: not read: «{name}» names more than one row: {claims}"
 DONE_NOTED = "frame-loop: noted: piece «{words}» done"
-HANDLES_PIECES = (
-    "frame-loop: newly ticked. Declare work on a piece by its handle, `: frame-loop carries <handle>`, and the piece "
-    "done by `: frame-loop done <handle>`, each alone in a shell call of its own; each piece is checked at its next "
-    "done, one laid out again among them:"
-)
-HANDLE_LINE = "  {handle}  {words}"
+HANDLES_PIECES = "frame-loop · approved · handles:"
+HANDLE_LINE = "  handle: {handle} · {words}"
 MARKER_UNRUN = "frame-loop: marker: not read: call failed, stopped or not watched"
 MARKER_NOT_ALONE = "frame-loop: marker: not read: not the call's whole command"
 FAULTS += (CARRIES_UNKNOWN, CARRIES_AMBIGUOUS, MARKER_UNRUN, MARKER_NOT_ALONE)
@@ -684,7 +669,7 @@ REASON_UNKNOWN = (
     "`reason.about` · the words of a row at {place} · got «{about}» · the reason alone, no items, closes rows as "
     "they stand"
 )
-PROPOSED = "Proposal {id} is kept on this machine, for the person to pick from."
+PROPOSED = "frame-loop · proposal {id}: kept"
 CLOSE_PASSED = "frame-loop: «{words}»: passed · not closed"  # a task a close names
 NOT_PROPOSED = "frame-loop: propose: not kept"
 FAULTS += (NOT_PROPOSED,)
@@ -921,13 +906,16 @@ TOLD = (
             READY,
             UNCOVERED_HERE,
             MORE_LINES,
-            PROPOSE,
-            SETTLE,
             LAY_OUT,
             LAY_ANSWER,
             LAY_NO_REQUEST,
             HANDLE,
         ),
+    ),
+    (
+        "As a session starts: what to do next, by the state or cause read",
+        (NEXT_ACTS_HEAD, NEXT_ACT, *(NEXT_ACT.format(state=state, act=act) for state, act in NEXT_ACTS))
+        + (CARRY, PROPOSE, SETTLE),
     ),
     (
         "A claim's tension, and whose a thing is",
@@ -984,7 +972,6 @@ TOLD = (
             OUTSIDE_PLAN,
             FILE_ONE,
             FILE_MANY,
-            UNDECLARED_HOW,
             CLOSE_WAY,
             PIECE_LINE,
             PIECES_OVERLAP,
@@ -1192,6 +1179,18 @@ def whose(persons: bool) -> str:
 
 def head(on: bool) -> str:
     return HEAD_ON if on else HEAD_OFF
+
+
+def briefing() -> list[str]:
+    """What a session is told to do, after the plan as it starts: the next-act table, the markers, the propose road
+    and the close as it stands."""
+    return [
+        NEXT_ACTS_HEAD,
+        *(NEXT_ACT.format(state=state, act=act) for state, act in NEXT_ACTS),
+        CARRY,
+        PROPOSE,
+        SETTLE,
+    ]
 
 
 def at(name: str) -> str:

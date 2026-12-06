@@ -194,7 +194,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -775,7 +775,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -1291,7 +1291,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -1690,7 +1690,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"2\", \"path\": \"/made-up/machine/proposals/2.json\", \"faults\": [], \"said\": \"Proposal 2 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"2\", \"path\": \"/made-up/machine/proposals/2.json\", \"faults\": [], \"said\": \"frame-loop · proposal 2: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -2198,7 +2198,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -2802,7 +2802,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -3406,7 +3406,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -4093,7 +4093,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -4868,7 +4868,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -5572,7 +5572,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -6119,7 +6119,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -6354,7 +6354,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"2\", \"path\": \"/made-up/machine/proposals/2.json\", \"faults\": [], \"said\": \"Proposal 2 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"2\", \"path\": \"/made-up/machine/proposals/2.json\", \"faults\": [], \"said\": \"frame-loop · proposal 2: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"
@@ -6846,7 +6846,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"Proposal 1 is kept on this machine, for the person to pick from.\"}\n"
+       "stdout": "{\"id\": \"1\", \"path\": \"/made-up/machine/proposals/1.json\", \"faults\": [], \"said\": \"frame-loop · proposal 1: kept\"}\n"
       },
       "args": [
        "/made-up/plugin-data/drafts/journey.json"

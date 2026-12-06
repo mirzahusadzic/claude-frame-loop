@@ -56,7 +56,8 @@ type Journey = { pending: boolean; faults: string[]; frames: Frame[] }
 // in the frame, the texts the band submitted and the context the classic prompt event added to them, never shown.
 const TOLD: Record<string, (told: string[]) => boolean> = {
   "is told the change once, about the row of the person's words": told =>
-    told.filter(text => text.includes(LABELS.changeRow) && text.includes(LABELS.yourWords)).length === 1,
+    told.filter(text => text.includes(`${LABELS.change} `) && text.includes(` ${LABELS.row} “`) && text.includes(LABELS.yourWords))
+      .length === 1,
 }
 
 for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>)) {

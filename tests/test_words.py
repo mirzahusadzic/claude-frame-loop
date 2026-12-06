@@ -83,6 +83,7 @@ class WordsTests(unittest.TestCase):
             *words.OWN_THINGS.values(),
             *words.WHO.values(),
             *words.FOUND.values(),
+            *(words.NEXT_ACT.format(state=state, act=act) for state, act in words.NEXT_ACTS),  # the next-act table
         ]
         self.assertEqual(sorted(template for template in made if any(c.isalpha() for c in template)), sorted(told))
 
@@ -148,15 +149,13 @@ class WordsTests(unittest.TestCase):
             if name.isupper() and isinstance(value, str) and any(c.isalpha() for c in value)
         ]
         self.assertEqual(sorted(value for value in made if made.count(value) > 1), [])
-        for head in (words.HEAD_ON,):
-            for stale in ("no reader", "by hand", "not read", "already kept"):
-                self.assertNotIn(stale, head)
-        self.assertIn("is checked against what changed", words.HEAD_ON)
+        for stale in ("no reader", "by hand", "not read", "already kept"):
+            self.assertNotIn(stale, words.HEAD_ON)
 
     def test_one_thing_has_one_wording_wherever_it_is_said(self):
         labels = told.block(told.LABELS.read_text("utf-8"), "LABELS")
-        opened = [told.joined(m.group(1)) for m in re.finditer(rf"\n  (?:opened|waits):\s*({told.JOINED})", labels)]
-        self.assertEqual(len(opened), 2)
+        opened = [told.joined(m.group(1)) for m in re.finditer(rf"\n  pickerActs:\s*({told.JOINED})", labels)]
+        self.assertEqual(len(opened), 1)  # told after the picker opens and after a proposal waits alike
         for said in (words.PROPOSE, *opened):  # one sentence that points at the picker, and the check is the tool's
             with self.subTest(said=said[:30]):
                 self.assertIn("one sentence", said)
@@ -204,11 +203,9 @@ class WordsTests(unittest.TestCase):
 
     def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
         for told in (
-            "send the reason alone",  # the frame already holds the rows
-            "a title and reason whose `about` names their words, no items",
-            "one closing question each",
+            "a title and a reason whose `about` names its words, with no items",  # the frame already holds the rows
+            "each asked of the person",
             "never as passed",
-            "other rows stay",
         ):
             self.assertIn(told, words.SETTLE)
 

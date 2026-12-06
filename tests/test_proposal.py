@@ -187,12 +187,10 @@ class ProposeTests(unittest.TestCase):
         self.assertEqual(scene.approving(said["id"], "--ticked", "0,1")[0], 0)
 
     def test_the_session_is_told_one_claim_a_row_and_the_two_roads_of_a_check(self):
-        tool = _label("tool")
-        for said in (tool, words.PROPOSE):
-            with self.subTest(said=said[:40]):
-                self.assertIn("one claim a row", said.lower())
-                self.assertIn("using or running the software could see for themselves", said)
-                self.assertIn("only a run can show", said)
+        tool = _label("tool")  # the propose tool's own description: the rules a ledger is held to, told once
+        self.assertIn("one claim a row", tool.lower())
+        self.assertIn("using or running the software could see for themselves", tool)
+        self.assertIn("only a run can show", tool)
         self.assertIn(
             "how the software is made, what it is built from, a number inside it, a published test vector", tool
         )
@@ -203,7 +201,6 @@ class ProposeTests(unittest.TestCase):
 
     def test_an_items_status_is_the_sessions_own_word_and_the_tool_works_out_its_own(self):
         self.assertIn("`status` is what you say of it now; frame-loop works out its own", _label("tool"))
-        self.assertIn("status is what you say of it as you lay it out, and frame-loop works out its own", words.PROPOSE)
 
     def test_the_bands_tool_asks_for_the_ledger_and_its_lists_are_the_ledgers(self):
         schema = LABELS.read_text("utf-8").split("export const SCHEMA", 1)[1].split("} as const", 1)[0]

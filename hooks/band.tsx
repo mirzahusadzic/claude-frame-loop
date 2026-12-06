@@ -548,12 +548,12 @@ export const register: Register = on => {
     if (!shownNowIs) return { deny: faultLine('propose', `${LABELS.cannotRun}: ${pathOf(folder, 'proposals', `${got.id}.json`)}`) }
     const notes = await dispatch($, { type: 'proposed', id: got.id, ...shownNowIs })
     const now = await read($, picker)
-    const told = (text: string) => ({ result: [got.said, ...notes, text, LABELS.asked].filter(Boolean).join('\n') })
+    const told = (text: string) => ({ result: [got.said, ...notes, text, LABELS.pickerActs, LABELS.asked].filter(Boolean).join('\n') })
     if (now.open?.id === got.id) return told(LABELS.opened)
     const at = now.waiting.findIndex(w => w.id === got.id)
     if (now.open && at >= 0) {
       const ahead = [now.open.id, ...now.waiting.slice(0, at).map(w => w.id)].join(', ')
-      return told(`${LABELS.waitsBehind} ${ahead}. ${LABELS.waits}`)
+      return told(`${LABELS.waitsBehind} ${ahead} · ${LABELS.waits}`)
     }
     return { deny: [got.said, ...notes, faultLine('picker', LABELS.unplaced)].filter(Boolean).join('\n') }
   }).catch(() => ({ deny: faultLine('propose', LABELS.cannotRun) }))
@@ -630,11 +630,11 @@ export const register: Register = on => {
   on('tool.call', { tool: WITHDRAW }, async ($, e) => {
     const id = String((e as unknown as { id?: unknown }).id ?? '')
     const o = (await read($, picker)).open
-    if (!o || !o.changed || (id && id !== o.id)) return { deny: faultLine('withdraw', `${LABELS.withdrawRefused} ${o?.id ?? id}; ${LABELS.withdrawKept}`) }
+    if (!o || !o.changed || (id && id !== o.id)) return { deny: faultLine('withdraw', `${LABELS.withdrawRefused} ${o?.id ?? id} · ${LABELS.withdrawKept}`) }
     await dispatch($, { type: 'withdrawn' })
     await update($, fresh, () => true) // withdrawn at their word: the plan finished, and their next line starts afresh
     const after = pickerLine(await read($, picker)) // nothing where the picker holds no other
-    return { result: [`${LABELS.proposal} ${o.id} ${LABELS.withdrawn}`, ...(after ? [`${LABELS.pickerNow} ${after}.`] : [])].join('\n') }
+    return { result: [`${LABELS.proposal} ${o.id}: ${LABELS.withdrawn}`, ...(after ? [`${LABELS.pickerNow} ${after}`] : [])].join('\n') }
   }).catch(() => ({ deny: faultLine('withdraw', LABELS.cannotRun) }))
 
   // /frame-loop: the whole state; asked by the person, it brings back the picker closed by esc, and draws a pane that

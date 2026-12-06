@@ -260,12 +260,12 @@ def told(seen: Seen, whole: bool = False) -> str:
     """The frame as it stands, its tension, and how to propose. A session's start tells START_CHARS of it at most
     and counts the lines past them; the claims nobody ticked are counted at each place, with the file that holds
     them, so a frame that arrived in a repository never fills a session with its own text."""
-    lines = [words.head(seen.on), *seen.noted, *seen.tree.faults.values()]
+    planned = bool(seen.tree.frames or seen.tree.faults)
+    first = words.head(seen.on) if planned else words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF)
+    lines = [first, *seen.noted, *seen.tree.faults.values()]
     _, unread = reading.chosen()
     if seen.on and unread is not None:  # no reader chosen: no reading is made, and none kept counts
         lines.append(unread)
-    if not seen.tree.frames and not seen.tree.faults:
-        lines.append(words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF))
     handles = reading.handles(seen.tree)
     for place in sorted(seen.tree.frames):
         lines += _place_told(seen, place, handles)
@@ -283,7 +283,7 @@ def told(seen: Seen, whole: bool = False) -> str:
             kept.append(line)
             size += len(line) + 1
         lines = kept
-    return "\n".join([*lines, *([] if whole else [words.PROPOSE, words.SETTLE])])
+    return "\n".join([*lines, *([] if whole else words.briefing())])
 
 
 def start(event: dict, project: Path) -> tuple:

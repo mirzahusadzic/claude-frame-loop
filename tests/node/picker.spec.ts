@@ -126,7 +126,7 @@ test('esc closes the picker for now, the proposal waiting with its answers; /fra
   const answered = run([{ type: 'yes' }], ready).state
   const aside = run([{ type: 'aside' }], answered).state
   assert.deepEqual([aside.open?.aside, aside.open?.answered], [true, ['c2p0']])
-  assert.equal(pickerLine(aside), `${LABELS.pickerHolds} 4, ${LABELS.pickerAside}`)
+  assert.equal(pickerLine(aside), `${LABELS.pickerHolds} 4 · ${LABELS.pickerAside}`)
   const back = run([{ type: 'resume' }], aside)
   assert.deepEqual([back.state.open?.aside, back.state.open?.answered, back.state.open?.cursor, back.effects], [false, ['c2p0'], 'c2p2', [{ kind: 'focus' }]])
 })
@@ -174,9 +174,9 @@ test('enter on a row opens one line under it with the keyboard in it; esc, or th
   assert.deepEqual([clicked.open?.cursor, clicked.open?.changing], ['c2p2', 'c2p2'])
   const task = run([{ type: 'group', to: 'work' }, { type: 'press', stop: 'c0' }], ready).state // a task's own row: its line too
   assert.equal(task.open?.changing, 'c0')
-  assert.deepEqual(changeTold(pressed.state.open!), [`${LABELS.changeRow} 4: “   1a  Tags match exactly. OK?”.`, LABELS.changeTold])
-  assert.deepEqual(changeTold(ready.open!), [`${LABELS.changeWhole} 4.`, LABELS.changeTold]) // typed with no row chosen
-  assert.deepEqual(changeTold(pressed.state.open!, true), [`${LABELS.changeWhole} 4.`, LABELS.changeTold]) // a line at the host's prompt
+  assert.deepEqual(changeTold(pressed.state.open!), [`${LABELS.change} 4, ${LABELS.row} “   1a  Tags match exactly. OK?” · ${LABELS.nothingApproved}`, LABELS.changeTold])
+  assert.deepEqual(changeTold(ready.open!), [`${LABELS.change} 4 · ${LABELS.nothingApproved}`, LABELS.changeTold]) // typed with no row chosen
+  assert.deepEqual(changeTold(pressed.state.open!, true), [`${LABELS.change} 4 · ${LABELS.nothingApproved}`, LABELS.changeTold]) // a line at the host's prompt
   assert.equal(run([{ type: 'typed', text: 'match case' }], typing).state.open?.typed, 'match case')
   assert.equal(run([{ type: 'typed', text: 'x' }], ready).state.open?.typed, '') // no line open: nothing kept
 })
@@ -233,7 +233,7 @@ test('their change closes the picker while the session answers; with no new prop
   const answered = run([{ type: 'yes' }, { type: 'press' }], ready).state // c2p2 chosen for change
   const changed = run([{ type: 'changed', text: 'print the tags in the order given' }], answered).state
   assert.deepEqual([changed.open?.changed, changed.open?.changing], ['print the tags in the order given', ''])
-  assert.equal(pickerLine(changed), `${LABELS.pickerHolds} 4, ${LABELS.pickerChanged}`)
+  assert.equal(pickerLine(changed), `${LABELS.pickerHolds} 4 · ${LABELS.pickerChanged}`)
   assert.deepEqual(held(changed), ['4']) // still held, none of it approved
   for (const e of [{ type: 'yes' }, { type: 'approve' }, { type: 'press' }] as Event[]) assert.equal(run([e], changed).state.open?.answered.length, 1)
   const turned = run([{ type: 'turned' }], changed).state
@@ -302,11 +302,11 @@ test('a second proposal waits, never takes the open one’s place, and opens whe
 
 test('the session is told at its next prompt how the picker stands, and each proposal closed with nothing written', () => {
   assert.deepEqual(pickerTold(EMPTY), []) // a session that never proposed is told nothing
-  assert.equal(pickerLine(run([proposed(PLAN)]).state), `${LABELS.pickerHolds} 4`)
+  assert.equal(pickerLine(run([proposed(PLAN)]).state), `${LABELS.pickerHolds} 4 · ${LABELS.pickerOpen}`)
   const waiting: Picker = run([proposed(ELSEWHERE), proposed(THIRD)], ready).state
-  assert.equal(pickerLine(waiting), `${LABELS.pickerHolds} 4; ${LABELS.pickerWaiting} p2, p4`)
+  assert.equal(pickerLine(waiting), `${LABELS.pickerHolds} 4 · ${LABELS.pickerOpen} · ${LABELS.pickerWaiting} p2, p4`)
   const closed = run([{ type: 'changed', text: 'drop it' }, { type: 'withdrawn' }, { ...proposed(ELSEWHERE, 'off') }], waiting).state
-  assert.deepEqual(pickerTold(closed), [closedTold('4'), `${LABELS.pickerNow} ${LABELS.pickerHolds} p2; ${LABELS.pickerWaiting} p4.`,
+  assert.deepEqual(pickerTold(closed), [closedTold('4'), `${LABELS.pickerNow} ${LABELS.pickerHolds} p2 · ${LABELS.pickerOpen} · ${LABELS.pickerWaiting} p4`,
     LABELS.unapprovedTold]) // while it holds one: nothing of it approved, build nothing, an answer means propose again
   assert.deepEqual(held(closed), ['p2', 'p4'])
   const empty = run([{ type: 'changed', text: 'no' }, { type: 'withdrawn' }], run([proposed(PLAN, 'off')]).state).state

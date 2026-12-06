@@ -319,7 +319,7 @@ test('the tool call keeps the proposal and opens the picker in its pane with the
   await $.prompt.submit(said(SAID))
   const called = await propose()
   expect(verbs(seen)).toEqual(['where', 'look', 'look', 'propose', 'show']) // nothing to examine before approval
-  expect(called.result).toBe(`Stored as p1.\n${LABELS.opened}\n${LABELS.asked}`)
+  expect(called.result).toBe(`Stored as p1.\n${LABELS.opened}\n${LABELS.pickerActs}\n${LABELS.asked}`)
   expect(called.result).not.toContain('frame-loop examine') // the session is not asked to run anything
   // the ledger's fields, with the person's request and no prompt's digest, the Python side keeping it all the same here
   expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toEqual({ title: PLAN.title, items: PLAN.items, reason: null, asked: SAID, laid: null })
@@ -344,7 +344,7 @@ test('the tool call keeps the proposal and opens the picker in its pane with the
 
 test('with the check off the picker opens at once, says so, and OK approves the whole, told in one closing line', async ($, on) => {
   const { seen, propose } = await world($, on, { check: 'off' })
-  expect((await propose(QUIET)).result).toBe(`Stored as p1.\n${LABELS.opened}\n${LABELS.asked}`)
+  expect((await propose(QUIET)).result).toBe(`Stored as p1.\n${LABELS.opened}\n${LABELS.pickerActs}\n${LABELS.asked}`)
   expect(verbs(seen)).not.toContain('examine')
   const { ui, lines } = await pane($)
   expect(lines.slice(0, 2)).toEqual([`${HEAD} · ${LABELS.checkOff} · notes`, `   ${LABELS.groups.decide}  ${LABELS.cursor} ${LABELS.groups.work} 1`]) // nothing asked: no number, Work shown
@@ -379,7 +379,7 @@ test('a proposal sent after the switch on waits behind the one before it, neithe
   await $.command.run(typed('on'))
   await clock.settle()
   const second = await propose({ ...PLAN, place: 'web', title: 'notes at web' })
-  expect(second.result).toContain(`${LABELS.waitsBehind} p1.`)
+  expect(second.result).toContain(`${LABELS.waitsBehind} p1 · `)
   const first = await pane($)
   expect(first.lines[0]).not.toContain(LABELS.checkOff)
   await first.ui.press({ key: 'key-y' })
@@ -467,7 +467,7 @@ test('the first call of a request keeps nothing and answers with the prompt; the
   expect(seen.up).toBe(false)
   expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: null })
   const second = await propose()
-  expect(second.result).toBe(`Stored as p2.\n${LABELS.opened}\n${LABELS.asked}`)
+  expect(second.result).toBe(`Stored as p2.\n${LABELS.opened}\n${LABELS.pickerActs}\n${LABELS.asked}`)
   expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '')).toMatchObject({ asked: SAID, laid: `laid:${SAID}` })
   expect(seen.up).toBe(true)
 })
@@ -1030,7 +1030,7 @@ test('enter on a row opens one line under it with the keyboard in it; enter with
   // the session's own channel: the classic prompt event the engine raises for their words adds what it changes
   const raised = await $.classic.UserPromptSubmit({ hook_event_name: 'UserPromptSubmit', prompt: 'start the numbers at 0' } as any)
   expect((raised as any).additionalContext?.slice(0, 2)).toEqual([
-    `${LABELS.changeRow} p1: “2  --list prints every note, numbered from 1”.`, LABELS.changeTold])
+    `${LABELS.change} p1, ${LABELS.row} “2  --list prints every note, numbered from 1” · ${LABELS.nothingApproved}`, LABELS.changeTold])
   const again = await $.classic.UserPromptSubmit({ hook_event_name: 'UserPromptSubmit', prompt: 'start the numbers at 0' } as any)
   expect((again as any).additionalContext ?? []).toEqual([]) // told once
   expect(seen.closed).toBe(1) // closed while the session answers
@@ -1149,7 +1149,7 @@ test('enter in an empty line closes a row not under review, unanswered; their wo
   expect(seen.submitted).toHaveLength(sentBefore)
   await closed.ui.unmount()
   const told = await $.prompt.submit(said('start the numbers at 0'))
-  expect(told.context?.[0]).toBe(`${LABELS.changeWhole} p1.`) // a line at the prompt is their change to the whole
+  expect(told.context?.[0]).toBe(`${LABELS.change} p1 · ${LABELS.nothingApproved}`) // a line at the prompt is their change to the whole
 })
 
 test('a change longer than its line is drawn whole above it inside the table: the Input stays one row, as the host cuts a longer one', async ($, on) => {
@@ -1232,7 +1232,7 @@ test('a line they type at the host’s prompt is a change to the whole proposal,
   await first.ui.press({ key: 'c1' })
   await first.ui.unmount()
   const sent = await $.prompt.submit(said('and a delete command'))
-  expect(sent.context).toEqual([`${LABELS.changeWhole} p1.`, LABELS.changeTold, `${LABELS.pickerNow} ${LABELS.pickerHolds} p1, ${LABELS.pickerChanged}.`,
+  expect(sent.context).toEqual([`${LABELS.change} p1 · ${LABELS.nothingApproved}`, LABELS.changeTold, `${LABELS.pickerNow} ${LABELS.pickerHolds} p1 · ${LABELS.pickerChanged}`,
     LABELS.unapprovedTold])
   expect(seen.closed).toBe(1)
   const again = await propose({ ...PLAN, place: 'web', title: 'notes with delete' }) // its answer, whatever its place
@@ -1264,11 +1264,11 @@ test('the session withdraws a proposal only at their word: refused without a cha
   const { seen, propose } = await world($, on)
   await propose()
   const refused = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
-  expect(refused).toEqual({ deny: 'frame-loop: withdraw: refused: only at the person’s word, and no change of theirs stands to proposal p1; the picker keeps it' })
+  expect(refused).toEqual({ deny: 'frame-loop: withdraw: refused · no change of the person’s stands to proposal p1 · kept' })
   expect(leftOf((await look($)).lines)).toBe(1)
   await $.prompt.submit(said('drop it, I changed my mind'))
   const done = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
-  expect(done.result).toBe(`${LABELS.proposal} p1 ${LABELS.withdrawn}`) // the picker holds no other: nothing of it
+  expect(done.result).toBe(`${LABELS.proposal} p1: ${LABELS.withdrawn}`) // the picker holds no other: nothing of it
   expect((await peek($)).text).toBe('')
   expect(seen.up).toBe(false)
   expect(verbs(seen)).not.toContain('approve')
@@ -1431,7 +1431,7 @@ test('files changed while a proposal waits: the failure stands under the pane’
   await $.prompt.submit(said('drop it')) // their change, and the session withdraws it at their word
   await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
   expect((await peek($)).text).not.toContain('failed')
-  expect((await $.prompt.submit(said('ok'))).context).toEqual([`${LABELS.proposal} p1 ${LABELS.closedUnwritten}`])
+  expect((await $.prompt.submit(said('ok'))).context).toEqual([`${LABELS.proposal} p1: ${LABELS.closedUnwritten}`])
   expect(seen.lookArgs.at(-1)).toEqual(['--session', 's1', '--waiting', ''])
 })
 
@@ -1448,7 +1448,7 @@ test('a second proposal waits behind the open one, says behind which, and opens 
   const { seen, propose, clock } = await world($, on)
   await propose()
   const second = await propose({ ...PLAN, place: 'web', title: 'notes at web' })
-  expect(second.result).toBe(`Stored as p2.\n${LABELS.waitsBehind} p1. ${LABELS.waits}\n${LABELS.asked}`)
+  expect(second.result).toBe(`Stored as p2.\n${LABELS.waitsBehind} p1 · ${LABELS.waits}\n${LABELS.pickerActs}\n${LABELS.asked}`)
   await $.prompt.submit(said('drop the first')) // their change; the session withdraws it, and the next opens
   await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
   await clock.settle()
@@ -1473,7 +1473,7 @@ test('a re-proposal for the same place and kind takes the open one’s place, an
   const { seen, propose } = await world($, on)
   await propose()
   const again = await propose({ ...PLAN, title: 'notes, said again' })
-  expect(again.result).toBe(`Stored as p2.\n${LABELS.replaced} p1${LABELS.replacedTail}\n${LABELS.opened}\n${LABELS.asked}`)
+  expect(again.result).toBe(`Stored as p2.\n${LABELS.replaced} p1${LABELS.replacedTail}\n${LABELS.opened}\n${LABELS.pickerActs}\n${LABELS.asked}`)
   expect(seen.closed).toBe(0) // the same pane, holding the new one
 })
 

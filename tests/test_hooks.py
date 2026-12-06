@@ -54,7 +54,7 @@ class StartTests(unittest.TestCase):
         scene = shop(Scene(self), on=False)
         told = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"].splitlines()
         self.assertEqual(told[0], words.HEAD_OFF)
-        self.assertEqual(told[-2:], [words.PROPOSE, words.SETTLE])  # how to propose, and how to settle a held turn
+        self.assertEqual(told[-len(words.briefing()) :], words.briefing())  # what to do next, the markers, propose
         self.assertIn(words.at(""), told)
         self.assertIn(words.task_told(C, "off", words.BLOCK_SKIPPED), told)  # as the block tells it, check off
         self.assertIn(words.task_told(D, "off", words.BLOCK_SKIPPED), told)
@@ -71,7 +71,7 @@ class StartTests(unittest.TestCase):
     def test_a_session_start_with_no_frame_or_outside_git_says_so(self):
         scene = Scene(self)
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertEqual(told, [words.HEAD_OFF, words.NO_FRAME.format(switch=words.OFF), words.PROPOSE, words.SETTLE])
+        self.assertEqual(told, [words.NO_FRAME.format(switch=words.OFF), *words.briefing()])  # no plan: no head
         outside = {"hook_event_name": "SessionStart", "cwd": str(scene.outside)}
         said = json.loads(hooks.respond(json.dumps(outside)))["hookSpecificOutput"]["additionalContext"]
         self.assertEqual(said, words.NOT_GIT)
@@ -100,9 +100,10 @@ class StartBoundTests(unittest.TestCase):
         scene.approve("")
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"]
         lines = told.splitlines()
-        self.assertLessEqual(len("\n".join(lines[:-3])), hooks.START_CHARS)  # the frame's lines, up to the bound
-        self.assertEqual(lines[-2:], [words.PROPOSE, words.SETTLE])
-        self.assertRegex(lines[-3], unmade_pattern(words.MORE_LINES))
+        told_after = len(words.briefing())
+        self.assertLessEqual(len("\n".join(lines[: -told_after - 1])), hooks.START_CHARS)  # the frame, to the bound
+        self.assertEqual(lines[-told_after:], words.briefing())
+        self.assertRegex(lines[-told_after - 1], unmade_pattern(words.MORE_LINES))
         self.assertEqual(hooks.frame_told(scene.project).count(long), 30)  # the person's status tells it whole
 
 
@@ -138,11 +139,10 @@ class StartedTests(unittest.TestCase):
 class SaysWhatItDoesTests(unittest.TestCase):
     """The sentences that claimed more than the code does now say what it does."""
 
-    def test_the_head_says_what_runs_and_the_usage_is_one_line_naming_every_verb(self):
-        for head in (words.HEAD_OFF, words.HEAD_ON):
-            self.assertNotIn("at each turn's end", head)  # only where the work changed, and only what was ticked
-            self.assertIn("ticked", head)
-        self.assertNotIn("already kept", words.HEAD_ON)
+    def test_the_head_says_the_plan_and_the_switch_and_the_usage_is_one_line_naming_every_verb(self):
+        self.assertEqual(
+            (words.HEAD_OFF, words.HEAD_ON), ("frame-loop · plan · check off", "frame-loop · plan · check on")
+        )
         self.assertEqual(words.usage().splitlines(), [words.USAGE])
         for verb in ("propose", "approve", "show", "switch", "filters", "status", "where", "line", "look"):
             self.assertIn(f" {verb} ", f" {words.USAGE.split(': ', 1)[1].replace('|', ' ')} ")
