@@ -23,11 +23,16 @@ test('a plan opens with its rows at once, the check on or off: nothing is checke
   }
 })
 
-test('a plan that asks nothing opens on Work, a task seen first; o builds from there, and enter on OK in Decide', () => {
+test('a plan that asks nothing opens on Work with the cursor on OK under its tasks: one enter builds, a row still opens its line', () => {
   const { state, effects } = run([proposed(QUIET_FILE, 'off')])
-  assert.deepEqual([effects, state.open?.group, state.open?.cursor], [[], 'work', 'c0'])
+  assert.deepEqual([effects, state.open?.group, state.open?.cursor], [[], 'work', 'ok'])
   const approve = [{ kind: 'approve', id: 'p3', args: ['p3', '--ticked', EVERY, '--shown', 'shown-p3'] }]
-  assert.deepEqual(run([{ type: 'approve' }], state).effects, approve) // o, from Work
+  assert.deepEqual(run([{ type: 'press' }], state).effects, approve) // one enter, on OK under the tasks
+  assert.deepEqual(run([{ type: 'approve' }], state).effects, approve) // o, as everywhere it is offered
+  const stops = stopsOf(state.open!)
+  assert.equal(stops.at(-1), 'ok') // OK under every row of Work
+  const up = run([{ type: 'move', by: -1 }, { type: 'press' }], state).state.open!
+  assert.deepEqual([up.cursor, up.changing], [stops.at(-2), stops.at(-2)]) // moved up to a row, enter opens its line
   const decide = run([{ type: 'group', to: 'decide' }], state).state
   assert.equal(decide.open?.cursor, 'ok') // Decide holds OK alone
   assert.deepEqual(run([{ type: 'press' }], decide).effects, approve)

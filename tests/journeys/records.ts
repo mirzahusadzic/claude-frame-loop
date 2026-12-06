@@ -915,7 +915,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    4: Checks 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n ❯ 1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n About 24 reader calls.\n o: build · enter change · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    4: Checks 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n   1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n About 24 reader calls.\n ❯ OK, build it\n o: build · enter build · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {
@@ -5187,7 +5187,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide    2: Work 1  ❯ 3: Found 1    4: Checks 1\n ❯ The list is built in notes.py.                                       notes.py\n About 36 reader calls.\n o: build · enter change · d: details · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide    2: Work 1  ❯ 3: Found 1    4: Checks 1\n ❯ The list is built in notes.py.                                       notes.py\n About 36 reader calls.\n   OK, build it\n o: build · enter change · d: details · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {
@@ -5220,7 +5220,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide    2: Work 1    3: Found 1  ❯ 4: Checks 1\n ❯ The list tests pass.\n About 36 reader calls.\n o: build · enter change · d: details · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide    2: Work 1    3: Found 1  ❯ 4: Checks 1\n ❯ The list tests pass.\n About 36 reader calls.\n   OK, build it\n o: build · enter change · d: details · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {
@@ -5284,7 +5284,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    3: Found 1    4: Checks 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n ❯ 1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n About 36 reader calls.\n o: build · enter change · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    3: Found 1    4: Checks 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n ❯ 1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n About 36 reader calls.\n   OK, build it\n o: build · enter change · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {
@@ -6567,7 +6567,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 2    3: Found 3    4: Checks 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n ❯ 1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n   2  Nothing is ever deleted.                                          │\n        Delete is refused.                                              │\n About {calls} reader calls.\n o: build · enter change · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 2    3: Found 3    4: Checks 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n   1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n   2  Nothing is ever deleted.                                          │\n        Delete is refused.                                              │\n About {calls} reader calls.\n ❯ OK, build it\n o: build · enter build · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {

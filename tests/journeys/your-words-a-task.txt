@@ -22,12 +22,13 @@ you see        frame-loop · pick · shop
                  1: Decide  ❯ 2: Work 2    3: Found 3    4: Checks 1
                I'd build                                                              │ Check
                ───────────────────────────────────────────────────────────────────────┼───────
-               ❯ 1  Notes are listed in the order they came.                          │
+                 1  Notes are listed in the order they came.                          │
                       The list keeps the order notes came in.                         │
                  2  Nothing is ever deleted.                                          │
                       Delete is refused.                                              │
                About {calls} reader calls.
-               o: build · enter change · 1–4 groups · h: help · esc close
+               ❯ OK, build it
+               o: build · enter build · 1–4 groups · h: help · esc close
 
 you press     o
 you see       frame-loop · approved 2 tasks in shop

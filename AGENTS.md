@@ -534,8 +534,8 @@ How a plan is laid out in the pane, row by row, and what its rows ask.
 
 - **A plan as the person reads it.** A row a task, each piece under it, then each question a part puts (`view.rowsOf`); a piece counts the parts its check reads (`Part.read`), and one resting on nothing asked is extra. The pieces and questions are indexed by their task once, so building the rows grows with the rows, never tasks times pieces.
 - **A rest chain is walked once.** `frameloop.restingOn` keeps the first row above a single-successor chain, so later parts that enter it read the answer already found rather than walk the chain again.
-- **Where it opens.** On Decide where anything asks, else on Work (`view.firstGroup`), so no plan is approved with no task seen.
-- **In four groups.** `view.groupRows` puts Decide, Work, Found and Checks on the keys 1 to 4, and only Decide draws OK (`view.stopsOf`). The bar leaves out an empty group (`view.groupsOf`).
+- **Where it opens.** On Decide where anything asks, else on Work with the cursor on OK (`view.firstGroup`, `view.openCursor`), so no plan is approved with no task seen, and one enter builds it.
+- **In four groups.** `view.groupRows` puts Decide, Work, Found and Checks on the keys 1 to 4, and Decide draws OK, as every group does once nothing is left to answer (`view.okShown`). The bar leaves out an empty group (`view.groupsOf`).
 - **Layer, role, provenance and status** decide no state, and the picker shows none of them. A row's tick covers its labels all the same (`claims.claim_tick`), so another hand's change to one unticks the row.
 - **What was found** stands in Found alone, and under `d` of each row that rests on it (`frameloop.proposalOf`). A declared item nothing rests on asks as `Your words: …`.
 - **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work and the rows elsewhere, with no naught (`view.groupCount`), and the closing line the tasks (`view.tasksOf`).

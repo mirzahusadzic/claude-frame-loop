@@ -10,7 +10,7 @@
 import type { Group, Open, Picker, Proposal } from '../../types'
 import { approveArgs } from './frameloop'
 import { LABELS } from './labels'
-import { answerKey, firstCursor, firstGroup, groupRows, groupsOf, INPUT, isOffered, rowsOf, stopsOf } from './view'
+import { answerKey, firstCursor, firstGroup, groupRows, groupsOf, INPUT, isOffered, openCursor, rowsOf, stopsOf } from './view'
 import type { RowView } from './view'
 
 type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; reads?: Open['reads'] }
@@ -78,7 +78,7 @@ const opened = (e: Shown, kept: string[] = []): Open => {
   }
   const answered = keptAnswers(o)
   const group = firstGroup({ ...o, answered })
-  return { ...o, answered, group, cursor: firstCursor({ ...o, answered, group }) }
+  return { ...o, answered, group, cursor: openCursor({ ...o, answered, group }) }
 }
 // A row as a kept answer is known: its words and its question, without the picker's number.
 const keptKey = (r: RowView): string => answerKey({ ...r, text: r.text.replace(/^\s*\d+[a-z]?\s{2}/, '') })
@@ -130,7 +130,7 @@ export const step = (s: Picker, e: Event): Step => {
         const fresh = { ...next, answered: [], changing: '', typed: '', details: '' }
         const answered = keptAnswers(fresh)
         const group = firstGroup({ ...fresh, answered })
-        return set({ ...fresh, answered, group, cursor: firstCursor({ ...fresh, answered, group }) }, [{ kind: 'focus' }])
+        return set({ ...fresh, answered, group, cursor: openCursor({ ...fresh, answered, group }) }, [{ kind: 'focus' }])
       }
       const kept = stopsOf(next).includes(o.changing) ? next : { ...next, changing: '', typed: '' }
       return set({ ...kept, cursor: cursorIn(kept, o.cursor) })

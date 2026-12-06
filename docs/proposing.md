@@ -153,8 +153,10 @@ The plan opens in a pane of its own, the picker, the moment it is kept. Its head
 | **3: Found** | What the agent found in the project, each with the files it names. |
 | **4: Checks** | Each command, contract and rule that paths stay untouched. |
 
-- **Where it opens.** On Decide where there is anything to answer, and on Work where there is not, so you see a task
-  before you approve. A group that holds nothing is left out of the bar.
+- **Where it opens.** On Decide where there is anything to answer; where there is not, on Work with the cursor on OK
+  under your tasks, so you see them and one enter builds. A group that holds nothing is left out of the bar.
+- **OK under every group.** Once nothing is left to answer, OK stands under the rows of each group, not in Decide
+  alone.
 - **Review, then Yes.** Each row that asks something shows Review until you answer it, then Yes, in Decide and in Work
   alike.
 - **Any script.** Rows in Chinese, Japanese or Korean, or with emoji, fit the pane as Latin rows do. The picker counts
@@ -171,7 +173,7 @@ The keys, while the pane holds the keyboard:
 | `o` | Approves the plan once nothing is left to review, from any group, as enter on OK, build it does. |
 | `1` to `4` | Shows a group, the cursor on its first row to answer. |
 | `d` | Shows the row's details: a piece's parts, the words the check reads each in, and a check's command. |
-| `tab`, shift+tab, the arrows | Move between the group's rows, and OK in Decide, round again at either end. |
+| `tab`, shift+tab, the arrows | Move between the group's rows and OK, round again at either end. |
 | `pgup`, `pgdn` | Move a page. |
 | `h` | Lists the keys. |
 | `esc` | Closes a typed line, the help or a row's details first; from the list, closes the picker for now with nothing approved, and `/frame-loop` reopens it as you left it. |

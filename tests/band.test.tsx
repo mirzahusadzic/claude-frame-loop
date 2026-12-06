@@ -425,6 +425,35 @@ test('y answers the row under review and counts down, the cursor going on; enter
   await ui.unmount()
 })
 
+// «A plan that asks you nothing opens with the cursor on OK, under your tasks. One Enter builds. Moving up to a row and
+// pressing Enter still opens its change line.»
+test('a plan that asks nothing opens with the cursor on OK under its tasks; one enter builds; a row above it still opens its line', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { check: 'off' })
+  await propose(QUIET)
+  const first = await pane($)
+  const task = first.lines.findIndex((l: string) => l.includes('add saves the note it is given'))
+  const ok = first.lines.findIndex((l: string) => l.includes(LABELS.ok))
+  expect([task >= 0, ok > task]).toEqual([true, true]) // Work shown, OK under the tasks
+  expect(flat(await first.ui.find({ key: 'ok' }))).toContain(`${LABELS.cursor} ${LABELS.ok}`)
+  expect((await first.ui.find({ key: 'ok' }))?.props.autoFocus).toBe(true) // the ring on OK
+  expect(first.lines.at(-1)).toContain(`enter ${LABELS.keys.build}`)
+  await first.ui.press({ key: 'c0' }) // moved up to a row, enter
+  await clock.settle()
+  await first.ui.unmount()
+  const open = await pane($)
+  expect((await open.ui.find({ key: INPUT }))?.props).toMatchObject({ autoFocus: true, value: '' }) // its change line
+  expect(open.lines.at(-1)).toBe(` enter ${LABELS.keys.close} · esc ${LABELS.keys.back}`)
+  await open.ui.input({ key: INPUT, text: '' }) // enter in the empty line: closed, nothing sent
+  await clock.settle()
+  await open.ui.unmount()
+  expect(verbs(seen)).not.toContain('approve')
+  const back = await pane($)
+  await back.ui.press({ key: 'ok' }) // one enter on OK builds
+  await clock.settle()
+  expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(1)
+  await back.ui.unmount()
+})
+
 // What the band asked by now, waited for in real time up to a bound: its reading of the files is a chain of promises
 // a slow runner may leave unfinished when the clock's tick returns, so a test waits for what it reads.
 const awaited = async (count: () => number, want: number, bound = 2000) => {

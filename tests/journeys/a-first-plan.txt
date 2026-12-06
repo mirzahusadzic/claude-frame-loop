@@ -12,10 +12,11 @@ you see        frame-loop · pick · shop
                  1: Decide  ❯ 2: Work 1    4: Checks 1
                I'd build                                                              │ Check
                ───────────────────────────────────────────────────────────────────────┼───────
-               ❯ 1  Notes are listed in the order they came.                          │
+                 1  Notes are listed in the order they came.                          │
                       The list keeps the order notes came in.                         │
                About 24 reader calls.
-               o: build · enter change · 1–4 groups · h: help · esc close
+               ❯ OK, build it
+               o: build · enter build · 1–4 groups · h: help · esc close
 
 you press     o
 you see       I approved the plan: 1 task and 1 command.

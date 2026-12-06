@@ -213,16 +213,22 @@ export const filesIn = (paths: string[], width: number): string => {
 
 // The key of the line enter opens under the stop they chose.
 export const INPUT = 'input'
-// The stops the cursor moves between, in order: each row of the group shown, with its notes as one, then in Decide OK.
-export const stopsOf = (o: Open): string[] => [...groupRows(o).map(r => r.id), ...(groupOf(o) === 'decide' ? ['ok'] : [])]
+// The stops the cursor moves between, in order: each row of the group shown, with its notes as one, then OK where it
+// stands.
+export const stopsOf = (o: Open): string[] => [...groupRows(o).map(r => r.id), ...(okShown(o) ? ['ok'] : [])]
 export const toReview = (o: Open) => rowsOf(o).filter(r => r.status === 'Review')
 // OK is offered once nothing is left to review.
 export const isOffered = (o: Open) => !o.writing && toReview(o).length === 0
+// OK stands in Decide, and under the rows of every group once nothing is left to answer, so enter builds from there.
+export const okShown = (o: Open) => groupOf(o) === 'decide' || isOffered(o)
 // Where the cursor opens in the group shown: on its first row under review, else on its first row, else on OK.
 export const firstCursor = (o: Open): string => {
   const rows = groupRows(o)
   return (rows.find(r => r.status === 'Review') ?? rows[0])?.id ?? 'ok'
 }
+// Where a proposal opens: on its first row to answer; where it asks nothing, on OK under its tasks, so one enter
+// builds, and a row above it still opens its line.
+export const openCursor = (o: Open): string => (isOffered(o) ? 'ok' : firstCursor(o))
 
 // The picker is never wider than this, at the left of its pane, so a row's status word stays next to its words.
 export const MAX_WIDTH = 110
@@ -447,10 +453,10 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     input(r.id)
   }
   // with the check on, what approving it will read, as `show` counted it, told before anything is spent: in Decide,
-  // and in every group where o builds it; then, in Decide alone, OK
+  // and in every group where o builds it; then OK, where it stands
   const reads = isOn(o) && o.reads && (o.reads.parts || o.reads.tasks || o.reads.calls) && (shownGroup === 'decide' || isOffered(o))
   if (reads) lines.push({ kind: 'reads', segs: [{ text: ` ${readsText(o.reads!.calls)}` }] })
-  if (shownGroup === 'decide') {
+  if (okShown(o)) {
     lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: o.writing ? LABELS.writing : LABELS.ok }], ...on('ok') })
   }
   if (o.failed) for (const piece of wrap(shown(o.failed), w - 2)) lines.push({ kind: 'writer', segs: [{ text: ` ${piece}` }] }) // its own head

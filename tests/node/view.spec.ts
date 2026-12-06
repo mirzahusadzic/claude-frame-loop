@@ -127,7 +127,7 @@ test('the bar counts down what is left to answer, and the cursor goes to the nex
   assert.equal(isOffered(all), true)
   assert.ok(foot(all).startsWith(`o ${LABELS.keys.build}`), foot(all)) // on OK, o approves as it does everywhere it is offered
   assert.ok(foot(group(all, 'work')).includes(`o ${LABELS.keys.build}`), foot(group(all, 'work'))) // and from any group
-  assert.deepEqual([opened(QUIET_FILE).group, opened(QUIET_FILE).cursor], ['work', 'c0']) // none to answer: Work, a task seen first
+  assert.deepEqual([opened(QUIET_FILE).group, opened(QUIET_FILE).cursor], ['work', 'ok']) // none to answer: Work, OK under its tasks
 })
 
 test('the column rule never breaks: every line of the list carries it at one column, a wrapped row and its question too', () => {
@@ -546,7 +546,7 @@ test('with the check on, the picker says about how many reader calls the plan ta
   const said = ' About 168 reader calls.'
   const twelve = { ...opened(QUIET_FILE), reads: { parts: 12, tasks: 2, calls: 168 } }
   const work = plain(screen(twelve, 100, 'notes')) // opened on Work, o builds it there: told before anything is spent
-  assert.equal(work[work.indexOf('') - 1], said)
+  assert.equal(work[work.findIndex(line => line.includes(LABELS.ok)) - 1], said) // above OK, under the tasks
   const decide = plain(screen({ ...twelve, group: 'decide' }, 100, 'notes'))
   assert.equal(decide[decide.findIndex(line => line.includes(LABELS.ok)) - 1], said)
   const asks = { ...opened(PIECES_FILE), reads: twelve.reads, group: 'work' as const } // o not offered yet: Decide alone says it
