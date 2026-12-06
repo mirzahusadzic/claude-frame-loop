@@ -75,12 +75,14 @@ class WordsTests(unittest.TestCase):
         made = [
             value
             for name, value in vars(words).items()
-            if name.isupper() and isinstance(value, str) and name not in classes
+            if name.isupper() and isinstance(value, str) and name not in classes and name not in words.COMPOSED
         ]
         made += [
             *words.PLAIN_KINDS.values(),
             *words.EXPECTED.values(),
             *words.OWN_THINGS.values(),
+            *words.WHO.values(),
+            *words.FOUND.values(),
         ]
         self.assertEqual(sorted(template for template in made if any(c.isalpha() for c in template)), sorted(told))
 
@@ -198,7 +200,7 @@ class WordsTests(unittest.TestCase):
         said = "Add a --hello flag to clock.py that prints hello."
         state = hooks._task_state(seen, "open", said, {said: ("unread", words.NO_WORK)}, [], True)
         self.assertEqual(state, ("open", words.NO_WORK))  # never a bare «open»
-        self.assertEqual(words.NO_WORK, "no work carried")  # what it found, never what to do
+        self.assertEqual(words.NO_WORK, "work: none carried")  # what it found, never what to do
 
     def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
         for told in (
@@ -226,7 +228,7 @@ class WordsTests(unittest.TestCase):
         said = words.change_too_large("data/big.json", 512300, 400000)
         self.assertEqual(
             said,
-            "data/big.json: a line of 512,300 characters · limit 400,000",
+            "line: refused (data/big.json: 512,300 characters, limit 400,000)",
         )
 
     def test_the_files_set_aside_for_a_secret_say_so_and_name_the_place(self):

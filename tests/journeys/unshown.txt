@@ -130,31 +130,33 @@ BLOCK_ACROSS · test_judged.OneTurnTests
 BLOCK_MOVED · test_rest.PieceStateTests
 PIECE_NONE_READ · test_judged.OneTurnTests
 AS_WHY · test_reading.OutcomeTests
-NO_WORK · test_judged.JudgedOnceTests
-NO_TIME · test_hooks.HoldOutputTests
-STOPPED · test_now.SwitchedOffTests
-STOPPED_OTHER · test_now.SwitchedOffTests
-MACHINE_LINKED · test_reading.LinkTests
-NOT_KEPT · test_reading_edges.TurnEdgeTests
-GIT_UNSHOWN · test_account.AccountTests
-SECRET · test_account.AccountTests
-CHANGE_TOO_LARGE · unassigned
-WRITER_MISSING · test_account.AccountTests
-WRITER_LATE · test_account.AccountTests
-WRITER_LATE_SIZED · test_account.AccountTests
+SAID · unassigned
+DATA · unassigned
+work · unassigned
+time · unassigned
+switch · unassigned
+records · unassigned
+git · unassigned
+line · unassigned
+writer · unassigned
+Gadfly · unassigned
+router · unassigned
+reader · unassigned
+none carried · unassigned
+spent · unassigned
+OFF · unassigned
+off by another hand · unassigned
+linked · unassigned
+not kept · unassigned
+not shown · unassigned
+held back · unassigned
+not installed · unassigned
+no answer in time · unassigned
+no answer · unassigned
+refused · unassigned
+out of date · unassigned
+unknown · unassigned
 WRITER_LATE_FILE · test_account.AccountTests
-WRITER_FAILED · test_account.AccountTests
-WRITER_FAULTED · test_account.AccountTests
-NO_GADFLY · test_reading.WhatIsSentTests
-GADFLY_NO_VERSION · test_reading_edges.CallEdgeTests
-GADFLY_OLD · test_reading.WhatIsSentTests
-GADFLY_LATE · test_reading_edges.EvidenceEdgeTests
-GADFLY_FAILED · test_reading.WhatIsSentTests
-GADFLY_FAILED_SAID · test_reading.WhatIsSentTests
-GADFLY_FAILED_LOGGED · test_reading.WhatIsSentTests
-GADFLY_WITHHELD · test_reading.HeardTests
-ROUTER_REFUSED · test_hooks.SaidTests
-READER_UNKNOWN · test_judged.JudgedOnceTests
 SECRET_API_KEY · test_screen.KindTests
 SECRET_AWS_KEY · test_screen.KindTests
 SECRET_AWS_SECRET · test_screen.KindTests
@@ -179,7 +181,6 @@ HAND_LATER · test_hooks.TrustTests
 WATCHED_FRAME · test_approval.ApprovalTests
 WATCHED_PROPOSAL · test_hooks.WatchTests
 approvals · unassigned
-switch · unassigned
 filter trust · unassigned
 WATCH_CHANGED · test_word.WordTests
 WATCH_LOST · test_word.WordTests
@@ -297,7 +298,6 @@ DURING_CALL · test_pages.PagesTests
 FILTERS_TRUSTED · unassigned
 FILTERS_UNTRUSTED_NOW · unassigned
 ON · unassigned
-OFF · unassigned
 USAGE · test_hooks.SaysWhatItDoesTests
 WORD_SET_ASIDE · test_word.WordTests
 HAND_LOCKED · test_cli_edges.CliEdgeTests

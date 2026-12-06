@@ -235,31 +235,34 @@ no row to read
 ### Why a row was not read
 
 ````text
-no work carried
-no time was left in the turn
-stopped: switched off
-stopped: switched off by another hand
-records folder is a link · nothing written
-records not kept · counts for nothing
-git could not show the change
-secret ({kind}) · nothing sent
-{path}: a line of {size} characters · limit {limit}
-writer: no claude command
-writer: no answer in time
-writer: no answer in time ({size} characters, the largest {files})
+{who}: {found}
+{said} ({data})
+work
+time
+switch
+records
+git
+line
+writer
+Gadfly
+router
+reader
+none carried
+spent
+off
+off by another hand
+linked
+not kept
+not shown
+held back
+not installed
+no answer in time
+no answer
+refused
+failed
+out of date
+unknown
 {path} ({size})
-writer: no answer
-writer: every line broke its rules, twice
-Gadfly is not installed
-Gadfly gave no version
-Gadfly {version} is older than {floor}
-Gadfly did not answer in time
-Gadfly exited with {code}
-Gadfly exited with {code}: «{said}»
-Gadfly exited with {code}: «{said}» (its error output: {log})
-a line held back: secret or environment
-router refused every call, twice
-FRAME_LOOP_READER «{reader}»: not sonnet or luna · nothing read
 an API key
 an AWS key
 an AWS secret key

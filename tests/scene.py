@@ -42,6 +42,7 @@ def _pattern(template):
 # only inside another (words.INSIDE), as the bare shape of a fault, which any line of two colons would match.
 PATTERNS = [_pattern(template) for _, said in words.TOLD for template in said if template not in words.INSIDE]
 PATTERNS += [_pattern(template) for template in words.FAULTS]
+PATTERNS += [_pattern(getattr(words, name)) for name in sorted(words.COMPOSED)]  # made of the lists' words
 
 
 # How the person's block at a turn's end begins, where a check ran: its time and spend, or that a check failed.

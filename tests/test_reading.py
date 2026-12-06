@@ -670,7 +670,7 @@ class LateWriterTests(unittest.TestCase):
         line = next(each for each in told if each.startswith("frame-loop: check: not run"))
         self.assertRegex(
             line,
-            r"^frame-loop: check: not run for 1 row: data/big\.py: a line of [\d,]+ characters · limit 1,000 · "
+            r"^frame-loop: check: not run for 1 row: line: refused \(data/big\.py: [\d,]+ characters, limit 1,000\) · "
             r"next turn's end$",
         )
 

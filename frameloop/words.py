@@ -70,11 +70,53 @@ HOLD_GONE = (
     "frame-loop: {file}: an approved command or rule is gone from the file · held all the same: «{words}» ({detail})"
 )
 LAST_FAILED = "frame-loop: check «{words}»: {result} at its last run · open"
+# What the tool says is made of words from closed lists: who did a thing (WHO) and what it found (FOUND), joined as
+# SAID, and what the record holds of it (a size, a file, a code, a name) in DATA's parentheses. A name built from them
+# is in COMPOSED and is no sentence of its own: the page tells the lists, and the bound counts them.
+WHO = {
+    "work": "work",
+    "time": "time",
+    "switch": "switch",
+    "records": "records",
+    "git": "git",
+    "line": "line",
+    "writer": "writer",
+    "gadfly": "Gadfly",
+    "router": "router",
+    "reader": "reader",
+}
+FOUND = {
+    "none": "none carried",
+    "spent": "spent",
+    "off": "off",
+    "off_other": "off by another hand",
+    "linked": "linked",
+    "lost": "not kept",
+    "unshown": "not shown",
+    "withheld": "held back",
+    "missing": "not installed",
+    "late": "no answer in time",
+    "silent": "no answer",
+    "refused": "refused",
+    "failed": "failed",
+    "old": "out of date",
+    "unknown": "unknown",
+}
+SAID = "{who}: {found}"
+DATA = "{said} ({data})"
+
+
+def _said(who: str, found: str, data: Optional[str] = None) -> str:
+    """A fact in the lists' words, and what the record holds of it."""
+    said = SAID.format(who=WHO[who], found=FOUND[found])
+    return DATA.format(said=said, data=data) if data else said
+
+
 # A command's result, in one vocabulary everywhere: holds, failed or not run, one word in the state's place, and why
 # after the command's words, joined as a part's reason is, where one says more.
 STATE_HOLDS, STATE_FAILED, STATE_NOT_RUN = "held", "failed", "not run"
 WHY_TIMED_OUT, WHY_NOT_STARTED = "timed out", "not started"
-NO_TIME = "no time was left in the turn"  # why a command was not run, or a claim not read
+NO_TIME = _said("time", "spent")  # why a command was not run, or a claim not read
 COMMAND_SAID = {
     "failed": (STATE_FAILED, None),
     "late": (STATE_FAILED, WHY_TIMED_OUT),
@@ -395,38 +437,66 @@ UNDECLARED_HOW = (
 PIECE_LINE = "frame-loop: piece «{words}»: {state} · {why}"
 PIECES_OVERLAP = "frame-loop: pieces {pieces}: each changed {files}"
 
-# Why a claim was not read.
-NO_WORK = "no work carried"
-# The person's switch off while a check ran: it stops there, no call starts after it and the one in flight is
-# stopped; no failure, and nothing is owed for it.
-STOPPED = "stopped: switched off"
-# An off the chain does not show as the person's: the run stops all the same, and what it stopped is owed.
-STOPPED_OTHER = "stopped: switched off by another hand"
-MACHINE_LINKED = "records folder is a link · nothing written"
-NOT_KEPT = "records not kept · counts for nothing"
-GIT_UNSHOWN = "git could not show the change"
-SECRET = "secret ({kind}) · nothing sent"
+# Why a claim was not read, in the lists' words. The person's switch off while a check ran stops it there, no call
+# starts after it and none is owed; an off the chain does not show as the person's stops it all the same, owed.
+NO_WORK = _said("work", "none")
+STOPPED = _said("switch", "off")
+STOPPED_OTHER = _said("switch", "off_other")
+MACHINE_LINKED = _said("records", "linked")
+NOT_KEPT = _said("records", "lost")
+GIT_UNSHOWN = _said("git", "unshown")
+SECRET = _said("line", "withheld", "{kind}")
 # A file's change past what the check reads of one file: refused whole, never cut, and owed as a secret's refusal is.
-CHANGE_TOO_LARGE = "{path}: a line of {size} characters · limit {limit}"
-WRITER_MISSING = "writer: no claude command"
-WRITER_LATE = "writer: no answer in time"
+CHANGE_TOO_LARGE = _said("line", "refused", "{path}: {size} characters, limit {limit}")
+WRITER_MISSING = _said("writer", "missing", "claude")
+WRITER_LATE = _said("writer", "late")
 # A late writer, told with what it was given: the change's size in characters and its largest files, each by its name
 # and size alone, never what it holds.
-WRITER_LATE_SIZED = "writer: no answer in time ({size} characters, the largest {files})"
+WRITER_LATE_SIZED = _said("writer", "late", "{size} characters, the largest {files}")
 WRITER_LATE_FILE = "{path} ({size})"
-WRITER_FAILED = "writer: no answer"
-WRITER_FAULTED = "writer: every line broke its rules, twice"
-NO_GADFLY = "Gadfly is not installed"
-GADFLY_NO_VERSION = "Gadfly gave no version"
-GADFLY_OLD = "Gadfly {version} is older than {floor}"
-GADFLY_LATE = "Gadfly did not answer in time"
-GADFLY_FAILED = "Gadfly exited with {code}"
+WRITER_FAILED = _said("writer", "silent")
+WRITER_FAULTED = _said("writer", "refused", "every line, twice")
+NO_GADFLY = _said("gadfly", "missing")
+GADFLY_NO_VERSION = _said("gadfly", "old", "no version")
+GADFLY_OLD = _said("gadfly", "old", "{version}, needs {floor}")
+GADFLY_LATE = _said("gadfly", "late")
+GADFLY_FAILED = _said("gadfly", "failed", "exit {code}")
 # Gadfly's own error output: its last line, outside text shown inert, and where the tool's log keeps it all.
-GADFLY_FAILED_SAID = "Gadfly exited with {code}: «{said}»"
-GADFLY_FAILED_LOGGED = "Gadfly exited with {code}: «{said}» (its error output: {log})"
-GADFLY_WITHHELD = "a line held back: secret or environment"
-ROUTER_REFUSED = "router refused every call, twice"
-READER_UNKNOWN = "FRAME_LOOP_READER «{reader}»: not sonnet or luna · nothing read"
+GADFLY_FAILED_SAID = _said("gadfly", "failed", "exit {code}: «{said}»")
+GADFLY_FAILED_LOGGED = _said("gadfly", "failed", "exit {code}: «{said}», log: {log}")
+GADFLY_WITHHELD = _said("line", "withheld", "secret or environment")
+ROUTER_REFUSED = _said("router", "refused", "every call, twice")
+READER_UNKNOWN = _said("reader", "unknown", "FRAME_LOOP_READER={reader}")
+# The names built from the lists' words (`_said`): no sentence of their own, as the page tells the lists.
+COMPOSED = frozenset(
+    {
+        "NO_TIME",
+        "NO_WORK",
+        "STOPPED",
+        "STOPPED_OTHER",
+        "MACHINE_LINKED",
+        "NOT_KEPT",
+        "GIT_UNSHOWN",
+        "SECRET",
+        "CHANGE_TOO_LARGE",
+        "WRITER_MISSING",
+        "WRITER_LATE",
+        "WRITER_LATE_SIZED",
+        "WRITER_FAILED",
+        "WRITER_FAULTED",
+        "NO_GADFLY",
+        "GADFLY_NO_VERSION",
+        "GADFLY_OLD",
+        "GADFLY_LATE",
+        "GADFLY_FAILED",
+        "GADFLY_FAILED_SAID",
+        "GADFLY_FAILED_LOGGED",
+        "GADFLY_WITHHELD",
+        "ROUTER_REFUSED",
+        "READER_UNKNOWN",
+    }
+)
+
 SECRET_API_KEY = "an API key"
 SECRET_AWS_KEY = "an AWS key"
 SECRET_AWS_SECRET = "an AWS secret key"
@@ -494,7 +564,7 @@ WHEN_BEFORE = "before Claude's {tool} call"
 WHEN_DURING = "during Claude's {tool} call"
 # A line from another project the session worked in: its folder, then the line's own thing and reason.
 ELSEWHERE = "frame-loop: {path}: {said}"
-INSIDE += (ELSEWHERE,)
+INSIDE += (ELSEWHERE, SAID, DATA, *WHO.values(), *FOUND.values())  # the lists' words: pieces, never a line
 
 # Where the watch's lock cannot be had in time: the event is not watched, and says so.
 LOCKED = "frame-loop: {tool} call: not watched · lock held"
@@ -1013,35 +1083,7 @@ TOLD = (
     ),
     (
         "Why a row was not read",
-        (
-            NO_WORK,
-            NO_TIME,
-            STOPPED,
-            STOPPED_OTHER,
-            MACHINE_LINKED,
-            NOT_KEPT,
-            GIT_UNSHOWN,
-            SECRET,
-            CHANGE_TOO_LARGE,
-            WRITER_MISSING,
-            WRITER_LATE,
-            WRITER_LATE_SIZED,
-            WRITER_LATE_FILE,
-            WRITER_FAILED,
-        )
-        + (
-            WRITER_FAULTED,
-            NO_GADFLY,
-            GADFLY_NO_VERSION,
-            GADFLY_OLD,
-            GADFLY_LATE,
-            GADFLY_FAILED,
-            GADFLY_FAILED_SAID,
-            GADFLY_FAILED_LOGGED,
-            GADFLY_WITHHELD,
-            ROUTER_REFUSED,
-        )
-        + (READER_UNKNOWN, *SECRETS.values()),
+        (SAID, DATA, *WHO.values(), *FOUND.values(), WRITER_LATE_FILE, *SECRETS.values()),
     ),
     (
         "After a shell call that holds a marker of the tool's own",
