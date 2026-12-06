@@ -170,7 +170,7 @@ class RestTests(unittest.TestCase):
             ),
             (
                 [task(1, "off"), task(2, "rest")],
-                "1 of 2 tasks settled · 1 closed by you · 1 task open · the check is off",
+                "1 of 2 tasks settled · 1 closed by you · 1 task open · check off",
             ),
             ([task(1, "rests"), task(2, "open"), task(3, "open")], "1 of 3 tasks passed"),  # none closed: as before
         ):
@@ -198,14 +198,14 @@ class RestTests(unittest.TestCase):
             {
                 "open again": "frame-loop · 1 task open again",  # opened again after its done: no failure
                 "open": "frame-loop · 1 task open",
-                "some open": "frame-loop · 2 tasks open · the check is off",  # a skipped one is open, as the band says
+                "some open": "frame-loop · 2 tasks open · check off",  # a skipped one is open, as the band says
                 "one failed": "frame-loop · none of 2 tasks passed",  # a failure keeps the count of what passed
             },
         )
         held = words.pieces_block(spent, head["open again"], held_open=True).splitlines()
         self.assertEqual(held[-1], "Claude goes on with these.")  # one closing line for every state
 
-    def test_a_task_failed_or_not_sure_at_a_turns_end_says_the_persons_way_on_where_the_turn_ends_on_it(self):
+    def test_a_task_failed_or_not_sure_at_a_turns_end_carries_no_advice_after_its_words(self):
         spent = Spent(seconds=3, writer=0, records=0, tokens=None)
         tasks = [
             (1, False, "The clock prints UTC.", "rests", None, []),
@@ -214,11 +214,12 @@ class RestTests(unittest.TestCase):
             (4, False, "The clock prints local time.", "open", None, []),
         ]
         ended = words.pieces_block(spent, tasks).splitlines()
-        ways = [line for line in ended if line.endswith(f"{words.SEP}ask Claude to fix it or close it")]
-        self.assertEqual(len(ways), 2, ended)  # the task not sure and the one failed, on their own lines
-        self.assertTrue(ways[0].endswith("The new flag has a test. · ask Claude to fix it or close it"), ways[0])
-        held = words.pieces_block(spent, tasks, held_open=True)
-        self.assertNotIn(words.BLOCK_SETTLE, held)  # Claude goes on with them: the person has nothing to do yet
+        rows = [line for line in ended if "The new flag has a test." in line or "The clock prints the zone." in line]
+        self.assertEqual(
+            [row.split("  ")[-1] for row in rows], ["The new flag has a test.", "The clock prints the zone."]
+        )
+        held = words.pieces_block(spent, tasks, held_open=True)  # no advice after a task, held open or not
+        self.assertEqual(held.splitlines()[-1], words.BLOCK_GOES_ON)
 
     def test_the_persons_block_tells_each_task_and_under_it_each_piece_whose_check_failed(self):
         scene = Scene(self)
@@ -271,7 +272,6 @@ class RestTests(unittest.TestCase):
         self.assertTrue(person[at].lstrip().startswith(f"✗ {words.STATE_FAILED}"), person[at])  # its task, one line
         self.assertTrue(person[at + 1].strip().startswith(f"✗ {words.STATE_MISSING}"), person[at + 1])
         self.assertTrue(person[at + 1].endswith(R), person[at + 1])  # in its own words, under its task
-        self.assertFalse(any(words.BLOCK_GAP in line for line in person))  # why is the session's, never a row's
         self.assertFalse(any(S in line for line in person))  # the part that passed is no row
 
     def test_with_the_check_off_no_row_of_a_piece_passes(self):
@@ -386,7 +386,7 @@ class PieceStateTests(unittest.TestCase):
             "read and not seen": (state(judged={P: ("silent", None)}), ("silent", None)),
             "not known": (state(now=None), ("undone", None)),
             "not done": (state(now=done._replace(done=False)), ("undone", None)),
-            "read before": (state(now=done._replace(reading={"outcome": "gap"})), ("gap", words.BLOCK_GAP)),
+            "read before": (state(now=done._replace(reading={"outcome": "gap"})), ("gap", None)),
             "not read": (state(), ("unread", None)),
         }
         for name, (found, expected) in cases.items():
@@ -405,7 +405,7 @@ class PieceStateTests(unittest.TestCase):
             block[2:],
             [
                 "  ✗ failed   Nothing under vendor. · vendor · touched: vendor/a.py, vendor/b.py",
-                "  ✓ holds    The list tests pass. · make test · it left something it started still running",
+                "  ✓ held     The list tests pass. · make test · process left running",
                 "  ! not run  The docs build. · make docs · not started",
             ],
         )

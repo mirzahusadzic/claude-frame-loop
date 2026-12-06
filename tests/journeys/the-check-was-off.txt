@@ -8,13 +8,13 @@ you see       frame-loop: The check is off. Commands still run.
 the session   declares both pieces done
 
 you see       {spinner} frame-loop · running 1 command · {time}
-you see       frame-loop · 2 tasks open · the check is off
-                – skipped   1  Notes are listed in the order they came. · the check is off
+you see       frame-loop · 2 tasks open · check off
+                – skipped   1  Notes are listed in the order they came. · check off
                     ! not read  The list keeps the order notes came in.
-                – skipped   2  Notes can be exported. · the check is off
+                – skipped   2  Notes can be exported. · check off
                     ! not read  Notes leave as files.
-                ✓ holds     Checks: 1 of 1
-at rest       frame-loop · 2 tasks open · the check is off
+                ✓ held      commands 1 of 1
+at rest       frame-loop · 2 tasks open · check off
 
 you type      /frame-loop on
 you see       frame-loop: The check is on. The next turn's end reads what waited:
@@ -25,5 +25,5 @@ you see       {spinner} frame-loop · checking this turn's work · {spent so far
 you see       frame-loop · 2 of 2 tasks passed · {time} · {spent}
                 ✓ passed  1  Notes are listed in the order they came.
                 ✓ passed  2  Notes can be exported.
-                ✓ holds   Checks: 1 of 1
+                ✓ held    commands 1 of 1
 at rest       frame-loop · 2 of 2 tasks passed · {spent}

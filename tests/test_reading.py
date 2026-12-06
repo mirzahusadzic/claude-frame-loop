@@ -156,22 +156,21 @@ class OutcomeTests(unittest.TestCase):
     def test_a_reading_the_readers_did_not_settle_is_told_apart_from_silence_and_from_a_gap(self):
         scene, lines = done(self, firm=False)
         self.assertIn(words.read_line(R, "doubt", "fulfilled", words.BLOCK_DOUBT_UNSETTLED), lines)
-        self.assertEqual(
-            len({words.BLOCK_GAP, words.BLOCK_UNSPOKEN, words.BLOCK_DOUBT, words.BLOCK_DOUBT_UNSETTLED}), 4
-        )
-        self.assertIn(words.BLOCK_GAP, words.read_line(R, "gap", "open"))  # a firm no: no line of what changed tells it
-        self.assertIn("speaks to", words.read_line(R, "silent", "open"))
+        self.assertNotEqual(words.BLOCK_DOUBT, words.BLOCK_DOUBT_UNSETTLED)
+        for outcome, state in (("gap", words.STATE_MISSING), ("silent", words.STATE_NOT_SEEN)):  # the state alone
+            self.assertEqual(words.read_line(R, outcome, "open"), words.READ.format(words=R, outcome=state))
 
     def test_an_outcome_against_its_prediction_is_told_as_a_mismatch(self):
         scene, lines = done(self, reader="gap")
         said = words.read_line(R, "gap", "fulfilled", None)
-        gap = words.STATE_MISSING + words.AS_WHY.format(why=words.BLOCK_GAP)  # the block's words, state then why
-        self.assertEqual(said, words.READ_AGAINST.format(words=R, outcome=gap, predicts=words.FULFILLED))
+        self.assertEqual(
+            said, words.READ_AGAINST.format(words=R, outcome=words.STATE_MISSING, predicts=words.FULFILLED)
+        )
         self.assertIn(said, lines)
         self.assertIn(words.AGAINST.format(n=1), lines[0].split(words.SEP))
         self.assertEqual(scene.standing("", P), recoil.Standing("open", True))
         told = hooks.frame_told(scene.project).splitlines()
-        against = f"- {words.STATE_FAILED}, against its prediction ({words.FULFILLED}): {P}{words.SEP}"
+        against = f"- {words.STATE_FAILED}, against its prediction ({words.FULFILLED}): {P}"
         self.assertTrue(any(line.startswith(against) for line in told), told)  # the status tells the mismatch too
 
 

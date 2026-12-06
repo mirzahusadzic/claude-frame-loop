@@ -226,7 +226,7 @@ frame-loop · 1 of 3 tasks passed · 1 m 40 s · 12.3k tokens
   ✗ failed  2  Notes can be exported.
       ✗ missing  The export writes one file per note.
   · open    3  Notes can be searched.
-  ✓ holds   Checks: 1 of 1
+  ✓ held    commands 1 of 1
 Claude goes on with these.
 ```
 

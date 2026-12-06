@@ -77,7 +77,7 @@ HOLD_GONE = (
 LAST_FAILED = "frame-loop: check «{words}»: {result} at its last run, so its place stays open until it holds"
 # A command's result, in one vocabulary everywhere: holds, failed or not run, one word in the state's place, and why
 # after the command's words, joined as a part's reason is, where one says more.
-STATE_HOLDS, STATE_FAILED, STATE_NOT_RUN = "holds", "failed", "not run"
+STATE_HOLDS, STATE_FAILED, STATE_NOT_RUN = "held", "failed", "not run"
 WHY_TIMED_OUT, WHY_NOT_STARTED = "timed out", "not started"
 NO_TIME = "no time was left in the turn"  # why a command was not run, or a claim not read
 COMMAND_SAID = {
@@ -285,7 +285,7 @@ INSIDE = (FAULT, UNFORMED, RESULT_WHY)
 # the failure it is, owed until the next turn's end.
 COUNTED = "of {n} the change touches: {counts}"
 COUNT = "{n} {tension}"
-NOT_READ_OFF = "{n} of them not read: the check is off"
+NOT_READ_OFF = "{n} of them not read: check off"
 NOT_READ_OPENED = "{n} of them open again"
 NOT_READ_UNTICKED = "{n} of them not ticked by the person, so not read"
 NOT_READ_UNDONE = "{n} of them wait for their piece to be declared done"
@@ -345,19 +345,17 @@ BLOCK_STATES = {
     "silent": STATE_NOT_SEEN,
     "unread": STATE_NOT_READ,
 }
-BLOCK_GAP = "no line of what changed tells it"
-BLOCK_UNSPOKEN = "nothing in what changed speaks to it"  # why a task is not seen, as told to the worker
-BLOCK_DOUBT = "the trials did not show that it rests on the change"
-BLOCK_DOUBT_UNSETTLED = "the readers did not agree"
-BLOCK_DOUBT_UNREVERSED = "it was not tried turned around"
+BLOCK_DOUBT = "holds without the change"
+BLOCK_DOUBT_UNSETTLED = "readers disagreed"
+BLOCK_DOUBT_UNREVERSED = "reversal not run"
 # A hold of the person's checked at this turn's end, as a row of the block: its words, then its command, or the paths
 # it keeps untouched; where it did not hold, its state says so, with what else the tool tells of it.
 BLOCK_HOLD_MARKS = {"held": "✓", "failed": "✗", "late": "✗", "unstarted": "!", "spent": "!", "stopped": "!"}
 BLOCK_HOLD_TOUCHED = "touched: {paths}"
-BLOCK_HOLD_LINGERS = "it left something it started still running"
+BLOCK_HOLD_LINGERS = "process left running"
 BLOCK_REOPENED_MARK = "~"
 STATE_OPEN_AGAIN = "open again"
-BLOCK_REOPENED = "its files changed after it was done: {files}"
+BLOCK_REOPENED = "files changed after done: {files}"
 # In a plan, a turn's end shows the person one line a task of theirs, and the session reads the same where the turn is
 # held open: a head that counts their tasks passed, with the time and the spend where anything was read; each task,
 # state first, its number and its words, and under it each row that did not hold, in its own words with its state;
@@ -375,11 +373,11 @@ PIECE, PIECES = "piece", "pieces"  # as the band counts the pieces that wait on 
 BLOCK_TASK = "{n}  {words}"
 BLOCK_EXTRA_TASK = "{n}  Extra: {words}"
 STATE_SKIPPED = "skipped"
-BLOCK_SKIPPED = "the check is off"  # beside a task not read, as the check is off
+BLOCK_SKIPPED = "check off"  # beside a task not read, as the check is off
 BLOCK_CLOSED = "{n} closed by you"  # in the head's count, the tasks the person closed: settled, not passed
 BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held open, in every state
-BLOCK_SETTLE = "ask Claude to fix it or close it"  # after a task failed or not sure, where the turn ends on it
-BLOCK_DUE = "read at the next turn's end"  # a task every piece under it passed, its own words not read yet
+BLOCK_NO_PIECE = "no piece"  # beside a task no piece rests on
+BLOCK_DUE = "next turn's end"  # a task every piece under it passed, its own words not read yet
 # The same task as the session is told it, at its next prompt: the way on, and the close by the reason alone.
 CLOSE_WAY = (
     "frame-loop: «{words}» {state}: fix it, or to close it as it stands propose a title and a reason whose `about` "
@@ -398,13 +396,13 @@ SETTLE = (
     "may lay out every row at once; a task left out stays."
 )
 AS_WHY = ", as {why}"  # a state and why in a sentence the session reads, as the block lays them side by side
-BLOCK_CHECKS = "Checks: {n} of {m}"
+BLOCK_CHECKS = "commands {n} of {m}"
 STATE_NOT_DONE = "not done"
-BLOCK_PIECE_FAILED = "a check of it failed"
+BLOCK_PIECE_FAILED = "command failed"
 EXITED = "exit {code}"  # how a command that failed ended, its command in the plan and never in the block
-BLOCK_ACROSS = "a contract across it did not hold"
-BLOCK_MOVED = "its files changed after it was done"
-PIECE_NONE_READ = "no part is one a person could see or the person settled, so none is read"
+BLOCK_ACROSS = "contract failed"
+BLOCK_MOVED = "files changed after done"
+PIECE_NONE_READ = "no row to read"
 CARRIES_IDLE = FAULT.format(thing="«{words}»", reason="declared, but nothing in its place changed")
 # Work no piece was declared for, this turn's or from before it: one line for the person, as the band's alert too, and
 # the session's own step, told it alone at its next prompt.
@@ -933,7 +931,7 @@ TENSIONS = {
     "rest": REST,
     "project": PROJECTS,
 }
-OUTCOME_WHYS = {"gap": BLOCK_GAP, "silent": BLOCK_UNSPOKEN, "doubt": BLOCK_DOUBT}  # why, where the check gave none
+OUTCOME_WHYS = {"doubt": BLOCK_DOUBT}  # why, where the check gave none
 KINDS = {"added": ADDED, "modified": MODIFIED, "deleted": DELETED}
 SHOWN = 5  # items named in a line the person reads before the rest are counted, as a person takes a line in
 GOT_CELLS = 60  # what a fault shows of the value it got, in a terminal's cells, before it is cut between characters
@@ -1053,7 +1051,7 @@ TOLD = (
     (
         "At a turn's end, what the person reads: a small block, a line a row",
         (BLOCK_ROW, BLOCK_WHY, BLOCK_WHY_TWO, STATE_MISSING, STATE_NOT_SURE)
-        + (STATE_NOT_SEEN, STATE_NOT_READ, BLOCK_GAP, BLOCK_UNSPOKEN, BLOCK_DOUBT, BLOCK_DOUBT_UNSETTLED)
+        + (STATE_NOT_SEEN, STATE_NOT_READ, BLOCK_DOUBT, BLOCK_DOUBT_UNSETTLED)
         + (BLOCK_DOUBT_UNREVERSED, STATE_HOLDS, STATE_FAILED, STATE_NOT_RUN, WHY_TIMED_OUT, WHY_NOT_STARTED)
         + (BLOCK_HOLD_TOUCHED, BLOCK_HOLD_LINGERS)
         + (
@@ -1076,7 +1074,7 @@ TOLD = (
             BLOCK_SKIPPED,
             BLOCK_CLOSED,
             BLOCK_GOES_ON,
-            BLOCK_SETTLE,
+            BLOCK_NO_PIECE,
             BLOCK_DUE,
         )
         + (
@@ -1987,8 +1985,7 @@ def pieces_block(
         if listed is not None and n not in listed:
             continue
         line = (BLOCK_EXTRA_TASK if extra_ else BLOCK_TASK).format(n=n, words=said)
-        settle = [BLOCK_SETTLE] if state in ("failed", "doubt") and not held_open else []  # the person's way on
-        found.append((TASK_MARKS[state], TASK_STATES[state], line, [*filter(None, [detail]), *settle]))
+        found.append((TASK_MARKS[state], TASK_STATES[state], line, [*filter(None, [detail])]))
         under = under if state != "rest" else []  # closed by the person: what is under it no longer asks anything
         found += [(f"    {PIECE_MARKS[got]}", PIECE_STATES[got], words_, []) for got, words_ in under]
     held = [each for each in holds if each[1] == "held" and not each[3] and not each[4]]
@@ -2081,8 +2078,8 @@ def task_told(said: str, state: str, detail: Optional[str], against: Optional[st
 
 
 def _task_whys(state: str, detail: Optional[str]) -> list[str]:
-    """What follows a task's words in the block: why, then the person's way on after a task failed or not sure."""
-    return [*filter(None, [detail]), *([BLOCK_SETTLE] if state in ("failed", "doubt") else [])]
+    """What follows a task's words in the block: its cause, where it has one."""
+    return [*filter(None, [detail])]
 
 
 def exited(code: Optional[int]) -> Optional[str]:

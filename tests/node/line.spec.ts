@@ -18,14 +18,14 @@ test('at rest, the tree counted once with its total, naughts and files left out,
   assert.equal(restText(lineOf(TYPICAL)), `${LABELS.name} · 1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · 3 ${LABELS.flags.outside[1]}`)
   assert.equal(restText(lineOf(TYPICAL)), 'frame-loop · 1 of 6 passed · 3 files nobody asked for')
   const never = restText(lineOf(live('frame-loop: the work changed in the root · 1 held', { open: 5 }, { flags: { off: 5 } })))
-  assert.equal(never, 'frame-loop · 5 open · the check is off') // no count of naught leads it, the switch said once
+  assert.equal(never, 'frame-loop · 5 open · check off') // no count of naught leads it, the switch said once
 })
 
 test('at rest in a plan, the tasks: those passed of all, and those open always said, never a piece or a part', () => {
   const plan = (tension: unknown, parts: unknown, more: Record<string, unknown> = {}) => restText(lineOf(live('', tension, { parts, ...more })))
   assert.equal(plan({ open: 2, fulfilled: 1 }, { passed: 4, total: 5, pieces: 1 }, { spent: '93k tokens' }),
     'frame-loop · 1 of 3 tasks passed · 2 open · 93k tokens') // as Screen 1 draws it
-  assert.equal(plan({ open: 2 }, { passed: 0, total: 5, pieces: 0 }, { flags: { off: 2 } }), 'frame-loop · 2 tasks open · the check is off')
+  assert.equal(plan({ open: 2 }, { passed: 0, total: 5, pieces: 0 }, { flags: { off: 2 } }), 'frame-loop · 2 tasks open · check off')
   assert.equal(plan({ open: 2 }, { passed: 0, total: 5, pieces: 2 }), 'frame-loop · 2 tasks open')
   assert.equal(plan({ open: 1 }, { passed: 0, total: 5, pieces: 1 }), 'frame-loop · 1 task open')
   assert.equal(plan({ fulfilled: 2 }, { passed: 5, total: 5, pieces: 0 }, { spent: '32 model calls' }), 'frame-loop · 2 of 2 tasks passed · 32 model calls')
@@ -229,7 +229,7 @@ test('/frame-loop never answers with the tool’s name alone, whatever state its
   // nothing else to say and no proposal held: no plan yet, the check as `line` gave it, what to do, then what can be typed
   const noPlan = (more: Record<string, unknown>) => answered(commandText(lineOf(live('', {}, more)), 0)).split('\n')
   assert.deepEqual(noPlan({ check: true }), ['no plan yet: ask for work, and its plan opens here', LABELS.usage])
-  assert.deepEqual(noPlan({ check: false }), ['no plan yet: ask for work, and its plan opens here · the check is off', LABELS.usage])
+  assert.deepEqual(noPlan({ check: false }), ['no plan yet: ask for work, and its plan opens here · check off', LABELS.usage])
   assert.deepEqual(answered(commandText(lineOf(''), 0)).split('\n'), ['no plan yet: ask for work, and its plan opens here', LABELS.usage]) // the check not known: not said
   assert.equal(answered(commandText(lineOf(live('', {}, { check: true })), 0, true)), LABELS.usage) // a proposal held: the pane says what waits
 })

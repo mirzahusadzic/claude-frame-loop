@@ -144,7 +144,7 @@ frame-loop: no work changed since the last turn's end
 frame-loop: check «{words}»: still {result} at its last run
 of {n} the change touches: {counts}
 {n} {tension}
-{n} of them not read: the check is off
+{n} of them not read: check off
 {n} of them open again
 {n} of them not ticked by the person, so not read
 {n} of them wait for their piece to be declared done
@@ -193,20 +193,18 @@ missing
 not sure
 not seen
 not read
-no line of what changed tells it
-nothing in what changed speaks to it
-the trials did not show that it rests on the change
-the readers did not agree
-it was not tried turned around
-holds
+holds without the change
+readers disagreed
+reversal not run
+held
 failed
 not run
 timed out
 not started
 touched: {paths}
-it left something it started still running
+process left running
 open again
-its files changed after it was done: {files}
+files changed after done: {files}
 frame-loop
 {passed} of {total} {tasks} passed
 none of {total} {tasks} passed
@@ -221,17 +219,17 @@ exit {code}
 {n}  {words}
 {n}  Extra: {words}
 skipped
-the check is off
+check off
 {n} closed by you
 Claude goes on with these.
-ask Claude to fix it or close it
-read at the next turn's end
-Checks: {n} of {m}
+no piece
+next turn's end
+commands {n} of {m}
 not done
-a check of it failed
-a contract across it did not hold
-its files changed after it was done
-no part is one a person could see or the person settled, so none is read
+command failed
+contract failed
+files changed after done
+no row to read
 , as {why}
 ````
 
@@ -623,7 +621,7 @@ passed
 closed by you
 settled
 of
-the check is off
+check off
 open again
 open again
 file nobody asked for

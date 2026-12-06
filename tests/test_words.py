@@ -126,11 +126,10 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(re.search(r"offWaits: '([^']*)'", source).group(1), why)
         self.assertEqual({*found, "off"}, set(hooks.FLAGS))  # the band says the flags the hooks write, and no other
 
-    def test_a_firm_no_is_told_as_no_line_telling_it_never_as_a_change_against_a_row(self):
+    def test_a_firm_no_is_told_by_its_state_alone_never_as_a_change_against_a_row(self):
         page = (ROOT / "docs" / "told.md").read_text("utf-8")
         self.assertNotIn("speaks against", page)
-        self.assertEqual(words.BLOCK_GAP, "no line of what changed tells it")
-        self.assertIn(words.BLOCK_GAP, words.read_line("x", "gap", "open"))
+        self.assertEqual(words.read_line("x", "gap", "open"), words.READ.format(words="x", outcome=words.STATE_MISSING))
 
     def test_no_other_module_makes_a_sentence(self):
         found = []

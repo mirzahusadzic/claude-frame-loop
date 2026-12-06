@@ -129,7 +129,7 @@ export const LABELS = {
   // The band at rest: the tree's tension with its total, "1 of 6 passed", then what needs the person's eye, each
   // counted, as one and as many, then what the checks of this session spent.
   of: 'of',
-  offWaits: 'the check is off', // said once, never counted, where work waits on the switch
+  offWaits: 'check off', // said once, never counted, where work waits on the switch
   flags: {
     opened: ['open again', 'open again'],
     outside: ['file nobody asked for', 'files nobody asked for'],

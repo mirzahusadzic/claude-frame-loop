@@ -1083,7 +1083,7 @@ def _pieces_block(
     settled = [  # where the person reads the way on, the session's: a close by reason alone, of a task or an extra
         words.close_way(said, words.TASK_STATES[state])
         for n, _, said, state, detail, _ in found
-        if ((state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_SETTLE)
+        if ((state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_NO_PIECE)
         and (listed is None or n in listed)
     ]
     read = bool(parts or rows)
@@ -1185,7 +1185,7 @@ def _task_state(
         return "open", why
     if tension == "unread" and not extra:  # due, every piece under it passed: read at the next turn's end
         return "open", words.BLOCK_DUE
-    return "open", None if carried else words.BLOCK_SETTLE  # from an older frame or one made by hand: the way on
+    return "open", None if carried else words.BLOCK_NO_PIECE  # from an older frame or one made by hand
 
 
 def _holds_open(

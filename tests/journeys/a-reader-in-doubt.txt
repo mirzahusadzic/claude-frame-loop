@@ -11,6 +11,6 @@ you see       frame-loop · 1 of 2 tasks passed · {time} · {spent}
                 ✗ failed    2  Notes can be exported.
                     ? not sure  The export writes one file per note.
                     · not seen  An export keeps a file that is already there.
-                ✓ holds     Checks: 1 of 1
+                ✓ held      commands 1 of 1
               Claude goes on with these.
 at rest       frame-loop · 1 of 2 tasks passed · 1 open · {spent}

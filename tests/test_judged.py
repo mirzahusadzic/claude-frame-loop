@@ -574,7 +574,7 @@ class OneTurnTests(unittest.TestCase):
         self.assertFalse(any(alone in line for line in person[1:]))  # this turn's end touched it not: not listed
         row = next(line for line in hooks.frame_told(scene.project).splitlines() if alone in line)  # /frame-loop's
         self.assertTrue(row.lstrip().startswith(f"- {words.OPEN}:"), row)
-        self.assertTrue(row.endswith(f"{alone} · {words.BLOCK_SETTLE}"), row)  # the way on, on its own row
+        self.assertTrue(row.endswith(f"{alone} · {words.BLOCK_NO_PIECE}"), row)  # no piece rests on it
 
     def test_a_task_that_failed_where_the_turn_ends_on_it_tells_the_session_how_to_close_it(self):
         scene, handle = tasked(self, passes=False)  # the piece's command fails, so its task fails
@@ -583,7 +583,8 @@ class OneTurnTests(unittest.TestCase):
         scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop done {handle}", call="c-1")
         person = shown(scene.hook("Stop", stop_hook_active=True))  # the turn already went on once: it ends here
-        self.assertIn(f"{TASK} · {words.BLOCK_SETTLE}", person)
+        row = next(line for line in person.splitlines() if TASK in line)
+        self.assertTrue(row.lstrip().startswith(f"✗ {words.STATE_FAILED}") and row.endswith(TASK), row)  # no advice
         context = scene.hook("UserPromptSubmit", prompt="Next.").get("hookSpecificOutput", {})
         self.assertIn(words.close_way(TASK, words.STATE_FAILED), context.get("additionalContext", "").splitlines())
 
@@ -1100,12 +1101,12 @@ class OneTurnTests(unittest.TestCase):
         block = shown(done_turn(scene, handle))  # its pieces passed, its own words not sure
         row = next(line for line in block.splitlines() if TASK in line)  # the block's row
         why = row.split(words.SEP, 1)[1]  # why, as the block says it; held open, Claude goes on with it there
-        told = f"- {words.STATE_NOT_SURE}: {TASK}{words.SEP}{why}{words.SEP}{words.BLOCK_SETTLE}"
-        self.assertIn(told, scene.by_hand("status")[1].splitlines())  # never «open» alone, and the way on
+        told = f"- {words.STATE_NOT_SURE}: {TASK}{words.SEP}{why}"
+        self.assertIn(told, scene.by_hand("status")[1].splitlines())  # never «open» alone, and its cause
         tasks = scene.by_hand("line", scene.session)[1]["tasks"]
         self.assertEqual(tasks, [words.open_task(1, TASK, "doubt", why)])  # /frame-loop: the block's own row
         self.assertTrue(tasks[0].startswith(f"  ? {words.STATE_NOT_SURE}  1  "), tasks)
-        self.assertTrue(tasks[0].endswith(f"{why}{words.SEP}{words.BLOCK_SETTLE}"), tasks)
+        self.assertTrue(tasks[0].endswith(f"{TASK}{words.SEP}{why}"), tasks)
 
     def test_a_piece_whose_one_part_is_a_risk_taken_passes_by_its_command(self):
         scene, handle = tasked(self, risky="commanded")
@@ -1153,7 +1154,7 @@ class OneTurnTests(unittest.TestCase):
         )  # a thinker talks itself out
 
     def test_a_task_whose_parts_passed_but_its_own_words_did_not_stays_open_and_says_why(self):
-        whys = {"gap": words.BLOCK_GAP, "unclear": words.BLOCK_UNSPOKEN, "waver": words.BLOCK_DOUBT_UNSETTLED}
+        whys = {"gap": None, "unclear": None, "waver": words.BLOCK_DOUBT_UNSETTLED}  # a cause where the state has none
         for reader, (state, why) in zip(whys, [(words.STATE_FAILED, each) for each in whys.values()]):
             with self.subTest(reader=reader):  # missing, not seen, or not sure: why, after its words
                 scene, handle = tasked(self)
@@ -1169,7 +1170,7 @@ class OneTurnTests(unittest.TestCase):
                 row = next(line for line in person if TASK in line)
                 state = words.STATE_NOT_SURE if reader == "waver" else state
                 self.assertTrue(row.lstrip()[2:].startswith(state), row)  # its own words fell short
-                self.assertTrue(row.endswith(f"{TASK} · {why}"), row)  # and why, as a part's row says it
+                self.assertTrue(row.endswith(f"{TASK} · {why}" if why else TASK), row)  # its cause, where it has one
 
     def test_a_task_is_not_read_before_every_piece_resting_on_it_passed(self):
         scene, handle = tasked(self, passes=False)

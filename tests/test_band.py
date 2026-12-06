@@ -184,20 +184,22 @@ class ListedTests(unittest.TestCase):
         code, said = scene.by_hand("line", scene.session)
         self.assertEqual(
             (code, said["tasks"]),
-            (0, [words.open_task(1, TASK), words.open_task(2, ALONE, "open", words.BLOCK_SETTLE)]),
+            (0, [words.open_task(1, TASK), words.open_task(2, ALONE, "open", words.BLOCK_NO_PIECE)]),
         )
         self.assertEqual(said["tasks"][0], "  · open  1  Notes keep the order they came in.")  # as the block's row
-        self.assertTrue(said["tasks"][1].endswith(f"{ALONE} · {words.BLOCK_SETTLE}"))  # no work under it: the way on
+        self.assertTrue(said["tasks"][1].endswith(f"{ALONE} · {words.BLOCK_NO_PIECE}"))  # no piece rests on it
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
         code, said = scene.by_hand("line", scene.session)
-        self.assertEqual(said["tasks"], [words.open_task(2, ALONE, "open", words.BLOCK_SETTLE)])  # the one passed: gone
+        self.assertEqual(
+            said["tasks"], [words.open_task(2, ALONE, "open", words.BLOCK_NO_PIECE)]
+        )  # the one passed: gone
 
     def test_a_session_with_no_line_written_yet_is_told_what_is_open_as_it_stands(self):
         scene, _ = tasked(self, also=(ALONE,))
         code, said = scene.by_hand("line", "a-session-starting")  # its start hook has written nothing yet
         self.assertEqual(
             (code, said["tasks"]),
-            (0, [words.open_task(1, TASK), words.open_task(2, ALONE, "open", words.BLOCK_SETTLE)]),
+            (0, [words.open_task(1, TASK), words.open_task(2, ALONE, "open", words.BLOCK_NO_PIECE)]),
         )
         self.assertFalse(machine._live(scene.where, "a-session-starting").exists())  # and the asking wrote nothing
 

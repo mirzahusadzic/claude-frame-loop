@@ -104,7 +104,6 @@ CLOSE_WAY · test_judged.OneTurnTests
 PIECE_LINE · test_footprint.FootprintTests
 PIECES_OVERLAP · unassigned
 BLOCK_WHY_TWO · test_rest.PieceStateTests
-BLOCK_UNSPOKEN · test_reading.OutcomeTests
 BLOCK_DOUBT · test_reading.OutcomeTests
 BLOCK_DOUBT_UNSETTLED · test_judged.OneTurnTests
 BLOCK_DOUBT_UNREVERSED · test_reading_edges.HandleAndTurnTests
@@ -116,6 +115,7 @@ BLOCK_HOLD_LINGERS · test_rest.PieceStateTests
 STATE_OPEN_AGAIN · test_rest.RestTests
 BLOCK_REOPENED · test_rest.PieceStateTests
 BLOCK_OPEN_AGAIN_HEAD · unassigned
+BLOCK_SOME · unassigned
 TASK · test_rest.RestTests
 TASKS · test_rest.RestTests
 PIECE · test_words.WordsTests
@@ -123,7 +123,7 @@ PIECES · test_words.WordsTests
 BLOCK_TASK · test_rest.RestTests
 BLOCK_EXTRA_TASK · unassigned
 BLOCK_CLOSED · test_judged.OneTurnTests
-BLOCK_SETTLE · test_judged.OneTurnTests
+BLOCK_NO_PIECE · unassigned
 BLOCK_DUE · test_records.StateTests
 BLOCK_PIECE_FAILED · test_rest.PieceStateTests
 BLOCK_ACROSS · test_judged.OneTurnTests
@@ -303,7 +303,6 @@ OFF · unassigned
 USAGE · test_hooks.SaysWhatItDoesTests
 WORD_SET_ASIDE · test_word.WordTests
 HAND_LOCKED · test_cli_edges.CliEdgeTests
-check off · band.test.tsx › a proposal sent after the switch on waits behind the one before it, neither checked before approval
 ctrl+x tab to answer: · band.test.tsx › the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s
 What do you want to change? · band.test.tsx › the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s
 enter sends it as your change to the whole proposal · band.test.tsx › without the keyboard the pane says what a line typed at the prompt sends, and the hint goes as it closes

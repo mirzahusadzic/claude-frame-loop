@@ -6,7 +6,7 @@ At the root:
 - not read: The year flag has tests that run with all the rest.
   its handle, to declare work for it: f7c868
 - passed: With --week, the clock prints today's ISO week number.
-- failed: The --week flag uses week_of. · nothing in what changed speaks to it · ask Claude to fix it or close it
+- failed: The --week flag uses week_of.
 - passed: The clock can tell the ISO week of any date.
   its handle, to declare work for it: e39899
 - passed: The clock prints today's week when run with --week.
@@ -43,7 +43,7 @@ At the root:
   its handle, to declare work for it: 78a892
 - passed: The test suite fails if the day-of-year answer goes wrong.
   its handle, to declare work for it: af4395
-- open: Add a --hello flag to clock.py that prints hello. · read at the next turn's end
+- open: Add a --hello flag to clock.py that prints hello. · next turn's end
 - passed: The clock can say hello on request.
   its handle, to declare work for it: 6cb029
 - passed: The test suite fails if the greeting goes wrong.

@@ -26,5 +26,5 @@ the session   changes the list and declares its piece done
 you see       {spinner} frame-loop · running 1 command · {time}
 you see       frame-loop · 1 of 1 task passed · {time} · {spent}
                 ✓ passed  1  Notes are listed in the order they came.
-                ✓ holds   Checks: 1 of 1
+                ✓ held    commands 1 of 1
 at rest       frame-loop · 1 of 1 task passed · 10 model calls

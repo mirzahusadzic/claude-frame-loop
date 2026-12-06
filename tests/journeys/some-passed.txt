@@ -9,7 +9,7 @@ you see       frame-loop · 1 of 2 tasks passed · {time} · {spent}
                 ✓ passed   1  Notes are listed in the order they came.
                 ✗ failed   2  Notes can be exported.
                     ✗ missing  The export writes one file per note.
-                ✓ holds    Checks: 1 of 1
+                ✓ held     commands 1 of 1
               Claude goes on with these.
 the session   is told the missing part once, in the same turn
 at rest       frame-loop · 1 of 2 tasks passed · 1 open · {spent}

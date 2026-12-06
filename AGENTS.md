@@ -88,7 +88,7 @@ The plan is the document, and what the person sees and what the session is told 
 
 - **Say just enough.** A success is one short line, and a turn's end with nothing to say prints nothing.
 - **A change of state says the new state,** as «The check is on.» (`words.switched`).
-- **The state comes with the next step.** `/frame-loop` and the band show where things stand, a task that failed or is not sure says the way on (`words.BLOCK_SETTLE`), and with no plan `/frame-loop` says to ask for work (`line.ts`'s `noPlanText`). The status and `/frame-loop` tell each task as the block does (`hooks._task_rows`), state, why and way on.
+- **The state and its cause.** `/frame-loop` and the band show where things stand, and a task's row says its state and cause, never advice: one no piece rests on says `words.BLOCK_NO_PIECE`. With no plan `/frame-loop` says to ask for work (`line.ts`'s `noPlanText`); the status tells each task as the block does (`hooks._task_rows`).
 - **An error says what went wrong and what to do,** the fix last, in the one fault shape (`words.FAULT`). A fault with nothing the person can do goes to the session alone (`hooks.Aside`).
 - **Nothing only a developer understands.** Pieces, parts, trials and accounts stand under `d`, and no line names a file of the tool's own.
 - **A long task shows progress,** a spinner with a count that moves (`words.NOW_CALLS`), and the way out is on screen, as `esc close`.
@@ -281,7 +281,7 @@ These keep [when the check cannot run](docs/checking.md#n24), [what holds withou
 - **The person's block** is `words.pieces_block`, one line a task (`hooks._task_state`) and under it each row that did not hold, as the ledger's reach places it (`hooks._pieces_block`). Pieces and parts stand under `d`, never in it.
 - **What it lists.** The tasks the turn's end touched (`hooks._touched`), and where the turn is held open each it sends back; the head counts all, and a task the person closed is one line. What else it tells stands under them without the name (`words.alerted`).
 - **Nothing checked.** A turn's end that touched no task and ran no check gives no block, unless it tells something for the first time, which then stands under the head alone.
-- **The way to close, the session's.** Each task or extra whose row tells the person to ask Claude to fix or close it (`words.BLOCK_SETTLE`) is told to the session aside as `words.CLOSE_WAY`: fix it, or propose the reason alone.
+- **The way to close, the session's.** Each task or extra that failed, is not sure or has no piece (`words.BLOCK_NO_PIECE`) is told to the session aside as `words.CLOSE_WAY`: fix it, or propose the reason alone.
 - **Work while a proposal waits.** Files changed while the session's newest look names a waiting proposal (`watch.waiting`) lead the turn's line and alert (`words.unapproved_work`). The band draws them, as `unapproved` (`hooks._band`), only while its picker holds one of those proposals.
 - **Ready is the whole work's.** The frame is told ready only where no row it holds is open
   (`recoil.ready`) and no file lies in no row's place (`hooks._holes`), a blank file being no work (`work.blank`). What left is kept but never read.

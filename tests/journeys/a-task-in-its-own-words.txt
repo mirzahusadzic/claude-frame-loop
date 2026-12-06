@@ -6,9 +6,9 @@ the session   declares both pieces done, with the check on
 you see       {spinner} frame-loop · running 1 command · {time}
 you see       {spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}
 you see       frame-loop · 1 of 2 tasks passed · {time} · {spent}
-                ✗ failed  1  Notes are listed in the order they came. · no line of what changed tells it
+                ✗ failed  1  Notes are listed in the order they came.
                 ✓ passed  2  Notes can be exported.
-                ✓ holds   Checks: 1 of 1
+                ✓ held    commands 1 of 1
               Claude goes on with these.
 the session   is told the missing part once, in the same turn
 at rest       frame-loop · 1 of 2 tasks passed · 1 open · {spent}
