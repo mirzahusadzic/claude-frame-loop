@@ -241,12 +241,12 @@ Claude goes on with these.
   with the check off, or closed by you. Under a task stands each row of its work that did not hold, and nothing under
   one you closed.
 - **Then the checks,** those that held in one count, and each that did not, whole.
-- **What else it found** stands under the tasks, without the tool's name, as «3 files changed outside the plan · not
-  checked» for work changed while no piece was carried.
+- **What else it found** stands under the tasks, without the tool's name, as «3 files changed · no piece carried» for
+  work changed while no piece was carried.
 - **Where the turn is held open,** a last line says so, and the agent reads this same block. The band sends it as its
   message to the agent, and that message is where you read it.
 - **Until no such line is left.** Those files stay in the block at every later turn's end, and counted on the band,
-  until a piece's own work replaces every line changed outside the plan, or a plan is approved after them.
+  until a piece's own work replaces every line changed while no piece was carried, or a plan is approved after them.
 - **Nothing is cut.** The state comes first, so a long line wraps rather than hides.
 
 #### When a check cannot run, or is switched off
@@ -278,18 +278,17 @@ Claude goes on with these.
 - **A task you closed** is never counted as passed. Where you closed any, the count leads with those settled, as
   `frame-loop · 8 of 8 tasks settled · 4 passed · 4 closed by you`.
 - **What needs your eye.** It adds that the check is off where work waits for it, and the counts of rows open again,
-  files nobody asked for, files outside the plan, checks that failed, frame files left out, and files not as you
-  ticked them. A count of nothing is never drawn.
+  files outside the plan, files changed while no piece was carried, commands or rules that failed, frame files left
+  out, and files not as approved. A count of nothing is never drawn.
 - **While a check runs.** It shows a spinner, `reading` with its calls so far of about how many, and how long it has
-  run, as `⠋ frame-loop · reading · 12 of about 40 calls · 31 s`, or `running 2 commands` while your commands run. If a check's hook went silent, it says the check ended without a word.
+  run, as `⠋ frame-loop · reading · 12 of about 40 calls · 31 s`, or `running 2 commands` while your commands run. If a check's hook went silent, it says «ended · no answer».
 - **An alert.** A failure or another hand's change takes the band's place until the next session start, prompt or
   turn's end.
 - **A fault that stands.** As a check that still fails, it is told at the turn's end where it first shows, then lives
   on the band and on `/frame-loop` until it is mended. A turn's end with nothing new shows you nothing.
 - **`/frame-loop` with no word** shows the line at rest, each task still open as the block tells it, the alert, each
   fault that stands, and what runs. A task that failed or is not sure says why and asks you to have Claude fix or close it.
-- **With no plan yet,** `/frame-loop` says so and to ask for work, whose plan then opens in the picker, and says the
-  check is off where it is.
+- **With no plan yet,** `/frame-loop` says «no plan», and «check off» where the check is off.
 
 #### Time and spend
 
@@ -299,7 +298,7 @@ Claude goes on with these.
 - **It never holds your prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how
   far it is. A message you send meanwhile waits and goes in as it ends, and a new proposal waits too.
 - **A session closed while a check runs.** The check is cut, and what it had written is kept. The next session still
-  shows the task's earlier pass, and tells that last work as changed outside the plan and not checked. Ask the agent
+  shows the task's earlier pass, and tells that last work as changed while no piece was carried. Ask the agent
   to declare the piece done again, and its check runs.
 - **What reaches the agent.** Where the check finds work left, the agent is told with your next message, or, where none
   waited, it goes on by itself, once. Your block is shown in the transcript as the check ends.

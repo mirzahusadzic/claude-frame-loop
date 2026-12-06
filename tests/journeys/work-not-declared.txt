@@ -6,5 +6,5 @@
 the session   changes the list and declares nothing
 
 you see       frame-loop · 2 tasks open
-                1 file changed outside the plan · not checked
-at rest       frame-loop · 1 file changed outside the plan · not checked
+                1 file changed · no piece carried
+at rest       frame-loop · 1 file changed · no piece carried

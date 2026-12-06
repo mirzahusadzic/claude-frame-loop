@@ -16,7 +16,7 @@ const NOW = { said: 'checking 2 of 5', began: 1000, at: 1040, until: 1600, spent
 
 test('at rest, the tree counted once with its total, naughts and files left out, and what needs the eye counted', () => {
   assert.equal(restText(lineOf(TYPICAL)), `${LABELS.name} · 1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · 3 ${LABELS.flags.outside[1]}`)
-  assert.equal(restText(lineOf(TYPICAL)), 'frame-loop · 1 of 6 passed · 3 files nobody asked for')
+  assert.equal(restText(lineOf(TYPICAL)), 'frame-loop · 1 of 6 passed · 3 files outside the plan')
   const never = restText(lineOf(live('frame-loop: the work changed in the root · 1 held', { open: 5 }, { flags: { off: 5 } })))
   assert.equal(never, 'frame-loop · 5 open · check off') // no count of naught leads it, the switch said once
 })
@@ -226,11 +226,11 @@ test('/frame-loop never answers with the tool’s name alone, whatever state its
     assert.ok(said.trim() && said.trim() !== LABELS.name, `${state}: «${said}»`)
     assert.ok(!said.split('\n').some(row => row.trim() === LABELS.name), `${state}: a row of the name alone`)
   }
-  // nothing else to say and no proposal held: no plan yet, the check as `line` gave it, what to do, then what can be typed
+  // nothing else to say and no proposal held: no plan, the check as `line` gave it, then what can be typed
   const noPlan = (more: Record<string, unknown>) => answered(commandText(lineOf(live('', {}, more)), 0)).split('\n')
-  assert.deepEqual(noPlan({ check: true }), ['no plan yet: ask for work, and its plan opens here', LABELS.usage])
-  assert.deepEqual(noPlan({ check: false }), ['no plan yet: ask for work, and its plan opens here · check off', LABELS.usage])
-  assert.deepEqual(answered(commandText(lineOf(''), 0)).split('\n'), ['no plan yet: ask for work, and its plan opens here', LABELS.usage]) // the check not known: not said
+  assert.deepEqual(noPlan({ check: true }), ['no plan', LABELS.usage])
+  assert.deepEqual(noPlan({ check: false }), ['no plan · check off', LABELS.usage])
+  assert.deepEqual(answered(commandText(lineOf(''), 0)).split('\n'), ['no plan', LABELS.usage]) // the check not known: not said
   assert.equal(answered(commandText(lineOf(live('', {}, { check: true })), 0, true)), LABELS.usage) // a proposal held: the pane says what waits
 })
 
@@ -258,9 +258,14 @@ test('a line is never drawn with the word ready, whatever a file says', () => {
 test('each flag the band counts says its count with its own noun, one or more', () => {
   const at = (flags: Record<string, number>) => restText(lineOf(live('', { open: 1 }, { flags })))
   assert.equal(at({ off: 1 }), `${LABELS.name} · 1 open · ${LABELS.offWaits}`) // the switch, said once and never counted
-  assert.ok(at({ outside: 1 }).endsWith(' · 1 file nobody asked for'), at({ outside: 1 }))
-  assert.ok(at({ unlike: 1 }).endsWith(' · 1 file not as you ticked it'), at({ unlike: 1 }))
-  assert.ok(at({ unlike: 2 }).endsWith(' · 2 files not as you ticked it'), at({ unlike: 2 }))
+  assert.ok(at({ outside: 1 }).endsWith(' · 1 file outside the plan'), at({ outside: 1 }))
+  assert.ok(at({ unlike: 1 }).endsWith(' · 1 file not as approved'), at({ unlike: 1 }))
+  assert.ok(at({ unlike: 2 }).endsWith(' · 2 files not as approved'), at({ unlike: 2 }))
+  assert.ok(at({ unplanned: 1 }).endsWith(' · 1 file changed · no piece carried'), at({ unplanned: 1 }))
+  assert.ok(at({ unplanned: 2 }).endsWith(' · 2 files changed · no piece carried'), at({ unplanned: 2 }))
+  assert.ok(at({ failing: 1 }).endsWith(' · 1 command or rule failed'), at({ failing: 1 }))
+  assert.ok(at({ failing: 2 }).endsWith(' · 2 commands or rules failed'), at({ failing: 2 }))
+  assert.ok(at({ leftout: 2 }).endsWith(' · 2 frame files left out'), at({ leftout: 2 }))
 })
 
 test('the check as `line` answered it reaches the bare command through the band\'s own read of the answer', () => {

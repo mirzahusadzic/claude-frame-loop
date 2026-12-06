@@ -567,7 +567,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 2 tasks open · 1 check that failed"
+      "text": "frame-loop · 2 tasks open · 1 command or rule failed"
      }
     ],
     "sent back": [
@@ -5890,7 +5890,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · of 2 the change touches: 2 open · 2 of them not done\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 1, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": \"frame-loop · 1 file changed outside the plan · not checked\", \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · of 2 the change touches: 2 open · 2 of them not done\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 1, \"failing\": 0, \"leftout\": 0, \"unlike\": 0}, \"alert\": \"frame-loop · 1 file changed · no piece carried\", \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"check\": null, \"waits\": false}\n"
       },
       "args": [
        "journey"
@@ -5902,24 +5902,24 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · of 2 the change touches: 2 open · 2 of them not done\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":1,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":\"frame-loop · 1 file changed outside the plan · not checked\",\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · of 2 the change touches: 2 open · 2 of them not done\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":1,\"failing\":0,\"leftout\":0,\"unlike\":0},\"alert\":\"frame-loop · 1 file changed · no piece carried\",\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"check\":null,\"waits\":false}"
     },
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 2 tasks open\n  1 file changed outside the plan · not checked"
+      "text": "frame-loop · 2 tasks open\n  1 file changed · no piece carried"
      }
     ],
     "see": [
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 2 tasks open\n  1 file changed outside the plan · not checked"
+      "text": "frame-loop · 2 tasks open\n  1 file changed · no piece carried"
      },
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 1 file changed outside the plan · not checked"
+      "text": "frame-loop · 1 file changed · no piece carried"
      }
     ],
     "step": {

@@ -403,7 +403,7 @@ class DeclarationTests(unittest.TestCase):
         scene.turn(lambda: None)  # a turn's end the next turn is measured from
         scene.write("before.py", "x = 1\n")  # by the person's own hand, before the turn began
         said = scene.turn(lambda: scene.write("list.py", "notes = sorted(notes)\n")).splitlines()
-        self.assertIn("frame-loop · 2 files changed outside the plan · not checked", said[1:])  # the two as one
+        self.assertIn("frame-loop · 2 files changed · no piece carried", said[1:])  # the two as one
         self.assertEqual(machine.live(scene.where, scene.session).get("alert"), words.outside_plan(2))
         self.assertIn(words.UNDECLARED_HOW, "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Next."))))
 

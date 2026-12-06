@@ -124,7 +124,7 @@ export const LABELS = {
   inPicker: 'in the picker',
   layingOut: 'laying out',
   proposing: 'proposing',
-  sentBack: 'sent back, nothing kept',
+  sentBack: 'not kept',
   counts: { open: 'open', fulfilled: 'passed', rest: 'closed by you', settled: 'settled' },
   // The band at rest: the tree's tension with its total, "1 of 6 passed", then what needs the person's eye, each
   // counted, as one and as many, then what the checks of this session spent.
@@ -132,18 +132,18 @@ export const LABELS = {
   offWaits: 'check off', // said once, never counted, where work waits on the switch
   flags: {
     opened: ['open again', 'open again'],
-    outside: ['file nobody asked for', 'files nobody asked for'],
-    unplanned: ['file outside the plan', 'files outside the plan'],
-    failing: ['check that failed', 'checks that failed'],
-    leftout: ['file left out', 'files left out'],
-    unlike: ['file not as you ticked it', 'files not as you ticked it'],
+    outside: ['file outside the plan', 'files outside the plan'],
+    unplanned: ['file changed · no piece carried', 'files changed · no piece carried'],
+    failing: ['command or rule failed', 'commands or rules failed'],
+    leftout: ['frame file left out', 'frame files left out'],
+    unlike: ['file not as approved', 'files not as approved'],
   },
   // While a run goes on: a frame of the spinner each second, how long it has run, and what it spends.
   spinner: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
-  ended: 'ended without a word',
+  ended: 'ended · no answer',
   usage: '/frame-loop · /frame-loop on · /frame-loop off',
-  // /frame-loop with nothing else to say and no proposal held: what is so and what to do, then the check where off.
-  noPlan: 'no plan yet: ask for work, and its plan opens here',
+  // /frame-loop with nothing else to say and no proposal held: what is so, then the check where off.
+  noPlan: 'no plan',
   personOnly: 'frame-loop: switch: only the person switches frame-loop, typing /frame-loop on or /frame-loop off',
   cannotRun: 'could not run',
   exitCode: 'exit code',
@@ -182,7 +182,7 @@ export const LABELS = {
   withdrawKept: 'the picker keeps it',
   // A proposal sent while a turn's end's check runs behind the prompt: nothing new is taken until it ends.
   checkRuns: 'refused while the check of the last turn runs; propose again once it ends',
-  cannotLook: 'frame-loop: look: could not hold the ticks and switch to the person’s word this time:',
+  cannotLook: 'frame-loop: look: approvals and switch not put back:',
   tool:
     'Put the person’s request to them in frame-loop’s picker, laid out as a ledger. Call it first with only `title`: ' +
     'it keeps nothing and answers with the prompt that lays the request out. Answer that prompt in the next call: ' +

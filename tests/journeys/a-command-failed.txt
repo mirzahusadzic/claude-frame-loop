@@ -14,4 +14,4 @@ you see       frame-loop · none of 2 tasks passed
               Claude goes on with these.
 the session   is sent the failed piece back once, in the same turn
 the session   is told the check still failed
-at rest       frame-loop · 2 tasks open · 1 check that failed
+at rest       frame-loop · 2 tasks open · 1 command or rule failed

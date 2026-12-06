@@ -54,7 +54,7 @@ ROOT = "the root"
 CLAIM = "- {tension}: {words}"
 PROJECTS_HERE = "- {n} more not approved, in {file}"
 CLAIM_CLOSED = "- closed by you ({ground}): {words}"
-MISMATCH = "- {tension}, against its prediction ({predicts}): {words}"
+MISMATCH = "- {tension} · against its prediction ({predicts}): {words}"
 HOLD_COMMAND = "- command, {whose}: {words} ({command})"
 HOLD_PATH = "- path rule, {whose}: {words} (untouched: {paths})"
 UNTOUCHED = "untouched: {paths}"
@@ -66,9 +66,7 @@ UNLIKE = "frame-loop: {file}: not as approved · open"
 DRIFT_ROW = "  {mark} {words}"
 DRIFT_MARKS = {"went": "-", "came": "+", "changed": "~"}  # what another hand did to a row, by its glyph
 DRIFT_MORE = "  and {n} more"
-HOLD_GONE = (
-    "frame-loop: {file}: an approved command or rule is gone from the file · held all the same: «{words}» ({detail})"
-)
+HOLD_GONE = "frame-loop: {file}: approved command or rule missing · still held: «{words}» ({detail})"
 LAST_FAILED = "frame-loop: check «{words}»: {result} at its last run · open"
 # What the tool says is made of words from closed lists: who did a thing (WHO) and what it found (FOUND), joined as
 # SAID, and what the record holds of it (a size, a file, a code, a name) in DATA's parentheses. A name built from them
@@ -124,7 +122,7 @@ COMMAND_SAID = {
     "spent": (STATE_NOT_RUN, NO_TIME),
     "stopped": (STATE_NOT_RUN, None),  # the person's off stopped it: not run, and no failure
 }
-RESULT_UNKNOWN = "not known: another hand changed its record"
+RESULT_UNKNOWN = "unknown · record changed by another hand"
 RESULT_WHY = "{state} · {why}"  # a result and why, inside a fault line
 READY = "ready"
 UNCOVERED_HERE = "ready · files outside the plan: {paths}"
@@ -416,7 +414,7 @@ PIECE_NONE_READ = "no row to read"
 CARRIES_IDLE = FAULT.format(thing="«{words}»", reason="carried · nothing changed")
 # Work no piece was declared for, this turn's or from before it: one line for the person, as the band's alert too, and
 # the session's own step, told it alone at its next prompt.
-OUTSIDE_PLAN = "frame-loop · {n} {files} changed outside the plan · not checked"
+OUTSIDE_PLAN = "frame-loop · {n} {files} changed · no piece carried"
 FILE_ONE, FILE_MANY = "file", "files"
 UNDECLARED_HOW = (
     "frame-loop: this turn changed files while no piece was carried, so that work is no piece's: declare the piece "

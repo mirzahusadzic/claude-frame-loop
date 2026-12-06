@@ -14,15 +14,14 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
   its checks run at that turn's end. The agent's word is taken only from a call of its own that ran and ended well, so
   it cannot be slipped into another command.
 - <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
-  piece is carried, one line says how many files changed outside the plan and were not checked. The band shows it as
-  its alert.
+  piece is carried, one line says how many files changed with no piece carried. The band shows it as its alert.
 - **Declared late.** Work done after a plan is approved, while none of its pieces is carried, counts for the first
   piece of that plan carried next, in that turn or a later one.
-- **Outside the plan for good.** Work done before a plan is approved, or while no approved plan has a piece open, is
+- **No piece's for good.** Work done before a plan is approved, or while no approved plan has a piece open, is
   no piece's, and no writer or reader is given it. Work done after an approval while none of its pieces is carried
   waits for that plan's next piece, as above.
 - **Until no such line is left.** The line stays at every later turn's end, and the band counts those files at rest,
-  until a piece's own work replaces every line changed outside the plan, or a plan is approved after them.
+  until a piece's own work replaces every line changed while no piece was carried, or a plan is approved after them.
 - **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line.
 - **A declaration with no change.** A piece the agent declared but whose place nothing changed in is told too.
 

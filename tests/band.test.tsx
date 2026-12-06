@@ -613,7 +613,7 @@ test('the line at rest: the tree counted once, what needs the eye, and what this
   const quiet = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await quiet.find({ type: 'Text' }))?.text).toBe('engine')
   await quiet.unmount()
-  const turn = 'frame-loop: the work changed in web · files nobody asked for: web/a.py · of 1 the change touches: 1 open'
+  const turn = 'frame-loop: the work changed in web · files outside the plan: web/a.py · of 1 the change touches: 1 open'
   seen.files[live] = JSON.stringify({ line: turn, tension: { open: 5, fulfilled: 1, rest: 0 }, flags: { outside: 3 }, spent: '175.0k tokens', at: 5 })
   await clock.advance(1000)
   for (const surface of ['terminal', 'desktop'] as const) {

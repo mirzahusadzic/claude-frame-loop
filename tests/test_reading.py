@@ -169,7 +169,7 @@ class OutcomeTests(unittest.TestCase):
         self.assertIn(words.AGAINST.format(n=1), lines[0].split(words.SEP))
         self.assertEqual(scene.standing("", P), recoil.Standing("open", True))
         told = hooks.frame_told(scene.project).splitlines()
-        against = f"- {words.STATE_FAILED}, against its prediction ({words.FULFILLED}): {P}"
+        against = f"- {words.STATE_FAILED} · against its prediction ({words.FULFILLED}): {P}"
         self.assertTrue(any(line.startswith(against) for line in told), told)  # the status tells the mismatch too
 
 

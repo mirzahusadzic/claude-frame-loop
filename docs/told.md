@@ -21,14 +21,14 @@ the root
 - {tension}: {words}
 - {n} more not approved, in {file}
 - closed by you ({ground}): {words}
-- {tension}, against its prediction ({predicts}): {words}
+- {tension} · against its prediction ({predicts}): {words}
 - command, {whose}: {words} ({command})
 - path rule, {whose}: {words} (untouched: {paths})
 untouched: {paths}
 frame-loop: {file}: not as approved · open
-frame-loop: {file}: an approved command or rule is gone from the file · held all the same: «{words}» ({detail})
+frame-loop: {file}: approved command or rule missing · still held: «{words}» ({detail})
 frame-loop: check «{words}»: {result} at its last run · open
-not known: another hand changed its record
+unknown · record changed by another hand
   {mark} {words}
   and {n} more
 ready
@@ -174,7 +174,7 @@ no line about it · no reader asked
 {said} · writer dropped {n} lines
 lock held
 frame-loop: «{words}»: carried · nothing changed
-frame-loop · {n} {files} changed outside the plan · not checked
+frame-loop · {n} {files} changed · no piece carried
 file
 files
 frame-loop: this turn changed files while no piece was carried, so that work is no piece's: declare the piece it works for with `: frame-loop carries <handle>`, in a shell call of its own, before you change its files.
@@ -624,7 +624,7 @@ proposed
 in the picker
 laying out
 proposing
-sent back, nothing kept
+not kept
 open
 passed
 closed by you
@@ -633,19 +633,19 @@ of
 check off
 open again
 open again
-file nobody asked for
-files nobody asked for
 file outside the plan
 files outside the plan
-check that failed
-checks that failed
-file left out
-files left out
-file not as you ticked it
-files not as you ticked it
-ended without a word
+file changed · no piece carried
+files changed · no piece carried
+command or rule failed
+commands or rules failed
+frame file left out
+frame files left out
+file not as approved
+files not as approved
+ended · no answer
 /frame-loop · /frame-loop on · /frame-loop off
-no plan yet: ask for work, and its plan opens here
+no plan
 frame-loop: switch: only the person switches frame-loop, typing /frame-loop on or /frame-loop off
 could not run
 exit code
@@ -671,7 +671,7 @@ is withdrawn at the person’s word, with nothing of it approved or written.
 refused: only at the person’s word, and no change of theirs stands to proposal
 the picker keeps it
 refused while the check of the last turn runs; propose again once it ends
-frame-loop: look: could not hold the ticks and switch to the person’s word this time:
+frame-loop: look: approvals and switch not put back:
 Put the person’s request to them in frame-loop’s picker, laid out as a ledger. Call it first with only `title`: it keeps nothing and answers with the prompt that lays the request out. Answer that prompt in the next call: `items`, each { id, words, layer, role, provenance, status, rests, check, opening }, and `order`, the order of work, each step { words, carries }: its words what its work makes so, one claim and never an activity, in words of its own that no item and no other step has, and it carries the ids of its items. frame-loop builds the proposal from the ledger: each step a piece, worked, checked and judged once as it is done, and each item it carries a row of that piece or its command. One claim a row: an item saying several things becomes several items, and a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes back. Each takes one of two roads. What a person using or running the software could see for themselves is checked "seen", in the work. What only a run can show is checked by a "command" failing while it is not so: how the software is made, what it is built from, a number inside it, a published test vector. What only the person can settle, such as the meaning you took of a word of theirs, is checked by the "person", its words one line asking them. A rule that paths stay unchanged is "untouched", with its `paths`, and no step carries it. What cannot be checked in one go has `opening` true, and stays open until it is opened. What nothing here can show, such as how it runs on another operating system, has the role "unknown": the person takes it as a risk as they approve, and it keeps nothing open. A step carries each that needs opening and each unknown. A commitment the person declared that no step carries stands above the pieces, and is read in its own words once the pieces resting on it pass. What you found, with no check, is shown under each row resting on it and never read. `rests`: { kind: "lines", path, from, to } for lines of a file of the project, { kind: "item", id } for another item, { kind: "external", words } for anything else; none for nothing. A proposed item says how it is checked or needs opening, and each item to work is carried by one step, no earlier than the steps of the items it rests on. `status` is what you say of it now; frame-loop works out its own. `reason` null, or { words, about } where a mismatch brought it back. `about` is one task's or extra's words or a list; to close them as they stand, send the reason alone, no items. A ledger in full: {"title":"Notes","items":[{"id":"UP1","words":"Notes stay in order.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established","rests":[],"check":null,"opening":false},{"id":"IM1","words":"The list sorts notes.","layer":"implementation","role":"implementation","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"UP1"}],"check":{"how":"seen","words":"The list shows notes in order."},"opening":false},{"id":"IM2","words":"Tests pass.","layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"IM1"}],"check":{"how":"command","words":"Run them.","command":"test -f pass"},"opening":false}],"order":[{"words":"The list keeps its order.","carries":["IM1","IM2"]}],"reason":null}. frame-loop checks its form: faults come back as this tool’s error naming field, rule and what it got, to mend and send again. A row looking like several claims comes back once the same way: split it, or send the same ledger again to keep it as written. With no faults, the picker opens at once in a pane of its own, with nothing more checked before the person approves; run nothing. Say one sentence that points the person there, and never retell the proposal. Frame files are written by frame-loop at the person’s approval, never by you; the approval stays on their machine, never in a frame file.
 the items of the ledger, one claim each: what you propose and what you found
 its id, such as UP1: a letter, then letters, digits, dots, dashes or underscores

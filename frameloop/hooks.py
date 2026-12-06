@@ -46,8 +46,8 @@ MARKED = re.compile(r":[\x20\t]+frame-loop[\x20\t]+(?:carries|done)\b")  # what 
 ALLOWED = re.compile(r":\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*\n?")
 START_CHARS = 20_000  # what a session's start tells of the frame at most; the person's status tells it whole
 TENSION = ("open", "fulfilled", "rest")  # the band's counts: open holds unread and unticked claims too
-# What the band counts beside them: pieces waiting on the switch, rows opened, files nobody asked for, checks that
-# did not hold, frame files left out, and files not as the person ticked them; the last three stand until mended.
+# What the band counts beside them: pieces waiting on the switch, rows opened, files outside the plan, commands and
+# rules that did not hold, frame files left out, and files not as approved; the last three stand until mended.
 FLAGS = ("off", "opened", "outside", "unplanned", "failing", "leftout", "unlike")
 AS_WAS = object()  # an event with nothing for the band to show: its line or alert stays as it was
 
@@ -1793,7 +1793,7 @@ def _alert(lines: list) -> Optional[str]:
 
 def _flags(seen: Seen) -> dict:
     """What needs the person's eye, counted for the band: the pieces done that wait on the switch to be read, the
-    person's rows a change opened since their piece was done, the files nobody asked for, and the checks that did not
+    person's rows a change opened since their piece was done, the files outside the plan, and the checks that did not
     hold."""
     found = dict.fromkeys(FLAGS, 0)
     found["off"] = sum(1 for key in piece.of(seen.tree) if _waiting(seen, key))
