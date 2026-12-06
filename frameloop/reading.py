@@ -815,7 +815,7 @@ def _bodies(project: Path, where: Path, held: work.Chain, cids: list) -> tuple:
     standing = next(
         (body[0] for body in sorted(found, key=lambda body: body[1][0][2] if body[1] else 1 << 30) if body[0]), None
     )
-    steps = sorted({step for body in found for step in body[1]}, key=lambda step: step[2])
+    steps = sorted({step for body in found for step in body[1]}, key=lambda step: (step[2], step[0], step[1]))
     owns = [body[2] for body in found]
     own = None if not owns or None in owns else frozenset().union(*owns)
     return standing, steps, own
