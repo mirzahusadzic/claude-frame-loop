@@ -858,9 +858,14 @@ class OneTurnTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Go.")
         for n, (handle, text) in enumerate(((first, "sorted\0\n"), (second, "sorted\0in order\n"))):
             scene.shell(f": frame-loop carries {handle}", call=f"o-{n}-carries")
-            scene.write("list.bin", text)  # both pieces change it, a file held whole: an overlap
+            scene.write("list.bin", text)  # both pieces change it, a file held whole
             scene.shell(f": frame-loop done {handle}", call=f"o-{n}-done")
-        person = shown(scene.hook("Stop", stop_hook_active=False))
+
+        def unknown(owners, cid, paths):  # its owner not known, as past a chain begun again: each holds it whole
+            return [path for path in paths if path == "list.bin"]
+
+        with mock.patch.object(pieces, "_whole", unknown):  # so an overlap is told
+            person = shown(scene.hook("Stop", stop_hook_active=False))
         self.assertRegex(person.splitlines()[0], r"^frame-loop · (\d+) of \1 tasks? passed")  # every task
         overlap = words.pieces_overlap(sorted([P, RISKY]), ["list.bin"])
         self.assertNotIn(overlap, person)  # the session's alone
