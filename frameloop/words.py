@@ -392,7 +392,11 @@ NEXT_ACTS_HEAD = "frame-loop · next acts"
 NEXT_ACT = "  {state} → {act}"
 NEXT_ACTS = (
     ("a request for work with no approved plan for it", "propose before any edit"),
-    ("failed, not seen, not sure", "make the work say it plainly; declare the piece done again"),
+    (
+        "failed, not seen, not sure",
+        "where the lines it was read against already tell it, propose the reason alone, to close it; "
+        "else make the work say it plainly and declare the piece done again",
+    ),
     ("open again, files changed after done", "finish the piece; declare it done"),
     ("not done", "declare the piece done"),
     (

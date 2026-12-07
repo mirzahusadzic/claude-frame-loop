@@ -214,6 +214,11 @@ class WordsTests(unittest.TestCase):
         self.assertFalse(words.failed_check(words.taken_over(["B"])))  # no check failed: nothing owed
         self.assertIn(("taken over", "propose the reason alone, to close it"), words.NEXT_ACTS)
         self.assertIn("  taken over → propose the reason alone, to close it", words.briefing())
+        # a row not passed whose lines read against already tell it is closed by its reason, never mended in a comment
+        way = dict(words.NEXT_ACTS)["failed, not seen, not sure"]
+        self.assertTrue(way.startswith("where the lines it was read against already tell it, propose the reason alone"))
+        self.assertIn("else make the work say it plainly and declare the piece done again", way)
+        self.assertIn(words.READ_AGAINST.split("{rows} ")[1].split(" these")[0], way)  # the lead's own words
 
     def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
         for told in (

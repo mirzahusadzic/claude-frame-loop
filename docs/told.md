@@ -82,7 +82,7 @@ frame-loop: propose: not kept · no request seen in {project} · next prompt is 
 frame-loop · next acts
   {state} → {act}
   a request for work with no approved plan for it → propose before any edit
-  failed, not seen, not sure → make the work say it plainly; declare the piece done again
+  failed, not seen, not sure → where the lines it was read against already tell it, propose the reason alone, to close it; else make the work say it plainly and declare the piece done again
   open again, files changed after done → finish the piece; declare it done
   not done → declare the piece done
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
