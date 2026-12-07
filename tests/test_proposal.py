@@ -582,6 +582,7 @@ class SeveralTests(unittest.TestCase):
         one = "The store is a file, written by the tool and checked by its tests."
         file = scene.outside / "proposal.json"
         file.write_text(json.dumps(plan(one)), "utf-8")
+        scene.sent(plan(one)["asked"])  # the person's request, so the answer is the rows'
         code, said = scene.by_hand("propose", str(file))
         self.assertEqual(code, 1)
         self.assertEqual(said["said"], words.several(1, 1))

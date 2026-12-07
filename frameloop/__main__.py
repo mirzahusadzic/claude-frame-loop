@@ -106,8 +106,8 @@ def propose(file: Path, again: bool = False) -> int:
 def _laid(project: Path, draft: dict, again: bool) -> int:
     """A ledger the session sent through the band. Where the band gave no prompt for the person's request, or one
     other than the prompt as it stands, the prompt is the answer, and nothing is kept: so no proposal is built from
-    an answer to no prompt. Else the ledger is held to its form and to the files it names, and the proposal it builds
-    is kept as any proposal is, with the ledger in it."""
+    an answer to no prompt. Else, where messages the person sent hold the request, the ledger is held to its form and
+    to the files it names, and the proposal it builds is kept as any proposal is, with the ledger in it."""
     asked = draft.get("asked")
     if not claims.is_text(asked) or asked.strip() == "":
         return _answer(
@@ -116,6 +116,13 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
     if draft.get("laid") != ledger.laid_of(asked):
         lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
         return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
+    current = draft.get("reason") is None  # a new plan answers the request since the last approval
+    if not ledger.sent(asked, hooks.prompts(machine.folder(project), current=current)):
+        # kept only for a request the person sent, as a long row is spared the length rule only as their own words;
+        # told before the form, so the session mends nothing for a request no message holds
+        return _answer(
+            {"id": None, "path": None, "faults": [], "afresh": True, "said": words.no_request(project.name)}, 1
+        )
     tree = claims.load(project)
     root = tree.frames.get("")
     if _close_draft(draft, root):  # the frame already holds every row the named tasks need
@@ -164,7 +171,7 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         )
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
-    return _kept(project, held, again, draft["asked"])
+    return _kept(project, held, again)
 
 
 def _close_draft(draft: dict, root: Optional[dict]) -> bool:
@@ -219,7 +226,7 @@ def _close_laid(project: Path, draft: dict, root: Optional[dict], again: bool) -
         found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(seen))
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
-    return _kept(project, held, again, draft["asked"], _told_passed(passed))
+    return _kept(project, held, again, _told_passed(passed))
 
 
 def _passed(seen: hooks.Seen, said: str) -> bool:
@@ -258,7 +265,7 @@ def _past_bound(draft: dict) -> bool:
     return len(laid.encode("utf-8", "surrogatepass")) > claims.FRAME_BYTES
 
 
-def _kept(project: Path, held: dict, again: bool, asked: Optional[str] = None, told: str = "") -> int:
+def _kept(project: Path, held: dict, again: bool, told: str = "") -> int:
     """A proposal in its form kept, but where rows look like several claims and it was not sent again as it was."""
     rows = [] if again or held.get("kind") == proposal.CLOSE else proposal.several_rows(held)
     if rows:
@@ -279,13 +286,6 @@ def _kept(project: Path, held: dict, again: bool, asked: Optional[str] = None, t
         return _answer({"id": None, "path": None, "faults": [], "said": words.FILTERS_UNTRUSTED}, 1)
     except (work.GitFailed, OSError):  # kept all the same, and its wait counts every change
         tree = None
-    asked = asked if asked is not None else (held.get(proposal.LEDGER) or {}).get("asked")
-    current = held.get("reason") is None  # a new plan answers the request since the last approval
-    if not isinstance(asked, str) or not ledger.sent(asked, hooks.prompts(where, current=current)):
-        # kept only for a request the person sent: a long row is spared the length rule only as their own words
-        return _answer(
-            {"id": None, "path": None, "faults": [], "afresh": True, "said": words.no_request(project.name)}, 1
-        )
     try:
         name, path = proposal.keep(where, held)
     except claims.TooLarge:

@@ -265,6 +265,17 @@ class SentTests(unittest.TestCase):
         )
         self.assertIsNotNone(scene.propose(again)["id"])
 
+    def test_a_request_no_message_holds_is_told_before_the_forms_faults(self):
+        scene = Scene(self)
+        held = {**self.draft("Keep my notes in order."), "items": [entry("Y1", "src/list.py keeps the order.")]}
+        code, said = self.proposed(scene, held)  # a fault of the form, and no message of the person's sent for it
+        self.assertEqual((code, said["faults"], said.get("afresh")), (1, [], True))
+        self.assertEqual(said["said"], words.no_request(scene.project.name))
+        scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        code, said = self.proposed(scene, held)
+        self.assertEqual(code, 1)
+        self.assertTrue(said["faults"], said)  # the form's faults, once the request stands
+
     def test_after_the_watch_begins_again_the_next_prompt_is_read_as_the_request(self):
         scene = Scene(self)
         scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")

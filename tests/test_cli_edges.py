@@ -81,6 +81,7 @@ class CliEdgeTests(unittest.TestCase):
         scene = Scene(self)
         draft = scene.outside / "draft.json"
         draft.write_text(json.dumps(plan()), "utf-8")
+        scene.sent(plan()["asked"])  # the person's request, so the refusal is the filters'
         with (
             mock.patch.object(command, "_project", return_value=(scene.project, None)),
             mock.patch.object(work, "snapshot", side_effect=work.Filters()),
@@ -96,6 +97,7 @@ class CliEdgeTests(unittest.TestCase):
         rows = [entry(f"Y{n}", f"Row {n} is shown in the list.") for n in range(40)]
         asked = "Keep my notes in the order they came. " * 300  # a long request: no part of what the frame holds
         draft.write_text(json.dumps(lay(rows, [(C, [f"Y{n}" for n in range(40)])], asked=asked)), "utf-8")
+        scene.sent(asked)  # the person's request, so the answer is the bound's
         too_large = words.ledger_left_out(words.TOO_LARGE.format(n=600))
         with (
             mock.patch.object(command, "_project", return_value=(scene.project, None)),
