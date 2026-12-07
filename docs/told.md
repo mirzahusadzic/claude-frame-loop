@@ -592,6 +592,7 @@ You are given the account of a change, a line for each thing it made the softwar
 frame-loop
 pick
 check off
+check on from next prompt
 About
 reader calls
 task

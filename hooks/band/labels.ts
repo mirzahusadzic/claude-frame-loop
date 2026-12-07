@@ -6,6 +6,7 @@ export const LABELS = {
   // The picker's header: the state, then the rows counted and what is left for the person.
   pick: 'pick',
   checkOff: 'check off',
+  checkNext: 'check on from next prompt', // switched on by the person, until a prompt takes it
   // Above OK, with the check on: what approving the plan will read, and about how many reader calls.
   reads: { about: 'About', calls: 'reader calls' },
   tasks: ['task', 'tasks'],

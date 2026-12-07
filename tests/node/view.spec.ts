@@ -84,6 +84,17 @@ test('with the check off the picker opens at once, says so, judges no row, and o
   assert.equal(isOffered(at(o, { type: 'yes' }, { type: 'yes' }, { type: 'yes' })), true)
 })
 
+test('switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt', () => {
+  const head = (o: Open, onNext: boolean) => [
+    plain(screen(o, 78, 'notes', '', false, true, false, onNext))[0],
+    plain(paneScreen(o, 78, 4, 'notes', '', false, true, onNext))[0], // a pane too short for the whole: the same header
+  ]
+  const next = ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checkNext} · notes`
+  assert.deepEqual(head(opened(PLAN, 'off'), true), [next, next])
+  assert.deepEqual(head(opened(PLAN, 'off'), false), Array(2).fill(` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checkOff} · notes`))
+  assert.deepEqual(head(opened(PLAN), true), Array(2).fill(` ${LABELS.name} · ${LABELS.pick} · notes`)) // `show` read it on
+})
+
 test('the last line shows only the keys that act at the cursor, and all of them fit one row of 81 columns', () => {
   const off = opened(PLAN, 'off')
   assert.ok(/^enter change · /.test(foot(at(group(off, 'work'), { type: 'focus', stop: 'c0' })))) // a task asks nothing

@@ -310,6 +310,7 @@ proposal {id} changed after shown · shown again · test_proposal.ShownTests
 would be left out: {fault} · test_proposal.BoundTests
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
+check on from next prompt · view.spec.ts › switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt
 ctrl+x tab to answer: · band.test.tsx › the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s
 What do you want to change? · band.test.tsx › the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s
 enter sends it as your change to the whole proposal · band.test.tsx › without the keyboard the pane says what a line typed at the prompt sends, and the hint goes as it closes

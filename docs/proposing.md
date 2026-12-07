@@ -144,7 +144,8 @@ Only the first road goes through the reader.
 ### The picker
 
 The plan opens in a pane of its own, the picker, the moment it is kept. Its header names the project, as
-`frame-loop · pick · notes`, and says where the check is off. Under it a bar holds the plan's groups, each on its key.
+`frame-loop · pick · notes`, and says where the check is off, or that it is on from your next prompt once you switch
+it on. Under it a bar holds the plan's groups, each on its key.
 
 | Group | Holds |
 | --- | --- |

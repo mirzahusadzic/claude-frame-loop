@@ -60,6 +60,7 @@ type Given = {
   behind?: () => Promise<Record<string, unknown>> // the turn's end hook run behind the prompt: what it answers, when
   bare?: boolean // no conversation to place a row in, as a host with none
   waits?: boolean // `line` finds a prompt of the session waiting in its own hook for that check
+  takes?: boolean // `show` answers the switch as the last prompt's hook took it, as the watch does, not as last written
 }
 // Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
 const pause = (ms: number) => new Promise<void>(done => (globalThis as any).setTimeout(done, ms))
@@ -78,6 +79,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
     refusing: given.refusing ?? '', // the sentence `propose` refuses with now, none where it keeps the ledger
     afresh: false, // the refusal says no message of the person's held the request
+    taken: given.check ?? 'on', // the switch as the last prompt's hook took it
   }
   const inside = (path: string) => {
     if (path.startsWith('/made-up/')) return
@@ -128,7 +130,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
-      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: seen.check })
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check })
     }
     if (verb === 'approve') {
       if (given.approve) return { value: await given.approve() }
@@ -196,6 +198,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
   on('ui.scroll', (_: unknown, e: any) => (e.origin === undefined ? { value: {} } : {})) // the host's window, which the band moves itself
   on('prompt.submit', (_: unknown, e: { text: string; context?: readonly string[]; origin?: unknown }) => {
     if (given.drop) return { drop: 'not now' } // a hook beneath the band's: the line never enters
+    seen.taken = seen.check // the prompt's hook takes the switch
     seen.submitted.push(e.text)
     seen.origins.push(e.origin)
     seen.contexts.push(e.context)
@@ -411,6 +414,29 @@ test('the switch turned on while the picker waits set aside: reopened, it no lon
   await clock.settle()
   expect(verbs(seen)).not.toContain('examine') // nothing to check before approval
   expect((await look($)).lines[0]).not.toContain(LABELS.checkOff)
+})
+
+test('/frame-loop on with the picker open: its header says the check is on from the next prompt, until a prompt takes it', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { check: 'off', takes: true }) // `show` answers off until a prompt
+  await propose()
+  expect((await look($)).lines[0]).toBe(`${HEAD} · ${LABELS.checkOff} · notes`)
+  await $.command.run(typed('on'))
+  await clock.settle()
+  expect([seen.check, seen.taken]).toEqual(['on', 'off']) // switched, and no prompt has taken it yet
+  expect((await look($)).lines[0]).toBe(`${HEAD} · ${LABELS.checkNext} · notes`)
+  await $.command.run(typed('off')) // their off drops it at once
+  await clock.settle()
+  expect((await look($)).lines[0]).toBe(`${HEAD} · ${LABELS.checkOff} · notes`)
+  await $.command.run(typed('on'))
+  await clock.settle()
+  expect((await look($)).lines[0]).toBe(`${HEAD} · ${LABELS.checkNext} · notes`)
+  await $.prompt.submit(said('Keep it short.')) // their change to the whole proposal: the prompt's hook takes the switch
+  expect(seen.taken).toBe('on')
+  await $.turn.complete(ended) // the picker back, as `show` now reads it
+  await clock.settle()
+  const after = (await look($)).lines[0]
+  expect(after).toBe(`${HEAD} · notes`)
+  expect(after).not.toContain(LABELS.checkNext)
 })
 
 test('y answers the row under review and counts down, the cursor going on; enter on OK approves', async ($, on) => {

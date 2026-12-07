@@ -113,8 +113,25 @@ const where = async ($: $): Promise<string> => {
   if (!found) asking = null
   return found
 }
+// The person switched the check on here, and no prompt has taken it yet: `show` answers off until their next prompt,
+// as the watch takes the switch there, so the picker's header says the check is on from that prompt. Dropped by a
+// prompt, by `show` answering on, and at once by their off; a reload of the module drops it too. `reask`: a prompt
+// dropped it while the picker held a proposal read with the check off, so that proposal is shown again as the main
+// turn ends, the switch then taken.
+let onNext = false
+let reask = false
+const taken = async ($: $) => {
+  if (onNext) reask = (await read($, picker)).open?.check === 'off'
+  onNext = false
+}
+// A prompt that went in, as a submit answers it: no other hook dropped it.
+const entered = (done: unknown) => !(done !== null && typeof done === 'object' && 'drop' in done)
 // A proposal as the picker shows it, through `show`: what the Python side read, and the digests it read it by.
-const show = async ($: $, id: string) => shownOf(await run($, 'show', [id], 15000), id)
+const show = async ($: $, id: string) => {
+  const got = shownOf(await run($, 'show', [id], 15000), id)
+  if (got?.check === 'on') onNext = false
+  return got
+}
 const text = async ($: $, path: string): Promise<string | null> => $.fs.read(path).catch(() => null)
 const seconds = async ($: $) => Math.floor((await $.clock.now()) / 1000)
 
@@ -228,7 +245,7 @@ const checked = async ($: $) => {
   const ran = await run($, 'line', [await $.session.id()], 15000)
   if (waitsOf(ran)) return drawBlock($, way) // the waiting prompt carries it unseen: the person reads it as a row
   wayHeld = true
-  await $.prompt.submit({ text: way }).catch(() => drawBlock($, way))
+  await $.prompt.submit({ text: way }).then(done => (entered(done) ? taken($) : undefined), () => drawBlock($, way))
 }
 
 // One event through the picker and its effects in order; answers what an effect has for the session to be told. Then
@@ -247,10 +264,11 @@ const dispatch = async ($: $, event: Event): Promise<string[]> => {
   return notes
 }
 // The switch is not part of the proposal's digest. Read it with the proposal when the person asks to reopen, or after
-// their own switch, so the picker says whether the check is off.
-const refresh = async ($: $, o: Open) => {
+// their own switch, so the picker says whether the check is off; `drawn`, shown again all the same, where the header
+// changes with `onNext` alone.
+const refresh = async ($: $, o: Open, drawn = false) => {
   const got = await show($, o.id)
-  if (got && (got.shown !== o.shown || got.check !== o.check)) await dispatch($, { type: 'reshown', id: o.id, ...got })
+  if (got && (drawn || got.shown !== o.shown || got.check !== o.check)) await dispatch($, { type: 'reshown', id: o.id, ...got })
 }
 // The one line that tells what the person approved, with the count of its tasks as its sentence counts them, drawn
 // until their next prompt.
@@ -267,7 +285,7 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
     const s = await read($, picker) // carries the picker as it then stands, after the person's words, where it holds
     const told = held(s).length || s.told.length ? pickerTold(s) : [] // or tells something: else the sentence says it
     if (told.length) await dispatch($, { type: 'told' })
-    await $.prompt.submit({ text: [fx.text, ...told].join('\n') })
+    if (entered(await $.prompt.submit({ text: [fx.text, ...told].join('\n') }))) await taken($) // its hook takes the switch
   }
   if (fx.kind === 'approve') {
     const held = (await read($, picker)).open
@@ -323,7 +341,7 @@ const afterDraw = ($: $, effect: () => Promise<void>) => {
 // The pane's rows while seated inline: all the height its content needs, as it would be drawn at the pane's width,
 // or the band's before the pane was drawn.
 const rowsWanted = async ($: $, o: Open) =>
-  heightOf(screen(o, room.width || band || MAX_WIDTH, project, '', await read($, drafted), true, true)) + 1
+  heightOf(screen(o, room.width || band || MAX_WIDTH, project, '', await read($, drafted), true, true, onNext)) + 1
 // The pane opened, or opened again for a new proposal or for more rows: with the keyboard asked for, esc its close,
 // a transparent background, as wide as the picker may be where docked, and as tall as its content where inline. Where
 // the host leaves it undrawn, the band says what opens it.
@@ -390,14 +408,14 @@ const sendChange = async ($: $, typed: string) => {
   if ('drop' in done) {
     pendingChange = null // it never entered: nothing to tell
     await dispatch($, { type: 'reopen' })
-  }
+  } else await taken($)
 }
 // Page down and page up: the cursor a page of the list away, and the window with it, so it stays where it was.
 const paged = async ($: $, by: 1 | -1) => {
   const s = await read($, picker)
   const o = s.open
   if (!o || !room.rows) return
-  const sc = paneScreen(o, room.width, room.rows, project, unapprovedOf(s, await read($, live)), await read($, drafted), true)
+  const sc = paneScreen(o, room.width, room.rows, project, unapprovedOf(s, await read($, live)), await read($, drafted), true, onNext)
   const to = pageTo(sc, room.rows, by)
   if (!to.stop || to.stop === o.cursor) return
   top = { id: o.id, at: Math.max(0, (top.id === o.id ? top.at : 0) + to.lines) }
@@ -515,6 +533,8 @@ export const register: Register = on => {
     order = []
     ring = ''
     draws = 0
+    onNext = false // nothing switched in this session yet
+    reask = false
     await $.tool.register({ name: 'propose', description: LABELS.tool, inputSchema: SCHEMA, isDeferred: false }).catch(() => undefined)
     const withdrawSchema = { type: 'object', properties: { id: { type: 'string', description: LABELS.withdrawId } }, required: ['id'] } as const
     await $.tool.register({ name: 'withdraw', description: LABELS.withdrawTool, inputSchema: withdrawSchema, isDeferred: false }).catch(() => undefined)
@@ -657,12 +677,14 @@ export const register: Register = on => {
       }
       const ran = await run($, 'switch', [c.to], 15000)
       await keep($, ran)
+      const was = onNext
       if (ran.exitCode === 0) { // a switch writes no live file, so the line is asked again: no surface keeps the old state
+        onNext = c.to === 'on'
         lastLive = ASK_AGAIN
         await tick($)
       }
       const o = (await read($, picker)).open
-      if (ran.exitCode === 0 && o && !o.changed && !o.writing) await refresh($, o) // never under the writer
+      if (ran.exitCode === 0 && o && !o.changed && !o.writing) await refresh($, o, was !== onNext) // never under the writer
       return { text: answered(saidOf(ran, 'switch')) }
     }
     await tick($)
@@ -740,6 +762,7 @@ export const register: Register = on => {
     const context = [...change, ...(say ? [say] : []), ...told]
     const done = await next(context.length ? { ...e, context: [...(e.context ?? []), ...context] } : e)
     if (change.length && 'drop' in done) await dispatch($, { type: 'reopen' }) // their line never entered: no answer comes
+    if (entered(done)) await taken($) // its hook takes the switch
     return done
   }).catch(($, e, next) => next(e))
 
@@ -748,6 +771,11 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
     if (e.agentId === undefined) await dispatch($, { type: 'turned' })
+    if (e.agentId === undefined && reask) { // a prompt took the switch the person turned on: the header as `show` reads it now
+      reask = false
+      const o = (await read($, picker)).open
+      if (o && o.check === 'off' && !o.changed && !o.writing) await refresh($, o)
+    }
     if (e.agentId === undefined && folder) await looked($)
     if (e.agentId === undefined) { // the turn's end hook wrote last: its line asked again, whatever the file's text
       lastLive = ''
@@ -803,7 +831,7 @@ export const register: Register = on => {
     if (!o || o.aside || o.changed) return <Box />
     const rows = Math.max(4, e.props.scroll.bodyRows)
     room = { width: e.props.bodyColumns, rows }
-    const sc = paneScreen(o, e.props.bodyColumns, rows, project, unapprovedOf(s, l), typed, e.props.isFocused)
+    const sc = paneScreen(o, e.props.bodyColumns, rows, project, unapprovedOf(s, l), typed, e.props.isFocused, onNext)
     const win = fit(sc, rows, top.id === o.id ? top.at : 0)
     top = { id: o.id, at: win.top }
     const send = (event: Event) => () => void dispatch($, event)

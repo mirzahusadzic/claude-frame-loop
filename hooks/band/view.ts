@@ -276,9 +276,12 @@ const wrap = (x: string, w: number, later = w): string[] => {
 // The tasks of a plan: each row of the person's own, numbered, as the band's closing line counts them.
 export const tasksOf = (o: Open): RowView[] => rowsOf(o).filter(r => /^c\d+$/.test(r.id))
 // The header: the state and the folder, with the place. What is left to answer is the bar's number beside Decide, so
-// the header counts nothing. Nothing is checked before approval, so the state says only where the check is off.
-const headOf = (o: Open, base: string): Seg[] =>
-  [{ text: `${LABELS.name} · ${LABELS.pick}${isOn(o) ? '' : ` · ${LABELS.checkOff}`}${base ? ` · ${base}` : ''}` }]
+// the header counts nothing. Nothing is checked before approval, so the state says only where the check is off: or,
+// `onNext`, that the person switched it on and their next prompt takes it, as `show` answers off until then.
+const headOf = (o: Open, base: string, onNext = false): Seg[] => {
+  const off = isOn(o) ? '' : ` · ${onNext ? LABELS.checkNext : LABELS.checkOff}`
+  return [{ text: `${LABELS.name} · ${LABELS.pick}${off}${base ? ` · ${base}` : ''}` }]
+}
 
 // The keys that apply at the cursor now, as the pane holding the keyboard takes them. `paged` where the list is taller
 // than the pane.
@@ -342,13 +345,14 @@ export type Screen = {
 
 // The screen of the open proposal, at most MAX_WIDTH cells wide, in the folder `project`; `alert` a failure the person
 // is to see whatever else is in view, under the header; `drafted` where the host's prompt holds text; `focused` where
-// the pane holds the keyboard; `paged` where the whole is taller than the pane.
-export const screen = (o: Open, width: number, project: string, alert = '', drafted = false, focused = false, paged = false): Screen => {
+// the pane holds the keyboard; `paged` where the whole is taller than the pane; `onNext` where the person switched the
+// check on and no prompt has taken it yet.
+export const screen = (o: Open, width: number, project: string, alert = '', drafted = false, focused = false, paged = false, onNext = false): Screen => {
   const p = o.proposal
   const w = Math.max(30, Math.min(width, MAX_WIDTH))
   const left = w - 9 // the list's left column: a margin, then the cells up to the rule; then `│ ` and six for the status
   const base = shown(project) + (p.place ? `${LABELS.down}${shown(p.place)}` : '')
-  const lines: ScreenLine[] = [{ kind: 'head', segs: [{ text: ' ' }, ...headOf(o, base)] }]
+  const lines: ScreenLine[] = [{ kind: 'head', segs: [{ text: ' ' }, ...headOf(o, base, onNext)] }]
   for (const piece of alert ? wrap(shown(alert), w - 2) : []) lines.push({ kind: 'unapproved', segs: [{ text: ` ${piece}` }] })
   // the groups in their one order, each by its digit, its name and its number, a naught left out; the mark moves to
   // the one shown, and a group that holds nothing is left out with its digit given to no other
@@ -529,9 +533,9 @@ const bodyRoom = (sc: Screen, rows: number) => {
 export const heightOf = (sc: Screen) => sc.lines.length - sc.head + headRows(sc) + footRows(sc)
 // The screen as the pane draws it in `rows` of its body: with the page keys on the last line where the whole is
 // taller than that.
-export const paneScreen = (o: Open, width: number, rows: number, project: string, alert = '', drafted = false, focused = false): Screen => {
-  const sc = screen(o, width, project, alert, drafted, focused)
-  return heightOf(sc) > rows ? screen(o, width, project, alert, drafted, focused, true) : sc
+export const paneScreen = (o: Open, width: number, rows: number, project: string, alert = '', drafted = false, focused = false, onNext = false): Screen => {
+  const sc = screen(o, width, project, alert, drafted, focused, false, onNext)
+  return heightOf(sc) > rows ? screen(o, width, project, alert, drafted, focused, true, onNext) : sc
 }
 
 // What the pane draws of a screen taller than its body: the header always, then as many lines of the rest as fit,
