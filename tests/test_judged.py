@@ -823,6 +823,23 @@ class OneTurnTests(unittest.TestCase):
         self.assertEqual(said["faults"], [])  # a part's words name what the reframe is about as a row's do
         self.assertIsNotNone(said["id"])
 
+    def test_a_step_a_reframe_drops_leaves_its_task_with_the_steps_it_kept(self):
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        scene.commit()
+        sorts, numbers = "The list sorts notes.", "The list numbers notes."
+        first = lay(
+            [declared("UP1", TASK), entry("R", R, rests=[on_item("UP1")]), entry("S", S, rests=[on_item("UP1")])],
+            [(sorts, ["R"]), (numbers, ["S"])],
+        )
+        self.assertTrue(scene.picked(first, "--ticked", "0,1,2")["approved"])
+        reason = {"words": "The numbers are not wanted.", "about": TASK}
+        again = lay([declared("UP1", TASK), entry("R", R, rests=[on_item("UP1")])], [(sorts, ["R"])], reason=reason)
+        code, said = scene.approving(scene.propose(again)["id"], "--ticked", "0,1")
+        self.assertEqual(code, 0, said)
+        rows = [each["words"] for each in claims.load(scene.project).frames[""]["claims"]]
+        self.assertEqual(rows, [TASK, sorts])  # the dropped step's piece is gone: nothing left not done under the task
+
     def test_a_reframe_takes_the_place_of_the_piece_it_lays_out_again(self):
         other = "Every note keeps its tags."
         scene, handle = tasked(self, second=other)
