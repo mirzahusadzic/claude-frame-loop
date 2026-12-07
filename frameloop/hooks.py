@@ -46,6 +46,7 @@ EDITS = frozenset({"Bash", "Edit", "Write", "MultiEdit", "NotebookEdit"})  # the
 # line runs nothing; anything that could make the shell do more, or that the shell reads its own way, gets no answer.
 ALLOWED = re.compile(r":\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*\n?")
 START_CHARS = 20_000  # what a session's start tells of the frame at most; the person's status tells it whole
+HOST_PROJECT = "CLAUDE_PROJECT_DIR"  # the session's folder as the host gives every hook: no shell's cd moves it
 TENSION = ("open", "fulfilled", "rest")  # the band's counts: open holds unread and unticked claims too
 # What the band counts beside them: pieces waiting on the switch, rows opened, files outside the plan, commands and
 # rules that did not hold, frame files left out, and files not as approved; the last three stand until mended.
@@ -110,14 +111,16 @@ def answer(event: dict) -> dict:
         return _context(name, words.NO_GIT) if name == "SessionStart" else {}
     if project is not None and machine.held_by(project):
         return _context(name, words.MACHINE_INSIDE) if name == "SessionStart" else {}
-    began = machine.session_started(session)
-    if name != "SessionStart" and began is not None and began != project:
+    # The session's project, wherever its shell has moved: the host's folder for it, as the band's calls take it, and
+    # else the one its start noted, where the watch still vouches for that note; the shell's own folder only after both.
+    began = (_host_project() or machine.session_started(session)) if name != "SessionStart" else None
+    if began is not None and began != project:
         try:
             rooted = work.root(str(began))
         except work.GitMissing:
             rooted = None
         if rooted == began:
-            project = began  # the project the session started in, wherever its shell has moved since
+            project = began
     if name == "Stop" and event.get(BEHIND) is True:  # the band runs this check behind the prompt: due from now, so a
         if project is not None:  # prompt sent the moment the turn ends already waits for it
             machine.mark(machine.folder(project), machine.BEHIND, session)
@@ -1873,6 +1876,21 @@ def _call(event: dict) -> str:
 
 def _session(event: dict) -> str:
     return str(event.get("session_id") or "")
+
+
+def _host_project() -> Optional[Path]:
+    """The top of the repository the host names as the session's folder, as the band's calls run in it: so an event
+    goes to the project the session works in, never in silence to wherever its shell has moved, even where the watch
+    began again and vouches for no start. None where the host names no folder, or one in no repository, or one that
+    holds its own machine folder."""
+    named = os.environ.get(HOST_PROJECT)
+    if not named or not Path(named).is_absolute():
+        return None
+    try:
+        top = work.root(named)
+    except work.GitMissing:
+        return None
+    return top if top is not None and not machine.held_by(top) else None
 
 
 def _tool(event: dict) -> str:

@@ -390,6 +390,8 @@ class HandTests(unittest.TestCase):
                     "**(more or {})}",
                     "if os.environ.get(machine.IN_HOOK):",
                     "said = os.environ.get(READER_SETTING)",
+                    # the host's own name for the session's folder, no setting: what a hook takes where no start is
+                    "named = os.environ.get(HOST_PROJECT)",
                 ]
             ),
         )

@@ -4,6 +4,7 @@ reading, last results or chain head count for nothing, and a session file anothe
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import os
 import subprocess
 import time
 import unittest
@@ -308,6 +309,60 @@ class VouchedSessionTests(unittest.TestCase):
         scene.hook("Stop", stop_hook_active=False)
         self.assertTrue(any(row.get("event") == "turn" for row in machine.logged(scene.where)))
         self.assertFalse((machine.folder(other) / machine.LIVE / f"{scene.session}.json").exists())
+
+    def test_a_watch_begun_again_keeps_the_session_in_the_project_the_host_names(self):
+        scene = one_piece(self)
+        other = scene.outside / "other"
+        other.mkdir()
+        subprocess.run(["git", "init", "-q", str(other)], check=True)  # another repository the shell moves into
+        (handle,) = reading.handles(claims.load(scene.project)).values()
+        marker = {"tool_name": "Bash", "tool_input": {"command": f": frame-loop carries {handle}"}}
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(scene.project)}):  # as the host gives every hook
+            scene.hook("SessionStart")
+            (scene.where / watch.WATCH).unlink()  # the watch begins again: nothing vouches for the session's file
+            scene.hook("UserPromptSubmit", prompt="Go on.", cwd=str(other))
+            scene.hook("PreToolUse", tool_use_id="moved", cwd=str(other), **marker)
+            out = scene.hook("PostToolUse", tool_use_id="moved", tool_response={}, cwd=str(other), **marker)
+        self.assertNotIn(words.carries_unknown(handle), json.dumps(out, ensure_ascii=False))
+        self.assertTrue(any(row.get("event") == "carries" for row in machine.logged(scene.where)))
+        self.assertFalse(machine.folder(other).exists())  # no record kept for the repository the shell stands in
+
+    def test_the_hosts_folder_comes_before_the_start_as_the_bands_calls_take_it(self):
+        scene = one_piece(self)
+        other = scene.outside / "other"
+        other.mkdir()
+        subprocess.run(["git", "init", "-q", str(other)], check=True)  # where the host's /cd took the session
+        scene.hook("SessionStart")
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(other)}):
+            scene.hook("UserPromptSubmit", prompt="Moved.")
+        self.assertTrue((machine.folder(other) / machine.LIVE / f"{scene.session}.json").is_file())
+
+    def test_the_hosts_folder_is_taken_only_where_it_is_a_repository_git_can_answer_for(self):
+        scene = Scene(self)
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(scene.project)}):
+            self.assertEqual(hooks._host_project(), scene.project)
+            with mock.patch.object(work, "root", side_effect=work.GitMissing()):
+                self.assertIsNone(hooks._host_project())  # no git to ask
+            with mock.patch.object(machine, "held_by", return_value=True):
+                self.assertIsNone(hooks._host_project())  # a repository that holds its own machine folder
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": "shop"}):
+            self.assertIsNone(hooks._host_project())  # no absolute folder
+
+    def test_with_no_host_folder_in_a_repository_the_start_and_then_the_shell_decide_as_before(self):
+        for named in ("", "a folder in no repository"):
+            with self.subTest(named=named):
+                scene = one_piece(self)
+                other = scene.outside / "other"
+                other.mkdir()
+                subprocess.run(["git", "init", "-q", str(other)], check=True)
+                given = {"CLAUDE_PROJECT_DIR": str(scene.outside)} if named else {}
+                with mock.patch.dict(os.environ, given):
+                    scene.hook("SessionStart")
+                    scene.hook("UserPromptSubmit", prompt="Here.", cwd=str(other))
+                    self.assertFalse(machine.folder(other).exists())  # the start the watch vouches for
+                    (scene.where / watch.WATCH).unlink()
+                    scene.hook("UserPromptSubmit", prompt="There.", cwd=str(other))
+                    self.assertTrue(machine.folder(other).exists())  # with none vouched, the shell's own folder
 
     def test_a_session_end_outside_git_with_no_session_file_has_no_project(self):
         scene = Scene(self)
