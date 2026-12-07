@@ -61,6 +61,7 @@ Before you send it, hold it to these rules. Its form checks some of them, and th
 - Word the check of each item checked seen as a line of the account of the finished change would say it: one thing a person using or running the software could then observe, as «The list shows notes in the order they came.», or one thing a page then tells, as «README.md tells how to sort the list.». How the code is built, what a help text, a message or a comment says, what you do while you work and what anything costs are never seen: check them by a command, ask the person, or leave them out.
 - A choice still open is a question for the person, never the words of an item.
 - A declared commitment that says what the software does is read in its words against the account, with no check of its own. A declared commitment that no line of an account could show takes a command as its own check, never one on another item that rests on it, and keeps its words: an account tells no test, comment or layout of a page, so «Every change is checked.», «It comes with a test.» and «It has a heading of its own.» each take one, as the whole suite passing or a search for the heading. A question would not do: its answer is read against the account too. Where no command can show it, it stays as declared, for the person to close once its work passes.
+- Where one command shows a declared ask whole, give the ask that command as its own check, not a row beneath it: the task then passes by the command.
 - An item's or a step's words stand alone: they name no item by its id, as UP1, and nothing only this ledger names. What an item rests on goes in its rests.
 - Each item checked seen, command or person, each that needs opening, and each of the role unknown is carried by exactly one step, no earlier than the steps of the items it rests on. A declared commitment with no check, what you found, and an untouched rule are carried by none, but an item some step carries rests on each such commitment, at any depth: with none, nothing could ever pass it.
 - Check by a command, never seen, an item that names an exact output, as a string, a number or a file's bytes, or that holds the program to how it was before: the account a seen item is read against says neither, so such an item is never also a part to read.
@@ -413,6 +414,7 @@ frame-loop: «{words}»: passed · not closed
 frame-loop: propose: not kept
 frame-loop: propose: not kept · {n} of {m} rows may say several things · sent again, kept as written
 frame-loop: propose: «{words}» · one claim a row
+frame-loop: propose: «{words}» · one command beneath it: make it the task's own check, or send the plan again as it is
 {id} · rests on {path} · not a file of the project
 {id} · rests on {path} · line {n} past its end
 {id} · id taken by «{words}»

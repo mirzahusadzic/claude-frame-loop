@@ -267,15 +267,21 @@ def _past_bound(draft: dict) -> bool:
 
 def _kept(project: Path, held: dict, again: bool, told: str = "") -> int:
     """A proposal in its form kept, but where rows look like several claims and it was not sent again as it was."""
-    rows = [] if again or held.get("kind") == proposal.CLOSE else proposal.several_rows(held)
-    if rows:
+    asked_once = again or held.get("kind") == proposal.CLOSE
+    rows = [] if asked_once else proposal.several_rows(held)
+    lone = [] if asked_once else proposal.lone_commands(held)
+    if rows or lone:  # asked once each, and the same draft sent again is kept as written
         return _answer(
             {
                 "id": None,
                 "path": None,
-                "faults": [words.several_row(said) for said in rows],
+                "faults": [*(words.several_row(said) for said in rows), *(words.lone_command(said) for said in lone)],
                 "several": True,
-                "said": words.several(len(rows), len(proposal.every(held)) + len(held["holds"])),
+                "said": (
+                    words.several(len(rows), len(proposal.every(held)) + len(held["holds"]))
+                    if rows
+                    else words.NOT_PROPOSED
+                ),
             },
             1,
         )

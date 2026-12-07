@@ -378,7 +378,12 @@ class Scene:
             self.sent(asked, again=again)
         file = self.outside / "proposal.json"
         file.write_text(held if isinstance(held, str) else json.dumps(held), "utf-8")
-        return self.by_hand("propose", str(file))[1]
+        said = self.by_hand("propose", str(file))[1]
+        faults = said.get("faults") if isinstance(said, dict) and said.get("several") else None
+        if faults and all(words.LONE_COMMAND.split("«{words}»")[1] in fault for fault in faults):
+            # a task one command alone rests on is asked once: sent again as it is, as the band does on the same draft
+            said = self.by_hand("propose", str(file), "--again")[1]
+        return said
 
     def sent(self, asked: str, again: bool = False) -> None:
         """Each message of a request, sent by the person through the prompt hook, where it was not kept already."""

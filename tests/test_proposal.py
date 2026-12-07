@@ -14,7 +14,7 @@ from unittest import mock
 
 import hold_lock
 import link
-from scene import ASKED, ROOT, C, D, Scene, by_command, declared, entry, lay, plan, planned, texts
+from scene import ASKED, ROOT, C, D, Scene, by_command, declared, entry, lay, on_item, plan, planned, texts
 
 from frameloop import approval, claims, hooks, host, ledger, machine, words
 from frameloop import proposal as proposal_
@@ -589,6 +589,45 @@ class SeveralTests(unittest.TestCase):
         self.assertEqual(said["faults"], [words.several_row(one)])
         self.assertIn("one claim a row", said["faults"][0])  # the rule it breaks, by its name
         self.assertNotIn("each say", said["said"])
+
+    def test_a_task_one_command_alone_rests_on_is_asked_once_and_kept_when_sent_again(self):
+        task = "One second is named in the singular."
+        items = [
+            declared("UP1", task),
+            entry("C1", "A count of one is named 1 second.", by_command("Run it.", "true"), [on_item("UP1")]),
+        ]
+        held = lay(items, [("The clock names one second.", ["C1"])])
+        scene = Scene(self)
+        file = scene.outside / "proposal.json"
+        file.write_text(json.dumps(held), "utf-8")
+        scene.sent(held["asked"])
+        code, said = scene.by_hand("propose", str(file))
+        self.assertEqual((code, said["id"], said.get("several")), (1, None, True))
+        self.assertEqual(
+            said["faults"],
+            [
+                f"frame-loop: propose: «{task}» · one command beneath it: make it the task's own check, or send the "
+                "plan again as it is"
+            ],
+        )
+        code, said = scene.by_hand("propose", str(file), "--again")  # the same draft sent again is kept as written
+        self.assertEqual(code, 0, said)
+        self.assertIsNotNone(said["id"])
+
+    def test_a_task_with_two_rows_beneath_or_its_own_check_is_never_asked(self):
+        task = "One second is named in the singular."
+        command = by_command("Run it.", "true")
+        two = [
+            declared("UP1", task),
+            entry("C1", "A count of one is named 1 second.", command, [on_item("UP1")]),
+            entry("C2", "A count of two is named 2 seconds.", command, [on_item("UP1")]),
+        ]
+        self.assertEqual(proposal_.lone_commands({"ledger": {"items": two}}), [])
+        own = [
+            {**declared("UP1", task), "check": command},
+            entry("R", "The clock names seconds.", rests=[on_item("UP1")]),
+        ]
+        self.assertEqual(proposal_.lone_commands({"ledger": {"items": own}}), [])
 
     def test_a_row_out_of_form_is_told_by_its_fault_first(self):
         scene = Scene(self)

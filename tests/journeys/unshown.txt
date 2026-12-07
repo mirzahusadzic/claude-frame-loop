@@ -222,6 +222,7 @@ CLOSE_PASSED · test_plans.ClosingReasonOnlyTests
 NOT_PROPOSED · test_faults.ProposeTests
 SEVERAL · test_proposal.SeveralTests
 SEVERAL_ROW · test_proposal.SeveralTests
+LONE_COMMAND · test_proposal.SeveralTests
 LEDGER_NO_FILE · test_faults.ProposeTests
 LEDGER_PAST_END · test_faults.ProposeTests
 LEDGER_ID_TAKEN · unassigned

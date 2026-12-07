@@ -172,6 +172,8 @@ LAY_ANSWER = (
     "as the whole suite passing or a search for the heading. A question would not do: its answer is read against "
     "the account too. Where no command can show it, it stays as declared, for the person to close once its work "
     "passes.\n"
+    "- Where one command shows a declared ask whole, give the ask that command as its own check, not a row beneath "
+    "it: the task then passes by the command.\n"
     "- An item's or a step's words stand alone: they name no item by its id, as UP1, and nothing only this ledger "
     "names. What an item rests on goes in its rests.\n"
     "- Each item checked seen, command or person, each that needs opening, and each of the role unknown is carried "
@@ -709,7 +711,12 @@ FAULTS += (NOT_PROPOSED,)
 # Rows that may say more than one thing: a head with how many and what sending it again does, and a line a row.
 SEVERAL = "frame-loop: propose: not kept · {n} of {m} rows may say several things · sent again, kept as written"
 SEVERAL_ROW = "frame-loop: propose: «{words}» · one claim a row"
-FAULTS += (SEVERAL, SEVERAL_ROW)
+# A task one command alone rests on, with no check of its own: the command may show it whole, so it is asked once.
+LONE_COMMAND = (
+    "frame-loop: propose: «{words}» · one command beneath it: make it the task's own check, or send the plan again as "
+    "it is"
+)
+FAULTS += (SEVERAL, SEVERAL_ROW, LONE_COMMAND)
 LEDGER_NO_FILE = "{id} · rests on {path} · not a file of the project"
 LEDGER_PAST_END = "{id} · rests on {path} · line {n} past its end"
 LEDGER_ID_TAKEN = "{id} · id taken by «{words}»"
@@ -1118,6 +1125,7 @@ TOLD = (
             NOT_PROPOSED,
             SEVERAL,
             SEVERAL_ROW,
+            LONE_COMMAND,
             LEDGER_NO_FILE,
             LEDGER_PAST_END,
             LEDGER_ID_TAKEN,
@@ -1773,6 +1781,11 @@ def reason_alone(about: str, at_place: str) -> str:
 
 def several(n: int, m: int) -> str:
     return SEVERAL.format(n=n, m=m)
+
+
+def lone_command(said: str) -> str:
+    """A task that one command alone rests on, asked once whether the command is its own check."""
+    return LONE_COMMAND.format(words=inert(said))
 
 
 def several_row(said: str) -> str:

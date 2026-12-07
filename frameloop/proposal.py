@@ -71,6 +71,27 @@ def several_rows(proposal: dict) -> list[str]:
     return [said for n, said in enumerate(found) if said not in found[:n] and several(said)]
 
 
+def lone_commands(proposal: dict) -> list[str]:
+    """The words of each declared commitment with no check of its own that exactly one item of the ledger rests on,
+    that item a command: the command may show it whole, and the task is then read in its own words alone. The form
+    asks once that the task be given the command as its own check (`ledger.self_checked`)."""
+    items = [item for item in (proposal.get(LEDGER) or {}).get("items") or [] if isinstance(item, dict)]
+
+    def rests_on(item: dict, ident) -> bool:
+        return any(
+            isinstance(r, dict) and r.get("kind") == "item" and r.get("id") == ident for r in item.get("rests") or []
+        )
+
+    found = []
+    for task in items:
+        if task.get("role") != "commitment" or task.get("provenance") != "declared" or task.get("check") is not None:
+            continue
+        under = [item for item in items if rests_on(item, task.get("id"))]
+        if len(under) == 1 and isinstance(under[0].get("check"), dict) and under[0]["check"].get("how") == "command":
+            found.append(task["words"])
+    return found
+
+
 def every(proposal: dict) -> list[tuple[str, dict]]:
     """Every claim of a proposal with its place, in the one order the picker numbers them: its items."""
     return [(proposal["place"], item) for item in proposal["items"]]
