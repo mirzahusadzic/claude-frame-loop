@@ -19,6 +19,7 @@ class KindTests(unittest.TestCase):
             ("pkg/store_test.go", intent.TEST),
             ("README.md", intent.DOC),
             ("notes.txt", intent.DOC),
+            ("paper/main.tex", intent.DOC),  # a paper's prose, never read as code
             ("docs/guide.html", intent.DOC),
         ):
             with self.subTest(path=path):

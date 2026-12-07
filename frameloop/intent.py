@@ -18,7 +18,7 @@ from pathlib import PurePosixPath
 FORM = 2  # raised with every change to what kind or stripped find, so accounts are written again
 EXACT, MARKERS, NONE = "exact", "markers", "none"
 TEST, DOC, CODE = "test", "doc", "code"
-DOC_ENDINGS = (".md", ".markdown", ".rst", ".adoc", ".txt")
+DOC_ENDINGS = (".md", ".markdown", ".rst", ".adoc", ".txt", ".tex")  # a paper is prose, told as a page
 BUILT_FROM = {"requirements.txt", "constraints.txt", "cmakelists.txt"}  # text files the software is built from: code
 # The markers that open a whole-line comment, by a file's ending. A C or C++ line opening `#` is the preprocessor's,
 # code; so is a shell script's first line `#!`, which a whole-line `#` comment takes out all the same.
