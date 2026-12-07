@@ -178,7 +178,7 @@ CARRIES_NOTED · unassigned
 DONE_NOTED · unassigned
 HANDLE_LINE · test_pieces.DeclaredTests
 MARKER_REFUSED · test_faults.MarkerTests
-no row named {handle} · test_faults.MarkerTests
+no row named {handle} in {project} · test_faults.MarkerTests
 «{name}» names several rows: {claims} · test_turn.HandleTests
 call failed, stopped or not watched · test_faults.MarkerTests
 not the whole command · test_faults.MarkerTests

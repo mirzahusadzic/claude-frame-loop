@@ -326,7 +326,7 @@ frame-loop: marker: not read · {why}
 ### Names: why a marker is not read
 
 ````text
-no row named {handle}
+no row named {handle} in {project}
 «{name}» names several rows: {claims}
 call failed, stopped or not watched
 not the whole command

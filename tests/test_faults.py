@@ -390,7 +390,7 @@ class MarkerTests(unittest.TestCase):
         )
         self.assertEqual(
             self.told(scene, ": frame-loop carries 0123456789", "unknown"),
-            "frame-loop: marker: not read · no row named 0123456789",
+            "frame-loop: marker: not read · no row named 0123456789 in shop",  # the project the hook looked in
         )
 
 

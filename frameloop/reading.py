@@ -941,7 +941,7 @@ def declare(project: Path, where: Path, session: str, name: str) -> str:
     if len(found) > 1:
         return words.carries_ambiguous(name, sorted(owned[key] for key in found))
     if not found:
-        return words.carries_unknown(name)
+        return words.carries_unknown(name, project.name)
     ((place, cid),) = found
     said = owned[(place, cid)]
     watch.kept(where, (), rows=({"event": "carries", "session": session, "place": place, "claim": cid, "words": said},))
@@ -956,7 +956,7 @@ def done(project: Path, where: Path, session: str, name: str) -> str:
     if len(found) > 1:
         return words.carries_ambiguous(name, sorted(owned[key] for key in found))
     if not found:
-        return words.carries_unknown(name)
+        return words.carries_unknown(name, project.name)
     ((place, cid),) = found
     said = owned[(place, cid)]
     watch.kept(where, (), rows=({"event": "done", "session": session, "place": place, "claim": cid, "words": said},))

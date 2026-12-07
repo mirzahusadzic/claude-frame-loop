@@ -128,7 +128,7 @@ class BadTests(unittest.TestCase):
         scene.write("list.py", "notes = []\n")
         out = scene.shell(f": frame-loop done {UNKNOWN}", call="unknown")
         answer = texts(out)[0]
-        self.assertIn(words.carries_unknown(UNKNOWN), answer)
+        self.assertIn(words.carries_unknown(UNKNOWN, scene.project.name), answer)
         self.assertNotRegex(answer, WAY_ON)  # what it found, never what to do
         told = turn_end(scene)
         self.assertIn(alert(words.outside_plan(1)), told)

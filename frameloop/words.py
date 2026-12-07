@@ -520,7 +520,7 @@ DONE_NOTED = "frame-loop: noted · done «{words}»"
 # A marker not read, the session's alone, and why, a name of MARKER_WHY.
 MARKER_REFUSED = "frame-loop: marker: not read · {why}"
 MARKER_WHY = {
-    "unknown": "no row named {handle}",
+    "unknown": "no row named {handle} in {project}",
     "ambiguous": "«{name}» names several rows: {claims}",
     "unrun": "call failed, stopped or not watched",
     "alone": "not the whole command",
@@ -1484,8 +1484,10 @@ def carries_noted(name: str, said: str) -> str:
     return CARRIES_NOTED.format(place=place(name), words=said)
 
 
-def carries_unknown(handle: str) -> str:
-    return CARRIES_UNKNOWN.format(handle=inert(handle))
+def carries_unknown(handle: str, project: str) -> str:
+    """No row by that name in the project the hook looked in, by its folder's name: where the session's shell stands
+    in another repository, the session reads where the marker was looked for."""
+    return CARRIES_UNKNOWN.format(handle=inert(handle), project=inert(project))
 
 
 def writer_again(faults: list[tuple[str, str]]) -> str:

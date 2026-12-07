@@ -779,7 +779,7 @@ class WrittenTests(unittest.TestCase):
         }
         self.assertEqual(named, {STEP1, STEP2, STEP3})
         out = scene.shell(f": frame-loop carries {UP2}", call="carries-above")
-        self.assertIn(words.carries_unknown(UP2), json.dumps(out, ensure_ascii=False))
+        self.assertIn(words.carries_unknown(UP2, scene.project.name), json.dumps(out, ensure_ascii=False))
 
     def test_an_id_the_frame_gives_to_something_else_takes_another(self):
         scene, _ = written(self)

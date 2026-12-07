@@ -550,7 +550,7 @@ class DeclaredTests(unittest.TestCase):
     def test_done_names_nothing_but_a_piece(self):
         scene, _ = approved(self)
         out = scene.shell(": frame-loop done 0123456789", call="done-none")
-        self.assertEqual(texts(out)[0], words.carries_unknown("0123456789"))
+        self.assertEqual(texts(out)[0], words.carries_unknown("0123456789", scene.project.name))
         self.assertNotIn("systemMessage", out)  # a marker's answer is the session's alone, never the person's
         self.assertEqual([row for row in machine.logged(scene.where) if row.get("event") == "done"], [])
         scene.picked(one(E), "--ticked", "0")

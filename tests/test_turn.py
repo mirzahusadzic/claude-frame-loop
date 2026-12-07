@@ -98,7 +98,9 @@ class HandleTests(unittest.TestCase):
         rows = [row for row in machine.logged(scene.where) if row.get("event") == "carries"]
         self.assertEqual([(row["place"], row["claim"]) for row in rows], [("", claims.claim_id("", C))])
         out = scene.shell(": frame-loop carries 0123456789", call="unknown")
-        self.assertEqual(out["hookSpecificOutput"]["additionalContext"], words.carries_unknown("0123456789"))
+        said = out["hookSpecificOutput"]["additionalContext"]
+        self.assertEqual(said, words.carries_unknown("0123456789", scene.project.name))
+        self.assertTrue(said.endswith("no row named 0123456789 in shop"), said)  # the project the hook looked in
         self.assertNotIn("systemMessage", out)  # the session's alone
 
     def test_a_declaration_in_a_turn_that_changed_nothing_is_told_at_the_turns_end(self):
@@ -222,7 +224,9 @@ class MarkerTests(unittest.TestCase):
         with (scene.where / machine.LOG).open("a", encoding="utf-8") as log:
             log.write(json.dumps(forged) + "\n")
         out = scene.shell(": frame-loop carries 0123456789", call="forged")
-        self.assertEqual(out["hookSpecificOutput"]["additionalContext"], words.carries_unknown("0123456789"))
+        self.assertEqual(
+            out["hookSpecificOutput"]["additionalContext"], words.carries_unknown("0123456789", scene.project.name)
+        )
 
     def test_where_the_call_cannot_be_watched_no_marker_runs_and_the_session_is_told(self):
         scene = shop(Scene(self))
