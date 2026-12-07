@@ -67,7 +67,8 @@ Before you send it, hold it to these rules. Its form checks some of them, and th
 - Check by a command, never seen, an item that names an exact output, as a string, a number or a file's bytes, or that holds the program to how it was before: the account a seen item is read against says neither, so such an item is never also a part to read.
 - Where one step's work provides what other steps use, as an interface, a file format or a message, check that they fit by a contract: how contract, a command that fails while they do not, the provider's step words and the dependents'. No step carries a contract, and its command runs as any step it joins is done.
 - What you propose rests on the declared commitment it serves, and a declared commitment rests on nothing you propose.
-- One claim a row: a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes back. Split it into rows of one claim each.
+- One claim a row: a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes back. Split it into rows of one claim each. A list inside one claim, as «hours, minutes and seconds», is still one claim: where the form sends such a row back as maybe several, send the same ledger again as it is, and it is kept.
+- A row's words begin with what the person gets or sees, never a file, a path or a flag: «The clock prints seconds when asked.», never «clock.py recognizes --seconds.»
 - A row speaks of the software and its files, never of "the person". A question asks them as "you".
 - An item the person settles by a question says what the software then does, as «Results at 0 °C and above stay as they are.», never what a word means: it is read against what changed, as any part is.
 - Last, for each item checked seen, write for yourself the line the account of the finished change would hold for it. An item with no such line is checked another way, or asked.

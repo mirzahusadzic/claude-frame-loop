@@ -570,6 +570,9 @@ class FormTests(unittest.TestCase):
             "a figure of speech",  # a step in plain words a line could hold
             "declared commitment that no line of an account could show",  # a road of its own, never a reading
             "A question would not do",  # its answer is read against the account too
+            "give the ask that command as its own check",  # a task one command shows whole passes by it
+            "never a file, a path or a flag",  # a row begins with what the person gets, as a second model missed
+            "A list inside one claim",  # a list of nouns is one claim: the same ledger sent again is kept
         ):
             with self.subTest(rule=rule):
                 self.assertIn(rule, words.LAY_ANSWER)  # beside the brief, which stays as written

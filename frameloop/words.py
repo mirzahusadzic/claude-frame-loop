@@ -189,7 +189,11 @@ LAY_ANSWER = (
     "- What you propose rests on the declared commitment it serves, and a declared commitment rests on nothing you "
     "propose.\n"
     '- One claim a row: a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes '
-    "back. Split it into rows of one claim each.\n"
+    "back. Split it into rows of one claim each. A list inside one claim, as «hours, minutes and seconds», is "
+    "still one claim: where the form sends such a row back as maybe several, send the same ledger again as it is, "
+    "and it is kept.\n"
+    "- A row's words begin with what the person gets or sees, never a file, a path or a flag: «The clock prints "
+    "seconds when asked.», never «clock.py recognizes --seconds.»\n"
     '- A row speaks of the software and its files, never of "the person". A question asks them as "you".\n'
     "- An item the person settles by a question says what the software then does, as «Results at 0 °C and above "
     "stay as they are.», never what a word means: it is read against what changed, as any part is.\n"
