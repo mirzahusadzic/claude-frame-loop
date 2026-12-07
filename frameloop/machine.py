@@ -25,8 +25,18 @@ from frameloop import approval, claims, host
 TESTS = Path(__file__).resolve().parent.parent / "tests"
 PIN = "FRAME_LOOP_TESTS_HOME"
 SUITE_MARK = ".made-by-the-suite"  # tests/pinned_home.py writes it in each home it makes
-# Apart from the installed plugin's ~/.frame/claude, whose switch and log mean other things, until this replaces it.
-MACHINE = (".frame", "loop", "claude")
+# The form of the records kept on this machine. A release that changes the shape of the watch or of a session's file
+# raises it, and its records then lie under a root of their own, so no two formats share a folder.
+FORMAT = 1
+
+
+def root_of(form: int) -> tuple:
+    """The root a format's records lie under: format 1, as released, keeps its own; each later one has one of its
+    own. Neither is the older releases' ~/.frame/claude, whose switch and log mean other things."""
+    return (".frame", "loop", "claude" if form == 1 else f"claude-{form}")
+
+
+MACHINE = root_of(FORMAT)
 SWITCH, FILTERS, READINGS = "switch", "filters", "readings.jsonl"
 READINGS_DIR = "readings"  # a finished plan's readings live under readings/<its digest>.jsonl
 RETIRED = "retired"  # each retired plan's ticks, out of approved.json, by its file's name; the check never reads it

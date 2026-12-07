@@ -603,6 +603,11 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `drafts/<session id>.json`, in the host's data folder | The session's last ledger's fields, with the request and the prompt's digest, for `propose`; never deleted. |
 | The host's store | `word:<folder>`, the person's word; `kept-digests:<folder>`, read once to take the word from the copies. |
 
+- **The format.** `machine.FORMAT` numbers the form of the records in the machine folder, and `machine.root_of` gives each format its root. Format 1 keeps `~/.frame/loop/claude/`, as released, and a later format a root of its own, so no two formats share a folder.
+- **Two shapes pinned.** `tests/test_format.py` reads `watch.json` and a session's file as one session's events write them, and fails where either shape changes while the number stays; a key only another event writes is outside it. Every other record here is held to the number by this rule alone: a change to its shape raises `machine.FORMAT` too.
+- **A released shape** is never edited: a later format pins its own beside it.
+- **A raised number** starts on an empty root, with no approval or record kept, unless its release brings the old folders across.
+
 ---
 
 ### Source map
