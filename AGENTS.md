@@ -264,7 +264,7 @@ These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/propo
 
 These keep the command's road of [two roads](docs/proposing.md#two-roads), [a command held by exit 0](docs/checking.md#n15) and [path rules against every change](docs/checking.md#n16). A command the person approved runs on the machine as them, at a turn's end, until it holds.
 
-- **A hold's command** runs from the top of the project as the person, with no sandbox around it (`work.run`), and holds only where it exits 0 (`hold._run`). A child that closes its output or leaves its group may outlive the stop by group.
+- **A hold's command** runs from the top of the project as the person, with no sandbox around it (`work.run`), and holds only where it exits 0 (`hold._run`); the shell's 126 and 127 are not started, never failed (`hold.NOT_STARTED`). A child that closes its output or leaves its group may outlive the stop by group.
 - **A command's run is a call out** of no session in the watch, with the hook's process id, so `watch._age` lets it go once that hook is gone. A run the watch's lock refuses is not started.
 - **A rise from a hold.** A check that did not hold stays in `holds.json` (`machine.RISES`) and keeps its own piece open, never its place (`hooks.see`); a path rule keeps its place open.
 - **A path rule** is held against every change at every turn's end, whichever piece the work was for (`hold.checks`).

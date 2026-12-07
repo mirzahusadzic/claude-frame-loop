@@ -119,6 +119,18 @@ class CheckedOnceTests(unittest.TestCase):
         self.assertEqual(runs(scene), 2)
         self.assertNotIn(key, machine.lasts(scene.where))
 
+    def test_a_command_the_shell_cannot_find_or_execute_is_not_started_never_failed_work(self):
+        for command, code in (("no-such-program-of-frame-loop --check", 127), ("exit 126", 126)):
+            with self.subTest(code=code):
+                scene = Scene(self)
+                items = [entry("R", R), entry("C", "The list tests pass.", check=by_command("Run them.", command))]
+                ident = scene.propose(lay(items, [(P, ["R", "C"])]))["id"]
+                self.assertEqual(scene.approving(ident, "--ticked", "0")[0], 0)
+                handle = handle_for(scene, P)
+                said = "\n".join(work_on(scene, {"list.py": "x\n"}, f"carries {handle}", f"done {handle}"))
+                self.assertIn("frame-loop: check «The list tests pass.»: not run · not started", said)  # never failed
+                self.assertNotIn(words.check_lines("command", "The list tests pass.", "failed", [])[0], said)
+
     def test_two_turn_ends_at_once_run_a_pieces_command_once(self):
         scene = Scene(self)
         log = shlex.quote(str(scene.outside / "runs.log"))

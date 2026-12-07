@@ -15,6 +15,8 @@ from typing import Callable, Optional
 
 from frameloop import approval, claims, now, piece, words, work
 
+NOT_STARTED = (126, 127)  # the shell's exit for a command it could not execute, or could not find
+
 
 def checks(tree: claims.Tree, ticks: set[str], changed: list[str], sets: Optional[dict] = None) -> list[tuple]:
     """Each path rule a change bears on, as (kind, name, result, paths, key, place): held against every change,
@@ -148,5 +150,7 @@ def _run(kind: str, name: str, command: str, persons: Callable[[], bool], projec
     ran = work.run(command, project, left)
     if now.halted():  # and one it stopped is told stopped, never failed, its last result left as it was
         return (kind, name, STOPPED, [], None)
-    result = "unstarted" if not ran.started else "late" if ran.code is None else "held" if ran.code == 0 else "failed"
+    # the shell's own 126 and 127: a command it could not execute or could not find, never the work failing
+    unstarted = not ran.started or ran.code in NOT_STARTED
+    result = "unstarted" if unstarted else "late" if ran.code is None else "held" if ran.code == 0 else "failed"
     return (kind, name, result, ["lingers"] if ran.lingers else [], ran.code)

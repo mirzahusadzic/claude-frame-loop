@@ -36,7 +36,7 @@ NEXT_ACT · test_hooks.StartTests
   failed, not seen, not sure → make the work say it plainly; declare the piece done again · test_hooks.StartTests
   open again, files changed after done → finish the piece; declare it done · test_hooks.StartTests
   not done → declare the piece done · test_hooks.StartTests
-  command failed, exit <code> → fix the work until the command holds; declare the piece done · test_hooks.StartTests
+  command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault · test_hooks.StartTests
   no piece carried → carry the piece before the edit · test_hooks.StartTests
   not read, next turn's end → nothing: it is read at the next turn's end · test_hooks.StartTests
   frame file, left out → mend the file by the rule named · test_hooks.StartTests

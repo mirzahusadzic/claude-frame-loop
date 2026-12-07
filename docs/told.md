@@ -83,7 +83,7 @@ frame-loop · next acts
   failed, not seen, not sure → make the work say it plainly; declare the piece done again
   open again, files changed after done → finish the piece; declare it done
   not done → declare the piece done
-  command failed, exit <code> → fix the work until the command holds; declare the piece done
+  command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
   no piece carried → carry the piece before the edit
   not read, next turn's end → nothing: it is read at the next turn's end
   frame file, left out → mend the file by the rule named

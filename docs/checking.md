@@ -108,7 +108,8 @@ Only what you ticked runs at a turn's end: path rules against every change, and 
 - **Asked again before it runs.** Whether a command is yours is asked again right before it would run, since a frame
   file is text anyone can write.
 - <a id="n15"></a>**A command holds only by running and exiting with 0.** Otherwise it "failed", or was "not run", and
-  why follows its words: "timed out", "not started", or "no time was left in the turn".
+  why follows its words: "timed out", "not started", or "no time was left in the turn". A command the shell could not
+  find or execute, exit 127 or 126, is "not started", never failed work.
 - **Where and how it runs.** Each command runs from the top of the project, its output read and dropped, with your
   environment and permissions, and with no sandbox around it. It is stopped with its group once the time left in the
   turn runs out.
