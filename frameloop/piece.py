@@ -698,6 +698,27 @@ def moved(project: Path, where: Path, tree: claims.Tree, held: work.Chain, chang
     return lines, [(list(owners), paths) for owners, paths in sorted(shared.items())]
 
 
+def replaced(held: work.Chain, changed: list[str], passed: set) -> tuple[list[str], list[str]]:
+    """Of the files this turn's change touched, each held whole that it passed from a piece to another piece's window,
+    where a piece of `passed` other than that window held it before; and those pieces, by claim id. The chain holds the
+    turn as its last snapshot. Each such piece keeps the object it left (`_passed`), so none opens, and none is read
+    again."""
+    if not held.snaps or held.snaps[-1].kind != "turn" or held.snaps[-1].owners is None:
+        return [], []
+    now = dict(held.snaps[-1].owners)
+    _, before = _kept_owners(held, len(held.snaps) - 1)
+    files, pieces = [], set()
+    for path in sorted(set(changed)):
+        old, new = before.get(path), now.get(path)
+        if not (isinstance(old, work.Whole) and isinstance(new, work.Whole) and owned(new) and new.by != old.by):
+            continue
+        holders = {cid for cid, _ in old.left if cid in passed and cid != new.by}
+        if holders:
+            files.append(path)
+            pieces |= holders
+    return files, sorted(pieces)
+
+
 def numbered(tree: claims.Tree) -> tuple[list, dict]:
     """In a root of pieces, the person's own rows as the picker numbers them, as (number, whether an extra, words):
     each row above the pieces, then each piece that rests on none of them, an extra they kept; and by each other

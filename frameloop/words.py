@@ -421,6 +421,9 @@ UNDECLARED_HOW = "frame-loop ·" + NEXT_ACT.format(state=NEXT_ACTS[5][0], act=NE
 # and the files two pieces or more changed.
 PIECE_LINE = "frame-loop: piece «{words}»: {state} · {why}"
 PIECES_OVERLAP = "frame-loop: pieces {pieces}: each changed {files}"
+# Files held whole that a change passed from a piece that passed to another piece's window, and the passed pieces that
+# held them: each keeps what it left, so none opens, and none is read again.
+WHOLE_REPLACED = "frame-loop · {n} {files} replaced · {m} passed {pieces} not read again"
 
 # Why a claim was not read, in the lists' words. The person's switch off while a check ran stops it there, no call
 # starts after it and none is owed; an off the chain does not show as the person's stops it all the same, owed.
@@ -1007,6 +1010,7 @@ TOLD = (
             CLOSE_WAY,
             PIECE_LINE,
             PIECES_OVERLAP,
+            WHOLE_REPLACED,
         ),
     ),
     (
@@ -1989,6 +1993,14 @@ def piece_reopened(said: str, paths: list[str]) -> str:
 
 def pieces_overlap(said: list[str], paths: list[str]) -> str:
     return PIECES_OVERLAP.format(pieces=" and ".join(f"«{each}»" for each in said), files=files_named(paths))
+
+
+def whole_replaced(files: int, pieces: int) -> str:
+    """Files held whole that a turn's change passed from a passed piece to another piece's window, and the passed
+    pieces that held them, counted, each noun in the singular where one."""
+    return WHOLE_REPLACED.format(
+        n=files, files=_one(files, FILE_ONE, FILE_MANY), m=pieces, pieces=_one(pieces, PIECE, PIECES)
+    )
 
 
 def outside_plan(n: int) -> str:

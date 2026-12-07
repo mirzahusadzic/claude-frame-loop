@@ -111,6 +111,7 @@ FILE_MANY · test_pieces.DeclaredTests
 CLOSE_WAY · test_judged.OneTurnTests
 PIECE_LINE · test_footprint.FootprintTests
 PIECES_OVERLAP · unassigned
+WHOLE_REPLACED · test_footprint.ReplacedTests
 BLOCK_WHY_TWO · test_rest.PieceStateTests
 BLOCK_DOUBT · test_reading.OutcomeTests
 BLOCK_DOUBT_UNSETTLED · test_judged.OneTurnTests

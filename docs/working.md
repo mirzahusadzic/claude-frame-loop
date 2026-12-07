@@ -47,7 +47,8 @@ them through later changes. This is how a piece is known again later.
   is not opened again. Its commands run again at that turn's end all the same, since a change beside a piece's lines
   may still break it.
 - **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next.
-  Such a change opens no piece that held it before, only one whose own work changes it again.
+  Such a change opens no piece that held it before, only one whose own work changes it again. The turn's end tells
+  how many such files were replaced, and how many passed pieces that held them are not read again.
 
 A pass says something only about the work it read. When that work changes the pass no longer stands, and a change
 elsewhere does not open work it did not touch unless a check of that work then fails.

@@ -214,6 +214,7 @@ files
 frame-loop: «{words}»: {state}
 frame-loop: piece «{words}»: {state} · {why}
 frame-loop: pieces {pieces}: each changed {files}
+frame-loop · {n} {files} replaced · {m} passed {pieces} not read again
 ````
 
 ### At a turn's end, what the person reads: a small block, a line a row

@@ -11,10 +11,10 @@ from types import SimpleNamespace
 from unittest import mock
 
 import link
-from scene import STEP, Scene
+from scene import STEP, Scene, alert, shown
 from test_pieces import CHECK, P, one, piece
 
-from frameloop import claims, hooks, reading, words, work
+from frameloop import claims, hooks, machine, reading, words, work
 from frameloop import piece as pieces
 
 Q = "Each note keeps the time it was added."
@@ -357,6 +357,30 @@ class WindowTests(unittest.TestCase):
         with mock.patch.object(work, "snapshot", side_effect=work.GitFailed):
             self.assertEqual(hooks._window(project, where, session, "carries", noted), {})
         self.assertEqual(hooks._window(project, where, session, "carries", noted)["claim"], row_id(scene, P))
+
+
+class ReplacedTests(unittest.TestCase):
+    """A file held whole that another piece's window replaces leaves each passed piece that held it where it was, so
+    none opens and none is read again: the turn's end tells the person and the session how many of each."""
+
+    def test_a_file_held_whole_replaced_in_another_window_is_told_and_opens_no_passed_piece(self):
+        self.assertEqual(words.whole_replaced(1, 15), "frame-loop · 1 file replaced · 15 passed pieces not read again")
+        self.assertEqual(words.whole_replaced(2, 1), "frame-loop · 2 files replaced · 1 passed piece not read again")
+        scene, handle = windows(self)
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
+        windowed(scene, f"carries {handle[P]}", ("paper.pdf", "%PDF 0\0\n"), f"done {handle[P]}")
+        self.assertEqual(scene.standing("", P).tension, "fulfilled")  # passed on its command, the file held whole
+        scene.hook("UserPromptSubmit", prompt="Build it again.")
+        scene.shell(f": frame-loop carries {handle[Q]}", call="replace-carries")
+        scene.write("paper.pdf", "%PDF 1\0\n")  # the second piece's window replaces it
+        out = scene.hook("Stop", stop_hook_active=False)
+        turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
+        line = words.whole_replaced(1, 1)
+        self.assertIn(alert(line), shown(out).splitlines())  # the person's block, under its tasks
+        self.assertIn(line, turn["said"].splitlines())  # and the session's
+        self.assertNotIn(words.piece_reopened(P, ["paper.pdf"]), turn["said"].splitlines())
+        self.assertEqual(scene.standing("", P).tension, "fulfilled")  # not opened
 
 
 class OwnersTests(unittest.TestCase):

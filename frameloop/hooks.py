@@ -626,6 +626,7 @@ def _stop(event: dict, project: Path) -> tuple:
             reopened, overlaps = piece.moved(project, where, seen.tree, held, changed)  # open again, and overlaps
             shared = [words.pieces_overlap(owners, paths) for owners, paths in overlaps]
             moved = [*(words.piece_reopened(said, paths) for said, paths in reopened), *shared]
+            whole = _replaced(seen, held, changed)  # files held whole that passed pieces held, now another's
             ways = recoil.borne(seen.tree, changed)
             # a claim the change bears on that was not read is counted on the turn's line with why, once for all of
             # them; its own line goes to the session alone
@@ -651,8 +652,8 @@ def _stop(event: dict, project: Path) -> tuple:
                 ),
             ]
             faults, standing = _turn_faults(seen, checks, gone, hidden), _open_faults(seen)
-            said = "\n".join([own, *read, *moved, *failing, *faults])
-            person = "\n".join([own, *read, *moved, *failing, *_fresh(faults, told_before)])
+            said = "\n".join([own, *read, *moved, *whole, *failing, *faults])
+            person = "\n".join([own, *read, *moved, *whole, *failing, *_fresh(faults, told_before)])
             held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
             if block["rows"] or _pieced(seen):  # in a plan, a turn's end that changed the work: one line a task
                 ran = {check[1] for check in checks}
@@ -664,12 +665,13 @@ def _stop(event: dict, project: Path) -> tuple:
                     person, ways = _pieces_block(seen, took, block["rows"], holds, reopened, parts_, held_open, touched)
                     aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
                     waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work while one waited, first
-                    person = words.alerted(person, [*waited, *rowed])  # faults last
+                    person = words.alerted(person, [*waited, *whole, *rowed])  # faults last
                 else:  # nothing checked: a row only for what this turn's end tells for the first time
                     new = isinstance(unapproved, dict) and unapproved.get("new")
                     told = [
                         *filter(None, [_failed_work(unapproved) if new else None]),
                         *(undeclared_ if first_told else []),
+                        *whole,
                     ]
                     person = words.alerted(heading, [*told, *rowed]) if told or rowed else ""
         elif (
@@ -1296,6 +1298,22 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         if sides and (seen.on or claims.hold_tick(place, thing) in failed):
             return True
     return False
+
+
+def _replaced(seen: Seen, held: work.Chain, changed: list[str]) -> list[str]:
+    """The line for the files held whole that this turn's change passed from a passed piece to another piece's
+    window, counted with the passed pieces that held them (`piece.replaced`); none where there are none. A piece
+    passed where every row of it stands passed."""
+    passed = {
+        cid
+        for (place, cid), each in piece.of(seen.tree).items()
+        if all(
+            getattr(seen.shown.get((place, claims.row_id(place, row))), "tension", None) == "fulfilled"
+            for row in each["rows"]
+        )
+    }
+    files, pieces = piece.replaced(held, changed, passed)
+    return [words.whole_replaced(len(files), len(pieces))] if files else []
 
 
 def _pieces_now(seen: Seen) -> list[str]:
