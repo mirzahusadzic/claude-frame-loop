@@ -11,7 +11,7 @@ import subprocess
 import unittest
 from unittest import mock
 
-from scene import Scene, alert, declared, entry, lay, on_item, shown
+from scene import Scene, alert, by_command, declared, entry, lay, on_item, shown
 from test_footprint import Q, address, chain, windowed, windows
 from test_judged import SAID, asked, handle_for, judging, row_id
 from test_pieces import P, R, one
@@ -305,6 +305,70 @@ class TakenOverTests(unittest.TestCase):
         found = [line for line in block if line.endswith(row)]
         self.assertEqual(len(found), 1, block)
         self.assertEqual(found[0].split()[:3], ["!", *words.STATE_NOT_READ.split()])
+
+    def _two(self, first_text, second_text):
+        """The task and its two pieces approved with the check on; the first's work, then the second's rewrite."""
+        task, first, second = (
+            "Notes are kept in order.",
+            "The list keeps notes in the order they came.",
+            "The list shows each note with its time.",
+        )
+        scene = Scene(self)
+        items = [
+            declared("T", task),
+            entry("A1", "A note added later is listed after an earlier one.", rests=[on_item("T")]),
+            entry("B1", "Each note is listed with the time it was added.", rests=[on_item("T")]),
+        ]
+        ident = scene.propose(lay(items, [(first, ["A1"]), (second, ["B1"])]))["id"]
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")
+        code, said = scene.approving(ident, "--ticked", "0,1,2")
+        self.assertEqual(code, 0, said)
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        handle = {said: handle_for(scene, said) for said in (first, second)}
+        steps(scene, f"carries {handle[first]}", ("list.py", first_text), f"done {handle[first]}")
+        steps(scene, f"carries {handle[second]}", ("list.py", second_text), f"done {handle[second]}")
+        return scene, first, second
+
+    def test_blank_lines_left_beside_a_rewrite_are_no_work_and_the_row_is_taken_over(self):
+        scene, first, second = self._two("a = 1\nb = 1\n\n\n", "a = 2\nb = 2\n\n\n")  # the blank lines stay
+        tree = chain(scene).snaps[-1].tree
+        cid = row_id(scene, first)
+        self.assertEqual(piece.own_paths(scene.project, scene.where, chain(scene), cid, tree), frozenset())
+        block = scene.person(lambda: scene.done(first)).splitlines()
+        row = f"{first}{words.SEP}{words.taken_over([second])}"
+        self.assertEqual(len([line for line in block if line.endswith(row)]), 1, block)
+
+    def test_a_piece_with_text_and_blank_lines_keeps_its_file_as_before(self):
+        scene, first, _ = self._two("a = 1\n\nb = 1\n", "a = 2\n\nb = 1\n")  # its b = 1 stands, a blank beside it
+        tree = chain(scene).snaps[-1].tree
+        own = piece.own_paths(scene.project, scene.where, chain(scene), row_id(scene, first), tree)
+        self.assertEqual(own, frozenset({"list.py"}))  # read on its own lines, blank ones and all, as before
+
+    def test_a_line_of_spaces_or_a_tab_is_blank_and_indentation_before_text_is_not(self):
+        self.assertTrue(all(not each.strip() for each in ("\n", "   \n", "\t\n")))
+        self.assertFalse(not "    return 1\n".strip())  # text with its indentation stays the line's own
+
+    def test_a_piece_whose_only_work_is_blank_lines_has_none_and_its_commands_still_run(self):
+        scene = Scene(self)
+        ok = scene.outside / "ran"
+        items = [
+            declared("T", "Notes are kept in order."),
+            entry("A1", "A note added later is listed after an earlier one.", rests=[on_item("T")]),
+            entry("C1", "The list file is there.", by_command("Look for it.", f"touch {ok} && test -f list.py")),
+        ]
+        first = "The list keeps notes in the order they came."
+        ident = scene.propose(lay(items, [(first, ["A1", "C1"])]))["id"]
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")
+        code, said = scene.approving(ident, "--ticked", "0,1")
+        self.assertEqual(code, 0, said)
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        handle = handle_for(scene, first)
+        block = "\n".join(steps(scene, f"carries {handle}", ("list.py", "\n\n"), f"done {handle}"))
+        self.assertIn(words.NO_WORK, block)  # no work of its own: never «taken over», as no piece wrote in its place
+        self.assertNotIn("taken over", block)
+        self.assertTrue(ok.exists())  # its command ran all the same
 
 
 def tensions(scene) -> dict:

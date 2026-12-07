@@ -252,7 +252,20 @@ def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str)
     if owners is None:
         return None
     owned = {path for path, tags in owners.items() if _lines_of(tags, cid)}
-    return frozenset(owned | set(_own(owners, cid, footprint(project, where, held, cid))))
+    found = owned | set(_own(owners, cid, footprint(project, where, held, cid)))
+    return frozenset(path for path in found if not _blank_only(project, where, tree, owners.get(path), cid, path))
+
+
+def _blank_only(project: Path, where: Path, tree: str, tags, cid: str, path: str) -> bool:
+    """Whether every line the piece owns in a path followed line by line holds nothing but whitespace: a blank line it
+    left beside what later work rewrote is no work of its own. A line that holds text keeps its indentation and its
+    trailing spaces as its own."""
+    if not _lines_of(tags, cid):
+        return False
+    text = work.lines(project, where, tree, path)
+    if not isinstance(text, list) or len(text) != len(tags):
+        return False
+    return all(not text[n].strip() for n, tag in enumerate(tags) if tag == cid)
 
 
 def taken_by(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> list[str]:
@@ -264,7 +277,11 @@ def taken_by(project: Path, where: Path, held: work.Chain, cid: str, tree: str) 
     now = owners_at(project, where, tree) or {}
     for snap in reversed(held.snaps):
         kept = dict(snap.owners) if snap.kind == "turn" and snap.owners is not None else {}
-        mine = {path: _expanded(runs) for path, runs in kept.items() if _lines_of(_expanded(runs), cid)}
+        mine = {  # the newest turn's end at which it owned a line with text: blank ones are no work (`_blank_only`)
+            path: tags
+            for path, tags in ((path, _expanded(runs)) for path, runs in kept.items())
+            if _lines_of(tags, cid) and not _blank_only(project, where, snap.tree, tags, cid, path)
+        }
         if mine:
             found: set = set()
             for path, tags in mine.items():
