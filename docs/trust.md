@@ -43,6 +43,8 @@ project: your ticks in `approved.json` and the check's switch in `switch`.
 - **A watch tampered with.** A watch removed, cut short or rewritten is told, and so is a change to your ticks or your
   switch that no write of your own hand accounts for. Your ticks and switch then stand as frame-loop last kept them, and
   where the watch's own record was lost too, they count for nothing until you tick and switch again.
+- **After a watch begins again.** Messages you sent before it no longer hold a request, so a plan for them is refused
+  once. Your next message is read as the request.
 - <a id="n32"></a>**frame-loop puts your word back where another hand changed it.** It keeps your word in Claude Code's
   own store, apart from its own files. At each session's start, each prompt and each turn's end it puts the copies in
   your machine folder back wherever they say otherwise, and you and the agent are told what was put back. The watch's
