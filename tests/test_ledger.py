@@ -24,7 +24,7 @@ from scene import (
     under,
 )
 
-from frameloop import account, approval, claims, hold, ledger, machine, reading, recoil, words
+from frameloop import account, approval, claims, hold, hooks, ledger, machine, reading, recoil, watch, words
 from frameloop import proposal as writer
 
 # The prompt as the person wrote it, the person's own prompt in place of its first line.
@@ -191,7 +191,7 @@ class PromptTests(unittest.TestCase):
                 code, said = scene.by_hand(
                     "propose", str(self._draft(scene, {**lay([entry("R", IM1)], [(STEP1, ["R"])]), "asked": asked}))
                 )
-                self.assertEqual((code, said["said"], said["id"]), (1, words.LAY_NO_REQUEST, None))
+                self.assertEqual((code, said["said"], said["id"]), (1, words.no_request(scene.project.name), None))
 
     def _draft(self, scene, held):
         path = scene.outside / "draft.json"
@@ -226,7 +226,7 @@ class SentTests(unittest.TestCase):
         scene = Scene(self)
         scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
         code, said = self.proposed(scene, self.draft("Keep my notes in order, and every long row of mine is spared."))
-        self.assertEqual((code, said["id"], said["said"]), (1, None, words.LAY_NO_REQUEST))
+        self.assertEqual((code, said["id"], said["said"]), (1, None, words.no_request(scene.project.name)))
 
     def test_a_request_of_several_messages_is_kept(self):
         scene = Scene(self)
@@ -248,7 +248,7 @@ class SentTests(unittest.TestCase):
         second = lay([entry("L", old)], [("The export is shown.", ["L"])], asked=old)
         said = scene.propose(second)
         self.assertIsNone(said["id"], said)
-        self.assertEqual(said["said"], words.LAY_NO_REQUEST)
+        self.assertEqual(said["said"], words.no_request(scene.project.name))
 
     def test_a_plan_brought_back_with_a_reason_keeps_the_request_it_was_approved_under(self):
         scene = Scene(self)
@@ -264,6 +264,46 @@ class SentTests(unittest.TestCase):
             asked=asked,
         )
         self.assertIsNotNone(scene.propose(again)["id"])
+
+    def test_after_the_watch_begins_again_the_next_prompt_is_read_as_the_request(self):
+        scene = Scene(self)
+        scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        (scene.where / watch.WATCH).unlink()  # the watch begins again: no message before it is vouched for
+        code, said = self.proposed(scene, self.draft("Keep my notes in order."))
+        self.assertEqual((code, said["id"], said.get("afresh")), (1, None, True))
+        self.assertEqual(
+            said["said"],
+            "frame-loop: propose: not kept · no request seen in shop · next prompt is read as the request",
+        )
+        scene.hook("UserPromptSubmit", prompt="Keep my notes in the order they came.")  # the band's next request
+        code, said = self.proposed(scene, self.draft("Keep my notes in the order they came."))
+        self.assertEqual(code, 0, said)
+        self.assertIsNotNone(said["id"], said)
+
+    def test_after_the_watch_begins_again_a_plan_brought_back_is_kept_under_the_next_prompt(self):
+        scene = Scene(self)
+        asked = "The list keeps every note in the order it came."
+        reason = {"words": "The list did not keep its order.", "about": "The old list is shown."}
+        first = lay([entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], asked=asked)
+        scene.picked(first, "--ticked", "0")
+        word = machine.copies(scene.where)
+        (scene.where / watch.WATCH).unlink()  # the watch begins again
+        self.assertEqual(scene.look(word=word)[0], 0)  # the band's look: the approval as last kept, its plan standing
+        scene.hook("UserPromptSubmit", prompt="Go on.")  # the prompt that takes the look's approval
+        self.assertTrue(hooks.see(scene.project).ticks)
+
+        def again(request):
+            return lay(
+                [entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], reason=reason, asked=request
+            )
+
+        code, said = self.proposed(scene, again(asked))
+        self.assertEqual((code, said["id"], said.get("afresh")), (1, None, True))
+        self.assertEqual(said["said"], words.no_request(scene.project.name))
+        scene.hook("UserPromptSubmit", prompt="Keep the order the notes came in.")  # the band's next request
+        code, said = self.proposed(scene, again("Keep the order the notes came in."))
+        self.assertEqual(code, 0, said)
+        self.assertIsNotNone(said["id"], said)
 
     def test_a_message_with_a_long_paste_is_held_as_the_band_folds_it(self):
         scene = Scene(self)

@@ -193,7 +193,7 @@ LAY_ANSWER = (
     "- Last, for each item checked seen, write for yourself the line the account of the finished change would hold "
     "for it. An item with no such line is checked another way, or asked."
 )
-LAY_NO_REQUEST = "frame-loop: propose: not kept · no request seen"
+LAY_NO_REQUEST = "frame-loop: propose: not kept · no request seen in {project} · next prompt is read as the request"
 HANDLE = "  handle: {handle}"
 
 # A claim's tension, and whose a thing is.
@@ -1750,6 +1750,12 @@ def several(n: int, m: int) -> str:
 
 def several_row(said: str) -> str:
     return SEVERAL_ROW.format(words=inert(said))
+
+
+def no_request(project: str) -> str:
+    """No message of the person's holds the request, in the project by its folder's name; the band takes their next
+    line as the request, as the answer's `afresh` asks."""
+    return LAY_NO_REQUEST.format(project=inert(project))
 
 
 def lay_out(asked: str) -> str:

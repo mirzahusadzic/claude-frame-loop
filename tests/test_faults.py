@@ -453,7 +453,7 @@ class ProposeTests(unittest.TestCase):
         )
         self.assertEqual(
             said["said"],
-            "frame-loop: propose: not kept · no request seen",
+            "frame-loop: propose: not kept · no request seen in shop · next prompt is read as the request",
         )
 
 

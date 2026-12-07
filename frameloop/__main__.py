@@ -110,7 +110,9 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
     is kept as any proposal is, with the ledger in it."""
     asked = draft.get("asked")
     if not claims.is_text(asked) or asked.strip() == "":
-        return _answer({"id": None, "path": None, "faults": [], "said": words.LAY_NO_REQUEST}, 1)
+        return _answer(
+            {"id": None, "path": None, "faults": [], "afresh": True, "said": words.no_request(project.name)}, 1
+        )
     if draft.get("laid") != ledger.laid_of(asked):
         lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
         return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
@@ -281,7 +283,9 @@ def _kept(project: Path, held: dict, again: bool, asked: Optional[str] = None, t
     current = held.get("reason") is None  # a new plan answers the request since the last approval
     if not isinstance(asked, str) or not ledger.sent(asked, hooks.prompts(where, current=current)):
         # kept only for a request the person sent: a long row is spared the length rule only as their own words
-        return _answer({"id": None, "path": None, "faults": [], "said": words.LAY_NO_REQUEST}, 1)
+        return _answer(
+            {"id": None, "path": None, "faults": [], "afresh": True, "said": words.no_request(project.name)}, 1
+        )
     try:
         name, path = proposal.keep(where, held)
     except claims.TooLarge:

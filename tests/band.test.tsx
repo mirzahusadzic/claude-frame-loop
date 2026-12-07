@@ -27,6 +27,7 @@ const PANE = {
 } as const
 
 const SAID = 'a smal cli app for notes, add saves a note and --list prints them numberd'
+const NO_REQUEST = 'frame-loop: propose: not kept · no request seen in shop · next prompt is read as the request' // as `words.no_request`
 const QUESTION = '«add saves a note» may not hold. Is that fine?'
 // A task of the person's, above the pieces, with the session's own question where it asks one.
 const task = (id: string, words: string, ask?: string) => ({ words, of: '', narrows: null, owner: 'parts', step: null, predicts: 'fulfilled', old: null,
@@ -76,6 +77,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     stops: [] as Record<string, unknown>[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
     refusing: given.refusing ?? '', // the sentence `propose` refuses with now, none where it keeps the ledger
+    afresh: false, // the refusal says no message of the person's held the request
   }
   const inside = (path: string) => {
     if (path.startsWith('/made-up/')) return
@@ -105,7 +107,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (given.gate && draft.laid !== `laid:${draft.asked}`) { // the prompt for this request first, and nothing kept
         return ok({ id: null, path: null, faults: [], lay: `${draft.asked}\n\nLay it out.`, laid: `laid:${draft.asked}`, said: 'Nothing of this call is kept.' })
       }
-      if (seen.refusing) return ok({ id: null, path: null, faults: [], said: seen.refusing }, 1)
+      if (seen.refusing) return ok({ id: null, path: null, faults: [], ...(seen.afresh ? { afresh: true } : {}), said: seen.refusing }, 1)
       if (given.faults) return ok({ id: '', path: '', faults: given.faults, said: 'The proposal has faults.' }, 1)
       if (given.several && !args.includes('--again')) {
         return ok({ id: null, path: null, faults: ['frame-loop: propose: «a, b and c»: may say more than one thing'], several: true, said: 'Not kept yet: split it, or send it again.' }, 1)
@@ -549,6 +551,34 @@ test('a refusal of propose is told to the session as its own sentence alone, nev
   await $.prompt.submit(said(SAID))
   await propose(QUIET) // the prompt for the request first
   expect(await propose(QUIET)).toEqual({ deny: refusal })
+})
+
+test('where no message of theirs held the request, their next line alone is the request', async ($, on) => {
+  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  await propose(QUIET)
+  Object.assign(seen, { refusing: NO_REQUEST, afresh: true }) // the watch began again: the line is vouched for no more
+  expect(await propose(QUIET)).toEqual({ deny: NO_REQUEST })
+  seen.refusing = ''
+  await $.prompt.submit(said('Keep them in the order they came.'))
+  expect(await propose(QUIET)).toEqual({ result: 'Keep them in the order they came.\n\nLay it out.\n\nNothing of this call is kept.' })
+})
+
+test('where no message of theirs held the request a plan was approved under, a reason goes under their next line', async ($, on) => {
+  const { seen, propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  await propose(QUIET)
+  await propose(QUIET)
+  const { ui } = await pane($)
+  await ui.press({ key: 'key-o' }) // approved
+  await ui.unmount()
+  await $.turn.complete(ended)
+  const back = { ...QUIET, reason: { words: 'The list is not sorted.', about: 'Notes are listed in order.' } }
+  Object.assign(seen, { refusing: NO_REQUEST, afresh: true }) // the watch began again: the approved request is lost
+  expect(await propose(back)).toEqual({ deny: NO_REQUEST })
+  seen.refusing = ''
+  await $.prompt.submit(said('Keep them in the order they came.'))
+  expect(await propose(back)).toEqual({ result: 'Keep them in the order they came.\n\nLay it out.\n\nNothing of this call is kept.' })
 })
 
 test('a plan brought back with a reason is laid out under the request it was approved under, never a line typed since', async ($, on) => {

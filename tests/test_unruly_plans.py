@@ -168,7 +168,7 @@ class TitleTests(unittest.TestCase):
         held = scene.outside / "ledger.json"
         held.write_text(json.dumps(plan()), "utf-8")
         code, said = launcher(scene, "propose", str(held))
-        self.assertEqual((code, said["id"], said["said"]), (1, None, words.LAY_NO_REQUEST))
+        self.assertEqual((code, said["id"], said["said"]), (1, None, words.no_request(scene.project.name)))
         self.assertFalse((scene.where / machine.PROPOSALS).exists())
 
 

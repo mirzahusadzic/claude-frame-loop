@@ -89,7 +89,7 @@ class BoundaryTests(unittest.TestCase):
 
         refused = scene.propose(old)
         self.assertIsNone(refused["id"])
-        self.assertEqual(refused["said"], words.LAY_NO_REQUEST)
+        self.assertEqual(refused["said"], words.no_request(scene.project.name))
         kept = scene.propose(new)
         self.assertIsNotNone(kept["id"])
 

@@ -70,7 +70,7 @@ Before you send it, hold it to these rules. Its form checks some of them, and th
 - A row speaks of the software and its files, never of "the person". A question asks them as "you".
 - An item the person settles by a question says what the software then does, as «Results at 0 °C and above stay as they are.», never what a word means: it is read against what changed, as any part is.
 - Last, for each item checked seen, write for yourself the line the account of the finished change would hold for it. An item with no such line is checked another way, or asked.
-frame-loop: propose: not kept · no request seen
+frame-loop: propose: not kept · no request seen in {project} · next prompt is read as the request
   handle: {handle}
 ````
 

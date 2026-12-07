@@ -213,7 +213,7 @@ A frame's words and the names the tool shows come from outside it, and are held 
 The session never writes a plan: `propose` builds it by code from the ledger the session answers the band's prompt with. The ledger stays inside the proposal it built, so the digests the picker shows bind both. These keep [your request taken apart](docs/proposing.md#n1) and [each row saying one thing](docs/proposing.md#n3).
 
 - **A ledger** is a draft with no `kind`: `title`, `items`, `order` and `reason`, with the band's `asked` and `laid`. A plan is in its form only where its ledger builds it (`proposal._piece`).
-- **Laid out first.** Where `laid` is not `ledger.laid_of(asked)`, `propose` keeps nothing and answers the prompt `words.LAY_OUT`; with no request it refuses (`words.LAY_NO_REQUEST`).
+- **Laid out first.** Where `laid` is not `ledger.laid_of(asked)`, `propose` keeps nothing and answers the prompt `words.LAY_OUT`; with no request it refuses (`words.no_request`), and so it does where no message the watch vouches for holds the request (`ledger.sent`). That refusal carries `afresh`, and the band takes the person's next line as the request.
 - **Its form.** One answer names every fault (`ledger.form_faults`), its line references held to the project as it stands. The rules go beside the brief, in `words.LAY_ANSWER`, since the brief stays the person's.
 - **The way `rests` points.** Work rests on the commitment it serves, so a declared commitment resting on a proposed item is a fault (`ref-served`).
 - **No task without work.** A declared commitment with no check that no item a step carries rests on, at any depth, is a fault (`uncarried`, as an item to work no step carries), since nothing could ever pass it.
@@ -493,7 +493,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | Verb | Takes, and answers |
 | --- | --- |
 | `where` | `{"folder"}`, the machine folder's path; outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered. |
-| `propose <draft> [--again]` | A ledger. Unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept. |
+| `propose <draft> [--again]` | A ledger. Unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept; refused for no request seen, `afresh` too. |
 | `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "reads"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), and what its check reads (`reading.cost`). |
 | `approve <id or path> --ticked <n,…> --shown <digests>` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`. |
 | `switch on\|off`, `filters on\|off` | `{"switch", "said", "word"}` and `{"filters", "said"}`; `switch on` says what the owed pieces read (`hooks.owed_pieces`). |
@@ -505,7 +505,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 - **Digests.** The band works out a digest only to see that a proposal changed, and asks `show` again where it did; the writer is held to `show`'s.
 - **The tool's schema.** `SCHEMA` in `labels.ts` asks for `title` alone, its lists held to `ledger.py` by a test, and a first call gets the prompt back with nothing kept.
 - **The band's gate.** Each ledger carries `asked`, the person's request, and `laid`, the digest `propose` last answered for it (the `laid` atom); a change to an open proposal keeps `asked`.
-- **The request** is every message since the last plan was approved or withdrawn, a long paste folded (`frameloop.folded`, `frameloop.requestOf`). A plan proposed again with a reason goes under the request it was approved under (`approvedAsked`).
+- **The request** is every message since the last plan was approved or withdrawn, or since `propose` answered `afresh`, a long paste folded (`frameloop.folded`, `frameloop.requestOf`). A plan proposed again with a reason goes under the request it was approved under (`approvedAsked`), until an `afresh` answer clears it.
 - **Sent again.** The band keeps a draft's fields by session (`frameloop.fieldsText`) and sends the same one with `--again`, a flag no part of `proposal.faults`.
 
 #### The live file
