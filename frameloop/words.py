@@ -91,6 +91,7 @@ FOUND = {
     "failed": "failed",
     "old": "out of date",
     "unknown": "unknown",
+    "taken": "taken over by {pieces}",
 }
 SAID = "{who}: {found}"
 DATA = "{said} ({data})"
@@ -394,6 +395,7 @@ NEXT_ACTS = (
     ("frame file, left out", "mend the file by the rule named"),
     ("not as approved", "propose the plan again"),
     ("extra", "close it, or bring it into the plan"),
+    ("taken over", "propose the reason alone, to close it"),
 )
 CARRY = (
     "frame-loop · carry: `: frame-loop carries <handle>` before a piece's edits · done: `: frame-loop done <handle>` "
@@ -428,6 +430,8 @@ WHOLE_REPLACED = "frame-loop · {n} {files} replaced · {m} passed {pieces} not 
 # Why a claim was not read, in the lists' words. The person's switch off while a check ran stops it there, no call
 # starts after it and none is owed; an off the chain does not show as the person's stops it all the same, owed.
 NO_WORK = _said("work", "none")
+# Every line a piece's windows changed, later work rewrote: the pieces whose windows own them now.
+TAKEN_OVER = _said("work", "taken")
 STOPPED = _said("switch", "off")
 STOPPED_OTHER = _said("switch", "off_other")
 MACHINE_LINKED = _said("records", "linked")
@@ -465,6 +469,7 @@ COMPOSED = frozenset(
         "UNDECLARED_HOW",
         "NO_TIME",
         "NO_WORK",
+        "TAKEN_OVER",
         "STOPPED",
         "STOPPED_OTHER",
         "MACHINE_LINKED",
@@ -1340,8 +1345,20 @@ def hidden_changed(n: int) -> str:
 
 def failed_check(why: str) -> bool:
     """Whether a claim not read at a turn's end was so because the check could not run, which is a failure owed to
-    the next turn's end, and not for want of a tick, the switch, a piece's done or any work, nor stopped."""
-    return why not in NOT_READ and why not in (NO_WORK, STOPPED)
+    the next turn's end, and not for want of a tick, the switch, a piece's done or any work, nor stopped, nor for
+    lines later work took over."""
+    return why not in NOT_READ and why not in (NO_WORK, STOPPED) and not taken(why)
+
+
+def taken_over(pieces: list[str]) -> str:
+    """Why a row is not read where later work rewrote every line its piece changed: the pieces whose windows own them
+    now, the first few named, each in its own quotes and shown inert, as «A», «B»."""
+    return TAKEN_OVER.format(pieces=listed([f"«{each}»" for each in pieces]))
+
+
+def taken(why: Optional[str]) -> bool:
+    """Whether a reason a row is not read is that later work took over its piece's lines."""
+    return isinstance(why, str) and why.startswith(TAKEN_OVER.split("{")[0])
 
 
 def check_failed(n: int, why: str) -> str:

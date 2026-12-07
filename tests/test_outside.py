@@ -11,9 +11,9 @@ import subprocess
 import unittest
 from unittest import mock
 
-from scene import Scene, alert, shown
+from scene import Scene, alert, declared, entry, lay, on_item, shown
 from test_footprint import Q, address, chain, windowed, windows
-from test_judged import SAID, asked, judging, row_id
+from test_judged import SAID, asked, handle_for, judging, row_id
 from test_pieces import P, R, one
 
 from frameloop import claims, hooks, machine, piece, reading, watch, words, work
@@ -271,6 +271,40 @@ class OutsideThePlanTests(unittest.TestCase):
         windowed(scene, ("shared.py", "a = 1\n"), f"carries {handle[P]}", f"done {handle[P]}")
         said = windowed(scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nb = 2\n"), f"done {handle[Q]}")
         self.assertNotIn(words.piece_reopened(P, ["shared.py"]), said)  # the file's work was never its own
+
+
+class TakenOverTests(unittest.TestCase):
+    """A piece whose every line later work rewrote in another piece's window owns no line, so its row is never read:
+    the block says so under its task, with the pieces whose windows took its lines over."""
+
+    def test_a_piece_whose_lines_another_window_rewrote_is_told_taken_over_by_that_piece(self):
+        task, first, second = (
+            "Notes are kept in order.",
+            "The list keeps notes in the order they came.",
+            "The list shows each note with its time.",
+        )
+        scene = Scene(self)
+        items = [
+            declared("T", task),
+            entry("A1", "A note added later is listed after an earlier one.", rests=[on_item("T")]),
+            entry("B1", "Each note is listed with the time it was added.", rests=[on_item("T")]),
+        ]
+        ident = scene.propose(lay(items, [(first, ["A1"]), (second, ["B1"])]))["id"]
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
+        code, said = scene.approving(ident, "--ticked", "0,1,2")
+        self.assertEqual(code, 0, said)
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        handle = {said: handle_for(scene, said) for said in (first, second)}
+        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        self.assertEqual(scene.standing("", first).tension, "fulfilled")
+        steps(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
+        block = scene.person(lambda: scene.done(first)).splitlines()  # done again, as open again asks: never read
+        row = f"{first}{words.SEP}{words.taken_over([second])}"
+        self.assertEqual(row, f"{first} · work: taken over by «{second}»")
+        found = [line for line in block if line.endswith(row)]
+        self.assertEqual(len(found), 1, block)
+        self.assertEqual(found[0].split()[:3], ["!", *words.STATE_NOT_READ.split()])
 
 
 def tensions(scene) -> dict:

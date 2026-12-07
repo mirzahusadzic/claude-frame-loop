@@ -43,7 +43,7 @@ def constants(tree):
 
 # How many sentences the tool may say, as docs/told.md holds them, set at the count after the faults were folded into
 # one shape: a new sentence takes an old one's place, and only the person moves the number.
-SENTENCES_BOUND = 429  # the exact count: a new sentence takes an old one's place, or the bound is raised on purpose
+SENTENCES_BOUND = 431  # the exact count: a new sentence takes an old one's place, or the bound is raised on purpose
 
 
 class WordsTests(unittest.TestCase):
@@ -204,6 +204,16 @@ class WordsTests(unittest.TestCase):
         state = hooks._task_state(seen, "open", said, {said: ("unread", words.NO_WORK)}, [], True)
         self.assertEqual(state, ("open", words.NO_WORK))  # never a bare «open»
         self.assertEqual(words.NO_WORK, "work: none carried")  # what it found, never what to do
+
+    def test_a_row_whose_lines_later_work_took_over_says_by_whom_and_the_session_its_way_on(self):
+        self.assertEqual(words.taken_over(["B"]), "work: taken over by «B»")
+        names = [f"piece {n}" for n in range(1, 8)]
+        self.assertEqual(
+            words.taken_over(names), f"work: taken over by {words.listed([f'«{n}»' for n in names])}"
+        )  # five, then a count
+        self.assertFalse(words.failed_check(words.taken_over(["B"])))  # no check failed: nothing owed
+        self.assertIn(("taken over", "propose the reason alone, to close it"), words.NEXT_ACTS)
+        self.assertIn("  taken over → propose the reason alone, to close it", words.briefing())
 
     def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
         for told in (

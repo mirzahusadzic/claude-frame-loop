@@ -42,6 +42,7 @@ NEXT_ACT · test_hooks.StartTests
   frame file, left out → mend the file by the rule named · test_hooks.StartTests
   not as approved → propose the plan again · test_hooks.StartTests
   extra → close it, or bring it into the plan · test_hooks.StartTests
+  taken over → propose the reason alone, to close it · test_words.WordsTests
 REST · test_words.WordsTests
 SETTLED · unassigned
 PROJECTS · unassigned
@@ -163,6 +164,7 @@ no answer · unassigned
 refused · unassigned
 out of date · unassigned
 unknown · unassigned
+taken over by {pieces} · test_outside.TakenOverTests
 WRITER_LATE_FILE · test_account.AccountTests
 SECRET_API_KEY · test_screen.KindTests
 SECRET_AWS_KEY · test_screen.KindTests

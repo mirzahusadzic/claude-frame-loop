@@ -255,6 +255,39 @@ def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str)
     return frozenset(owned | set(_own(owners, cid, footprint(project, where, held, cid))))
 
 
+def taken_by(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> list[str]:
+    """Where later work rewrote every line the piece's windows changed, so it owns none now (`own_paths` empty): the
+    claim id of each piece whose window owns, at `tree`, a line put in place of one of its own, from the newest turn's
+    end at which it owned any. None where it still holds work of its own, or never owned a line."""
+    if own_paths(project, where, held, cid, tree) != frozenset():
+        return []
+    now = owners_at(project, where, tree) or {}
+    for snap in reversed(held.snaps):
+        kept = dict(snap.owners) if snap.kind == "turn" and snap.owners is not None else {}
+        mine = {path: _expanded(runs) for path, runs in kept.items() if _lines_of(_expanded(runs), cid)}
+        if mine:
+            found: set = set()
+            for path, tags in mine.items():
+                old, new = work.lines(project, where, snap.tree, path), work.lines(project, where, tree, path)
+                found |= _put_in(old, tags, new, now.get(path), cid)
+            return sorted(found - {cid})
+    return []
+
+
+def _put_in(old: list, olds: list, new, news, cid: str) -> set:
+    """The pieces whose windows own, in `new`, a line put in place of one of `cid`'s in `old`: the window that last
+    changed it, where the file is now held whole."""
+    if isinstance(news, work.Whole):
+        return {news.by} if owned(news) else set()
+    if work.UNREAD in (old, new) or not isinstance(news, list) or len(news) != len(new) or len(olds) != len(old):
+        return set()
+    found = set()
+    for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
+        if kind == "replace" and cid in olds[i1:i2]:
+            found |= {tag for tag in news[j1:j2] if tag is not None and not _nobody(tag)}
+    return found
+
+
 def _own(owners: Optional[dict], cid: str, paths) -> list:
     """The paths of a footprint that are the piece's own: each where it owns a line, each held whole whose window last
     changed it, and each whose owner is not known, or that the owners no longer hold; every path where no owners are

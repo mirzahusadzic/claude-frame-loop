@@ -1165,22 +1165,26 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
     number = {(claims_[said].get("ledger") or {}).get("id"): n for n, _, said in tasks if said in claims_}
     under: dict = {}
     for said, numbers in keeps.items():
-        got = parts.get(said)
         labels = {part["words"]: part for part in (claims_[said].get("ledger") or {}).get("parts") or []}
         state = _piece_state(seen, said, judged, moved)
+        taken = _taken(seen, said) if state and state[0] == "unread" else None  # its row, with why: no part is read
+        got = None if taken else parts.get(said)
         kept = _kept_parts(seen, said) if state and not got and state[0] in KEPT_OUTCOMES else []
         for part, outcome, why in got or kept:  # a part that did not pass: under the tasks it rests on alone
             on = {number[i] for i in reach.get(labels.get(part, {}).get("id"), set()) if i in number} or numbers
             for n in on if outcome != "rests" else ():
                 under.setdefault(n, []).append((outcome, _part_row(part, why)))
         for n in numbers if state and not got and not kept else ():  # undone, open again or failing: every task
-            under.setdefault(n, []).append((state[0], said))
+            under.setdefault(n, []).append((state[0], f"{said}{words.SEP}{taken}" if taken else said))
     found = []
     for n, extra_, said in tasks:
         tension = seen.shown[_row_key(seen, said)].tension
         mine = shown_ = under.get(n, [])
+        taken = None
         if extra_:  # a piece the person kept as extra: its parts under it, its own state on its line alone
-            got, state = parts.get(said) or [], _piece_state(seen, said, judged, moved)
+            state = _piece_state(seen, said, judged, moved)
+            taken = _taken(seen, said) if state and state[0] == "unread" else None  # why, on its line: no part read
+            got = [] if taken else parts.get(said) or []
             shown_ = [(outcome, _part_row(part, why)) for part, outcome, why in got if outcome != "rests"]
             mine = shown_ or ([(state[0], said)] if state and not got else [])
             shown_ = shown_ or [row for row in mine if row[0] == "undone"]  # carried, not done: said under it
@@ -1190,6 +1194,8 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
         state, detail = _task_state(seen, tension, said, judged_, mine, n in carried or extra_, extra_)
         if extra_ and state == "open" and any(got == "reopened" for got, _ in mine):  # on its own line, as it has none
             detail = words.STATE_OPEN_AGAIN
+        if taken and state == "open":  # an extra whose lines later work took over: why, on its own line
+            detail = taken
         found.append((n, extra_, said, state, detail, shown_))
     return found
 
@@ -1559,7 +1565,28 @@ def _why_unread(seen: Seen, key: tuple, unread: dict) -> Optional[str]:
     why = unread[key][1] if key in unread else None
     if claim["owner"] == "parts":
         return why or "undone"  # a task above its pieces: read once due, at a piece's done
+    if why in (None, words.NO_WORK) and claim["step"] is not None:  # its lines rewritten in other pieces' windows
+        return _taken_over(seen, place, claim) or why
     return why  # a piece its commands alone show has no step by design, and never wants one
+
+
+def _taken_over(seen: Seen, place: str, claim: dict) -> Optional[str]:
+    """Why a row of a piece done is never read, where later work rewrote every line the piece changed: the pieces
+    whose windows own them now, by their words (`piece.taken_by`); none where it still holds work of its own."""
+    if seen.project is None or seen.snap is None:
+        return None
+    frame = seen.tree.frames[place]
+    cid = claims.claim_id(place, claims.piece_of(frame, claim) or claim["words"], claims.plan_of(claim))
+    held = work.chain(seen.project, seen.where)
+    named = {key[1]: each["words"] for key, each in piece.of(seen.tree).items() if key[0] == place}
+    taken = piece.taken_by(seen.project, seen.where, held, cid, seen.snap)
+    return words.taken_over([named[each] for each in taken if each in named]) if taken else None
+
+
+def _taken(seen: Seen, said: str) -> Optional[str]:
+    """The reason `_why_unread` gives a piece of the root not read, where later work took over its lines."""
+    why = _why_unread(seen, _row_key(seen, said), {})
+    return why if words.taken(why) else None
 
 
 def _turn_told(

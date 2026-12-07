@@ -49,6 +49,9 @@ them through later changes. This is how a piece is known again later.
 - **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next.
   Such a change opens no piece that held it before, only one whose own work changes it again. The turn's end tells
   how many such files were replaced, and how many passed pieces that held them are not read again.
+- **Lines taken over.** Where later work rewrote every line a piece changed, the piece has no work of its own left,
+  and its row is not read. The row says which pieces took its lines over, and the agent is told to close it with a
+  reason.
 
 A pass says something only about the work it read. When that work changes the pass no longer stands, and a change
 elsewhere does not open work it did not touch unless a check of that work then fails.
