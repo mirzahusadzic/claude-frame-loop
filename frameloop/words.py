@@ -437,6 +437,9 @@ PIECES_OVERLAP = "frame-loop: pieces {pieces}: each changed {files}"
 WHOLE_REPLACED = "frame-loop · {n} {files} replaced · {m} passed {pieces} not read again"
 # What a check's commands wrote at a turn's end: theirs, given to no piece, never told as work no piece carried.
 COMMANDS_WROTE = "frame-loop · commands wrote {n} {files} · not read"
+# For the agent alone, once a piece: its rows not seen or not sure, and the lines of what changed they were read
+# against.
+READ_AGAINST = "frame-loop · {rows} read against these lines of what changed:"
 
 # Why a claim was not read, in the lists' words. The person's switch off while a check ran stops it there, no call
 # starts after it and none is owed; an off the chain does not show as the person's stops it all the same, owed.
@@ -1033,6 +1036,7 @@ TOLD = (
             PIECES_OVERLAP,
             WHOLE_REPLACED,
             COMMANDS_WROTE,
+            READ_AGAINST,
         ),
     ),
     (
@@ -2041,6 +2045,12 @@ def whole_replaced(files: int, pieces: int) -> str:
     return WHOLE_REPLACED.format(
         n=files, files=_one(files, FILE_ONE, FILE_MANY), m=pieces, pieces=_one(pieces, PIECE, PIECES)
     )
+
+
+def read_against(rows: list[str]) -> str:
+    """The lead over the lines of what changed that a piece's rows not seen or not sure were read against, the rows
+    named each in its own quotes."""
+    return READ_AGAINST.format(rows=listed([f"«{each}»" for each in rows]))
 
 
 def commands_wrote(n: int) -> str:

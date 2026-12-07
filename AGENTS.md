@@ -145,6 +145,7 @@ Four rules hold for every length, width and cut the tool makes. The screen's sta
 - **Measured in cells.** Every width, pad, cut and wrap of the picker, and the block's column of states, counts a terminal's cells by one table on both sides (`cells.ts`, `frameloop/cells.py`), never `.length` or `len`. A wide character or emoji takes two, a cut falls between whole characters, and a row's `ledger.ROW_CHARS` still counts characters.
 - **The band** is cut at its end by the host: a warning wraps (3), a row to each of its lines (`view.shownLines`), and every other line puts its state and counts before any quoted words (2).
 - **A list stops at five** in a line the person reads (`words.listed`, `words.SHOWN`), and so do the rows not as ticked. A line the session alone reads may keep the whole list.
+- **What a row was read against** goes to the session alone, cut past `reading.HINT_LINES` with how many more: an account's median length on this machine is told whole, and a page told whole is cut.
 - **The request, cut by the person's choice.** Against rule 1, it keeps their newest messages and folds a long paste to one line (`frameloop.requestOf`, `folded`), a bound the person chose, and says what was left out.
 - **Found's files** take at most a third of the picker's width, a path cut from the left at a slash, several as the first and «+N» (`view.filesIn`); `d` shows them whole (2).
 - **A new length, width or cut** names the rule that allows it, in a comment beside it and in this list.
@@ -371,6 +372,7 @@ These keep the writer's part of [who does what](docs/checking.md#who-does-what),
 - **The form.** `account.formed` holds each line to its form, by patterns that can drop a true line or pass a noisy one. A line at fault is asked once more, then kept under `dropped` with its fault, and each line of a first answer sent back is kept under `sent` with the rule it broke.
 - **Nothing new.** A change that makes the software do nothing new is one line beginning `words.NOTHING_NEW`, numbered or not (`account._numbered`).
 - **Whole, in parts.** A stretch of a file's change that would pass `account.LIMIT` is cut at a line into parts no larger, a writer's call each, so every line is read (`account._sections`). One line past it is never cut: the account is refused as a secret's is (`words.change_too_large`), owed as it is, and no reading rests on part of a file.
+- **Not seen, not sure.** Where a part read now does not pass so, the session alone is given the account's lines it was read against, once a piece under one lead (`reading._against`, `words.READ_AGAINST`). Nothing of the readings goes with them, and the person's block stays as it was.
 
 #### Moved code
 

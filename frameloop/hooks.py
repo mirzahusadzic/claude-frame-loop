@@ -589,6 +589,7 @@ def _stop(event: dict, project: Path) -> tuple:
                     opened=_opened(seen.tree, _lasts_after(seen, done_checks, _done_words(seen, finished)), seen.sets),
                 )
             read = [*read, *unjudged]
+            aside = [*aside, *(block.get("hints") or [])]  # what a row not passed was read against, the agent's alone
             took = run.spent()
             spend = [words.took_reading(took)] if took.called else []
             # a check that could not run is a failure: told with its reason, and owed to the next turn's end

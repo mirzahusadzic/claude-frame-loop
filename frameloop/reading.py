@@ -94,6 +94,14 @@ def reversed_of() -> dict:
     return {words.FULFILS: words.FULFILS_NOT}
 
 
+HINTED = ("silent", "doubt")  # not seen, not sure: the agent alone is given what such a row was read against
+# The account's lines told for a piece, at most: an account held 11 lines at the median of the 378 on this machine,
+# 283 at the 90th percentile and 4,918 at most, a page told whole. So most code changes are told whole and a page is
+# cut, in lines of the session's alone, as AGENTS.md's lengths allow, with how many more.
+HINT_LINES = 40
+_AGAINST: dict = {}  # by (place, words), the account's lines a claim was read against in this hook's process
+
+
 def handles(tree: claims.Tree) -> dict:
     """A short handle for each claim its work owns, by (place, claim id): the fewest hex digits of its id, at least
     six, that no other claim's id begins with. In a frame of pieces only a piece has one, since its rows are declared
@@ -525,7 +533,7 @@ def read(
         kind = account.refused(project, where, before, after, scoped, plan=plan)
         if kind is not None:
             return "unread", [], words.secret(kind), None
-    cid, spans, anchors, lost = claims.row_id(place, claim), [], [], 0
+    cid, spans, anchors, lost, against = claims.row_id(place, claim), [], [], 0, []
     if standing:
         held, why = _account(project, where, place, *standing, deadline, asked, scope, plan)
         if held is None:
@@ -544,9 +552,11 @@ def read(
         for j, line in enumerate(_lines_of(held, own), 1):
             spans.append(_span(f"a{k}-{j}", "account", line, between))
             anchors.append(f"a{k}-{j}")
+            against.append(line)
         spans.append(_span(f"a{k}f", "files", words.files(place, held["files"], held.get("cut")), between))
     if not anchors:
         return "silent", [], words.silent_no_line(lost), None
+    _AGAINST[(place, claim["words"])] = against  # what it is read against, for the agent where it does not pass
     interventions = {"repeat": True, "ablation": True, "inputInversion": reversed_of()}
     allowed = {"ablation": ["no", "unclear"], "inputInversion": ["no"]}
     asked = frame(
@@ -741,7 +751,7 @@ def _turn(
         found = persons(tree, ticks, {(place, claims.row_id(place, each)) for place, each, *_ in judging})
         unread, block = _none_read(found, why)
         return [line for line, _ in unread.values()], unread, {"rows": block}
-    lines, unread, block, parted = [], {}, [], {}
+    lines, unread, block, parted, hints = [], {}, [], {}, []
     for place, claim, address, cid in judging:
         running.doing(words.NOW_READING)
         found, told, parts = _judged(project, where, tree, ticks, held, place, claim, address, cid, deadline)
@@ -749,6 +759,7 @@ def _turn(
         lines += [said, *(words.read_line(w, got, "fulfilled", why) for w, got, why in parts if got != "rests")]
         block.append((claim["words"], found, told))
         parted[claim["words"]] = parts
+        hints += _against(place, [w for w, got, _ in parts if got in HINTED])
         if found == "unread" and parts:  # a part's reading could not run: owed, judged at the next turn's end
             unread[(place, claims.row_id(place, claim))] = (said, told)
     # every task due with no reading at its address, at any turn's end: one whose piece was done in this turn, one
@@ -763,7 +774,20 @@ def _turn(
         for (place, _), said in sorted(declared(rows, session).items())
         if place in tree.frames and place not in in_turn
     ]
-    return [*lines, *idle], unread, {"rows": block, "parts": parted}
+    return [*lines, *idle], unread, {"rows": block, "parts": parted, "hints": hints}
+
+
+def _against(place: str, missed: list[str]) -> list[str]:
+    """For the agent alone, once a piece: the rows of it read now that were not seen or not sure, and the account's
+    lines they were read against, each once, cut past HINT_LINES with how many more. Nothing of the readings; none
+    where no row was read now, as a reading kept from before is."""
+    told: list[str] = []
+    for said in missed:
+        told += [line for line in _AGAINST.get((place, said), []) if line not in told]
+    if not told:
+        return []
+    more = [words.DRIFT_MORE.format(n=len(told) - HINT_LINES)] if len(told) > HINT_LINES else []
+    return [words.read_against(missed), *(f"  {line}" for line in told[:HINT_LINES]), *more]
 
 
 def _aboves_due(

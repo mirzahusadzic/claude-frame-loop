@@ -114,6 +114,7 @@ PIECE_LINE · test_footprint.FootprintTests
 PIECES_OVERLAP · unassigned
 WHOLE_REPLACED · test_footprint.ReplacedTests
 COMMANDS_WROTE · test_checked.CheckedOnceTests
+READ_AGAINST · test_outside.ReadAgainstTests
 BLOCK_WHY_TWO · test_rest.PieceStateTests
 BLOCK_DOUBT · test_reading.OutcomeTests
 BLOCK_DOUBT_UNSETTLED · test_judged.OneTurnTests

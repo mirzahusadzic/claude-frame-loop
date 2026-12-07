@@ -371,6 +371,50 @@ class TakenOverTests(unittest.TestCase):
         self.assertTrue(ok.exists())  # its command ran all the same
 
 
+class ReadAgainstTests(unittest.TestCase):
+    """A row not seen or not sure: the agent alone is given the lines of what changed it was read against, once a
+    piece, cut past a bound; the person's block is as it was."""
+
+    def _read(self, said):
+        task, first = "Notes are kept in order.", "The list keeps notes in the order they came."
+        rows = ("A note added later is listed after an earlier one.", "Each note is listed with the time it was added.")
+        scene = Scene(self)
+        items = [
+            declared("T", task),
+            entry("A1", rows[0], rests=[on_item("T")]),
+            entry("B1", rows[1], rests=[on_item("T")]),
+        ]
+        ident = scene.propose(lay(items, [(first, ["A1", "B1"])]))["id"]
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")
+        code, said_ = scene.approving(ident, "--ticked", "0,1")
+        self.assertEqual(code, 0, said_)
+        scene.fakes(claude={"result": said}, gadfly={"readers": {"reading-": "waver"}})  # readers disagree
+        handle = handle_for(scene, first)
+        person = "\n".join(steps(scene, f"carries {handle}", ("list.py", "a = 1\n"), f"done {handle}"))
+        turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
+        return rows, turn.get("aside") or [], person
+
+    def test_two_rows_of_one_piece_bring_the_lines_once_to_the_agent_alone(self):
+        rows, aside, person = self._read(SAID)
+        lead = words.read_against(list(rows))
+        self.assertEqual(lead, f"frame-loop · «{rows[0]}», «{rows[1]}» read against these lines of what changed:")
+        self.assertEqual(aside.count(lead), 1)  # once a piece, its two rows named in one lead
+        under = aside[aside.index(lead) + 1 :]
+        for line in ("Notes are kept in the order they came.", "A test lists them."):
+            self.assertEqual(under.count(f"  {line}"), 1)
+        self.assertNotIn(lead, person)  # the person's block as it was
+        self.assertNotIn("A test lists them.", person)
+
+    def test_an_account_past_the_bound_is_cut_with_how_many_more(self):
+        long = "\n".join(f"{n}. Note {n} is shown in the list." for n in range(1, reading.HINT_LINES + 8))
+        rows, aside, _ = self._read(long)
+        lead = aside.index(words.read_against(list(rows)))
+        told = aside[lead + 1 : lead + 1 + reading.HINT_LINES + 1]
+        self.assertEqual(len([line for line in told if line.startswith("  Note")]), reading.HINT_LINES)
+        self.assertEqual(told[-1], words.DRIFT_MORE.format(n=7))
+
+
 def tensions(scene) -> dict:
     """Each row's tension as the hooks see the work now."""
     return {key: each.tension for key, each in hooks.see(scene.project).shown.items()}
