@@ -622,6 +622,23 @@ test('a plan brought back with a reason is laid out under the request it was app
   expect(JSON.parse(seen.files[`${DATA}/drafts/s1.json`] ?? '{}').asked).toBe(SAID)
 })
 
+test('a ledger with a reason laid out under its approved request says so; a first call with no reason does not', async ($, on) => {
+  const { propose } = await world($, on, { gate: true, check: 'off' })
+  await $.prompt.submit(said(SAID))
+  await propose(QUIET)
+  await propose(QUIET)
+  const { ui } = await pane($)
+  await ui.press({ key: 'key-o' }) // approved
+  await ui.unmount()
+  await $.turn.complete(ended)
+  await $.prompt.submit(said('Keep them in the order they came.')) // a newer line of theirs
+  const first = await propose(QUIET) // a new plan: no reason, laid out under their newer line
+  expect(first).toEqual({ result: 'Keep them in the order they came.\n\nLay it out.\n\nNothing of this call is kept.' })
+  const back = await propose({ ...QUIET, reason: { words: 'The list is not sorted.', about: 'Notes are listed in order.' } })
+  expect(back).toEqual({ result: `${SAID}\n\nLay it out.\n\nNothing of this call is kept.\n${LABELS.laidUnderApproved}` })
+  expect(LABELS.laidUnderApproved).toBe('This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.')
+})
+
 test('a request gathers each line of theirs until a plan is approved, and the next starts afresh', async ($, on) => {
   const { propose } = await world($, on, { gate: true, check: 'off' })
   await $.prompt.submit(said(SAID))

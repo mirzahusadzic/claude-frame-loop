@@ -562,7 +562,8 @@ export const register: Register = on => {
     const got = proposedOf(await run($, 'propose', again ? [draft, '--again'] : [draft]))
     if (got.kind === 'lay') { // the first call of a request: nothing kept, and the prompt that lays it out its answer
       await update($, laid, () => ({ session, asked: request, laid: got.laid }))
-      return { result: `${got.lay}\n\n${got.said}` }
+      // laid under the request its plan was approved under: said, so a session that meant a new plan can tell
+      return { result: `${got.lay}\n\n${got.said}${back ? `\n${LABELS.laidUnderApproved}` : ''}` }
     }
     several = got.kind === 'faults' && got.several ? { session, text: sent } : { session: '', text: '' }
     if (got.kind === 'refused' && got.afresh) { // no message of theirs held the request: their next line is the request,
