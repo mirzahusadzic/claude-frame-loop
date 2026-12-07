@@ -1678,3 +1678,34 @@ test('/frame-loop off while a check runs behind the prompt stops that check firs
   await pause(30)
   expect(seen.submitted).not.toContain(way) // a check they stopped sends the agent on to nothing
 })
+
+test('an alert a prompt told leaves the band once the turn\'s end writes the live file with none', async ($, on) => {
+  // as a walk on the real host saw it: the prompt's hook told another hand's write as the band's alert, and the turn's
+  // end, run behind the prompt, wrote the live file again with no alert
+  const live = `${FOLDER}/live/s1.json`
+  const alert = 'frame-loop: approvals and switch: record rewritten after frame-loop\'s last look · as last kept' // as words.WATCH_CHANGED
+  const rest = { line: '', tension: { open: 1, fulfilled: 0, rest: 0 }, flags: {}, faults: [], tasks: [], parts: {} }
+  const gate = gated()
+  const files: { held?: Record<string, string> } = {}
+  const { seen, clock } = await world($, on, {
+    now: T0 * 1000,
+    behind: async () => {
+      await gate.opened
+      files.held![live] = JSON.stringify({ ...rest, line: 'none of 1 task passed', alert: null, at: T0 + 9 }) // the turn's end's own write
+      return {}
+    },
+  })
+  files.held = seen.files
+  await $.prompt.submit(said('Go on.'))
+  seen.files[live] = JSON.stringify({ ...rest, alert, at: T0 + 1 }) // the prompt's hook told it
+  await clock.advance(1000)
+  expect((await peek($)).lines).toEqual([alert])
+  await $.classic.Stop(STOP as any) // it returns at once; the check runs behind the prompt
+  await $.turn.complete(ended)
+  await clock.advance(1000)
+  gate.open()
+  await pause(30)
+  expect((await peek($)).lines).toEqual([`${LABELS.name} · 1 ${LABELS.tasks[0]} ${LABELS.counts.open}`])
+  await clock.advance(1000)
+  expect((await peek($)).text).not.toContain(alert)
+})
