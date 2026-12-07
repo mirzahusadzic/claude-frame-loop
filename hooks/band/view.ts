@@ -15,6 +15,10 @@ export const shown = (x: string) =>
     .replace(/\t/g, ' ')
     .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\u3164\ufeff\uffa0\ufff9-\ufffb\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]|(?<![^\u0000-\u007f\ufe00-\ufe0f])[\ufe00-\ufe0f]/gu, '\ufffd')
 
+// Text of several lines, each line made safe to draw as `shown` makes it, the lines kept apart: an alert the hooks
+// wrote in lines is drawn a row a line, never run together with a mark between them.
+export const shownLines = (x: string) => x.split(/\r\n|\r|\n/).map(shown).join('\n')
+
 // Words that already ask, ending in a question mark, take no question of the picker's after them.
 export const withAsk = (said: string, end: string): string => (said.trimEnd().endsWith('?') ? said : `${said} ${end}`)
 

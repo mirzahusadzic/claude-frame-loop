@@ -969,7 +969,7 @@ export const register: Register = on => {
       if (!line && !warned) return next(e)
       return (
         <Box flexDirection="column">
-          {warned ? <Text key="alert" color="warning" wrap="wrap">{warned}</Text> : null}
+          {warned ? warned.split('\n').map((each, n) => <Text key={`alert-${n}`} color="warning" wrap="wrap">{each || ' '}</Text>) : null}
           {line ? <Text key="waits" wrap="truncate-end">{line}</Text> : null}
         </Box>
       )
@@ -991,11 +991,9 @@ export const register: Register = on => {
       )
     }
     if (w || alert) {
-      return (
-        <Box>
-          <Text color="warning" wrap="wrap">{w ? shown(w) : alert}</Text>
-        </Box>
-      )
+      // a row a line, each wrapping whole: the lines the hooks wrote it in stay apart (`shownLines`)
+      const rows = (w ? shown(w) : alert).split('\n')
+      return <Box flexDirection="column">{rows.map((each, n) => <Text key={`alert-${n}`} color="warning" wrap="wrap">{each || ' '}</Text>)}</Box>
     }
     return (
       <Box>

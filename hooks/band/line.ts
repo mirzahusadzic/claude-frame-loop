@@ -3,7 +3,7 @@
 // run goes on, what runs, its seconds and the counts the hooks know; a run whose hook went silent, said to have ended
 // without a word; and an alert the hooks wrote, a failure or another hand's change. A naught is never drawn.
 import { LABELS } from './labels'
-import { shown } from './view'
+import { shown, shownLines } from './view'
 
 // What runs now, as the hooks wrote it: its sentence, when it began and last wrote (seconds since the epoch), when
 // its hook's limit ends it, and what it spent so far, said by `line` ('' for naught); and `ended`, where `line` found
@@ -81,7 +81,7 @@ export const lineOf = (text: string): Line => {
   // never the word ready from a file: the band shows it by the counts alone, whatever a line says; a name that holds
   // it joined to another word, as get-ready, is a name and stays
   const said = typeof v.line === 'string' ? v.line.split(' · ').filter(piece => !/(^|\s)ready(?![\w-])/i.test(piece)).join(' · ') : ''
-  const alert = typeof v.alert === 'string' ? shown(v.alert) : ''
+  const alert = typeof v.alert === 'string' ? shownLines(v.alert) : '' // a row a line, each made safe
   return {
     line: shown(said), counts: KEYS.map(k => n(v.tension?.[k])), flags: FLAGS.map(k => n(v.flags?.[k])), alert, now: nowOf(v.now),
     spent: typeof v.spent === 'string' ? shown(v.spent) : '', units: unitsOf(v.units), unapproved: unapprovedOf(v.unapproved),

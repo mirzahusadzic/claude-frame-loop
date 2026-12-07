@@ -874,6 +874,26 @@ test('a line that tells a failure or an alert wraps whole, and is never cut at i
   expect(await warned()).toEqual([[failed, 'wrap']])
 })
 
+test('an alert of several lines is drawn a row a line, at rest and above a picker that waits', async ($, on) => {
+  const live = `${FOLDER}/live/s1.json`
+  const lines = ['frame-loop: approvals and switch: record rewritten after frame-loop’s last look · as last kept', 'frame-loop: the check could not run: no answer in time']
+  const { seen, clock, propose, gone } = await world($, on, { now: T0 * 1000 })
+  const warned = async () => {
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    const found = (await ui.findAll({ type: 'Text' })).filter((t: any) => t.props.color === 'warning')
+    await ui.unmount()
+    return found.map((t: any) => t.text)
+  }
+  seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1 }, at: T0, alert: lines.join('\n') }) // composed: two lines the hooks can tell at once
+  await clock.advance(1000)
+  expect(await warned()).toEqual(lines) // a row a line, with no ⏎ between them
+  await propose()
+  await gone() // closed by esc: the alert above the line that says it waits
+  seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1 }, at: T0 + 60, alert: lines.join('\n') })
+  await clock.advance(1000)
+  expect(await warned()).toEqual(lines)
+})
+
 test('/frame-loop on and off are the person’s own: run by anyone else, nothing switches', async ($, on) => {
   const { seen } = await world($, on)
   for (const kind of ['plugin', 'sdk', 'peer']) expect((await $.command.run(typed('on', kind))).text).toBe(LABELS.personOnly.replace(`${LABELS.name}: `, ''))

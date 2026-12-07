@@ -274,3 +274,9 @@ test('the check as `line` answered it reaches the bare command through the band\
   assert.equal(l.check, false)
   assert.ok(answered(commandText(l, 0)).includes(LABELS.offWaits)) // the switch off, said where there is no plan
 })
+
+test('an alert of several lines keeps its lines apart, each made safe to draw', () => {
+  const said = 'frame-loop: a first line\nframe-loop: a second line\u0007'
+  assert.equal(lineOf(live('x', { open: 1 }, { alert: said })).alert, 'frame-loop: a first line\nframe-loop: a second line�')
+  assert.ok(!lineOf(live('x', { open: 1 }, { alert: said })).alert.includes('⏎')) // never run together with a mark
+})
