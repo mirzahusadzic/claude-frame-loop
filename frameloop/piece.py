@@ -465,6 +465,12 @@ def _carry(tags: list, old: list, new: list, owner: Optional[str]) -> list:
     return found
 
 
+def follow(project: Path, where: Path, owners: dict, before: str, after: str) -> dict:
+    """The owners after a change no piece's window made, as a check's commands make at a turn's end: each line it
+    changed no piece's (UNSAID), and a file held whole taken from every piece, each left where it was."""
+    return _follow(project, where, owners, before, after, UNSAID)
+
+
 def _follow(project: Path, where: Path, owners: dict, before: str, after: str, owner: Optional[str]) -> dict:
     """The owners after the work went from `before` to `after`, each line that changed `owner`'s; a path whose lines
     cannot be read, or whose owners are out of step with it, is no longer followed."""

@@ -307,7 +307,7 @@ These keep [a piece's own lines](docs/working.md#n13): which work is a piece's o
 
 These keep [a piece checked once](docs/checking.md#n17) and [a pass that survives its trials](docs/checking.md#n19): a piece is judged at its done, once, and a row of it stands with its piece.
 
-- **Its commands first,** at the turn's end that declares it done, before its turn is committed (`hold.done`). Each result is kept under `checked` by its tick and address, so one that held there holds again unrun (`piece.kept`), and one that failed stays in `holds.json`.
+- **Its commands first,** at the turn's end that declares it done, before its turn is committed (`hold.done`), which keeps the work as they left it, each line they changed no piece's and told once (`hooks._commands_wrote`, `words.COMMANDS_WROTE`). Each result is kept under `checked` by its tick and address, so one that held there holds again unrun (`piece.kept`), and one that failed stays in `holds.json`.
 - **One turn's end at a time** runs commands and commits under `machine.COMMANDS_LOCK`, then reads the chain and each done's commands again once it holds the lock. A done at the same tree keeps its last address, so a waiting turn runs no command the first held; one without the lock in time runs none, spent until the next done (`hooks._commanding`, `hooks.stop`).
 - **One commit at a time.** Every snapshot's commit and the head's write take `machine.MARK_LOCK`, waited for `hooks.MARK_SECONDS`, so a prompt's and a turn's end's never leave one out of the chain.
 - **Then its parts.** Where all its commands held, each part a person could see or settled is read once, on its own (`reading._judged`, `reading.part_claims`); else the piece is told not judged (`piece.judged`).

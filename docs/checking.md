@@ -113,6 +113,8 @@ Only what you ticked runs at a turn's end: path rules against every change, and 
 - **Where and how it runs.** Each command runs from the top of the project, its output read and dropped, with your
   environment and permissions, and with no sandbox around it. It is stopped with its group once the time left in the
   turn runs out.
+- **What it writes.** A file a command writes is the commands' own: the turn's end tells it once, as «commands
+  wrote 1 file · not read», and it is no piece's work, never told as a change with no piece carried.
 - **What may outlive it.** If it ended but left something it started still holding its output, frame-loop
   stops it with its group as best it can, and tells what is left running. Something that closes its output or leaves
   its group may keep running.

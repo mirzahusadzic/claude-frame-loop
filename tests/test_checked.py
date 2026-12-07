@@ -131,6 +131,21 @@ class CheckedOnceTests(unittest.TestCase):
                 self.assertIn("frame-loop: check «The list tests pass.»: not run · not started", said)  # never failed
                 self.assertNotIn(words.check_lines("command", "The list tests pass.", "failed", [])[0], said)
 
+    def test_what_a_check_writes_is_told_once_as_the_commands_never_as_work_no_piece_carried(self):
+        scene = Scene(self)
+        writes = by_command("Run it.", "echo made > stamp.txt")  # a fair check that leaves a file behind
+        items = [entry("R", R), entry("C", "The list tests pass.", check=writes)]
+        ident = scene.propose(lay(items, [(P, ["R", "C"])]))["id"]
+        self.assertEqual(scene.approving(ident, "--ticked", "0")[0], 0)
+        handle = handle_for(scene, P)
+        said = "\n".join(work_on(scene, {"list.py": "x\n"}, f"carries {handle}", f"done {handle}"))
+        self.assertTrue((scene.project / "stamp.txt").exists())
+        self.assertIn(words.commands_wrote(1), said)  # told once, as the commands' own
+        self.assertNotIn(words.outside_plan(1), said)
+        later = "\n".join(work_on(scene, {}))  # the next turn's end, nothing changed by anyone
+        self.assertNotIn(words.outside_plan(1), later)  # never the agent's change with no piece carried
+        self.assertNotIn(words.commands_wrote(1), later)  # and told once only
+
     def test_two_turn_ends_at_once_run_a_pieces_command_once(self):
         scene = Scene(self)
         log = shlex.quote(str(scene.outside / "runs.log"))

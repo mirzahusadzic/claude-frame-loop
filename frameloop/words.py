@@ -429,6 +429,8 @@ PIECES_OVERLAP = "frame-loop: pieces {pieces}: each changed {files}"
 # Files held whole that a change passed from a piece that passed to another piece's window, and the passed pieces that
 # held them: each keeps what it left, so none opens, and none is read again.
 WHOLE_REPLACED = "frame-loop · {n} {files} replaced · {m} passed {pieces} not read again"
+# What a check's commands wrote at a turn's end: theirs, given to no piece, never told as work no piece carried.
+COMMANDS_WROTE = "frame-loop · commands wrote {n} {files} · not read"
 
 # Why a claim was not read, in the lists' words. The person's switch off while a check ran stops it there, no call
 # starts after it and none is owed; an off the chain does not show as the person's stops it all the same, owed.
@@ -1019,6 +1021,7 @@ TOLD = (
             PIECE_LINE,
             PIECES_OVERLAP,
             WHOLE_REPLACED,
+            COMMANDS_WROTE,
         ),
     ),
     (
@@ -2021,6 +2024,11 @@ def whole_replaced(files: int, pieces: int) -> str:
     return WHOLE_REPLACED.format(
         n=files, files=_one(files, FILE_ONE, FILE_MANY), m=pieces, pieces=_one(pieces, PIECE, PIECES)
     )
+
+
+def commands_wrote(n: int) -> str:
+    """The files a check's commands wrote at a turn's end, counted: theirs, read by no check."""
+    return COMMANDS_WROTE.format(n=n, files=_one(n, FILE_ONE, FILE_MANY))
 
 
 def outside_plan(n: int) -> str:

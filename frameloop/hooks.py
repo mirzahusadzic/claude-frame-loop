@@ -551,13 +551,16 @@ def _stop(event: dict, project: Path) -> tuple:
             told = running.running(where, session, words.now_commands(runs), deadline, started)
             with told if runs else contextlib.nullcontext():
                 done_checks, results = hold.done(due, seen.ticks, project, until, ticked)
+            # what the commands wrote is theirs: the turn is kept as they left the work, each line they changed no
+            # piece's, and told once here, never as work no piece carried at the next turn's end
+            wrote, kept_at, kept_owners = _commands_wrote(project, where, now, owners) if runs else ([], now, owners)
             judge, unjudged = piece.judged(
                 seen.tree, addresses, done_checks, seen.sets
             )  # judged once, where its checks held
             commit = _mark(
                 project,
                 where,
-                now,
+                kept_at,
                 "turn",
                 session,
                 began,
@@ -565,7 +568,7 @@ def _stop(event: dict, project: Path) -> tuple:
                 tuple(cid for _, cid in finished),
                 addresses,
                 results,
-                None if owners is None else piece.stored(owners),
+                None if kept_owners is None else piece.stored(kept_owners),
             )
         held = work.chain(project, where)
         reading.start(where, seen.tree, seen.ticks, commit)
@@ -652,8 +655,9 @@ def _stop(event: dict, project: Path) -> tuple:
                 ),
             ]
             faults, standing = _turn_faults(seen, checks, gone, hidden), _open_faults(seen)
-            said = "\n".join([own, *read, *moved, *whole, *failing, *faults])
-            person = "\n".join([own, *read, *moved, *whole, *failing, *_fresh(faults, told_before)])
+            written = [words.commands_wrote(len(wrote))] if wrote else []  # the commands' own, once
+            said = "\n".join([own, *read, *moved, *whole, *written, *failing, *faults])
+            person = "\n".join([own, *read, *moved, *whole, *written, *failing, *_fresh(faults, told_before)])
             held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
             if block["rows"] or _pieced(seen):  # in a plan, a turn's end that changed the work: one line a task
                 ran = {check[1] for check in checks}
@@ -665,13 +669,14 @@ def _stop(event: dict, project: Path) -> tuple:
                     person, ways = _pieces_block(seen, took, block["rows"], holds, reopened, parts_, held_open, touched)
                     aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
                     waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work while one waited, first
-                    person = words.alerted(person, [*waited, *whole, *rowed])  # faults last
+                    person = words.alerted(person, [*waited, *whole, *written, *rowed])  # faults last
                 else:  # nothing checked: a row only for what this turn's end tells for the first time
                     new = isinstance(unapproved, dict) and unapproved.get("new")
                     told = [
                         *filter(None, [_failed_work(unapproved) if new else None]),
                         *(undeclared_ if first_told else []),
                         *whole,
+                        *written,
                     ]
                     person = words.alerted(heading, [*told, *rowed]) if told or rowed else ""
         elif (
@@ -694,12 +699,13 @@ def _stop(event: dict, project: Path) -> tuple:
             seen = see(project, now, watch.trust(where), deadline) if read or done_checks else seen
             routine, faults = words.held(done_checks), [*words.check_faults(done_checks), *_open_faults(seen, ran)]
             standing, fresh = _open_faults(seen), _fresh(faults, told_before)
+            written = [words.commands_wrote(len(wrote))] if wrote else []  # the commands' own, once
             said = "\n".join(
-                [*([words.still([*routine, *spend])] if routine or spend or faults else []), *read, *faults]
+                [*([words.still([*routine, *spend])] if routine or spend or faults else []), *read, *written, *faults]
             )
             # the person: a fault that stands unchanged is on the band, so nothing new shows them nothing
             person = "\n".join(
-                [*([words.still([*routine, *spend])] if routine or spend or fresh else []), *read, *fresh]
+                [*([words.still([*routine, *spend])] if routine or spend or fresh else []), *read, *written, *fresh]
             )
             held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
             if block["rows"] or _pieced(seen):  # in a plan: the tasks a piece done again touched, no work changed
@@ -713,9 +719,9 @@ def _stop(event: dict, project: Path) -> tuple:
                     person, ways = _pieces_block(seen, took, block["rows"], held_, [], parts_, held_open, touched)
                     aside = [*aside, *ways]
                     away = words.outside_plan(len(unplanned)) if unplanned else None  # still outside the plan
-                    person = words.alerted(person, [*filter(None, [away]), *rowed])  # faults, last
+                    person = words.alerted(person, [*filter(None, [away]), *written, *rowed])  # faults, last
                 else:  # nothing checked: a row only for what this turn's end found, a fault told for the first time
-                    person = words.alerted(heading, [*read, *rowed]) if read or rowed else ""
+                    person = words.alerted(heading, [*read, *written, *rowed]) if read or written or rowed else ""
     finally:  # the row is logged whatever came before it, so the next turn's end has a base that exists
 
         def person_stopped() -> bool:  # the person's off stopped this check: it holds no turn open, and has no way on
@@ -1304,6 +1310,20 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         if sides and (seen.on or claims.hold_tick(place, thing) in failed):
             return True
     return False
+
+
+def _commands_wrote(project: Path, where: Path, now: str, owners: Optional[dict]) -> tuple:
+    """What a turn's end's commands wrote: the paths that differ after them from the work as the turn left it, the tree
+    the turn is kept at, and the owners followed to it, each line they changed no piece's (`piece.follow`). Where the
+    work cannot be taken again, the turn is kept as it stood before them."""
+    try:
+        after = work.snapshot(project, where)
+    except (work.Filters, work.GitFailed, OSError):
+        return [], now, owners
+    if after == now:
+        return [], now, owners
+    wrote = work.changed(project, where, now, after)
+    return wrote, after, None if owners is None else piece.follow(project, where, owners, now, after)
 
 
 def _replaced(seen: Seen, held: work.Chain, changed: list[str]) -> list[str]:
