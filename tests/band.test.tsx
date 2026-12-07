@@ -911,6 +911,17 @@ test('an alert of several lines is drawn a row a line, at rest and above a picke
   expect(await warned()).toEqual(lines)
 })
 
+test('/frame-loop tells a standing fault of several lines a line a row, never run together', async ($, on) => {
+  const live = `${FOLDER}/live/s1.json`
+  const fault = ['frame-loop: .frame/frame.json: not as approved · open', '  - Add a --tz option to clock.py.', '  - --tz comes with a test.']
+  const { seen, clock } = await world($, on, { now: T0 * 1000 })
+  seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1 }, at: T0, faults: [fault.join('\n')] }) // as a walk on the real host saw it
+  await clock.advance(1000)
+  const said = (await $.command.run(typed(''))).text ?? ''
+  for (const each of fault) expect(said.split('\n')).toContain(each) // each on a line of its own
+  expect(said).not.toContain('⏎')
+})
+
 test('/frame-loop on and off are the person’s own: run by anyone else, nothing switches', async ($, on) => {
   const { seen } = await world($, on)
   for (const kind of ['plugin', 'sdk', 'peer']) expect((await $.command.run(typed('on', kind))).text).toBe(LABELS.personOnly.replace(`${LABELS.name}: `, ''))

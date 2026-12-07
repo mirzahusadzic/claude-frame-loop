@@ -280,3 +280,10 @@ test('an alert of several lines keeps its lines apart, each made safe to draw', 
   assert.equal(lineOf(live('x', { open: 1 }, { alert: said })).alert, 'frame-loop: a first line\nframe-loop: a second line�')
   assert.ok(!lineOf(live('x', { open: 1 }, { alert: said })).alert.includes('⏎')) // never run together with a mark
 })
+
+test('a standing fault of several lines keeps them apart in what /frame-loop says', () => {
+  const fault = 'frame-loop: .frame/frame.json: not as approved · open\n  - Add a --tz option to clock.py.'
+  const l = lineOf(live('x', { open: 1 }, { faults: [fault] }))
+  assert.deepEqual(l.faults, [fault])
+  assert.ok(commandText(l, 0).split('\n').includes('  - Add a --tz option to clock.py.'))
+})

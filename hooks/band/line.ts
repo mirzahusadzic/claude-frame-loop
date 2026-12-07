@@ -86,7 +86,7 @@ export const lineOf = (text: string): Line => {
     line: shown(said), counts: KEYS.map(k => n(v.tension?.[k])), flags: FLAGS.map(k => n(v.flags?.[k])), alert, now: nowOf(v.now),
     spent: typeof v.spent === 'string' ? shown(v.spent) : '', units: unitsOf(v.units), unapproved: unapprovedOf(v.unapproved),
     plan: v.parts !== null && typeof v.parts === 'object', check: typeof v.check === 'boolean' ? v.check : null,
-    faults: Array.isArray(v.faults) ? v.faults.filter((x): x is string => typeof x === 'string').map(shown) : [],
+    faults: Array.isArray(v.faults) ? v.faults.filter((x): x is string => typeof x === 'string').map(shownLines) : [], // a row a line
     tasks: Array.isArray(v.tasks) ? v.tasks.filter((x): x is string => typeof x === 'string').map(shown) : [],
   }
 }
