@@ -52,6 +52,7 @@ type Given = {
   faults?: string[]; several?: boolean; approve?: () => Ran | Promise<Ran>; files?: Record<string, string>; stored?: Record<string, unknown>; now?: number
   check?: 'on' | 'off'; drop?: boolean; narrow?: boolean
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
+  refusing?: string // `propose` refuses with this sentence, as it does where no message of the person's holds the request
   aside?: string // `where` refuses with this sentence, as outside a git repository
   slowRead?: number // the band's read of a proposal answers this many real milliseconds late, as on a slow runner
   fresh?: Record<string, unknown> // `line` with no live file yet: the line as the frame stands, as the start hook runs
@@ -74,6 +75,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     paneChecks: 0,
     stops: [] as Record<string, unknown>[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
+    refusing: given.refusing ?? '', // the sentence `propose` refuses with now, none where it keeps the ledger
   }
   const inside = (path: string) => {
     if (path.startsWith('/made-up/')) return
@@ -103,6 +105,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (given.gate && draft.laid !== `laid:${draft.asked}`) { // the prompt for this request first, and nothing kept
         return ok({ id: null, path: null, faults: [], lay: `${draft.asked}\n\nLay it out.`, laid: `laid:${draft.asked}`, said: 'Nothing of this call is kept.' })
       }
+      if (seen.refusing) return ok({ id: null, path: null, faults: [], said: seen.refusing }, 1)
       if (given.faults) return ok({ id: '', path: '', faults: given.faults, said: 'The proposal has faults.' }, 1)
       if (given.several && !args.includes('--again')) {
         return ok({ id: null, path: null, faults: ['frame-loop: propose: «a, b and c»: may say more than one thing'], several: true, said: 'Not kept yet: split it, or send it again.' }, 1)
@@ -538,6 +541,14 @@ test('a paste of forty lines is one line of the request, its first with its size
   await $.prompt.submit(said([...Array(40).keys()].map(k => `row ${k + 1} of a screen`).join('\n')))
   const head = String((await propose(QUIET)).result).split('\n\nLay it out.')[0]!.split('\n')
   expect(head).toEqual([SAID, `row 1 of a screen … (40 ${LABELS.pastedLines})`])
+})
+
+test('a refusal of propose is told to the session as its own sentence alone, never as a call that could not run', async ($, on) => {
+  const refusal = 'frame-loop: propose: not kept · no request seen'
+  const { propose } = await world($, on, { gate: true, check: 'off', refusing: refusal })
+  await $.prompt.submit(said(SAID))
+  await propose(QUIET) // the prompt for the request first
+  expect(await propose(QUIET)).toEqual({ deny: refusal })
 })
 
 test('a plan brought back with a reason is laid out under the request it was approved under, never a line typed since', async ($, on) => {

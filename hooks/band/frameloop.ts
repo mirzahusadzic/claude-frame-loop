@@ -85,8 +85,9 @@ export const whereOf = (ran: Ran): string => {
 
 // `several` where the faults are rows that look like several claims, which the same proposal sent again keeps.
 // `lay` where nothing was kept and the answer is the prompt that lays the person's request out, with its digest.
+// `refused` where the command ran and said why it keeps nothing: its sentence alone, as any refusal is an answer.
 export type Proposed =
-  | { kind: 'faults' | 'failed'; text: string; several?: true }
+  | { kind: 'faults' | 'failed' | 'refused'; text: string; several?: true }
   | { kind: 'stored'; id: string; said: string }
   | { kind: 'lay'; lay: string; laid: string; said: string }
 export const proposedOf = (ran: Ran): Proposed => {
@@ -99,6 +100,7 @@ export const proposedOf = (ran: Ran): Proposed => {
     return { kind: 'faults', text: [str(out.said), ...faults].filter(Boolean).join('\n'), ...(out.several === true ? { several: true as const } : {}) }
   }
   if (out && ran.exitCode === 0 && typeof out.id === 'string' && out.id) return { kind: 'stored', id: out.id, said: str(out.said) }
+  if (out && ran.exitCode !== 0 && typeof out.said === 'string' && out.said.trim()) return { kind: 'refused', text: out.said }
   return { kind: 'failed', text: failure(ran) }
 }
 

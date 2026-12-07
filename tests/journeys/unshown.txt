@@ -372,7 +372,7 @@ ended · no answer · band.test.tsx › a line that tells a failure or an alert 
 no plan · line.spec.ts › /frame-loop never answers with the tool’s name alone, whatever state its line is in
 frame-loop: switch: refused · the person’s alone: /frame-loop on or /frame-loop off · band.test.tsx › /frame-loop on and off are the person’s own: run by anyone else, nothing switches
 could not run · python.spec.ts › switch: its sentence, the sentence it refused with, or why it could not run
-exit code · python.spec.ts › propose: faults go back as the answer; a stored one by its id; anything else as a failure
+exit code · python.spec.ts › propose: faults go back as the answer; a stored one by its id; a refusal by its sentence; else a failure
 The frame here and its tension; on or off switches the check · band.test.tsx › the /frame-loop command says what it does where the host lists it
 frame-loop · picker: open in a pane of its own · band.test.tsx › a re-proposal for the same place and kind takes the open one’s place, and says it dropped it
 frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message · band.test.tsx › a re-proposal for the same place and kind takes the open one’s place, and says it dropped it

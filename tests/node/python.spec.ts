@@ -26,7 +26,7 @@ test('where names the folder, or nothing, and why in the sentence it refused wit
   assert.equal(failure(refused), 'A made-up refusal: no repository here.')
 })
 
-test('propose: faults go back as the answer; a stored one by its id; anything else as a failure', () => {
+test('propose: faults go back as the answer; a stored one by its id; a refusal by its sentence; else a failure', () => {
   assert.deepEqual(proposedOf(ran({ id: 'p1', path: '/x', faults: ['claim 2 says two things', { item: 3 }], said: 'Two faults.' }, 1)), {
     kind: 'faults', text: 'Two faults.\nclaim 2 says two things\n{"item":3}',
   })
@@ -34,7 +34,7 @@ test('propose: faults go back as the answer; a stored one by its id; anything el
   assert.deepEqual(proposedOf(ran('', 2, 'Traceback: boom\n')), { kind: 'failed', text: 'Traceback: boom' })
   assert.deepEqual(proposedOf(ran({ faults: [] }, 0)), { kind: 'failed', text: '{"faults":[]}' })
   assert.deepEqual(proposedOf(ran('', 3)), { kind: 'failed', text: `${LABELS.exitCode} 3` })
-  assert.deepEqual(proposedOf(ran({ id: null, path: null, faults: [], said: 'A made-up refusal.' }, 1)), { kind: 'failed', text: 'A made-up refusal.' })
+  assert.deepEqual(proposedOf(ran({ id: null, path: null, faults: [], said: 'A made-up refusal.' }, 1)), { kind: 'refused', text: 'A made-up refusal.' })
 })
 
 test('propose: rows that look like several claims are faults it marks as such, and a proposal is known again by its fields', () => {

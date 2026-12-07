@@ -543,7 +543,7 @@ export const register: Register = on => {
       return { result: `${got.lay}\n\n${got.said}` }
     }
     several = got.kind === 'faults' && got.several ? { session, text: sent } : { session: '', text: '' }
-    if (got.kind !== 'stored') return { deny: got.kind === 'faults' ? got.text : faultLine('propose', `${LABELS.cannotRun}: ${got.text}`) }
+    if (got.kind !== 'stored') return { deny: got.kind === 'failed' ? faultLine('propose', `${LABELS.cannotRun}: ${got.text}`) : got.text }
     const shownNowIs = await show($, got.id)
     if (!shownNowIs) return { deny: faultLine('propose', `${LABELS.cannotRun}: ${pathOf(folder, 'proposals', `${got.id}.json`)}`) }
     const notes = await dispatch($, { type: 'proposed', id: got.id, ...shownNowIs })
