@@ -1020,6 +1020,7 @@ class Snap(NamedTuple):
     checked: tuple = ()  # each of their commands that ran, as (digest of its tick and the address, its result)
     owners: Optional[tuple] = None  # by path, each line's owner as runs (owner, count), Whole or UNREAD; None: not kept
     adopted: tuple = ()  # kept by an earlier release: each piece that took work pending for its plan, and its commit
+    left: tuple = ()  # each piece at its done as the turn's commands began, with its address as they left the work
 
 
 class Chain(NamedTuple):
@@ -1072,11 +1073,13 @@ def mark(
     addresses: Optional[dict] = None,
     checked: Optional[dict] = None,
     owners: Optional[dict] = None,
+    left: Optional[dict] = None,
 ) -> str:
     """A snapshot committed into the tool's own store, the chain's head its parent: what the work was at a prompt or a
     turn's end, for whose session, and for a turn's end where that session's turn began, what it declared, the pieces
-    it declared done with the address of each and what their commands gave there, and in a root of pieces the owner
-    of each line the pieces changed (`piece.turn_owners`). Gives the commit; the hooks write it as the head, as their
+    it declared done with the address of each and what their commands gave there, in a root of pieces the owner of
+    each line the pieces changed (`piece.turn_owners`), and each piece whose address the commands' write moved, with
+    the address they left it at (`piece.left_by_commands`). Gives the commit; the hooks write it as the head, as their
     own write."""
     parent, held = _head(where)
     parent = parent if held else None
@@ -1095,6 +1098,7 @@ def mark(
             **({"addresses": dict(sorted(addresses.items()))} if addresses else {}),
             **({"checked": dict(sorted(checked.items()))} if checked else {}),
             **({"owners": dict(sorted(owners.items()))} if owners is not None else {}),
+            **({"left": dict(sorted(left.items()))} if left else {}),
             **({"lost": True} if lost else {}),
         },
         sort_keys=True,
@@ -1229,6 +1233,7 @@ def _only_trusted(snaps: list, own: bool) -> list:
             checked=(),
             owners=None,
             adopted=(),
+            left=(),
         ),
     ]
 
@@ -1250,6 +1255,7 @@ def _parsed(listed: str) -> tuple:
         checked = said.get("checked") if isinstance(said.get("checked"), dict) else {}
         owners = _owners(said.get("owners"))
         adopted = said.get("adopted") if isinstance(said.get("adopted"), dict) else {}
+        left = said.get("left") if isinstance(said.get("left"), dict) else {}
         snaps.append(
             Snap(
                 commit,
@@ -1264,6 +1270,7 @@ def _parsed(listed: str) -> tuple:
                 tuple((key, value) for key, value in sorted(checked.items()) if isinstance(value, str)),
                 owners,
                 tuple((key, value) for key, value in sorted(adopted.items()) if isinstance(value, str)),
+                tuple((key, value) for key, value in sorted(left.items()) if isinstance(value, str)),
             )
         )
     cut = len(snaps) > CHAIN_COMMITS

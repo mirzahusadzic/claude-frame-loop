@@ -156,10 +156,11 @@ def legacy_address(
 def address_now(
     project: Path, where: Path, held: work.Chain, tree: str, place: str, piece: dict, paths: list, owners=None
 ) -> str:
-    """The piece's address at a snapshot, to hold against what its last done kept: where that done kept the address
-    the release before this one made, that same address while the piece's own lines stand as they stood at that done,
-    by this release's rule, so an upgrade opens no piece and asks for no reading again, nor does a line outside every
-    piece. A piece done under this release has its own address."""
+    """The piece's address at a snapshot, to hold against what its last done kept: that done's address while the
+    piece's own lines stand as that done's own turn kept them, by this release's rule, where that done kept the address
+    the release before this one made; or as a turn's commands left them since that done (`left_by_commands`). So an
+    upgrade opens no piece and asks for no reading again, nor does a line outside every piece, nor what a check's
+    command writes. Else its address now."""
     found = address(project, where, tree, place, piece, paths, owners)
     done = last_done(held, claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0])))
     if done is None or done[1] in (None, found):
@@ -168,7 +169,48 @@ def address_now(
     upto = sorted({path for n in turns(held, cid) if n <= done[0] for path in _turn_paths_of(project, where, held, n)})
     legacy, _ = _translated(project, where, held.snaps[done[0]], place, piece, upto)  # as that done saw its footprint
     _, then = _translated(project, where, held.snaps[done[0]], place, piece, paths)
-    return done[1] if (legacy, then) == (done[1], found) else found
+    left = {dict(snap.left).get(cid) for snap in held.snaps[done[0] :]}  # as a turn's commands left it since
+    return done[1] if (legacy, then) == (done[1], found) or found in left else found
+
+
+def left_by_commands(
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    held: work.Chain,
+    began: Optional[str],
+    declared: set,
+    now: str,
+    after: str,
+    owners: dict,
+    followed: dict,
+    addresses: dict,
+    sets: Optional[dict] = None,
+) -> dict:
+    """By claim id, each piece at its done as a turn's commands began, done in this turn (`addresses`) or before, whose
+    address their write moved, and the address they left it at, each line they changed no piece's (`follow`), its
+    footprint with the turn's paths where the turn `declared` it, as the chain will read it. Kept with the turn, it
+    reads as that done's (`address_now`), so what a check's command writes never opens a piece, whoever's command it
+    is; a piece moved before the commands began is open all the same."""
+    turn = len(held.snaps)
+    found = {}
+    for (place, cid), each in sorted(of(tree, sets).items()):
+        done = addresses.get(cid)
+        if done is None:
+            last = last_done(held, cid)
+            if last is None or last[1] is None:
+                continue
+            if (
+                address_now(project, where, held, now, place, each, footprint(project, where, held, cid), owners)
+                != last[1]
+            ):
+                continue  # moved before the commands began: what moved it opens it
+            done = last[1]
+        more = turn_paths(project, where, held, began, after, turn) if cid in declared else []
+        at = address(project, where, after, place, each, footprint(project, where, held, cid, more), followed)
+        if at != done:
+            found[cid] = at
+    return found
 
 
 def _turn_paths_of(project: Path, where: Path, held: work.Chain, n: int) -> list[str]:

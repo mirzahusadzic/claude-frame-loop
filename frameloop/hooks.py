@@ -554,6 +554,25 @@ def _stop(event: dict, project: Path) -> tuple:
             # what the commands wrote is theirs: the turn is kept as they left the work, each line they changed no
             # piece's, and told once here, never as work no piece carried at the next turn's end
             wrote, kept_at, kept_owners = _commands_wrote(project, where, now, owners) if runs else ([], now, owners)
+            # what they wrote never opens a piece: each one at its done as they began keeps the address they left
+            left = (
+                piece.left_by_commands(
+                    project,
+                    where,
+                    seen.tree,
+                    held,
+                    began,
+                    {cid for _, cid in (*mine, *finished)},
+                    now,
+                    kept_at,
+                    owners,
+                    kept_owners,
+                    addresses,
+                    seen.sets,
+                )
+                if wrote and kept_owners is not None  # in a root of pieces, whose owners are kept
+                else {}
+            )
             judge, unjudged = piece.judged(
                 seen.tree, addresses, done_checks, seen.sets
             )  # judged once, where its checks held
@@ -569,6 +588,7 @@ def _stop(event: dict, project: Path) -> tuple:
                 addresses,
                 results,
                 None if kept_owners is None else piece.stored(kept_owners),
+                left,
             )
         held = work.chain(project, where)
         reading.start(where, seen.tree, seen.ticks, commit)
@@ -1737,6 +1757,7 @@ def _mark(
     addresses: Optional[dict] = None,
     checked: Optional[dict] = None,
     owners: Optional[dict] = None,
+    left: Optional[dict] = None,
 ) -> str:
     """A snapshot committed to the chain, and the chain's head written to name it, as the hooks' own write: one commit
     at a time, the head read and written under a lock of their own, so a prompt's and a turn's end's at once never
@@ -1744,7 +1765,7 @@ def _mark(
     with contextlib.ExitStack() as one:
         with contextlib.suppress(machine.Locked):
             one.enter_context(machine.waited(where, machine.MARK_LOCK, time.monotonic() + MARK_SECONDS))
-        commit = work.mark(project, where, tree, kind, session, began, carries, done, addresses, checked, owners)
+        commit = work.mark(project, where, tree, kind, session, began, carries, done, addresses, checked, owners, left)
         watch.kept(where, (machine.SNAPSHOTS,), lambda: machine.write_whole(where / machine.SNAPSHOTS, commit + "\n"))
     return commit
 
