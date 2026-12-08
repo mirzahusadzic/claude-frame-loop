@@ -245,8 +245,10 @@ class CheckedOnceTests(unittest.TestCase):
         scene, _, said = writing(self, command, {"list.py": "x\n"})
         self.assertTrue((scene.project / ".gitattributes").exists())
         self.assertNotIn(words.commands_wrote(1), said)  # nothing it wrote is taken, nor told
-        tree = chain(scene).snaps[-1].tree
-        self.assertIsNone(work.trees(scene.project, scene.where, tree, [".gitattributes"])[".gitattributes"])
+        self.assertIn("1 held", said)  # the turn's end went on, its command held
+        last = chain(scene).snaps[-1]
+        self.assertEqual(last.kind, "turn")  # and kept its turn, as the work stood before the command
+        self.assertIsNone(work.trees(scene.project, scene.where, last.tree, [".gitattributes"])[".gitattributes"])
 
     def test_two_turn_ends_at_once_run_a_pieces_command_once(self):
         scene = Scene(self)

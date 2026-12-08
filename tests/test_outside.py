@@ -7,6 +7,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import itertools
 import json
+import os
 import subprocess
 import unittest
 from unittest import mock
@@ -365,6 +366,71 @@ class TakenOverTests(unittest.TestCase):
         block = scene.person(lambda: scene.done(first)).splitlines()
         row = f"{first}{words.SEP}{words.taken_over([second])}"
         self.assertEqual(len([line for line in block if line.endswith(row)]), 1, block)
+
+    def _by(self, scene, handle, act):
+        """A turn of the piece of `handle`: carried, `act` done to the work, then declared done; what its end told."""
+
+        def change():
+            scene.shell(f": frame-loop carries {handle}", call=f"outside-{next(CALLS)}")
+            act()
+            scene.shell(f": frame-loop done {handle}", call=f"outside-{next(CALLS)}")
+
+        return "\n".join(scene.turn(change).splitlines())
+
+    def _stands(self, scene, first, *told):
+        """The first piece's own paths and takers worked out at the newest snapshot, and its done again, with nothing
+        raised in any of them nor in the turn's ends `told`."""
+        held, cid = chain(scene), row_id(scene, first)
+        tree = held.snaps[-1].tree
+        own = piece.own_paths(scene.project, scene.where, held, cid, tree)
+        takers = piece.taken_by(scene.project, scene.where, held, cid, tree)
+        block = scene.person(lambda: scene.done(first))
+        for said in (*told, block):
+            self.assertNotIn(words.failed("", "hook").split("(")[0], said)  # «frame-loop: hook: failed»
+        return own, takers
+
+    def test_a_piece_whose_file_another_window_deleted_is_worked_out_without_a_fault(self):
+        scene, first, second, handle = self._pair()
+        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        said = self._by(scene, handle[second], lambda: (scene.project / "list.py").unlink())
+        own, takers = self._stands(scene, first, said)
+        self.assertEqual(own, frozenset({"list.py"}))  # a path gone stays its own, so it is never taken over
+        self.assertEqual(takers, [])
+
+    def test_a_piece_whose_file_another_window_made_a_link_is_worked_out_without_a_fault(self):
+        scene, first, second, handle = self._pair()
+        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+
+        def linked():
+            (scene.project / "list.py").unlink()
+            try:
+                os.symlink("other.py", scene.project / "list.py")
+            except OSError:  # Windows may deny the test account a link
+                self.skipTest("no link")
+
+        said = self._by(scene, handle[second], linked)
+        self._stands(scene, first, said)
+
+    def test_a_piece_whose_file_another_window_made_binary_is_worked_out_without_a_fault(self):
+        scene, first, second, handle = self._pair()
+        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        said = self._by(scene, handle[second], lambda: (scene.project / "list.py").write_bytes(b"\x00\x01\x02\x00"))
+        own, takers = self._stands(scene, first, said)
+        self.assertEqual((own, takers), (frozenset(), [row_id(scene, second)]))  # held whole by its writer
+
+    def test_a_row_not_read_with_a_filter_not_trusted_tells_the_filter_and_raises_nothing(self):
+        scene, first, second, handle = self._pair()
+        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        steps(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
+        scene.git("config", "filter.wash.clean", "cat")  # a filter the person never trusted: no snapshot is taken
+        scene.write(".gitattributes", "* filter=wash\n")
+        said = scene.turn(lambda: None)
+        code, status = scene.by_hand("status")
+        line = scene.by_hand("line", scene.session)[1]
+        self.assertEqual(code, 1)  # a refusal, said in the fault's shape
+        for each in (said, status, line["line"]):
+            self.assertIn("frame-loop: Git filters: not trusted", each)  # the filter told, nothing raised
+            self.assertNotIn(words.failed("", "hook").split("(")[0], each)
 
     def test_blank_lines_left_beside_a_rewrite_are_no_work_and_the_row_is_taken_over(self):
         scene, first, second = self._two("a = 1\nb = 1\n\n\n", "a = 2\nb = 2\n\n\n")  # the blank lines stay
