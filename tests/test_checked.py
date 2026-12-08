@@ -17,7 +17,7 @@ from scene import Scene, by_command, by_paths, entry, lay, told_pieces
 from test_footprint import Q, chain, work_on
 from test_pieces import UNTOUCHED, P, R, S
 
-from frameloop import claims, machine, reading, words
+from frameloop import claims, machine, reading, words, work
 from frameloop import piece as pieces
 
 
@@ -238,6 +238,15 @@ class CheckedOnceTests(unittest.TestCase):
         self.assertNotIn(words.STATE_OPEN_AGAIN, said)
         self.assertFalse(moved(scene))
         self.assertIn(f"«{R}»: {words.STATE_NOT_READ} · {words.NO_WORK}", said)  # its work all the commands'
+
+    def test_a_command_after_which_the_work_cannot_be_taken_keeps_the_turn_as_it_stood_before_it(self):
+        # the command sets a clean filter the person never trusted, so no snapshot is taken after it
+        command = "git config filter.wash.clean cat && echo '* filter=wash' > .gitattributes"
+        scene, _, said = writing(self, command, {"list.py": "x\n"})
+        self.assertTrue((scene.project / ".gitattributes").exists())
+        self.assertNotIn(words.commands_wrote(1), said)  # nothing it wrote is taken, nor told
+        tree = chain(scene).snaps[-1].tree
+        self.assertIsNone(work.trees(scene.project, scene.where, tree, [".gitattributes"])[".gitattributes"])
 
     def test_two_turn_ends_at_once_run_a_pieces_command_once(self):
         scene = Scene(self)

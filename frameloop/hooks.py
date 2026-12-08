@@ -1613,9 +1613,8 @@ def _why_unread(seen: Seen, key: tuple, unread: dict) -> Optional[str]:
 
 def _taken_over(seen: Seen, place: str, claim: dict) -> Optional[str]:
     """Why a row of a piece done is never read, where later work rewrote every line the piece changed: the pieces
-    whose windows own them now, by their words (`piece.taken_by`); none where it still holds work of its own."""
-    if seen.project is None or seen.snap is None:
-        return None
+    whose windows own them now, by their words (`piece.taken_by`); none where it still holds work of its own. Asked only
+    with the check on, where `see` always took the work."""
     frame = seen.tree.frames[place]
     cid = claims.claim_id(place, claims.piece_of(frame, claim) or claim["words"], claims.plan_of(claim))
     held = work.chain(seen.project, seen.where)

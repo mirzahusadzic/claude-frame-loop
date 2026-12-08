@@ -301,12 +301,11 @@ def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str)
 def _blank_only(project: Path, where: Path, tree: str, tags, cid: str, path: str) -> bool:
     """Whether every line the piece owns in a path followed line by line holds nothing but whitespace: a blank line it
     left beside what later work rewrote is no work of its own. A line that holds text keeps its indentation and its
-    trailing spaces as its own."""
+    trailing spaces as its own. The owners kept for a tree are always in step with its text, a file that cannot be
+    read line by line being held whole."""
     if not _lines_of(tags, cid):
         return False
     text = work.lines(project, where, tree, path)
-    if not isinstance(text, list) or len(text) != len(tags):
-        return False
     return all(not text[n].strip() for n, tag in enumerate(tags) if tag == cid)
 
 
@@ -335,11 +334,10 @@ def taken_by(project: Path, where: Path, held: work.Chain, cid: str, tree: str) 
 
 def _put_in(old: list, olds: list, new, news, cid: str) -> set:
     """The pieces whose windows own, in `new`, a line put in place of one of `cid`'s in `old`: the window that last
-    changed it, where the file is now held whole."""
+    changed it, where the file is now held whole. Its owners there are followed line by line otherwise: a path gone, or
+    whose owner is not known, is still the piece's own (`_own`), so it is never asked of one."""
     if isinstance(news, work.Whole):
         return {news.by} if owned(news) else set()
-    if work.UNREAD in (old, new) or not isinstance(news, list) or len(news) != len(new) or len(olds) != len(old):
-        return set()
     found = set()
     for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
         if kind == "replace" and cid in olds[i1:i2]:

@@ -330,6 +330,42 @@ class TakenOverTests(unittest.TestCase):
         steps(scene, f"carries {handle[second]}", ("list.py", second_text), f"done {handle[second]}")
         return scene, first, second
 
+    def _pair(self, extra=False):
+        """Two pieces approved with the check on, resting on one task, or as extras the person kept with none."""
+        first, second = "The list keeps notes in the order they came.", "The list shows each note with its time."
+        rests = [] if extra else [on_item("T")]
+        items = [
+            *([] if extra else [declared("T", "Notes are kept in order.")]),
+            entry("A1", "A note added later is listed after an earlier one.", rests=rests),
+            entry("B1", "Each note is listed with the time it was added.", rests=rests),
+        ]
+        scene = Scene(self)
+        ident = scene.propose(lay(items, [(first, ["A1"]), (second, ["B1"])]))["id"]
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")
+        code, said = scene.approving(ident, "--ticked", ",".join(str(n) for n in range(len(items))))
+        self.assertEqual(code, 0, said)
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        return scene, first, second, {said: handle_for(scene, said) for said in (first, second)}
+
+    def test_an_extra_whose_lines_another_window_rewrote_says_by_whom_on_its_own_line(self):
+        scene, first, second, handle = self._pair(extra=True)
+        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        steps(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
+        block = scene.person(lambda: scene.done(first)).splitlines()
+        found = [line for line in block if line.endswith(f"{first}{words.SEP}{words.taken_over([second])}")]
+        self.assertEqual(len(found), 1, block)  # why, on the extra's own line, as it has no row under it
+        self.assertEqual(found[0].split()[:2], ["·", words.OPEN], block)
+
+    def test_a_piece_whose_file_another_window_made_too_large_to_follow_is_taken_over_by_it(self):
+        scene, first, second, handle = self._pair()
+        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\n"), f"done {handle[first]}")
+        large = "b = 2\n" * (work.TEXT_BYTES // 6 + 1)  # past the bound: held whole by the window that wrote it
+        steps(scene, f"carries {handle[second]}", ("list.py", large), f"done {handle[second]}")
+        block = scene.person(lambda: scene.done(first)).splitlines()
+        row = f"{first}{words.SEP}{words.taken_over([second])}"
+        self.assertEqual(len([line for line in block if line.endswith(row)]), 1, block)
+
     def test_blank_lines_left_beside_a_rewrite_are_no_work_and_the_row_is_taken_over(self):
         scene, first, second = self._two("a = 1\nb = 1\n\n\n", "a = 2\nb = 2\n\n\n")  # the blank lines stay
         tree = chain(scene).snaps[-1].tree
