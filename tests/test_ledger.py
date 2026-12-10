@@ -156,6 +156,7 @@ class PromptTests(unittest.TestCase):
 
     def test_the_first_call_of_a_request_keeps_nothing_and_answers_with_the_prompt(self):
         scene = Scene(self)
+        scene.sent(ASKED)  # the person's request, which the band asks to be laid out
         code, said = scene.by_hand(
             "propose", str(self._draft(scene, lay([entry("R", IM1)], [(STEP1, ["R"])], laid=False)))
         )
@@ -275,6 +276,29 @@ class SentTests(unittest.TestCase):
         code, said = self.proposed(scene, held)
         self.assertEqual(code, 1)
         self.assertTrue(said["faults"], said)  # the form's faults, once the request stands
+
+    def test_a_request_no_message_holds_is_refused_at_its_first_call_with_nothing_laid_out(self):
+        """The first call of a request no message of the person's holds: the call after the lay would refuse it, so
+        this one does, and lays out nothing."""
+        scene = Scene(self)
+        new = lay([entry("B1", "The list is shown by name.")], [("Names show.", ["B1"])], asked=ASKED, laid=False)
+        code, said = self.proposed(scene, new)
+        self.assertEqual((code, said.get("lay"), said.get("afresh")), (1, None, True), said)
+        self.assertEqual(said["said"], words.no_request(scene.project.name))
+
+    def test_a_new_plan_before_the_next_prompt_is_laid_out_and_kept_under_the_approved_request(self):
+        """A plan approved, then a new plan before the person writes again: the approved request still stands, so
+        the call that lays it out and the call that answers the prompt agree."""
+        scene = Scene(self)
+        asked = "The list keeps every note in the order it came."
+        first = lay([entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], asked=asked)
+        scene.picked(first, "--ticked", "0")
+        new = lay([entry("B1", "The list is shown by name.")], [("Names show.", ["B1"])], asked=asked, laid=False)
+        code, said = self.proposed(scene, new)
+        self.assertEqual((code, said["lay"]), (0, words.lay_out(asked)), said)
+        code, said = self.proposed(scene, {**new, "laid": said["laid"]})
+        self.assertEqual(code, 0, said)
+        self.assertIsNotNone(said["id"], said)
 
     def test_after_the_watch_begins_again_the_next_prompt_is_read_as_the_request(self):
         scene = Scene(self)

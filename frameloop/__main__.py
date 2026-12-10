@@ -104,25 +104,26 @@ def propose(file: Path, again: bool = False) -> int:
 
 
 def _laid(project: Path, draft: dict, again: bool) -> int:
-    """A ledger the session sent through the band. Where the band gave no prompt for the person's request, or one
-    other than the prompt as it stands, the prompt is the answer, and nothing is kept: so no proposal is built from
-    an answer to no prompt. Else, where messages the person sent hold the request, the ledger is held to its form and
-    to the files it names, and the proposal it builds is kept as any proposal is, with the ledger in it."""
+    """A ledger the session sent through the band. Where no message the person sent holds the request, it is refused
+    before anything else, so no request is laid out that a later call would refuse. Where the band gave no prompt for
+    it, or one other than the prompt as it stands, the prompt is the answer, and nothing is kept: so no proposal is
+    built from an answer to no prompt. Else the ledger is held to its form and to the files it names, and the
+    proposal it builds is kept as any proposal is, with the ledger in it."""
     asked = draft.get("asked")
-    if not claims.is_text(asked) or asked.strip() == "":
+    current = draft.get("reason") is None  # a new plan answers the request since the last approval
+    if (
+        not claims.is_text(asked)
+        or asked.strip() == ""
+        or not ledger.sent(asked, hooks.prompts(machine.folder(project), current=current))
+    ):
+        # kept only for a request the person sent, as a long row is spared the length rule only as their own words;
+        # told before the lay and the form, so the session lays out and mends nothing for a request no message holds
         return _answer(
             {"id": None, "path": None, "faults": [], "afresh": True, "said": words.no_request(project.name)}, 1
         )
     if draft.get("laid") != ledger.laid_of(asked):
         lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
         return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
-    current = draft.get("reason") is None  # a new plan answers the request since the last approval
-    if not ledger.sent(asked, hooks.prompts(machine.folder(project), current=current)):
-        # kept only for a request the person sent, as a long row is spared the length rule only as their own words;
-        # told before the form, so the session mends nothing for a request no message holds
-        return _answer(
-            {"id": None, "path": None, "faults": [], "afresh": True, "said": words.no_request(project.name)}, 1
-        )
     tree = claims.load(project)
     root = tree.frames.get("")
     if _close_draft(draft, root):  # the frame already holds every row the named tasks need
