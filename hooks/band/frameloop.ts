@@ -222,7 +222,8 @@ const itemOf = (x: unknown, items: Ledger, above: Set<string>, resolved: Map<str
   const i = obj(x)
   const l = obj(i.ledger)
   const on = [...new Set([...resting(l.rests), ...list(l.parts).flatMap(part => resting(obj(part).rests))])]
-  return { words: str(i.words), owner: str(i.owner), ask: str(i.ask), ...pieceOf(x, items, above, resolved), on }
+  const narrows = i.narrows !== null && i.narrows !== undefined // a row of a step, as a close names one
+  return { words: str(i.words), owner: str(i.owner), ask: str(i.ask), ...pieceOf(x, items, above, resolved), on, ...(narrows ? { narrows } : {}) }
 }
 // The first of the rows above that an item rests on, through what it rests on in the ledger, nearest first; '' for none.
 const restingOn = (rests: unknown, items: Ledger, above: Set<string>, resolved: Map<string, string>): string => {

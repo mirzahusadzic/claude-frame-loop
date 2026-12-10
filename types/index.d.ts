@@ -10,7 +10,8 @@ export type Part = { words: string; ask: string; under: string; kind: '' | 'ques
 // to the person, where the row says more, less or other than their words; `lid` the row's item id; `under` the ids a
 // piece's own row rests on, and `parts` its parts.
 // `on`: the found items the row's item or its parts rest on, by their ids.
-export type Item = { words: string; owner: string; ask: string; lid: string; under: string[]; parts: Part[]; on: string[] }
+export type Item = { words: string; owner: string; ask: string; lid: string; under: string[]; parts: Part[]; on: string[];
+  narrows?: boolean } // `narrows`: a row of a step a close names, never a piece of its own
 // An item the session found, with no check: kept beside the rows and never read. `declared` where the person said it;
 // `rested` where any item of the plan rests on it.
 export type Found = { lid: string; words: string; declared: boolean; rested: boolean; paths: string[] }

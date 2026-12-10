@@ -126,7 +126,8 @@ export const rowsOf = (o: Open): RowView[] => {
     k += 1
     // kept or not; in a close that names it, the close's own question under it, as a task's is
     const closing = p.kind === 'close' && e.it.ask ? [shown(e.it.ask)] : []
-    const text = `${k}  ${LABELS.extra}${shown(e.it.words)}${closing.length ? '' : ` ${LABELS.keepIt}`}`
+    const mark = e.it.narrows ? '' : LABELS.extra // a row of a step a close names is no extra of its own
+    const text = `${k}  ${mark}${shown(e.it.words)}${closing.length ? '' : ` ${LABELS.keepIt}`}`
     rows.push(row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length))
     rows.push(...under(k, questionsByPiece.get(e.n) ?? []))
   }

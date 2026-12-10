@@ -755,6 +755,7 @@ PLAN_COUNTS = (
     ("1 task", "{n} tasks"),
     ("1 command", "{n} commands"),
     ("1 finished plan retired", "{n} finished plans retired"),
+    ("1 row", "{n} rows"),  # a row of a step a close named
 )
 OPEN_PLANS = ("1 open plan", "{n} open plans")
 # The questions the build of a ledger puts to the person, each as a row's own.
@@ -1870,11 +1871,12 @@ def handles_now(pairs: list[tuple[str, str]]) -> str:
 
 def plan_approved(rows: list, commands: int, retired: int = 0) -> str:
     """What the band submits in the person's voice once a proposal of pieces is written: the plan in one count of its
-    tasks, its commands and the finished plans it retired, then each of their own rows, as (number, whether an extra,
-    words), as the picker numbered it."""
-    counts = (len(rows), commands, retired)
+    tasks, its commands, the finished plans it retired and the rows of a step it closed, then each of their own rows,
+    as (number, whether an extra, words, and for a close whether a row of a step), as the picker numbered it."""
+    steps = sum(1 for each in rows if each[3:] == (True,))  # a row of a step a close named: no task of its own
+    counts = (len(rows) - steps, commands, retired, steps)
     counted = joined([one if n == 1 else many.format(n=n) for n, (one, many) in zip(counts, PLAN_COUNTS) if n])
-    lines = [(PLAN_EXTRA if extra else PLAN_ROW).format(n=n, words=said) for n, extra, said in rows]
+    lines = [(PLAN_EXTRA if extra else PLAN_ROW).format(n=n, words=said) for n, extra, said, *_ in rows]
     return "\n".join([PLAN_APPROVED.format(counted=counted), *lines])
 
 

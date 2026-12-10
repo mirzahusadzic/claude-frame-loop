@@ -73,6 +73,18 @@ class SettledTests(unittest.TestCase):
         self.assertEqual(standing(scene, TASK), "fulfilled")  # read in its own words, and resting
 
 
+class ToldTests(unittest.TestCase):
+    def test_the_approval_counts_a_closed_row_as_a_row_never_as_a_task_or_an_extra(self):
+        scene, _ = wavering(self)
+        kept = scene.propose(lay([], [], title="Close the row", reason=REASON, asked=TASK))
+        _, shown = scene.by_hand("show", kept["id"])
+        ticked = ",".join(str(n) for n in range(len(shown["proposal"]["items"])))
+        _, answer = scene.approving(kept["id"], "--ticked", ticked)
+        head, *lines = answer["said"].splitlines()
+        self.assertEqual(head, "I approved the plan: 1 row.")
+        self.assertEqual(lines, [words.PLAN_ROW.format(n=1, words=S)])
+
+
 class FileTests(unittest.TestCase):
     def test_closing_a_row_leaves_the_frame_file_as_it_was(self):
         scene, _ = wavering(self)

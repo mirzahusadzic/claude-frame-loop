@@ -327,7 +327,7 @@ def _written(
     retired = sum(1 for each, _, _ in left if each != plan)  # a plan laid out again leaves rows, and retires not
     gave = tuple(sorted(before.ticks & gone))
     tasks = tuple(  # what a close closed: each task or extra it asked of, an extra said so
-        (n, item["owner"] != "parts" and item["narrows"] is None, item["words"])
+        (n, item["owner"] != "parts" and item["narrows"] is None, item["words"], item["narrows"] is not None)
         for n, item in enumerate(proposal["items"], 1)
         if proposal["kind"] == CLOSE and ASK in item
     )

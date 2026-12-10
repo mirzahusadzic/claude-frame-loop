@@ -932,5 +932,8 @@ test('a close of one row of a step shows that row by its own words, with the clo
   const review = rowsOf(o).filter(r => r.status === 'Review')
   assert.equal(review.length, 1)
   assert.ok(review[0]!.text.includes('An empty list prints nothing.'), review[0]!.text)
+  assert.ok(!review[0]!.text.includes(LABELS.extra), review[0]!.text) // a row of a step, never an extra
   assert.deepEqual(review[0]!.notes, [asked])
+  const answered = at(o, { type: 'go', stop: review[0]!.id }, { type: 'yes' })
+  assert.deepEqual(answersTold(answered), [LABELS.answeredYes, `  1   An empty list prints nothing. · ${LABELS.counts.rest}`])
 })
