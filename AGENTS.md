@@ -273,6 +273,7 @@ These keep the command's road of [two roads](docs/proposing.md#two-roads), [a co
 - **A command's run is a call out** of no session in the watch, with the hook's process id, so `watch._age` lets it go once that hook is gone. A run the watch's lock refuses is not started.
 - **A rise from a hold.** A check that did not hold stays in `holds.json` (`machine.RISES`) and keeps its own piece open, never its place (`hooks.see`); a path rule keeps its place open.
 - **A path rule** is held against every change at every turn's end, whichever piece the work was for (`hold.checks`).
+- **A command mended.** A command never run where its piece's work still stands as last done runs at the next turn's end, the piece judged as at that done (`piece.mended`).
 - **Another hand.** A change to `holds.json` by another hand makes every result there unknown.
 - **With the check off** no row of a piece passes, but commands, path rules and contracts still run.
 

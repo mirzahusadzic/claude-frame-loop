@@ -743,6 +743,21 @@ def judged(
     return judge, lines
 
 
+def mended(project: Path, where: Path, tree: claims.Tree, held: work.Chain, now: str, done: set, sets=None) -> dict:
+    """Each piece done before, not in `done`, whose work stands where that done left it and that holds a command never
+    run there, by claim id with that address: a command mended since, run at this turn's end with no done declared
+    again, so the person's one press is all a mended check takes."""
+    ran = {key for snap in held.snaps for key, _ in snap.checked}
+    found = {}
+    for (place, cid), each in sorted(of(tree, sets).items()):
+        last = last_done(held, cid) if cid not in done else None
+        if last is None or last[1] is None or all(checked_at(place, hold, last[1]) in ran for hold in each["holds"]):
+            continue
+        if address_now(project, where, held, now, place, each, footprint(project, where, held, cid)) == last[1]:
+            found[cid] = last[1]
+    return found
+
+
 def owed(project: Path, where: Path, tree: claims.Tree, held: work.Chain, keys: set) -> dict:
     """Of the rows a turn's end owes a reading, those of a piece still as it was done: each such piece by (place,
     claim id) with its address, where its last done's address is its address now and every command of it held

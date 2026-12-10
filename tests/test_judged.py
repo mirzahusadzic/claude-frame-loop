@@ -1108,7 +1108,7 @@ class OneTurnTests(unittest.TestCase):
         person = shown(scene.hook("Stop", stop_hook_active=False))
         self.assertRegex(person.splitlines()[0], r"^frame-loop · (\d+) of \1 tasks? passed")  # every task
 
-    def test_a_piece_whose_checks_a_reframe_changed_goes_back_until_they_run(self):
+    def test_a_piece_whose_checks_a_reframe_changed_runs_them_at_the_next_turns_end(self):
         other = "Every note keeps its tags."
         scene, handle = tasked(self, second=other)
         done_turn(scene, handle)
@@ -1117,12 +1117,10 @@ class OneTurnTests(unittest.TestCase):
         changed = relaid(scene, other, said, check=f"test -s {ok}", rests=[on_item("UP1")])  # it holds the task
         self.assertEqual(scene.approving(scene.propose(changed)["id"], "--ticked", "0,1,2")[0], 0)
         scene.hook("UserPromptSubmit", prompt="Approved.")
-        self.assertNotIn("decision", scene.hook("Stop", stop_hook_active=False))  # a turn of talk: nothing back
+        self.assertNotIn("decision", scene.hook("Stop", stop_hook_active=False))  # its new check ran there, and held
         scene.hook("UserPromptSubmit", prompt="Go on.")
-        scene.write("README.md", "A list of notes, kept in order.\n")  # work elsewhere, no done: its new check not run
-        out = scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual(out["decision"], "block", out)
-        self.assertEqual(under(out["reason"], TASK), [f"! {words.STATE_NOT_READ}  {P}"])  # its new check not run
+        scene.write("README.md", "A list of notes, kept in order.\n")  # work elsewhere, no done: nothing owed
+        self.assertNotIn("decision", scene.hook("Stop", stop_hook_active=False))
 
     def test_a_piece_of_commands_alone_is_never_counted_as_wanting_a_step(self):
         scene = Scene(self)

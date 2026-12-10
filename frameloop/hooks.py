@@ -533,9 +533,11 @@ def _stop(event: dict, project: Path) -> tuple:
                 if cid in again
                 for hold in each["holds"]
             }
-            return owners, strayed, addresses, again, rerun
+            # a command mended since its piece's done runs where that piece's work still stands, with no done again
+            mended = piece.mended(project, where, seen.tree, held, now, set(addresses) | set(again), seen.sets)
+            return owners, strayed, addresses, again, rerun, mended
 
-        owners, strayed, addresses, again, rerun = commands_at(held)
+        owners, strayed, addresses, again, rerun, mended = commands_at(held)
 
         def ticked(digest: str) -> bool:  # each command's tick as approved.json holds it at that moment
             return digest in trust.ticks and digest in approval.approved(where)
@@ -546,9 +548,9 @@ def _stop(event: dict, project: Path) -> tuple:
             until = _commanding(one, where, deadline)
             if until:  # decide again from what the turn before us kept, not what stood before we waited
                 held = work.chain(project, where)
-                owners, strayed, addresses, again, rerun = commands_at(held)
+                owners, strayed, addresses, again, rerun, mended = commands_at(held)
             kept = piece.kept(held)  # what one that held the lock kept
-            due = hold.due(seen.tree, {**again, **addresses}, kept - rerun, seen.sets)
+            due = hold.due(seen.tree, {**mended, **again, **addresses}, kept - rerun, seen.sets)
             runs = hold.to_run(due) if until else 0  # where any will run, the band says how many while they do
             told = running.running(where, session, words.now_commands(runs), deadline, started)
             with told if runs else contextlib.nullcontext():
@@ -576,8 +578,8 @@ def _stop(event: dict, project: Path) -> tuple:
                 else {}
             )
             judge, unjudged = piece.judged(
-                seen.tree, addresses, done_checks, seen.sets
-            )  # judged once, where its checks held
+                seen.tree, {**mended, **addresses}, done_checks, seen.sets
+            )  # judged once, where its checks held; a piece whose mended command now held, as at its done
             commit = _mark(
                 project,
                 where,
