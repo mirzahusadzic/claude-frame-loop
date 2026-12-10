@@ -776,7 +776,7 @@ def _hidden(project: Path, indexed: dict) -> tuple[list[str], list[str], list[st
             continue
         rule = Path(source) if Path(source).is_absolute() else project / source
         inside = rule.resolve() == exclude or (project in rule.resolve().parents and source not in tracked)
-        if not inside:
+        if not inside or _tools_cache(rule):  # a known tool's cache, ignoring itself whole, is no one's work
             excluded.append(name.rstrip("/"))
             continue
         under = (
@@ -793,6 +793,21 @@ def _hidden(project: Path, indexed: dict) -> tuple[list[str], list[str], list[st
         for each in under:
             (nested if each.endswith("/") and _repository(project / each) else found).append(each.rstrip("/"))
     return found, nested, excluded, forced
+
+
+CACHES = (".ruff_cache", ".pytest_cache", ".mypy_cache")  # tool caches that write a .gitignore of `*` in themselves
+
+
+def _tools_cache(rule: Path) -> bool:
+    """Whether a rule is a known tool's cache folder ignoring itself whole, by a .gitignore of its own holding `*`
+    alone, as ruff, pytest and mypy write it. Any other folder hidden so, or a cache hiding less than all, is work."""
+    if rule.name != ".gitignore" or rule.parent.name not in CACHES:
+        return False
+    try:
+        text = rule.read_text("utf-8", errors="replace")[:4096]
+    except OSError:
+        return False
+    return [each.strip() for each in text.splitlines() if each.strip() and not each.strip().startswith("#")] == ["*"]
 
 
 def _keep_hidden(project: Path, where: Path, tree: str, names: list[str], objects: dict) -> None:

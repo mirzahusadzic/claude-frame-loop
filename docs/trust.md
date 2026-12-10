@@ -65,7 +65,7 @@ never does.
   untracked file, secret or not, lands among your objects.
 - **Hidden work.** Files hidden only by `.git/info/exclude` or a `.gitignore` git does not track are snapshot too,
   since they are work all the same, but their content is never read for an account. A repository of its own inside the
-  project counts by its last commit.
+  project counts by its last commit, and a cache of ruff, pytest or mypy that hides itself whole is no one's work.
 - <a id="n34"></a>**Git filters run only where you trust them.** Where a project configures Git filters, frame-loop
   stops before any snapshot and says why, until you run `hooks/hand.sh filters on` from the project. A `filters` file
   another program writes is no trust, and `filters off` takes yours back.

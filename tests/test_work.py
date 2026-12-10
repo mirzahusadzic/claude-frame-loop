@@ -162,7 +162,7 @@ class SnapshotTests(unittest.TestCase):
         tree = work.snapshot(scene.project, scene.where)
         self.assertEqual(work.hidden(scene.where, tree), {".env.local"})  # the frame is not in the snapshot
 
-    def test_a_self_ignoring_cache_folder_counts_as_work_and_costs_fifteen_git_calls(self):
+    def test_a_tools_self_ignoring_cache_is_no_ones_work_and_costs_at_most_fifteen_git_calls(self):
         scene = Scene(self)
         scene.write("app.py")
         scene.commit()
@@ -173,10 +173,9 @@ class SnapshotTests(unittest.TestCase):
         work._objects.cache_clear()
         with mock.patch.object(work, "git", wraps=work.git) as git:
             tree = work.snapshot(scene.project, scene.where)
-        cache = [".pytest_cache/.gitignore", ".pytest_cache/v/cache/lastfailed", ".pytest_cache/v/cache/nodeids"]
-        self.assertEqual(work.changed(scene.project, scene.where, before, tree), cache)
-        self.assertEqual(work.hidden(scene.where, tree), set(cache))
-        self.assertEqual(git.call_count, 15)
+        self.assertEqual(work.changed(scene.project, scene.where, before, tree), [])  # pytest's own cache
+        self.assertEqual(work.hidden(scene.where, tree), set())
+        self.assertLessEqual(git.call_count, 15)
 
     def test_work_cannot_be_hidden_from_the_turns_end_or_from_a_piece_done(self):
         def exclude(scene):
@@ -243,17 +242,18 @@ class SnapshotTests(unittest.TestCase):
         steps = work.changes(scene.project, scene.where, held, 0, "")
         self.assertEqual([n for n, _, _ in steps], [len(held.snaps) - 1])  # its last step alone changed the work
 
-    def test_the_person_is_told_a_self_ignoring_cache_folder_changed(self):
+    def test_the_person_is_told_a_self_hiding_folder_changed_but_never_a_tools_cache(self):
         scene = shop(Scene(self), on=False)
         told = scene.person(
             lambda: (
                 scene.write(".pytest_cache/.gitignore", "*\n"),
                 scene.write(".pytest_cache/v/cache/lastfailed", "{}\n"),
-                scene.write(".pytest_cache/v/cache/nodeids", "a test\n"),
+                scene.write("kept/.gitignore", "*\n"),
+                scene.write("kept/notes.txt", "a note\n"),
             )
         )
         self.assertEqual(told.split(words.SEP)[0], words.BLOCK_NAME)  # in a plan, the person's block
-        self.assertIn(alert(words.hidden_changed(3)), told)  # under the block's head
+        self.assertIn(alert(words.hidden_changed(2)), told)  # under the block's head: the folder, not the cache
 
     def test_a_command_that_cannot_start_is_said_as_never_started(self):
         scene = Scene(self)
