@@ -286,9 +286,24 @@ class SentTests(unittest.TestCase):
         self.assertEqual((code, said.get("lay"), said.get("afresh")), (1, None, True), said)
         self.assertEqual(said["said"], words.no_request(scene.project.name))
 
+    def test_a_new_plan_in_the_turn_the_approval_line_starts_is_refused_with_nothing_laid_out(self):
+        """The band submits «I approved the plan: …» as an approval ends, and the prompt hook keeps it after the
+        approval: a new plan the session proposes in that turn carries the finished plan's request, which no message
+        since holds, so its first call refuses it and lays out nothing."""
+        scene = Scene(self)
+        asked = "The list keeps every note in the order it came."
+        first = lay([entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], asked=asked)
+        scene.picked(first, "--ticked", "0")
+        scene.hook("UserPromptSubmit", prompt="I approved the plan: 1 task.")  # the band's own submit
+        new = lay([entry("B1", "The list is shown by name.")], [("Names show.", ["B1"])], asked=asked, laid=False)
+        code, said = self.proposed(scene, new)
+        self.assertEqual((code, said.get("lay"), said.get("afresh")), (1, None, True), said)
+        self.assertEqual(said["said"], words.no_request(scene.project.name))
+
     def test_a_new_plan_before_the_next_prompt_is_laid_out_and_kept_under_the_approved_request(self):
-        """A plan approved, then a new plan before the person writes again: the approved request still stands, so
-        the call that lays it out and the call that answers the prompt agree."""
+        """A plan approved, then a new plan with no message since, not even the band's approval line, as where the
+        band could not submit it: the approved request still stands, so the call that lays it out and the call that
+        answers the prompt agree."""
         scene = Scene(self)
         asked = "The list keeps every note in the order it came."
         first = lay([entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], asked=asked)
