@@ -327,7 +327,7 @@ def _written(
     retired = sum(1 for each, _, _ in left if each != plan)  # a plan laid out again leaves rows, and retires not
     gave = tuple(sorted(before.ticks & gone))
     tasks = tuple(  # what a close closed: each task or extra it asked of, an extra said so
-        (n, item["owner"] != "parts", item["words"])
+        (n, item["owner"] != "parts" and item["narrows"] is None, item["words"])
         for n, item in enumerate(proposal["items"], 1)
         if proposal["kind"] == CLOSE and ASK in item
     )
@@ -762,10 +762,10 @@ def _ticks(
             | {claims.hold_tick(place, hold) for hold in mine["holds"]}
         )
     if proposal["kind"] == CLOSE:
+        named, parts = set(abouts(proposal["reason"])), _parts(frame)
         return sorted(
-            claims.claim_tick(place, frame, claim)
-            for claim in frame["claims"]
-            if claim["words"] in set(abouts(proposal["reason"]))
+            {claims.claim_tick(place, frame, claim) for claim in frame["claims"] if claim["words"] in named}
+            | {claims.part_tick(place, parts[said][0], said) for said in named if said in parts}
         )
     found = {
         claims.claim_tick(place, frame, claim)
@@ -893,17 +893,19 @@ def close_faults(draft: dict, frame: Optional[dict]) -> list[str]:
             )
     except claims.Unformed as unformed:
         return [words.unformed(unformed)]
-    tasks = _tasks(frame or {"claims": []})
-    return [words.reason_unknown(each, "") for each in about if each not in tasks]
+    tasks, parts = _tasks(frame or {"claims": []}), _parts(frame or {"claims": []})
+    return [words.reason_unknown(each, "") for each in about if each not in tasks and each not in parts]
 
 
 def closing(frame: dict, title: str, reason: dict) -> dict:
     """A proposal built from the frame as it stands: each task the reason names, every row and found item resting on
     it, and its checks. Each task asks the person one closing question; approving changes nothing but those tasks."""
     named = list(dict.fromkeys(abouts(reason)))
-    tasks = _tasks(frame)
+    tasks, parts = _tasks(frame), _parts(frame)
     under = _resting(frame, ledger.reach(frame), set(named), linked=True)  # an extra rests on no task it closes
-    items = [{**_bare(tasks[each]), "ask": words.CLOSE_ASK} for each in named]  # the reason stands once, above
+    items = [  # the reason stands once, above; a part of a piece's row is asked as a row of its own
+        {**(_bare(tasks[each]) if each in tasks else _part_row(*parts[each])), "ask": words.CLOSE_ASK} for each in named
+    ]
     items += [_bare(each) for each in frame["claims"] if each not in tasks.values() and under(each)]
     return {
         "kind": CLOSE,
@@ -933,6 +935,27 @@ def taking(frame: dict, title: str, reason: dict, plan: str) -> dict:
     }
 
 
+def _parts(frame: dict) -> dict[str, tuple]:
+    """Each part of a piece's row a close may name, by its words, as (its row, the part): closed, it is no longer read,
+    and its piece stands by its other parts."""
+    rows = [claim for claim in frame.get("claims", []) if claim.get("narrows") is None and claim.get("owner") == "work"]
+    return {part["words"]: (row, part) for row in rows for part in (row.get("ledger") or {}).get("parts") or []}
+
+
+def _part_row(row: dict, part: dict) -> dict:
+    """A part of a piece's row as the close shows it: a row of its own words that narrows its piece, its labels the
+    part's."""
+    return {
+        "words": part["words"],
+        "of": row["of"],
+        "narrows": {"place": "", "words": row["words"]},
+        "owner": "work",
+        "step": None,
+        "predicts": "fulfilled",
+        LEDGER: {key: value for key, value in part.items() if key in ledger.LABELS},
+    }
+
+
 def _tasks(frame: dict, extras: bool = True) -> dict[str, dict]:
     """Each row of a frame a close may name, by its words: each task, and, with `extras`, each extra, a piece the
     person kept that rests on no task, as the picker numbers them both."""
@@ -950,11 +973,15 @@ def _bare(row: dict) -> dict:
 
 def _closed_frame(frame: dict, proposal: dict) -> dict:
     """The frame with only the named task rows closed, after holding every row and check shown to the live frame."""
-    held = {each["words"]: each for each in frame["claims"]}
-    if any(
-        held.get(item["words"]) is None or _bare(held[item["words"]]) != {k: v for k, v in item.items() if k != ASK}
-        for item in proposal["items"]
-    ):
+    held, parts = {each["words"]: each for each in frame["claims"]}, _parts(frame)
+
+    def stands(item: dict) -> bool:  # as the live frame holds it: a row by its words, a part under its row
+        shown = {k: v for k, v in item.items() if k != ASK}
+        if item["words"] in held:
+            return _bare(held[item["words"]]) == shown
+        return item["words"] in parts and _part_row(*parts[item["words"]]) == shown
+
+    if not all(stands(item) for item in proposal["items"]):
         raise Refused(words.UNWRITTEN)
     if any(each not in frame["holds"] for each in proposal["holds"]) or any(
         each not in frame.get(claims.FOUND, []) for each in proposal.get("found", [])

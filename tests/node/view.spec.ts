@@ -921,3 +921,16 @@ test('a take-on asks nothing, so it opens on OK and one press takes the plan on 
   assert.ok(drawn.includes('Notes can be exported.'), drawn)
   assert.ok(drawn.includes(LABELS.ok), drawn)
 })
+
+test('a close of one row of a step shows that row by its own words, with the close question', () => {
+  const asked = 'Keep this row as it stands, closed by you?'
+  const row = { words: 'An empty list prints nothing.', of: 'An empty list prints nothing.', narrows: { place: '', words: 'The list keeps its order.' },
+    owner: 'work', step: null, predicts: 'fulfilled', ask: asked,
+    ledger: { id: 'S', layer: 'implementation', role: 'implementation', provenance: 'proposed', status: 'proposed', rests: [] } }
+  const o = opened({ id: 'c3', kind: 'close', place: '', title: 'Close the row', split: null, options: null, found: [], holds: [],
+    reason: { words: 'The readers did not agree on it alone.', about: ['An empty list prints nothing.'] }, items: [row] })
+  const review = rowsOf(o).filter(r => r.status === 'Review')
+  assert.equal(review.length, 1)
+  assert.ok(review[0]!.text.includes('An empty list prints nothing.'), review[0]!.text)
+  assert.deepEqual(review[0]!.notes, [asked])
+})

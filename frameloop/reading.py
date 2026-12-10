@@ -390,6 +390,7 @@ def pieces_now(
     on: bool,
     deadline: float,
     across: set = frozenset(),
+    ticks: frozenset = frozenset(),
 ) -> dict:
     """By (place, row claim id), how each row of each piece stands now, for recoil: its piece's last done in the
     chain, its address now at the snapshot `now` against that done's, its commands held there, `failing` naming the
@@ -408,15 +409,17 @@ def pieces_now(
         done = piece.last_done(held, cid)
         wanted = [piece.checked_at(place, hold, address) for hold in each["holds"]]
         for claim in each["rows"]:
-            own, parts = claims.row_id(place, claim), part_claims(claim, meanings)
+            own, every = claims.row_id(place, claim), part_claims(claim, meanings)
+            shut = tuple(part["words"] for part in every if claims.part_tick(place, claim, part["words"]) in ticks)
+            parts = [part for part in every if part["words"] not in shut]  # a part the person closed is never read
             ids = {claims.claim_id(place, part["words"], claims.plan_of(claim)) for part in parts}
             mine = [row for row in rows if row["claim"] in ids and set(row["sides"]) == {"piece"}]
             kept = [_kept_at(where, rows, place, part, address, deadline, on) for part in parts]
             stood = (
                 {"outcome": worst([(row["outcome"], None) for row in kept])[0]}
                 if parts and all(row is not None for row in kept)
-                else None
-            )  # judged where every part it reads has its reading at the address now
+                else ({"outcome": "rests"} if every and not parts else None)
+            )  # judged where every part it reads has its reading at the address now; settled where all are closed
             found[(place, own)] = recoil.Piece(
                 done is not None,
                 done is not None and done[1] != address,
@@ -427,6 +430,7 @@ def pieces_now(
                 tuple((part["words"], (row or {}).get("outcome")) for part, row in zip(parts, kept)),
                 tuple((hold["words"], at in passed) for hold, at in zip(each["holds"], wanted)),
                 (place, cid) in across,
+                shut,
             )
     for place, row, asked, keys in aboves(tree):  # each row above, by its own reading at its address
         address = above_address(place, row, [addresses[key] for key in keys])
@@ -808,7 +812,8 @@ def _aboves_due(
     failing, across = opened
     plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
     rows = machine.readings(where, plans)
-    state, found = pieces_now(project, where, tree, now, rows, set(failing), True, deadline, set(across)), []
+    state = pieces_now(project, where, tree, now, rows, set(failing), True, deadline, set(across), frozenset(ticks))
+    found = []
     pieced = piece.of(tree)
     for place, row, asked, keys in aboves(tree):
         mine = approval.claim_is_persons(ticks, place, tree.frames[place], row)
@@ -874,7 +879,10 @@ def _judged(
     that address that stands is its judgment again, and nothing is asked. Gives the piece's outcome, the
     sentence that tells it, and each part as (words, outcome, why)."""
     meanings = ledger.settled(tree.frames[""])
-    parts, sides = part_claims(claim, meanings), {"piece": address}
+    every, sides = part_claims(claim, meanings), {"piece": address}
+    parts = [part for part in every if claims.part_tick(place, claim, part["words"]) not in ticks]  # closed: unread
+    if every and not parts:  # every part the person closed as it stands: the piece stands by its commands alone
+        return "rests", None, []
     plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
     rows = machine.readings(where, plans)
     if not parts:

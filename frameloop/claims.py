@@ -198,6 +198,12 @@ def claim_tick(place: str, frame: dict, claim: dict) -> str:
     return digest("ticked-claim", place, claim, [], frame["version"])
 
 
+def part_tick(place: str, row: dict, said: str) -> str:
+    """What the person ticks to close one part of a piece's row as it stands, by its words: kept with their word on
+    the machine, never in the frame file, so a frame stays in the form every build reads."""
+    return digest("closed-part", place, row_id(place, row), said)
+
+
 def hold_tick(place: str, hold: dict) -> str:
     return digest("ticked-hold", place, hold)
 

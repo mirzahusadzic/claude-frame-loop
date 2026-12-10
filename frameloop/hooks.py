@@ -958,7 +958,8 @@ def see(
     if now is not None:
         until = deadline if deadline is not None else time.monotonic() + SEE_SECONDS
         down, crossed = _opened(tree, lasts, sets)
-        pieced = reading.pieces_now(project, where, tree, now, machine.readings(where, plans), down, on, until, crossed)
+        kept = machine.readings(where, plans)
+        pieced = reading.pieces_now(project, where, tree, now, kept, down, on, until, crossed, frozenset(ticks))
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
     return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart)
 

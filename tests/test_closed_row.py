@@ -1,0 +1,86 @@
+"""A row of a step the readers split on, closed by the person as it stands: one press, no reading of it again, and
+the task above it read once the rest of the step has passed. The frame file stays as it was."""
+
+import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
+
+import unittest
+
+from scene import lay
+from test_judged import SAID, TASK, P, S, done_turn, plan_of, tasked
+
+from frameloop import claims, hooks, proposal, words
+
+REASON = {"words": "The lines it was read against already say it; the readers split on it alone.", "about": [S]}
+
+
+def wavering(test):
+    """The task and its step P, done once, the readers splitting on S alone: R and the task read as resting."""
+    scene, handle = tasked(test)
+    split = claims.claim_id("", S, plan_of(scene, P))
+    scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{split[:16]}": "waver"}})
+    done_turn(scene, handle)
+    return scene, handle
+
+
+def closed(scene):
+    """The close of S as it stands, proposed by a reason alone and approved with one press: what show gave."""
+    kept = scene.propose(lay([], [], title="Close the row", reason=REASON, asked=TASK))
+    assert kept["id"] is not None, kept
+    code, shown = scene.by_hand("show", kept["id"])
+    assert code == 0, shown
+    ticked = ",".join(str(n) for n in range(len(shown["proposal"]["items"])))
+    code, answer = scene.approving(kept["id"], "--ticked", ticked)
+    assert code == 0, answer
+    return shown
+
+
+def standing(scene, said):
+    seen = hooks.see(scene.project)
+    row = next(each for each in seen.tree.frames[""]["claims"] if each["words"] == said)
+    return seen.shown[("", claims.row_id("", row))].tension
+
+
+class CloseTests(unittest.TestCase):
+    def test_a_reason_naming_a_row_of_a_step_offers_that_row_to_close_as_it_stands(self):
+        scene, _ = wavering(self)
+        self.assertNotEqual(standing(scene, P), "fulfilled")  # the split keeps the step from passing
+        kept = scene.propose(lay([], [], title="Close the row", reason=REASON, asked=TASK))
+        self.assertIsNotNone(kept["id"], kept)
+        _, shown = scene.by_hand("show", kept["id"])
+        held = shown["proposal"]
+        self.assertEqual(held["kind"], proposal.CLOSE)
+        asked = [(item["words"], item["narrows"]["words"], item.get("ask")) for item in held["items"] if "ask" in item]
+        self.assertEqual(asked, [(S, P, words.CLOSE_ASK)])
+
+    def test_a_closed_row_is_no_longer_read_and_the_step_stands_by_its_other_rows(self):
+        scene, handle = wavering(self)
+        closed(scene)
+        self.assertEqual(standing(scene, P), "fulfilled")
+        before = len(scene.calls("gadfly"))
+        done_turn(scene, handle)  # done again: nothing of the closed row is read
+        split = claims.claim_id("", S, plan_of(scene, P))[:16]
+        read = [call for call in scene.calls("gadfly")[before:] if split in call["frame"]["name"]]
+        self.assertEqual(read, [])
+
+
+class SettledTests(unittest.TestCase):
+    def test_a_closed_row_counts_as_settled_for_the_task_above_it(self):
+        scene, handle = wavering(self)
+        self.assertNotEqual(standing(scene, TASK), "fulfilled")
+        closed(scene)
+        out = done_turn(scene, handle)
+        self.assertNotEqual(out.get("decision"), "block", out)
+        self.assertEqual(standing(scene, TASK), "fulfilled")  # read in its own words, and resting
+
+
+class FileTests(unittest.TestCase):
+    def test_closing_a_row_leaves_the_frame_file_as_it_was(self):
+        scene, _ = wavering(self)
+        path = scene.project / claims.file_of("")
+        before = path.read_bytes()
+        closed(scene)
+        self.assertEqual(path.read_bytes(), before)
+
+
+if __name__ == "__main__":
+    unittest.main()

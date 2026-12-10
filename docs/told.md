@@ -412,7 +412,7 @@ m
 
 ````text
 frame-loop: propose: {reason}
-`reason.about` · with items, the words of one row at {place}; with none, the words of tasks or extras, closed as they stand · got «{about}»
+`reason.about` · with items, the words of one row at {place}; with none, the words of tasks, extras or a step's rows, closed as they stand · got «{about}»
 frame-loop · proposal {id}: kept
 frame-loop: «{words}»: passed · not closed
 frame-loop: propose: not kept

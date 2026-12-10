@@ -33,6 +33,7 @@ class Piece(NamedTuple):
     parts: tuple = ()  # each part it reads, as (words, its reading's outcome at the address now, or None)
     held: tuple = ()  # each command of it, as (words, whether it held at the address now)
     across: bool = False  # opened across a contract of its plan that did not hold at its last run
+    closed: tuple = ()  # the words of each part the person closed as it stands: never read, settled for the row above
 
 
 def standings(
@@ -97,10 +98,13 @@ def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict) -> se
         return set()
     now = pieces.get((place, claims.row_id(place, row)))
     outcome, held = (dict(now.parts), dict(now.held)) if now is not None else ({}, {})
+    shut = set(now.closed) if now is not None else set()
     found, reached = set(), set()
     for ident, is_part, item in _items(frame, row):
         reached |= reach.get(ident, set())
-        if is_part and (item.get("check") or {}).get("how") not in ledger.READ:
+        if is_part and item["words"] in shut:  # closed by the person as it stands: settled, never read
+            ok = True
+        elif is_part and (item.get("check") or {}).get("how") not in ledger.READ:
             if item["role"] == "unknown":  # a risk the person took
                 continue
             ok = False  # it needs opening into rows that can be checked

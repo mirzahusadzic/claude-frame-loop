@@ -230,6 +230,9 @@ the check found, and the row or part it is about. The picker shows the reason ab
 - **Closed from the reason alone.** To close tasks or extras as they stand, the agent sends a title and a reason whose
   `about` names them, with no items. frame-loop asks «Keep this row as it stands, closed by you?» of each, leaves one
   that passed as it is, and writes only those closed by you.
+- **One row of a step, closed.** The reason alone may also name one row of a step, as one where
+  the readers did not agree. Closed by you, it is never read again, its step stands by its other rows, and nothing in
+  the file changes.
 - **Items are still a reframe.** A ledger with items and a reason is a reframe as before. Pieces without their named
   task go back with the fault that asks for the reason alone.
 - **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a
