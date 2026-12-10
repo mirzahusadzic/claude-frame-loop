@@ -48,6 +48,7 @@ class Ran(NamedTuple):
     code: Optional[int]
     started: bool
     lingers: bool
+    tail: str = ""  # the last lines it printed, as text, for a failure's cause
 
 
 WINDOW_SECONDS = 20  # the most a command waits, within its own time, for the watch to record its run
@@ -81,7 +82,8 @@ def _ran(line, through_shell: bool, cwd: Path, seconds: float) -> Ran:
         )
     except OSError:
         return Ran(None, False, False)
-    drain = threading.Thread(target=_drop, args=(child.stdout,), daemon=True)
+    kept: list = []
+    drain = threading.Thread(target=_drop, args=(child.stdout, kept), daemon=True)
     drain.start()
     timed_out = False
     try:
@@ -101,14 +103,27 @@ def _ran(line, through_shell: bool, cwd: Path, seconds: float) -> Ran:
         drain.join(LINGER_SECONDS)
     if not drain.is_alive():
         child.stdout.close()
-    return Ran(code, True, drain.is_alive())
+    return Ran(code, True, drain.is_alive(), _tail(kept))
 
 
-def _drop(output) -> None:
-    """Reads a command's output to its end and keeps none of it."""
+TAIL_BYTES = 1 << 14  # the most of a command's output kept, from its end
+TAIL_LINES = 20  # the lines of it told: the session's alone, so a whole list may stand (a line the session reads)
+
+
+def _drop(output, kept: Optional[list] = None) -> None:
+    """Reads a command's output to its end, keeping its last TAIL_BYTES in `kept` where one is given."""
+    last = bytearray()
     with contextlib.suppress(OSError, ValueError):
-        while output.read(1 << 16):
-            pass
+        while chunk := output.read(1 << 16):
+            last = (last + chunk)[-TAIL_BYTES:]
+    if kept is not None:
+        kept.append(bytes(last))
+
+
+def _tail(kept: list) -> str:
+    """The last TAIL_LINES lines a command printed, as text."""
+    text = kept[0].decode("utf-8", "replace") if kept else ""
+    return "\n".join(text.splitlines()[-TAIL_LINES:])
 
 
 def _stop(group: int) -> None:

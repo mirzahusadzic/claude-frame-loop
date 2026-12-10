@@ -1415,6 +1415,15 @@ def unapproved_work(files: int, proposals: list[str]) -> str:
     return UNAPPROVED_WORK.format(**_unapproved_slots(files, proposals))
 
 
+def failed_tails(tails: dict) -> list[str]:
+    """Each failed check's last lines of output under its check's line, as the turn told it: the session's alone."""
+    found: list[str] = []
+    for name, tail in tails.items():
+        found.append(CHECK_RESULT.format(words=inert(name), result=result_said("failed")))
+        found += [f"    {inert(line)}" for line in tail.splitlines()]  # its own lines, no sentence of the tool's
+    return found
+
+
 def check_lines(kind: str, name: str, result: str, paths: list[str]) -> list[str]:
     """A check that ran and did not hold, or left something running, as its fault lines; none where it held."""
     if kind == "path":

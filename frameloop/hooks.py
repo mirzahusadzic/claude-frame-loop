@@ -556,6 +556,7 @@ def _stop(event: dict, project: Path) -> tuple:
             told = running.running(where, session, words.now_commands(runs), deadline, started)
             with told if runs else contextlib.nullcontext():
                 done_checks, results = hold.done(due, seen.ticks, project, until, ticked)
+            aside = [*aside, *words.failed_tails(hold.TAILS)]  # what a failed check printed, the agent's alone
             # what the commands wrote is theirs: the turn is kept as they left the work, each line they changed no
             # piece's, and told once here, never as work no piece carried at the next turn's end
             wrote, kept_at, kept_owners = _commands_wrote(project, where, now, owners) if runs else ([], now, owners)

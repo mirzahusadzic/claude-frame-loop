@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
-from frameloop import approval, claims, now, piece, words, work
+from frameloop import approval, claims, now, piece, screen, words, work
 
 NOT_STARTED = (126, 127)  # the shell's exit for a command it could not execute, or could not find
 RESERVE = 30.0  # seconds a turn's end keeps for each command still to come, so one slow command fails alone
@@ -87,6 +87,7 @@ def done(
     the address, for the chain."""
     current = ticked or (lambda digest: digest in ticks)
     checks, results = [], {}
+    TAILS.clear()
     if to_run(found):  # the person's commands may run for minutes: the band says so while they do
         now.doing(words.now_commands(to_run(found)))
     after = to_run(found)
@@ -145,6 +146,7 @@ def _untouched(hold: dict, changed: list[str], persons: bool) -> list[tuple]:
 
 
 STOPPED = "stopped"  # a command the person's off stopped, or kept from starting: no result of its own
+TAILS: dict = {}  # by its words, each failed command's last lines this turn's end ran, for the session alone
 
 
 def _run(kind: str, name: str, command: str, persons: Callable[[], bool], project: Path, deadline: float) -> tuple:
@@ -164,4 +166,6 @@ def _run(kind: str, name: str, command: str, persons: Callable[[], bool], projec
     # the shell's own 126 and 127: a command it could not execute or could not find, never the work failing
     unstarted = not ran.started or ran.code in NOT_STARTED
     result = "unstarted" if unstarted else "late" if ran.code is None else "held" if ran.code == 0 else "failed"
+    if result == "failed" and ran.tail and screen.secret_in(ran.tail) is None:  # nothing told that looks like a secret
+        TAILS[name] = ran.tail
     return (kind, name, result, ["lingers"] if ran.lingers else [], ran.code)
