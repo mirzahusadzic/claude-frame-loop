@@ -712,8 +712,8 @@ GOT_EMPTY = "an empty object"
 GOT_CUT = "{shown}…"
 # What the field must be, what it got, and what a reason sent alone does, as the propose tool says it.
 REASON_UNKNOWN = (
-    "`reason.about` · the words of a row at {place} · got «{about}» · the reason alone, no items, closes rows as "
-    "they stand"
+    "`reason.about` · with items, the words of one row at {place}; with none, the words of tasks or extras, closed "
+    "as they stand · got «{about}»"
 )
 PROPOSED = "frame-loop · proposal {id}: kept"
 CLOSE_PASSED = "frame-loop: «{words}»: passed · not closed"  # a task a close names

@@ -930,7 +930,7 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         )
         said = scene.propose(draft)
         self.assertIsNone(said["id"])
-        self.assertTrue(any("the reason alone, no items" in fault for fault in said["faults"]), said)
+        self.assertTrue(any("with none, the words of tasks or extras" in fault for fault in said["faults"]), said)
         self.assertEqual(len(list(folder.iterdir())) if folder.exists() else 0, before)
 
 

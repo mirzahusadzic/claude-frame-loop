@@ -128,6 +128,9 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
     root = tree.frames.get("")
     if _close_draft(draft, root):  # the frame already holds every row the named tasks need
         return _close_laid(project, draft, root, again)
+    if _listed_with_items(draft):  # with items, a reason is about one row: a list of them is a close's alone
+        why = words.reason_unknown(json.dumps(draft["reason"]["about"], ensure_ascii=False), "")
+        return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
     if _task_left_out(draft, root):  # pieces without the task they serve are neither a reframe nor a close
         why = words.reason_alone(", ".join(proposal.abouts(draft["reason"])), "")
         return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
@@ -194,6 +197,14 @@ def _close_draft(draft: dict, root: Optional[dict]) -> bool:
         and len(named) == len(about)
         and len(set(named)) == len(named)
         and set(named) == set(about)
+    )
+
+
+def _listed_with_items(draft: dict) -> bool:
+    """Whether items come with a reason about a list: a reframe is about one row, and only a close names several."""
+    reason, items = draft.get("reason"), draft.get("items")
+    return (
+        isinstance(reason, dict) and isinstance(reason.get("about"), list) and isinstance(items, list) and bool(items)
     )
 
 

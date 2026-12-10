@@ -168,6 +168,23 @@ class ProposeTests(unittest.TestCase):
                 if not kept_:
                     self.assertEqual(said["faults"], [words.reason_unknown(about, "")])
 
+    def test_a_reframe_about_several_rows_is_told_what_each_road_of_a_reason_takes(self):
+        """Items with a reason about a list: a reframe is about one row, and only a reason alone names several, so the
+        answer says what each road takes, never that the words must be on one line."""
+        scene = Scene(self)
+        scene.picked(plan(), "--ticked", "0")
+        reason = {"words": "The count was read as one for all.", "about": [C, D]}
+        said = scene.propose(plan(reason=reason))
+        self.assertEqual((said["id"], said["faults"]), (None, [words.reason_unknown(json.dumps([C, D]), "")]))
+        self.assertIn("with items, the words of one row at the root", said["faults"][0])
+
+    def test_a_close_that_names_no_task_or_extra_is_told_what_a_close_names(self):
+        scene = Scene(self)
+        scene.picked(plan(), "--ticked", "0")
+        said = scene.propose(lay([], [], title="Close", reason={"words": "Done as it stands.", "about": [D]}))
+        self.assertEqual(said["faults"], [words.reason_unknown(D, "")])
+        self.assertIn("with none, the words of tasks or extras, closed as they stand", said["faults"][0])
+
     def test_the_ledger_in_the_tools_description_builds_a_proposal_in_its_form(self):
         tool = _label("tool")
         example = json.JSONDecoder().raw_decode(tool.split(LEDGER_LEAD, 1)[1])[0]
