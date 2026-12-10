@@ -517,6 +517,25 @@ class ReadAgainstTests(unittest.TestCase):
         self.assertEqual(told[-1], words.DRIFT_MORE.format(n=7))
 
 
+class AgainstTests(unittest.TestCase):
+    def test_a_row_read_as_failed_brings_its_lines_to_the_agent_alone(self):
+        with mock.patch.object(Scene, "fakes", _failing(Scene.fakes)):  # its scene, every reader answering no
+            rows, aside, person = ReadAgainstTests._read(self, SAID)
+        lead = words.read_against(list(rows))
+        self.assertEqual(aside.count(lead), 1)
+        self.assertIn("  Notes are kept in the order they came.", aside)
+        self.assertNotIn(lead, person)
+
+
+def _failing(fakes):
+    """The stand-ins as `_read` sets them, every reader answering no: each row read as failed."""
+
+    def given(self, claude=None, gadfly=None):
+        return fakes(self, claude=claude, gadfly={**(gadfly or {}), "readers": {"reading-": "gap"}})
+
+    return given
+
+
 def tensions(scene) -> dict:
     """Each row's tension as the hooks see the work now."""
     return {key: each.tension for key, each in hooks.see(scene.project).shown.items()}

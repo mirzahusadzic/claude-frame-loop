@@ -94,7 +94,7 @@ def reversed_of() -> dict:
     return {words.FULFILS: words.FULFILS_NOT}
 
 
-HINTED = ("silent", "doubt")  # not seen, not sure: the agent alone is given what such a row was read against
+HINTED = ("gap", "silent", "doubt")  # failed, not seen, not sure: the agent alone is given what it was read against
 # The account's lines told for a piece, at most: an account held 11 lines at the median of the 378 on this machine,
 # 283 at the 90th percentile and 4,918 at most, a page told whole. So most code changes are told whole and a page is
 # cut, in lines of the session's alone, as AGENTS.md's lengths allow, with how many more.
@@ -782,9 +782,9 @@ def _turn(
 
 
 def _against(place: str, missed: list[str]) -> list[str]:
-    """For the agent alone, once a piece: the rows of it read now that were not seen or not sure, and the account's
-    lines they were read against, each once, cut past HINT_LINES with how many more. Nothing of the readings; none
-    where no row was read now, as a reading kept from before is."""
+    """For the agent alone, once a piece: the rows of it read now that failed, were not seen or not sure, and the
+    account's lines they were read against, each once, cut past HINT_LINES with how many more. Nothing of the
+    readings; none where no row was read now, as a reading kept from before is."""
     told: list[str] = []
     for said in missed:
         told += [line for line in _AGAINST.get((place, said), []) if line not in told]

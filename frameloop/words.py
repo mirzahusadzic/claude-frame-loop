@@ -2072,8 +2072,8 @@ def whole_replaced(files: int, pieces: int) -> str:
 
 
 def read_against(rows: list[str]) -> str:
-    """The lead over the lines of what changed that a piece's rows not seen or not sure were read against, the rows
-    named each in its own quotes."""
+    """The lead over the lines of what changed that a piece's rows failed, not seen or not sure were read against,
+    the rows named each in its own quotes."""
     return READ_AGAINST.format(rows=listed([f"«{each}»" for each in rows]))
 
 

@@ -377,7 +377,7 @@ These keep the writer's part of [who does what](docs/checking.md#who-does-what),
 - **The form.** `account.formed` holds each line to its form, by patterns that can drop a true line or pass a noisy one. A line at fault is asked once more, then kept under `dropped` with its fault, and each line of a first answer sent back is kept under `sent` with the rule it broke.
 - **Nothing new.** A change that makes the software do nothing new is one line beginning `words.NOTHING_NEW`, numbered or not (`account._numbered`).
 - **Whole, in parts.** A stretch of a file's change that would pass `account.LIMIT` is cut at a line into parts no larger, a writer's call each, so every line is read (`account._sections`). One line past it is never cut: the account is refused as a secret's is (`words.change_too_large`), owed as it is, and no reading rests on part of a file.
-- **Not seen, not sure.** Where a part read now does not pass so, the session alone is given the account's lines it was read against, once a piece under one lead (`reading._against`, `words.READ_AGAINST`). Nothing of the readings goes with them, and the person's block stays as it was.
+- **Failed, not seen, not sure.** Where a part read now does not pass so, the session alone is given the account's lines it was read against, once a piece under one lead (`reading._against`, `words.READ_AGAINST`). Nothing of the readings goes with them, and the person's block stays as it was.
 
 #### Moved code
 
