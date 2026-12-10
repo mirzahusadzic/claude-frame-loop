@@ -20,6 +20,7 @@ HOLD_COMMAND · unassigned
 HOLD_PATH · unassigned
 UNTOUCHED · test_faults.TurnFaultTests
 UNLIKE · test_faults.TurnFaultTests
+APPROVED_APART · test_elsewhere.ToldOnceTests
 HOLD_GONE · test_approval.ApprovalTests
 LAST_FAILED · test_hooks.StopTests
 RESULT_UNKNOWN · unassigned

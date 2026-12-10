@@ -240,6 +240,17 @@ the check found, and the row or part it is about. The picker shows the reason ab
 
 ---
 
+### Plans approved elsewhere
+
+A plan in the frame file that no approval on this machine holds waits apart, so it never gets in the way of yours.
+
+- **What it is.** A plan approved with frame-loop in another agent, through a folder of its own, or one another hand
+  wrote into the file.
+- **How it waits.** It is not counted, checked or finished, and keeps nothing open. The turn's end says so once, as
+  «frame-loop: .frame/frame.json: 1 plan approved elsewhere · waiting · not checked here».
+
+---
+
 ### Older frames
 
 A frame file an older release wrote is never read as this release's, and never stops you.

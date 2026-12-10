@@ -77,9 +77,9 @@ class ApprovalTests(unittest.TestCase):
 
     def test_a_claim_arriving_in_a_file_with_no_approval_here_is_never_read_as_the_persons(self):
         scene = shop(Scene(self), approve=False)
-        self.assertEqual(scene.standing("", C).tension, "project")
-        self.assertEqual({standing.tension for standing in hooks.see(scene.project).shown.values()}, {"project"})
-        self.assertIn(words.projects_here(2, ".frame/frame.json"), hooks.frame_told(scene.project).splitlines())
+        seen = hooks.see(scene.project)  # a plan no approval here names waits apart, as one approved elsewhere
+        self.assertEqual((seen.shown, len(seen.apart)), ({}, 1))
+        self.assertIn(words.approved_apart(".frame/frame.json", 1), hooks.frame_told(scene.project).splitlines())
         scene.approve("")
         self.assertEqual(scene.standing("", C).tension, "unread")
 

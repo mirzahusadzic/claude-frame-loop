@@ -268,7 +268,11 @@ def _written(
     left = _left_texts(leaving)
     retired_writes = []
     gone = _retired_ticks(where, leaving, left, before.ticks, retired_writes)
-    sets = {each: approval.set_of(frames[each]) for each in frames}
+    # a plan the record names nowhere waits apart, so its rows never enter the set this approval keeps
+    apart = approval.unnamed(frames.get(""), before.ticks, before.sets) - {plan} if before.fault is None else set()
+    sets = {
+        each: approval.set_of(claims.without(frames[each], apart) if each == "" else frames[each]) for each in frames
+    }
     ticks = (before.ticks - gone) | set(digests)
     kept_word = approval.text_of(ticks, {**before.sets, **sets})
     frame_text = {each: json.dumps(frames[each], ensure_ascii=False, indent=1) + "\n" for each in frames}

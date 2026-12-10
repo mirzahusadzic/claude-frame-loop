@@ -15,7 +15,7 @@ from test_footprint import work_on
 from test_hooks import launched
 from test_judged import judging
 
-from frameloop import approval, claims, hold, machine, words
+from frameloop import approval, claims, hold, hooks, machine, words
 
 
 class WhoseWordTests(unittest.TestCase):
@@ -68,7 +68,8 @@ class WhoseWordTests(unittest.TestCase):
         self.assertFalse(approval.hold_is_persons(ticks, "limits", held))
         twin = shop(Scene(self), holds=[held], approve=False, on=False)  # the same frame in another project
         machine.approve(twin.where, [])
-        self.assertEqual(twin.standing("", C).tension, "project")
+        seen = hooks.see(twin.project)  # approved in the first project alone: it waits apart in the twin
+        self.assertEqual((seen.shown, len(seen.apart)), ({}, 1))
 
 
 class WorkTests(unittest.TestCase):

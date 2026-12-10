@@ -69,6 +69,7 @@ class Seen(NamedTuple):
     failing: frozenset = frozenset()  # the places a path rule that did not hold keeps open
     snap: Optional[str] = None  # the snapshot of the work it was seen at, where one was made
     pieces: dict = {}  # by (place, claim id), how each row of a piece stands now (recoil.Piece)
+    apart: tuple = ()  # the root's plans no approval here holds, which wait apart from the frame it reads
 
 
 def main() -> None:
@@ -274,6 +275,7 @@ def told(seen: Seen, whole: bool = False) -> str:
         lines += _place_told(seen, place, handles)
     for place in sorted(set(seen.sets) - set(seen.tree.frames)):  # a place the person ticked whose file is gone
         lines += [words.at(place), *_drift_told(seen, place)]
+    lines += [words.approved_apart(claims.file_of(""), len(seen.apart))] if seen.apart else []
     if recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing):
         holes = _holes(seen)
         lines.append(words.uncovered_here(holes) if holes else words.READY)
@@ -916,11 +918,14 @@ def see(
     counts as the person's is what approved.json and the switch hold and the watch took from their own hand both, so
     a tick or a switch another hand wrote is none. Only a kept reading whose evidence stands counts."""
     where, tree = machine.folder(project), claims.load(project)
-    (ticks, _, unticked), (on, unswitched) = approval.read(where), machine.switch_read(where)
+    (filed, kept, unticked), (on, unswitched) = approval.read(where), machine.switch_read(where)
     trust = trust if trust is not None else watch.trust(where)
-    ticks, sets, on = ticks & trust.ticks, trust.sets, on and trust.switch
+    ticks, sets, on = filed & trust.ticks, trust.sets, on and trust.switch
+    apart: tuple = ()
     if machine.held_by(project):  # ticks a pull could bring are never the person's
         ticks, sets, on = set(), {}, False
+    elif unticked is None:  # by the record as it stands: a plan it names stays, and is told as not approved
+        tree, apart = _apart(tree, filed, kept)
     noted = tuple(
         said
         for said, fault in (
@@ -955,7 +960,18 @@ def see(
         down, crossed = _opened(tree, lasts, sets)
         pieced = reading.pieces_now(project, where, tree, now, machine.readings(where, plans), down, on, until, crossed)
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
-    return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced)
+    return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart)
+
+
+def _apart(tree: claims.Tree, ticks: set, sets: dict) -> tuple[claims.Tree, tuple]:
+    """The tree less each plan of the root that the approval record here names nowhere, and those plans in order.
+    Such a plan is one another harness's writer left in the frame, or another hand wrote there: it waits apart,
+    neither counted, read nor in the way of ready, until it is approved here. The record is read as it stands, so a
+    plan it names stays in the tree, and what of it the person's own hand did not tick is told as not approved."""
+    apart = tuple(sorted(approval.unnamed(tree.frames.get(""), ticks, sets)))
+    if not apart:
+        return tree, ()
+    return claims.Tree(frames={**tree.frames, "": claims.without(tree.frames[""], apart)}, faults=tree.faults), apart
 
 
 def _marker(project: Path, where: Path, session: str, verb: str, name: str) -> str:
@@ -1567,6 +1583,7 @@ def _open_faults(seen: Seen, ran: frozenset = frozenset()) -> list[str]:
         words.still_failed(each["result"], each["name"]) for key, each in sorted(seen.lasts.items()) if key not in ran
     ]
     found += [seen.tree.faults[place] for place in sorted(seen.tree.faults)]
+    found += [words.approved_apart(claims.file_of(""), len(seen.apart))] if seen.apart else []
     for place in sorted(set(seen.sets) - set(seen.tree.faults)):
         drift = claims.drift(seen.tree.frames.get(place), seen.sets[place], seen.ticks, place)
         if drift:

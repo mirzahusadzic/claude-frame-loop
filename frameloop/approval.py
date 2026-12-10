@@ -89,6 +89,22 @@ def set_of(frame: dict) -> dict:
     return {"claims": [claim["words"] for claim in frame["claims"]], "holds": list(frame["holds"])}
 
 
+def unnamed(frame: Optional[dict], ticks: set[str], sets: dict) -> set:
+    """The plans of the root's frame that the record names nowhere, by no row's words in its set nor a tick of a row
+    or hold of theirs: plans approved elsewhere, or written there by another hand, which wait apart."""
+    if frame is None:
+        return set()
+    held = sets.get("", {})
+    said, holds = set(held.get("claims", [])), held.get("holds", [])
+    named = {
+        claims.plan_of(claim)
+        for claim in frame["claims"]
+        if claim["words"] in said or claims.claim_tick("", frame, claim) in ticks
+    }
+    named |= {claims.plan_of(hold) for hold in frame["holds"] if hold in holds or claims.hold_tick("", hold) in ticks}
+    return claims.plans(frame) - named
+
+
 def claim_is_persons(ticks: set[str], place: str, frame: dict, claim: dict) -> bool:
     return claims.claim_tick(place, frame, claim) in ticks
 

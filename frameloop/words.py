@@ -53,6 +53,10 @@ UNTOUCHED = "untouched: {paths}"
 # What is not as the person ticked it, and a check that did not hold, each a fault line of its own (FAULT): told as a
 # session starts and in the status, and after a turn's line, last.
 UNLIKE = "frame-loop: {file}: not as approved · open"
+# A plan no approval here holds, as another harness's writer leaves it in the frame: it waits apart, counted
+# by its plans, and is told once, as a standing fault is.
+APPROVED_APART = "frame-loop: {file}: {plans} approved elsewhere · waiting · not checked here"
+APART_PLANS = ("1 plan", "{n} plans")
 # Under it, what the person ticked against what stands, one under the other, as a block's rows are: a row that went,
 # a row that came, and the rest counted past SHOWN.
 DRIFT_ROW = "  {mark} {words}"
@@ -261,6 +265,7 @@ FAULTS = (
     SWITCH_UNREADABLE,
     MINE_NOT_PLAIN,
     UNLIKE,
+    APPROVED_APART,
     HOLD_GONE,
     LAST_FAILED,
 )
@@ -963,7 +968,7 @@ TOLD = (
         "As a session starts, and as the person asks for the status",
         (HEAD_OFF, HEAD_ON, NOT_GIT, NO_GIT, MACHINE_INSIDE, TICKS_UNREADABLE, SWITCH_UNREADABLE)
         + (MINE_NOT_PLAIN, NO_FRAME, PLACE, ROOT, CLAIM, PROJECTS_HERE, CLAIM_CLOSED, MISMATCH, HOLD_COMMAND)
-        + (HOLD_PATH, UNTOUCHED, UNLIKE, HOLD_GONE, LAST_FAILED)
+        + (HOLD_PATH, UNTOUCHED, UNLIKE, APPROVED_APART, HOLD_GONE, LAST_FAILED)
         + (
             RESULT_UNKNOWN,
             DRIFT_ROW,
@@ -1432,6 +1437,11 @@ def base(gone: str) -> str:
     """What a turn's change was read against, where the last base is gone, and why."""
     against = BASE_HEAD if gone.endswith("head") else BASE_PROMPT if gone.endswith("prompt") else BASE_EMPTY
     return (BASE_LOST if gone.startswith("lost") else BASE_GONE).format(base=against)
+
+
+def approved_apart(file: str, n: int) -> str:
+    """The plans of a frame file that no approval here holds, counted: they wait apart until one is taken on here."""
+    return APPROVED_APART.format(file=inert(file), plans=APART_PLANS[0] if n == 1 else APART_PLANS[1].format(n=n))
 
 
 def drift_row(way: str, said: str) -> str:

@@ -26,6 +26,7 @@ the root
 - path rule, {whose}: {words} (untouched: {paths})
 untouched: {paths}
 frame-loop: {file}: not as approved · open
+frame-loop: {file}: {plans} approved elsewhere · waiting · not checked here
 frame-loop: {file}: approved command or rule missing · still held: «{words}» ({detail})
 frame-loop: check «{words}»: {result} at its last run · open
 unknown · record changed by another hand
