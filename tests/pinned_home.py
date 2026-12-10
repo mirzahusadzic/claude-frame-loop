@@ -87,6 +87,7 @@ for _name in [name for name in os.environ if name.startswith("GIT_")]:
     del os.environ[_name]
 os.environ.pop("FRAME_LOOP_READER", None)
 os.environ.pop("CLAUDE_PROJECT_DIR", None)  # the host's folder for the session running the suite: no scene's
+os.environ.pop("FRAME_LOOP_IN_HOOK", None)  # machine.IN_HOOK: the mark of a hook running this suite as a check
 os.environ.update(
     {
         PIN: str(HOME),

@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -217,6 +218,15 @@ class HomeTests(unittest.TestCase):
             os.mkdir(made_up)
         with tempfile.TemporaryDirectory() as allowed:  # the system's temporary folder is the tests' own
             (Path(allowed) / "made-up").write_text("made up\n", "utf-8")
+
+    def test_a_suite_a_hook_runs_as_a_check_runs_without_the_hooks_mark(self):
+        """A check's command runs with the hook's mark, which refuses the person's own hand: the suite of frame-loop
+        itself, run as a check, takes it out first, or every test that approves would be refused."""
+        mark = f"os.environ.get({machine.IN_HOOK!r}, 'none')"
+        code = f"import sys; sys.path.insert(0, sys.argv[1]); import os, pinned_home; print({mark})"
+        env = {**os.environ, machine.IN_HOOK: "1"}
+        ran = subprocess.run([sys.executable, "-I", "-c", code, str(TESTS)], env=env, capture_output=True, text=True)
+        self.assertEqual((ran.returncode, ran.stdout.strip()), (0, "none"), ran.stderr)
 
     def test_a_child_started_without_the_pin_fails_the_test(self):
         with self.assertRaises(pinned_home.Reached):
