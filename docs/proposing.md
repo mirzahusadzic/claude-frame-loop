@@ -194,8 +194,8 @@ The keys, while the pane holds the keyboard:
 - <a id="n6"></a>**Nothing is built toward a plan before you approve it.** While a plan waits in the picker, every
   prompt tells the agent that nothing of it is approved and to build nothing toward it. Files changed while it waits
   open that turn's end with a failure, which the band shows as an alert until the plan is approved or withdrawn.
-- **The failure, as it reads.** «frame-loop: …: changed while … waited in the picker, and nothing of it is approved.
-  Approve it there, or send the change you want.» Files that hold nothing but blank space do not count.
+- **The failure, as it reads.** «frame-loop: …: changed · … in the picker · not approved». Files that hold nothing
+  but blank space do not count.
 
 #### Changing it
 

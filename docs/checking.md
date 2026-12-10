@@ -258,7 +258,7 @@ Claude goes on with these.
 #### When a check cannot run, or is switched off
 
 - <a id="n24"></a>**A check that could not run is a failure, owed to the next turn's end.** The turn says «frame-loop:
-  check: could not run for 2 rows: …; it runs again at the next turn's end», and the band shows the alert. The next
+  check: not run for 2 rows: … · next turn's end», and the band shows the alert. The next
   turn's end reads those rows along with its own, where their piece still stands as it was done.
 - **Why it could not run.** Gadfly may be missing or too old, the writer may not have answered in time, the change may
   hold a secret, the turn may have run out of time, or another turn's end may have held the check.

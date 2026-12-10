@@ -268,6 +268,19 @@ class PagesTests(unittest.TestCase):
                 with self.subTest(page=relative(page), script=script):
                     self.assertTrue((ROOT / script).is_file())
 
+    def test_a_line_of_the_tool_a_page_quotes_is_one_the_tool_says(self):
+        """Each «frame-loop: …» a page for people quotes is a sentence of `docs/told.md`, with what the tool fills in
+        given or left as an ellipsis, so a page never shows a line the tool no longer says."""
+        told = [line.strip() for line in (DOCS / "told.md").read_text("utf-8").splitlines() if "frame-loop: " in line]
+        parts = [re.split(r"\{[^}]*\}", line) for line in told]
+        # a sentence with words of its own beyond the shape, as «frame-loop: {thing}: {reason}» would match any line
+        said = [".+".join(map(re.escape, each)) for each in parts if len(re.findall(r"[a-z]{2,}", "".join(each))) > 3]
+        for page in [page for page in pages() if relative(page) not in MADE | PENDING]:
+            text = re.sub(r"\s+", " ", page.read_text("utf-8"))
+            for quoted in re.findall(r"«(frame-loop: [^»]*)»", text):
+                with self.subTest(page=relative(page), quoted=quoted):
+                    self.assertTrue(any(re.fullmatch(pattern, quoted) for pattern in said), quoted)
+
     def test_the_light_drawing_is_made_from_the_dark_and_the_figure_tells_no_removed_road(self):
         import importlib.util
 

@@ -141,7 +141,7 @@ Two promises hold how frame-loop itself behaves in your session, whatever the wo
   shown with every line break, control character, and mark that turns or hides text written as its escape. So no text
   can draw a line that looks like frame-loop's own.
 - <a id="n40"></a>**A hook never breaks your session.** A hook that fails says one sentence, «frame-loop: hook: failed
-  (…). Nothing it would check or tell here was done, and Claude goes on.»
+  (…) · nothing checked», and Claude goes on.
 - **Where it stands aside.** Outside a git repository, or where git cannot run, frame-loop stands aside and says so. In
   its own folders, where the writer runs, every hook stands aside.
 - **Never waiting on its lock.** Where the watch's lock cannot be had within two seconds, the event says it was not
