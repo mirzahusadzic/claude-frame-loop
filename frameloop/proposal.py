@@ -21,7 +21,8 @@ from typing import NamedTuple, Optional
 from frameloop import approval, claims, host, ledger, machine, words
 
 CLOSE = "close"  # a proposal built from the frame's tasks, to close them as they stand
-KINDS = ("piece", CLOSE)
+TAKE = "take"  # a proposal built from a plan approved elsewhere, to take it on here as it stands
+KINDS = ("piece", CLOSE, TAKE)
 KEYS = ("kind", "place", "title", "items", "holds", "reason")
 ITEM_KEYS = ("words", "of", "narrows", "owner", "step", "predicts")
 ASK = "ask"  # an item's optional question of the session's own, where it says more, less or other than the person
@@ -163,7 +164,7 @@ def settled(project: Path, where: Path, held: dict) -> list[list[str]]:
     an unknown they took as a risk, in a piece that predicts it passes and so holds none that needs opening. The
     picker shows the same question about the same words as answered, so a plan laid out again asks nothing twice; a
     part the plan's reason is about is asked again. Display alone: the writer reads none."""
-    if held.get("kind") == CLOSE or held.get("reason") is None:
+    if held.get("kind") in (CLOSE, TAKE) or held.get("reason") is None:
         return []
     place = held["place"]
     frame = claims.load(project).frames.get(place)
@@ -594,6 +595,8 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
     before = tree.frames.get(place) or claims.empty_pieces(place)
     if proposal["kind"] == CLOSE:  # a close leaves every plan and every other row exactly where it stands
         return {place: _closed_frame(before, proposal)}, {}
+    if proposal["kind"] == TAKE:  # a take-on writes nothing new: the frame stands as the other writer left it
+        return {place: before}, {}
     gone = set(finished) - {plan}
     frame = claims.without(before, gone)
     leaving = {each: claims.only(before, each) for each in gone if claims.plans(claims.only(before, each))}
@@ -637,7 +640,7 @@ def left_out(project: Path, proposal: dict, finished=frozenset()) -> list[str]:
 def leaving(project: Path, proposal: dict) -> list[str]:
     """The words of each row and check a plan laid out again would leave, in the frame's order: its rows, then its
     checks. A new plan lays nothing out again, so it leaves none."""
-    if proposal.get("kind") == CLOSE or proposal.get("reason") is None or proposal.get("plan") is None:
+    if proposal.get("kind") in (CLOSE, TAKE) or proposal.get("reason") is None or proposal.get("plan") is None:
         return []
     place, plan = proposal["place"], proposal["plan"]
     tree = claims.load(project)
@@ -752,6 +755,12 @@ def _ticks(
 ) -> list:
     """What the person ticks: each claim they picked, the proposal's holds, and whatever else the writing changed."""
     frame = after.frames[place]
+    if proposal["kind"] == TAKE:  # every row and check of the plan taken on, as it stands
+        mine = claims.only(frame, plan)
+        return sorted(
+            {*(claims.claim_tick(place, frame, claim) for claim in mine["claims"])}
+            | {claims.hold_tick(place, hold) for hold in mine["holds"]}
+        )
     if proposal["kind"] == CLOSE:
         return sorted(
             claims.claim_tick(place, frame, claim)
@@ -907,6 +916,23 @@ def closing(frame: dict, title: str, reason: dict) -> dict:
     }
 
 
+def taking(frame: dict, title: str, reason: dict, plan: str) -> dict:
+    """A proposal built from the frame as it stands: every row, check and item found of a plan no approval here
+    names, to take it on whole with one press. Nothing is asked of a row, and approving it writes nothing new to
+    the frame: it ticks the plan as the person's here."""
+    mine = claims.only(frame, plan)
+    return {
+        "kind": TAKE,
+        "place": "",
+        "title": title,
+        "items": [_bare(each) for each in mine["claims"]],
+        "holds": [{key: value for key, value in each.items() if key != "plan"} for each in mine["holds"]],
+        "found": [{key: value for key, value in each.items() if key != "plan"} for each in mine.get(claims.FOUND, [])],
+        "reason": {**reason, "about": list(dict.fromkeys(abouts(reason))), "kept": True},
+        "plan": plan,
+    }
+
+
 def _tasks(frame: dict, extras: bool = True) -> dict[str, dict]:
     """Each row of a frame a close may name, by its words: each task, and, with `extras`, each extra, a piece the
     person kept that rests on no task, as the picker numbers them both."""
@@ -1007,7 +1033,8 @@ def _risks(proposal: dict) -> set:
 def _form(proposal) -> None:
     built = isinstance(proposal, dict) and proposal.get("kind") == "piece"
     closing = isinstance(proposal, dict) and proposal.get("kind") == CLOSE
-    more = PIECE_KEYS if built else ((claims.FOUND,) if closing else ())
+    taking = isinstance(proposal, dict) and proposal.get("kind") == TAKE
+    more = PIECE_KEYS if built else ((claims.FOUND,) if closing or taking else ())
     claims.keys_of(proposal, words.PROPOSAL_ITSELF, KEYS + more, ("id", "plan"))
     claims.need(proposal["kind"] in KINDS, "kind", "kind", proposal["kind"])
     claims.need(claims.is_place(proposal["place"]), "place", "place", proposal["place"])
@@ -1026,7 +1053,7 @@ def _form(proposal) -> None:
             proposal["reason"].get("kept", True) is True, "reason.kept", "kept-true", proposal["reason"].get("kept")
         )
         claims.one_line(proposal["reason"]["words"], "reason.words")
-        if closing:
+        if closing or taking:
             claims.need(len(abouts(proposal["reason"])) > 0, "reason.about", "lines", proposal["reason"]["about"])
             for each in abouts(proposal["reason"]):
                 claims.one_line(each, "reason.about")
@@ -1034,7 +1061,9 @@ def _form(proposal) -> None:
             claims.one_line(proposal["reason"]["about"], "reason.about")
         if closing:
             _close_form(proposal)
-    elif closing:
+        if taking:
+            _take_form(proposal)
+    elif closing or taking:
         raise claims.Unformed("reason", "keys", proposal["reason"], (("words", "about"), ("kept",)))
     if built:
         _piece(proposal)
@@ -1050,6 +1079,19 @@ def _close_form(proposal: dict) -> None:
     claims.need([item["words"] for item in tasks] == named, "items", "claims", [item["words"] for item in tasks])
     for item in tasks:
         claims.need(item.get(ASK) == words.CLOSE_ASK, f"items.{item['words']}.{ASK}", "line", item.get(ASK))
+    _found_form(proposal)
+
+
+def _take_form(proposal: dict) -> None:
+    """A take-on carries its plan's rows as they stand and asks nothing of them, so one press takes it on."""
+    claims.need("plan" in proposal, "plan", "line", proposal.get("plan"))
+    for item in proposal["items"]:
+        claims.need(ASK not in item, f"items.{item['words']}.{ASK}", "line", item.get(ASK))
+    _found_form(proposal)
+
+
+def _found_form(proposal: dict) -> None:
+    """The items found a proposal built from the frame carries, each in a ledger's form."""
     found = proposal.get(claims.FOUND, [])
     claims.need(isinstance(found, list), claims.FOUND, "list", found)
     for n, each in enumerate(found):

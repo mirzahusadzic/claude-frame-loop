@@ -908,3 +908,16 @@ test('a close asks an extra it names its own question, and tells it closed as an
   const answered = at(o, { type: 'go', stop: only!.id }, { type: 'yes' })
   assert.deepEqual(answersTold(answered), [LABELS.answeredYes, `  1   ${LABELS.extra}The list prints in colour. · ${LABELS.counts.rest}`])
 })
+
+test('a take-on asks nothing, so it opens on OK and one press takes the plan on as it stands', () => {
+  const task = { words: 'Notes can be exported.', of: 'Notes can be exported.', narrows: null, owner: 'parts', step: null,
+    predicts: 'fulfilled', ledger: { id: 'B0', layer: 'user_posture', role: 'commitment', provenance: 'declared', status: 'established', rests: [] } }
+  const o = opened({ id: 't1', kind: 'take', place: '', title: 'Take it on', split: null, options: null, found: [], holds: [],
+    reason: { words: 'It was approved in another harness.', about: ['Notes can be exported.'] }, items: [task] })
+  assert.deepEqual(rowsOf(o).filter(r => r.status === 'Review').map(r => r.text), []) // nothing to answer
+  assert.ok(isOffered(o))
+  assert.equal(o.cursor, 'ok')
+  const drawn = plain(paneScreen(o, 80, 40, 'shop')).join('\n')
+  assert.ok(drawn.includes('Notes can be exported.'), drawn)
+  assert.ok(drawn.includes(LABELS.ok), drawn)
+})

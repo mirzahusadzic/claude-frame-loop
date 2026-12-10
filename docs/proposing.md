@@ -248,6 +248,8 @@ A plan in the frame file that no approval on this machine holds waits apart, so 
   wrote into the file.
 - **How it waits.** It is not counted, checked or finished, and keeps nothing open. The turn's end says so once, as
   «frame-loop: .frame/frame.json: 1 plan approved elsewhere · waiting · not checked here».
+- **Taken on in one press.** Ask the agent to take it on: the picker shows the plan as it stands, and one press makes
+  it yours here, with nothing in the file changed. Its work is then carried, done and checked as any plan's.
 
 ---
 

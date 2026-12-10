@@ -6,10 +6,10 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import json
 import unittest
 
-from scene import Scene, claim, frame
+from scene import Scene, by_command, claim, declared, entry, frame, lay, on_item
 from test_plans import PA, PB, F, approve, command_plan, finished_frame
 
-from frameloop import claims, hooks, recoil, words
+from frameloop import claims, hooks, proposal, recoil, words
 from frameloop import piece as pieces
 
 ELSEWHERE = "Notes can be exported."  # the task of the plan another harness approved
@@ -90,6 +90,104 @@ class ToldOnceTests(unittest.TestCase):
         approved_elsewhere(scene, elsewhere_task(), claim("Notes can be shared.", owner="parts", step=None, plan="C"))
         told = words.approved_apart(claims.file_of(""), 2).removeprefix("frame-loop: ")
         self.assertIn(told, scene.person(lambda: None))
+
+
+TAKE_REASON = {"words": "It was approved in another harness, and the work goes on here.", "about": [ELSEWHERE]}
+EXPORTED = "Notes leave as files here."  # the other plan's piece
+
+
+def export_draft():
+    """The plan the other harness approves: a declared task, and a piece whose command shows it."""
+    command = entry("B1", "The export command passes.", by_command("Run it.", "true"), rests=[on_item("B0")])
+    return lay([declared("B0", ELSEWHERE), command], [(EXPORTED, ["B1"])], title="Export", asked=ELSEWHERE)
+
+
+def approve_all(scene, draft):
+    """A plan proposed and approved whole, every row ticked: what approve answered."""
+    kept = scene.propose(draft, current=True)
+    assert kept["id"] is not None, kept
+    _, shown = scene.by_hand("show", kept["id"])
+    ticked = ",".join(str(n) for n in range(len(shown["proposal"]["items"])))
+    code, answer = scene.approving(kept["id"], "--ticked", ticked)
+    assert code == 0, answer
+    return answer
+
+
+def approved_there(test, scene, draft=None) -> str:
+    """A plan approved through another machine folder, as another harness approves it, its rows and holds written
+    into this project's frame as that harness's writer left them: its plan."""
+    there = Scene(test, name=scene.project.name)
+    approve_all(there, draft or export_draft())
+    theirs = there.framed()
+    path = scene.project / claims.file_of("")
+    held = json.loads(path.read_text("utf-8"))
+    for key in ("claims", "holds", claims.FOUND):
+        if theirs.get(key):
+            held[key] = [*held.get(key, []), *theirs[key]]
+    path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    return claims.plan_of(theirs["claims"][0])
+
+
+def taken(scene, about=(ELSEWHERE,)):
+    """The session's take-on, a reason alone naming a waiting plan's task: what propose kept, and show gave."""
+    kept = scene.propose(lay([], [], title="Take it on", reason={**TAKE_REASON, "about": list(about)}))
+    assert kept["id"] is not None, kept
+    code, shown = scene.by_hand("show", kept["id"])
+    assert code == 0, shown
+    return kept, shown
+
+
+class TakeOnTests(unittest.TestCase):
+    def test_a_reason_naming_a_waiting_plans_task_offers_its_whole_plan_as_it_stands(self):
+        scene = ordered(self)
+        plan = approved_there(self, scene)
+        self.assertEqual(hooks.see(scene.project).apart, (plan,))
+        _, shown = taken(scene)
+        held = shown["proposal"]
+        self.assertEqual((held["kind"], held["plan"]), (proposal.TAKE, plan))
+        theirs = [each["words"] for each in scene.framed()["claims"] if claims.plan_of(each) == plan]
+        self.assertEqual([item["words"] for item in held["items"]], theirs)
+        self.assertEqual([item.get("ask") for item in held["items"]], [None] * len(theirs))  # one press: none asked
+
+    def test_one_press_takes_it_on_and_leaves_the_frame_file_as_it_was(self):
+        scene = ordered(self)
+        approved_there(self, scene)
+        before = scene.framed()
+        kept, shown = taken(scene)
+        ticked = ",".join(str(n) for n in range(len(shown["proposal"]["items"])))
+        code, answer = scene.approving(kept["id"], "--ticked", ticked)
+        self.assertEqual(code, 0, answer)
+        self.assertEqual(scene.framed(), before)
+        self.assertIsNone(answer.get("retired"), answer)
+        self.assertEqual(hooks.see(scene.project).apart, ())
+
+    def test_a_plan_taken_on_is_counted_and_checked_like_one_made_here(self):
+        scene = ordered(self)
+        approved_there(self, scene)
+        kept, shown = taken(scene)
+        ticked = ",".join(str(n) for n in range(len(shown["proposal"]["items"])))
+        scene.approving(kept["id"], "--ticked", ticked)
+        seen = hooks.see(scene.project)
+        self.assertIn(ELSEWHERE, [each for _, _, each in pieces.numbered(seen.tree)[0]])
+        for row in seen.tree.frames[""]["claims"]:
+            with self.subTest(row=row["words"]):
+                self.assertNotEqual(seen.shown[("", claims.row_id("", row))].tension, "project")  # the person's
+        self.assertNotIn("not as approved", scene.person(lambda: None))
+
+    def test_a_reason_naming_a_task_approved_here_still_closes_it(self):
+        scene = Scene(self)
+        approve_all(scene, export_draft())
+        _, shown = taken(scene)
+        self.assertEqual(shown["proposal"]["kind"], proposal.CLOSE)
+
+
+class NamesTests(unittest.TestCase):
+    def test_the_new_sentences_name_no_harness(self):
+        said = [words.APPROVED_APART, *(f"{state} {act}" for state, act in words.NEXT_ACTS if "elsewhere" in state)]
+        self.assertEqual(len(said), 2)  # the waiting plans told once, and the next act that takes one on
+        for each in said:
+            with self.subTest(sentence=each):
+                self.assertNotRegex(each.lower(), r"claude|codex|harness|agent")
 
 
 if __name__ == "__main__":

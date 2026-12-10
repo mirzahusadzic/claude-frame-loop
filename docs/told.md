@@ -91,6 +91,7 @@ frame-loop · next acts
   not read, next turn's end → nothing: it is read at the next turn's end
   frame file, left out → mend the file by the rule named
   not as approved → propose the plan again
+  approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
   extra → close it, or bring it into the plan
   taken over → propose the reason alone, to close it
 frame-loop · carry: `: frame-loop carries <handle>` before a piece's edits · done: `: frame-loop done <handle>` · each alone in a shell call · a carry ends with its turn

@@ -42,6 +42,7 @@ NEXT_ACT · test_hooks.StartTests
   not read, next turn's end → nothing: it is read at the next turn's end · test_hooks.StartTests
   frame file, left out → mend the file by the rule named · test_hooks.StartTests
   not as approved → propose the plan again · test_hooks.StartTests
+  approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on · test_hooks.StartTests
   extra → close it, or bring it into the plan · test_hooks.StartTests
   taken over → propose the reason alone, to close it · test_words.WordsTests
 REST · test_words.WordsTests

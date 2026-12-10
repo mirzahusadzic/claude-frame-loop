@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from frameloop import claims, hooks, host, ledger, machine, piece, proposal, reading, watch, words, work
+from frameloop import approval, claims, hooks, host, ledger, machine, piece, proposal, reading, watch, words, work
 
 RUN_COUNTS = ("tokens", "writer", "records")  # what a run under `now` counts of its spend
 
@@ -94,7 +94,7 @@ def propose(file: Path, again: bool = False) -> int:
     else:
         if isinstance(held, dict) and "kind" not in held:
             return _laid(project, held, again)
-        closing = isinstance(held, dict) and held.get("kind") == proposal.CLOSE
+        closing = isinstance(held, dict) and held.get("kind") in (proposal.CLOSE, proposal.TAKE)
         found = proposal.faults(held) or ([] if closing else _reason(project, held))
         if not found and closing:
             found = [words.NOT_PROPOSED]
@@ -126,6 +126,9 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
     tree = claims.load(project)
     root = tree.frames.get("")
+    taken = _waiting_plan(project, draft, root)
+    if taken is not None:  # a reason alone naming a task of a plan approved elsewhere: that plan, taken on whole
+        return _take_laid(project, draft, root, taken, again)
     if _close_draft(draft, root):  # the frame already holds every row the named tasks need
         return _close_laid(project, draft, root, again)
     if _listed_with_items(draft):  # with items, a reason is about one row: a list of them is a close's alone
@@ -223,6 +226,30 @@ def _task_left_out(draft: dict, root: Optional[dict]) -> bool:
     return any(each not in words_ and (tasks[each].get("ledger") or {}).get("id") not in ids for each in about)
 
 
+def _waiting_plan(project: Path, draft: dict, root: Optional[dict]) -> Optional[str]:
+    """The plan a reason alone takes on: the one plan whose rows it names, where the approval record here, read
+    whole, names that plan nowhere. None for any other draft, which closes or lays out as before."""
+    reason = draft.get("reason")
+    if root is None or not isinstance(reason, dict) or draft.get("items") or draft.get("order"):
+        return None
+    filed = approval.read(machine.folder(project))
+    if filed.fault is not None or machine.held_by(project):
+        return None
+    named = set(proposal.abouts(reason))
+    plans = {claims.plan_of(claim) for claim in root["claims"] if claim["words"] in named}
+    waiting = approval.unnamed(root, filed.ticks, filed.sets)
+    return next(iter(plans)) if len(plans) == 1 and plans <= waiting else None
+
+
+def _take_laid(project: Path, draft: dict, root: dict, plan: str, again: bool) -> int:
+    """A plan approved elsewhere, kept as a take-on of it whole, as the frame holds it."""
+    held = proposal.taking(root, draft["title"], draft["reason"], plan)
+    found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(hooks.see(project)))
+    if found:
+        return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
+    return _kept(project, held, again)
+
+
 def _close_laid(project: Path, draft: dict, root: Optional[dict], again: bool) -> int:
     """A reason-only draft, or one naming only its tasks, kept as the close of the tasks the frame holds. A task that
     has passed is left as it is, and the answer says so; where every task named has passed, nothing is kept."""
@@ -279,7 +306,7 @@ def _past_bound(draft: dict) -> bool:
 
 def _kept(project: Path, held: dict, again: bool, told: str = "") -> int:
     """A proposal in its form kept, but where rows look like several claims and it was not sent again as it was."""
-    asked_once = again or held.get("kind") == proposal.CLOSE
+    asked_once = again or held.get("kind") in (proposal.CLOSE, proposal.TAKE)  # rows as the frame holds them
     rows = [] if asked_once else proposal.several_rows(held)
     lone = [] if asked_once else proposal.lone_commands(held)
     if rows or lone:  # asked once each, and the same draft sent again is kept as written
@@ -422,7 +449,8 @@ def show(ref: str) -> int:
         return _answer({"proposal": None, "said": refused or words.no_proposal(ref)}, 1)
     where = machine.folder(project)
     items = held[0]["items"]
-    if held[0].get("kind") == proposal.CLOSE:  # a close writes states alone, and asks no reader anything
+    if held[0].get("kind") in (proposal.CLOSE, proposal.TAKE):  # a close writes states alone, a take-on ticks
+        # alone, and neither asks a reader anything
         parts, tasks, calls = 0, 0, 0
     else:
         finished = hooks.finished(hooks.see(project))

@@ -412,6 +412,7 @@ NEXT_ACTS = (
     ("not read, next turn's end", "nothing: it is read at the next turn's end"),
     ("frame file, left out", "mend the file by the rule named"),
     ("not as approved", "propose the plan again"),
+    ("approved elsewhere, waiting", "propose the reason alone naming one of its tasks, to take that plan on"),
     ("extra", "close it, or bring it into the plan"),
     ("taken over", "propose the reason alone, to close it"),
 )

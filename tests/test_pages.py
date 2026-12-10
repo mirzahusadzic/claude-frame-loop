@@ -431,8 +431,8 @@ class PagesTests(unittest.TestCase):
 
         rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
         self.assertIn("Another plan kept while one is open takes its place", rows)
-        # the picker lets a proposal of another place or kind wait; a plan and a close are the two kinds here
-        self.assertEqual(proposal.KINDS, ("piece", "close"))
+        # the picker lets a proposal of another place or kind wait: a plan, a close and a take-on are the kinds here
+        self.assertEqual(proposal.KINDS, ("piece", "close", "take"))
 
     def test_a_plan_first_is_said_as_asked_of_the_agent_never_as_held(self):
         readme = (ROOT / "README.md").read_text("utf-8").replace("\n  ", " ").replace("\n", " ")
