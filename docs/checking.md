@@ -301,6 +301,8 @@ Claude goes on with these.
 - <a id="n27"></a>**A turn's end stays within its time, and tells what it spent.** Everything it does is bounded by the
   540 seconds it has, and each program it runs is stopped at its own bound. What the check spent, in tokens or else in
   model calls, is told once on the turn's line and added to the session's count on the band.
+- **A slow check fails alone.** Each of your commands may take the time left, less 30 seconds for each command still to
+  come, so one that runs too long is told as timed out and the ones after it still run.
 - **It never holds your prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how
   far it is. A message you send meanwhile waits and goes in as it ends, and a new proposal waits too.
 - **A session closed while a check runs.** The check is cut, and what it had written is kept. The next session still

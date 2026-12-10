@@ -16,6 +16,8 @@ from typing import Callable, Optional
 from frameloop import approval, claims, now, piece, words, work
 
 NOT_STARTED = (126, 127)  # the shell's exit for a command it could not execute, or could not find
+RESERVE = 30.0  # seconds a turn's end keeps for each command still to come, so one slow command fails alone
+MOMENT = 1.0  # the least time a command is given, however many follow it
 
 
 def checks(tree: claims.Tree, ticks: set[str], changed: list[str], sets: Optional[dict] = None) -> list[tuple]:
@@ -62,6 +64,12 @@ def due(tree: claims.Tree, addresses: dict, kept: set, sets: Optional[dict] = No
     return found
 
 
+def share(left: float, after: int) -> float:
+    """The seconds a command may take of the `left` a turn's end has: all of it where none follows, else less a reserve
+    for each command still to come, and never less than a moment."""
+    return left if after == 0 else max(MOMENT, left - after * RESERVE)
+
+
 def to_run(found: list[tuple]) -> int:
     """How many of the commands due will run: all but those that held at the same content before."""
     return sum(1 for *_, held in found if not held)
@@ -81,12 +89,15 @@ def done(
     checks, results = [], {}
     if to_run(found):  # the person's commands may run for minutes: the band says so while they do
         now.doing(words.now_commands(to_run(found)))
+    after = to_run(found)
     for place, thing, key, checked, held in found:
         if held:  # the same command at the same content: checked once
             checks.append(("command", thing["words"], "held", [], key, place))
             continue
+        after -= 1  # the commands still to come after this one, each kept its reserve
+        own = min(deadline, time.monotonic() + share(deadline - time.monotonic(), after))
         persons = _persons(ticks, current, place, thing)
-        kind, name, result, extras, code = _run("command", thing["words"], thing["command"], persons, project, deadline)
+        kind, name, result, extras, code = _run("command", thing["words"], thing["command"], persons, project, own)
         checks.append((kind, name, result, extras, key, place, code))  # how it ended, last, for the block's row
         results[checked] = result
     return checks, results

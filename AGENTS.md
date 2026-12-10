@@ -471,7 +471,7 @@ These keep [a turn's end within its time](docs/checking.md#n27). Each hook has t
 
 | Hook, and its limit | What runs, and the time each part may take |
 | --- | --- |
-| `Stop`, 600 s | Run behind the prompt by the band (below), the host's own hook answering at once. One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, then under `commands.lock` the done pieces' commands and the commit. Then under `reading.lock`, waited for until 60 s before it: the writer's calls, each 180 s or what is left, `account.WRITERS` at once and none asked again once late; each Gadfly run, asked once more after 5 s where the router refused every call; what holds. A part with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
+| `Stop`, 600 s | Run behind the prompt by the band (below), the host's own hook answering at once. One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, then under `commands.lock` the done pieces' commands, each taking what is left less `hold.RESERVE` for each one still to come (`hold.share`), and the commit. Then under `reading.lock`, waited for until 60 s before it: the writer's calls, each 180 s or what is left, `account.WRITERS` at once and none asked again once late; each Gadfly run, asked once more after 5 s where the router refused every call; what holds. A part with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
 | `PreToolUse`, 600 s | The watch alone. |
 | `PostToolUse`, 600 s | A shell call's marker, which calls no model; then the watch. |
 | `SessionStart`, 30 s | The watch and the snapshot, and kept evidence read again in `hooks.SEE_SECONDS`. |
