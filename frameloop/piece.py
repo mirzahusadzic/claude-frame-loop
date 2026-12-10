@@ -614,10 +614,18 @@ def _kept_owners(held: work.Chain, upto: int) -> tuple[Optional[str], dict]:
     return (first.tree if first is not None else None), {}
 
 
+def carried_on(rows: list, session: str) -> Optional[str]:
+    """The piece a session's last marker in `rows` carries, where that marker carries and no done came after it: a
+    carry lasts into the session's next turns until its done or the next carry. None otherwise."""
+    marks = [row for row in rows if row.get("session") == session and row.get("event") == "marker"]
+    return marks[-1].get("claim") if marks and marks[-1].get("verb") == "carries" else None
+
+
 def turn_owners(project: Path, where: Path, held: work.Chain, rows: list, session: str, now: str) -> tuple:
     """The owner of each line of the work as this turn's end leaves it: from the owners the last turn's end kept,
     each stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries`
-    marker of this session's turn to its next marker. What changed before the turn's prompt is no turn's, UNSAID;
+    marker of this session's to its next marker, a carry an earlier turn left standing holding the turn's start
+    (`carried_on`). What changed before the turn's prompt is no turn's, UNSAID;
     where an approval follows the last turn and no prompt follows it, the proposal's tree stands as that prompt, so work
     before approval stays UNSAID. What the turn changed while no piece was carried is UNSAID too: no piece takes a line
     it did not carry, later or in another turn. A marker bounds a window by the snapshot it kept (`hooks._window`).
@@ -636,7 +644,7 @@ def turn_owners(project: Path, where: Path, held: work.Chain, rows: list, sessio
     current = [row for row in found if watch.after(row, boundary)]
     start = (found if boundary is None else current)[:1]
     base = start[0]["tree"] if start else _approved_base(rows, boundary)
-    owner: Optional[str] = UNSAID
+    owner: Optional[str] = carried_on(rows[: last + 1], session) or UNSAID  # a carry the turn before left standing
     if base is not None:  # what changed before the turn's prompt, or the approval where none follows it, is no turn's
         owners, paths = _followed(project, where, owners, tree, base, UNSAID)
         strayed |= set(paths)

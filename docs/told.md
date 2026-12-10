@@ -94,7 +94,7 @@ frame-loop · next acts
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
   extra → close it, or bring it into the plan
   taken over → propose the reason alone, to close it
-frame-loop · carry: `: frame-loop carries <handle>` before a piece's edits · done: `: frame-loop done <handle>` · each alone in a shell call · a carry ends with its turn
+frame-loop · carry: `: frame-loop carries <handle>` before a piece's edits · done: `: frame-loop done <handle>` · each alone in a shell call · a carry lasts until its done or the next carry
 frame-loop · propose: mcp__frame-loop__propose · title alone first, then the ledger its prompt asks for · the picker opens at once in a pane of its own, with nothing more checked before approval · one sentence pointing to it · nothing retold
 frame-loop · reframe: a ledger with items, every row at once, a task left out stays · close as it stands: propose a title and a reason whose `about` names its words, with no items · each asked of the person · their yes closes it, never as passed
 ````

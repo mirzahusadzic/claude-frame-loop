@@ -95,10 +95,10 @@ class FootprintTests(unittest.TestCase):
         scene, handle = approved(self)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle[P]}")
         self.assertEqual(footprint(scene), ["list.py"])
-        work_on(scene, {"other.py": "unrelated\n"})  # a turn that declares nothing is no piece's
-        self.assertEqual(footprint(scene), ["list.py"])
+        work_on(scene, {"other.py": "more of it\n"})  # a turn that declares nothing: the carry before stands
+        self.assertEqual(footprint(scene), ["list.py", "other.py"])
         work_on(scene, {"empty.py": "print()\n"}, f"done {handle[P]}")  # the turn that ends it is its own too
-        self.assertEqual(footprint(scene), ["empty.py", "list.py"])
+        self.assertEqual(footprint(scene), ["empty.py", "list.py", "other.py"])
         self.assertEqual(
             pieces.turns(chain(scene), row_id(scene, P)),
             [n for n, snap in enumerate(chain(scene).snaps) if row_id(scene, P) in snap.carries + snap.done],

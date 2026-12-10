@@ -394,8 +394,8 @@ def after(event: dict, project: Path) -> tuple:
 
 def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]:
     """A call that changed files of a plan's work while its session carries no piece in this turn, told in that call's
-    own result, while the agent can still carry the piece and do the work again: a carry ends with its turn, and a
-    `done` ends it too. Kept by its snapshot, so the next call tells only what it changed itself. Nothing for a call
+    own result, while the agent can still carry the piece and do the work again: a carry lasts until its `done`
+    or the next carry. Kept by its snapshot, so the next call tells only what it changed itself. Nothing for a call
     that changes nothing, with no plan, or where no snapshot can be had."""
     if event["hook_event_name"] != "PostToolUse" or event.get("tool_name") not in EDITS:
         return []
@@ -408,7 +408,8 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
         if row.get("session") == session and isinstance(row.get("tree"), str)
     ]
     marks = [row for row in mine if row.get("event") == "marker"]
-    if not planned or not mine or (marks and marks[-1].get("verb") == "carries"):
+    carried = marks[-1].get("verb") == "carries" if marks else piece.carried_on(rows, session) is not None
+    if not planned or not mine or carried:  # a carry this turn, or one an earlier turn left standing
         return []
     try:
         now = work.snapshot(project, where)
@@ -497,7 +498,7 @@ def _stop(event: dict, project: Path) -> tuple:
         seen = see(project, now, trust, deadline)
         rows = _recorded(where)
         unplanned = _outside_kept(seen, rows)  # until this turn's own change says more
-        mine = reading.declared(rows, session)
+        mine = reading.declared(rows, session) or _carried_before(rows, session)  # this turn's, or one left standing
         finished = reading.declared(rows, session, "done")
         began = getattr(_began(held, session), "commit", None)
         if held.snaps and held.snaps[0].lost and held.snaps[0].commit == began and gone is None:
@@ -1410,6 +1411,21 @@ def _outside_kept(seen: Seen, rows: list) -> list[str]:
         blank = work.blank(seen.project, seen.where, seen.snap, [path for path in paths if path in there])
         paths = [path for path in paths if path in there and path not in blank]
     return paths
+
+
+def _carried_before(rows: list, session: str) -> dict:
+    """The piece an earlier turn of the session left carried, with no done since, as `reading.declared` gives a
+    turn's own: a carry lasts until its done or the next carry. Nothing where none stands."""
+    last = max(
+        [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session], default=-1
+    )
+    claim = piece.carried_on(rows[: last + 1], session)
+    found = [
+        row
+        for row in rows[: last + 1]
+        if row.get("event") == "carries" and row.get("session") == session and row.get("claim") == claim
+    ]
+    return {(found[-1].get("place"), claim): found[-1].get("words")} if claim is not None and found else {}
 
 
 def _undeclared(seen: Seen, ours: list[str], mine: dict, finished: dict, strayed) -> list[str]:

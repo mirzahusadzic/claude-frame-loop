@@ -418,7 +418,7 @@ NEXT_ACTS = (
 )
 CARRY = (
     "frame-loop · carry: `: frame-loop carries <handle>` before a piece's edits · done: `: frame-loop done <handle>` "
-    "· each alone in a shell call · a carry ends with its turn"
+    "· each alone in a shell call · a carry lasts until its done or the next carry"
 )
 SETTLE = (
     "frame-loop · reframe: a ledger with items, every row at once, a task left out stays · close as it stands: "

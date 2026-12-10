@@ -16,7 +16,7 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 - <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
   piece is carried, one line says how many files changed with no piece carried. The band shows it as its alert.
 - **Told in the call.** An edit or a shell call that changes the plan's work while no piece is carried is told so in
-  its own result, with the files it changed. A carry ends with its turn, and with the piece's done.
+  its own result, with the files it changed. A carry lasts into later turns until the piece's done or the next carry.
 - **No piece's for good.** Work done while no piece is carried is no piece's: it stands around a piece's lines as context, never as its change. A
   piece carried later never takes it, in that turn or another.
 - **Until no such line is left.** The line stays at every later turn's end, and the band counts those files at rest,

@@ -627,6 +627,7 @@ class DeclaredTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Declare it.")
         scene.shell(f": frame-loop carries {handle}", call="c1")
         scene.write("flag.py", "utc = False\n")  # changed while a piece is declared: covered
+        scene.shell(f": frame-loop done {handle}", call="d1")  # its done ends the carry
         said, counted = person()
         self.assertNotIn(held, said)
         self.assertEqual(counted, 0)

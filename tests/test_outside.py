@@ -173,7 +173,7 @@ class StrayCallTests(unittest.TestCase):
         out = scene.call(lambda: scene.write("rules.py", OUTSIDE), tool="Write", call="stray-3")
         self.assertIn(words.strayed(["rules.py"]), self.told(out))  # this call's change alone
 
-    def test_an_edit_inside_a_carry_is_told_nothing_and_a_carry_ends_with_its_turn_and_its_done(self):
+    def test_an_edit_inside_a_carry_is_told_nothing_and_a_carry_lasts_until_its_done(self):
         scene, handle = obeying(self)
         scene.hook("UserPromptSubmit", prompt="Sort the notes.")
         scene.shell(f": frame-loop carries {handle}", call="carry-1")
@@ -188,7 +188,7 @@ class StrayCallTests(unittest.TestCase):
         scene.hook("Stop", stop_hook_active=False)
         scene.hook("UserPromptSubmit", prompt="Once more.")
         out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)[::-1]\n"), tool="Edit", call="next")
-        self.assertIn(words.strayed(["list.py"]), self.told(out))  # the carry of the turn before ended with it
+        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])  # it stands until done
 
     def test_a_call_with_no_plan_a_read_a_failure_or_no_snapshot_tells_nothing(self):
         scene = Scene(self)
