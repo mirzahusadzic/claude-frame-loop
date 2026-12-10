@@ -244,7 +244,7 @@ These keep [tasks in your words](docs/proposing.md#n4): from a ledger in its for
 - **Its step** is made by code from its parts (`ledger._step`); a piece its commands alone show has none, and is never read.
 - **Above and beside.** A declared commitment is a task, carried by a step or not (`ledger.above_ask`), a path rule the root's, and every other item found. Work that rests on no declared commitment is asked as extra (`words.LEDGER_EXTRA`).
 - **One walk.** `ledger._acyclic` marks cycles in one walk of the draft, and `ledger._roots` keeps a one-reference chain's roots once (`ledger.build`), so proposal work grows with its rows, not their square.
-- **Where a ledger goes.** An id the frame gives to other words in the same plan is refused (`ledger.taken`).
+- **Where a ledger goes.** An id any plan in the frame gives to other words is refused (`ledger.taken`), an open plan's too.
 - **Nothing read before approval.** A part's question goes to the picker alone, never into the frame file, and no model reads the plan before it is approved.
 
 #### Approving a plan
