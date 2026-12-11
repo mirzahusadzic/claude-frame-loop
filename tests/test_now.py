@@ -565,7 +565,7 @@ class SpentTests(unittest.TestCase):
             with self.subTest(seconds=seconds):
                 self.assertEqual(words.duration(seconds), said)
         spent = now.Spent(100, 1, 9, 185500)
-        self.assertEqual(words.took_reading(spent), "the check took 1 m 40 s: 185.5k tokens")
+        self.assertEqual(words.took_reading(spent), "the check took 1 m 40 s for 185.5k tokens")
         self.assertEqual(
             words.pieces_block(spent, [], read=True).splitlines()[0],
             "frame-loop · none of 0 tasks passed · 1 m 40 s · 185.5k tokens",  # the time and spend of what was read

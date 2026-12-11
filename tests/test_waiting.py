@@ -48,7 +48,7 @@ class WaitingTests(unittest.TestCase):
         self.assertNotIn("in the picker", told)
         self.assertIsNone(self.line()["unapproved"])
         self.assertTrue(
-            words.unapproved_work(1, ["4"]).startswith("frame-loop: 1 file: changed · proposal 4 in the picker")
+            words.unapproved_work(1, ["4"]).startswith("frame-loop: 1 file · changed · proposal 4 in the picker")
         )
 
     def kept_with_no_work_noted(self, patched):

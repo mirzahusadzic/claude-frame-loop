@@ -154,7 +154,7 @@ class CheckedOnceTests(unittest.TestCase):
                 self.assertEqual(scene.approving(ident, "--ticked", "0")[0], 0)
                 handle = handle_for(scene, P)
                 said = "\n".join(work_on(scene, {"list.py": "x\n"}, f"carries {handle}", f"done {handle}"))
-                self.assertIn("frame-loop: check «The list tests pass.»: not run · not started", said)  # never failed
+                self.assertIn("frame-loop: check «The list tests pass.» · not run · not started", said)  # never failed
                 self.assertNotIn(words.check_lines("command", "The list tests pass.", "failed", [])[0], said)
 
     def test_what_a_check_writes_is_told_once_as_the_commands_never_as_work_no_piece_carried(self):

@@ -140,7 +140,7 @@ Two promises hold how frame-loop itself behaves in your session, whatever the wo
 - <a id="n39"></a>**Text from outside is shown inert.** A file's name, a command's output or a proposal's words are
   shown with every line break, control character, and mark that turns or hides text written as its escape. So no text
   can draw a line that looks like frame-loop's own.
-- <a id="n40"></a>**A hook never breaks your session.** A hook that fails says one sentence, «frame-loop: hook: failed
+- <a id="n40"></a>**A hook never breaks your session.** A hook that fails says one sentence, «frame-loop: hook · failed
   (…) · nothing checked», and Claude goes on.
 - **Where it stands aside.** Outside a git repository, or where git cannot run, frame-loop stands aside and says so. In
   its own folders, where the writer runs, every hook stands aside.

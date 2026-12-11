@@ -197,7 +197,7 @@ The keys, while the pane holds the keyboard:
 - <a id="n6"></a>**Nothing is built toward a plan before you approve it.** While a plan waits in the picker, every
   prompt tells the agent that nothing of it is approved and to build nothing toward it. Files changed while it waits
   open that turn's end with a failure, which the band shows as an alert until the plan is approved or withdrawn.
-- **The failure, as it reads.** «frame-loop: …: changed · … in the picker · not approved». Files that hold nothing
+- **The failure, as it reads.** «frame-loop: … · changed · … in the picker · not approved». Files that hold nothing
   but blank space do not count.
 
 #### Changing it
@@ -253,7 +253,7 @@ A plan in the frame file that no approval on this machine holds waits apart, so 
 - **What it is.** A plan approved with frame-loop in another agent, through a folder of its own, or one another hand
   wrote into the file.
 - **How it waits.** It is not counted, checked or finished, and keeps nothing open. The turn's end says so once, as
-  «frame-loop: .frame/frame.json: 1 plan approved elsewhere · waiting · not checked here».
+  «frame-loop: .frame/frame.json · 1 plan approved elsewhere · waiting · not checked here».
 - **Taken on in one press.** Ask the agent to take it on: the picker shows the plan as it stands, and one press makes
   it yours here, with nothing in the file changed. Its work is then carried, done and checked as any plan's.
 

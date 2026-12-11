@@ -49,7 +49,6 @@ REST · test_words.WordsTests
 SETTLED · unassigned
 PROJECTS · unassigned
 PERSONS · unassigned
-FAULT · test_faults.FrameFileTests
 LEFT_OUT_UNTIL · test_faults.FrameFileTests
 EARLIER_RELEASE · test_faults.FrameFileTests
 KEPT_ASIDE · unassigned
@@ -95,10 +94,9 @@ UNAPPROVED_WORK · test_faults.RefusalTests
 BASE_HEAD · test_hooks.StopTests
 BASE_PROMPT · test_reading.ChainTests
 BASE_EMPTY · test_hooks.StopTests
-not read: check off · test_words.WordsTests
+not read, check off · test_words.WordsTests
 STATE_OPEN_AGAIN · test_rest.RestTests
 not approved · test_words.WordsTests
-not read: {why} · test_words.WordsTests
 ROW · test_judged.JudgedOnceTests
 ROWS · test_judged.JudgedOnceTests
 UNAPPROVED_FILE · test_waiting.WaitingTests
@@ -153,7 +151,7 @@ writer · unassigned
 Gadfly · unassigned
 router · unassigned
 reader · unassigned
-none carried · unassigned
+not carried · unassigned
 spent · unassigned
 OFF · unassigned
 off by another hand · unassigned
@@ -162,8 +160,8 @@ not kept · unassigned
 change not shown · unassigned
 held back · unassigned
 not installed · unassigned
-no answer in time · unassigned
-no answer · unassigned
+gave no answer in time · unassigned
+gave no answer · unassigned
 refused · unassigned
 out of date · unassigned
 unknown · unassigned
@@ -182,10 +180,12 @@ SECRET_WEB_TOKEN · test_screen.KindTests
 SECRET_ASSIGNED · test_words.WordsTests
 CARRIES_NOTED · unassigned
 DONE_NOTED · unassigned
+DONE_READS · test_check_seen.CostTests
+NOTHING_BOUGHT · test_check_seen.SpentTests
 HANDLE_LINE · test_pieces.DeclaredTests
 MARKER_REFUSED · test_faults.MarkerTests
 no row named {handle} in {project} · test_faults.MarkerTests
-«{name}» names several rows: {claims} · test_turn.HandleTests
+«{name}» names several rows · {claims} · test_turn.HandleTests
 call failed, stopped or not watched · test_faults.MarkerTests
 not the whole command · test_faults.MarkerTests
 FOREIGN · test_band.DrawnTests
@@ -200,7 +200,6 @@ WATCH_LOST · test_word.WordTests
 WHEN_SINCE · test_approval.ApprovalTests
 WHEN_BEFORE · test_hooks.SaidTests
 WHEN_DURING · test_evidence.EvidenceTests
-ELSEWHERE · test_hooks.BlindTests
 LOCKED · test_hooks.BoundTests
 FAILED · test_faults.RefusalTests
 FILTERS_UNTRUSTED · test_cli.HandTests
@@ -208,6 +207,7 @@ RESTORED · test_word.WordTests
 NOW_READING · unassigned
 NOW_CALLS · unassigned
 NOW_WAITING · test_now.EndTests
+NOW_MESSAGE_WAITS · test_check_seen.WaitingTests
 NOW_COMMANDS · test_now.TurnTests
 NOW_STOPPED · test_now.LeftBehindTests
 NOW_PAST · test_now.LeftBehindTests
@@ -313,8 +313,8 @@ nothing ticked · test_faults.RefusalTests
 a folder linked or not writable · test_cli_edges.CliEdgeTests
 no digests shown · test_proposal.ShownTests
 proposal {id} changed after shown · shown again · test_proposal.ShownTests
-{ticked}: no such item · test_proposal.WriterTests
-would be left out: {fault} · test_proposal.BoundTests
+no such item {ticked} · test_proposal.WriterTests
+would be left out · {fault} · test_proposal.BoundTests
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 check on from next prompt · view.spec.ts › switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt
@@ -380,7 +380,7 @@ files not as approved · line.spec.ts › each flag the band counts says its cou
 ended · no answer · band.test.tsx › a line that tells a failure or an alert wraps whole, and is never cut at its end
 /frame-loop · /frame-loop on · /frame-loop off · line.spec.ts › /frame-loop on and off switch only by the person’s hand
 no plan · line.spec.ts › /frame-loop never answers with the tool’s name alone, whatever state its line is in
-frame-loop: switch: refused · the person’s alone: /frame-loop on or /frame-loop off · band.test.tsx › /frame-loop on and off are the person’s own: run by anyone else, nothing switches
+frame-loop: switch · refused · the person’s alone, by /frame-loop on or /frame-loop off · band.test.tsx › /frame-loop on and off are the person’s own: run by anyone else, nothing switches
 could not run · python.spec.ts › switch: its sentence, the sentence it refused with, or why it could not run
 exit code · python.spec.ts › propose: faults go back as the answer; a stored one by its id; a refusal by its sentence; else a failure
 The frame here and its tension; on or off switches the check · band.test.tsx › the /frame-loop command says what it does where the host lists it
@@ -412,12 +412,9 @@ Put the person’s request to them in frame-loop’s picker, laid out as a ledge
 the items of the ledger, one claim each: what you propose and what you found · unassigned
 its id, such as UP1: a letter, then letters, digits, dots, dashes or underscores · unassigned
 what it rests on: lines of a file of the project, another item, or something outside it; empty for nothing · unassigned
-how it is checked, or null for what you found: seen in the work, a command failing while it is not so, the person asked in one line, paths that stay untouched, or a contract: a command failing while the work of one step and the steps using it do not fit · unassigned
+how it is checked, or null for what you found, as seen in the work, a command failing while it is not so, the person asked in one line, paths that stay untouched, or a contract, a command failing while the work of one step and the steps using it do not fit · unassigned
 for a contract: the words of the step whose work the others use · unassigned
 for a contract: the words of the steps that use it · unassigned
 true where it cannot be checked in one go and needs opening; a step still carries it · unassigned
-the order of work: each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work, each once · unassigned
+the order of work, each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work, each once · unassigned
 { words, about }: the mismatch that brought it back, and the words of the task it is about, or a list of tasks or extras to close as they stand; else null · unassigned
-NOW_MESSAGE_WAITS · test_check_seen.WaitingTests
-DONE_READS · test_check_seen.CostTests
-NOTHING_BOUGHT · test_check_seen.SpentTests

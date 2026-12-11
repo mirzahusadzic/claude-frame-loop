@@ -465,7 +465,7 @@ class WaitingTests(unittest.TestCase):
         scene.hook("Stop", stop_hook_active=False)
         said = scene.by_hand("switch", "on")[1]["said"]
         self.assertEqual(said, words.switched(True, 4, 60))
-        self.assertEqual(said, "frame-loop: check on · next turn's end: about 60 reader calls")  # what it will spend
+        self.assertEqual(said, "frame-loop: check on · next turn's end reads about 60 reader calls")  # its spend
 
     def test_turned_on_the_switch_says_what_one_piece_done_while_it_was_off_will_spend(self):
         scene = Scene(self)

@@ -1,4 +1,4 @@
-"""Every fault and refusal in the one shape, «frame-loop: <thing>: <reason>», each group walked in the smallest
+"""Every fault and refusal in the one shape, «frame-loop: <thing> · <reason>», each group walked in the smallest
 situation that makes it: the exact line, and who reads it, the person, the session or both. The debts list names these
 tests as where each sentence is shown."""
 
@@ -54,23 +54,23 @@ class FrameFileTests(unittest.TestCase):
         self.assertIn(line, scene.by_hand("status")[1].splitlines())  # the person, through status
 
     def test_a_file_that_is_not_json(self):
-        self.held("{", "frame-loop: .frame/frame.json: not JSON · left out")
+        self.held("{", "frame-loop: .frame/frame.json · not JSON · left out")
 
     def test_a_key_named_twice(self):
         text = '{"version": 2, "version": 2}'
         self.held(
             text,
-            "frame-loop: .frame/frame.json: the key «version» appears twice in one object · left out",
+            "frame-loop: .frame/frame.json · the key «version» appears twice in one object · left out",
         )
 
     def test_a_field_out_of_its_form(self):
         text = json.dumps(frame("", [claim(C, owner="me")]))
-        line = 'frame-loop: .frame/frame.json: `claims[0].owner` · "work" or "parts" · got "me" · left out'
+        line = 'frame-loop: .frame/frame.json · `claims[0].owner` · "work" or "parts" · got "me" · left out'
         self.held(text, line)
 
     def test_a_frame_of_an_earlier_release_is_left_out(self):
         scene = earlier(Scene(self))
-        line = "frame-loop: .frame/frame.json: from a release before 0.3 · left out"
+        line = "frame-loop: .frame/frame.json · from a release before 0.3 · left out"
         self.assertIn(line, told_at_start(scene)[0].splitlines())  # the session, as it starts
 
 
@@ -79,17 +79,17 @@ class KeysTests(unittest.TestCase):
 
     def test_a_frame_with_a_key_too_many_and_one_too_few_names_those_two_alone(self):
         held = {key: value for key, value in frame("", [claim(C)]).items() if key != "holds"}
-        line = "frame-loop: .frame/frame.json: extra keys: notes · missing keys: holds · left out"
+        line = "frame-loop: .frame/frame.json · extra keys notes · missing keys holds · left out"
         FrameFileTests.held(self, json.dumps({**held, "notes": []}), line)
         for right in ("version", "place", "claims"):
-            self.assertNotIn(right, line.split(": ", 2)[2])
+            self.assertNotIn(right, line.split(" · ", 1)[1])
 
     def test_a_row_with_a_key_its_form_does_not_read(self):
         text = json.dumps(frame("", [{**claim(C), "old": None}]))
         FrameFileTests.held(
             self,
             text,
-            "frame-loop: .frame/frame.json: `claims[0]` · extra keys: old · left out",
+            "frame-loop: .frame/frame.json · `claims[0]` · extra keys old · left out",
         )
 
 
@@ -104,7 +104,7 @@ class TurnFaultTests(unittest.TestCase):
         scene.write("limits/count.py", "changed\n")
         scene.done(C)
         person = shown(scene.hook("Stop", stop_hook_active=False))
-        line = "frame-loop: check «The build is clean.»: failed"
+        line = "frame-loop: check «The build is clean.» · failed"
         self.assertNotIn(line, person.splitlines())  # the person reads it as a row of the block
         self.assertTrue(any(row.endswith("The build is clean. · exit 1") for row in person.splitlines()), person)
         self.assertEqual(person.splitlines()[0], "frame-loop · none of 2 tasks passed")  # one line a task follows it
@@ -132,14 +132,14 @@ class TurnFaultTests(unittest.TestCase):
         path = scene.project / ".frame" / "frame.json"
         path.write_text(json.dumps({**json.loads(path.read_text("utf-8")), "holds": []}), "utf-8")
         said = scene.turn(lambda: scene.write("web/page.py", "changed\n")).splitlines()
-        head = "frame-loop: .frame/frame.json: not as approved · open"
+        head = "frame-loop: .frame/frame.json · not as approved · open"
         self.assertEqual(said[-2:], [head, "  - The payment code stays untouched."])  # last; what went, under it
         self.assertNotIn(head, said[0].split(words.SEP))
 
     def test_what_differs_from_the_persons_tick_is_one_under_the_other_and_stops_at_five(self):
         pairs = [("went", f"Row {n} went.") for n in range(4)] + [("came", f"Row {n} came.") for n in range(4)]
         head, *rows = words.unlike(".frame/frame.json", pairs).split("\n")
-        self.assertRegex(head, r"\Aframe-loop: [^:\n]+: \S[^\n]*\Z")  # the head keeps the one shape
+        self.assertRegex(head, r"\Aframe-loop: [^:\n]+ · \S[^:\n]*\Z")  # the head keeps the one shape
         self.assertEqual(rows[:5], [*(f"  - Row {n} went." for n in range(4)), "  + Row 0 came."])
         self.assertEqual(rows[5:], ["  and 3 more"])  # eight: five named, the rest counted
         self.assertTrue(all(row.startswith(("  - ", "  + ", "  and ")) for row in rows))  # each row under the head
@@ -219,7 +219,7 @@ class WatchTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Made up.")
         (scene.where / machine.SWITCH).write_text("on\n", "utf-8")  # no writer of the person's: another hand
         out = scene.hook("UserPromptSubmit", prompt="Next.")
-        line = "frame-loop: switch: changed after frame-loop's last look by another hand · not counted"
+        line = "frame-loop: switch · changed after frame-loop's last look by another hand · not counted"
         line += " · check off · commands still run"  # the check as they set it, now
         self.assertIn(line, out.get("systemMessage", "").splitlines())  # the person
         self.assertIn(line, out["hookSpecificOutput"]["additionalContext"].splitlines())  # the session
@@ -242,22 +242,22 @@ class RefusalTests(unittest.TestCase):
         scene = shop(Scene(self))
         with mock.patch.object(hooks.claims, "load", side_effect=OSError()):
             out = scene.hook("SessionStart")
-        self.assertEqual(out, {"systemMessage": "frame-loop: hook: failed (OSError) · nothing checked"})  # the person
+        self.assertEqual(out, {"systemMessage": "frame-loop: hook · failed (OSError) · nothing checked"})  # the person
 
     def test_work_while_a_proposal_waited_is_one_line_for_both_and_the_alert(self):
-        said = "frame-loop: 2 files: changed · proposal 4 in the picker · not approved"
+        said = "frame-loop: 2 files · changed · proposal 4 in the picker · not approved"
         self.assertEqual(words.unapproved_work(2, ["4"]), said)
 
     def test_the_writer_refuses_an_approval_with_nothing_ticked(self):
         scene = Scene(self)
         kept = scene.propose(plan())
         said = scene.approving(kept["id"], "--ticked", "")[1]["said"]
-        self.assertEqual(said, "frame-loop: approve: nothing written · nothing ticked")
+        self.assertEqual(said, "frame-loop: approve · nothing written · nothing ticked")
 
     def test_the_persons_own_hand_is_refused_inside_a_hook(self):
         scene = shop(Scene(self), on=False)
         code, said = scene.by_hand("switch", "on", marked=True)
-        line = "frame-loop: switch: refused · inside a hook"
+        line = "frame-loop: switch · refused · inside a hook"
         self.assertEqual((code, said["said"]), (1, line))
 
 
@@ -310,7 +310,7 @@ class StandAsideTests(unittest.TestCase):
 
     def test_a_folder_in_no_git_repository(self):
         scene = Scene(self)
-        line = "frame-loop: this folder: not a git repository · frame-loop stands aside"
+        line = "frame-loop: this folder · not a git repository · frame-loop stands aside"
         outside = {"hook_event_name": "SessionStart", "cwd": str(scene.outside)}
         out = json.loads(hooks.respond(json.dumps(outside)))
         self.assertEqual((out["hookSpecificOutput"]["additionalContext"], out.get("systemMessage")), (line, None))
@@ -318,7 +318,7 @@ class StandAsideTests(unittest.TestCase):
 
     def test_git_that_cannot_be_run(self):
         scene = Scene(self)
-        line = "frame-loop: git: could not be run · frame-loop stands aside"
+        line = "frame-loop: git · could not be run · frame-loop stands aside"
         with mock.patch.dict(os.environ, {"PATH": str(scene.outside)}):  # a PATH with no git on it
             self.assertEqual(told_at_start(scene), (line, ""))
             self.assertEqual(scene.by_hand("where"), (1, {"folder": None, "said": line}))
@@ -337,7 +337,7 @@ class MachineFileTests(unittest.TestCase):
     def test_ticks_out_of_their_form(self):
         scene = shop(Scene(self))
         (scene.where / machine.approval.FILE).write_text('{"version": 1, "ticked": "all"}', "utf-8")
-        self.held(scene, "frame-loop: approved.json: unreadable or out of its form · nothing approved")
+        self.held(scene, "frame-loop: approved.json · unreadable or out of its form · nothing approved")
 
     @unittest.skipIf(os.name == "nt", "chmod does not refuse a read on Windows; test_host holds its ACL")
     def test_a_switch_that_cannot_be_read(self):
@@ -345,7 +345,7 @@ class MachineFileTests(unittest.TestCase):
         switch = scene.where / machine.SWITCH
         switch.chmod(0)
         try:
-            self.held(scene, "frame-loop: switch: unreadable · check off")
+            self.held(scene, "frame-loop: switch · unreadable · check off")
         finally:
             switch.chmod(0o600)
 
@@ -357,7 +357,7 @@ class ShapeTests(unittest.TestCase):
     def test_every_declared_fault_takes_the_one_shape(self):
         for template in words.FAULTS:
             with self.subTest(template=template):
-                self.assertRegex(template, r"\Aframe-loop: [^:\n]+: \S[^\n]*\Z")
+                self.assertRegex(template, r"\Aframe-loop: [^:\n]+ · \S[^:\n]*\Z")  # one colon, after the name
                 self.assertTrue(template.startswith(words.FAULT.split("{")[0]))
 
 
@@ -382,15 +382,15 @@ class MarkerTests(unittest.TestCase):
         handle = handle_for(scene, C)
         self.assertEqual(
             self.told(scene, f": frame-loop carries {handle}", "failed", failed=True),
-            "frame-loop: marker: not read · call failed, stopped or not watched",
+            "frame-loop: marker · not read · call failed, stopped or not watched",
         )
         self.assertEqual(
             self.told(scene, f": frame-loop carries {handle} && make test", "joined"),
-            "frame-loop: marker: not read · not the whole command",
+            "frame-loop: marker · not read · not the whole command",
         )
         self.assertEqual(
             self.told(scene, ": frame-loop carries 0123456789", "unknown"),
-            "frame-loop: marker: not read · no row named 0123456789 in shop",  # the project the hook looked in
+            "frame-loop: marker · not read · no row named 0123456789 in shop",  # the project the hook looked in
         )
 
 
@@ -410,7 +410,7 @@ class DeclarationTests(unittest.TestCase):
     def test_a_declaration_whose_place_did_not_change(self):
         scene, handle = approved(self)
         said = scene.turn(lambda: scene.shell(f": frame-loop carries {handle}", call="idle")).splitlines()
-        self.assertIn(f"frame-loop: «{P}»: carried · nothing changed", said)
+        self.assertIn(f"frame-loop: «{P}» · carried · nothing changed", said)
 
 
 class ProposeTests(unittest.TestCase):
@@ -427,12 +427,12 @@ class ProposeTests(unittest.TestCase):
         said = scene.propose(
             lay([entry("R", "The list keeps the order.", rests=rests)], [("The list is kept.", ["R"])])
         )
-        self.assertEqual(said["said"], "frame-loop: propose: not kept")
+        self.assertEqual(said["said"], "frame-loop: propose · not kept")
         self.assertEqual(
             said["faults"],
             [
-                "frame-loop: propose: R · rests on notes.py · line 3 past its end",
-                "frame-loop: propose: R · rests on gone.py · not a file of the project",
+                "frame-loop: propose · R · rests on notes.py · line 3 past its end",
+                "frame-loop: propose · R · rests on gone.py · not a file of the project",
             ],
         )
         said = scene.propose(
@@ -440,20 +440,20 @@ class ProposeTests(unittest.TestCase):
         )
         self.assertEqual(
             said["faults"],
-            ["frame-loop: propose: `title` · words on one line, with no line break, control or separator · got 7"],
+            ["frame-loop: propose · `title` · words on one line, with no line break, control or separator · got 7"],
         )
 
     def test_a_proposal_that_is_not_json_and_one_with_no_request_seen(self):
         scene = Scene(self)
         self.assertEqual(
-            scene.propose("{")["faults"], [f"frame-loop: propose: {scene.outside / 'proposal.json'} · not JSON"]
+            scene.propose("{")["faults"], [f"frame-loop: propose · {scene.outside / 'proposal.json'} · not JSON"]
         )
         said = scene.propose(
             {**lay([entry("R", "The list keeps the order.")], [("The list is kept.", ["R"])]), "asked": ""}
         )
         self.assertEqual(
             said["said"],
-            "frame-loop: propose: not kept · no request seen in shop · next prompt is read as the request",
+            "frame-loop: propose · not kept · no request seen in shop · next prompt is read as the request",
         )
 
 

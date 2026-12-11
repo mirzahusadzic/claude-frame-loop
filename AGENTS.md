@@ -129,7 +129,8 @@ These keep what [the block](docs/checking.md#n23) and [inert text](docs/trust.md
 | closed by you | put to rest |
 
 - **One word a state** in the block, the turn's line, the status and the band alike, with why after the row's words (`words.AS_WHY`).
-- **One shape a fault.** Every fault and refusal reads «frame-loop: <thing>: <reason>» (`words.FAULT`), declared whole in `words.FAULTS`, which `tests/test_faults.py` holds to the shape. A turn's end tells its faults last (`hooks._turn_faults`).
+- **One shape a fault.** Every fault and refusal reads «frame-loop: <thing> · <reason>» (`words.FAULT`), declared whole in `words.FAULTS`, which `tests/test_faults.py` holds to the shape. A turn's end tells its faults last (`hooks._turn_faults`).
+- **One colon a line.** No line the tool prints holds more than one colon, outside code spans, «quoted words» and slots (`tests/test_one_colon.py`). A piece set inside a line takes no colon and no dot of its own, and the writer's and reader's prompts stand apart, as a change to them asks every account and reading again.
 - **"Claim" never reaches the person.** The picker says "row", and a count needs no noun.
 - **Spend and time, one rule each:** `words.tokens` with `line.ts`'s `tokensShort`, and `words.duration` with `view.ts`'s `duration`.
 - **The session's own channel.** What the session alone needs goes as context, or in a tool's result the band hides from the transcript; else one plain line serves both.
@@ -642,7 +643,7 @@ Which file holds what, and the names to look for.
 | `frameloop/piece.py` | A piece from the chain: its turns, footprint, address and owners, and which are judged, owed or open again. |
 | `frameloop/recoil.py` | How a piece's row and a task stand, when a task is due, and what holds it open. |
 | `frameloop/screen.py` | The secret patterns, and the cut of a change. |
-| `frameloop/intent.py` | What the writer must not read: a path's kind (test, doc or code), and code with its comments and docstrings taken out. |
+| `frameloop/intent.py` | What the writer must not read · a path's kind (test, doc or code), and code with its comments and docstrings taken out. |
 | `frameloop/account.py` | The writer, and the account's form and rules. |
 | `frameloop/reading.py` | The reader chosen, a piece's body, each part and task read in one turn, and the evidence. |
 | `frameloop/machine.py` | The machine folder: the pinned home, the copies of the person's word, and every record. |

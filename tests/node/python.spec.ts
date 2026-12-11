@@ -39,8 +39,8 @@ test('propose: faults go back as the answer; a stored one by its id; a refusal b
 })
 
 test('propose: rows that look like several claims are faults it marks as such, and a proposal is known again by its fields', () => {
-  const back = { id: null, path: null, faults: ['frame-loop: propose: «a; b»: may say more than one thing'], several: true, said: 'Not kept yet.' }
-  assert.deepEqual(proposedOf(ran(back, 1)), { kind: 'faults', text: 'Not kept yet.\nframe-loop: propose: «a; b»: may say more than one thing', several: true })
+  const back = { id: null, path: null, faults: ['frame-loop: propose · «a; b»: may say more than one thing'], several: true, said: 'Not kept yet.' }
+  assert.deepEqual(proposedOf(ran(back, 1)), { kind: 'faults', text: 'Not kept yet.\nframe-loop: propose · «a; b»: may say more than one thing', several: true })
   assert.equal(fieldsText({ kind: 'frame', items: [{ words: 'a', of: 'b' }] }), fieldsText({ items: [{ of: 'b', words: 'a' }], kind: 'frame' }))
   assert.notEqual(fieldsText({ items: [{ words: 'a' }, { words: 'b' }] }), fieldsText({ items: [{ words: 'b' }, { words: 'a' }] }))
 })
@@ -57,7 +57,7 @@ test('approve: its sentence when it wrote, the sentence it refused with, or its 
 test('switch: its sentence, the sentence it refused with, or why it could not run', () => {
   assert.equal(saidOf(ran({ switch: 'off', said: 'The reading is off here.' }), 'switch'), 'The reading is off here.')
   assert.equal(saidOf(ran({ switch: 'off', said: 'A made-up refusal inside a hook.' }, 1), 'switch'), 'A made-up refusal inside a hook.')
-  assert.equal(saidOf(ran('', 1, 'no module named frameloop'), 'switch'), 'frame-loop: switch: could not run: no module named frameloop')
+  assert.equal(saidOf(ran('', 1, 'no module named frameloop'), 'switch'), 'frame-loop: switch · could not run · no module named frameloop')
 })
 
 test('look: a word set aside says its one line; any other answer, or one that failed, says none', () => {
@@ -126,7 +126,7 @@ test('the digests the band keeps as a witness: read from a good answer alone, an
     assert.equal(sameDigests(other, d), false)
 })
 
-test('a look that could not run says so in the one shape of a fault, with why', () => {
+test('a look that could not run says so in one line, the tool named once and one colon in it, with why', () => {
   const said = restoredOf(ran('', 1, 'no module named frameloop'))
   assert.equal(said, `${LABELS.cannotLook} · no module named frameloop`)
   for (const inner of ['frame-loop: look · refused · lock held', 'frame-loop: look · refused · lock held']) {

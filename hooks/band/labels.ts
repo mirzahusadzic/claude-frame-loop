@@ -145,7 +145,7 @@ export const LABELS = {
   usage: '/frame-loop · /frame-loop on · /frame-loop off',
   // /frame-loop with nothing else to say and no proposal held: what is so, then the check where off.
   noPlan: 'no plan',
-  personOnly: 'frame-loop: switch: refused · the person’s alone: /frame-loop on or /frame-loop off',
+  personOnly: 'frame-loop: switch · refused · the person’s alone, by /frame-loop on or /frame-loop off',
   cannotRun: 'could not run',
   exitCode: 'exit code',
   command: 'The frame here and its tension; on or off switches the check',
@@ -188,40 +188,40 @@ export const LABELS = {
     'no reason.',
   cannotLook: 'frame-loop: look · approvals and switch not put back',
   tool:
-    'Put the person’s request to them in frame-loop’s picker, laid out as a ledger. Call it first with only `title`: ' +
-    'it keeps nothing and answers with the prompt that lays the request out. Answer that prompt in the next call: ' +
+    'Put the person’s request to them in frame-loop’s picker, laid out as a ledger. Call it first with only `title`, and ' +
+    'it keeps nothing and answers with the prompt that lays the request out. Answer that prompt in the next call with ' +
     '`items`, each { id, words, layer, role, provenance, status, rests, check, opening }, and `order`, the order of ' +
-    'work, each step { words, carries }: its words what its work makes so, one claim and never an activity, in ' +
+    'work, each step { words, carries }, its words what its work makes so, one claim and never an activity, in ' +
     'words of its own that no item and no other step has, and it carries the ids of its items. frame-loop ' +
-    'builds the proposal from the ledger: each step a piece, worked, checked and judged once as it is done, and each ' +
-    'item it carries a row of that piece or its command. One claim a row: an item saying several things becomes ' +
+    'builds the proposal from the ledger, each step a piece, worked, checked and judged once as it is done, and each ' +
+    'item it carries a row of that piece or its command. One claim a row. An item saying several things becomes ' +
     'several items, and a row with a semicolon, a colon before a clause, or a list joined by commas and "and" ' +
     'comes back. Each takes one of two roads. What a person using or running the software could see for ' +
     'themselves is checked "seen", in the work. What only a run can show is checked by a "command" failing while it ' +
-    'is not so: how the software is made, what it is built from, a number inside it, a published test vector. What ' +
+    'is not so, such as how the software is made, what it is built from, a number inside it, a published test vector. What ' +
     'only the person can settle, such as the meaning you took of a word of theirs, is checked by the "person", its ' +
     'words one line asking them. A rule that paths stay unchanged is "untouched", with its `paths`, and no step ' +
     'carries it. What cannot be checked in one go has `opening` true, and stays open until it is opened. What ' +
-    'nothing here can show, such as how it runs on another operating system, has the role "unknown": the person ' +
+    'nothing here can show, such as how it runs on another operating system, has the role "unknown", and the person ' +
     'takes it as a risk as they approve, and it keeps nothing open. A step carries each that needs opening and each ' +
     'unknown. A commitment the person declared that no step carries stands above ' +
-    'the pieces, and is read in its own words once the pieces resting on it pass. What you found, with no check, is shown under each row resting on it and never read. `rests`: ' +
+    'the pieces, and is read in its own words once the pieces resting on it pass. What you found, with no check, is shown under each row resting on it and never read. `rests` is ' +
     '{ kind: "lines", path, from, to } for lines of a file of the project, { kind: "item", id } for another item, ' +
     '{ kind: "external", words } for anything else; none for nothing. A proposed item says how it is checked or needs ' +
     'opening, and each item to work is carried by one step, no earlier than the steps of the items it rests on. ' +
     '`status` is what you say of it now; frame-loop works out its own. `reason` null, or { words, about } where a ' +
     'mismatch brought it back. `about` is one task\'s or extra\'s words or a list; to close them as they stand, send the ' +
-    'reason alone, no items. A ledger in full: {"title":"Notes","items":[{"id":"UP1","words":"Notes stay in ' +
+    'reason alone, no items. A ledger in full, as `{"title":"Notes","items":[{"id":"UP1","words":"Notes stay in ' +
     'order.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established","rests":[],' +
     '"check":null,"opening":false},{"id":"IM1","words":"The list sorts notes.","layer":"implementation","role":' +
     '"implementation","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"UP1"}],"check":{' +
     '"how":"seen","words":"The list shows notes in order."},"opening":false},{"id":"IM2","words":"Tests pass.",' +
     '"layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{"kind":"item",' +
     '"id":"IM1"}],"check":{"how":"command","words":"Run them.","command":"test -f pass"},"opening":false}],' +
-    '"order":[{"words":"The list keeps its order.","carries":["IM1","IM2"]}],"reason":null}. frame-loop checks ' +
-    'its form: faults come back as ' +
+    '"order":[{"words":"The list keeps its order.","carries":["IM1","IM2"]}],"reason":null}`. frame-loop checks ' +
+    'its form, and faults come back as ' +
     'this tool’s error naming field, rule and what it got, to mend and send again. A row looking like several claims comes back ' +
-    'once the same way: split it, or send the same ledger again to keep it as written. With no faults, the picker ' +
+    'once the same way, so split it, or send the same ledger again to keep it as written. With no faults, the picker ' +
     'opens at once in a pane of its own, with nothing more checked before the person approves; run nothing. ' +
     'Say one sentence that points the person there, and never retell the proposal. Frame files are written by ' +
     'frame-loop at the person’s approval, never by you; the approval stays on their machine, never in a frame file.',
@@ -263,9 +263,9 @@ export const SCHEMA = {
               required: ['kind'],
             },
           },
-          check: { type: ['object', 'null'], description: 'how it is checked, or null for what you found: seen in the ' +
+          check: { type: ['object', 'null'], description: 'how it is checked, or null for what you found, as seen in the ' +
               'work, a command failing while it is not so, the person asked in one line, paths that stay untouched, or a ' +
-              'contract: a command failing while the work of one step and the steps using it do not fit',
+              'contract, a command failing while the work of one step and the steps using it do not fit',
             properties: {
               how: { enum: ['seen', 'command', 'person', 'untouched', 'contract'] },
               words: text,
@@ -283,7 +283,7 @@ export const SCHEMA = {
     },
     order: {
       type: 'array',
-      description: 'the order of work: each step what its work makes so, as one claim and never an activity, ' +
+      description: 'the order of work, each step what its work makes so, as one claim and never an activity, ' +
         'in words of its own that no item and no other step has, and the ids of the items it carries: every item ' +
         'to work, each once',
       items: {

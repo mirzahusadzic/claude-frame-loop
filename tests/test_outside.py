@@ -302,7 +302,7 @@ class TakenOverTests(unittest.TestCase):
         steps(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
         block = scene.person(lambda: scene.done(first)).splitlines()  # done again, as open again asks: never read
         row = f"{first}{words.SEP}{words.taken_over([second])}"
-        self.assertEqual(row, f"{first} · work: taken over by «{second}»")
+        self.assertEqual(row, f"{first} · work taken over by «{second}»")
         found = [line for line in block if line.endswith(row)]
         self.assertEqual(len(found), 1, block)
         self.assertEqual(found[0].split()[:3], ["!", *words.STATE_NOT_READ.split()])
@@ -386,7 +386,7 @@ class TakenOverTests(unittest.TestCase):
         takers = piece.taken_by(scene.project, scene.where, held, cid, tree)
         block = scene.person(lambda: scene.done(first))
         for said in (*told, block):
-            self.assertNotIn(words.failed("", "hook").split("(")[0], said)  # «frame-loop: hook: failed»
+            self.assertNotIn(words.failed("", "hook").split("(")[0], said)  # «frame-loop: hook · failed»
         return own, takers
 
     def test_a_piece_whose_file_another_window_deleted_is_worked_out_without_a_fault(self):
@@ -429,7 +429,7 @@ class TakenOverTests(unittest.TestCase):
         line = scene.by_hand("line", scene.session)[1]
         self.assertEqual(code, 1)  # a refusal, said in the fault's shape
         for each in (said, status, line["line"]):
-            self.assertIn("frame-loop: Git filters: not trusted", each)  # the filter told, nothing raised
+            self.assertIn("frame-loop: Git filters · not trusted", each)  # the filter told, nothing raised
             self.assertNotIn(words.failed("", "hook").split("(")[0], each)
 
     def test_blank_lines_left_beside_a_rewrite_are_no_work_and_the_row_is_taken_over(self):

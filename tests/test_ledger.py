@@ -323,7 +323,7 @@ class SentTests(unittest.TestCase):
         self.assertEqual((code, said["id"], said.get("afresh")), (1, None, True))
         self.assertEqual(
             said["said"],
-            "frame-loop: propose: not kept · no request seen in shop · next prompt is read as the request",
+            "frame-loop: propose · not kept · no request seen in shop · next prompt is read as the request",
         )
         scene.hook("UserPromptSubmit", prompt="Keep my notes in the order they came.")  # the band's next request
         code, said = self.proposed(scene, self.draft("Keep my notes in the order they came."))

@@ -177,11 +177,11 @@ export const lineOfRan = (ran: Ran): string => {
 }
 
 // A line of the band's in the one shape of a fault: frame-loop, the thing it is about, and the reason.
-export const faultLine = (thing: string, reason: string) => `${LABELS.name}: ${thing}: ${reason}`
+export const faultLine = (thing: string, reason: string) => `${LABELS.name}: ${thing} · ${reason}` // one colon a line
 // A verb's own sentence, as the switch's or the one it refused with, already in its shape; or that it could not run.
 export const saidOf = (ran: Ran, verb: string): string => {
   const said = parsed(ran)?.said
-  return typeof said === 'string' && said.trim() ? said : faultLine(verb, `${LABELS.cannotRun}: ${failure(ran)}`)
+  return typeof said === 'string' && said.trim() ? said : faultLine(verb, `${LABELS.cannotRun} · ${unnamed(failure(ran))}`)
 }
 
 // The person's request as the band gathers it, a line for each message of theirs since the last plan finished. A

@@ -129,7 +129,7 @@ class WordsTests(unittest.TestCase):
             for key, body in re.findall(r"(\w+): \[([^\]]*)\]", flags)
         }
         self.assertEqual(found["opened"], [words.NOT_READ_OPENED.split("{n} of them ", 1)[1]] * 2)
-        why = words.NOT_READ_OFF.split(": ", 1)[1]  # the turn's reason, which the band says once and never counts
+        why = words.NOT_READ_OFF.split(", ", 1)[1]  # the turn's reason, which the band says once and never counts
         self.assertEqual(re.search(r"offWaits: '([^']*)'", source).group(1), why)
         self.assertEqual({*found, "off"}, set(hooks.FLAGS))  # the band says the flags the hooks write, and no other
 
@@ -171,7 +171,7 @@ class WordsTests(unittest.TestCase):
             words.WRITER_FAILED,
             words.WRITER_FAULTED,
         )
-        self.assertTrue(all(said.startswith("writer: ") for said in accounts))  # the one object, named the one way
+        self.assertTrue(all(said.startswith("writer ") for said in accounts))  # the one object, named the one way
 
     def test_no_sentence_asks_ok_after_a_question_it_already_asks(self):
         told = [template for _, said in words.TOLD for template in said]
@@ -203,13 +203,13 @@ class WordsTests(unittest.TestCase):
         said = "Add a --hello flag to clock.py that prints hello."
         state = hooks._task_state(seen, "open", said, {said: ("unread", words.NO_WORK)}, [], True)
         self.assertEqual(state, ("open", words.NO_WORK))  # never a bare «open»
-        self.assertEqual(words.NO_WORK, "work: none carried")  # what it found, never what to do
+        self.assertEqual(words.NO_WORK, "work not carried")  # what it found, never what to do
 
     def test_a_row_whose_lines_later_work_took_over_says_by_whom_and_the_session_its_way_on(self):
-        self.assertEqual(words.taken_over(["B"]), "work: taken over by «B»")
+        self.assertEqual(words.taken_over(["B"]), "work taken over by «B»")
         names = [f"piece {n}" for n in range(1, 8)]
         self.assertEqual(
-            words.taken_over(names), f"work: taken over by {words.listed([f'«{n}»' for n in names])}"
+            words.taken_over(names), f"work taken over by {words.listed([f'«{n}»' for n in names])}"
         )  # five, then a count
         self.assertFalse(words.failed_check(words.taken_over(["B"])))  # no check failed: nothing owed
         self.assertIn(("taken over", "propose the reason alone, to close it"), words.NEXT_ACTS)
@@ -246,7 +246,7 @@ class WordsTests(unittest.TestCase):
         said = words.change_too_large("data/big.json", 512300, 400000)
         self.assertEqual(
             said,
-            "line: refused (data/big.json: 512,300 characters, limit 400,000)",
+            "line refused (data/big.json, 512,300 characters, limit 400,000)",
         )
 
     def test_the_files_set_aside_for_a_secret_say_so_and_name_the_place(self):
@@ -428,7 +428,7 @@ ADVISES = ("you", "your", "declare", "propose", "ask", "fix", "mend", "set", "ru
 ADVISES += ("can", "may", "need")
 FACT_WORDS = 14
 # A state that holds such a word, passed by name.
-STATES = ("not run", "last run", "still run", "closed by you", ": set ", "kept as", "as last kept", "as approved")
+STATES = ("not run", "last run", "still run", "closed by you", " · set ", "kept as", "as last kept", "as approved")
 # Each list where advice or a condition is the point, by name, and why.
 ADVICE_LISTS = {
     "Names: the rules a proposal's field keeps": "rules a model mends a ledger by, measured with the propose prompt",
@@ -468,7 +468,7 @@ class FactsTests(unittest.TestCase):
     def test_the_rule_refuses_an_explanation_advice_and_a_long_line(self):
         self.assertEqual(breaks("frame-loop: check: not run, because the tests failed"), ["because"])
         self.assertEqual(breaks("frame-loop: marker: not read · declare it again"), ["declare"])
-        self.assertEqual(breaks("frame-loop: {name}: set {when} · not counted"), [])  # a thing set, by name
+        self.assertEqual(breaks("frame-loop: {name} · set {when} · not counted"), [])  # a thing set, by name
         self.assertEqual(breaks(" ".join(["word"] * 15)), ["15 words"])
         self.assertEqual(breaks(" · ".join(["word"] * 14)), [])  # a middle dot is no word
 

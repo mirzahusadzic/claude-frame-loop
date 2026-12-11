@@ -91,7 +91,7 @@ test('the numbers the band draws add up to its total', () => {
 test('no two numbers ever stand next to each other in the band’s line', () => {
   const lines = [
     live(TURN, { open: 5, fulfilled: 0, rest: 0 }, { flags: { off: 5 } }),
-    live('frame-loop: the work changed in the root · 1 held · open, not read: 5', { open: 5 }, { flags: { off: 5, outside: 12 } }),
+    live('frame-loop: the work changed in the root · 1 held · open, not read · 5', { open: 5 }, { flags: { off: 5, outside: 12 } }),
     live('', { open: 1, fulfilled: 22, rest: 3 }, { flags: { opened: 2, failing: 1 } }),
   ]
   for (const text of lines) assert.doesNotMatch(restText(lineOf(text)), /\d[\s,]+\d/)
@@ -109,7 +109,7 @@ test('nothing with no frame, nothing running and nothing to alert, with no file,
 
 test('a command answer leaves out the name the host puts before it, and only at its start', () => {
   assert.equal(answered('frame-loop: The check is now on.'), 'The check is now on.')
-  assert.equal(answered('frame-loop · 1 file left out\nframe-loop: .frame/frame.json: not JSON'), '1 file left out\nframe-loop: .frame/frame.json: not JSON')
+  assert.equal(answered('frame-loop · 1 file left out\nframe-loop: .frame/frame.json · not JSON'), '1 file left out\nframe-loop: .frame/frame.json · not JSON')
   assert.equal(answered('Turn it on or off, as /frame-loop on.'), 'Turn it on or off, as /frame-loop on.')
 })
 
@@ -195,7 +195,7 @@ test('/frame-loop shows the line at rest with no count of naught, the alert, eac
   const whole = commandText(lineOf(TYPICAL), 0).split('\n')
   assert.deepEqual(whole, [restText(lineOf(TYPICAL))]) // never the turn's routine sentence
   assert.doesNotMatch(whole[0] ?? '', /(^|\s)0 (?!of )/) // no naught
-  const left = 'frame-loop: .frame/frame.json: not JSON; left out until mended'
+  const left = 'frame-loop: .frame/frame.json · not JSON; left out until mended'
   const faulty = lineOf(live('A line.', { open: 1 }, { now: NOW, alert: 'frame-loop: a hand changed it.', faults: [left, 3], flags: { leftout: 1 } }))
   const running = commandText(faulty, 1047).split('\n')
   assert.deepEqual(running, [restText(faulty), 'frame-loop: a hand changed it.', left, nowText(NOW, 1047, UNITS)])
@@ -215,8 +215,8 @@ test('/frame-loop never answers with the tool’s name alone, whatever state its
   const states: Record<string, string> = {
     'no line at all': '',
     'a line with every count naught': live('', { open: 0, fulfilled: 0, rest: 0 }),
-    'stopped for the filters': live('frame-loop: Git filters: not trusted here.', {}, { alert: 'frame-loop: Git filters: not trusted here.' }),
-    'a fault alone': live('', {}, { faults: ['frame-loop: .frame/frame.json: not JSON; left out until mended'] }),
+    'stopped for the filters': live('frame-loop: Git filters · not trusted here.', {}, { alert: 'frame-loop: Git filters · not trusted here.' }),
+    'a fault alone': live('', {}, { faults: ['frame-loop: .frame/frame.json · not JSON; left out until mended'] }),
     'a run going on': live('', {}, { now: NOW }),
     'open tasks alone': live('', {}, { tasks: ['  · open  1  Notes can be exported.'] }),
     'counts': live('Checked.', { open: 1, fulfilled: 1 }),
@@ -276,13 +276,13 @@ test('the check as `line` answered it reaches the bare command through the band\
 })
 
 test('an alert of several lines keeps its lines apart, each made safe to draw', () => {
-  const said = 'frame-loop: a first line\nframe-loop: a second line\u0007'
-  assert.equal(lineOf(live('x', { open: 1 }, { alert: said })).alert, 'frame-loop: a first line\nframe-loop: a second line�')
+  const said = 'frame-loop: a first line\nframe-loop · a second line\u0007'
+  assert.equal(lineOf(live('x', { open: 1 }, { alert: said })).alert, 'frame-loop: a first line\nframe-loop · a second line�')
   assert.ok(!lineOf(live('x', { open: 1 }, { alert: said })).alert.includes('⏎')) // never run together with a mark
 })
 
 test('a standing fault of several lines keeps them apart in what /frame-loop says', () => {
-  const fault = 'frame-loop: .frame/frame.json: not as approved · open\n  - Add a --tz option to clock.py.'
+  const fault = 'frame-loop: .frame/frame.json · not as approved · open\n  - Add a --tz option to clock.py.'
   const l = lineOf(live('x', { open: 1 }, { faults: [fault] }))
   assert.deepEqual(l.faults, [fault])
   assert.ok(commandText(l, 0).split('\n').includes('  - Add a --tz option to clock.py.'))

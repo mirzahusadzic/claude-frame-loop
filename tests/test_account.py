@@ -902,7 +902,7 @@ class AccountTests(unittest.TestCase):
     def test_a_writer_that_fails_gives_no_account_and_says_why(self):
         cases = [
             (words.WRITER_FAILED, {"exit": 1}),
-            (words.WRITER_FAILED, {"result": "The change counts requests."}),  # no numbered line: no answer
+            (words.WRITER_FAILED, {"result": "The change counts requests."}),  # no numbered line · no answer
             (words.WRITER_LATE, {"result": SAID, "sleep": 5}),
         ]
         for why, said in cases:

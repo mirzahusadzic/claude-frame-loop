@@ -27,7 +27,7 @@ const PANE = {
 } as const
 
 const SAID = 'a smal cli app for notes, add saves a note and --list prints them numberd'
-const NO_REQUEST = 'frame-loop: propose: not kept · no request seen in shop · next prompt is read as the request' // as `words.no_request`
+const NO_REQUEST = 'frame-loop: propose · not kept · no request seen in shop · next prompt is read as the request' // as `words.no_request`
 const QUESTION = '«add saves a note» may not hold. Is that fine?'
 // A task of the person's, above the pieces, with the session's own question where it asks one.
 const task = (id: string, words: string, ask?: string) => ({ words, of: '', narrows: null, owner: 'parts', step: null, predicts: 'fulfilled', old: null,
@@ -113,7 +113,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (seen.refusing) return ok({ id: null, path: null, faults: [], ...(seen.afresh ? { afresh: true } : {}), said: seen.refusing }, 1)
       if (given.faults) return ok({ id: '', path: '', faults: given.faults, said: 'The proposal has faults.' }, 1)
       if (given.several && !args.includes('--again')) {
-        return ok({ id: null, path: null, faults: ['frame-loop: propose: «a, b and c»: may say more than one thing'], several: true, said: 'Not kept yet: split it, or send it again.' }, 1)
+        return ok({ id: null, path: null, faults: ['frame-loop: propose · «a, b and c»: may say more than one thing'], several: true, said: 'Not kept yet: split it, or send it again.' }, 1)
       }
       const id = `p${seen.ran.filter(a => a[1] === 'propose').length}`
       const { asked: _asked, laid: _laid, ...fields } = draft
@@ -577,7 +577,7 @@ test('a paste of forty lines is one line of the request, its first with its size
 })
 
 test('a refusal of propose is told to the session as its own sentence alone, never as a call that could not run', async ($, on) => {
-  const refusal = 'frame-loop: propose: not kept · no request seen'
+  const refusal = 'frame-loop: propose · not kept · no request seen'
   const { propose } = await world($, on, { gate: true, check: 'off', refusing: refusal })
   await $.prompt.submit(said(SAID))
   await propose(QUIET) // the prompt for the request first
@@ -698,7 +698,7 @@ test('faults go back to the session as the tool’s answer, and no picker opens'
 test('a row that looks like several claims goes back once: the same proposal sent again is kept, another is asked again', async ($, on) => {
   const { seen, propose } = await world($, on, { several: true })
   const first = await propose()
-  expect(first).toEqual({ deny: 'Not kept yet: split it, or send it again.\nframe-loop: propose: «a, b and c»: may say more than one thing' })
+  expect(first).toEqual({ deny: 'Not kept yet: split it, or send it again.\nframe-loop: propose · «a, b and c»: may say more than one thing' })
   expect(seen.up).toBe(false)
   const other = await propose({ ...PLAN, title: 'notes, split' }) // another proposal: asked again
   expect('deny' in other).toBe(true)
@@ -711,7 +711,7 @@ test('a row that looks like several claims goes back once: the same proposal sen
 })
 
 test('a writer that refuses keeps the picker open with its reason, and submits nothing', async ($, on) => {
-  const refused = { written: [], approved: 0, said: 'frame-loop: approve: nothing written: proposal p1 or its check changed after it was shown; it is shown again, checked, for the person to approve' }
+  const refused = { written: [], approved: 0, said: 'frame-loop: approve · nothing written: proposal p1 or its check changed after it was shown; it is shown again, checked, for the person to approve' }
   const { seen, propose } = await world($, on, { check: 'off', approve: () => ok(refused, 1).value })
   await propose(QUIET)
   const first = await pane($)
@@ -731,7 +731,7 @@ test('the line at rest: the tree counted once, what needs the eye, and what this
   const quiet = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await quiet.find({ type: 'Text' }))?.text).toBe('engine')
   await quiet.unmount()
-  const turn = 'frame-loop: the work changed in web · files outside the plan: web/a.py · of 1 the change touches: 1 open'
+  const turn = 'frame-loop: the work changed in web · files outside the plan (web/a.py) · of 1 the change touches, 1 open'
   seen.files[live] = JSON.stringify({ line: turn, tension: { open: 5, fulfilled: 1, rest: 0 }, flags: { outside: 3 }, spent: '175.0k tokens', at: 5 })
   await clock.advance(1000)
   for (const surface of ['terminal', 'desktop'] as const) {
@@ -785,18 +785,18 @@ test('/frame-loop answers without the name the host already puts before a comman
   await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
   for (const args of ['on', '', 'off', 'sideways']) {
     const said = (await $.command.run(typed(args))).text ?? ''
-    expect(said.startsWith(LABELS.name)).toBe(false) // the screen read «frame-loop: frame-loop: The check is on.»
+    expect(said.startsWith(LABELS.name)).toBe(false) // the screen read «frame-loop: frame-loop · The check is on.»
   }
 })
 
 test('where frame-loop stands aside, /frame-loop shows the refusal as the Python side said it, in its one shape', async ($, on) => {
-  const aside = 'frame-loop: this folder: not a git repository, so frame-loop stands aside'
+  const aside = 'frame-loop: this folder · not a git repository, so frame-loop stands aside'
   await world($, on, { aside })
   expect((await $.command.run(typed(''))).text).toBe(aside.replace('frame-loop: ', '')) // the host names it; never wrapped
 })
 
 test('a first /frame-loop of a session lists the open tasks, a file not as ticked beside them', async ($, on) => {
-  const unlike = 'frame-loop: .frame/frame.json: not as the person ticked it; what rests on it is open\n  ~ The list has tests.'
+  const unlike = 'frame-loop: .frame/frame.json · not as the person ticked it; what rests on it is open\n  ~ The list has tests.'
   const task = '  · open  1  Notes keep the order they came in.'
   const live = { line: '', tension: { open: 1, fulfilled: 1 }, flags: { unlike: 1 }, faults: [unlike], tasks: [task], parts: { passed: 1, total: 2, pieces: 2 }, at: 1 }
   await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
@@ -813,7 +813,7 @@ test('a /frame-loop typed before the start hook of the session wrote its line li
 })
 
 test('with no plan, a frame file left out still draws the band', async ($, on) => {
-  const left = 'frame-loop: .frame/frame.json: not JSON; left out until mended'
+  const left = 'frame-loop: .frame/frame.json · not JSON; left out until mended'
   const live = { line: '', tension: {}, flags: { leftout: 1 }, faults: [left], at: 1 } // no row at all
   const { clock } = await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
   await clock.advance(1000)
@@ -821,7 +821,7 @@ test('with no plan, a frame file left out still draws the band', async ($, on) =
 })
 
 test('/frame-loop off runs the switch and shows its sentence; /frame-loop shows the line at rest and each standing fault', async ($, on) => {
-  const left = 'frame-loop: .frame/frame.json: not JSON; left out until mended'
+  const left = 'frame-loop: .frame/frame.json · not JSON; left out until mended'
   const live = { line: 'One open.', tension: { open: 1 }, flags: { leftout: 1 }, faults: [left], at: 1 }
   const { seen } = await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
   const off = await $.command.run(typed('off'))
@@ -875,7 +875,7 @@ test('while a check goes on the band draws what runs in place of the rest, its s
 
 test('a line that tells a failure or an alert wraps whole, and is never cut at its end', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
-  const failed = `frame-loop: the check could not run: ${'a reason long and whole, '.repeat(8)}and its end. It runs again at the next turn's end.`
+  const failed = `frame-loop: the check could not run · ${'a reason long and whole, '.repeat(8)}and its end. It runs again at the next turn's end.`
   const { seen, clock, propose, gone } = await world($, on, { now: T0 * 1000 })
   const warned = async () => {
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -898,7 +898,7 @@ test('a line that tells a failure or an alert wraps whole, and is never cut at i
 
 test('an alert of several lines is drawn a row a line, at rest and above a picker that waits', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
-  const lines = ['frame-loop: approvals and switch: record rewritten after frame-loop’s last look · as last kept', 'frame-loop: the check could not run: no answer in time']
+  const lines = ['frame-loop: approvals and switch · record rewritten after frame-loop’s last look · as last kept', 'frame-loop: the check could not run · no answer in time']
   const { seen, clock, propose, gone } = await world($, on, { now: T0 * 1000 })
   const warned = async () => {
     const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -918,7 +918,7 @@ test('an alert of several lines is drawn a row a line, at rest and above a picke
 
 test('/frame-loop tells a standing fault of several lines a line a row, never run together', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
-  const fault = ['frame-loop: .frame/frame.json: not as approved · open', '  - Add a --tz option to clock.py.', '  - --tz comes with a test.']
+  const fault = ['frame-loop: .frame/frame.json · not as approved · open', '  - Add a --tz option to clock.py.', '  - --tz comes with a test.']
   const { seen, clock } = await world($, on, { now: T0 * 1000 })
   seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1 }, at: T0, faults: [fault.join('\n')] }) // as a walk on the real host saw it
   await clock.advance(1000)
@@ -1432,7 +1432,7 @@ test('the session withdraws a proposal only at their word: refused without a cha
   const { seen, propose } = await world($, on)
   await propose()
   const refused = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
-  expect(refused).toEqual({ deny: 'frame-loop: withdraw: refused · no change of the person’s stands to proposal p1 · kept' })
+  expect(refused).toEqual({ deny: 'frame-loop: withdraw · refused · no change of the person’s stands to proposal p1 · kept' })
   expect(leftOf((await look($)).lines)).toBe(1)
   await $.prompt.submit(said('drop it, I changed my mind'))
   const done = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
@@ -1579,7 +1579,7 @@ test('pieces approved: the band asks no maker in the background, as each part is
 
 test('files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
-  const failed = 'frame-loop: Unapproved work: 3 files changed while proposal p1 waited in the picker, and nothing of it is approved. Approve it there, or close it.'
+  const failed = 'frame-loop: Unapproved work · 3 files changed while proposal p1 waited in the picker, and nothing of it is approved. Approve it there, or close it.'
   const { seen, clock, propose, gone } = await world($, on)
   await propose()
   await $.classic.Stop({ stop_hook_active: false } as any) // each look names what the picker holds, none of it approved
@@ -1589,7 +1589,7 @@ test('files changed while a proposal waits: the failure stands under the pane’
   expect((await look($)).text).not.toContain('failed') // not a proposal of this picker's: nothing of it drawn
   seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 0 }, at: 6, alert: failed, unapproved: { said: failed, files: 3, proposals: ['p1'] } })
   await clock.advance(1000)
-  expect((await look($)).lines[1]?.startsWith(' frame-loop: Unapproved work: 3 files changed while proposal p1 waited')).toBe(true) // under the header
+  expect((await look($)).lines[1]?.startsWith(' frame-loop: Unapproved work · 3 files changed while proposal p1 waited')).toBe(true) // under the header
   expect((await peek($)).lines).toEqual([failed]) // and the band's alert
   await gone()
   expect((await peek($)).lines).toEqual([failed, `${LABELS.name} · ${LABELS.waiting} · ${LABELS.opens}`])
@@ -1690,7 +1690,7 @@ test('a turn ends at once: every hook beneath runs, ours told to answer, and the
   const sent = JSON.parse(seen.spawned.at(-1)?.input ?? '{}')
   expect(sent).toEqual(expect.objectContaining({ hook_event_name: 'Stop', session_id: 's1' }))
   expect(sent.frame_loop_behind).toBeUndefined() // the check itself, in full
-  expect(await propose()).toEqual({ deny: `frame-loop: propose: ${LABELS.checkRuns}` }) // nothing new while it runs
+  expect(await propose()).toEqual({ deny: `frame-loop: propose · ${LABELS.checkRuns}` }) // nothing new while it runs
   gate.open()
   await pause(30)
   expect(seen.logs).toEqual([]) // never a line a call, each a row of the host's with the name before it
@@ -1818,7 +1818,7 @@ test('an alert a prompt told leaves the band once the turn\'s end writes the liv
   // as a walk on the real host saw it: the prompt's hook told another hand's write as the band's alert, and the turn's
   // end, run behind the prompt, wrote the live file again with no alert
   const live = `${FOLDER}/live/s1.json`
-  const alert = 'frame-loop: approvals and switch: record rewritten after frame-loop\'s last look · as last kept' // as words.WATCH_CHANGED
+  const alert = 'frame-loop: approvals and switch · record rewritten after frame-loop\'s last look · as last kept' // as words.WATCH_CHANGED
   const rest = { line: '', tension: { open: 1, fulfilled: 0, rest: 0 }, flags: {}, faults: [], tasks: [], parts: {} }
   const gate = gated()
   const files: { held?: Record<string, string> } = {}

@@ -590,10 +590,10 @@ class SeveralTests(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertEqual(
                     words.several(n, 11),
-                    f"frame-loop: propose: not kept · {n} of 11 rows may say several things · sent again, kept as "
+                    f"frame-loop: propose · not kept · {n} of 11 rows may say several things · sent again, kept as "
                     "written",
                 )
-        self.assertEqual(words.several_row("a, b and c"), "frame-loop: propose: «a, b and c» · one claim a row")
+        self.assertEqual(words.several_row("a, b and c"), "frame-loop: propose · «a, b and c» · one claim a row")
 
     def test_propose_names_one_row_and_says_split_it(self):
         scene = Scene(self)
@@ -624,7 +624,7 @@ class SeveralTests(unittest.TestCase):
         self.assertEqual(
             said["faults"],
             [
-                f"frame-loop: propose: «{task}» · one command beneath it: make it the task's own check, or send the "
+                f"frame-loop: propose · «{task}» · one command beneath it · make it the task's own check, or send the "
                 "plan again as it is"
             ],
         )

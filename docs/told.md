@@ -9,12 +9,12 @@ Every sentence frame-loop can say to a session, to the person, or to the models 
 ````text
 frame-loop · plan · check off
 frame-loop · plan · check on
-frame-loop: this folder: not a git repository · frame-loop stands aside
-frame-loop: git: could not be run · frame-loop stands aside
-frame-loop: ~/.frame: inside this project · frame-loop stands aside
-frame-loop: approved.json: unreadable or out of its form · nothing approved
-frame-loop: switch: unreadable · check off
-frame-loop: {name}: not a plain file in the machine folder ({kind}) · not counted
+frame-loop: this folder · not a git repository · frame-loop stands aside
+frame-loop: git · could not be run · frame-loop stands aside
+frame-loop: ~/.frame · inside this project · frame-loop stands aside
+frame-loop: approved.json · unreadable or out of its form · nothing approved
+frame-loop: switch · unreadable · check off
+frame-loop: {name} · not a plain file in the machine folder ({kind}) · not counted
 frame-loop · no plan · check {switch}
 At {place}:
 the root
@@ -23,17 +23,17 @@ the root
 - closed by you ({ground}): {words}
 - {tension} · against its prediction ({predicts}): {words}
 - command, {whose}: {words} ({command})
-- path rule, {whose}: {words} (untouched: {paths})
+- path rule, {whose}: {words} (untouched {paths})
 untouched: {paths}
-frame-loop: {file}: not as approved · open
-frame-loop: {file}: {plans} approved elsewhere · waiting · not checked here
-frame-loop: {file}: approved command or rule missing · still held: «{words}» ({detail})
-frame-loop: check «{words}»: {result} at its last run · open
+frame-loop: {file} · not as approved · open
+frame-loop: {file} · {plans} approved elsewhere · waiting · not checked here
+frame-loop: {file} · approved command or rule missing · still held «{words}» ({detail})
+frame-loop: check «{words}» · {result} at its last run · open
 unknown · record changed by another hand
   {mark} {words}
   and {n} more
 ready
-ready · files outside the plan: {paths}
+ready · files outside the plan ({paths})
 frame-loop: {n} lines more · hooks/hand.sh status
 {asked}
 
@@ -59,21 +59,21 @@ A row's words are what the person reads in the picker. Write them as a good comm
 
 Before you send it, hold it to these rules. Its form checks some of them, and the reader of the finished work the rest:
 - Word each step as one claim its work makes so, in plain words a line of the account could hold, never an activity nor a figure of speech such as «stays green», in words of your own that no item and no other step has: «The list keeps the order notes came in.» beside the declared «Notes are listed in the order they came.», never «Sorting the list».
-- Word the check of each item checked seen as a line of the account of the finished change would say it: one thing a person using or running the software could then observe, as «The list shows notes in the order they came.», or one thing a page then tells, as «README.md tells how to sort the list.». How the code is built, what a help text, a message or a comment says, what you do while you work and what anything costs are never seen: check them by a command, ask the person, or leave them out.
+- Word the check of each item checked seen as a line of the account of the finished change would say it: one thing a person using or running the software could then observe, as «The list shows notes in the order they came.», or one thing a page then tells, as «README.md tells how to sort the list.». How the code is built, what a help text, a message or a comment says, what you do while you work and what anything costs are never seen, so check them by a command, ask the person, or leave them out.
 - A choice still open is a question for the person, never the words of an item.
-- A declared commitment that says what the software does is read in its words against the account, with no check of its own. A declared commitment that no line of an account could show takes a command as its own check, never one on another item that rests on it, and keeps its words: an account tells no test, comment or layout of a page, so «Every change is checked.», «It comes with a test.» and «It has a heading of its own.» each take one, as the whole suite passing or a search for the heading. A question would not do: its answer is read against the account too. Where no command can show it, it stays as declared, for the person to close once its work passes.
+- A declared commitment that says what the software does is read in its words against the account, with no check of its own. A declared commitment that no line of an account could show takes a command as its own check, never one on another item that rests on it, and keeps its words: an account tells no test, comment or layout of a page, so «Every change is checked.», «It comes with a test.» and «It has a heading of its own.» each take one, as the whole suite passing or a search for the heading. A question would not do, as its answer is read against the account too. Where no command can show it, it stays as declared, for the person to close once its work passes.
 - Where one command shows a declared ask whole, give the ask that command as its own check, not a row beneath it: the task then passes by the command.
 - An item's or a step's words stand alone: they name no item by its id, as UP1, and nothing only this ledger names. What an item rests on goes in its rests.
 - Each item checked seen, command or person, each that needs opening, and each of the role unknown is carried by exactly one step, no earlier than the steps of the items it rests on. A declared commitment with no check, what you found, and an untouched rule are carried by none, but an item some step carries rests on each such commitment, at any depth: with none, nothing could ever pass it.
 - Check by a command, never seen, an item that names an exact output, as a string, a number or a file's bytes, or that holds the program to how it was before, as a fix that makes the software keep what it already claimed, by a command that fails on the old code: the account a seen item is read against says neither, so such an item is never also a part to read.
 - Where one step's work provides what other steps use, as an interface, a file format or a message, check that they fit by a contract: how contract, a command that fails while they do not, the provider's step words and the dependents'. No step carries a contract, and its command runs as any step it joins is done.
 - What you propose rests on the declared commitment it serves, and a declared commitment rests on nothing you propose.
-- One claim a row: a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes back. Split it into rows of one claim each. A list inside one claim, as «hours, minutes and seconds», is still one claim: where the form sends such a row back as maybe several, send the same ledger again as it is, and it is kept.
+- One claim a row: a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes back. Split it into rows of one claim each. A list inside one claim, as «hours, minutes and seconds», is still one claim. Where the form sends such a row back as maybe several, send the same ledger again as it is, and it is kept.
 - A row's words begin with what the person gets or sees, never a file, a path or a flag: «The clock prints seconds when asked.», never «clock.py recognizes --seconds.»
 - A row speaks of the software and its files, never of "the person". A question asks them as "you".
 - An item the person settles by a question says what the software then does, as «Results at 0 °C and above stay as they are.», never what a word means: it is read against what changed, as any part is.
 - Last, for each item checked seen, write for yourself the line the account of the finished change would hold for it. An item with no such line is checked another way, or asked.
-frame-loop: propose: not kept · no request seen in {project} · next prompt is read as the request
+frame-loop: propose · not kept · no request seen in {project} · next prompt is read as the request
   handle: {handle}
 ````
 
@@ -94,9 +94,9 @@ frame-loop · next acts
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
   extra → close it, or bring it into the plan
   taken over → propose the reason alone, to close it
-frame-loop · carry: `: frame-loop carries <handle>` before a piece's edits · done: `: frame-loop done <handle>` · each alone in a shell call · a carry lasts until its done or the next carry
+frame-loop · carry with `: frame-loop carries <handle>` before a piece's edits · done with `: frame-loop done <handle>` · each alone in a shell call · a carry lasts until its done or the next carry
 frame-loop · propose: mcp__frame-loop__propose · title alone first, then the ledger its prompt asks for · the picker opens at once in a pane of its own, with nothing more checked before approval · one sentence pointing to it · nothing retold
-frame-loop · reframe: a ledger with items, every row at once, a task left out stays · close as it stands: propose a title and a reason whose `about` names its words, with no items · each asked of the person · their yes closes it, never as passed
+frame-loop · reframe with a ledger with items, every row at once, a task left out stays · close as it stands by proposing a title and a reason whose `about` names its words, with no items · each asked of the person · their yes closes it, never as passed
 ````
 
 ### A claim's tension, and whose a thing is
@@ -113,14 +113,14 @@ ticked by the person
 ### A frame file left out as it is read
 
 ````text
-frame-loop: {thing}: {reason}
+frame-loop: {thing} · {reason}
 {reason} · left out
 from a release before 0.3 · left out
-frame-loop: .frame/frame.json: from a release before 0.3 · kept as {path}
+frame-loop: .frame/frame.json · from a release before 0.3 · kept as {path}
 {field} · {mismatch}
 {expected} · got {got}
-extra keys: {keys}
-missing keys: {keys}
+extra keys {keys}
+missing keys {keys}
 ````
 
 ### Names: why a frame file is left out
@@ -140,38 +140,38 @@ unreadable
 the key «{key}» appears twice in one object
 the whole file
 its place is not the folder it lies in
-«{words}»: owned by {owner} and narrows a row
-«{words}»: put with «{piece}», no piece here
-command «{words}»: names «{piece}», no piece here
+«{words}» owned by {owner} and narrows a row
+«{words}» put with «{piece}», no piece here
+command «{words}» names «{piece}», no piece here
 the item id {id} names two things
-«{words}»: rests on {id}, nothing here
+«{words}» rests on {id}, nothing here
 ````
 
 ### At a turn's end: one line, its pieces joined by a middle dot
 
 ````text
 frame-loop: the work changed in {places}
-frame-loop: turn: read against {base} · last tree missing
-frame-loop: turn: read against {base} · chain not followed
+frame-loop: turn · read against {base} · last tree missing
+frame-loop: turn · read against {base} · chain not followed
 {n} held
-frame-loop: check «{words}»: {result}
+frame-loop: check «{words}» · {result}
 {state} · {why}
-frame-loop: check «{words}»: ended · process left running
-frame-loop: check «{words}»: touched {paths}
-frame-loop: checks: {n} not approved · not run
-files outside the plan: {paths}
-frame-loop: turn: {n} hidden files changed · not read
+frame-loop: check «{words}» · ended · process left running
+frame-loop: check «{words}» · touched {paths}
+frame-loop: checks · {n} not approved · not run
+files outside the plan ({paths})
+frame-loop: turn · {n} hidden files changed · not read
 frame-loop: no work changed
-frame-loop: check «{words}»: {result} at its last run
-of {n} the change touches: {counts}
+frame-loop: check «{words}» · {result} at its last run
+of {n} the change touches, {counts}
 {n} {tension}
 {n} of them {state}
-frame-loop: check: not run for {rows}: {why} · next turn's end
-frame-loop: check: not run for {rows}: {why} · final
-frame-loop: check: stopped · switched off · no model call after it
+frame-loop: check · not run for {rows} · {why} · next turn's end
+frame-loop: check · not run for {rows} · {why} · final
+frame-loop: check · stopped · switched off · no model call after it
 {n} against their prediction
 {paths} and {n} more
-frame-loop: {files}: changed · {proposals} in the picker · not approved
+frame-loop: {files} · changed · {proposals} in the picker · not approved
 ````
 
 ### Names: what a turn is read against
@@ -179,17 +179,17 @@ frame-loop: {files}: changed · {proposals} in the picker · not approved
 ````text
 the head commit
 the turn's first snapshot
-an empty tree: no commit yet
+an empty tree, no commit yet
 ````
 
 ### Names: the state of those of them not read
 
 ````text
-not read: check off
+not read, check off
 open again
 not approved
 not done
-not read: {why}
+not read, {why}
 ````
 
 ### Names: the counted words of a turn's line
@@ -212,13 +212,13 @@ and
 no line about it · no reader asked
 {said} · writer dropped {n} lines
 lock held
-frame-loop: «{words}»: carried · nothing changed
+frame-loop: «{words}» · carried · nothing changed
 frame-loop · {n} {files} changed · no piece carried
 file
 files
-frame-loop: «{words}»: {state}
-frame-loop: piece «{words}»: {state} · {why}
-frame-loop: pieces {pieces}: each changed {files}
+frame-loop: «{words}» · {state}
+frame-loop: piece «{words}» · {state} · {why}
+frame-loop: pieces {pieces} · each changed {files}
 frame-loop · {n} {files} replaced · {m} passed {pieces} not read again
 frame-loop · commands wrote {n} {files} · not read
 frame-loop · {rows} read against these lines of what changed:
@@ -244,7 +244,7 @@ not started
 touched: {paths}
 process left running
 open again
-files changed after done: {files}
+files changed after done ({files})
 frame-loop
 {passed} of {total} {tasks} passed
 none of {total} {tasks} passed
@@ -275,7 +275,7 @@ no row to read
 ### Why a row was not read
 
 ````text
-{who}: {found}
+{who} {found}
 {said} ({data})
 work
 time
@@ -287,7 +287,7 @@ writer
 Gadfly
 router
 reader
-none carried
+not carried
 spent
 off
 off by another hand
@@ -296,8 +296,8 @@ not kept
 change not shown
 held back
 not installed
-no answer in time
-no answer
+gave no answer in time
+gave no answer
 refused
 failed
 out of date
@@ -331,14 +331,14 @@ frame-loop: its check reads about {n} reader calls at this turn's end
 nothing it read passed
 frame-loop · approved · handles:
   handle: {handle} · {words}
-frame-loop: marker: not read · {why}
+frame-loop: marker · not read · {why}
 ````
 
 ### Names: why a marker is not read
 
 ````text
 no row named {handle} in {project}
-«{name}» names several rows: {claims}
+«{name}» names several rows · {claims}
 call failed, stopped or not watched
 not the whole command
 ````
@@ -352,34 +352,34 @@ frame-loop · last turn's end:
 ### At any event, where a file the tool decides by changed by a hand it did not record
 
 ````text
-frame-loop: {name}: changed {when} by another hand · not counted
-frame-loop: {name}: set {when} · not counted
-frame-loop: {name}: set {when} · from next prompt
-frame-loop: {file}: changed {when} · not approved
-frame-loop: {name}: changed {when} by another hand · checked again · not approved
+frame-loop: {name} · changed {when} by another hand · not counted
+frame-loop: {name} · set {when} · not counted
+frame-loop: {name} · set {when} · from next prompt
+frame-loop: {file} · changed {when} · not approved
+frame-loop: {name} · changed {when} by another hand · checked again · not approved
 approvals
 switch
 filter trust
-frame-loop: approvals and switch: record rewritten {when} · as last kept
-frame-loop: approvals and switch: record rewritten {when} · nothing approved · check off
+frame-loop: approvals and switch · record rewritten {when} · as last kept
+frame-loop: approvals and switch · record rewritten {when} · nothing approved · check off
 after frame-loop's last look
 before Claude's {tool} call
 during Claude's {tool} call
-frame-loop: {path}: {said}
-frame-loop: {tool} call: not watched · lock held
+frame-loop: {path} · {said}
+frame-loop: {tool} call · not watched · lock held
 ````
 
 ### Where a hook fails
 
 ````text
-frame-loop: {thing}: failed ({what}) · nothing checked
-frame-loop: Git filters: not trusted · not run · hooks/hand.sh filters on (its path: claude plugin list --json)
+frame-loop: {thing} · failed ({what}) · nothing checked
+frame-loop: Git filters · not trusted · not run · hooks/hand.sh filters on (its path from claude plugin list --json)
 ````
 
 ### The band's look, at each prompt, before each turn's end and as a session starts
 
 ````text
-frame-loop: approvals and switch: put back
+frame-loop: approvals and switch · put back
 ````
 
 ### While a check runs, for the band
@@ -399,7 +399,7 @@ ran past its time limit
 ### As a check ends: what it spent, told once
 
 ````text
-the check took {took}: {spend}
+the check took {took} for {spend}
 {n} s
 {n} m
 {m} m {n} s
@@ -414,14 +414,14 @@ m
 ### A proposal, as `propose` keeps it
 
 ````text
-frame-loop: propose: {reason}
+frame-loop: propose · {reason}
 `reason.about` · with items, the words of one row at {place}; with none, the words of tasks, extras or a step's rows, closed as they stand · got «{about}»
 frame-loop · proposal {id}: kept
-frame-loop: «{words}»: passed · not closed
-frame-loop: propose: not kept
-frame-loop: propose: not kept · {n} of {m} rows may say several things · sent again, kept as written
-frame-loop: propose: «{words}» · one claim a row
-frame-loop: propose: «{words}» · one command beneath it: make it the task's own check, or send the plan again as it is
+frame-loop: «{words}» · passed · not closed
+frame-loop: propose · not kept
+frame-loop: propose · not kept · {n} of {m} rows may say several things · sent again, kept as written
+frame-loop: propose · «{words}» · one claim a row
+frame-loop: propose · «{words}» · one command beneath it · make it the task's own check, or send the plan again as it is
 {id} · rests on {path} · not a file of the project
 {id} · rests on {path} · line {n} past its end
 {id} · id taken by «{words}»
@@ -501,24 +501,24 @@ the rows and checks its ledger builds
 I approved the plan: {counted}.
   {n}  {words}
   {n}  Extra: {words}
-frame-loop: approve: nothing written · {why}
-frame-loop: {verb}: refused · {why}
+frame-loop: approve · nothing written · {why}
+frame-loop: {verb} · refused · {why}
 It cannot be checked in one go, so it stays open until it is opened into rows that can. OK?
 Nothing here can settle this, so it is closed by you, as a risk you take. OK?
 taken as a risk at approval, since nothing here could settle it
 Nothing you asked for rests under this row, so it is extra. Keep it?
 The check found: {words}. Keep this row as it stands, closed by you?
 Keep this row as it stands, closed by you?
-dismissed at approval: {words}
+dismissed at approval · {words}
 frame-loop: check on
 frame-loop: check off · commands still run
-next turn's end: about {calls} reader calls
-frame-loop: Git filters: trusted · snapshots run them
-frame-loop: Git filters: not trusted · snapshots do not run them
+next turn's end reads about {calls} reader calls
+frame-loop: Git filters · trusted · snapshots run them
+frame-loop: Git filters · not trusted · snapshots do not run them
 on
 off
 usage: hooks/hand.sh propose <file> [--again] | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off | filters on|off | status | where | line <session id> | look [--session <id> --waiting <ids>]
-frame-loop: approvals and switch: kept by an earlier release · start afresh · check off
+frame-loop: approvals and switch · kept by an earlier release · start afresh · check off
 ````
 
 ### Names: why approve writes nothing
@@ -531,8 +531,8 @@ nothing ticked
 a folder linked or not writable
 no digests shown
 proposal {id} changed after shown · shown again
-{ticked}: no such item
-would be left out: {fault}
+no such item {ticked}
+would be left out · {fault}
 ````
 
 ### Names: why the person's own hand is refused
@@ -714,7 +714,7 @@ files not as approved
 ended · no answer
 /frame-loop · /frame-loop on · /frame-loop off
 no plan
-frame-loop: switch: refused · the person’s alone: /frame-loop on or /frame-loop off
+frame-loop: switch · refused · the person’s alone, by /frame-loop on or /frame-loop off
 could not run
 exit code
 The frame here and its tension; on or off switches the check
@@ -747,10 +747,10 @@ Put the person’s request to them in frame-loop’s picker, laid out as a ledge
 the items of the ledger, one claim each: what you propose and what you found
 its id, such as UP1: a letter, then letters, digits, dots, dashes or underscores
 what it rests on: lines of a file of the project, another item, or something outside it; empty for nothing
-how it is checked, or null for what you found: seen in the work, a command failing while it is not so, the person asked in one line, paths that stay untouched, or a contract: a command failing while the work of one step and the steps using it do not fit
+how it is checked, or null for what you found, as seen in the work, a command failing while it is not so, the person asked in one line, paths that stay untouched, or a contract, a command failing while the work of one step and the steps using it do not fit
 for a contract: the words of the step whose work the others use
 for a contract: the words of the steps that use it
 true where it cannot be checked in one go and needs opening; a step still carries it
-the order of work: each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work, each once
+the order of work, each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work, each once
 { words, about }: the mismatch that brought it back, and the words of the task it is about, or a list of tasks or extras to close as they stand; else null
 ````

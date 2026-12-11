@@ -80,7 +80,7 @@ class MigrationTests(unittest.TestCase):
         self.ends(scene, answer, person)
         kept = scene.project / ".frame" / claims.EARLIER_ASIDE
         self.assertEqual(kept.read_bytes(), before)  # nothing of it lost
-        line = "frame-loop: .frame/frame.json: from a release before 0.3 · kept as .frame/frame-before-0.3.json"
+        line = "frame-loop: .frame/frame.json · from a release before 0.3 · kept as .frame/frame-before-0.3.json"
         self.assertEqual(answer["said"].splitlines()[-1], line)  # told in one plain line, where it went
 
     def test_a_kept_name_already_taken_is_never_written_over(self):

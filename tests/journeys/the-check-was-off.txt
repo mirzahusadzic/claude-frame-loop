@@ -17,7 +17,7 @@ you see       frame-loop · 2 tasks open · check off
 at rest       frame-loop · 2 tasks open · check off
 
 you type      /frame-loop on
-you see       frame-loop: check on · next turn's end: about {calls} reader calls
+you see       frame-loop: check on · next turn's end reads about {calls} reader calls
 
 you type      ok
 you see       {spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}
