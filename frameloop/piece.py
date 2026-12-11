@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Optional
 
-from frameloop import claims, machine, watch, words, work
+from frameloop import claims, intent, machine, watch, words, work
 
 UNSAID = "?"  # the owner of a line changed outside every piece's window: outside the plan, no piece's for good
 # Before a plan's id, in owners an earlier release kept: a line changed while none of that plan's pieces was carried,
@@ -493,6 +493,39 @@ def unmoved(
         prints = footprint(project, where, held, cid)
         if touched & set(prints) and address_now(project, where, held, now, place, each, prints, owners) == done[1]:
             found[cid] = done[1]
+    return found
+
+
+def tested_only(
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    held: work.Chain,
+    now: str,
+    owners: dict,
+    finished,
+    carried=(),
+    changed=(),
+    sets: Optional[dict] = None,
+) -> dict:
+    """Each piece done in an earlier turn whose address moved since that done through test files alone, by claim id:
+    its done's address and its address now, the turn's `changed` paths in its footprint where the turn `carried` it.
+    No reading ever saw a test, as the writer tells none, so the piece stands where its done left it and asks no
+    reading again; its commands run again, as a test is what they run."""
+    found = {}
+    for (place, cid), each in sorted(of(tree, sets).items()):
+        done = last_done(held, cid)
+        if done is None or done[1] is None or (place, cid) in finished:
+            continue
+        prints = footprint(project, where, held, cid, list(changed) if cid in carried else [])
+        if not set(changed) & set(prints):  # what this turn's change touched alone: an earlier turn kept its own
+            continue
+        at = address_now(project, where, held, now, place, each, prints, owners)
+        if at == done[1]:
+            continue
+        moved = set(work.changed(project, where, held.snaps[done[0]].tree, now)) & set(prints)
+        if moved and all(intent.kind(path) == intent.TEST for path in moved):
+            found[cid] = (done[1], at)
     return found
 
 

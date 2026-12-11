@@ -533,6 +533,15 @@ def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
                 if owners
                 else {}
             )
+            # a piece moved by its tests alone stands where its done left it: its commands run there again
+            tested = (
+                piece.tested_only(
+                    project, where, seen.tree, held, now, owners, finished, {cid for _, cid in mine}, changed, seen.sets
+                )
+                if owners
+                else {}
+            )
+            again = {**again, **{cid: done for cid, (done, _) in tested.items()}}
             rerun = {
                 piece.checked_at(place, hold, again[cid])
                 for (place, cid), each in piece.of(seen.tree, seen.sets).items()
@@ -541,9 +550,9 @@ def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
             }
             # a command mended since its piece's done runs where that piece's work still stands, with no done again
             mended = piece.mended(project, where, seen.tree, held, now, set(addresses) | set(again), seen.sets)
-            return owners, strayed, addresses, again, rerun, mended
+            return owners, strayed, addresses, again, rerun, mended, tested
 
-        owners, strayed, addresses, again, rerun, mended = commands_at(held)
+        owners, strayed, addresses, again, rerun, mended, tested = commands_at(held)
 
         def ticked(digest: str) -> bool:  # each command's tick as approved.json holds it at that moment
             return digest in trust.ticks and digest in approval.approved(where)
@@ -554,7 +563,7 @@ def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
             until = _commanding(one, where, deadline)
             if until:  # decide again from what the turn before us kept, not what stood before we waited
                 held = work.chain(project, where)
-                owners, strayed, addresses, again, rerun, mended = commands_at(held)
+                owners, strayed, addresses, again, rerun, mended, tested = commands_at(held)
             kept = piece.kept(held)  # what one that held the lock kept
             due = hold.due(seen.tree, {**mended, **again, **addresses}, kept - rerun, seen.sets)
             runs = hold.to_run(due) if until else 0  # where any will run, the band says how many while they do
@@ -584,6 +593,7 @@ def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
                 if wrote and kept_owners is not None  # in a root of pieces, whose owners are kept
                 else {}
             )
+            left = {**{cid: at for cid, (_, at) in tested.items()}, **left}  # kept with the turn, read as its done's
             judge, unjudged = piece.judged(
                 seen.tree, {**mended, **addresses}, done_checks, seen.sets
             )  # judged once, where its checks held; a piece whose mended command now held, as at its done

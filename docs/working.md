@@ -46,6 +46,8 @@ them through later changes. This is how a piece is known again later.
 - **A change beside it.** When a change touches other lines of its files, in another piece's work or in none, the piece
   is not opened again. Its commands run again at that turn's end all the same, since a change beside a piece's lines
   may still break it.
+- **Its tests alone.** When a change touches only the test files of a piece that was done, the piece is not opened
+  again, as no reading ever looked at its tests. Its commands run again at that turn's end, since they run the tests.
 - **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next.
   Such a change opens no piece that held it before, only one whose own work changes it again. The turn's end tells
   how many such files were replaced, and how many passed pieces that held them are not read again.

@@ -52,7 +52,7 @@ How the work is held to the plan, and who tells what.
   command writes it, and it never sees your rows ([the account](checking.md#the-account)).
 - **The reader, and the readings.** The reader is the model that reads each part against the account. The readings are
   its calls, in fixed trials that a pass must survive ([the trials](checking.md#the-trials)).
-- **Open again.** A piece already done whose own work a later change touched. It is checked again once it is declared
-  done again ([a piece's own lines](working.md#n13)).
+- **Open again.** A piece already done whose own work, beyond its tests, a later change touched. It is checked again
+  once it is declared done again ([a piece's own lines](working.md#n13)).
 - **The band.** The one line above the prompt, where frame-loop shows only what bears value
   ([the band](checking.md#the-band)).

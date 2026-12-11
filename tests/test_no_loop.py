@@ -301,6 +301,56 @@ class GoesOnTests(unittest.TestCase):
                 self.assertIs(hooks._goes_on(rows, me), goes_on)
 
 
+class TestsAloneTests(unittest.TestCase):
+    """A change to a done piece's tests alone: it stands where its done left it, its commands run again, none read."""
+
+    def setUp(self):
+        self.scene, self.handle = tasked(self)
+        scene = self.scene
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {self.handle}", call="t-0")
+        scene.write("list.py", "notes = sorted(notes)\n")
+        scene.write("tests/test_list.py", "assert sorted([2, 1]) == [1, 2]\n")
+        scene.shell(f": frame-loop done {self.handle}", call="t-1")
+        self.assertFalse(held(scene.hook("Stop", stop_hook_active=False)))
+        self.assertEqual(standing(scene, P), "fulfilled")
+        self.before = len(scene.calls())
+
+    def test_a_change_to_its_tests_alone_reads_nothing_and_holds_nothing(self):
+        out = said_in(self.scene, self.handle, lambda: self.scene.write("tests/test_list.py", "assert [] == []\n"))
+        self.assertFalse(held(out), out)
+        self.assertEqual(self.scene.calls()[self.before :], [])  # no writer, no reader
+        self.assertEqual(standing(self.scene, P), "fulfilled")
+        self.assertFalse(held(said_in(self.scene, None, prompt="And then?")))  # nor any turn after it
+
+    def test_its_commands_run_again_and_a_test_that_breaks_them_fails_it(self):
+        (self.scene.outside / "pass").unlink()  # the command fails from here on: only a run of it can tell
+        out = said_in(self.scene, self.handle, lambda: self.scene.write("tests/test_list.py", "assert [] == [1]\n"))
+        self.assertIn(f"{RAN} · exit 1", out.get("reason", ""))  # run again at its done's address, and failed
+        self.assertNotEqual(standing(self.scene, P), "fulfilled")
+        self.assertEqual([call for call in self.scene.calls()[self.before :] if call["program"] == "gadfly"], [])
+
+    def test_a_new_test_file_under_its_carry_runs_its_commands_in_that_turn(self):
+        (self.scene.outside / "pass").unlink()
+        out = said_in(self.scene, self.handle, lambda: self.scene.write("tests/test_more.py", "assert True\n"))
+        self.assertIn(f"{RAN} · exit 1", out.get("reason", ""))  # its commands ran in this turn, not one later
+
+    def test_a_change_to_its_code_with_its_tests_opens_it(self):
+        def both():
+            self.scene.write("tests/test_list.py", "assert [] == []\n")
+            self.scene.write("list.py", "notes = sorted(notes, key=len)\n")
+
+        said_in(self.scene, self.handle, both)
+        self.assertNotEqual(standing(self.scene, P), "fulfilled")
+
+    def test_a_change_to_its_tests_without_a_carry_still_counts_as_tests_alone(self):
+        self.scene.hook("UserPromptSubmit", prompt="Tidy the test.")
+        self.scene.write("tests/test_list.py", "assert [] == []\n")
+        self.scene.hook("Stop", stop_hook_active=False)
+        self.assertEqual(self.scene.calls()[self.before :], [])
+        self.assertEqual(standing(self.scene, P), "fulfilled")
+
+
 class EleventhTests(unittest.TestCase):
     """The case that was seen: a passed piece opened by work, then a turn of the band's and the person's own turns
     that change nothing. The turn is held once, and never again until the work changes."""
