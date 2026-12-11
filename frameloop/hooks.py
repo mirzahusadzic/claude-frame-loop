@@ -33,7 +33,6 @@ from frameloop import now as running  # `now` is a snapshot's tree id here
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
-WAITED = "frame_loop_waited"  # in the band's child's answer: a prompt waited through it, and carries the way on
 STOP_SECONDS = 540  # what holds and the reading may take at a turn's end, inside the Stop hook's 600 seconds
 SEE_SECONDS = 20  # what reading kept evidence again may take as the frame is seen, inside a session start's 30
 MARKER = re.compile(r"[\x20\t]*:[\x20\t]+frame-loop[\x20\t]+(carries|done)[\x20\t]+(\S.*?)[\x20\t\n]*")
@@ -405,10 +404,9 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
         filed.fault is not None or bool(claims.plans(root) - approval.unnamed(root, filed.ticks, filed.sets))
     )
     rows = _recorded(where)
-    ended = [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session]
     mine = [
         row
-        for row in rows[ended[-1] + 1 if ended else 0 :]
+        for row in rows[machine.turn_start(rows, session) + 1 :]
         if row.get("session") == session and isinstance(row.get("tree"), str)
     ]
     marks = [row for row in mine if row.get("event") == "marker"]
@@ -427,19 +425,21 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
 
 
 def stop(event: dict, project: Path) -> tuple:
-    """A turn's end. Run behind the prompt by the band, it owns its session's mark while it runs and takes it out as it
-    ends, so the prompt that waits for it goes on; run by the host where no band runs, there is no mark."""
+    """A turn's end. Run behind the prompt by the band, it owns its session's mark while it touches the work, and
+    takes it out as the work is committed, before any reading, so a prompt that waits goes on then and never waits
+    for a reader; run by the host where no band runs, there is no mark."""
     where, session = machine.folder(project), _session(event)
     behind = machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60)
     if behind:
         machine.mark(where, machine.BEHIND, session, os.getpid())
+
+    def release() -> None:
+        """The work is committed: a prompt that waits goes on, as no reading touches the work."""
+        if behind:
+            machine.unmark(where, machine.BEHIND, session)
+
     try:
-        held = _stop(event, project)
-        # asked before the mark goes, while a prompt that waits still waits: it carries the way on in, so the band
-        # sends none of its own
-        if behind and machine.marked(where, machine.WAITING, session, STOP_SECONDS + 60):
-            held = ({**held[0], WAITED: True}, *held[1:])
-        return held
+        return _stop(event, project, release)
     finally:
         if behind:
             machine.unmark(where, machine.BEHIND, session)
@@ -462,7 +462,7 @@ def _wait_behind(where: Path, session: str) -> None:
         machine.unmark(where, machine.WAITING, session)
 
 
-def _stop(event: dict, project: Path) -> tuple:
+def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
     """For the work changed since the last turn's end: what holds; the commands of each piece declared done, and
     with the reading on each of its parts read once, and each task above the pieces due; what no claim's place holds;
     and the tension of the claims the change bears on, in one line, with a line after it for every reading, a pass
@@ -486,6 +486,7 @@ def _stop(event: dict, project: Path) -> tuple:
     unplanned = None  # the files outside the plan as this turn's end leaves them, which its row keeps for the next
     first_told: set = set()  # those this turn's end tells for the first time
     heading = None  # in a plan, the block's head alone, which an alert told for the first time stands under
+    ended = False  # the row that says where this turn's end began is logged: a new turn's rows after it are its own
     try:
         held = work.chain(project, where)
         base, gone = _base(held, session), None
@@ -601,6 +602,11 @@ def _stop(event: dict, project: Path) -> tuple:
                 left,
             )
         held = work.chain(project, where)
+        # the work is committed: logged as where this turn's end began, then the person's prompt waits for no reading,
+        # and what the next turn logs while this one reads is that turn's own (`machine.turn_start`)
+        watch.kept(where, (), rows=({"event": "ended", "session": session, "tree": now},))
+        ended = True
+        release()
         reading.start(where, seen.tree, seen.ticks, commit)
         if seen.tree.frames and seen.on:  # the band is told what runs while it runs, and the spend is told once
             said_, about = _reads(seen, where, judge)
@@ -785,6 +791,7 @@ def _stop(event: dict, project: Path) -> tuple:
                 **({"unapproved": waited} if waited else {}),
                 **({"outside": {"paths": unplanned, "pieces": _pieces_now(seen)}} if unplanned else {}),
                 **({"way": text_of(late)} if held else {}),  # the way on, told with the next prompt where it waited
+                **({"ended": True} if ended else {}),  # where it began is logged before it: no turn starts here
             }
 
         closed, late = _close(where, project, event, row)
@@ -1467,9 +1474,7 @@ def _outside_kept(seen: Seen, rows: list) -> list[str]:
 def _carried_before(rows: list, session: str) -> dict:
     """The piece an earlier turn of the session left carried, with no done since, as `reading.declared` gives a
     turn's own: a carry lasts until its done or the next carry. Nothing where none stands."""
-    last = max(
-        [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session], default=-1
-    )
+    last = machine.turn_start(rows, session)
     claim = piece.carried_on(rows[: last + 1], session)
     found = [
         row

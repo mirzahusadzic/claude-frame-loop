@@ -208,8 +208,7 @@ const runBehind = async ($: $): Promise<void> => {
     // the person's block, whatever then goes to the agent: where the check holds the turn open, its reason is the block
     const block = typeof answer.systemMessage === 'string' ? answer.systemMessage
       : answer.decision === 'block' && typeof answer.reason === 'string' ? answer.reason : ''
-    // a prompt that waited through it carries the way on in, from the turn's row: the band then sends none
-    const sendsOn = !stoppedHere && answer[WAITED] !== true // a stop of theirs, or a prompt that carries it, sends none
+    const sendsOn = !stoppedHere // a stop of theirs sends none
     if (answer.decision === 'block' && typeof answer.reason === 'string' && sendsOn) {
       if (wayOn) await drawBlock($, wayOn) // one a later check takes the place of: the person reads it here
       wayOn = answer.reason // drawn once, where it goes: in the band's own message, or as a row where a prompt waits
@@ -452,7 +451,6 @@ let prompts = 0 // every prompt of the session so far, the person's and the band
 let ended: Promise<void> = Promise.resolve() // settles as the check that runs ends
 let stoppedHere = false // the person's off stopped the check that runs: it has no way on
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
-const WAITED = 'frame_loop_waited' // as hooks.WAITED: a prompt waited through the check, and carries its way on
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
 const tick = async ($: $) => {
   if (!folder) return

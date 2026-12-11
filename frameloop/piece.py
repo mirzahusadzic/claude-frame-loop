@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Optional
 
-from frameloop import claims, watch, words, work
+from frameloop import claims, machine, watch, words, work
 
 UNSAID = "?"  # the owner of a line changed outside every piece's window: outside the plan, no piece's for good
 # Before a plan's id, in owners an earlier release kept: a line changed while none of that plan's pieces was carried,
@@ -633,9 +633,7 @@ def turn_owners(project: Path, where: Path, held: work.Chain, rows: list, sessio
     tree, owners = _kept_owners(held, len(held.snaps))
     if tree is None:
         return {}, frozenset()
-    last = max(
-        [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session], default=-1
-    )
+    last = machine.turn_start(rows, session)
     strayed: set = set()
     mine = [row for row in rows[last + 1 :] if row.get("session") == session and isinstance(row.get("tree"), str)]
     markers = [row for row in mine if row.get("event") == "marker"]
@@ -664,7 +662,7 @@ def _approved_base(rows: list, boundary: Optional[int]) -> Optional[str]:
     if boundary is None:
         return None
     for row in reversed(rows):
-        if row.get("event") == "turn":
+        if machine.ends_turn(row):
             return None
         anchor = row.get("watch")
         if (

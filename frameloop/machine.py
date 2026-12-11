@@ -505,6 +505,20 @@ def logged(where: Path) -> list[dict]:
     return _rows(where, LOG)
 
 
+def ends_turn(row: dict, session: Optional[str] = None) -> bool:
+    """Whether a log row marks where a turn's end began, of `session` where one is named: the row a turn's end logs as
+    its work is committed, before it reads, or a turn's row with none before it, as an earlier release or a turn's
+    end cut short logs it. What a new turn logs while the last one still reads then stays the new turn's own."""
+    if session is not None and row.get("session") != session:
+        return False
+    return row.get("event") == "ended" or (row.get("event") == "turn" and not row.get("ended"))
+
+
+def turn_start(rows: list, session: str) -> int:
+    """Where the session's last turn's end began among `rows`, by index; -1 where none did."""
+    return max((n for n, row in enumerate(rows) if ends_turn(row, session)), default=-1)
+
+
 def tail(where: Path, limit: int = 0) -> list[dict]:
     """The log's last rows, read from its end up to `limit` bytes, LOG_TAIL where none is given, so what a hook reads
     of it stays bounded however long it has grown."""

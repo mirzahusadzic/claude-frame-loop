@@ -744,7 +744,7 @@ class BehindTests(unittest.TestCase):
                 ):
                     scene.hook("UserPromptSubmit", prompt="Go on.")
 
-    def test_the_checks_answer_says_a_prompt_waited_through_it_only_where_one_did(self):
+    def test_a_prompt_waiting_as_the_work_is_committed_goes_on_and_the_answer_says_nothing_of_it(self):
         scene = shop(Scene(self))
         for waiting in (True, False):
             with self.subTest(waiting=waiting):
@@ -754,7 +754,8 @@ class BehindTests(unittest.TestCase):
                 if waiting:  # a prompt sent meanwhile, waiting in its own hook
                     machine.mark(scene.where, machine.WAITING, scene.session, os.getpid())
                 out = scene.hook("Stop", stop_hook_active=False)  # the band's child
-                self.assertEqual(out.get(hooks.WAITED), True if waiting else None)  # the band then sends no way on
+                self.assertNotIn("frame_loop_waited", out)  # let go before any reading, it carries no way on in
+                self.assertFalse(machine.marked(scene.where, machine.BEHIND, scene.session, 600))
                 machine.unmark(scene.where, machine.WAITING, scene.session)
 
     def test_a_prompt_clears_the_marks_its_sessions_processes_left_as_they_died(self):

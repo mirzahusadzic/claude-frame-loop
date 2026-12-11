@@ -133,6 +133,136 @@ class WayOnTests(unittest.TestCase):
         self.assertEqual(holds, [False] * 4)
 
 
+class BehindTests(unittest.TestCase):
+    """A turn's end run behind the prompt lets a waiting prompt go as its work is committed, before any reader."""
+
+    def behind(self, handle, change="notes = sorted(notes)  # behind\n"):
+        """P's turn: carried, changed and done, its end marked due behind the prompt as the band's Stop marks it."""
+        scene = self.scene
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call=f"b-{uuid.uuid4().hex[:8]}")
+        scene.write("list.py", change)
+        scene.shell(f": frame-loop done {handle}", call=f"b-{uuid.uuid4().hex[:8]}")
+        self.assertEqual(scene.hook("Stop", stop_hook_active=False, **{hooks.BEHIND: True}), {})
+
+    def marks(self):
+        return machine.marked(self.scene.where, machine.BEHIND, self.scene.session, hooks.STOP_SECONDS + 60)
+
+    def test_the_mark_stands_while_the_commands_run_and_is_gone_before_any_reader_is_asked(self):
+        self.scene, handle = tasked(self)
+        self.behind(handle)
+        seen, real_done, real_turn = {}, hold.done, reading.turn
+
+        def done(*a, **k):
+            seen["commands"] = self.marks()
+            return real_done(*a, **k)
+
+        def turn(*a, **k):
+            seen["reading"] = self.marks()
+            return real_turn(*a, **k)
+
+        with mock.patch.object(hold, "done", done), mock.patch.object(reading, "turn", turn):
+            self.scene.hook("Stop", stop_hook_active=False)  # the band's child
+        self.assertEqual(seen, {"commands": True, "reading": False})
+        self.assertFalse(self.marks())
+
+    def test_a_prompt_sent_while_the_check_reads_goes_on_at_once_in_its_own_process(self):
+        self.scene, handle = tasked(self)
+        self.behind(handle)
+        answered, real_turn = {}, reading.turn
+
+        def turn(*a, **k):
+            answered["prompt"] = apart(self.scene, "UserPromptSubmit", prompt="Next one.")  # raises past SECONDS
+            return real_turn(*a, **k)
+
+        with mock.patch.object(reading, "turn", turn):
+            self.scene.hook("Stop", stop_hook_active=False)
+        self.assertIn("prompt", answered)
+
+    def test_what_the_next_turn_says_and_changes_while_the_last_one_reads_is_its_own(self):
+        self.scene, handle = tasked(self)
+        self.behind(handle)
+        scene, real_turn = self.scene, reading.turn
+
+        def turn(*a, **k):  # the session's next turn begins while this one reads: its prompt, its carry, its edit
+            apart(scene, "UserPromptSubmit", prompt="Next one.")
+            call = {"command": f": frame-loop carries {handle}"}
+            apart(scene, "PreToolUse", tool_name="Bash", tool_use_id="n-1", tool_input=call)
+            apart(scene, "PostToolUse", tool_name="Bash", tool_use_id="n-1", tool_input=call, tool_response={})
+            scene.write("list.py", "notes = sorted(notes)  # the next turn's\n")
+            return real_turn(*a, **k)
+
+        with mock.patch.object(reading, "turn", turn):
+            scene.hook("Stop", stop_hook_active=False)
+        rows = machine.logged(scene.where)
+        self.assertEqual(list(reading.declared(rows, scene.session).values()), [P])  # the late row hid none of it
+        told = scene.ended()  # the next turn's end: its edit is the carried piece's, never outside the plan
+        self.assertNotIn(words.outside_plan(1), told)
+        self.assertNotIn("no piece carried", told)
+
+    def test_the_rows_say_where_each_turns_end_began(self):
+        self.scene, handle = tasked(self)
+        self.behind(handle)
+        self.scene.hook("Stop", stop_hook_active=False)
+        rows = machine.logged(self.scene.where)
+        ends = [row for row in rows if row.get("event") in ("ended", "turn")][-2:]
+        self.assertEqual([row["event"] for row in ends], ["ended", "turn"])
+        self.assertTrue(ends[1]["ended"])  # no turn starts at the late row
+        self.assertEqual(machine.turn_start(rows, self.scene.session), rows.index(ends[0]))
+
+    def test_the_persons_off_while_the_check_reads_stops_it_as_theirs_and_owes_nothing(self):
+        self.scene, handle = tasked(self)
+        self.behind(handle)
+        scene, real_turn = self.scene, reading.turn
+
+        def turn(*a, **k):
+            code, off = scene.by_hand("switch", "off")  # the band asks stop first: no mark, as nothing touches work
+            assert code == 0, off
+            return real_turn(*a, **k)
+
+        with mock.patch.object(reading, "turn", turn):
+            scene.hook("Stop", stop_hook_active=False)
+        turn_row = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
+        self.assertIn(words.STOPPED, turn_row["said"])
+        self.assertNotIn("owed", turn_row)  # the person's own off: nothing is owed to the next turn's end
+
+
+class StartTests(unittest.TestCase):
+    """Where a turn's end began, by the rows alone, in each shape a log may hold."""
+
+    def test_where_a_turn_began_in_each_shape_of_the_log(self):
+        me, them = "s-me", "s-them"
+        cases = {
+            "none": ([], -1),
+            "an earlier release's turn row": ([{"event": "turn", "session": me}], 0),
+            "a late turn row after its start": (
+                [
+                    {"event": "ended", "session": me},
+                    {"event": "carries", "session": me},
+                    {"event": "turn", "session": me, "ended": True},
+                ],
+                0,
+            ),
+            "a turn's end cut short before it": (
+                [{"event": "ended", "session": me}, {"event": "turn", "session": me}],
+                1,
+            ),
+            "another session's alone": ([{"event": "ended", "session": them}, {"event": "turn", "session": them}], -1),
+            "interleaved": (
+                [
+                    {"event": "ended", "session": me},
+                    {"event": "ended", "session": them},
+                    {"event": "turn", "session": them, "ended": True},
+                    {"event": "turn", "session": me, "ended": True},
+                ],
+                0,
+            ),
+        }
+        for name, (rows, at) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(machine.turn_start(rows, me), at)
+
+
 class GoesOnTests(unittest.TestCase):
     """Whether a turn's prompt is the band's own way on, by the session's log alone, in each shape it may hold."""
 

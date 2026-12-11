@@ -248,9 +248,7 @@ def declared(rows: list, session: str, event: str = "carries") -> dict:
     """What this session declared its work in this turn carries, or with "done" the pieces it declared done: the
     claims named since its last turn's end, by (place, claim id), with their words. A declaration is the session's
     and the turn's: no other session's turn takes it."""
-    last = max(
-        [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session], default=-1
-    )
+    last = machine.turn_start(rows, session)
     return {
         (row.get("place"), row.get("claim")): row.get("words")
         for row in rows[last + 1 :]

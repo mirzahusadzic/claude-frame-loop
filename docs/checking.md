@@ -310,7 +310,8 @@ Claude goes on with these.
 - **A slow check fails alone.** Each of your commands may take the time left, less 30 seconds for each command still to
   come, so one that runs too long is told as timed out and the ones after it still run.
 - **It never holds your prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how
-  far it is. A message you send meanwhile waits and goes in as it ends, and a new proposal waits too.
+  far it is. A message you send meanwhile waits only while your commands run, never for a reader, and a new proposal
+  waits for the whole check.
 - **A session closed while a check runs.** The check is cut, and what it had written is kept. The next session still
   shows the task's earlier pass, and tells that last work as changed while no piece was carried. Ask the agent
   to declare the piece done again, and its check runs.
