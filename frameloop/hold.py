@@ -66,8 +66,9 @@ def due(tree: claims.Tree, addresses: dict, kept: set, sets: Optional[dict] = No
 
 def share(left: float, after: int) -> float:
     """The seconds a command may take of the `left` a turn's end has: all of it where none follows, else less a reserve
-    for each command still to come, and never less than a moment."""
-    return left if after == 0 else max(MOMENT, left - after * RESERVE)
+    for each command still to come, and never less than an even share of what is left, nor than a moment. Past
+    STOP_SECONDS / RESERVE commands the reserve alone would leave the first a moment each."""
+    return left if after == 0 else max(MOMENT, left - after * RESERVE, left / (after + 1))
 
 
 def to_run(found: list[tuple]) -> int:

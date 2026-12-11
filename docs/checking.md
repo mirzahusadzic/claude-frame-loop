@@ -310,8 +310,8 @@ Claude goes on with these.
   model calls, is told once on the turn's line and added to the session's count on the band.
 - **Why a check failed.** The agent is given the last lines a failed command printed, unless they look like a
   secret, so it need not run the command again to see why. Your block tells the failure as before.
-- **A slow check fails alone.** Each of your commands may take the time left, less 30 seconds for each command still to
-  come, so one that runs too long is told as timed out and the ones after it still run.
+- **A slow check fails alone.** Each of your commands may take the time left, less 30 seconds for each one still to come
+  and never under an even share, so a slow one is told as timed out and the rest still run.
 - **It never holds your prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how
   far it is. A message you send meanwhile waits only while your commands run, never for a reader, and a new proposal
   waits for the whole check.
