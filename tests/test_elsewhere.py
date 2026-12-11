@@ -229,6 +229,45 @@ class HandOverTests(unittest.TestCase):
         self.assertNotIn("no piece carried", str(out))  # nor in the call's own notice
 
 
+class RetiredReadTests(unittest.TestCase):
+    """What a retired plan beside the frame gives, by either tool, where its file is out of its form or absent."""
+
+    def test_a_retired_file_out_of_its_form_is_passed_by_and_the_others_still_count(self):
+        scene = Scene(self)
+        self.assertEqual(claims.retired_rows(scene.project), (set(), []))  # no folder: nothing retired
+        folder = scene.project / claims.FRAME / claims.RETIRED
+        folder.mkdir(parents=True)
+        hold = {"words": "Nothing else moves.", "untouched": ["src/"]}
+        good = {"claims": [{"words": PB}, "a stray", {"words": "two\nlines"}], "holds": [hold, 7]}
+        (folder / "a-good.json").write_text(json.dumps(good), "utf-8")
+        (folder / "b-broken.json").write_text("{not json", "utf-8")
+        (folder / "c-list.json").write_text("[]", "utf-8")
+        (folder / "d-no-lists.json").write_text(json.dumps({"claims": {}, "holds": []}), "utf-8")
+        (folder / "e-large.json").write_text(" " * (claims.FRAME_BYTES + 1), "utf-8")
+        (folder / "f-bytes.json").write_bytes(b"\xff\xfe")
+        (folder / "notes.txt").write_text(json.dumps({"claims": [{"words": PA}], "holds": []}), "utf-8")
+        self.assertEqual(claims.retired_rows(scene.project), ({PB}, [hold]))
+
+    def test_the_sets_stand_as_filed_where_nothing_retired_holds_a_row_gone(self):
+        scene = Scene(self)
+        sets = {"": {"claims": [PB], "holds": []}}
+        self.assertIs(hooks._less_retired(scene.project, claims.Tree(), sets), sets)  # no root frame, none retired
+        folder = scene.project / claims.FRAME / claims.RETIRED
+        folder.mkdir(parents=True)
+        (folder / "gone.json").write_text(json.dumps({"claims": [{"words": PB}], "holds": []}), "utf-8")
+        self.assertEqual(hooks._less_retired(scene.project, claims.Tree(), sets), {"": {"claims": [], "holds": []}})
+
+    def test_an_edit_is_told_outside_the_plan_while_the_approval_here_cannot_be_read(self):
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        scene.commit()
+        approved_elsewhere(scene, elsewhere_task())
+        scene.hook("UserPromptSubmit", prompt="Go on.")
+        (scene.where / "approved.json").write_text("not json\n", "utf-8")  # unread: the plan may stand here
+        out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)\n"), tool="Edit", call="e-1")
+        self.assertIn(words.strayed(["list.py"]), str(out))
+
+
 class NamesTests(unittest.TestCase):
     def test_the_new_sentences_name_no_harness(self):
         said = [words.APPROVED_APART, *(f"{state} {act}" for state, act in words.NEXT_ACTS if "elsewhere" in state)]
