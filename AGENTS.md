@@ -354,6 +354,7 @@ These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch s
 
 - **One text at a stop.** The reason is the person's block, which the host shows them and the session reads too, its last line `words.BLOCK_GOES_ON`. Nothing stands beside it, since the host prints every field of a stop.
 - **How to settle,** each state the block can show, is told the session once as it starts (`words.SETTLE`), never at a stop.
+- **Only the turn's own act.** A turn holds open only where it changed the work or declared a piece done; a carry, said or left standing, is no act (`hooks._holds_open`).
 - **What holds it open** (`hooks._recoil`): a part judged now that did not pass, or a task whose own words did not. So does a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept reading that does not pass (`hooks.KEPT_MISSES`), or a broken contract.
 - **With the check off,** only a piece or a contract whose command did not hold in that turn, since nothing a reader said holds a turn open then.
 - **Settled in the picker.** The worker fixes the work, or proposes the plan again with the mismatch as its `reason`, displacing each row, piece, check and found item of its own plan it names again by its id (`proposal._displace`).

@@ -216,6 +216,8 @@ What a turn's end found goes two ways: back to the agent while it still has the 
   agent reads the same block you do, and was told as it started how to settle each state there.
 - **Work in the middle.** A piece the agent carries and has not declared done holds nothing open, since a piece may
   span turns and a turn may end to wait. Its task stands open in the block.
+- **Only what the turn did.** A turn that changed no work and declared no piece done holds nothing open, whatever stays
+  open from before. A turn the agent went on in by itself holds nothing more.
 - **What the agent does then.** It fixes the work and declares the piece done again, or brings the plan back to you
   (see [proposing](proposing.md#n9)).
 - **Once a turn.** It is told once a turn, so it can never loop, and a mismatch under tasks you closed is not sent back.

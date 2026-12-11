@@ -647,7 +647,9 @@ def _stop(event: dict, project: Path) -> tuple:
                 owed = [list(key) for key in sorted(reading.owed_of(_recorded(where)) | rows_done)]
         unapproved = _unapproved(seen, session, changed, now)
         ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it
-        acted = bool(ours or mine or finished)
+        # only what this turn did sends back what stays open: its own change, or a piece it declared done; a carry is
+        # no act, said now or left standing, or every turn after it would hold the next one open again
+        acted = bool(ours or finished)
         undeclared = _undeclared(seen, ours, mine, finished, strayed)
         prior = prior if _pieced(seen) and not _all_apart(seen) else []
         if changed and (seen.tree.frames or seen.sets or seen.tree.faults):
