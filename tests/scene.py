@@ -62,7 +62,8 @@ def unmade(text):
 def told_pieces(text):
     """Every piece of a turn's end's text: the pieces of its line, joined by SEP, and each line after it, as each fault
     is a line of its own."""
-    return [piece for line in text.splitlines() for piece in line.split(words.SEP)]
+    lines = text.splitlines()
+    return [*lines[0].split(words.SEP), *lines[1:]] if lines else []
 
 
 def timeless(text):

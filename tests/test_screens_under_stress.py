@@ -265,10 +265,10 @@ class ScaledScreensTests(unittest.TestCase):
         tree = claims.load(scene.project)
         self.assertEqual(tree.frames, {})
         status = hand(scene, "status")
-        faults = [line for line in status.splitlines() if line.startswith("frame-loop: .frame/frame.json:")]
+        faults = [line for line in status.splitlines() if line.startswith("frame-loop: .frame/frame.json · ")]
         self.assertEqual(len(faults), 1)  # exactly one inert fault line, not many drawn rows
         block = scene.person(lambda scene=scene: touch(scene))
-        block_faults = [line for line in block.splitlines() if line.startswith("frame-loop: .frame/frame.json:")]
+        block_faults = [line for line in block.splitlines() if line.startswith("frame-loop: .frame/frame.json · ")]
         self.assertEqual(len(block_faults), 1)
         self.assertNotIn("Tab\tinside.", status + block)  # a newline inside quotes is no second row
         self.assertEqual(words.inert("a\tb"), "a\\u0009b")  # controls are neutralized

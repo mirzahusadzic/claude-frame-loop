@@ -67,5 +67,5 @@ At the root:
 - command, ticked by the person: The help text lists the --weekday flag. (python3 clock.py --help | grep -q -- '--weekday')
 - command, ticked by the person: Without --weekday, the clock prints the time as it did before. (python3 -m unittest test_clock)
 - command, ticked by the person: The tests check the --weekday output. (grep -q -- '--weekday' test_clock.py && python3 -m unittest test_clock)
-frame-loop: .frame/frame.json: not as approved · open
+frame-loop: .frame/frame.json · not as approved · open
   ~ The year flag has tests that run with all the rest.

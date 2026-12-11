@@ -873,7 +873,7 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         said = scene.propose(held)
         self.assertEqual((said["id"], said["faults"]), (None, [words.NOT_PROPOSED]))
         broken = proposal.faults({**held, "reason": None})
-        self.assertTrue(broken and all(fault.startswith("frame-loop: propose:") for fault in broken), broken)
+        self.assertTrue(broken and all(fault.startswith("frame-loop: propose · ") for fault in broken), broken)
 
     def test_a_close_writes_nothing_where_the_frame_moves_after_it_was_shown(self):
         for changed in ("work", "hold", "found"):

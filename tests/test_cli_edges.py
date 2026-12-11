@@ -153,7 +153,7 @@ class CliEdgeTests(unittest.TestCase):
         ):
             self.assertEqual(
                 _called(command.look, given),
-                (1, {"restored": [], "said": words.hand_locked("look")}),
+                (1, {"restored": [], "locked": True, "said": words.hand_locked("look")}),  # asked again by the band
             )
 
     def test_approve_with_no_numbers_is_answered_with_how_to_use_it(self):

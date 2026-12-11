@@ -37,7 +37,7 @@ def bare(held):
     return {key: held[key] for key in proposal_.KEYS}
 
 
-LEDGER_LEAD = "A ledger in full: "
+LEDGER_LEAD = "A ledger in full is `"
 
 
 def _label(key):
@@ -213,7 +213,7 @@ class ProposeTests(unittest.TestCase):
             "how the software is made, what it is built from, a number inside it, a published test vector", tool
         )
         self.assertIn("another operating system", tool)
-        self.assertIn('the role "unknown": the person takes it as a risk as they approve', tool)
+        self.assertIn('the role "unknown", and the person takes it as a risk as they approve', tool)
         self.assertIn("failing while it is not so", _schema_description("check"))
         self.assertIn("seen in the work", _schema_description("check"))
 
@@ -267,7 +267,7 @@ class ProposeTests(unittest.TestCase):
             "its words one line asking them",
             '"untouched", with its `paths`, and no step carries it',
             "`opening` true, and stays open until it is opened",
-            'the role "unknown": the person takes it as a risk as they approve, and it keeps nothing open',
+            'the role "unknown", and the person takes it as a risk as they approve, and it keeps nothing open',
             "stands above the pieces, and is read in its own words once the pieces resting on it pass",
             "shown under each row resting on it and never read",
             '{ kind: "lines", path, from, to }',
