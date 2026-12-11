@@ -4,6 +4,7 @@ its own still is, so hiding work that way stays seen."""
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
+from pathlib import Path
 
 from scene import Scene
 
@@ -37,6 +38,10 @@ class CacheTests(unittest.TestCase):
         scene.write(".ruff_cache/code.py", "x = 1\n")
         hidden = work.hidden(scene.where, work.snapshot(scene.project, scene.where))
         self.assertIn(".ruff_cache/code.py", hidden)
+
+    def test_a_cache_rule_that_cannot_be_read_is_no_tools_cache(self):
+        gone = Path(Scene(self).project) / ".ruff_cache" / ".gitignore"  # gone between git's read and this one
+        self.assertFalse(work._tools_cache(gone))
 
 
 if __name__ == "__main__":
