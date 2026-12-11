@@ -185,8 +185,9 @@ LAY_ANSWER = (
     "what you found, and an untouched rule are carried by none, but an item some step carries rests on each such "
     "commitment, at any depth: with none, nothing could ever pass it.\n"
     "- Check by a command, never seen, an item that names an exact output, as a string, a number or a file's bytes, "
-    "or that holds the program to how it was before: the account a seen item is read against says neither, so such "
-    "an item is never also a part to read.\n"
+    "or that holds the program to how it was before, as a fix that makes the software keep what it already claimed, by "
+    "a command that fails on the old code: the account a seen item is read against says neither, so such an item is "
+    "never also a part to read.\n"
     "- Where one step's work provides what other steps use, as an interface, a file format or a message, check that "
     "they fit by a contract: how contract, a command that fails while they do not, the provider's step words and "
     "the dependents'. No step carries a contract, and its command runs as any step it joins is done.\n"
@@ -399,8 +400,9 @@ NEXT_ACTS = (
     ("a request for work with no approved plan for it", "propose before any edit"),
     (
         "failed, not seen, not sure",
-        "where the lines it was read against already tell it, propose the reason alone, to close it; "
-        "else make the work say it plainly and declare the piece done again",
+        "where it holds without the change, the work fixes what was claimed before: check it by a command that fails "
+        "on the old code and propose the plan again; where the lines it was read against already tell it, propose the "
+        "reason alone, to close it; else make the work say it plainly and declare the piece done again",
     ),
     ("open again, files changed after done", "finish the piece; declare it done"),
     ("not done", "declare the piece done"),

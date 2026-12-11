@@ -124,6 +124,8 @@ Only the first road goes through the reader.
   passes, the readings found it in that account.
 - **What the first road cannot show.** Nothing ran the software, and an account can be wrong or leave something out. So
   a row that must be true of the software as it runs takes the second road.
+- **A fix of a promise.** Work that makes the software keep what it already claimed reads the same before and after
+  the change, so a reading finds it «holds without the change». It takes a command that fails on the old code.
 - **What no account shows.** An account tells what the software does, never a test, a comment or a page's layout. So
   a task such as «It comes with a test.» or «It has a heading of its own.» takes a command of its own, such as the
   whole suite passing or a search for the heading.

@@ -65,7 +65,7 @@ Before you send it, hold it to these rules. Its form checks some of them, and th
 - Where one command shows a declared ask whole, give the ask that command as its own check, not a row beneath it: the task then passes by the command.
 - An item's or a step's words stand alone: they name no item by its id, as UP1, and nothing only this ledger names. What an item rests on goes in its rests.
 - Each item checked seen, command or person, each that needs opening, and each of the role unknown is carried by exactly one step, no earlier than the steps of the items it rests on. A declared commitment with no check, what you found, and an untouched rule are carried by none, but an item some step carries rests on each such commitment, at any depth: with none, nothing could ever pass it.
-- Check by a command, never seen, an item that names an exact output, as a string, a number or a file's bytes, or that holds the program to how it was before: the account a seen item is read against says neither, so such an item is never also a part to read.
+- Check by a command, never seen, an item that names an exact output, as a string, a number or a file's bytes, or that holds the program to how it was before, as a fix that makes the software keep what it already claimed, by a command that fails on the old code: the account a seen item is read against says neither, so such an item is never also a part to read.
 - Where one step's work provides what other steps use, as an interface, a file format or a message, check that they fit by a contract: how contract, a command that fails while they do not, the provider's step words and the dependents'. No step carries a contract, and its command runs as any step it joins is done.
 - What you propose rests on the declared commitment it serves, and a declared commitment rests on nothing you propose.
 - One claim a row: a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes back. Split it into rows of one claim each. A list inside one claim, as «hours, minutes and seconds», is still one claim: where the form sends such a row back as maybe several, send the same ledger again as it is, and it is kept.
@@ -83,7 +83,7 @@ frame-loop: propose: not kept · no request seen in {project} · next prompt is 
 frame-loop · next acts
   {state} → {act}
   a request for work with no approved plan for it → propose before any edit
-  failed, not seen, not sure → where the lines it was read against already tell it, propose the reason alone, to close it; else make the work say it plainly and declare the piece done again
+  failed, not seen, not sure → where it holds without the change, the work fixes what was claimed before: check it by a command that fails on the old code and propose the plan again; where the lines it was read against already tell it, propose the reason alone, to close it; else make the work say it plainly and declare the piece done again
   open again, files changed after done → finish the piece; declare it done
   not done → declare the piece done
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault

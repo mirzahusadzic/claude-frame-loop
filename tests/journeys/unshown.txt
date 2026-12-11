@@ -34,7 +34,7 @@ LAY_NO_REQUEST · test_faults.ProposeTests
 HANDLE · unassigned
 NEXT_ACT · test_hooks.StartTests
   a request for work with no approved plan for it → propose before any edit · test_hooks.StartTests
-  failed, not seen, not sure → where the lines it was read against already tell it, propose the reason alone, to close it; else make the work say it plainly and declare the piece done again · test_hooks.StartTests
+  failed, not seen, not sure → where it holds without the change, the work fixes what was claimed before: check it by a command that fails on the old code and propose the plan again; where the lines it was read against already tell it, propose the reason alone, to close it; else make the work say it plainly and declare the piece done again · test_hooks.StartTests
   open again, files changed after done → finish the piece; declare it done · test_hooks.StartTests
   not done → declare the piece done · test_hooks.StartTests
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault · test_hooks.StartTests
