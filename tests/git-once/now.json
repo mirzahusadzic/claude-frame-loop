@@ -1,5 +1,5 @@
 {
- "block": "frame-loop · 7 of 14 tasks passed · 0 s · 5 model calls\n  · open  8  Add a --hello flag to clock.py that prints hello. · not seen",
+ "block": "frame-loop · 7 of 14 tasks passed · 0 s · 5 model calls · nothing it read passed\n  · open  8  Add a --hello flag to clock.py that prints hello. · not seen",
  "chain": [
   [
    "40ec52f7b561c71886d79a18bae90550e57248aa",
