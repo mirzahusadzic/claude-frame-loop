@@ -9,6 +9,7 @@ authors:
     given-names: Mirza
     orcid: "https://orcid.org/0009-0004-8359-4090"
 repository-code: "https://github.com/mirzahusadzic/claude-frame-loop"
+doi: 10.5281/zenodo.24902381
 license: Apache-2.0
 preferred-citation:
   type: report

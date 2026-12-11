@@ -171,7 +171,7 @@ class PagesTests(unittest.TestCase):
         self.assertRegex(picture, r'<img [^>]*width="830"')  # brought down to the page's width, as Crossings'
         self.assertRegex(readme, r'<a href="docs/images/cross-cut-dark.svg">\s*<picture>')  # and a link to the whole
         badges = re.findall(r"^\[?!\[([^\]]+)\]", readme.split("\n\n", 2)[1], re.M)
-        self.assertEqual(len(badges), 7, badges)  # CI, DOI, licence, plugin, Python, platforms and status
+        self.assertEqual(len(badges), 8, badges)  # CI, DOI, paper, licence, plugin, Python, platforms and status
         self.assertRegex(readme.split("</picture>", 1)[1], r'<p align="center"><em>[^<]+</em></p>')
         bullets = re.findall(r"^- \*\*[^*]+\.\*\* ", readme.split("\n---\n", 1)[0], re.M)
         self.assertTrue(4 <= len(bullets) <= 8, bullets)

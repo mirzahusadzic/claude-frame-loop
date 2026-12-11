@@ -1,7 +1,8 @@
 # <img src="assets/icon.svg" alt="" width="40" align="top"> frame-loop
 
 [![CI](https://github.com/mirzahusadzic/claude-frame-loop/actions/workflows/ci.yml/badge.svg)](https://github.com/mirzahusadzic/claude-frame-loop/actions/workflows/ci.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24044462.svg)](https://doi.org/10.5281/zenodo.24044462)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24902381.svg)](https://doi.org/10.5281/zenodo.24902381)
+[![Paper](https://img.shields.io/badge/paper-10.5281%2Fzenodo.24044462-blue)](https://doi.org/10.5281/zenodo.24044462)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20%C2%B7%20stdlib%20only-3776ab?logo=python&logoColor=white)
@@ -172,7 +173,7 @@ working on the code: the rules every change keeps, the commands, where the code 
 ### Cite
 
 The working paper on Zenodo describes the design. The paper is under CC BY 4.0 and the code under Apache-2.0; and
-Zenodo resolves the paper's DOI to its latest version:
+Zenodo resolves the paper's DOI and the software's to the latest version of each:
 
 ```bibtex
 @misc{husadzic2026holdingthread,
@@ -184,6 +185,19 @@ Zenodo resolves the paper's DOI to its latest version:
   note      = {Working paper},
   doi       = {10.5281/zenodo.24044462},
   url       = {https://doi.org/10.5281/zenodo.24044462}
+}
+```
+
+The software:
+
+```bibtex
+@software{husadzic2026frameloop,
+  author    = {Husadzic, Mirza},
+  title     = {frame-loop},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.24902381},
+  url       = {https://doi.org/10.5281/zenodo.24902381}
 }
 ```
 
