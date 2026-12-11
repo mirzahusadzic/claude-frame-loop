@@ -110,14 +110,13 @@ TAIL_BYTES = 1 << 14  # the most of a command's output kept, from its end
 TAIL_LINES = 20  # the lines of it told: the session's alone, so a whole list may stand (a line the session reads)
 
 
-def _drop(output, kept: Optional[list] = None) -> None:
-    """Reads a command's output to its end, keeping its last TAIL_BYTES in `kept` where one is given."""
+def _drop(output, kept: list) -> None:
+    """Reads a command's output to its end, keeping its last TAIL_BYTES in `kept`."""
     last = bytearray()
     with contextlib.suppress(OSError, ValueError):
         while chunk := output.read(1 << 16):
             last = (last + chunk)[-TAIL_BYTES:]
-    if kept is not None:
-        kept.append(bytes(last))
+    kept.append(bytes(last))
 
 
 def _tail(kept: list) -> str:
