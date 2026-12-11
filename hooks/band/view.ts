@@ -160,7 +160,7 @@ export const answerKey = (r: RowView) => `${r.text}\n${r.notes[0] ?? ''}`
 export const carried = (o: Open): string[] =>
   rowsOf({ ...o, answered: [] }).filter(r => r.status === 'Review' && (o.kept.includes(answerKey(r)) || r.before)).map(r => r.id)
 
-// The picker's groups, in their order, each shown by its digit: 1 to 4, as the numbered tabs of a terminal's tools,
+// The picker's groups, in their order, each shown by its digit, 1 up to the tabs shown, as a terminal's numbered tabs,
 // since the host gives a pane no left or right key. Decide opens first: only what the person must answer, and what
 // they take on by approving.
 export const GROUPS: readonly Group[] = ['decide', 'work', 'found', 'checks']
@@ -294,7 +294,8 @@ const headOf = (o: Open, base: string, onNext = false): Seg[] => {
 const keysAt = (o: Open, paged: boolean): Key[] => {
   const close: Key[] = [{ key: LABELS.keys.esc, means: LABELS.keys.close }]
   const page: Key[] = paged ? [{ key: LABELS.keys.page, means: LABELS.keys.pageMeans }] : []
-  const groups: Key = { key: LABELS.keys.groups, means: LABELS.keys.groupsMeans } // the bar's own Buttons take the digits
+  const shown = groupsOf(o).length // the bar's own Buttons take the digits, one a tab shown
+  const groups: Key = { key: shown > 1 ? LABELS.keys.groups.replace('{n}', String(shown)) : '1', means: LABELS.keys.groupsMeans }
   // tab and the arrows move as everywhere, so the line leaves them to the help list and keeps one row at 81 columns
   const tail: Key[] = [...page, groups, { key: LABELS.keys.help, means: LABELS.keys.helpMeans, hotkey: LABELS.keys.help }, ...close]
   if (o.writing) return close
@@ -313,7 +314,9 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
 const rowAt = (o: Open, id: string): RowView | undefined => rowsOf(o).find(r => r.id === id)
 const inputHintAt = (o: Open, id: string): string => rowAt(o, id)?.status === 'Review'
   ? LABELS.inputHint : LABELS.inputHint.replace(LABELS.keys.confirm, LABELS.keys.close)
-const MOVES = new Set<string>([LABELS.keys.tab, LABELS.keys.page, LABELS.keys.groups, LABELS.keys.help, LABELS.keys.esc])
+const MOVES = new Set<string>([LABELS.keys.tab, LABELS.keys.page, LABELS.keys.help, LABELS.keys.esc])
+// the tabs' digits, by what they mean: their key counts the tabs shown, so its words differ by plan
+const moves = (k: Key) => MOVES.has(k.key) || k.means === LABELS.keys.groupsMeans
 // The last line, in every state: with their change's line open, what enter and esc do there; with the keyboard, the
 // keys that apply now; without it, what a line typed in the host's prompt is and how to give the pane the keys, with
 // the keys they will be. `drafted` where the host's prompt holds text.
@@ -327,7 +330,7 @@ const footOf = (o: Open, drafted: boolean, focused: boolean, paged: boolean): Fo
   if (focused) return { lead: '', keys: keysAt(o, paged) }
   const hint = drafted ? LABELS.sendsAll : LABELS.hintAll
   if (o.writing) return { lead: hint, keys: [] }
-  return { lead: `${hint} · ${LABELS.toAnswer}`, keys: keysAt(o, paged).filter(k => !MOVES.has(k.key)) }
+  return { lead: `${hint} · ${LABELS.toAnswer}`, keys: keysAt(o, paged).filter(k => !moves(k)) }
 }
 // The last line as text: its lead, then each key and its meaning joined by a middle dot.
 export const footerText = (f: Foot) => {
@@ -361,13 +364,14 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   const lines: ScreenLine[] = [{ kind: 'head', segs: [{ text: ' ' }, ...headOf(o, base, onNext)] }]
   for (const piece of alert ? wrap(shown(alert), w - 2) : []) lines.push({ kind: 'unapproved', segs: [{ text: ` ${piece}` }] })
   // the groups in their one order, each by its digit, its name and its number, a naught left out; the mark moves to
-  // the one shown, and a group that holds nothing is left out with its digit given to no other
+  // the one shown, and a group that holds nothing is left out, the digits counting up the tabs shown with no gap
   const shownGroup = groupOf(o)
-  const tabs: GroupTab[] = groupsOf(o).map(g => {
+  const shownGroups = groupsOf(o)
+  const tabs: GroupTab[] = shownGroups.map((g, k) => {
     const n = groupCount(o, g)
-    const hotkey = String(GROUPS.indexOf(g) + 1)
+    const hotkey = String(k + 1)
     const label = `${LABELS.groups[g]}${n ? ` ${n}` : ''}`
-    return { group: g, hotkey, label, text: focused ? `${hotkey}: ${label}` : label, lit: g === shownGroup }
+    return { group: g, hotkey, label, text: focused ? `${hotkey}: ${label}` : label, lit: g === shownGroup } // as the host draws a hotkey
   })
   lines.push({ kind: 'groups', groups: tabs, segs: [{ text: ' ' }, ...tabs.flatMap((t, i): Seg[] => [
     ...(i ? [{ text: '  ' }] : []), ...(t.lit ? [{ text: LABELS.cursor, tone: 'accent' as const }, { text: ' ' }] : [{ text: '  ' }]),
@@ -489,10 +493,10 @@ export const footLines = (sc: Screen): string[] => (sc.help.length ? [...helpLin
 // `y: yes`.
 export const footPieces = (sc: Screen): string[] => {
   const f = sc.foot
-  const navigation = new Set<string>([LABELS.keys.page, LABELS.keys.groups])
+  const navigation = (k: Key) => k.key === LABELS.keys.page || k.means === LABELS.keys.groupsMeans
   const pieces = (brief = false) => {
     const keys = f.keys.map((k, i) => {
-      const means = brief && navigation.has(k.key) ? '' : k.means
+      const means = brief && navigation(k) ? '' : k.means
       const key = k.hotkey && sc.focused ? `${k.hotkey}: ${means}` : `${k.key} ${means}`
       return `${key}${i < f.keys.length - 1 ? ' · ' : ''}`
     })
@@ -503,7 +507,7 @@ export const footPieces = (sc: Screen): string[] => {
   // out here as well, so what is measured and what is drawn do not diverge; the help list keeps both meanings whole.
   const compact = pieces(true)
   if (cells(full.join('')) > sc.width - 1 && cells(compact.join('')) <= sc.width - 1) {
-    for (const k of f.keys) if (navigation.has(k.key)) k.means = ''
+    for (const k of f.keys) if (navigation(k)) k.means = ''
     return compact
   }
   return full

@@ -351,8 +351,9 @@ confirm · unassigned
 h · view.spec.ts › h lists every key, wrapped under its first word, and there is no key that closes the picker but esc
 esc · band.test.tsx › h opens the key list; h again closes it on the same mark, whose enter approves, the ring asked for after each drawing
 back, nothing sent · band.test.tsx › a line left open under a row as the keyboard leaves the pane closes, nothing sent, and asks no keys back
+1–{n} · view.spec.ts › the last line shows only the keys that act at the cursor, and all of them fit one row of 81 columns
 ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end · the-groups
-1 2 3 4  show Decide, Work, Found or Checks: what you answer and take on, the work, what was found, the checks · the-groups
+a digit  show the tab of that number, as the bar counts the tabs that hold anything · the-groups
 enter  open a line under the row; enter in the empty line confirms a row under review, words send your change, and on OK it builds it · the-groups
 esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it · the-groups
 a plan waits · unassigned

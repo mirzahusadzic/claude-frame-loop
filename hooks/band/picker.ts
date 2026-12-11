@@ -31,7 +31,7 @@ export type Event =
   | { type: 'reopen' } // the session's turn after their change ended with no new proposal, or their line never entered
   | { type: 'withdrawn' } // the session withdrew it, at their word
   | { type: 'turned' } // a main turn ended
-  | { type: 'group'; to: Group } // 1 to 4: the group shown, the cursor on its first row to answer, else its first
+  | { type: 'group'; to: Group } // a tab's digit: the group shown, the cursor on its first row to answer, else its first
   | { type: 'details' }
   | { type: 'help' }
   | { type: 'approve' } // o, or enter on OK

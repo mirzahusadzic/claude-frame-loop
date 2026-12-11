@@ -18,7 +18,8 @@ const at = (o: Open, ...events: Parameters<typeof step>[1][]) => {
 // The picker as the pane draws it, the pane holding the keyboard unless `focused` is false.
 const drawn = (o: Open, width = 78, focused = true) => plain(screen(o, width, 'notes', '', false, focused))
 const foot = (o: Open, focused = true) => footerText(screen(o, 78, 'notes', '', false, focused).foot)
-const KEYS_TAIL = `${LABELS.keys.groups} ${LABELS.keys.groupsMeans} · h help · esc ${LABELS.keys.close}`
+const TABS = LABELS.keys.groups.replace('{n}', '3') // Decide, Work and Checks: Found holds nothing
+const KEYS_TAIL = `${TABS} ${LABELS.keys.groupsMeans} · h help · esc ${LABELS.keys.close}`
 // The group shown, as 1 to 4 show it.
 const group = (o: Open, to: 'decide' | 'work' | 'found' | 'checks') => at(o, { type: 'group', to })
 // The bar of the groups as drawn, the second line.
@@ -44,7 +45,7 @@ const asking = (part: number, ask: string) => {
 test('the plan in the pane: Decide first, with what to answer and OK; then Work, its tasks and pieces; then Checks', () => {
   assert.deepEqual(drawn(opened(PLAN)), [
     HEAD,
-    ' ❯ 1: Decide 3    2: Work 3    4: Checks 2', // one order, the mark on the group shown; Found holds nothing, so is left out
+    ' ❯ 1: Decide 3    2: Work 3    3: Checks 2', // one order, the mark on the group shown; Found holds nothing, so is left out and Checks takes 3
     ' To answer',
     ' ❯ 1a  Tags match exactly. OK?                                        │ Review', // the names in one column
     '   1b  Extra: add prints the tags it kept. Keep it?                   │ Review',
@@ -55,7 +56,7 @@ test('the plan in the pane: Decide first, with what to answer and OK; then Work,
   ])
   assert.deepEqual(drawn(group(opened(PLAN), 'work')), [
     HEAD,
-    '   1: Decide 3  ❯ 2: Work 3    4: Checks 2',
+    '   1: Decide 3  ❯ 2: Work 3    3: Checks 2',
     ' I\'d build                                                            │ Check', // the table's head on Work alone
     ' ─────────────────────────────────────────────────────────────────────┼───────',
     '   1  add takes one or more --tag options.                            │',
@@ -68,7 +69,7 @@ test('the plan in the pane: Decide first, with what to answer and OK; then Work,
   ])
   assert.deepEqual(drawn(group(opened(PLAN), 'checks')), [
     HEAD,
-    '   1: Decide 3    2: Work 3  ❯ 4: Checks 2',
+    '   1: Decide 3    2: Work 3  ❯ 3: Checks 2',
     ' ❯ The tag tests pass.', // asking nothing: no rule, no status
     '   .gitignore stays as it is.',
     '',
@@ -101,7 +102,7 @@ test('the last line shows only the keys that act at the cursor, and all of them 
   const on = at(opened(PLAN), { type: 'focus', stop: 'c2p2' })
   assert.equal(rowsOf(on).find(r => r.id === 'c2p2')?.status, 'Review')
   assert.ok(/^y yes · enter change · /.test(foot(on)))
-  assert.ok(foot(on).includes(`${LABELS.keys.groups} ${LABELS.keys.groupsMeans}`)) // Decide, Work and Checks
+  assert.ok(foot(on).includes(`${TABS} ${LABELS.keys.groupsMeans}`)) // Decide, Work and Checks
   // every key that may act at once, in one row of an 81-column terminal: on a row under review, and in Work once o
   // builds the plan, a piece's details there too (o and y never stand together)
   const answered = at(opened(PLAN), ...rowsOf(opened(PLAN)).filter(r => r.status === 'Review').flatMap(r => [{ type: 'go' as const, stop: r.id }, { type: 'yes' as const }]))
@@ -130,11 +131,11 @@ test('the bar counts down what is left to answer, and the cursor goes to the nex
   assert.equal(o.cursor, 'c2p0') // the first row under review
   const one = at(o, { type: 'yes' })
   assert.equal(one.cursor, 'c2p2')
-  assert.deepEqual([drawn(one)[0], bar(one)], [HEAD, ' ❯ 1: Decide 2    2: Work 3    4: Checks 2']) // the header counts nothing
+  assert.deepEqual([drawn(one)[0], bar(one)], [HEAD, ' ❯ 1: Decide 2    2: Work 3    3: Checks 2']) // the header counts nothing
   assert.ok(drawn(one).includes('   1a  Tags match exactly. OK?                                        │ Yes'))
   const all = at(one, { type: 'yes' }, { type: 'yes' })
   assert.equal(all.cursor, 'ok')
-  assert.equal(bar(all), ' ❯ 1: Decide    2: Work 3    4: Checks 2') // nothing left: no number, no naught
+  assert.equal(bar(all), ' ❯ 1: Decide    2: Work 3    3: Checks 2') // nothing left: no number, no naught
   assert.equal(isOffered(all), true)
   assert.ok(foot(all).startsWith(`o ${LABELS.keys.build}`), foot(all)) // on OK, o approves as it does everywhere it is offered
   assert.ok(foot(group(all, 'work')).includes(`o ${LABELS.keys.build}`), foot(group(all, 'work'))) // and from any group
@@ -373,7 +374,7 @@ test('taller than the pane: the header and the last line stay, the rest is windo
   assert.ok(footerText(sc.foot).includes(`${LABELS.keys.page} ${LABELS.keys.pageMeans}`)) // the page keys, where there is a page to move by
   const first = shownIn(sc, rows)
   assert.ok(first.lines.length <= rows, first.lines.join('\n'))
-  assert.deepEqual(first.lines.slice(0, 3), [HEAD, ' ❯ 1: Decide 12    2: Work 1    4: Checks 1', ' To answer']) // all above the first under review
+  assert.deepEqual(first.lines.slice(0, 3), [HEAD, ' ❯ 1: Decide 12    2: Work 1    3: Checks 1', ' To answer']) // all above the first under review
   assert.ok(first.lines.some(l => l.startsWith(` ${LABELS.cursor} 1a  Shall I keep part 1? OK?`)))
   assert.ok(new RegExp(`^ ${LABELS.below} \\d+ ${LABELS.more}$`).test(first.lines.at(-2) ?? ''), first.lines.at(-2) ?? '')
   assert.equal(first.lines.at(-1), ` ${footerText(sc.foot)}`)
@@ -409,7 +410,7 @@ test('the keys line is counted as the pane lays it out: each piece whole, on the
   const o = opened(MANY)
   const sc = paneScreen(o, 60, 14, 'notes', '', false, true)
   assert.deepEqual(footPieces(sc), ['y: yes · ', 'enter change · ', 'pgup pgdn a page · ',
-    `${LABELS.keys.groups} ${LABELS.keys.groupsMeans} · `, 'h: help · ', `esc ${LABELS.keys.close}`])
+    `${TABS} ${LABELS.keys.groupsMeans} · `, 'h: help · ', `esc ${LABELS.keys.close}`])
   // in 59 cells after the margin: y, enter, pgup and the digits (56); h and esc (19); and the header in two rows
   const lines = sc.lines.length
   assert.equal(heightOf(sc), lines + 2)
@@ -442,7 +443,7 @@ test('a paged review row with details keeps every acting key on one 81-column li
   assert.equal(footRows(sc), 1)
   assert.ok(cells(footPieces(sc).join('')) <= sc.width - 1)
   assert.ok(cells(` ${footerText(sc.foot)}`) <= sc.width)
-  for (const key of ['y', LABELS.keys.enter, 'd', LABELS.keys.page, LABELS.keys.groups, 'h', LABELS.keys.esc]) {
+  for (const key of ['y', LABELS.keys.enter, 'd', LABELS.keys.page, TABS, 'h', LABELS.keys.esc]) {
     assert.ok(sc.foot.keys.some(k => k.key === key), key)
   }
 })
@@ -490,11 +491,11 @@ test('a plan laid out again shows answered each question the person said yes to 
 test('the header counts nothing: the bar says what is left to answer beside Decide, wherever the cursor is', () => {
   const o = opened(PIECES_FILE)
   for (const x of [o, at(o, { type: 'go', stop: 'c2p2' }), group(o, 'work'), group(o, 'checks')]) {
-    assert.deepEqual([drawn(x, 110)[0], bar(x, 110).replace(LABELS.cursor, ' ')], [HEAD, '   1: Decide 3    2: Work 3    4: Checks 2'])
+    assert.deepEqual([drawn(x, 110)[0], bar(x, 110).replace(LABELS.cursor, ' ')], [HEAD, '   1: Decide 3    2: Work 3    3: Checks 2'])
   }
   const all = at(o, { type: 'go', stop: 'c2p0' }, { type: 'yes' }, { type: 'go', stop: 'c2p2' }, { type: 'yes' }, { type: 'go', stop: 'c4' }, { type: 'yes' })
-  assert.equal(bar(group(all, 'work'), 110), '   1: Decide  ❯ 2: Work 3    4: Checks 2') // counted down to no number
-  assert.equal(bar(opened(QUIET_FILE), 110), '   1: Decide  ❯ 2: Work 3    4: Checks 2') // nothing asked: no number, and Work shown
+  assert.equal(bar(group(all, 'work'), 110), '   1: Decide  ❯ 2: Work 3    3: Checks 2') // counted down to no number
+  assert.equal(bar(opened(QUIET_FILE), 110), '   1: Decide  ❯ 2: Work 3    3: Checks 2') // nothing asked: no number, and Work shown
   const found = opened({ ...PIECES_FILE, found: [{ id: 'F1', layer: 'implementation', role: 'consequence', provenance: 'proposed', status: 'proposed', rests: [], words: 'The store is one JSON file.' }] })
   assert.equal(bar(found, 110), ' ❯ 1: Decide 3    2: Work 3    3: Found 1    4: Checks 2') // a group that holds a row is in the bar
 })
@@ -642,7 +643,7 @@ test('Decide holds what to answer, then what they take on by approving, each hea
   const o = { ...opened(p), reads: { parts: 3, tasks: 2, calls: 48 } }
   assert.deepEqual(drawn(o), [
     HEAD,
-    ' ❯ 1: Decide 4    2: Work 3    4: Checks 2', // the risk counted among what is left
+    ' ❯ 1: Decide 4    2: Work 3    3: Checks 2', // the risk counted among what is left
     ` ${LABELS.decideAsks}`,
     ' ❯ 1a  Tags match exactly. OK?                                        │ Review',
     '   1c  Extra: add prints the tags it kept. Keep it?                   │ Review',
@@ -864,7 +865,7 @@ test('a plan laid out again shows each row that would leave, one line a row', ()
   const o = { ...opened(raw), leaves: left, reads: { parts: 1, tasks: 0, calls: 12 }, group: 'decide' as const, cursor: 'l0' }
   assert.deepEqual(plain(paneScreen(o, 81, 30, 'shop', '', false, true)), [
     ' frame-loop · pick · shop',
-    ' ❯ 1: Decide 3    2: Work 2    4: Checks 1',
+    ' ❯ 1: Decide 3    2: Work 2    3: Checks 1',
     ' Asked again because: The order comes from the file, not the clock.',
     ' You take on by approving',
     ' ❯ Left out: Notes carry the time they were added. OK?                   │ Review',
@@ -874,7 +875,7 @@ test('a plan laid out again shows each row that would leave, one line a row', ()
     ' About 12 reader calls.',
     '   OK, build it',
     '',
-    ' y yes · enter change · 1–4 groups · h help · esc close',
+    ' y yes · enter change · 1–3 groups · h help · esc close',
   ])
   assert.equal(isOffered(o), false) // one OK gate: nothing offered while an omitted row is left to answer
   const answered = at(o, ...rowsOf(o).filter(r => r.status === 'Review').flatMap(r => [{ type: 'go' as const, stop: r.id }, { type: 'yes' as const }]))

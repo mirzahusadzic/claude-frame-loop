@@ -364,7 +364,7 @@ test('the digits are the groups alone: the number of a row is a name, never a ke
     const o = run([{ type: 'group', to: g }], ready).state.open!
     const sc = screen(o, 100, 'notes', '', false, true)
     const bar = sc.lines.find(l => l.kind === 'groups')!
-    assert.deepEqual(bar.groups!.map(t => t.hotkey), ['1', '2', '4']) // one order always; Found holds nothing here
+    assert.deepEqual(bar.groups!.map(t => t.hotkey), ['1', '2', '3']) // counted up as shown: Found holds nothing here
     assert.ok(sc.foot.keys.every(k => !k.hotkey || !/^\d$/.test(k.hotkey)), JSON.stringify(sc.foot.keys)) // no row is a digit's
   }
 })

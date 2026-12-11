@@ -915,7 +915,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    4: Checks 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n   1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n About 24 reader calls.\n ❯ OK, build it\n o: build · enter build · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    3: Checks 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n   1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n About 24 reader calls.\n ❯ OK, build it\n o: build · enter build · 1–3 groups · h: help · esc close"
      }
     ],
     "step": {
@@ -5128,7 +5128,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide    2: Work 1    3: Found 1    4: Checks 1\n To answer\n   1a  You said order; I take it as the time added. OK?                 │ Yes\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes\n About 36 reader calls.\n ❯ OK, build it\n ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it\n in Decide, round again at either end\n pgup pgdn  move a page up or down the list\n 1 2 3 4  show Decide, Work, Found or Checks: what you answer and take on, the\n work, what was found, the checks\n y  yes: answers the row under the cursor and goes to the next under review\n enter  open a line under the row; enter in the empty line confirms a row under\n review, words send your change, and on OK it builds it\n o  build it, once nothing is left to review\n d  the details of the row: its pieces, their parts and their checks\n h  this list; h again closes it\n esc  close this list, or the picker for now, nothing approved; /frame-loop\n reopens the picker as you left it\n h: close it · esc close it"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide    2: Work 1    3: Found 1    4: Checks 1\n To answer\n   1a  You said order; I take it as the time added. OK?                 │ Yes\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes\n About 36 reader calls.\n ❯ OK, build it\n ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it\n in Decide, round again at either end\n pgup pgdn  move a page up or down the list\n a digit  show the tab of that number, as the bar counts the tabs that hold\n anything\n y  yes: answers the row under the cursor and goes to the next under review\n enter  open a line under the row; enter in the empty line confirms a row under\n review, words send your change, and on OK it builds it\n o  build it, once nothing is left to review\n d  the details of the row: its pieces, their parts and their checks\n h  this list; h again closes it\n esc  close this list, or the picker for now, nothing approved; /frame-loop\n reopens the picker as you left it\n h: close it · esc close it"
      }
     ],
     "step": {

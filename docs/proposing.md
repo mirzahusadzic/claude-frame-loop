@@ -147,14 +147,15 @@ Only the first road goes through the reader.
 
 The plan opens in a pane of its own, the picker, the moment it is kept. Its header names the project, as
 `frame-loop · pick · notes`, and says where the check is off, or that it is on from your next prompt once you switch
-it on. Under it a bar holds the plan's groups, each on its key.
+it on. Under it a bar holds the plan's groups, each on the digit it shows, counting up those that hold anything, so
+with nothing found Checks is 3.
 
 | Group | Holds |
 | --- | --- |
-| **1: Decide** | Only what you must answer, under To answer, then the risks you take on by approving, then OK. Its number in the bar is what is left to answer. |
-| **2: Work** | Your tasks, each numbered, and under each the pieces of work that rest on it, in the order they are built. |
-| **3: Found** | What the agent found in the project, each with the files it names. |
-| **4: Checks** | Each command, contract and rule that paths stay untouched. |
+| **Decide** | Only what you must answer, under To answer, then the risks you take on by approving, then OK. Its number in the bar is what is left to answer. |
+| **Work** | Your tasks, each numbered, and under each the pieces of work that rest on it, in the order they are built. |
+| **Found** | What the agent found in the project, each with the files it names. |
+| **Checks** | Each command, contract and rule that paths stay untouched. |
 
 - **Where it opens.** On Decide where there is anything to answer; where there is not, on Work with the cursor on OK
   under your tasks, so you see them and one enter builds. A group that holds nothing is left out of the bar.

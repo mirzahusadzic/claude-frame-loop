@@ -89,7 +89,7 @@ export const LABELS = {
     esc: 'esc',
     close: 'close',
     back: 'back, nothing sent',
-    groups: '1–4',
+    groups: '1–{n}', // the digits of the tabs shown
     groupsMeans: 'groups',
   },
   // The picker's groups, in their order, by the digit that shows each: what the person must answer and take on by
@@ -100,7 +100,7 @@ export const LABELS = {
   help: [
     '↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end',
     'pgup pgdn  move a page up or down the list',
-    '1 2 3 4  show Decide, Work, Found or Checks: what you answer and take on, the work, what was found, the checks',
+    'a digit  show the tab of that number, as the bar counts the tabs that hold anything',
     'y  yes: answers the row under the cursor and goes to the next under review',
     'enter  open a line under the row; enter in the empty line confirms a row under review, words send your ' +
       'change, and on OK it builds it',
