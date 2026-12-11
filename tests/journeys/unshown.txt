@@ -417,3 +417,4 @@ for a contract: the words of the steps that use it · unassigned
 true where it cannot be checked in one go and needs opening; a step still carries it · unassigned
 the order of work: each step what its work makes so, as one claim and never an activity, in words of its own that no item and no other step has, and the ids of the items it carries: every item to work, each once · unassigned
 { words, about }: the mismatch that brought it back, and the words of the task it is about, or a list of tasks or extras to close as they stand; else null · unassigned
+NOW_MESSAGE_WAITS · test_check_seen.WaitingTests

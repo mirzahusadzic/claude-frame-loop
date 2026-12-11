@@ -387,6 +387,7 @@ checking this turn's work
 reading
 {n} of about {about} calls
 waiting · another turn's check runs
+your message goes in after the commands
 running 1 command
 running {n} commands
 stopped before it finished

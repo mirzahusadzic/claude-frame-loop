@@ -86,5 +86,27 @@ class AlertTests(unittest.TestCase):
         self.assertNotEqual(live(scene).get("alert"), said)
 
 
+class WaitingTests(unittest.TestCase):
+    """While a prompt of the session waits for its check's commands, the run's line says the message goes in after."""
+
+    def test_the_line_says_a_message_waits_only_while_one_does(self):
+        scene, handle = tasked(self)
+        behind_done(scene, handle)
+        seen, real_done = {}, hold.done
+
+        def done(*a, **k):
+            out = real_done(*a, **k)  # its commands ran, and the run's line stands
+            seen["alone"] = scene.by_hand("line", scene.session)[1]["now"]["said"]
+            machine.mark(scene.where, machine.WAITING, scene.session, os.getpid())  # a prompt sent meanwhile
+            seen["waiting"] = scene.by_hand("line", scene.session)[1]["now"]["said"]
+            machine.unmark(scene.where, machine.WAITING, scene.session)
+            return out
+
+        with mock.patch.object(hold, "done", done):
+            scene.hook("Stop", stop_hook_active=False)
+        self.assertEqual(seen["alone"], words.now_commands(1))
+        self.assertEqual(seen["waiting"], words.SEP.join([words.now_commands(1), words.NOW_MESSAGE_WAITS]))
+
+
 if __name__ == "__main__":
     unittest.main()

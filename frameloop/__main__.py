@@ -538,6 +538,9 @@ def line(session: str) -> int:
             running = {**running, "said": words.NOW_TURN, "spent": spent}  # never «0 of about 84» standing still
         else:  # a reading counts its calls against about how many, «12 of about 40 calls»: a count that moves
             running = {**running, "spent": words.NOW_CALLS.format(n=count["records"], about=about) if about else spent}
+    waits = machine.marked(where, machine.WAITING, session, hooks.STOP_SECONDS + 60)
+    if running is not None and waits and "ended" not in running:  # the person's message waits for the commands: said
+        running = {**running, "said": words.SEP.join([running["said"], words.NOW_MESSAGE_WAITS])}
     flags = held.get("flags") if isinstance(held.get("flags"), dict) else {}
     if flags.get("off") and machine.reading_on(where):  # switched on since the hooks wrote: no row waits on it now
         flags = {**flags, "off": 0}
@@ -578,7 +581,7 @@ def line(session: str) -> int:
             "check": _check_said(where, held["tension"]),
             # a prompt of the session waits in its own hook for its check behind the prompt: the band then sends no
             # way on of its own, as that prompt carries it in
-            "waits": machine.marked(where, machine.WAITING, session, hooks.STOP_SECONDS + 60),
+            "waits": waits,
         },
         0,
     )

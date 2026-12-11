@@ -611,6 +611,7 @@ NOW_TURN = "checking this turn's work"
 NOW_READING = "reading"  # a turn's end that reads pieces, the calls it has made of about how many beside it
 NOW_CALLS = "{n} of about {about} calls"
 NOW_WAITING = "waiting · another turn's check runs"
+NOW_MESSAGE_WAITS = "your message goes in after the commands"  # a prompt of theirs waits for them, said beside
 NOW_COMMAND, NOW_COMMANDS = "running 1 command", "running {n} commands"  # the person's, at a turn's end
 # A run the live file still holds whose process no longer runs it, as `line` tells it, for the band to show in
 # place of its own words for a run that ended without a word: stopped before it finished, as when its hook was
@@ -1129,7 +1130,8 @@ TOLD = (
     ),
     (
         "While a check runs, for the band",
-        (NOW_TURN, NOW_READING, NOW_CALLS, NOW_WAITING) + (NOW_COMMAND, NOW_COMMANDS, NOW_STOPPED, NOW_PAST),
+        (NOW_TURN, NOW_READING, NOW_CALLS, NOW_WAITING, NOW_MESSAGE_WAITS)
+        + (NOW_COMMAND, NOW_COMMANDS, NOW_STOPPED, NOW_PAST),
     ),
     (
         "As a check ends: what it spent, told once",
