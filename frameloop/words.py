@@ -774,7 +774,7 @@ LEDGER_EXTRA = "Nothing you asked for rests under this row, so it is extra. Keep
 RECOIL_DISMISS = "The check found: {words}. Keep this row as it stands, closed by you?"
 # A task the person asked to close by the reason alone: nothing was found by a check, and the reason stands above.
 CLOSE_ASK = "Keep this row as it stands, closed by you?"
-RECOIL_DISMISSED = "dismissed at approval · {words}"  # the ground of a task so closed
+RECOIL_DISMISSED = "dismissed at approval, {words}"  # the ground of a task so closed: no dot, as a frame holds it
 # The writer's refusals, in the one shape of a fault: nothing is written but what the person was shown and ticked, and
 # why, a name of APPROVE_WHY. The plan itself that would leave the file it writes out is asked for again, never mended.
 APPROVE_REFUSED = "frame-loop: approve · nothing written · {why}"

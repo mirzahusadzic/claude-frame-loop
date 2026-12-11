@@ -10,7 +10,7 @@ import re
 import unittest
 from pathlib import Path
 
-from frameloop import words
+from frameloop import claims, words
 
 ROOT = Path(__file__).resolve().parent.parent
 MODELS = "To the models the tool asks, never to a session or the person"  # the writer's and reader's prompts
@@ -55,6 +55,11 @@ class OneColonTests(unittest.TestCase):
             with self.subTest(fault=fault):
                 self.assertTrue(fault.startswith("frame-loop: "), fault)
                 self.assertEqual(colons(fault), 1, fault)
+
+    def test_what_the_tool_writes_into_a_frame_takes_the_frames_own_form(self):
+        for ground in (words.RISK_TAKEN, words.RECOIL_DISMISSED.format(words="The lines already say it.")):
+            with self.subTest(ground=ground):
+                self.assertTrue(claims.shows(ground), ground)  # no middle dot: it would forge a piece of a line
 
     def test_what_fills_a_why_holds_no_colon_of_its_own(self):
         for why in (words.SAID, words.DATA, *words.WHO.values(), *words.FOUND.values()):

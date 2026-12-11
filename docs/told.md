@@ -509,7 +509,7 @@ taken as a risk at approval, since nothing here could settle it
 Nothing you asked for rests under this row, so it is extra. Keep it?
 The check found: {words}. Keep this row as it stands, closed by you?
 Keep this row as it stands, closed by you?
-dismissed at approval · {words}
+dismissed at approval, {words}
 frame-loop: check on
 frame-loop: check off · commands still run
 next turn's end reads about {calls} reader calls
