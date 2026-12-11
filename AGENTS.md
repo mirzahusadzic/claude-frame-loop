@@ -461,6 +461,7 @@ These keep what the watch may still vouch for, and how long it keeps it.
 These keep [the line above the prompt](docs/checking.md#n26) while a check runs, and [the off of the switch](docs/checking.md#n25) that stops one.
 
 - **The run's `now`.** A turn's end reading runs inside `now.running` (`hooks.stop`), as do the person's commands where any will run (`hold.to_run`), one clock from the hook's start.
+- **Shown from its start.** A turn's end reading that has calls to make writes its line as it begins (`hooks._reads`), so no gap follows the commands' line.
 - **How it writes.** By `machine.set_now`, an optional write of `watch.kept`, never while this process holds the lock, between `now.NOW_SECONDS` and `now.BEAT_SECONDS` apart (`now.ticking`).
 - **Its counts.** Writer calls as each `claude -p` starts, reader records and tokens from Gadfly's records (`now.py`). A reading carries `about`, the calls `reading.cost` expects, and `line` says its records against it (`words.NOW_CALLS`).
 - **Off stops a run.** A run begun with the check on halts once its copy reads off (`now.halted`), and `work.ask` stops the call in flight; each row left is `words.STOPPED`, never owed.
@@ -523,13 +524,13 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 
 What the hooks write for the band at each event, and what `line` answers from it.
 
-- **The live file** is the hooks' own write at each event (`machine.set_live`): `line`, `tension`, `flags`, `alert`, `at` and `watch`, with `spent` and `unapproved` kept through every write.
+- **The live file** is the hooks' own write at each event (`machine.set_live`): `line`, `tension`, `flags`, `alert` with `checked`, `at` and `watch`, with `spent` and `unapproved` kept through every write.
 - **The run's fields.** While a run goes on it holds `now`: `said`, `began`, `at`, `until`, `pid`, `writer`, `records` and `tokens`.
 - **Its line** is the last turn's end's own (`hooks._said`), so no other event's sentence or other hand's line is carried on.
 - **A plan's parts** (`hooks._parts`) tell the band the root is a plan, so it counts tasks; it names no piece or part, and says the switch once where work waits on it (`LABELS.offWaits`).
 - **Its flags** are `hooks.FLAGS`.
 - **A standing fault** reaches the person's message once, where it first shows or its words change, kept under the turn row's `standing` (`hooks._standing`, `hooks._fresh`). The session is told it every time, and the live file keeps it under `faults` for `/frame-loop`.
-- **The alert** is the first thing an event told that the tool could not do or another hand did, else a turn that declared no piece. A start, a prompt and a turn's end set it anew; a call that told nothing leaves it, but `line` drops another hand's switch once the person's own stands since (`words.foreign_switch`, `watch.switched_since`).
+- **The alert** is the first thing an event told that the tool could not do or another hand did, else a turn that declared no piece. A start and a prompt set it anew, a turn's end keeps one a turn's end set (`checked`); a call that told nothing leaves it, but `line` drops another hand's switch once the person's own stands since (`words.foreign_switch`, `watch.switched_since`).
 - **What is the person's own** (`words.OWN_THINGS`), changed by another hand, is one sentence, `words.FOREIGN_OWN`; the switch's ends with the check as the person set it, in the switch's own words (`words.foreign`).
 - **Null where there is none.** `line` gives `alert`, `now` and `unapproved` as null where there is none, and a dead run's `now` with `ended`. The band asks again whenever the file's text changes and after its own switch, which writes no live file; switched on, a task written skipped is told open (`__main__._switched`).
 

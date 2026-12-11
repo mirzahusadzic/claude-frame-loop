@@ -561,14 +561,15 @@ def set_live(
     parts: Optional[dict] = None,
     faults: Optional[list] = None,
     tasks: Optional[list] = None,
+    checked: bool = False,
 ) -> None:
-    """The band's line for a session: the last sentence a hook said, the tension, what needs the person's eye
-    counted (`flags`), the alert the band shows in their place, files changed while a proposal waited with nothing of
-    it approved (`unapproved`: its sentence, the count of files and the proposals), a plan's parts (`parts`: how many
-    passed, of how many, and the pieces open), and when; and the watch's head
-    as this session's events last left it, one of the anchors a watch removed or rewritten is found by. Written as the
-    hooks' own write, which the watch records, so the band draws it only as `line` finds it recorded. What runs now
-    in another process of this session's hooks is kept beside it while that process lives; any other is dropped."""
+    """The band's line for a session: the last sentence a hook said, the tension, what needs the person's eye counted
+    (`flags`), the alert the band shows in their place, `checked` where a turn's end set it, files changed while a
+    proposal waited with nothing of it approved (`unapproved`: its sentence, the count of files and the proposals), a
+    plan's parts (`parts`: how many passed, of how many, and the pieces open), and when; and the watch's head as this
+    session's events last left it, one of the anchors a watch removed or rewritten is found by. Written as the hooks'
+    own write, which the watch records, so the band draws it only as `line` finds it recorded. What runs now in another
+    process of this session's hooks is kept beside it while that process lives; any other is dropped."""
     from frameloop import watch  # it reads this module's files, so it is reached only when asked
 
     anchor = anchor if anchor is not None else live(where, session).get("watch")
@@ -577,6 +578,7 @@ def set_live(
         "tension": tension,
         "flags": flags or {},
         **({"alert": alert} if alert else {}),
+        **({"checked": True} if alert and checked else {}),  # set by a turn's end: it stands until a prompt
         **({"unapproved": unapproved} if unapproved else {}),
         **({"parts": parts} if parts else {}),
         **({"faults": faults} if faults else {}),  # each standing fault's line, for /frame-loop while it stands

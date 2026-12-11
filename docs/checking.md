@@ -291,9 +291,10 @@ Claude goes on with these.
   files outside the plan, files changed while no piece was carried, commands or rules that failed, frame files left
   out, and files not as approved. A count of nothing is never drawn.
 - **While a check runs.** It shows a spinner, `reading` with its calls so far of about how many, and how long it has
-  run, as `⠋ frame-loop · reading · 12 of about 40 calls · 31 s`, or `running 2 commands` while your commands run. If a check's hook went silent, it says «ended · no answer».
+  run, as `⠋ frame-loop · reading · 12 of about 40 calls · 31 s`, or `running 2 commands` while your commands run. It
+  says the reading from the moment it starts, so no gap follows the commands. If a check's hook went silent, it says «ended · no answer».
 - **An alert.** A failure or another hand's change takes the band's place until the next session start, prompt or
-  turn's end.
+  turn's end. One a check's end set stays until your next prompt, so it never flashes past unread.
 - **A fault that stands.** As a check that still fails, it is told at the turn's end where it first shows, then lives
   on the band and on `/frame-loop` until it is mended. A turn's end with nothing new shows you nothing.
 - **`/frame-loop` with no word** shows the line at rest, each task still open as the block tells it, the alert, each

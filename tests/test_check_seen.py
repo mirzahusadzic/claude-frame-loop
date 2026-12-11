@@ -27,5 +27,64 @@ def behind_done(scene, handle):
     scene.hook("Stop", stop_hook_active=False, **{hooks.BEHIND: True})
 
 
+class RunLineTests(unittest.TestCase):
+    """While a check runs its commands and while it reads, the band's line says so, with no gap between them."""
+
+    def test_the_line_says_the_commands_then_the_reading_from_its_first_moment(self):
+        scene, handle = tasked(self)
+        behind_done(scene, handle)
+        seen, real_done, real_turn = {}, hold.done, reading.turn
+
+        def done(*a, **k):
+            out = real_done(*a, **k)
+            seen["commands"] = (live(scene).get("now") or {}).get("said")  # as its commands ran
+            return out
+
+        def turn(*a, **k):
+            seen["reading"] = (live(scene).get("now") or {}).get("said")  # before any program of the reading starts
+            return real_turn(*a, **k)
+
+        with mock.patch.object(hold, "done", done), mock.patch.object(reading, "turn", turn):
+            scene.hook("Stop", stop_hook_active=False)  # the band's child
+        self.assertEqual(seen, {"commands": words.now_commands(1), "reading": words.NOW_READING})
+        self.assertIsNone(live(scene).get("now"))  # taken out as it ended
+
+    def test_a_turns_end_with_nothing_to_read_draws_no_reading(self):
+        scene, _ = tasked(self)
+        seen, real_turn = {}, reading.turn
+
+        def turn(*a, **k):
+            seen["reading"] = live(scene).get("now")
+            return real_turn(*a, **k)
+
+        scene.hook("UserPromptSubmit", prompt="Look.")
+        with mock.patch.object(reading, "turn", turn):
+            scene.hook("Stop", stop_hook_active=False)
+        self.assertEqual(seen, {"reading": None})
+
+
+class AlertTests(unittest.TestCase):
+    """An alert a turn's end sets stands until a prompt sets the alert anew, whatever turn's end comes first."""
+
+    def alerted(self):
+        scene, _ = tasked(self)
+        scene.hook("UserPromptSubmit", prompt="Change something.")
+        scene.write("other.py", "x = 1\n")  # work no piece was carried for
+        scene.hook("Stop", stop_hook_active=False)
+        said = live(scene).get("alert")
+        self.assertTrue(said)
+        return scene, said
+
+    def test_a_turns_end_with_no_alert_of_its_own_leaves_the_last_one_standing(self):
+        scene, said = self.alerted()
+        scene.hook("Stop", stop_hook_active=False)  # the next turn's end, before any prompt: nothing of its own
+        self.assertEqual(live(scene).get("alert"), said)
+
+    def test_a_prompt_sets_the_alert_anew(self):
+        scene, said = self.alerted()
+        scene.hook("UserPromptSubmit", prompt="Thanks.")
+        self.assertNotEqual(live(scene).get("alert"), said)
+
+
 if __name__ == "__main__":
     unittest.main()

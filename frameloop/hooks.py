@@ -147,9 +147,21 @@ def answer(event: dict) -> dict:
         return _told_too(out, name, elsewhere)
     said = _said(project, session)  # read before the event's look takes another hand's change as told
     out, line, seen, anchor, alert, *more = handler(event, project)
+    checked = name == "Stop"  # an alert a turn's end set stands through the next turn's end, until a prompt
+    if checked and alert is None and machine.live(machine.folder(project), session).get("checked") is True:
+        alert = AS_WAS  # what a check told, kept so it outlives the turn after it; a call's alert is let go as before
     machine.note_session(session, project, started=name == "SessionStart")
     try:
-        _band(project, session, said if line is AS_WAS else line, seen, anchor, alert, more[0] if more else AS_WAS)
+        _band(
+            project,
+            session,
+            said if line is AS_WAS else line,
+            seen,
+            anchor,
+            alert,
+            more[0] if more else AS_WAS,
+            checked,
+        )
     except machine.Linked:  # a machine folder that is a link: no line is written through it, and the event answers
         pass
     return _told_too(out, name, elsewhere)
@@ -621,6 +633,8 @@ def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
         if seen.tree.frames and seen.on:  # the band is told what runs while it runs, and the spend is told once
             said_, about = _reads(seen, where, judge)
             with running.running(where, session, said_, deadline, started, about) as run:
+                if about:  # shown from its start, never only once its first program runs: no gap after the commands
+                    run.write(force=True)
                 read, unread, block = reading.turn(
                     project,
                     where,
@@ -1879,6 +1893,7 @@ def _band(
     anchor: Optional[dict] = None,
     alert=None,
     unapproved=AS_WAS,
+    checked: bool = False,
 ) -> None:
     """The band's line: what the event said, the tension with what needs the person's eye, counted anew where the
     event saw the frame and otherwise as the last line had them, and the alert the band shows in their place, a
@@ -1908,7 +1923,9 @@ def _band(
         tasks = _open_tasks(seen)
     if alert is AS_WAS:
         alert = held.get("alert") if isinstance(held.get("alert"), str) else None
-    machine.set_live(where, session, line, tension, time.time(), anchor, flags, alert, unapproved, parts, faults, tasks)
+    machine.set_live(
+        where, session, line, tension, time.time(), anchor, flags, alert, unapproved, parts, faults, tasks, checked
+    )
 
 
 def _asked(event: dict) -> dict:
