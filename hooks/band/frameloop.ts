@@ -144,8 +144,13 @@ export const droppedOf = (ran: Ran): string => {
 export const restoredOf = (ran: Ran): string => {
   const out = parsed(ran)
   if (ran.exitCode === 0 && Array.isArray(out?.restored)) return out.restored.length ? str(out.said) : ''
-  return `${LABELS.cannotLook} ${failure(ran)}`
+  return `${LABELS.cannotLook} · ${unnamed(failure(ran))}` // the tool named once: a fault inside it loses its name
 }
+// A fault's reason alone, its leading «frame-loop: <thing>» and the mark after it taken off, so one fault quoted
+// inside another names the tool once; any other text as it is.
+export const unnamed = (said: string): string => said.replace(new RegExp(`^${LABELS.name}: [^:·]+?(?:: | · )`), '')
+// Whether a look was refused as a hook held the watch's lock for a moment: asked again, never told for that alone.
+export const lockedOf = (ran: Ran): boolean => ran.exitCode === 1 && parsed(ran)?.locked === true
 // The digests a look with nothing sent answers, held to those the band's first witness kept, which it read once to
 // take its word from the copies its own writes left.
 export type Digests = Record<string, string | null>

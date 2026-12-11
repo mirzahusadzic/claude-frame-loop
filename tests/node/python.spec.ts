@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { argvOf, digestsOf, droppedOf, failure, fieldsText, leavesOf, pathOf, proposalOf, proposedOf, restoredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, writtenOf } from '../../hooks/band/frameloop'
+import { argvOf, digestsOf, droppedOf, failure, fieldsText, leavesOf, lockedOf, pathOf, proposalOf, proposedOf, restoredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, writtenOf } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 
 const ran = (stdout: unknown, exitCode = 0, stderr = '') => ({ exitCode, stdout: typeof stdout === 'string' ? stdout : JSON.stringify(stdout), stderr })
@@ -128,9 +128,19 @@ test('the digests the band keeps as a witness: read from a good answer alone, an
 
 test('a look that could not run says so in the one shape of a fault, with why', () => {
   const said = restoredOf(ran('', 1, 'no module named frameloop'))
-  assert.equal(said, `${LABELS.cannotLook} no module named frameloop`)
-  assert.ok(/^frame-loop: [^:\n]+: \S/.test(said), said) // frame-loop, the thing, then the reason
+  assert.equal(said, `${LABELS.cannotLook} · no module named frameloop`)
+  for (const inner of ['frame-loop: look · refused · lock held', 'frame-loop: look · refused · lock held']) {
+    const told = restoredOf(ran({ restored: [], said: inner }, 1)) // a fault of the command line's inside the band's
+    assert.equal(told, `${LABELS.cannotLook} · refused · lock held`)
+    assert.equal((told.match(/:/g) ?? []).length, 1, told)
+  }
   assert.equal(restoredOf(ran({ restored: [], said: '' })), '') // nothing put back: nothing said
+})
+
+test('a look the lock refused is known as such, and no other refusal is', () => {
+  assert.equal(lockedOf(ran({ restored: [], locked: true, said: 'frame-loop: look · refused · lock held' }, 1)), true)
+  assert.equal(lockedOf(ran({ restored: [], said: 'frame-loop: look · refused · lock held' }, 1)), false)
+  assert.equal(lockedOf(ran({ restored: [], locked: true }, 0)), false)
 })
 
 test('show leaves read omitted rows as the picker draws them, nothing where none left', async () => {

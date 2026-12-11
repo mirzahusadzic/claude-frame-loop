@@ -186,7 +186,7 @@ export const LABELS = {
   laidUnderApproved:
     'This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries ' +
     'no reason.',
-  cannotLook: 'frame-loop: look: approvals and switch not put back:',
+  cannotLook: 'frame-loop: look · approvals and switch not put back',
   tool:
     'Put the person’s request to them in frame-loop’s picker, laid out as a ledger. Call it first with only `title`: ' +
     'it keeps nothing and answers with the prompt that lays the request out. Answer that prompt in the next call: ' +

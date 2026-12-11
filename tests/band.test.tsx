@@ -61,6 +61,7 @@ type Given = {
   bare?: boolean // no conversation to place a row in, as a host with none
   waits?: boolean // `line` finds a prompt of the session waiting in its own hook for that check
   takes?: boolean // `show` answers the switch as the last prompt's hook took it, as the watch does, not as last written
+  locked?: number // this many looks with a word are refused, as a hook's write holds the watch's lock a moment
 }
 // Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
 const pause = (ms: number) => new Promise<void>(done => (globalThis as any).setTimeout(done, ms))
@@ -73,7 +74,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     uiCalls: [] as string[],
     copies: { 'approved.json': null, switch: null } as Record<string, string | null>, contexts: [] as (readonly string[] | undefined)[],
     order: [] as string[], looks: [] as (string | undefined)[], forged: [] as string[], check: given.check ?? 'on',
-    lookArgs: [] as string[][], opened: [] as any[], closed: 0, up: false, placed: false, holding: true, narrow: given.narrow ?? false,
+    lookArgs: [] as string[][], refused: 0, opened: [] as any[], closed: 0, up: false, placed: false, holding: true, narrow: given.narrow ?? false,
     paneChecks: 0,
     stops: [] as Record<string, unknown>[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
@@ -147,6 +148,10 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const sent = e.init?.stdin ?? ''
       seen.looks.push(sent)
       seen.lookArgs.push(args)
+      if (sent && (given.locked ?? 0) > seen.refused) { // a hook's write holds the lock: refused, and said so
+        seen.refused += 1
+        return ok({ restored: [], locked: true, said: 'frame-loop: look · refused · lock held' }, 1)
+      }
       if (!sent) return ok({ copies: seen.copies, digests: Object.fromEntries(Object.entries(seen.copies).map(([k, v]) => [k, v && `sha-${v}`])) })
       const word = JSON.parse(sent) as Record<string, string | null>
       if (word['approved.json'] === 'kept-by-an-older-release') return ok({ restored: [], dropped: true, said: 'Set aside.' })
@@ -954,6 +959,25 @@ test('the band keeps the word its own writes answer, and its look puts it back b
   expect((await $.prompt.submit(said('Off, by my hand.'))).context).toBeUndefined() // its own switch is no change
   expect(JSON.parse(seen.looks.at(-1) ?? '')).toEqual({ ...word, switch: 'off\n' })
   void ended
+})
+
+test('a look the lock refuses is asked again, and once it runs only what it put back is told', async ($, on) => {
+  const { seen, clock } = await world($, on, { locked: 2 })
+  seen.copies = { 'approved.json': 'ticked-before', switch: 'on\n' }
+  const before = seen.looks.length
+  const asked = $.prompt.submit(said('Hello.'))
+  for (let n = 0; n < 6; n++) { await pause(10); await clock.advance(200) } // the band waits a moment between tries
+  expect((await asked).context).toEqual(['Put back: approved.json, switch.'])
+  expect([seen.refused, seen.looks.length - before > seen.refused]).toEqual([2, true]) // refused twice, then it ran
+})
+
+test('a look the lock refuses at every try says nothing: the next look puts back what it would have', async ($, on) => {
+  const { seen, clock } = await world($, on, { locked: 99 })
+  const before = seen.looks.length
+  const asked = $.prompt.submit(said('Hello.'))
+  for (let n = 0; n < 8; n++) { await pause(10); await clock.advance(200) }
+  expect((await asked).context).toBeUndefined() // nothing the person could act on
+  expect(seen.refused).toBe(5) // asked five times, a moment apart, then let be
 })
 
 test('a band that kept nothing for a folder takes out what the copies hold: a first look is never silent', async ($, on) => {

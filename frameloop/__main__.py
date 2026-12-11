@@ -634,8 +634,8 @@ def look(given: str, waiting: Optional[tuple] = None) -> int:
         return _answer({"restored": [], "dropped": True, "said": words.WORD_SET_ASIDE}, 0)
     try:
         restored = watch.witness(where, word, waiting)
-    except machine.Locked:
-        return _answer({"restored": [], "said": words.hand_locked("look")}, 1)
+    except machine.Locked:  # held a moment by a hook's write: the band asks again before it tells anything
+        return _answer({"restored": [], "locked": True, "said": words.hand_locked("look")}, 1)
     return _answer({"restored": restored, **({"said": words.restored(restored)} if restored else {})}, 0)
 
 

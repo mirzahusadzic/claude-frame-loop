@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { argvOf, digestsOf, waitsOf, droppedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Ran, Word } from './band/frameloop'
 import { LABELS, SCHEMA } from './band/labels'
 import { answered, askAgain, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restTail } from './band/line'
@@ -159,11 +159,21 @@ const firstWord = async ($: $): Promise<Word> => {
 }
 // Each look also names the proposals the picker holds, none of them approved, so the turn's end can tell work done
 // while one waits.
+const LOOK_TRIES = 5 // a look the watch's lock refused, asked again so many times
+const LOOK_WAIT = 200 // milliseconds apart
 const look = async ($: $): Promise<string> => {
   if (!folder) return ''
   const session = await $.session.id()
   const waiting = isPlain(session) ? ['--session', session, '--waiting', held(await read($, picker)).join(',')] : []
-  const ran = await run($, 'look', waiting, 15000, JSON.stringify(await wordHeld($)))
+  let ran = await run($, 'look', waiting, 15000, JSON.stringify(await wordHeld($)))
+  for (let n = 1; lockedOf(ran) && n < LOOK_TRIES; n++) { // a hook's write holds the lock a moment: asked again
+    await $.clock.sleep(LOOK_WAIT)
+    ran = await run($, 'look', waiting, 15000, JSON.stringify(await wordHeld($)))
+  }
+  if (lockedOf(ran)) { // still held: the next look, at the next prompt or turn's end, puts back what this one would
+    $.ui.log('look: lock held after every try', { to: 'debug' })
+    return ''
+  }
   const aside = droppedOf(ran)
   if (!aside) return restoredOf(ran)
   // a word kept in a form the Python side no longer reads, as an older release kept it: set aside, a word is taken
