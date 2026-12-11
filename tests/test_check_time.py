@@ -28,8 +28,7 @@ class ShareTests(unittest.TestCase):
             )
         self.assertLess(time.monotonic() - began, 8)
         late = words.CHECK_RESULT.format(words="The whole suite passes.", result=words.result_said("late"))
-        for each in late.split(words.SEP):  # the line in its pieces, as the turn's line is told
-            self.assertIn(each, pieces)
+        self.assertIn(late, pieces)  # a line of its own, after the turn's line
         self.assertIn(words.HELD.format(n=2), pieces)  # the two after it ran, and held
 
     def test_a_check_with_none_after_it_may_take_all_the_time_left(self):
