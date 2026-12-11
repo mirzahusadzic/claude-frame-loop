@@ -197,6 +197,7 @@ const hookOf = async ($: $, e: Record<string, unknown>): Promise<Record<string, 
 const runBehind = async ($: $): Promise<void> => {
   if (checking) return
   const e = behind.shift()
+  const at = behindAt.shift() ?? prompts
   if (!e) return
   checking = true
   stoppedHere = false
@@ -212,6 +213,7 @@ const runBehind = async ($: $): Promise<void> => {
     if (answer.decision === 'block' && typeof answer.reason === 'string' && sendsOn) {
       if (wayOn) await drawBlock($, wayOn) // one a later check takes the place of: the person reads it here
       wayOn = answer.reason // drawn once, where it goes: in the band's own message, or as a row where a prompt waits
+      wayAt = at
     } else await drawBlock($, block)
   } finally {
     checking = false
@@ -242,6 +244,9 @@ const checked = async ($: $) => {
   const way = wayOn
   wayOn = ''
   if (!way) return
+  // a prompt since that turn ended: the session went on, and its next prompt carries the way on from the turn's row,
+  // so the band sends none of its own, which would be told twice and hold a turn of the person's in its place
+  if (prompts !== wayAt) return drawBlock($, way)
   const ran = await run($, 'line', [await $.session.id()], 15000)
   if (waitsOf(ran)) return drawBlock($, way) // the waiting prompt carries it unseen: the person reads it as a row
   wayHeld = true
@@ -439,8 +444,11 @@ let lastLive = '', askedAt = 0
 // on (that turn's own end then holds nothing more), and the way on a check found, for what goes in next.
 let checking = false
 const behind: Record<string, unknown>[] = []
+const behindAt: number[] = [] // the prompts counted as each turn's end came, beside it in `behind`
 let wayHeld = false
 let wayOn = ''
+let wayAt = 0 // the prompts counted as the turn whose way on waits in `wayOn` ended
+let prompts = 0 // every prompt of the session so far, the person's and the band's own
 let ended: Promise<void> = Promise.resolve() // settles as the check that runs ends
 let stoppedHere = false // the person's off stopped the check that runs: it has no way on
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
@@ -706,6 +714,7 @@ export const register: Register = on => {
 
   // The prompt of a change typed under a row: what it changes, told to the session alone, beside their words.
   on('classic.UserPromptSubmit', async ($, e, next) => {
+    prompts += 1 // counted before it may wait for a check: a way on found meanwhile is then this prompt's to carry
     const done = await next(e)
     const mine = pendingChange
     if (!mine || (e as { prompt?: unknown }).prompt !== mine.text) return done
@@ -725,6 +734,7 @@ export const register: Register = on => {
     // holding it, one at a time, a turn's end that comes meanwhile after it
     const done = await next({ ...e, [BEHIND]: true } as typeof e)
     behind.push({ ...(e as unknown as Record<string, unknown>), ...(wayHeld ? { stop_hook_active: true } : {}) })
+    behindAt.push(prompts)
     wayHeld = false
     void runBehind($).catch(() => undefined) // a world unloaded mid-check leaves nothing to answer
     return done

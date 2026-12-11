@@ -1702,14 +1702,51 @@ test('where no row can stand in a conversation, the block goes in a line a call,
   expect(seen.logs).toEqual([(SKETCH[0] ?? '').replace('frame-loop · ', ''), ...SKETCH.slice(1)]) // the host names the first
 })
 
-test('where a prompt waits in its own hook for the check, the band sends no way on of its own', async ($, on) => {
+const PROMPT = { hook_event_name: 'UserPromptSubmit', session_id: 's1', prompt: 'And the next thing?' }
+
+test('where a prompt came while the check ran, the band sends no way on of its own, and the person sees it', async ($, on) => {
+  const gate = gated()
   const way = 'frame-loop · none of 1 task passed'
-  const { seen } = await world($, on, { behind: async () => ({ decision: 'block', reason: way, frame_loop_waited: true }) })
+  const { seen } = await world($, on, { behind: async () => (await gate.opened, { decision: 'block', reason: way }) })
   const before = seen.submitted.length
   await $.classic.Stop(STOP as any)
   await pause(30)
-  expect(seen.submitted.slice(before)).toEqual([]) // the waiting prompt carries it in, from the turn's row: one thing
+  await $.classic.UserPromptSubmit(PROMPT as any) // the person goes on while it reads: their prompt waits for no reader
+  gate.open()
+  await pause(30)
+  expect(seen.submitted.slice(before)).toEqual([]) // their next prompt carries it in, from the turn's row: told once
   expect((await placed($, seen.rows[0] ?? '')).lines).toEqual([way]) // and the person sees the block all the same
+})
+
+test('where a prompt came after the turn ended and before its check began, the band sends no way on either', async ($, on) => {
+  const first = gated()
+  const way = 'frame-loop · none of 1 task passed'
+  let n = 0
+  const { seen } = await world($, on, {
+    behind: async () => (++n === 1 ? (await first.opened, {}) : { decision: 'block', reason: way }),
+  })
+  const before = seen.submitted.length
+  await $.classic.Stop(STOP as any) // a check runs
+  await pause(30)
+  await $.classic.Stop(STOP as any) // the next turn's end waits behind it
+  await $.classic.UserPromptSubmit(PROMPT as any) // then the person's prompt, before that check begins
+  first.open()
+  await pause(60)
+  expect(seen.submitted.slice(before)).toEqual([]) // the session went on: no message of the band's, no turn held twice
+})
+
+test('where no prompt came since the turn ended, the band sends the way on once, and the next one holds nothing', async ($, on) => {
+  const way = 'frame-loop · none of 1 task passed'
+  let n = 0
+  const { seen } = await world($, on, { behind: async () => (++n === 1 ? { decision: 'block', reason: way } : {}) })
+  const before = seen.submitted.length
+  await $.classic.Stop(STOP as any)
+  await pause(30)
+  expect(seen.submitted.slice(before)).toEqual([way]) // the session idle: the band's own message
+  await $.classic.UserPromptSubmit({ ...PROMPT, prompt: way } as any) // that message, as the host submits it
+  await $.classic.Stop(STOP as any) // its turn's end: a check that holds nothing
+  await pause(30)
+  expect(seen.submitted.slice(before)).toEqual([way]) // nothing more is sent
 })
 
 test('where nothing waited, the band sends the way on itself, and that turn\'s own end is held no more', async ($, on) => {

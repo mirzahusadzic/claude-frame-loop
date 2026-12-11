@@ -314,8 +314,8 @@ Claude goes on with these.
 - **A session closed while a check runs.** The check is cut, and what it had written is kept. The next session still
   shows the task's earlier pass, and tells that last work as changed while no piece was carried. Ask the agent
   to declare the piece done again, and its check runs.
-- **What reaches the agent.** Where the check finds work left, the agent is told with your next message, or, where none
-  waited, it goes on by itself, once. Your block is shown in the transcript as the check ends.
+- **What reaches the agent.** Where the check finds work left, the agent is told with your next message, or, where you
+  sent none since that turn ended, it goes on by itself, once. Your block is shown in the transcript as the check ends.
 - **The block in the transcript is a view.** It is drawn there once, single-spaced, and a resumed session does not bring
   it back. `/frame-loop` holds it whole.
 - **Nothing answered is asked again.** Each answer of the account's writer is kept on your machine by exactly what its

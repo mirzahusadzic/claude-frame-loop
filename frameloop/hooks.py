@@ -1329,7 +1329,25 @@ def _holds_open(
     settle."""
     if not acted or event.get("stop_hook_active") or watch.waiting(where, session):
         return False
+    if _goes_on(_recorded(where), session):  # a turn the way on started is held once, as the host holds a turn once
+        return False
     return _recoil(seen, block, frozenset(check[4] for check in done_checks if check[2] != "held"))
+
+
+def _goes_on(rows: list, session: str) -> bool:
+    """Whether the session's newest prompt is the way on of the turn held before it, sent by the band as its own
+    message: that turn's end holds nothing more, whatever the band could mark on it, so no turn of the session is
+    held twice in a row by the same block."""
+    prompts = [n for n, row in enumerate(rows) if row.get("event") == "prompt" and row.get("session") == session]
+    if not prompts:
+        return False
+    ways = [
+        row["way"]
+        for row in rows[: prompts[-1]]
+        if row.get("event") == "turn" and row.get("session") == session and isinstance(row.get("way"), str)
+    ]
+    asked = rows[prompts[-1]].get("asked")
+    return bool(ways) and asked == ledger.asked_digest(ledger.folded(ways[-1]))
 
 
 def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) -> bool:
