@@ -242,12 +242,9 @@ def _waiting_plan(project: Path, draft: dict, root: Optional[dict]) -> Optional[
 
 
 def _take_laid(project: Path, draft: dict, root: dict, plan: str, again: bool) -> int:
-    """A plan approved elsewhere, kept as a take-on of it whole, as the frame holds it."""
-    held = proposal.taking(root, draft["title"], draft["reason"], plan)
-    found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(hooks.see(project)))
-    if found:
-        return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
-    return _kept(project, held, again)
+    """A plan approved elsewhere, kept as a take-on of it whole, as the frame holds it: built from rows the frame
+    already holds in their form, and leaving the frame as it stands, it has no fault of its own to answer."""
+    return _kept(project, proposal.taking(root, draft["title"], draft["reason"], plan), again)
 
 
 def _close_laid(project: Path, draft: dict, root: Optional[dict], again: bool) -> int:

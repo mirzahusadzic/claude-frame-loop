@@ -9,6 +9,7 @@ import unittest
 from scene import Scene, by_command, claim, declared, entry, frame, lay, on_item
 from test_plans import PA, PB, F, approve, command_plan, finished_frame
 
+from frameloop import __main__ as command
 from frameloop import claims, hooks, proposal, recoil, words
 from frameloop import piece as pieces
 
@@ -174,6 +175,15 @@ class TakeOnTests(unittest.TestCase):
             with self.subTest(row=row["words"]):
                 self.assertNotEqual(seen.shown[("", claims.row_id("", row))].tension, "project")  # the person's
         self.assertNotIn("not as approved", scene.person(lambda: None))
+
+    def test_no_take_on_is_built_while_the_approval_record_here_cannot_be_read(self):
+        scene = ordered(self)
+        approved_there(self, scene)
+        draft = lay([], [], title="Take it on", reason=TAKE_REASON)
+        root = claims.load(scene.project).frames[""]
+        self.assertIsNotNone(command._waiting_plan(scene.project, draft, root))  # read whole: taken on
+        (scene.where / "approved.json").write_text("not json\n", "utf-8")  # unread: no plan can be told apart
+        self.assertIsNone(command._waiting_plan(scene.project, draft, root))
 
     def test_a_reason_naming_a_task_approved_here_still_closes_it(self):
         scene = Scene(self)
