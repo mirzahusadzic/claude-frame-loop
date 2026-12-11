@@ -263,7 +263,13 @@ def _written(
     else:  # changed each time it was read: nothing written
         raise Refused(words.UNWRITTEN)
     before = approval.read(where)
-    unlike = tuple(claims.drift(tree.frames.get(place), before.sets.get(place), before.ticks, place))
+    # drift as the turn's end tells it: a plan either tool retired gone from the sets, and each plan that waits apart,
+    # as approved elsewhere, left out of the frame, the one this approval takes on among them
+    filed = approval.less_retired(project, tree, before.sets)
+    whole = place == "" and before.fault is None
+    waiting = approval.unnamed(tree.frames.get(""), before.ticks, before.sets) if whole else set()
+    shown = claims.without(tree.frames[place], waiting) if waiting else tree.frames.get(place)
+    unlike = tuple(claims.drift(shown, filed.get(place), before.ticks, place))
     digests = _ticks(tree, after, frames, place, items, proposal, plan)
     written = [project / claims.file_of(each) for each in sorted(frames)]
     left = _left_texts(leaving)

@@ -2007,7 +2007,7 @@ def pieces_block(
     the person's way on. With the check `off`, the head says so, whatever failed; where it spent and `unbought` no
     row of what it read passed, the head says that after the spend. Nothing is cut, and nothing padded after the
     words."""
-    head = [BLOCK_NAME, _tasks_head(tasks)]
+    head = [BLOCK_NAME, *([_tasks_head(tasks)] if tasks else [])]  # no task here, as every plan waits apart: no count
     head += [BLOCK_SKIPPED] if off or any(each[3] == "off" for each in tasks) else []  # as the band says it, once
     head += [duration(spent.seconds), *filter(None, [spend(spent)])] if read else []
     head += [NOTHING_BOUGHT] if read and unbought else []

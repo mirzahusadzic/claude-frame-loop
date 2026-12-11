@@ -964,7 +964,7 @@ def see(
     trust = trust if trust is not None else watch.trust(where)
     ticks, sets, on = filed & trust.ticks, trust.sets, on and trust.switch
     apart: tuple = ()
-    sets = _less_retired(project, tree, sets)  # a plan either tool retired is retired for good: its rows gone, no drift
+    sets = approval.less_retired(project, tree, sets)  # a plan either tool retired is retired for good: no drift
     if machine.held_by(project):  # ticks a pull could bring are never the person's
         ticks, sets, on = set(), {}, False
     elif unticked is None:  # by the record as it stands: a plan it names stays, and is told as not approved
@@ -1005,26 +1005,6 @@ def see(
         pieced = reading.pieces_now(project, where, tree, now, kept, down, on, until, crossed, frozenset(ticks))
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
     return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart)
-
-
-def _less_retired(project: Path, tree: claims.Tree, sets: dict) -> dict:
-    """The person's sets less what a retired plan beside the frame holds, as another tool's approval may retire a
-    plan this one approved too; the root's alone, as plans live there. The retired files are read only where a row
-    or hold the person ticked is gone from the frame, so an event costs nothing more for any number of them."""
-    held, root = sets.get(""), tree.frames.get("") or {"claims": [], "holds": []}
-    if not held:
-        return sets
-    now = {claim["words"] for claim in root["claims"]}
-    if all(each in now for each in held["claims"]) and all(each in root["holds"] for each in held["holds"]):
-        return sets
-    said, holds = claims.retired_rows(project)
-    if not said and not holds:
-        return sets
-    kept = {
-        "claims": [each for each in held["claims"] if each not in said],
-        "holds": [h for h in held["holds"] if h not in holds],
-    }
-    return {**sets, "": kept}
 
 
 def _all_apart(seen: Seen) -> bool:
@@ -1547,7 +1527,11 @@ def _turned(
 
 
 def _holes(seen: Seen) -> list:
-    """Each file of the work as it stands that lies in no claim's place: a hole, so the frame is not at rest."""
+    """Each file of the work as it stands that lies in no claim's place: a hole, so the frame is not at rest. None
+    while every plan waits apart, as no plan stands here for work to lie outside of: the band, the status and ready
+    alike."""
+    if _all_apart(seen):
+        return []
     try:
         snap = seen.snap or work.snapshot(seen.project, seen.where)
         return _outside(seen, work.paths(seen.project, seen.where, snap), snap)

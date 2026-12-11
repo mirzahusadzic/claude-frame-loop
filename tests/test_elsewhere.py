@@ -10,7 +10,7 @@ from scene import Scene, by_command, claim, declared, entry, frame, lay, on_item
 from test_plans import PA, PB, F, approve, command_plan, finished_frame
 
 from frameloop import __main__ as command
-from frameloop import claims, hooks, proposal, recoil, words
+from frameloop import approval, claims, hooks, proposal, recoil, words
 from frameloop import piece as pieces
 
 ELSEWHERE = "Notes can be exported."  # the task of the plan another harness approved
@@ -228,6 +228,38 @@ class HandOverTests(unittest.TestCase):
         out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes, key=len)\n"), tool="Edit", call="e-1")
         self.assertNotIn("no piece carried", str(out))  # nor in the call's own notice
 
+    def test_the_band_and_the_status_count_no_file_outside_while_every_plan_waits_apart(self):
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        scene.write("list.py", "notes = []\n")
+        scene.commit()
+        approved_elsewhere(scene, elsewhere_task())
+        seen = hooks.see(scene.project)
+        self.assertEqual(hooks._flags(seen)["outside"], 0)  # once every tracked file, as the band's count
+        self.assertNotIn(words.uncovered_here(["README.md", "list.py"]), hooks.told(seen, whole=True))
+
+    def test_taking_on_a_plan_after_the_other_tool_retired_one_tells_no_drift(self):
+        scene = ordered(self)
+        mine = next(claims.plan_of(each) for each in scene.framed()["claims"] if each["words"] == PA)
+        retired_elsewhere(scene, mine)  # the other tool's approval retired the plan approved here
+        approved_there(self, scene)  # and left its own plan, which waits apart here
+        kept, shown = taken(scene)
+        ticked = ",".join(str(n) for n in range(len(shown["proposal"]["items"])))
+        code, answer = scene.approving(kept["id"], "--ticked", ticked)
+        self.assertEqual(code, 0, answer)
+        self.assertNotIn("not as approved", str(answer.get("said")))  # as the turn's end after it tells none
+        self.assertNotIn("not as approved", scene.person(lambda: None))
+
+    def test_a_block_with_no_task_here_counts_none(self):
+        # every plan waiting apart leaves no task here, and the head once read «none of 0 tasks passed»
+        self.assertEqual(words.pieces_block(None, []).split("\n")[0], words.BLOCK_NAME)
+        scene = ordered(self)
+        mine = next(claims.plan_of(each) for each in scene.framed()["claims"] if each["words"] == PA)
+        retired_elsewhere(scene, mine)
+        approved_there(self, scene)
+        told = scene.person(lambda: scene.write("list.py", "notes = sorted(notes)\n"))
+        self.assertNotIn(words.BLOCK_NONE_PASSED.format(total=0, tasks=words.TASKS), told)
+
 
 class RetiredReadTests(unittest.TestCase):
     """What a retired plan beside the frame gives, by either tool, where its file is out of its form or absent."""
@@ -251,11 +283,11 @@ class RetiredReadTests(unittest.TestCase):
     def test_the_sets_stand_as_filed_where_nothing_retired_holds_a_row_gone(self):
         scene = Scene(self)
         sets = {"": {"claims": [PB], "holds": []}}
-        self.assertIs(hooks._less_retired(scene.project, claims.Tree(), sets), sets)  # no root frame, none retired
+        self.assertIs(approval.less_retired(scene.project, claims.Tree(), sets), sets)  # no root frame, none retired
         folder = scene.project / claims.FRAME / claims.RETIRED
         folder.mkdir(parents=True)
         (folder / "gone.json").write_text(json.dumps({"claims": [{"words": PB}], "holds": []}), "utf-8")
-        self.assertEqual(hooks._less_retired(scene.project, claims.Tree(), sets), {"": {"claims": [], "holds": []}})
+        self.assertEqual(approval.less_retired(scene.project, claims.Tree(), sets), {"": {"claims": [], "holds": []}})
 
     def test_an_edit_is_told_outside_the_plan_while_the_approval_here_cannot_be_read(self):
         scene = Scene(self)

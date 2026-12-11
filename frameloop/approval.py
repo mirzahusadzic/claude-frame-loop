@@ -111,3 +111,23 @@ def claim_is_persons(ticks: set[str], place: str, frame: dict, claim: dict) -> b
 
 def hold_is_persons(ticks: set[str], place: str, hold: dict) -> bool:
     return claims.hold_tick(place, hold) in ticks
+
+
+def less_retired(project: Path, tree: claims.Tree, sets: dict) -> dict:
+    """The person's sets less what a retired plan beside the frame holds, as another tool's approval may retire a
+    plan this one approved too; the root's alone, as plans live there. The retired files are read only where a row
+    or hold the person ticked is gone from the frame, so an event costs nothing more for any number of them."""
+    held, root = sets.get(""), tree.frames.get("") or {"claims": [], "holds": []}
+    if not held:
+        return sets
+    now = {claim["words"] for claim in root["claims"]}
+    if all(each in now for each in held["claims"]) and all(each in root["holds"] for each in held["holds"]):
+        return sets
+    said, holds = claims.retired_rows(project)
+    if not said and not holds:
+        return sets
+    kept = {
+        "claims": [each for each in held["claims"] if each not in said],
+        "holds": [h for h in held["holds"] if h not in holds],
+    }
+    return {**sets, "": kept}
