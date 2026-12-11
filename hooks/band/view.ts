@@ -127,8 +127,9 @@ export const rowsOf = (o: Open): RowView[] => {
     // kept or not; in a close that names it, the close's own question under it, as a task's is
     const closing = p.kind === 'close' && e.it.ask ? [shown(e.it.ask)] : []
     const mark = e.it.narrows ? '' : LABELS.extra // a row of a step a close names is no extra of its own
-    const text = `${k}  ${mark}${shown(e.it.words)}${closing.length ? '' : ` ${LABELS.keepIt}`}`
-    rows.push(row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length))
+    const kept = p.kind === 'take' // taken on as it stands: an extra the other tool kept is asked nothing again
+    const text = `${k}  ${mark}${shown(e.it.words)}${closing.length || kept ? '' : ` ${LABELS.keepIt}`}`
+    rows.push(row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length && !kept))
     rows.push(...under(k, questionsByPiece.get(e.n) ?? []))
   }
   // what the session found: under the details of each row resting on it; and what the person said that became no
@@ -406,7 +407,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     lines.push({ kind: 'input', ...on(stop), segs: cell([{ text: '    ' }, { text: whole ? '' : pieces[0]!, ...(empty ? { tone: 'dim' as const } : {}) }]) })
   }
   // why it was asked again, its later lines under its first word after the lead, never at the border
-  const again = ` ${LABELS.again}`
+  const again = ` ${p.kind === 'take' ? LABELS.takenOn : LABELS.again}`
   if (p.reason) wrap(shown(p.reason.words), w - cells(again) - 1).forEach((piece, i) =>
     lines.push({ kind: 'reason', segs: [{ text: i ? ' '.repeat(cells(again)) : again }, { text: piece }] }))
   // the table's head on Work alone, as it tells what would be built

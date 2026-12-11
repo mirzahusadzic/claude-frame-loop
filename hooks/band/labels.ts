@@ -23,6 +23,7 @@ export const LABELS = {
   below: '↓',
   // The mismatch that brought a proposal back, and the table's heading.
   again: 'Asked again because: ',
+  takenOn: 'Approved elsewhere: ', // the lead of a take-on: a plan approved in another tool, nothing asked before
   build: 'I\'d build',
   check: 'Check',
   // The status words at the right edge, and the marks of the path, the note and the cursor.

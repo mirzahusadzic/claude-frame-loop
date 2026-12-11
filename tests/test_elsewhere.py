@@ -29,6 +29,7 @@ def approved_elsewhere(scene, *rows):
     path = scene.project / claims.file_of("")
     held = json.loads(path.read_text("utf-8")) if path.exists() else frame("", [])
     held["claims"] = [*held["claims"], *rows]
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
 
 
@@ -179,6 +180,43 @@ class TakeOnTests(unittest.TestCase):
         approve_all(scene, export_draft())
         _, shown = taken(scene)
         self.assertEqual(shown["proposal"]["kind"], proposal.CLOSE)
+
+
+def retired_elsewhere(scene, plan):
+    """The other tool's retirement of a plan this one approved too: its rows and holds moved out of the frame into
+    .frame/retired/, as that tool's writer leaves them."""
+    path = scene.project / claims.file_of("")
+    held = json.loads(path.read_text("utf-8"))
+    mine = {key: [each for each in held.get(key, []) if claims.plan_of(each) == plan] for key in ("claims", "holds")}
+    gone = {"version": held["version"], "place": "", "plan": plan, **mine, "found": []}
+    folder = scene.project / claims.FRAME / claims.RETIRED
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "retired-elsewhere.json").write_text(json.dumps(gone, indent=1) + "\n", "utf-8")
+    for key in ("claims", "holds"):
+        held[key] = [each for each in held.get(key, []) if claims.plan_of(each) != plan]
+    path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
+
+
+class HandOverTests(unittest.TestCase):
+    def test_a_plan_the_other_tool_retired_is_retired_here_too_never_drift(self):
+        scene = ordered(self)
+        approve(scene, command_plan("Export", PB, "B1", F))
+        plan = next(claims.plan_of(each) for each in scene.framed()["claims"] if each["words"] == PB)
+        retired_elsewhere(scene, plan)
+        told = scene.person(lambda: None)
+        self.assertNotIn("not as approved", told)
+        self.assertNotIn(PB, [each for _, _, each in pieces.numbered(hooks.see(scene.project).tree)[0]])
+
+    def test_no_file_is_outside_the_plan_while_every_plan_waits_apart(self):
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        scene.commit()
+        approved_elsewhere(scene, elsewhere_task())
+        told = scene.turn(lambda: scene.write("list.py", "notes = sorted(notes)\n"))
+        self.assertNotIn(words.outside_plan(1), told)
+        scene.hook("UserPromptSubmit", prompt="Go on.")
+        out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes, key=len)\n"), tool="Edit", call="e-1")
+        self.assertNotIn("no piece carried", str(out))  # nor in the call's own notice
 
 
 class NamesTests(unittest.TestCase):

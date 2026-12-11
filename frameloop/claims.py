@@ -198,6 +198,27 @@ def claim_tick(place: str, frame: dict, claim: dict) -> str:
     return digest("ticked-claim", place, claim, [], frame["version"])
 
 
+def retired_rows(project: Path) -> tuple[set, list]:
+    """The words of every row and every hold of the plans retired beside the root's frame, by either tool: a plan
+    retired there is retired for good, so its rows gone from the frame are no drift. A file not plain or out of its
+    form is passed by."""
+    folder = project / FRAME / RETIRED
+    said, holds = set(), []
+    try:
+        names = sorted(path for path in folder.iterdir() if path.suffix == ".json")
+    except OSError:
+        return said, holds
+    for path in names:
+        try:
+            held = strict(plain_bytes(project, path, FRAME_BYTES).decode("utf-8"))
+        except (OSError, ValueError, UnicodeDecodeError, NotPlain, TooLarge, RecursionError):
+            continue
+        if isinstance(held, dict) and isinstance(held.get("claims"), list) and isinstance(held.get("holds"), list):
+            said |= {each["words"] for each in held["claims"] if isinstance(each, dict) and shows(each.get("words"))}
+            holds += [each for each in held["holds"] if isinstance(each, dict)]
+    return said, holds
+
+
 def part_tick(place: str, row: dict, said: str) -> str:
     """What the person ticks to close one part of a piece's row as it stands, by its words: kept with their word on
     the machine, never in the frame file, so a frame stays in the form every build reads."""

@@ -937,3 +937,17 @@ test('a close of one row of a step shows that row by its own words, with the clo
   const answered = at(o, { type: 'go', stop: review[0]!.id }, { type: 'yes' })
   assert.deepEqual(answersTold(answered), [LABELS.answeredYes, `  1   An empty list prints nothing. · ${LABELS.counts.rest}`])
 })
+
+test('a take-on asks nothing of an extra the other tool kept, and is headed by its own lead', () => {
+  const extra = { words: 'The list prints in colour.', of: 'The list prints in colour.', narrows: null, owner: 'work', step: null,
+    predicts: 'fulfilled', ledger: { step: 1, rests: [], parts: [] } }
+  const o = opened({ id: 't2', kind: 'take', place: '', title: 'Take it on', split: null, options: null, found: [], holds: [],
+    reason: { words: 'It was approved in another harness.', about: ['The list prints in colour.'] }, items: [extra] })
+  assert.deepEqual(rowsOf(o).filter(r => r.status === 'Review').map(r => r.text), []) // kept there: nothing to answer
+  assert.ok(isOffered(o))
+  assert.equal(o.cursor, 'ok')
+  const drawn = plain(paneScreen(o, 80, 40, 'shop')).join('\n')
+  assert.ok(drawn.includes(LABELS.takenOn.trim()), drawn)
+  assert.ok(!drawn.includes(LABELS.again.trim()), drawn)
+  assert.ok(!drawn.includes(LABELS.keepIt), drawn)
+})

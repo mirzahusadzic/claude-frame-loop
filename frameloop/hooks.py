@@ -399,7 +399,11 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
     that changes nothing, with no plan, or where no snapshot can be had."""
     if event["hook_event_name"] != "PostToolUse" or event.get("tool_name") not in EDITS:
         return []
-    planned = "" in claims.load(project).frames
+    root, filed = claims.load(project).frames.get(""), approval.read(where)
+    # a plan stands here unless every plan of the root waits apart, as approved elsewhere
+    planned = root is not None and (
+        filed.fault is not None or bool(claims.plans(root) - approval.unnamed(root, filed.ticks, filed.sets))
+    )
     rows = _recorded(where)
     ended = [n for n, row in enumerate(rows) if row.get("event") == "turn" and row.get("session") == session]
     mine = [
@@ -645,7 +649,7 @@ def _stop(event: dict, project: Path) -> tuple:
         ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it
         acted = bool(ours or mine or finished)
         undeclared = _undeclared(seen, ours, mine, finished, strayed)
-        prior = prior if _pieced(seen) else []
+        prior = prior if _pieced(seen) and not _all_apart(seen) else []
         if changed and (seen.tree.frames or seen.sets or seen.tree.faults):
             checks = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets), *done_checks]
             holds = _held_rows(seen, checks)
@@ -926,6 +930,7 @@ def see(
     trust = trust if trust is not None else watch.trust(where)
     ticks, sets, on = filed & trust.ticks, trust.sets, on and trust.switch
     apart: tuple = ()
+    sets = _less_retired(project, tree, sets)  # a plan either tool retired is retired for good: its rows gone, no drift
     if machine.held_by(project):  # ticks a pull could bring are never the person's
         ticks, sets, on = set(), {}, False
     elif unticked is None:  # by the record as it stands: a plan it names stays, and is told as not approved
@@ -966,6 +971,31 @@ def see(
         pieced = reading.pieces_now(project, where, tree, now, kept, down, on, until, crossed, frozenset(ticks))
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
     return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart)
+
+
+def _less_retired(project: Path, tree: claims.Tree, sets: dict) -> dict:
+    """The person's sets less what a retired plan beside the frame holds, as another tool's approval may retire a
+    plan this one approved too; the root's alone, as plans live there. The retired files are read only where a row
+    or hold the person ticked is gone from the frame, so an event costs nothing more for any number of them."""
+    held, root = sets.get(""), tree.frames.get("") or {"claims": [], "holds": []}
+    if not held:
+        return sets
+    now = {claim["words"] for claim in root["claims"]}
+    if all(each in now for each in held["claims"]) and all(each in root["holds"] for each in held["holds"]):
+        return sets
+    said, holds = claims.retired_rows(project)
+    if not said and not holds:
+        return sets
+    kept = {
+        "claims": [each for each in held["claims"] if each not in said],
+        "holds": [h for h in held["holds"] if h not in holds],
+    }
+    return {**sets, "": kept}
+
+
+def _all_apart(seen: Seen) -> bool:
+    """Whether every plan of the root waits apart, as approved elsewhere: no plan stands here, so no work is outside."""
+    return bool(seen.apart) and not (seen.tree.frames.get("") or {}).get("claims")
 
 
 def _apart(tree: claims.Tree, ticks: set, sets: dict) -> tuple[claims.Tree, tuple]:
@@ -1433,7 +1463,7 @@ def _undeclared(seen: Seen, ours: list[str], mine: dict, finished: dict, strayed
     """The paths of this turn's own change in a root of pieces that it changed while no piece was carried, so that
     their work is no piece's: all of it where the turn declared no piece, else each a stretch outside every window
     changed (`piece.turn_owners`). Told at the turn's end, to the person and the session alike."""
-    if not _pieced(seen):
+    if not _pieced(seen) or _all_apart(seen):
         return []
     return list(ours) if not mine and not finished else [path for path in ours if path in strayed]
 

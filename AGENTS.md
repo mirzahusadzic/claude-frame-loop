@@ -173,6 +173,7 @@ These keep [only what you ticked is run](docs/checking.md#n14): the watch decide
 - **What a turn's end tells** after its reading takes the watch again (`watch.trust`). So an approval made in the picker while the check ran is the person's in that block; what ran before it ran on what the prompt took.
 - **Where a forgery still counts.** Written between the band's look and the hook's read; where no band runs; or where the host's own store file is written too.
 - **Off by default.** A switch absent or not read as `on` is off, and so is filter trust (`machine.SWITCH_TEXT`).
+- **A plan retired by either tool** is retired here too: the rows and holds of each plan beside the frame under `claims.RETIRED` leave the sets drift is read against (`claims.retired_rows`, `hooks._less_retired`). While every plan of the root waits apart, no work is told outside the plan (`hooks._all_apart`).
 - **A plan approved elsewhere.** A plan of the root the approval record names nowhere, by a row's words in its set or a tick, waits apart (`approval.unnamed`, `hooks._apart`), and no approval here takes it into its set. Every reader sees the tree without it, so it is not counted, finished or in the way of ready, and `words.APPROVED_APART` tells it once as a standing fault.
 
 #### What leaves the machine

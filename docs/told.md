@@ -613,6 +613,7 @@ enter sends it as your change to the whole proposal
 enter to confirm · or write your change here
 more
 Asked again because: 
+Approved elsewhere: 
 I'd build
 Check
 Review

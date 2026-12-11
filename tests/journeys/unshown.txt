@@ -324,6 +324,7 @@ enter sends it as your change to the whole proposal · band.test.tsx › without
 enter to confirm · or write your change here · band.test.tsx › a line left open under a row as the keyboard leaves the pane closes, nothing sent, and asks no keys back
 more · band.test.tsx › page down and page up move the cursor a page of the list, the window with it, the header and the bar staying
 Asked again because:  · view.spec.ts › a plan laid out again for a mismatch says what brought it back
+Approved elsewhere:  · view.spec.ts › a take-on asks nothing of an extra the other tool kept, and is headed by its own lead
 Yes · band.test.tsx › enter in the empty line answers a row under review yes, as y does; spaces alone are empty
 frame-loop · the person’s message is a change to proposal · band.test.tsx › enter on a row opens one line under it with the keyboard in it; enter with words sends their change to that row
 row · band.test.tsx › enter on a row opens one line under it with the keyboard in it; enter with words sends their change to that row
