@@ -6,7 +6,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 
 from scene import lay
-from test_judged import SAID, TASK, P, S, done_turn, plan_of, tasked
+from test_judged import SAID, TASK, P, R, S, done_turn, plan_of, tasked
 
 from frameloop import claims, hooks, proposal, words
 
@@ -22,9 +22,9 @@ def wavering(test):
     return scene, handle
 
 
-def closed(scene):
+def closed(scene, reason=REASON):
     """The close of S as it stands, proposed by a reason alone and approved with one press: what show gave."""
-    kept = scene.propose(lay([], [], title="Close the row", reason=REASON, asked=TASK))
+    kept = scene.propose(lay([], [], title="Close the row", reason=reason, asked=TASK))
     assert kept["id"] is not None, kept
     code, shown = scene.by_hand("show", kept["id"])
     assert code == 0, shown
@@ -61,6 +61,19 @@ class CloseTests(unittest.TestCase):
         split = claims.claim_id("", S, plan_of(scene, P))[:16]
         read = [call for call in scene.calls("gadfly")[before:] if split in call["frame"]["name"]]
         self.assertEqual(read, [])
+
+    def test_a_step_with_every_row_closed_stands_by_its_command_and_nothing_is_read(self):
+        scene, handle = tasked(self)
+        plan = plan_of(scene, P)
+        split = {claims.claim_id("", said, plan)[:16] for said in (R, S)}
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "waver"}})
+        done_turn(scene, handle)
+        closed(scene, {"words": "The readers split on both rows; the lines already say them.", "about": [R, S]})
+        before = len(scene.calls("gadfly"))
+        done_turn(scene, handle)  # done again: no row of the step is left to read
+        read = [call for call in scene.calls("gadfly")[before:] if any(at in call["frame"]["name"] for at in split)]
+        self.assertEqual(read, [])
+        self.assertEqual(standing(scene, P), "fulfilled")  # its command held
 
 
 class SettledTests(unittest.TestCase):
