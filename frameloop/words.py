@@ -552,6 +552,7 @@ SECRETS = {
 CARRIES_NOTED = "frame-loop: noted · {place} carries «{words}»"
 DONE_NOTED = "frame-loop: noted · done «{words}»"
 DONE_READS = "frame-loop: its check reads about {n} reader calls at this turn's end"
+NOTHING_BOUGHT = "nothing it read passed"  # after a check's spend in the block's head, where it bought no pass
 # A marker not read, the session's alone, and why, a name of MARKER_WHY.
 MARKER_REFUSED = "frame-loop: marker: not read · {why}"
 MARKER_WHY = {
@@ -1103,6 +1104,7 @@ TOLD = (
             CARRIES_NOTED,
             DONE_NOTED,
             DONE_READS,
+            NOTHING_BOUGHT,
             HANDLES_PIECES,
             HANDLE_LINE,
             MARKER_REFUSED,
@@ -1992,6 +1994,7 @@ def pieces_block(
     held_open: bool = False,
     listed: Optional[set] = None,
     off: bool = False,
+    unbought: bool = False,
 ) -> str:
     """What the person reads at a turn's end in a plan, and the session too where the turn is held open. The head
     counts all their tasks, as `_tasks_head` says, with the time and the spend where anything was `read`. Then each
@@ -1999,11 +2002,13 @@ def pieces_block(
     words, its state, a detail or none, and the rows under it that did not hold as (outcome, words)), the state one of
     TASK_STATES, a task the person closed on its line alone; then the checks that held as one count, and each that did
     not as a row whole; and with `held_open`, that Claude goes on with these, else after each task failed or not sure
-    the person's way on. With the check `off`, the head says so, whatever failed. Nothing is cut, and nothing padded
-    after the words."""
+    the person's way on. With the check `off`, the head says so, whatever failed; where it spent and `unbought` no
+    row of what it read passed, the head says that after the spend. Nothing is cut, and nothing padded after the
+    words."""
     head = [BLOCK_NAME, _tasks_head(tasks)]
     head += [BLOCK_SKIPPED] if off or any(each[3] == "off" for each in tasks) else []  # as the band says it, once
     head += [duration(spent.seconds), *filter(None, [spend(spent)])] if read else []
+    head += [NOTHING_BOUGHT] if read and unbought else []
     found = []
     for n, extra_, said, state, detail, under in tasks:
         if listed is not None and n not in listed:

@@ -1244,7 +1244,10 @@ def _pieces_block(
         and (listed is None or n in listed)
     ]
     read = bool(parts or rows)
-    block = words.pieces_block(took, found, holds, read=read, held_open=held_open, listed=listed, off=not seen.on)
+    unbought = bool(took.called and rows) and not any(outcome == "rests" for _, outcome, _ in rows)  # spent for none
+    block = words.pieces_block(
+        took, found, holds, read=read, held_open=held_open, listed=listed, off=not seen.on, unbought=unbought
+    )
     return block, settled
 
 

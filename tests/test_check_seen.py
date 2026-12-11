@@ -132,5 +132,23 @@ class CostTests(unittest.TestCase):
         self.assertNotIn(words.DONE_READS.split("{n}")[0], said)
 
 
+class SpentTests(unittest.TestCase):
+    """A check that read and passed nothing says so after its spend; one where a row passed does not."""
+
+    def head(self, reader: str) -> str:
+        scene, handle = tasked(self)
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": reader}})
+        out = done_turn(scene, handle)
+        return (out.get("reason") or out.get("systemMessage") or "").splitlines()[0]
+
+    def test_a_check_that_passed_nothing_says_its_spend_bought_no_pass(self):
+        head = self.head("waver")
+        self.assertTrue(head.endswith(words.SEP + words.NOTHING_BOUGHT), head)
+
+    def test_a_check_where_rows_passed_says_nothing_of_it(self):
+        head = self.head("rests")
+        self.assertNotIn(words.NOTHING_BOUGHT, head)
+
+
 if __name__ == "__main__":
     unittest.main()

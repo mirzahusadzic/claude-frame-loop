@@ -419,3 +419,4 @@ the order of work: each step what its work makes so, as one claim and never an a
 { words, about }: the mismatch that brought it back, and the words of the task it is about, or a list of tasks or extras to close as they stand; else null · unassigned
 NOW_MESSAGE_WAITS · test_check_seen.WaitingTests
 DONE_READS · test_check_seen.CostTests
+NOTHING_BOUGHT · test_check_seen.SpentTests

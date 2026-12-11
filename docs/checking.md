@@ -241,6 +241,8 @@ Claude goes on with these.
 
 - **Its head** counts your tasks passed, with the time and the spend where anything was read. Where none passed
   and none failed, it counts what is open, as «1 task open again».
+- **A spend that bought nothing.** Where the check read and none of what it read passed, the head says
+  «nothing it read passed» after the spend, so a costly check that settled nothing is plain to see.
 - **Where you closed a task,** the head leads with those settled, passed and closed together, then gives each once,
   as «8 of 8 tasks settled · 4 passed · 4 closed by you».
 - **Only what this turn's end touched.** It lists the tasks whose own words it read, whose pieces it checked, read
