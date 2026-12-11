@@ -108,5 +108,29 @@ class WaitingTests(unittest.TestCase):
         self.assertEqual(seen["waiting"], words.SEP.join([words.now_commands(1), words.NOW_MESSAGE_WAITS]))
 
 
+class CostTests(unittest.TestCase):
+    """The answer to a done marker says about how many reader calls its check makes, before the check runs."""
+
+    def done_said(self, on: bool) -> str:
+        scene, handle = tasked(self)
+        if not on:
+            machine.set_switch(scene.where, False)
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {handle}", call="c-1")
+        scene.write("list.py", "notes = sorted(notes)\n")
+        frame = claims.load(scene.project).frames[""]
+        self.calls = reading.cost(frame["claims"], {P}, frame["holds"])[2]
+        return str(scene.shell(f": frame-loop done {handle}", call="c-2"))
+
+    def test_a_done_says_what_its_check_will_read(self):
+        said = self.done_said(on=True)
+        self.assertGreater(self.calls, 0)
+        self.assertIn(words.done_reads(self.calls), said)
+
+    def test_a_done_with_the_check_off_says_no_reading(self):
+        said = self.done_said(on=False)
+        self.assertNotIn(words.DONE_READS.split("{n}")[0], said)
+
+
 if __name__ == "__main__":
     unittest.main()

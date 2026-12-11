@@ -327,6 +327,7 @@ a key, secret, token or password assigned in the code
 ````text
 frame-loop: noted · {place} carries «{words}»
 frame-loop: noted · done «{words}»
+frame-loop: its check reads about {n} reader calls at this turn's end
 frame-loop · approved · handles:
   handle: {handle} · {words}
 frame-loop: marker: not read · {why}

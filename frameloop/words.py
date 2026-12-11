@@ -551,6 +551,7 @@ SECRETS = {
 # Before a shell call that holds a marker of the tool's own, said to the session after the call.
 CARRIES_NOTED = "frame-loop: noted · {place} carries «{words}»"
 DONE_NOTED = "frame-loop: noted · done «{words}»"
+DONE_READS = "frame-loop: its check reads about {n} reader calls at this turn's end"
 # A marker not read, the session's alone, and why, a name of MARKER_WHY.
 MARKER_REFUSED = "frame-loop: marker: not read · {why}"
 MARKER_WHY = {
@@ -1101,6 +1102,7 @@ TOLD = (
         (
             CARRIES_NOTED,
             DONE_NOTED,
+            DONE_READS,
             HANDLES_PIECES,
             HANDLE_LINE,
             MARKER_REFUSED,
@@ -2136,6 +2138,10 @@ def exited(code: Optional[int]) -> Optional[str]:
 
 def done_noted(said: str) -> str:
     return DONE_NOTED.format(words=said)
+
+
+def done_reads(calls: int) -> str:
+    return DONE_READS.format(n=calls)
 
 
 def carries_ambiguous(name: str, said: list[str]) -> str:

@@ -389,6 +389,7 @@ def after(event: dict, project: Path) -> tuple:
         marked = [_marker(project, where, session, found.group(1), found.group(2))]
         window = _window(project, where, session, found.group(1), marked[0])
         watch.kept(where, (), rows=({"event": "marker", "call": _call(event), "said": marked, **window},))
+        marked += _done_reads(project, where, session) if found.group(1) == "done" and window else []
     elif MARKED.search(command):
         marked = [words.MARKER_NOT_ALONE]
     strayed = [] if found else _strayed(event, project, where, session)
@@ -1040,6 +1041,17 @@ def _apart(tree: claims.Tree, ticks: set, sets: dict) -> tuple[claims.Tree, tupl
     if not apart:
         return tree, ()
     return claims.Tree(frames={**tree.frames, "": claims.without(tree.frames[""], apart)}, faults=tree.faults), apart
+
+
+def _done_reads(project: Path, where: Path, session: str) -> list[str]:
+    """What the check of a piece just declared done will read, told with the marker before the check runs: about how
+    many reader calls, by `reading.cost`; nothing with the check off, or where it reads nothing."""
+    rows = [row for row in _recorded(where) if row.get("event") == "done" and row.get("session") == session]
+    root = claims.load(project).frames.get("")
+    if not rows or root is None or not machine.reading_on(where):
+        return []
+    _, _, calls = reading.cost(root["claims"], {str(rows[-1].get("words"))}, root.get("holds", []))
+    return [words.done_reads(calls)] if calls else []
 
 
 def _marker(project: Path, where: Path, session: str, verb: str, name: str) -> str:
