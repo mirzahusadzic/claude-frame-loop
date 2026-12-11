@@ -668,7 +668,8 @@ class DeclaredTests(unittest.TestCase):
         )
         said = scene.ended(stop_hook_active=True)  # the same turn, gone on with no prompt, and no change since
         self.assertNotIn(words.OUTSIDE_PLAN.split("{")[0], said)
-        self.assertNotEqual(machine.live(scene.where, scene.session).get("alert"), words.outside_plan(1))
+        # told once, and its alert stands with no prompt since, as a turn's end keeps the one a turn's end set
+        self.assertEqual(machine.live(scene.where, scene.session).get("alert"), words.outside_plan(1))
         scene.write("list.py", "notes = sorted(notes, reverse=True)\n")  # the same turn goes on and changes it
         said = scene.ended(stop_hook_active=True)
         self.assertIn(words.outside_plan(1), said.splitlines())
