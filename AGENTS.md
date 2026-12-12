@@ -335,6 +335,7 @@ A row of a piece stands with its piece at the address the work holds now, and is
 
 - **How a row stands.** With its piece, never by itself (`recoil.piece_standing`, from `reading.pieces_now`).
 - **Passed.** Its piece is done, every command held there, and its reading at the address now rests. A piece with no step passes on its commands where it has one, and with the check off no row of a piece passes.
+- **Closed whole.** A row whose every part the person closed, its piece with no command, stands closed by them however the work stands. With no snapshot, as with the check off, the ticks alone give it (`reading.closed_alone`).
 - **Its tension** in the band's line counts the person's own rows alone, as the picker numbers them (`hooks._tasks`).
 - **Settled, where any is closed.** The band's count (`line.ts`'s `tensionText`) and the block's head (`words._tasks_head`) then lead with those settled, passed and closed together, and give each part once, so a closed task is never read as passed.
 - **Numbered once.** `piece.numbered` indexes the root's task ids and piece positions once, so the status and band number rows without a scan for every task.

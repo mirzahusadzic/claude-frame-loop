@@ -99,28 +99,43 @@ class ToldTests(unittest.TestCase):
         self.assertEqual(lines, [words.PLAN_ROW.format(n=1, words=S)])
 
 
+STEP = "The plan crosses for real."
+
+
+def all_closed(test, on):
+    """A plan whose one piece has no command and one row, which the person closes as it stands, with the check
+    switched as given; how the frame is seen after."""
+    scene = Scene(test)
+    scene.write("README.md", "A list of notes.\n")
+    scene.commit()
+    walked = "A real session takes the plan on."
+    draft = lay(
+        [
+            declared("UP1", TASK),
+            entry("LV", walked, None, [on_item("UP1")], "evidence", layer="evidence", opening=True),
+        ],
+        [(STEP, ["LV"])],
+        asked=TASK,
+    )
+    approve_all(scene, draft)
+    machine.set_switch(scene.where, on)
+    scene.hook("UserPromptSubmit", prompt="Switched.")  # the person's switch, taken
+    closed(scene, {"words": "The walk ran for real; no account can show it.", "about": [walked]})
+    return hooks.see(scene.project)
+
+
 class AllClosedTests(unittest.TestCase):
     def test_work_with_no_command_whose_every_row_was_closed_is_told_closed_never_not_read(self):
-        scene = Scene(self)
-        scene.write("README.md", "A list of notes.\n")
-        scene.commit()
-        walked = "A real session takes the plan on."
-        step = "The plan crosses for real."
-        draft = lay(
-            [
-                declared("UP1", TASK),
-                entry("LV", walked, None, [on_item("UP1")], "evidence", layer="evidence", opening=True),
-            ],
-            [(step, ["LV"])],
-            asked=TASK,
-        )
-        approve_all(scene, draft)
-        machine.set_switch(scene.where, True)
-        scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
-        closed(scene, {"words": "The walk ran for real; no account can show it.", "about": [walked]})
-        told = hooks.told(hooks.see(scene.project), whole=True)
-        self.assertIn(f"{words.REST}: {step}", told)  # as a risk the person took is told
-        self.assertNotIn(f"{words.STATE_NOT_READ}: {step}", told)
+        told = hooks.told(all_closed(self, True), whole=True)
+        self.assertIn(f"{words.REST}: {STEP}", told)  # as a risk the person took is told
+        self.assertNotIn(f"{words.STATE_NOT_READ}: {STEP}", told)
+
+    def test_with_the_check_off_it_is_told_closed_and_its_plan_counts_as_finished(self):
+        seen = all_closed(self, False)  # no snapshot is made, as nothing is read
+        told = hooks.told(seen, whole=True)
+        self.assertIn(f"{words.REST}: {STEP}", told)
+        self.assertNotIn(f"{words.STATE_NOT_READ}: {STEP}", told)
+        self.assertTrue(hooks._done_off(seen))  # finished, to retire with the check off
 
 
 class FileTests(unittest.TestCase):

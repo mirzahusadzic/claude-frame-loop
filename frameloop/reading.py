@@ -378,6 +378,23 @@ def above_address(place: str, row: dict, addresses: list) -> str:
     return claims.digest(ABOVE, place, claims.row_id(place, row), sorted(addresses))
 
 
+def closed_alone(tree: claims.Tree, ticks: frozenset) -> dict:
+    """Where no snapshot is made, as with the check off and nothing kept: each row of a piece with no command whose
+    every part the person closed, as `pieces_now` gives it, which stands closed by them however the work stands."""
+    found = {}
+    for (place, _), each in piece.of(tree).items():
+        if each["holds"]:  # a command still holds it: its standing needs the work
+            continue
+        for claim in each["rows"]:
+            rows_of = [part["words"] for part in (claim.get("ledger") or {}).get("parts") or []]
+            shut = tuple(said for said in rows_of if claims.part_tick(place, claim, said) in ticks)
+            if rows_of and len(shut) == len(rows_of):
+                found[(place, claims.row_id(place, claim))] = recoil.Piece(
+                    False, False, True, False, None, False, closed=shut
+                )
+    return found
+
+
 def pieces_now(
     project: Path,
     where: Path,

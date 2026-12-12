@@ -1043,6 +1043,8 @@ def see(
         down, crossed = _opened(tree, lasts, sets)
         kept = machine.readings(where, plans)
         pieced = reading.pieces_now(project, where, tree, now, kept, down, on, until, crossed, frozenset(ticks))
+    else:  # nothing read and nothing kept: only what the person closed stands without the work
+        pieced = reading.closed_alone(tree, frozenset(ticks))
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
     return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart)
 
