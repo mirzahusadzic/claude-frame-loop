@@ -499,7 +499,7 @@ The band runs each turn's end's check itself, so the host never holds the prompt
 - **Its way on** is kept under the turn row's `way` and told with the session's next prompt. The band sends it as its own message only where no prompt came since that turn ended (`prompts`), and else places it as a row.
 - **Held once.** A turn the band's own way on started holds nothing more: the band marks its end `stop_hook_active`, and the turn's end finds it in its log as well, its prompt the last way on (`hooks._goes_on`).
 - **The person's off.** While a check runs, `/frame-loop off` first asks `hand.sh stop <session>`, a mark (`machine.STOP`) that no command's window refuses and `now.halted` takes as the person's own. A command it stops is told not run (`hold._run`); then the switch is written.
-- **Its life.** The child dies with the module: a session's end, a reload or an update. A turn's end cut before its commit runs at the next turn's end of any session here (`machine.left_behind`, `hooks._replay`), and one cut while it read owes what its `ended` row was about to read (`reading.cut`).
+- **Its life.** The child dies with the module, at a session's end, a reload or an update; a turn's end cut while it read owes what its `ended` row named (`reading.cut`). One cut before its commit has its commands and commit run at the next turn's end of any session here, its rows owed to that one's reading (`machine.left_behind`, `hooks._replay`).
 - **Where no band runs,** the host runs the hook itself and holds the prompt as before.
 
 #### The band's contract

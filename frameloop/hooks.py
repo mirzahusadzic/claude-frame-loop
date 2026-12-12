@@ -463,12 +463,15 @@ def stop(event: dict, project: Path) -> tuple:
 
 def _replay(project: Path, where: Path, session: str) -> None:
     """The turn's end of another session, cut before it committed its work as its band's child died with the
-    session: run now as it would have run, under its own mark, so its done pieces are checked and its prompt, were
-    it to come, waits. Whatever it meets, this session's own turn's end goes on after it."""
+    session: its commands and commit run now as they would have run, under its own mark, so its prompt, were it to
+    come, waits. It reads nothing, as this session's prompt waits meanwhile: what it would read is owed to this
+    session's own turn's end, which reads it once that prompt may go on. Whatever it meets, that turn's end goes on."""
     machine.mark(where, machine.BEHIND, session, os.getpid())
     try:
         _stop(
-            {"hook_event_name": "Stop", "session_id": session, "cwd": str(project), "stop_hook_active": False}, project
+            {"hook_event_name": "Stop", "session_id": session, "cwd": str(project), "stop_hook_active": False},
+            project,
+            owe=True,
         )
     except Exception:  # its own row says what it could not do, and this session's turn's end still runs
         pass
@@ -504,11 +507,12 @@ def _wait_behind(where: Path, session: str) -> None:
         machine.unmark(where, machine.WAITING, session)
 
 
-def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
+def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -> tuple:
     """For the work changed since the last turn's end: what holds; the commands of each piece declared done, and
     with the reading on each of its parts read once, and each task above the pieces due; what no claim's place holds;
     and the tension of the claims the change bears on, in one line, with a line after it for every reading, a pass
-    too. All of it within STOP_SECONDS from the hook's start."""
+    too. All of it within STOP_SECONDS from the hook's start. With `owe`, it reads nothing and owes what it would
+    read to the turn's end after it."""
     where, session = machine.folder(project), _session(event)
     deadline = time.monotonic() + STOP_SECONDS  # from the hook's start, so the snapshot's time counts too
     started = time.time()  # the band tells each run of this turn's end from here, one clock for the person
@@ -677,7 +681,7 @@ def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
         ended = True
         release()
         reading.start(where, seen.tree, seen.ticks, commit)
-        if seen.tree.frames and seen.on:  # the band is told what runs while it runs, and the spend is told once
+        if seen.tree.frames and seen.on and not owe:  # the band is told what runs while it runs, the spend once
             said_, about = _reads(seen, where, judge)
             with running.running(where, session, said_, deadline, started, about) as run:
                 if about:  # shown from its start, never only once its first program runs: no gap after the commands
@@ -714,7 +718,9 @@ def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
                 [],
                 {},
             )
-            if seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
+            if owe and about_to:  # a check replayed while another's prompt waits: that turn's end reads it after
+                owed = [list(key) for key in about_to]
+            elif seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
                 owed = [list(key) for key in sorted(reading.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
         unapproved = _unapproved(seen, session, changed, now)
         ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it

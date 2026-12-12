@@ -63,6 +63,23 @@ class CutTests(unittest.TestCase):
         later_turn(scene)
         self.assertEqual(standing(scene), "fulfilled")
 
+    def test_a_replayed_check_reads_nothing_while_the_later_sessions_prompt_waits(self):
+        scene, handle = tasked(self)
+        worked(scene, handle)
+        machine.mark(scene.where, machine.BEHIND, scene.session, dead_pid())
+        waiting = []
+        real = reading.turn
+
+        def reads(*args, **kwargs):  # whether the later session's prompt still waits as a reading begins
+            waiting.append(machine.marked(scene.where, machine.BEHIND, "later-session", hooks.STOP_SECONDS + 60))
+            return real(*args, **kwargs)
+
+        with mock.patch.object(reading, "turn", side_effect=reads):
+            later_turn(scene)
+        self.assertTrue(waiting)
+        self.assertFalse(any(waiting))  # its prompt waits for commands and commits, never for a reader
+        self.assertEqual(standing(scene), "fulfilled")  # the cut work read by the later session's own check
+
     def test_a_turns_end_still_reading_owes_nothing_to_another(self):
         rows = [
             {"event": "turn", "session": "a", "owed": []},
