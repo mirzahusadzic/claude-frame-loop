@@ -5,7 +5,7 @@ import { cells } from './band/cells'
 import { argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Ran, Word } from './band/frameloop'
 import { LABELS, SCHEMA } from './band/labels'
-import { answered, askAgain, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restTail } from './band/line'
+import { alertOf, answered, askAgain, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
 import { changeTold, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf, tasksOf } from './band/view'
@@ -977,8 +977,8 @@ export const register: Register = on => {
   // pane is not in front of them: closed by esc and how to reopen it, waiting undrawn or without the keyboard and what
   // opens it, or closed while the session answers their change. With no picker open: what runs, while a run goes on;
   // else the line that tells what was approved, until the turn it starts ends; else what the band's look put back, or
-  // an alert the hooks wrote; else the band at rest, one short line of the tree's tension, what needs the person's eye
-  // and what the checks spent. The event's own sentence is never drawn. A line in the warning tone tells a failure or
+  // an alert the hooks wrote; else the band at rest, what needs the person's eye alone, never the tasks' counts or the
+  // spend, which /frame-loop gives, so a plan at rest or settled draws nothing. The event's own sentence is never drawn. A line in the warning tone tells a failure or
   // an alert, and wraps whole; every other line puts its state and counts first, so a cut at its end takes no count.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     band = e.props.bodyColumns
@@ -993,7 +993,7 @@ export const register: Register = on => {
     const o = s.open
     const unapproved = unapprovedOf(s, text_)
     // work done while a proposal waited is the picker's to show: once none of its proposals waits, it is gone
-    const alert = l.unapproved && l.alert === l.unapproved.said && !unapproved ? '' : l.alert
+    const alert = l.unapproved && l.alert === l.unapproved.said && !unapproved ? '' : alertOf(l)
     if (o) {
       const placed = where_.id === o.id ? where_.seat : ''
       const away = placed === 'away' ? ((await read($, drafted)) ? LABELS.emptyFirst : LABELS.takesBack) : ''
@@ -1034,7 +1034,7 @@ export const register: Register = on => {
         <Box flexShrink={0}>
           <Text bold>{LABELS.name}</Text>
         </Box>
-        <Text wrap="truncate-end">{restTail(l)}</Text>
+        <Text wrap="truncate-end">{restFlags(l)}</Text>
       </Box>
     )
   })

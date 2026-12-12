@@ -567,7 +567,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 2 tasks open · 1 command or rule failed"
+      "text": "frame-loop · 1 command or rule failed"
      }
     ],
     "sent back": [
@@ -1086,7 +1086,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 1 of 1 task passed · 10 model calls"
+      "text": ""
      }
     ],
     "step": {
@@ -1595,7 +1595,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 1 of 1 task passed · 10 model calls"
+      "text": ""
      }
     ],
     "step": {
@@ -1994,7 +1994,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 1 of 1 task passed · 20 model calls"
+      "text": ""
      }
     ],
     "step": {
@@ -2595,7 +2595,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 1 of 2 tasks passed · 1 open · {spent}"
+      "text": ""
      }
     ],
     "sent back": [
@@ -3199,7 +3199,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 1 of 2 tasks passed · 1 open · {spent}"
+      "text": ""
      }
     ],
     "sent back": [
@@ -3803,7 +3803,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 1 of 2 tasks passed · 1 open · {spent}"
+      "text": ""
      }
     ],
     "sent back": [
@@ -3889,7 +3889,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 1 of 2 tasks passed · 1 open · {spent}"
+      "text": ""
      }
     ],
     "step": {
@@ -4510,7 +4510,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 2 tasks open · check off"
+      "text": "frame-loop · check off"
      }
     ],
     "step": {
@@ -4668,7 +4668,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "at rest",
       "owner": "band",
-      "text": "frame-loop · 2 of 2 tasks passed · {spent}"
+      "text": ""
      }
     ],
     "step": {

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { lineOfRan } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
-import { answered, askAgain, commandOf, commandText, duration, isEnded, isPlain, isQuiet, lineOf, nowText, restText, STALE_SECONDS, unitsOf } from '../../hooks/band/line'
+import { alertOf, answered, askAgain, commandOf, commandText, duration, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restText, STALE_SECONDS, unitsOf } from '../../hooks/band/line'
 
 // The templates of time `line` hands from frameloop/words.py's TIME_UNITS, and what it says of a spend.
 const UNITS = { seconds: '{n} s', minutes: '{n} m', both: '{m} m {n} s' }
@@ -286,4 +286,59 @@ test('a standing fault of several lines keeps them apart in what /frame-loop say
   const l = lineOf(live('x', { open: 1 }, { faults: [fault] }))
   assert.deepEqual(l.faults, [fault])
   assert.ok(commandText(l, 0).split('\n').includes('  - Add a --tz option to clock.py.'))
+})
+
+// The band at rest, as a plan's tasks stand: its counts and spend go to /frame-loop, and the line above the prompt keeps
+// only what asks for the person's eye.
+const PARTS = { parts: { tasks: 3 } }
+const NOTICE = `${LABELS.name} · 10 ${LABELS.flags.unplanned[1]}`
+
+test('at rest the band draws no task counts and no spend', () => {
+  const open = lineOf(live(TURN, { open: 2, fulfilled: 1, rest: 0 }, { ...PARTS, spent: '12.3k tokens' }))
+  assert.equal(restFlags(open), '')
+  assert.equal(isQuiet(open), true) // tasks open, nothing for the eye: nothing above the prompt
+  assert.ok(commandText(open, 1).includes('1 of 3 tasks passed · 2 open · 12.3k tokens')) // /frame-loop keeps them all
+  const flagged = lineOf(live(TURN, { open: 2, fulfilled: 1, rest: 0 }, { ...PARTS, spent: '12.3k tokens', flags: { outside: 3 } }))
+  assert.equal(restFlags(flagged), ` · 3 ${LABELS.flags.outside[1]}`)
+  assert.equal(isQuiet(flagged), false)
+})
+
+test('the spinner draws only while a check runs', () => {
+  const resting = lineOf(live(TURN, { open: 1, fulfilled: 2, rest: 0 }, PARTS))
+  assert.equal(isQuiet(resting), true)
+  assert.ok(!LABELS.spinner.some(glyph => restFlags(resting).includes(glyph)))
+  const running = lineOf(live(TURN, { open: 1, fulfilled: 2, rest: 0 }, { ...PARTS, now: NOW }))
+  assert.equal(isQuiet(running), false)
+  assert.ok(LABELS.spinner.some(glyph => nowText(running.now!, 1041, running.units).startsWith(glyph)))
+})
+
+test('a settled plan is not drawn again above the prompt', () => {
+  for (const tension of [{ open: 0, fulfilled: 3, rest: 0 }, { open: 0, fulfilled: 1, rest: 2 }]) {
+    const l = lineOf(live(TURN, tension, { ...PARTS, spent: '1.1m tokens' }))
+    assert.equal(isQuiet(l), true, JSON.stringify(tension)) // its block in the transcript told it once
+  }
+  assert.ok(commandText(lineOf(live(TURN, { open: 0, fulfilled: 1, rest: 2 }, PARTS)), 1).includes('3 of 3 tasks settled · 1 passed · 2 closed by you'))
+})
+
+test('a settled plan with only files changed while no piece was carried draws nothing', () => {
+  const l = lineOf(live(TURN, { open: 0, fulfilled: 3, rest: 0 }, { ...PARTS, flags: { unplanned: 10 }, alert: NOTICE, spent: '1.1m tokens' }))
+  assert.equal(alertOf(l), '')
+  assert.equal(restFlags(l), '')
+  assert.equal(isQuiet(l), true)
+  assert.ok(commandText(l, 1).includes('10 files changed · no piece carried')) // /frame-loop still counts them
+  const open = lineOf(live(TURN, { open: 1, fulfilled: 2, rest: 0 }, { ...PARTS, flags: { unplanned: 10 }, alert: NOTICE }))
+  assert.equal(alertOf(open), NOTICE) // during open work they still show
+  assert.equal(restFlags(open), ` · 10 ${LABELS.flags.unplanned[1]}`)
+  const other = lineOf(live(TURN, { open: 0, fulfilled: 3, rest: 0 }, { ...PARTS, flags: { unplanned: 10 }, alert: `${NOTICE} · and more` }))
+  assert.equal(alertOf(other), `${NOTICE} · and more`) // only that notice word for word is left to the block
+})
+
+test('warnings, failures, open again, files outside the plan and the check off still draw', () => {
+  const flags = { off: 1, opened: 1, outside: 2, failing: 1, leftout: 1, unlike: 1 }
+  const l = lineOf(live(TURN, { open: 0, fulfilled: 3, rest: 0 }, { ...PARTS, flags, alert: 'frame-loop: holds · another hand wrote it' }))
+  assert.equal(isQuiet(l), false)
+  assert.equal(alertOf(l), 'frame-loop: holds · another hand wrote it')
+  for (const piece of [LABELS.offWaits, `1 ${LABELS.flags.opened[0]}`, `2 ${LABELS.flags.outside[1]}`, `1 ${LABELS.flags.failing[0]}`, `1 ${LABELS.flags.leftout[0]}`, `1 ${LABELS.flags.unlike[0]}`]) {
+    assert.ok(restFlags(l).includes(piece), piece)
+  }
 })

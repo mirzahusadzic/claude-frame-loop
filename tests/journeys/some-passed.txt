@@ -12,9 +12,9 @@ you see       frame-loop · 1 of 2 tasks passed · {time} · {spent}
                 ✓ held    commands 1 of 1
               Claude goes on with these.
 the session   is told the missing part once, in the same turn
-at rest       frame-loop · 1 of 2 tasks passed · 1 open · {spent}
+at rest
 
 you type      thanks, later
 you see       nothing new
 the session   is sent nothing back
-at rest       frame-loop · 1 of 2 tasks passed · 1 open · {spent}
+at rest

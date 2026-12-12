@@ -17,7 +17,7 @@ you see       {spinner} frame-loop · running 1 command · {time}
 you see       frame-loop · 1 of 1 task passed · {time} · {spent}
                 ✓ passed  1  Notes are listed in the order they came.
                 ✓ held    commands 1 of 1
-at rest       frame-loop · 1 of 1 task passed · 10 model calls
+at rest
 
 you type      Notes can be searched.
 the session   lays the search request out
@@ -32,4 +32,4 @@ you see       {spinner} frame-loop · running 1 command · {time}
 you see       frame-loop · 1 of 1 task passed · {time} · {spent}
                 ✓ passed  1  Notes can be searched.
                 ✓ held    commands 1 of 1
-at rest       frame-loop · 1 of 1 task passed · 20 model calls
+at rest

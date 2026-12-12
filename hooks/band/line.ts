@@ -92,11 +92,23 @@ export const lineOf = (text: string): Line => {
 }
 
 const total = (l: Line) => l.counts.reduce((a, b) => a + b, 0)
-// No plan, nothing running, nothing to alert and nothing for the person's eye, as a frame file left out: every count is
-// naught, and the band draws nothing, whatever the
-// session's checks spent before, which bears no value with no row beside it.
-export const isQuiet = (l: Line) => total(l) === 0 && l.now === null && !l.alert && !l.flags.some(Boolean)
 const counted = (k: number, [one, many]: readonly [string, string]) => `${k} ${k === 1 ? one : many}`
+// A plan whose every task is settled, passed or closed by the person: none of it open.
+const settled = (l: Line) => total(l) > 0 && (l.counts[0] ?? 0) === 0
+const UNPLANNED = FLAGS.indexOf('unplanned')
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// The notice a turn's end gives for files changed while no piece was carried, as `words.outside_plan` makes it.
+const UNPLANNED_NOTICE = new RegExp(`^${literal(LABELS.name)} · \\d+ (?:${LABELS.flags.unplanned.map(literal).join('|')})$`)
+// The alert the band draws: on a settled plan, none where it is that notice word for word, as the block told it once.
+export const alertOf = (l: Line) => (l.alert && settled(l) && UNPLANNED_NOTICE.test(l.alert) ? '' : l.alert)
+// What the band draws at rest after its name: only what asks for the person's eye, each flag counted, and never the
+// tasks' counts or the spend, which /frame-loop gives; on a settled plan, not the files changed while no piece was
+// carried either, as its block told them once.
+export const restFlags = (l: Line) =>
+  flagsText({ ...l, flags: l.flags.map((k, i) => (i === UNPLANNED && settled(l) ? 0 : k)) }).map(piece => ` · ${piece}`).join('')
+// Nothing running, no alert to draw and nothing for the person's eye: the band draws nothing, whatever the tasks
+// count or the checks spent, so a plan at rest, or one settled, leaves the line above the prompt empty.
+export const isQuiet = (l: Line) => l.now === null && !alertOf(l) && !restFlags(l)
 // The whole tree's tension, its total said once: "1 of 6 passed", then each other state that is not naught, and the
 // open ones beside them, where any are, so the line adds up; with nothing passed, no count of naught leads it, and
 // the open ones are said where nothing else is. In a plan the counts are tasks, and the open ones always said: «1 of
@@ -120,9 +132,9 @@ export const tensionText = (l: Line): string[] => {
 // Each flag counted, but the switch, said once where work waits on it: the person reads tasks, never pieces.
 const flagsText = (l: Line): string[] =>
   FLAGS.flatMap((k, i) => (!l.flags[i] ? [] : k === 'off' ? [LABELS.offWaits] : [counted(l.flags[i] ?? 0, LABELS.flags[k])]))
-// The band at rest: its name; the tree's tension, in a plan its tasks; what needs the person's eye; and what the
-// checks of this session spent where they spent anything beside a plan's rows. The tail is what the band draws after
-// its name, in bold.
+// The whole summary /frame-loop gives: its name; the tree's tension, in a plan its tasks; what needs the person's
+// eye; and what the checks of this session spent where they spent anything beside a plan's rows. The band at rest draws
+// only `restFlags`.
 export const restTail = (l: Line) =>
   [
     ...(total(l) ? tensionText(l) : []),

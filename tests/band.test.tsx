@@ -724,7 +724,7 @@ test('a writer that refuses keeps the picker open with its reason, and submits n
   await ui.unmount()
 })
 
-test('the line at rest: the tree counted once, what needs the eye, and what this session’s checks spent', async ($, on) => {
+test('the line at rest: only what needs the eye, while /frame-loop counts the tree and what this session’s checks spent', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
   const { seen, clock } = await world($, on)
   await clock.advance(1000)
@@ -736,9 +736,10 @@ test('the line at rest: the tree counted once, what needs the eye, and what this
   await clock.advance(1000)
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    expect((await ui.findAll({ type: 'Text' })).map(t => t.text).filter(t => t !== 'engine').join('')).toBe(`${LABELS.name} · 1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · 3 ${LABELS.flags.outside[1]} · 175.0k tokens`)
+    expect((await ui.findAll({ type: 'Text' })).map(t => t.text).filter(t => t !== 'engine').join('')).toBe(`${LABELS.name} · 3 ${LABELS.flags.outside[1]}`)
     await ui.unmount()
   }
+  expect(((await $.command.run(typed(''))).text ?? '').split('\n')[0]).toBe(`1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · 3 ${LABELS.flags.outside[1]} · 175.0k tokens`)
   seen.files[live] = JSON.stringify({ line: 'Nothing here.', tension: { open: 0, fulfilled: 0, rest: 0 }, at: 6 })
   await clock.advance(1000)
   const gone = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -763,12 +764,12 @@ test('a line another hand wrote into the live file is never drawn, nor shown by 
   expect(verbs(seen).filter(v => v === 'line')).toHaveLength(3) // once a change, and once by /frame-loop, holding none
 })
 
-test('as a main turn completes the band asks its line again, so it carries the count the turn’s end told', async ($, on) => {
+test('as a main turn completes the band asks its line again, so it carries what the turn’s end told', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
   const { seen, clock } = await world($, on)
   seen.files[live] = JSON.stringify({ line: 'Checked.', tension: { open: 4, fulfilled: 2, rest: 0 }, at: 5 })
   await clock.advance(1000)
-  const ended_ = JSON.stringify({ line: 'Checked.', tension: { open: 2, fulfilled: 4, rest: 0 }, at: 6 })
+  const ended_ = JSON.stringify({ line: 'Checked.', tension: { open: 2, fulfilled: 4, rest: 0 }, flags: { failing: 1 }, at: 6 })
   seen.files[live] = ended_
   seen.forged.push(ended_) // the hook's last write, read before the watch recorded it
   await clock.advance(1000)
@@ -776,7 +777,7 @@ test('as a main turn completes the band asks its line again, so it carries the c
   await clock.advance(1000)
   await $.turn.complete(ended)
   const shown = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await shown.findAll({ type: 'Text' })).map(t => t.text).join('')).toContain(`4 ${LABELS.of} 6`)
+  expect((await shown.findAll({ type: 'Text' })).map(t => t.text).join('')).toContain(`1 ${LABELS.flags.failing[0]}`)
   await shown.unmount()
 })
 
@@ -869,7 +870,7 @@ test('while a check goes on the band draws what runs in place of the rest, its s
   expect(await drawn()).toEqual([`${LABELS.name} · checking 2 of 5 · ${LABELS.ended}`])
   seen.files[live] = JSON.stringify(rest) // the next event wrote its line, with nothing running
   await clock.advance(1000)
-  expect(await drawn()).toEqual([LABELS.name, ` · 1 ${LABELS.counts.open}`]) // nothing passed: no count of naught leads it
+  expect(await drawn()).toEqual([]) // the run ended, nothing for the eye: the band at rest draws nothing
   expect(seen.reached).toEqual([])
 })
 
@@ -1478,7 +1479,7 @@ test('without the keyboard the pane says what a line typed at the prompt sends, 
   expect(after.text).not.toContain(LABELS.sendsAll)
 })
 
-test('after the turn their approval started, the band at rest says how many passed of how many, not what was approved', async ($, on) => {
+test('after the turn their approval started, the band at rest draws nothing, not what was approved', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
   const { seen, clock, propose } = await world($, on, { check: 'off' })
   await propose(QUIET)
@@ -1489,24 +1490,26 @@ test('after the turn their approval started, the band at rest says how many pass
   seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1, fulfilled: 1, rest: 0 }, spent: '168.1k tokens', at: 9 })
   await clock.advance(1000)
   await $.turn.complete(ended) // the turn that built it ended
-  expect((await peek($)).text).toBe(`${LABELS.name} · 1 ${LABELS.of} 2 ${LABELS.counts.fulfilled} · 168.1k tokens`)
+  expect((await peek($)).text).toBe('')
+  expect(((await $.command.run(typed(''))).text ?? '').split('\n')[0]).toBe(`1 ${LABELS.of} 2 ${LABELS.counts.fulfilled} · 168.1k tokens`)
 })
 
-test('with tasks the person closed, the band and /frame-loop lead with those settled, then each part once', async ($, on) => {
+test('with tasks the person closed, /frame-loop leads with those settled, then each part once, and the band at rest draws none of it', async ($, on) => {
   // the line that read «4 of 8 tasks passed · 4 closed by you», where 4 or 8 could be taken for passed
   const at = (tension: unknown) => JSON.stringify({ line: '', tension, parts: { passed: 0, total: 8, pieces: 0 }, at: 1 })
   const live = `${FOLDER}/live/s1.json`
   const { seen, clock } = await world($, on, { files: { [live]: at({ open: 0, fulfilled: 4, rest: 4 }) } })
   await clock.advance(1000)
   const settled = 'frame-loop · 8 of 8 tasks settled · 4 passed · 4 closed by you'
-  expect((await peek($)).lines).toEqual([settled]) // one line, drawn on the terminal's band
+  expect((await peek($)).lines).toEqual([]) // settled: its block told it, and the band draws nothing
   expect(((await $.command.run(typed(''))).text ?? '').split('\n')[0]).toBe(settled.replace('frame-loop · ', ''))
   seen.files[live] = at({ open: 2, fulfilled: 4, rest: 2 })
   await clock.advance(1000)
-  expect((await peek($)).lines).toEqual(['frame-loop · 6 of 8 tasks settled · 4 passed · 2 closed by you · 2 open'])
+  expect((await peek($)).lines).toEqual([])
+  expect(((await $.command.run(typed(''))).text ?? '').split('\n')[0]).toBe('6 of 8 tasks settled · 4 passed · 2 closed by you · 2 open')
   seen.files[live] = at({ open: 2, fulfilled: 1, rest: 0 }) // none closed: as it was
   await clock.advance(1000)
-  expect((await peek($)).lines).toEqual(['frame-loop · 1 of 3 tasks passed · 2 open'])
+  expect((await peek($)).lines).toEqual([])
   expect(((await $.command.run(typed(''))).text ?? '').split('\n')[0]).toBe('1 of 3 tasks passed · 2 open')
 })
 
@@ -1860,7 +1863,7 @@ test('an alert a prompt told leaves the band once the turn\'s end writes the liv
   await clock.advance(1000)
   gate.open()
   await pause(30)
-  expect((await peek($)).lines).toEqual([`${LABELS.name} · 1 ${LABELS.tasks[0]} ${LABELS.counts.open}`])
+  expect((await peek($)).lines).toEqual([]) // the alert gone, and a task open is nothing for the eye
   await clock.advance(1000)
   expect((await peek($)).text).not.toContain(alert)
 })

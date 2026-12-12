@@ -367,7 +367,7 @@ laying out · band.test.tsx › the propose call is one quiet line in the transc
 proposing · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
 closed by you · line.spec.ts › at rest in a plan, the tasks: those passed of all, and those open always said, never a piece or a part
 settled · unassigned
-of · band.test.tsx › after the turn their approval started, the band at rest says how many passed of how many, not what was approved
+of · band.test.tsx › after the turn their approval started, the band at rest draws nothing, not what was approved
 open again · line.spec.ts › the resting line is short, holds no file name, no naught, and no sentence of the turn
 file outside the plan · unassigned
 files outside the plan · unassigned

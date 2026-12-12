@@ -14,7 +14,7 @@ you see       frame-loop · 2 tasks open · check off
                 – skipped   2  Notes can be exported. · check off
                     ! not read  Notes leave as files.
                 ✓ held      commands 1 of 1
-at rest       frame-loop · 2 tasks open · check off
+at rest       frame-loop · check off
 
 you type      /frame-loop on
 you see       frame-loop: check on · next turn's end reads about {calls} reader calls
@@ -25,4 +25,4 @@ you see       frame-loop · 2 of 2 tasks passed · {time} · {spent}
                 ✓ passed  1  Notes are listed in the order they came.
                 ✓ passed  2  Notes can be exported.
                 ✓ held    commands 1 of 1
-at rest       frame-loop · 2 of 2 tasks passed · {spent}
+at rest
