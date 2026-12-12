@@ -379,7 +379,7 @@ frame-loop: Git filters · not trusted · not run · hooks/hand.sh filters on (i
 ### The band's look, at each prompt, before each turn's end and as a session starts
 
 ````text
-frame-loop: approvals and switch · put back
+frame-loop: {things} · put back
 ````
 
 ### While a check runs, for the band

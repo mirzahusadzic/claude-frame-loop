@@ -822,7 +822,7 @@ USAGE = (
 WORD_SET_ASIDE = "frame-loop: approvals and switch · kept by an earlier release · start afresh · check off"
 
 # The band's look: the person's word as the band keeps it in the host's own store, held to what this machine holds.
-RESTORED = "frame-loop: approvals and switch · put back"
+RESTORED = "frame-loop: {things} · put back"
 FAULTS += (RESTORED, WORD_SET_ASIDE)
 FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, NOTHING_TICKED, UNWRITTEN, NOT_SHOWN)
 FAULTS += (CHANGED_SINCE_SHOWN, NO_ITEM, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED)
@@ -2177,9 +2177,12 @@ def changed_since_shown(ident: str) -> str:
 
 
 def restored(names: list[str]) -> str:
-    """What the band's look put back, said once on the band's line and to the session as the person's own approvals
-    and switch, whichever of their files and record it was: no file of the tool's is named to them."""
-    return RESTORED
+    """What the band's look put back, said once on the band's line and to the session as the person's own
+    approvals, their switch or both, each that differed from their word: no file of the tool's is named to them."""
+    things = [OWN_THINGS[name] for name in ("approved.json", "switch") if name in names] or [
+        OWN_THINGS["approved.json"]
+    ]
+    return RESTORED.format(things=" and ".join(things))
 
 
 def during_call(verb: str, tool: str) -> str:

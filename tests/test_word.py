@@ -77,7 +77,7 @@ class WordTests(unittest.TestCase):
             code, said = scene.look()  # the band's look, before the turn's end hook
             self.assertEqual((code, said["restored"]), (0, [approval.FILE]))
             self.assertEqual(said["said"], words.restored([approval.FILE]))
-            self.assertEqual(said["said"], "frame-loop: approvals and switch · put back")  # one shape
+            self.assertEqual(said["said"], "frame-loop: approvals · put back")  # one shape, naming what differed
             self.assertNotIn(".json", said["said"])  # no file of the tool's named to the person
             self.assertEqual(machine.copies(scene.where), scene.word)
             scene.write("count.py", "count = 1\n")
