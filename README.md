@@ -7,7 +7,7 @@
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20%C2%B7%20stdlib%20only-3776ab?logo=python&logoColor=white)
 ![macOS · Linux](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Linux-lightgrey)
-![alpha 0.3.1](https://img.shields.io/badge/status-alpha%200.3.1-e5a50a)
+![alpha 0.3.2](https://img.shields.io/badge/status-alpha%200.3.2-e5a50a)
 
 A Claude Code plugin that holds what you asked for against what was built.
 
@@ -132,7 +132,7 @@ What frame-loop cannot promise:
 
 ### Status
 
-frame-loop 0.3.1 is an alpha. It runs on macOS and Linux, and Windows is not supported yet.
+frame-loop 0.3.2 is an alpha. It runs on macOS and Linux, and Windows is not supported yet.
 
 The check is the newer part: it is strict, and it can fail a part the work meets. A frame file from a release before
 0.3 is never read, and never written over. One frame file may hold several plans, and a finished plan, or one done
