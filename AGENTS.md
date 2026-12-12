@@ -772,13 +772,13 @@ The tests use stand-ins and temporary homes alone, with no network and no model.
 
 A release is the commit `version: X.Y.Z` and an annotated tag `vX.Y.Z` on it. Each GitHub release is archived under a DOI, so it cannot be redone quietly.
 
-1. **In vivo first.** Every change that ships runs once for real before the tag, with real answers, a real install or a real session, not only against the stand-ins. What cannot run for real is said before the tag.
+1. **In vivo first.** Every change that ships runs once for real before the tag, with real answers, a real install or a real session, not only against the stand-ins. A moment too short to reach by hand is made long from outside, the code untouched, and run on the new code and on the code before it.
 2. **Both sides.** A feature asked of Gadfly runs for real here against Gadfly's unreleased commit, and Gadfly tags it only after that run passes.
 3. **The pages.** Each page's claims are checked against the code and mended, and a reader with no context answers questions from the pages alone (Docs, above).
 4. **The version.** The commit `version: X.Y.Z` changes `.claude-plugin/plugin.json`, `CITATION.cff` and the README's status badge, which a test holds to one another.
 5. **The tag.** Its message is the title `frame-loop vX.Y.Z`, a blank line, one line of what the release is, and then `Fixed:` and `Added:`, each item a line of its own.
 6. **Pushed first.** The branch and the tag are pushed, and the GitHub release, named `frame-loop vX.Y.Z`, is made only when the pipeline's runs on both have ended green.
-7. **Its notes.** They are written in the pages' form, never as a file in `docs/`: what has not run for real first, then what changed, with what a session is told now that it was not before (`git diff vX.Y.Z.. -- docs/told.md`).
+7. **Its notes.** They are written in the pages' form, never as a file in `docs/`: the known limits first, then what changed, with what a session is told now that it was not before (`git diff vX.Y.Z.. -- docs/told.md`). They name nothing that did not run for real and no fault left open, as a fault found before the tag is mended before it.
 8. **What is archived stays.** A release once archived is never moved; a mistake is mended by the next one.
 
 ---
