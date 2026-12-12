@@ -497,7 +497,7 @@ The band runs each turn's end's check itself, so the host never holds the prompt
 - **Its way on** is kept under the turn row's `way` and told with the session's next prompt. The band sends it as its own message only where no prompt came since that turn ended (`prompts`), and else places it as a row.
 - **Held once.** A turn the band's own way on started holds nothing more: the band marks its end `stop_hook_active`, and the turn's end finds it in its log as well, its prompt the last way on (`hooks._goes_on`).
 - **The person's off.** While a check runs, `/frame-loop off` first asks `hand.sh stop <session>`, a mark (`machine.STOP`) that no command's window refuses and `now.halted` takes as the person's own. A command it stops is told not run (`hold._run`); then the switch is written.
-- **Its life.** The child dies with the module: a session's end, a reload or an update. What it kept stays kept, and the turn's done markers are taken by the next turn's end.
+- **Its life.** The child dies with the module: a session's end, a reload or an update. A turn's end cut before its commit runs at the next turn's end of any session here (`machine.left_behind`, `hooks._replay`), and one cut while it read owes what its `ended` row was about to read (`reading.cut`).
 - **Where no band runs,** the host runs the hook itself and holds the prompt as before.
 
 #### The band's contract
@@ -598,7 +598,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `readings.jsonl`, `readings/<digest>.jsonl` | A reading a line: claim, step, prediction, tree, outcome (`machine.OUTCOMES`), trials, and the evidence `runs` and `records`, the flat file holding the joined plan's and each other file its plan's (`machine.plan_folder`). |
 | `accounts/`, `accounts/<digest>/` | An account by its place's two ids and its scope's and rules' first twelve hex: version 2, the rules whole, the writer's `calls`, the lines with their `pages`, `dropped` and `sent` as `{line, fault}`, and `scope`, the flat folder holding the joined plan's and each other folder its plan's (`account._name`). `part-<digest>.json` keeps each writer call's answer, with what it sent back, for a turn's end out of time. |
 | `runs/` | A folder each Gadfly run: its frame, named for the claim, step, tree and sides, each span with its two trees, and its records under `runs` or `runs-again`. |
-| `log.jsonl` | A JSON row a line: each prompt's snapshot, each turn's end with its line, the watch's head and `owed`, the `carries`, `done`, `marker`, `stray` and `gadfly` rows, and `ended` where a turn's end began. Past 4 MiB it keeps its last 1 MiB. |
+| `log.jsonl` | A JSON row a line: each prompt's snapshot, each turn's end with its line, the watch's head and `owed`, the `carries`, `done`, `marker`, `stray` and `gadfly` rows, and `ended` where a turn's end began, with the rows it is about to read, its process and the cut turn's ends it took. Past 4 MiB it keeps its last 1 MiB. |
 | `snapshots`, `objects/` | The chain's newest commit, and the git store of every snapshot (`work.mark`). |
 | `index` | The tool's git index between snapshots, kept whole through `watch.kept` and read only where `watch.own` vouches for its bytes; an index gone, empty, cut short or written by another hand is replaced from the person's. |
 | `starts.json` | By row, the chain's commit at which the hooks first found it ticked. |

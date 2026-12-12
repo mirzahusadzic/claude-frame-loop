@@ -695,20 +695,45 @@ def _none_read(found: list, why: str) -> tuple[dict, list]:
 
 
 def owed_of(rows: list) -> set:
-    """The claims the last turn's end, of any session, could not read and so owes, as its row keeps them."""
+    """The claims the last turn's end, of any session, could not read and so owes, as its row keeps them; and those a
+    turn's end was about to read as its process died with its session, before its own row was written, until a turn
+    's end that took them, or its own session's, ends."""
+    found = set()
     for row in reversed(rows):
         if row.get("event") == "turn":
-            held = row.get("owed")
-            return (
-                {
-                    (each[0], each[1])
-                    for each in held
-                    if isinstance(each, list) and len(each) == 2 and all(isinstance(part, str) for part in each)
-                }
-                if isinstance(held, list)
-                else set()
-            )
-    return set()
+            found = _keys(row.get("owed"))
+            break
+    for _, owed in cut(rows):
+        found |= owed
+    return found
+
+
+def cut(rows: list) -> list[tuple]:
+    """Each turn's end about to read whose process died before its own row was written, as (its session, the rows
+    it was about to read): none a later turn's end of that session ended, or a later one named as taken."""
+    found = []
+    for n, row in enumerate(rows):
+        pid = row.get("pid")
+        if row.get("event") != "ended" or not row.get("owed") or type(pid) is not int or pid <= 0 or host.alive(pid):
+            continue
+        session, later = row.get("session"), rows[n + 1 :]
+        if any(each.get("event") == "turn" and each.get("session") == session for each in later):
+            continue
+        if any(each.get("event") == "ended" and session in (each.get("took") or ()) for each in later):
+            continue
+        found.append((session, _keys(row.get("owed"))))
+    return found
+
+
+def _keys(held) -> set:
+    """The (place, claim id) pairs a row keeps, any other value left out."""
+    if not isinstance(held, list):
+        return set()
+    return {
+        (each[0], each[1])
+        for each in held
+        if isinstance(each, list) and len(each) == 2 and all(isinstance(part, str) for part in each)
+    }
 
 
 def persons(tree: claims.Tree, ticks: set, asked: set) -> list:

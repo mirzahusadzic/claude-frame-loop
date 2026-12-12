@@ -799,6 +799,29 @@ def marked(where: Path, kind: str, session: str, longest: float) -> bool:
     return host.alive(pid) if type(pid) is int and pid > 0 else time.time() - at < BEHIND_GRACE
 
 
+def left_behind(where: Path, kind: str, session: str) -> list[str]:
+    """Each other session whose mark of this kind its process left as it died, or that never began: a session whose
+    id names a file as written, as a host's ids do."""
+    try:
+        names = sorted(path.stem for path in (where / kind).iterdir() if path.suffix == ".json")
+    except OSError:
+        return []
+    found = []
+    for name in names:
+        if name == plain_name(session) or plain_name(name) != name:
+            continue
+        try:
+            held = claims.strict(mine(where, f"{kind}/{name}.json", 256).decode("utf-8"))
+        except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
+            continue
+        at, pid = (held.get("at"), held.get("pid")) if isinstance(held, dict) else (None, None)
+        if not isinstance(at, (int, float)):
+            continue
+        if not host.alive(pid) if type(pid) is int and pid > 0 else time.time() - at >= BEHIND_GRACE:
+            found.append(name)
+    return found
+
+
 def _live(where: Path, session: str) -> Path:
     """The live file of a session, by its id where that is a plain name, else by a digest of it: no id can lead
     the file out of the folder."""

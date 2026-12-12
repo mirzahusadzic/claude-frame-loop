@@ -445,6 +445,8 @@ def stop(event: dict, project: Path) -> tuple:
     behind = machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60)
     if behind:
         machine.mark(where, machine.BEHIND, session, os.getpid())
+        for cut in machine.left_behind(where, machine.BEHIND, session):  # behind the prompt, no host's limit
+            _replay(project, where, cut)
 
     def release() -> None:
         """The work is committed: a prompt that waits goes on, as no reading touches the work."""
@@ -457,6 +459,33 @@ def stop(event: dict, project: Path) -> tuple:
         if behind:
             machine.unmark(where, machine.BEHIND, session)
             machine.unmark(where, machine.STOP, session)  # asked of this check alone
+
+
+def _replay(project: Path, where: Path, session: str) -> None:
+    """The turn's end of another session, cut before it committed its work as its band's child died with the
+    session: run now as it would have run, under its own mark, so its done pieces are checked and its prompt, were
+    it to come, waits. Whatever it meets, this session's own turn's end goes on after it."""
+    machine.mark(where, machine.BEHIND, session, os.getpid())
+    try:
+        _stop(
+            {"hook_event_name": "Stop", "session_id": session, "cwd": str(project), "stop_hook_active": False}, project
+        )
+    except Exception:  # its own row says what it could not do, and this session's turn's end still runs
+        pass
+    finally:
+        machine.unmark(where, machine.BEHIND, session)
+        machine.unmark(where, machine.STOP, session)
+
+
+def _reader_pid() -> int:
+    """The process that reads at this turn's end, kept with the rows it is about to read."""
+    return os.getpid()
+
+
+def _rows_of(tree: claims.Tree, judge: dict) -> set:
+    """The rows of each piece judged, by (place, row id)."""
+    pieces_of = piece.of(tree)
+    return {(place, claims.row_id(place, row)) for place, cid in judge for row in pieces_of[(place, cid)]["rows"]}
 
 
 def _wait_behind(where: Path, session: str) -> None:
@@ -627,7 +656,24 @@ def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
         held = work.chain(project, where)
         # the work is committed: logged as where this turn's end began, then the person's prompt waits for no reading,
         # and what the next turn logs while this one reads is that turn's own (`machine.turn_start`)
-        watch.kept(where, (), rows=({"event": "ended", "session": session, "tree": now},))
+        taken = [cut for cut, _ in reading.cut(rows)]  # a cut turn's end's rows, read now with this one's
+        about_to = (
+            sorted(_rows_of(seen.tree, judge) | reading.owed_of(rows)) if seen.tree.frames and seen.on else []
+        )  # what it is about to read, and whose process reads it: owed to a later turn's end where that process dies
+        # with its session before its own row is written
+        watch.kept(
+            where,
+            (),
+            rows=(
+                {
+                    "event": "ended",
+                    "session": session,
+                    "tree": now,
+                    **({"owed": [list(key) for key in about_to], "pid": _reader_pid()} if about_to else {}),
+                    **({"took": taken} if taken else {}),
+                },
+            ),
+        )
         ended = True
         release()
         reading.start(where, seen.tree, seen.ticks, commit)
@@ -669,13 +715,7 @@ def _stop(event: dict, project: Path, release=lambda: None) -> tuple:
                 {},
             )
             if seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
-                pieces_of = piece.of(seen.tree)
-                rows_done = {
-                    (place, claims.row_id(place, row))
-                    for place, cid in judge
-                    for row in pieces_of[(place, cid)]["rows"]
-                }
-                owed = [list(key) for key in sorted(reading.owed_of(_recorded(where)) | rows_done)]
+                owed = [list(key) for key in sorted(reading.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
         unapproved = _unapproved(seen, session, changed, now)
         ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it
         # only what this turn did sends back what stays open: its own change, or a piece it declared done; a carry is
