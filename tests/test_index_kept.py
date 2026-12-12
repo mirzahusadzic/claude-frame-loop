@@ -184,6 +184,32 @@ class KeptIndexTests(unittest.TestCase):
         self.assertEqual([name for name in names if name.startswith(".ruff_cache/")], [])
         self.assert_vouched(scene)
 
+    def test_a_changed_file_dropped_from_the_kept_index_is_left_as_it_was(self):
+        scene = Scene(self)
+        scene.write("left.py", "left\n")
+        scene.commit()
+        scene.write("cache/old.txt", "old\n")
+        scene.write(".ruff_cache/.gitignore", "*\n")
+        scene.write(".ruff_cache/0.17.4/entry", "first\n")
+        watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
+        with mock.patch.object(work, "_tools_cache", return_value=False):
+            self.kept(scene)
+
+        scene.write("cache/old.txt", "new\n")
+        scene.write(".ruff_cache/0.17.4/entry", "rewritten\n")
+        scene.write(".gitignore", "cache/\n")
+        scene.git("add", ".gitignore")
+        scene.git("commit", "-q", "-m", "Ignore cache")
+        person = scene.project / ".git" / "index"
+        before = person.read_bytes()
+        tree = self.kept(scene)  # both leave the kept index, forced
+        names = scene.snapped("ls-tree", "-r", "--name-only", tree).split()
+        self.assertNotIn("cache/old.txt", names)
+        self.assertNotIn(".ruff_cache/0.17.4/entry", names)
+        self.assertEqual(person.read_bytes(), before)  # the person's index is never the one dropped from
+        self.assertEqual((scene.project / "cache" / "old.txt").read_text(), "new\n")  # and no file goes with it
+        self.assertEqual((scene.project / ".ruff_cache" / "0.17.4" / "entry").read_text(), "rewritten\n")
+
     def test_the_kept_index_is_moved_whole_on_windows(self):
         scene = Scene(self)
         scene.write("left.py", "left\n")
