@@ -129,6 +129,11 @@ class Installed:
         draft["reason"] = held["reason"]
         if isinstance(draft["reason"], dict):
             draft["reason"] = {key: value for key, value in draft["reason"].items() if key != "kept"}
+        # Its declared commitments in the request's words, as the form now holds them: a session that recorded one in
+        # words of its own is sent back today, and each line after the request is the person saying it.
+        theirs = [item["words"] for item in draft["items"] if item.get("provenance") == "declared"]
+        said = ledger._plain(draft["asked"])
+        draft["asked"] = "\n".join([draft["asked"], *(each for each in theirs if ledger._plain(each) not in said)])
         # The digest is of the prompt this tree gives now, not the session's content: the ledger is the session's.
         draft["laid"] = ledger.laid_of(draft["asked"])
         return draft

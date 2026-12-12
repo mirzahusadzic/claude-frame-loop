@@ -219,7 +219,7 @@ def events(names, path, run):
 
 
 def chain_draft(n):
-    asked = "Work the chain."
+    asked = "Work the chain. The chain is complete."  # its one declared commitment in the request's words
     items = []
     for i in range(n - 1):
         words = f"Chain link {i:03d} holds."
