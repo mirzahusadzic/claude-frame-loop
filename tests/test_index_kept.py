@@ -149,6 +149,41 @@ class KeptIndexTests(unittest.TestCase):
                 self.assertTrue(kept.is_file())
                 self.assert_vouched(scene)
 
+    def test_a_staged_file_a_rule_ignores_since_is_dropped_though_it_changed(self):
+        scene = Scene(self)
+        scene.write("left.py", "left\n")
+        scene.commit()
+        scene.write("cache/old.txt", "old\n")
+        watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
+        self.assertIn("cache/old.txt", scene.snapped("ls-tree", "-r", "--name-only", self.kept(scene)).split())
+
+        scene.write("cache/old.txt", "new\n")  # changed since the kept index staged it, so git would not unstage it
+        scene.write(".gitignore", "cache/\n")
+        scene.git("add", ".gitignore")
+        scene.git("commit", "-q", "-m", "Ignore cache")
+        tree = self.kept(scene)
+        self.assertEqual(tree, self.fresh(scene))
+        self.assertNotIn("cache/old.txt", scene.snapped("ls-tree", "-r", "--name-only", tree).split())
+        self.assert_vouched(scene)
+
+    def test_a_tool_cache_an_older_release_staged_is_dropped_though_it_changed(self):
+        scene = Scene(self)
+        scene.write("left.py", "left\n")
+        scene.commit()
+        scene.write(".ruff_cache/.gitignore", "*\n")
+        scene.write(".ruff_cache/0.17.4/entry", "first\n")
+        watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
+        with mock.patch.object(work, "_tools_cache", return_value=False):  # as 0.3.1 kept it: hidden work, staged
+            first = self.kept(scene)
+        self.assertIn(".ruff_cache/0.17.4/entry", scene.snapped("ls-tree", "-r", "--name-only", first).split())
+
+        scene.write(".ruff_cache/0.17.4/entry", "rewritten\n")  # the tool wrote its cache again since
+        tree = self.kept(scene)
+        self.assertEqual(tree, self.fresh(scene))
+        names = scene.snapped("ls-tree", "-r", "--name-only", tree).split()
+        self.assertEqual([name for name in names if name.startswith(".ruff_cache/")], [])
+        self.assert_vouched(scene)
+
     def test_the_kept_index_is_moved_whole_on_windows(self):
         scene = Scene(self)
         scene.write("left.py", "left\n")

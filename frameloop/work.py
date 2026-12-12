@@ -717,7 +717,8 @@ def _keep_index(where: Path, mine: Path) -> None:
 
 def _drop_excluded(project: Path, indexed: dict, names: list[str]) -> None:
     """Takes from the tool's index the paths the person's index leaves ignored by a tracked or outside rule, so a
-    rule that came since the index was last kept hides them now as it would a fresh copy."""
+    rule that came since the index was last kept hides them now as it would a fresh copy. Forced, as a file changed
+    since it was staged is refused otherwise, and only the tool's own index is touched, never a file."""
     if not names:
         return
     _must(
@@ -726,6 +727,7 @@ def _drop_excluded(project: Path, indexed: dict, names: list[str]) -> None:
             "rm",
             "--cached",
             "-r",
+            "-f",
             "--ignore-unmatch",
             "--quiet",
             "--pathspec-from-file=-",
