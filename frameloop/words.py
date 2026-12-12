@@ -1273,7 +1273,7 @@ def claim(tension: str, words: str, predicts: str, mismatch: bool, state: dict) 
     """A claim's line: its tension, with the ground for a row the person closed, and a reading against its
     prediction said as such."""
     said = TENSIONS[tension]
-    if tension == "rest":
+    if tension == "rest" and state.get("ground"):
         return CLAIM_CLOSED.format(words=words, ground=state["ground"])
     if mismatch:
         return MISMATCH.format(tension=said, predicts=TENSIONS[predicts], words=words)

@@ -176,6 +176,9 @@ def piece_standing(now: Piece, claim: dict, on: bool) -> Standing:
         return Standing("open", False)
     if now.moved:
         return Standing("opened", False)
+    rows = {part["words"] for part in (claim.get("ledger") or {}).get("parts") or []}
+    if rows and rows <= set(now.closed) and not now.held:  # every row closed by the person, no command to hold it:
+        return Standing("rest", False)  # closed by them, as a risk they took
     if claim["step"] is None:  # a piece its commands alone show: it passes as they hold at its done, with no reading;
         # one with no command shows nothing, so it never passes so
         return Standing("fulfilled" if on and now.done and now.checked and now.held else "unread", False)

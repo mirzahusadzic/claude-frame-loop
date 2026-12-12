@@ -408,7 +408,9 @@ def pieces_now(
         wanted = [piece.checked_at(place, hold, address) for hold in each["holds"]]
         for claim in each["rows"]:
             own, every = claims.row_id(place, claim), part_claims(claim, meanings)
-            shut = tuple(part["words"] for part in every if claims.part_tick(place, claim, part["words"]) in ticks)
+            rows_of = [part["words"] for part in (claim.get("ledger") or {}).get("parts") or []]
+            # each part the person closed, one that needs opening too, as none of those is read
+            shut = tuple(said for said in rows_of if claims.part_tick(place, claim, said) in ticks)
             parts = [part for part in every if part["words"] not in shut]  # a part the person closed is never read
             ids = {claims.claim_id(place, part["words"], claims.plan_of(claim)) for part in parts}
             mine = [row for row in rows if row["claim"] in ids and set(row["sides"]) == {"piece"}]

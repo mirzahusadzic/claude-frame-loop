@@ -5,10 +5,11 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
-from scene import lay
+from scene import Scene, declared, entry, lay, on_item
+from test_elsewhere import approve_all
 from test_judged import SAID, TASK, P, R, S, done_turn, plan_of, tasked
 
-from frameloop import claims, hooks, proposal, words
+from frameloop import claims, hooks, machine, proposal, words
 
 REASON = {"words": "The lines it was read against already say it; the readers split on it alone.", "about": [S]}
 
@@ -96,6 +97,30 @@ class ToldTests(unittest.TestCase):
         head, *lines = answer["said"].splitlines()
         self.assertEqual(head, "I approved the plan: 1 row.")
         self.assertEqual(lines, [words.PLAN_ROW.format(n=1, words=S)])
+
+
+class AllClosedTests(unittest.TestCase):
+    def test_work_with_no_command_whose_every_row_was_closed_is_told_closed_never_not_read(self):
+        scene = Scene(self)
+        scene.write("README.md", "A list of notes.\n")
+        scene.commit()
+        walked = "A real session takes the plan on."
+        step = "The plan crosses for real."
+        draft = lay(
+            [
+                declared("UP1", TASK),
+                entry("LV", walked, None, [on_item("UP1")], "evidence", layer="evidence", opening=True),
+            ],
+            [(step, ["LV"])],
+            asked=TASK,
+        )
+        approve_all(scene, draft)
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
+        closed(scene, {"words": "The walk ran for real; no account can show it.", "about": [walked]})
+        told = hooks.told(hooks.see(scene.project), whole=True)
+        self.assertIn(f"{words.REST}: {step}", told)  # as a risk the person took is told
+        self.assertNotIn(f"{words.STATE_NOT_READ}: {step}", told)
 
 
 class FileTests(unittest.TestCase):
