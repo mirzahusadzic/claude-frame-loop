@@ -140,6 +140,15 @@ const seconds = async ($: $) => Math.floor((await $.clock.now()) / 1000)
 // copies or the watch's record say other than it: the sentence of what was put back is its line, told to the
 // session once. A band that has kept nothing for a folder takes its word from the copies only where its first
 // witness kept their digests as they stand; else it keeps nothing, and the look takes out what it never wrote.
+// The band's own writes of the word and its looks go one at a time: a look takes the word only once no write of the
+// band's is under way, so it never carries a word older than an approval or a switch just written, and never puts
+// that write back as another hand's. Each waits for the one before it, whatever that one met.
+let wordTurn: Promise<unknown> = Promise.resolve()
+const inTurn = <T,>(fn: () => Promise<T>): Promise<T> => {
+  const next = wordTurn.then(fn, fn)
+  wordTurn = next.catch(() => undefined)
+  return next
+}
 const keep = async ($: $, ran: Ran) => {
   const w = wordOf(ran)
   if (w && folder) await $.store.set(`${WORD}${folder}`, w)
@@ -161,8 +170,8 @@ const firstWord = async ($: $): Promise<Word> => {
 // while one waits.
 const LOOK_TRIES = 5 // a look the watch's lock refused, asked again so many times
 const LOOK_WAIT = 200 // milliseconds apart
-const look = async ($: $): Promise<string> => {
-  if (!folder) return ''
+const look = async ($: $): Promise<string> => (folder ? inTurn(() => lookNow($)) : '')
+const lookNow = async ($: $): Promise<string> => {
   const session = await $.session.id()
   const waiting = isPlain(session) ? ['--session', session, '--waiting', held(await read($, picker)).join(',')] : []
   let ran = await run($, 'look', waiting, 15000, JSON.stringify(await wordHeld($)))
@@ -303,8 +312,11 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
   }
   if (fx.kind === 'approve') {
     const held = (await read($, picker)).open
-    const ran = await run($, 'approve', fx.args)
-    await keep($, ran)
+    const ran = await inTurn(async () => {
+      const wrote = await run($, 'approve', fx.args)
+      await keep($, wrote)
+      return wrote
+    })
     const done = writtenOf(fx.id, ran)
     if (done.type === 'written') { // the plan finished: their next line starts afresh, and it is kept to bring it back
       await update($, fresh, () => true)
@@ -692,8 +704,11 @@ export const register: Register = on => {
         await run($, 'stop', [await $.session.id()], 15000)
         await Promise.race([ended, $.clock.sleep(8000)])
       }
-      const ran = await run($, 'switch', [c.to], 15000)
-      await keep($, ran)
+      const ran = await inTurn(async () => {
+        const wrote = await run($, 'switch', [c.to], 15000)
+        await keep($, wrote)
+        return wrote
+      })
       const was = onNext
       if (ran.exitCode === 0) { // a switch writes no live file, so the line is asked again: no surface keeps the old state
         onNext = c.to === 'on'

@@ -961,6 +961,26 @@ test('the band keeps the word its own writes answer, and its look puts it back b
   void ended
 })
 
+test('a look waits for an approval under way and carries its word: the approval is never put back', async ($, on) => {
+  let finish = (_: Ran) => {}
+  const writing = new Promise<Ran>(resolve => { finish = resolve })
+  const { seen, propose } = await world($, on, { check: 'off', approve: () => writing })
+  await propose(QUIET)
+  const first = await pane($)
+  void first.ui.press({ key: 'key-o' }) // the approval goes out, and the writer is still writing
+  await pause(10)
+  const before = seen.looks.length
+  const asked = $.prompt.submit(said('Meanwhile.')) // a prompt's look, while the approval is under way
+  await pause(10)
+  expect(seen.looks.length).toBe(before) // it waits for the band's own write
+  seen.copies = { ...seen.copies, 'approved.json': 'ticks-just-written' }
+  finish(ok({ written: ['.frame/frame.json'], approved: 2, said: 'I approved 2 rows.', word: seen.copies }).value)
+  await asked
+  expect(JSON.parse(seen.looks.at(-1) ?? '')).toEqual(seen.copies) // with the word that approval answered
+  expect(seen.copies['approved.json']).toBe('ticks-just-written') // nothing put back
+  await first.ui.unmount()
+})
+
 test('a look the lock refuses is asked again, and once it runs only what it put back is told', async ($, on) => {
   const { seen, clock } = await world($, on, { locked: 2 })
   seen.copies = { 'approved.json': 'ticked-before', switch: 'on\n' }
