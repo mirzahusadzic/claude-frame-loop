@@ -4,7 +4,8 @@ import { test } from 'node:test'
 
 import { lineOfRan } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
-import { alertOf, answered, askAgain, commandOf, commandText, duration, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restText, STALE_SECONDS, unitsOf } from '../../hooks/band/line'
+import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, duration, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restText, STALE_SECONDS, unitsOf } from '../../hooks/band/line'
+import { EMPTY, step } from '../../hooks/band/picker'
 
 // The templates of time `line` hands from frameloop/words.py's TIME_UNITS, and what it says of a spend.
 const UNITS = { seconds: '{n} s', minutes: '{n} m', both: '{m} m {n} s' }
@@ -341,4 +342,14 @@ test('warnings, failures, open again, files outside the plan and the check off s
   for (const piece of [LABELS.offWaits, `1 ${LABELS.flags.opened[0]}`, `2 ${LABELS.flags.outside[1]}`, `1 ${LABELS.flags.failing[0]}`, `1 ${LABELS.flags.leftout[0]}`, `1 ${LABELS.flags.unlike[0]}`]) {
     assert.ok(restFlags(l).includes(piece), piece)
   }
+})
+
+test('an approval confirmation draws dim for five seconds, then leaves', () => {
+  assert.equal(CLOSING_SECONDS, 5) // a glance: the transcript keeps the approval
+  const closing = `${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`
+  const drawn = { ...EMPTY, closing }
+  assert.equal(step(drawn, { type: 'faded', closing }).state.closing, '') // its time drawn: gone
+  const later = `${LABELS.name} · ${LABELS.approved} 1 ${LABELS.tasks[0]} in notes`
+  assert.equal(step({ ...EMPTY, closing: later }, { type: 'faded', closing }).state.closing, later) // a later one stands its own time
+  assert.deepEqual(step(drawn, { type: 'faded', closing }).effects, [])
 })

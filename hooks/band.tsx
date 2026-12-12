@@ -5,7 +5,7 @@ import { cells } from './band/cells'
 import { argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Ran, Word } from './band/frameloop'
 import { LABELS, SCHEMA } from './band/labels'
-import { alertOf, answered, askAgain, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
+import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
 import { changeTold, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf, tasksOf } from './band/view'
@@ -325,6 +325,9 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
     }
     const retired = retiredOf(ran) // the finished plans this approval retired, said at the line's end
     const closing = held ? `${closingOf(held)}${retired ? ` · ${retired}` : ''}` : ''
+    if (done.type === 'written' && closing) { // drawn its time, then gone: the transcript keeps the approval
+      void $.clock.sleep(CLOSING_SECONDS * 1000).then(() => dispatch($, { type: 'faded', closing })).catch(() => undefined)
+    }
     return dispatch($, done.type === 'written' && held ? { ...done, closing } : done)
   }
   if (fx.kind === 'load') {
@@ -976,10 +979,11 @@ export const register: Register = on => {
   // The band above the prompt: only what bears value. For an open picker, nothing but an alert, and one line where its
   // pane is not in front of them: closed by esc and how to reopen it, waiting undrawn or without the keyboard and what
   // opens it, or closed while the session answers their change. With no picker open: what runs, while a run goes on;
-  // else the line that tells what was approved, until the turn it starts ends; else what the band's look put back, or
-  // an alert the hooks wrote; else the band at rest, what needs the person's eye alone, never the tasks' counts or the
-  // spend, which /frame-loop gives, so a plan at rest or settled draws nothing. The event's own sentence is never drawn. A line in the warning tone tells a failure or
-  // an alert, and wraps whole; every other line puts its state and counts first, so a cut at its end takes no count.
+  // else what the band's look put back, or an alert the hooks wrote; else the line that tells what was approved, dim,
+  // for CLOSING_SECONDS or until the turn it starts ends; else the band at rest, what needs the person's eye alone,
+  // never the tasks' counts or the spend, which /frame-loop gives, so a plan at rest or settled draws nothing. The
+  // event's own sentence is never drawn. A line in the warning tone tells a failure or an alert, and wraps whole; every
+  // other line puts its state and counts first, so a cut at its end takes no count.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     band = e.props.bodyColumns
     const s = await read($, picker)
@@ -1017,17 +1021,17 @@ export const register: Register = on => {
         </Box>
       )
     }
-    if (s.closing) {
-      return (
-        <Box>
-          <Text wrap="truncate-end">{s.closing}</Text>
-        </Box>
-      )
-    }
-    if (w || alert) {
+    if (w || alert) { // a warning before an approval's confirmation, which the transcript keeps
       // a row a line, each wrapping whole: the lines the hooks wrote it in stay apart (`shownLines`)
       const rows = (w ? shown(w) : alert).split('\n')
       return <Box flexDirection="column">{rows.map((each, n) => <Text key={`alert-${n}`} color="warning" wrap="wrap">{each || ' '}</Text>)}</Box>
+    }
+    if (s.closing) { // dim, for CLOSING_SECONDS
+      return (
+        <Box>
+          <Text dimColor wrap="truncate-end">{s.closing}</Text>
+        </Box>
+      )
     }
     return (
       <Box>

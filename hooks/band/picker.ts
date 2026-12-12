@@ -41,6 +41,7 @@ export type Event =
   | { type: 'written'; id: string; said: string; closing: string }
   | { type: 'unwritten'; id: string; text: string }
   | { type: 'prompted' } // the person sent a prompt of their own with no picker open
+  | { type: 'faded'; closing: string } // an approval's confirmation drawn its time: gone, where it is still the one drawn
   | { type: 'told' } // the session was told what the picker kept for it
 
 export type Effect =
@@ -113,6 +114,7 @@ export const step = (s: Picker, e: Event): Step => {
   }
   if (e.type === 'told') return { state: { ...s, told: [] }, effects: [] }
   if (e.type === 'prompted') return { state: { ...s, closing: '' }, effects: [] }
+  if (e.type === 'faded') return { state: s.closing === e.closing ? { ...s, closing: '' } : s, effects: [] }
   if (e.type === 'turned') return { state: { ...s, closing: '', open: o && (o.changed ? { ...o, changed: '' } : o) }, effects: [] }
   if (e.type === 'lost') {
     const left = { ...s, waiting: s.waiting.filter(w => w.id !== e.id) }

@@ -106,6 +106,9 @@ export const alertOf = (l: Line) => (l.alert && settled(l) && UNPLANNED_NOTICE.t
 // carried either, as its block told them once.
 export const restFlags = (l: Line) =>
   flagsText({ ...l, flags: l.flags.map((k, i) => (i === UNPLANNED && settled(l) ? 0 : k)) }).map(piece => ` · ${piece}`).join('')
+// How long an approval's confirmation stands above the prompt, drawn dim, before it steps aside: the transcript keeps
+// the approval, so the line needs it no longer than a glance.
+export const CLOSING_SECONDS = 5
 // Nothing running, no alert to draw and nothing for the person's eye: the band draws nothing, whatever the tasks
 // count or the checks spent, so a plan at rest, or one settled, leaves the line above the prompt empty.
 export const isQuiet = (l: Line) => l.now === null && !alertOf(l) && !restFlags(l)

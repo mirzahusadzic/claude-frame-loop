@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import { shownNow } from '../hooks/band/frameloop'
 import { LABELS } from '../hooks/band/labels'
-import { STALE_SECONDS } from '../hooks/band/line'
+import { CLOSING_SECONDS, STALE_SECONDS } from '../hooks/band/line'
 import { INPUT } from '../hooks/band/picker'
 
 // The shell, through the engine's own kit (`claude plugin test .`). Each hook here stands for the engine.
@@ -356,7 +356,7 @@ test('the tool call keeps the proposal and opens the picker in its pane with the
 })
 
 test('with the check off the picker opens at once, says so, and OK approves the whole, told in one closing line', async ($, on) => {
-  const { seen, propose } = await world($, on, { check: 'off' })
+  const { seen, propose, clock } = await world($, on, { check: 'off' })
   expect((await propose(QUIET)).result).toBe(`Stored as p1.\n${LABELS.opened}\n${LABELS.pickerActs}\n${LABELS.asked}`)
   expect(verbs(seen)).not.toContain('examine')
   const { ui, lines } = await pane($)
@@ -368,6 +368,26 @@ test('with the check off the picker opens at once, says so, and OK approves the 
   await ui.unmount()
   expect(seen.closed).toBe(1) // the pane is gone
   expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`)
+  const shown_ = await band($) // drawn dim: the transcript keeps the approval
+  expect((await shown_.ui.findAll({ type: 'Text' })).filter((t: any) => t.text !== 'engine').map((t: any) => t.props?.dimColor)).toEqual([true])
+  await shown_.ui.unmount()
+  await clock.advance(CLOSING_SECONDS * 1000) // its time drawn: gone, with no prompt since
+  expect((await peek($)).text).toBe('')
+})
+
+test('a warning draws before an approval’s confirmation, which steps aside for it', async ($, on) => {
+  const live = `${FOLDER}/live/s1.json`
+  const { seen, propose, clock } = await world($, on, { check: 'off' })
+  await propose(QUIET)
+  const { ui } = await pane($)
+  await ui.press({ key: 'key-o' })
+  await ui.unmount()
+  const closing = `${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`
+  expect((await peek($)).text).toBe(closing)
+  const alert = 'frame-loop: holds · another hand wrote it'
+  seen.files[live] = JSON.stringify({ line: '', tension: { open: 2, fulfilled: 0, rest: 0 }, alert, at: 9 })
+  await clock.advance(1000)
+  expect((await peek($)).lines).toEqual([alert])
 })
 
 test('turning the check on while a proposal waits: /frame-loop opens it, no longer saying the check is off', async ($, on) => {
