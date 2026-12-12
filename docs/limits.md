@@ -28,12 +28,11 @@ frame-loop has been tried in few places so far.
 Where frame-loop records and checks, and cannot enforce.
 
 - **A reading is a judgement, not a proof.** A row read in the work passes when the reader, a model with no reasoning,
-  found it in an account of the change, and nothing ran the software for that row. What must hold as the software runs
-  takes a command.
-- **A strict reading, and a split one.** It can fail a row the work meets, and split on a row the account says plainly,
-  «not sure» each time. Such a row closes by its reason, in one press.
-- **540 seconds for the commands.** The commands of a turn's end share that time, so in a done with many slow ones a
-  slow one can still time out. It is told as timed out, and runs again at its piece's next done.
+  found it in an account of the change, so what must hold as the software runs takes a command. The reader can fail a
+  row the work meets, or answer «not sure», and such a row closes by its reason in one press.
+- **540 seconds a turn's end.** frame-loop gives a turn's end 540 seconds, to fit the 600 Claude Code gives its hook,
+  and its commands share them. In a done with many slow commands one can still time out, told as timed out, and it runs
+  again at its piece's next done.
 - **The watch tells, it cannot lock.** Everything frame-loop decides by lies in files your own account owns. A change by
   another hand is told, and frame-loop puts your ticks and the switch back as you gave them.
 - **What it cannot stop.** A program running as you that rewrites the kept checks together with the watch over them is
@@ -43,5 +42,6 @@ Where frame-loop records and checks, and cannot enforce.
 - **An agent that goes around the tool.** An agent that calls frame-loop's command line itself, in place of the tool it
   is given, can get a plan kept for some of your messages, or for them in another order. The picker still shows every
   task before you approve.
-- **Secrets by their known forms.** A short password, a secret under a name the screening does not know, or a key split
-  across lines or percent-encoded, is not recognised. Such a secret goes to the writer with the change.
+- **Secrets by their known forms.** A short password, a secret under a name the screening does not know, or one in a
+  form it does not know, as split across lines or encoded, is not recognised. Such a secret goes to the writer with the
+  change.
