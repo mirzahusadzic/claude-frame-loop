@@ -616,7 +616,8 @@ def _expanded(runs) -> list:
 
 def stored(owners: dict) -> dict:
     """The owners as the chain keeps them: by path, runs of (owner, count), each path any piece or no window
-    changed; a path held whole as its `by` and `left`; or UNREAD."""
+    changed, one whose every line no window changed too, as a deletion leaves it, so it reads back as no piece's
+    rather than not known (`address`); a path held whole as its `by` and `left`; or UNREAD."""
     found: dict = {}
     for path, tags in sorted(owners.items()):
         if tags == work.UNREAD:
@@ -631,7 +632,7 @@ def stored(owners: dict) -> dict:
                 runs[-1][1] += 1
             else:
                 runs.append([tag, 1])
-        if any(tag is not None for tag, _ in runs):
+        if runs:
             found[path] = runs
     return found
 

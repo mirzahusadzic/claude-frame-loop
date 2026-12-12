@@ -238,10 +238,15 @@ class FootprintTests(unittest.TestCase):
 CALLS = itertools.count()
 
 
-def windows(test, *more):
+def windows(test, *more, before=None):
     """A scene with the pieces P and Q approved at its root, and each piece of `more` after them, each checked by a
-    command that holds while its file in the folder beside the project stands; the handle of each."""
+    command that holds while its file in the folder beside the project stands; the handle of each. The files of
+    `before` are committed first, so no window changed their lines."""
     scene = Scene(test)
+    for path, text in (before or {}).items():
+        scene.write(path, text)
+    if before:
+        scene.commit()
     for said, ident, which in ((P, "P1", "first"), (Q, "Q1", "second"), *more):
         ok = scene.outside / f"ok-{ident}"
         ok.write_text("yes\n", "utf-8")
@@ -310,6 +315,33 @@ class WindowTests(unittest.TestCase):
             scene, f"carries {handle[Q]}", ("shared.py", "a = 1\nb = 2\nc = 3\nd = 4\n"), f"done {handle[Q]}"
         )
         self.assertIn(words.piece_reopened(P, ["shared.py"]), said)
+
+    def test_a_deletion_in_a_file_no_piece_owns_leaves_each_piece_done_where_it_was(self):
+        scene, handle = windows(self, before={"timer.rs": "keep one\nremove me\nkeep two\n"})
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken: a piece passes on its command
+        windowed(
+            scene,
+            f"carries {handle[P]}",
+            ("shared.py", "a = 1\n"),
+            ("timer.rs", "keep one\nkeep two\n"),  # a line deleted: what stays is no piece's, as before the turn
+            f"done {handle[P]}",
+            f"carries {handle[Q]}",
+            ("other.py", "b = 2\n"),
+            f"done {handle[Q]}",
+        )
+        for said in (P, Q):  # both done in the turn, its every file in their footprints
+            with self.subTest(said=said):
+                cid = row_id(scene, said)
+                self.assertIn("timer.rs", footprint(scene, cid))
+                self.assertEqual(address(scene, cid), pieces.last_done(chain(scene), cid)[1])
+                self.assertEqual(scene.standing("", said).tension, "fulfilled")
+        scene.hook("UserPromptSubmit", prompt="Go on.")  # the next prompt reads the owners back from the chain
+        for said in (P, Q):
+            with self.subTest(said=said, at="prompt"):
+                self.assertEqual(scene.standing("", said).tension, "fulfilled")
+        turn = next(snap for snap in reversed(chain(scene).snaps) if snap.kind == "turn")
+        self.assertEqual(dict(turn.owners).get("timer.rs"), ((None, 2),))  # kept, so it reads back as it was left
 
     def test_a_change_outside_every_window_opens_only_the_piece_whose_own_lines_it_touches(self):
         scene, handle = windows(self)
@@ -408,7 +440,10 @@ class OwnersTests(unittest.TestCase):
         for bad in ([["x", 0]], [["x", True]], [[1, 2]], [["x"]], "runs"):
             with self.subTest(bad=bad):
                 self.assertIsNone(work._owners({"a.py": bad}))
-        self.assertEqual(pieces.stored({"a.py": [None, None], "b.py": work.UNREAD}), {"b.py": work.UNREAD})
+        self.assertEqual(  # lines no window changed are kept too, so they read back as no piece's, never not known
+            pieces.stored({"a.py": [None, None], "b.py": work.UNREAD, "c.py": []}),
+            {"a.py": [[None, 2]], "b.py": work.UNREAD},
+        )
 
     def test_a_file_held_whole_is_kept_in_its_form_and_is_its_one_owners(self):
         whole = work.Whole("x", (("w", None), ("x", "o")))
