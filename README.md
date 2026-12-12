@@ -219,5 +219,6 @@ The method, Gadfly's paper:
 ---
 
 [The words](docs/words.md) · [Setup](docs/setup.md) · [Proposing](docs/proposing.md) · [Working](docs/working.md) ·
-[Checking](docs/checking.md) · [Trust](docs/trust.md) · [Everything the tool says](docs/told.md) ·
-[Repository guide](AGENTS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Apache-2.0](LICENSE)
+[Checking](docs/checking.md) · [Trust](docs/trust.md) · [Known limits](docs/limits.md) ·
+[Everything the tool says](docs/told.md) · [Repository guide](AGENTS.md) · [Contributing](CONTRIBUTING.md) ·
+[Security](SECURITY.md) · [Apache-2.0](LICENSE)

@@ -724,6 +724,7 @@ The README is the short way in, and `docs/` holds the detail for people. A page 
 | `docs/working.md` | Which piece the work is for, work declared for none, and a piece's own lines |
 | `docs/checking.md` | The loop chart, a turn's end in order, who does what, what runs, what is read, and what the person is told |
 | `docs/trust.md` | The person's word, their project, what leaves the machine with each reader, and the tool's own conduct |
+| `docs/limits.md` | Where it runs and what it cannot hold, and nothing else. A fault is no limit, nor is what a test or a real run can settle |
 | `docs/told.md` | Made by `scripts/told.py` from `words.py` and `labels.ts`, never by hand |
 | `AGENTS.md` | Rules, commands, the invariants and contracts, where the code is, and what is easy to get wrong |
 

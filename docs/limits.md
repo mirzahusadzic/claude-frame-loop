@@ -1,0 +1,47 @@
+# Known limits
+
+Where frame-loop runs, and what it cannot hold. frame-loop is an alpha. A fault is no limit: it is mended before a
+release, and what a test or a real run can settle is settled before one.
+
+[Trust](trust.md) says whose word counts and what leaves your machine.
+
+---
+
+### Where it runs
+
+frame-loop has been tried in few places so far.
+
+- **macOS and Linux only.** Windows is not supported yet.
+- **Linux, by its tests.** The tests pass on Linux, and it has not been loaded in a session there yet.
+- **One machine so far.** Every real session has been on one Mac.
+- **Claude Code, and plans between tools.** This plugin runs in Claude Code. A plan can pass to and from another tool
+  that keeps the same frame file, and that road has run for real with one such tool so far.
+- **One writer.** Opus writes every account of a change, through your own `claude` command. No setting chooses another
+  yet.
+- **A project kept by its path.** Your approvals and its record lie under the project's path, so a project moved or
+  renamed starts afresh. They come back if you move it back.
+
+---
+
+### What it cannot hold
+
+Where frame-loop records and checks, and cannot enforce.
+
+- **A reading is a judgement, not a proof.** A row read in the work passes when the reader, a model with no reasoning,
+  found it in an account of the change, and nothing ran the software for that row. What must hold as the software runs
+  takes a command.
+- **A strict reading, and a split one.** It can fail a row the work meets, and split on a row the account says plainly,
+  «not sure» each time. Such a row closes by its reason, in one press.
+- **540 seconds for the commands.** The commands of a turn's end share that time, so in a done with many slow ones a
+  slow one can still time out. It is told as timed out, and runs again at its piece's next done.
+- **The watch tells, it cannot lock.** Everything frame-loop decides by lies in files your own account owns. A change by
+  another hand is told, and frame-loop puts your ticks and the switch back as you gave them.
+- **What it cannot stop.** A program running as you that rewrites the kept checks together with the watch over them is
+  neither stopped nor told.
+- **Your word is a file too.** frame-loop keeps your word in Claude Code's store, a file as well. A hand that writes it
+  too, writes between its look and the hook's read, or writes where its module does not run, is taken as yours.
+- **An agent that goes around the tool.** An agent that calls frame-loop's command line itself, in place of the tool it
+  is given, can get a plan kept for some of your messages, or for them in another order. The picker still shows every
+  task before you approve.
+- **Secrets by their known forms.** A short password, a secret under a name the screening does not know, or a key split
+  across lines or percent-encoded, is not recognised. Such a secret goes to the writer with the change.
