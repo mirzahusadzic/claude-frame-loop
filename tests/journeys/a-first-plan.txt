@@ -5,7 +5,7 @@
 you type      /frame-loop on
 you see       frame-loop: check on
 
-you type      Keep my notes in the order they came.
+you type      Notes are listed in the order they came.
 the session   lays the request out
 the session   proposes its plan
 you see        frame-loop · pick · shop

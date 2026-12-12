@@ -158,9 +158,13 @@ def declared(ident, said, rests=()):
     return entry(ident, said, None, rests, "commitment", "declared", "established", "user_posture")
 
 
-def lay(items, order, title="Notes", reason=None, asked=ASKED, laid=True):
+def lay(items, order, title="Notes", reason=None, asked=None, laid=True):
     """The band's draft of a ledger: the session's title, items, order and reason, the person's request, and the
-    digest of the prompt the band gave for it, or none where it gave none."""
+    digest of the prompt the band gave for it, or none where it gave none. With no request given, ASKED, the words
+    of each commitment it declares said in it too, as a person who declared them said them."""
+    if asked is None:
+        theirs = [item["words"] for item in items if isinstance(item, dict) and item.get("provenance") == "declared"]
+        asked = " ".join([ASKED, *theirs])
     return {
         "title": title,
         "items": list(items),

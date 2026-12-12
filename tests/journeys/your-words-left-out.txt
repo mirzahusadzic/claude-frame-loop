@@ -1,7 +1,7 @@
 # Your own words became no task, and the person says yes: their words are left out, and told so.
 # Holds calls 1 and 5. The picker's head and its line of keys are filled from what the tool draws.
 
-you type      Keep my notes in the order they came. Nothing is ever deleted.
+you type      Notes are listed in the order they came. Nothing is ever deleted.
 the session   lays the request out
 the session   proposes a plan that makes no task of the second sentence
 you see        frame-loop · pick · shop

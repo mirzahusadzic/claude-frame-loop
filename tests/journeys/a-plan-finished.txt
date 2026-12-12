@@ -4,7 +4,7 @@
 you type      /frame-loop on
 you see       frame-loop: check on
 
-you type      Keep my notes in the order they came.
+you type      Notes are listed in the order they came.
 the session   lays the request out
 the session   proposes its plan
 you press     o
@@ -19,7 +19,7 @@ you see       frame-loop · 1 of 1 task passed · {time} · {spent}
                 ✓ held    commands 1 of 1
 at rest       frame-loop · 1 of 1 task passed · 10 model calls
 
-you type      Let me search my notes.
+you type      Notes can be searched.
 the session   lays the search request out
 the session   proposes the search plan
 you press     o

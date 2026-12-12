@@ -190,7 +190,8 @@ class ProposeTests(unittest.TestCase):
         tool = _label("tool")
         example = json.JSONDecoder().raw_decode(tool.split(LEDGER_LEAD, 1)[1])[0]
         self.assertEqual(sorted(example), ["items", "order", "reason", "title"])
-        draft = {**example, "asked": ASKED, "laid": ledger.laid_of(ASKED)}
+        asked = f"{ASKED} Notes stay in order."  # the request the example answers, its task in the person's words
+        draft = {**example, "asked": asked, "laid": ledger.laid_of(asked)}
         self.assertEqual(ledger.draft_faults(draft), [])
         built = ledger.proposal_of(draft)
         self.assertEqual(proposal_.faults(built), [])

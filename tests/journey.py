@@ -369,7 +369,7 @@ PARTS = (
 # A part the person reads in plain words, and the check reads in the words an account of the change would hold.
 CHECKED = {PARTS[0][2]: "README.md tells that the list keeps the order notes came in."}
 TWO_TASKS = """you type      /frame-loop on
-you type      Keep my notes in the order they came, and let me export them.
+you type      Notes are listed in the order they came, and notes can be exported.
 the session   lays the request out
 the session   proposes its plan
 you press     o
@@ -412,7 +412,7 @@ def _two_tasks(band, missing=(), failing=False, readers=None):
             ids.append("EV1")
         order.append((piece, ids))
     fields = _ledger(items, order, "Notes in order, and exported")
-    plan = _kept_plan(fields, "Keep my notes in the order they came, and let me export them.")
+    plan = _kept_plan(fields, "Notes are listed in the order they came, and notes can be exported.")
 
     def done(pieces=PIECES):
         tree, handles = claims.load(scene.project), reading.handles(claims.load(scene.project))
@@ -473,7 +473,7 @@ def _two_tasks(band, missing=(), failing=False, readers=None):
 
 # The person's own words that became no task: a request of two sentences, the second declared and made no task of,
 # with what the session found around it; and, at the person's change, the same plan with the second as a task.
-SAID_TWO = "Keep my notes in the order they came. Nothing is ever deleted."
+SAID_TWO = "Notes are listed in the order they came. Nothing is ever deleted."
 
 
 def _own_words(band):

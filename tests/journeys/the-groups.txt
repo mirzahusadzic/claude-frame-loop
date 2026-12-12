@@ -2,7 +2,7 @@
 # The person answers what Decide asks, looks at Found, Checks and Work, and builds it from Work.
 # shows: tab, in
 
-you type      Keep my notes in the order they came.
+you type      Notes are listed in the order they came.
 the session   lays the request out
 the session   proposes its plan
 you see        frame-loop · pick · shop

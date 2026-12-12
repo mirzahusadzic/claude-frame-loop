@@ -139,6 +139,9 @@ def form_faults(ledger, where: str = "ledger") -> list:
         alone = not _names_an_id(item["words"], ids)
         _told(found, claims.need, alone, f"{where}.items[{n}].words", "words-alone", item["words"])
         _readable(found, item["words"], f"{where}.items[{n}].words", asked)
+        if item["provenance"] == "declared" and item["role"] == "commitment":  # the person's own words, as they said
+            theirs = _plain(item["words"]) in _plain(asked)  # them, in any case and spacing
+            _told(found, claims.need, theirs, f"{where}.items[{n}].words", "asked", item["words"])
         if (item["check"] or {}).get("how") == "person":
             _readable(found, item["check"]["words"], f"{where}.items[{n}].check.words", asked, question=True)
         for k, ref in enumerate(item["rests"]):
