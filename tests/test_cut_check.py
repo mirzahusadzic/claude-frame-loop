@@ -80,5 +80,28 @@ class CutTests(unittest.TestCase):
         self.assertEqual(reading.owed_of(taken), set())
 
 
+class LeftBehindTests(unittest.TestCase):
+    def test_no_folder_of_marks_leaves_nothing_behind(self):
+        scene, _ = tasked(self)
+        self.assertEqual(machine.left_behind(scene.where, "no-such-kind", scene.session), [])
+
+    def test_a_mark_unread_or_out_of_form_or_still_owned_is_never_taken(self):
+        scene, _ = tasked(self)
+        folder = scene.where / machine.BEHIND
+        folder.mkdir(exist_ok=True)
+        (folder / "torn.json").write_text("{", encoding="utf-8")  # not read
+        (folder / "listed.json").write_text("[1]\n", encoding="utf-8")  # no time
+        (folder / "untimed.json").write_text('{"pid": 1}\n', encoding="utf-8")
+        machine.mark(scene.where, machine.BEHIND, "living", machine.os.getpid())  # its process still runs
+        machine.mark(scene.where, machine.BEHIND, "gone", dead_pid())
+        self.assertEqual(machine.left_behind(scene.where, machine.BEHIND, scene.session), ["gone"])
+
+    def test_a_replay_that_fails_takes_its_mark_out_and_lets_the_turns_end_go_on(self):
+        scene, _ = tasked(self)
+        with mock.patch.object(hooks, "_stop", side_effect=RuntimeError("cut")):
+            hooks._replay(scene.project, scene.where, "cut-session")
+        self.assertFalse((scene.where / machine.BEHIND / "cut-session.json").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
