@@ -27,7 +27,7 @@ export type Proposal = {
   reason: { words: string; about: string | string[] } | null
   found: Found[]
   // an amend: the row it checks by a command, the words the reading it replaces read, and the command
-  amend?: { piece: string; words: string; reads: string; command: string }
+  amend?: { target: string; base: string; replaces: string; piece: string; words: string; reads: string; command: string }
 }
 
 // The one open proposal, as the picker in its pane holds it, and the ids stored while it was open, which wait their

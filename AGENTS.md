@@ -378,7 +378,7 @@ These keep [a reading given way to a command](docs/proposing.md#when-the-check-f
 - **Its base.** Its plan's own rows, checks, items found and the person's ticks of them (`proposal.amend_base`). Approval writes nothing where they moved (`words.AMEND_STALE`), and another plan's approval leaves it standing.
 - **Its piece opens again.** The reading was part of its piece's step and address, so the piece's done stands no more. The session is told so with the piece's handle at each prompt until it is declared done again (`hooks._amended`).
 - **The handle told.** Each check read in the work now that did not pass is told to the session aside with its handle (`hooks._amend_ways`, `words.AMEND_WAY`).
-- **One row in the picker.** The band draws an amend as one row in Decide, its command the first line under it, so a changed command is another answer and asks yes again (`view.rowsOf`, `view.answerKey`).
+- **One row in the picker.** The band draws an amend as one row in Decide, its command the first line under it, so a changed command is another answer and asks yes again (`view.rowsOf`, `view.answerKey`). Only the amend just before it, the same in every field, keeps a yes, so a command that comes back after another asks again too (`picker.sameAmend`).
 - **A reason's separator.** A reason may hold « · », and every line that sets it in draws it as a dash (`claims.reason_line`, `words.unseparated`, `view.unseparated`).
 
 #### Contracts between pieces

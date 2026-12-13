@@ -448,3 +448,29 @@ test('a changed command in an amend asks a fresh yes, though the row reads the s
   const early = run([{ type: 'approve' }], run([proposed(raw)], yes).state).effects
   assert.deepEqual(early.filter(e => e.kind === 'approve'), []) // OK before the fresh yes approves nothing
 })
+
+test('an amend keeps yes only from the immediately preceding identical check', () => {
+  const yes = run([proposed(AMEND_FILE), { type: 'yes' }]).state
+  const another = (key: string, value: string) => ({
+    ...AMEND_FILE, id: 'b', amend: { ...AMEND_FILE.amend, [key]: value },
+  })
+  const changed = structuredClone({ ...AMEND_FILE, id: 'b' })
+  changed.ledger.items[0]!.check.command = 'test -s notes.md'
+  const original = proposed(AMEND_FILE)
+  for (const events of [
+    [proposed(changed), original],
+    [proposed(another('target', 'fedcba'))],
+    [proposed(another('base', 'c'.repeat(64)))],
+    [proposed(another('piece', 'A different piece.'))],
+    [proposed(another('replaces', 'IM9'))],
+    [proposed(PIECES_FILE), original],
+  ]) {
+    const next = run(events, yes).state
+    assert.deepEqual(next.open!.answered, [])
+    assert.deepEqual(run([{ type: 'approve' }], next).effects.filter(e => e.kind === 'approve'), [])
+  }
+  const same = run([proposed({ ...AMEND_FILE, id: 'a2' })], yes).state
+  assert.deepEqual(same.open!.answered, ['amend'])
+  const refreshed = run([{ type: 'reshown', id: 'a2', proposal: same.open!.proposal, shown: 'changed', check: 'on' }], same).state
+  assert.deepEqual(refreshed.open!.answered, [])
+})

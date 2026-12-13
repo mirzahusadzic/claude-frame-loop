@@ -74,14 +74,24 @@ const after = (s: Picker, effects: Effect[], unwritten: boolean): Step => {
 // A re-proposal is known by its kind and its place: it takes the place of the older one.
 const same = (a: { kind: string; place: string }, b: { kind: string; place: string }) => a.kind === b.kind && a.place === b.place
 // A proposal opened: its rows as they stand, each answered before answered yes, the cursor on the first left.
-const opened = (e: Shown, kept: string[] = []): Open => {
+const opened = (e: Shown, previous?: Open): Open => {
+  const kept = previous && !previous.proposal.amend && !e.proposal.amend ? keptOf(previous) : []
   const o: Open = {
     id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.reads ? { reads: e.reads } : {}), cursor: '', answered: [], kept,
     changing: '', typed: '', changed: '', details: '', help: false, aside: false, writing: false, failed: '',
   }
-  const answered = keptAnswers(o)
+  const answered = previous && previous.answered.includes('amend') && sameAmend(previous.proposal, o.proposal)
+    ? ['amend'] : keptAnswers(o)
   const group = firstGroup({ ...o, answered })
   return { ...o, answered, group, cursor: openCursor({ ...o, answered, group }) }
+}
+// Only the immediately previous amend can supply a yes. A command restored after an intervening change
+// needs a fresh answer too. Compare the original values, never the text laid out for the terminal.
+const sameAmend = (from: Proposal, to: Proposal): boolean => {
+  const a = from.amend, b = to.amend
+  return !!a && !!b && !!a.target && !!a.base && !!a.replaces &&
+    a.target === b.target && a.base === b.base && a.replaces === b.replaces && a.piece === b.piece &&
+    a.words === b.words && a.reads === b.reads && a.command === b.command
 }
 // A row as a kept answer is known: its words and its question, without the picker's number.
 const keptKey = (r: RowView): string => answerKey({ ...r, text: r.text.replace(/^\s*\d+[a-z]?\s{2}/, '') })
@@ -102,7 +112,7 @@ export const step = (s: Picker, e: Event): Step => {
     if (o && !o.writing && (o.changed || same(o.proposal, e.proposal))) {
       // a re-proposal for the same place and kind, or the session's answer to their change, takes the open one's place,
       // which is dropped unwritten; a row whose words and question stand unchanged keeps their yes
-      const next = { ...opened(e, keptOf(o)), waits: !!s.busy }
+      const next = { ...opened(e, o), waits: !!s.busy }
       return { state: { ...s, open: next, ever: true, closing: '' }, effects: [{ kind: 'replaced', id: o.id, by: e.id }, { kind: 'focus' }] }
     }
     const waited = s.waiting.find(w => same(w, e.proposal))
@@ -132,8 +142,8 @@ export const step = (s: Picker, e: Event): Step => {
       if (e.id !== o.id || o.writing) return same_ // under the writer nothing changes: the write tells what it found
       // `show` answers every count, so none given is none to read: the count before it is dropped, never kept stale
       const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, reads: e.reads }
-      if (e.shown !== o.shown) { // the plan itself changed: shown as it now stands, the answers given here gone
-        const fresh = { ...next, answered: [], changing: '', typed: '', details: '' }
+      if (e.shown !== o.shown || ((o.proposal.amend || e.proposal.amend) && !sameAmend(o.proposal, e.proposal))) {
+        const fresh = { ...next, kept: next.proposal.amend || o.proposal.amend ? [] : next.kept, answered: [], changing: '', typed: '', details: '' }
         const answered = keptAnswers(fresh)
         const group = firstGroup({ ...fresh, answered })
         return set({ ...fresh, answered, group, cursor: openCursor({ ...fresh, answered, group }) }, [{ kind: 'focus' }])
