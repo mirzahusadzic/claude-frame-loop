@@ -418,6 +418,27 @@ class LeftBehindTests(unittest.TestCase):
                 got = scene.by_hand("line", scene.session)[1]["now"]
                 self.assertEqual((got["said"], got["spent"]), (said, spent))
 
+    def test_the_live_reader_drops_its_estimate_as_soon_as_it_reaches_it(self):
+        scene = shop(Scene(self), on=False)
+        scene.hook("SessionStart")
+        held = {
+            "said": words.NOW_READING,
+            "began": time.time(),
+            "at": time.time(),
+            "pid": os.getpid(),
+            "until": time.time() + 600,
+            "writer": 5,
+            "tokens": 12000,
+            "about": 108,
+        }
+        for n, expected in ((96, "96 of about 108 calls"), (108, "108 model calls"), (120, "120 model calls")):
+            with self.subTest(records=n):
+                run = {**held, "records": n}
+                self.assertTrue(machine.set_now(scene.where, scene.session, run))
+                got = scene.by_hand("line", scene.session)[1]["now"]
+                self.assertEqual(got["spent"], expected)
+                self.assertEqual({key: got[key] for key in run}, run)
+
     def test_the_line_says_why_a_run_ended_where_its_process_is_gone_or_its_limit_passed(self):
         scene = shop(Scene(self), on=False)
         scene.hook("SessionStart")

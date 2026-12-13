@@ -467,7 +467,7 @@ These keep [the line above the prompt](docs/checking.md#n26) while a check runs,
 - **The run's `now`.** A turn's end reading runs inside `now.running` (`hooks.stop`), as do the person's commands where any will run (`hold.to_run`), one clock from the hook's start.
 - **Shown from its start.** A turn's end reading that has calls to make writes its line as it begins (`hooks._reads`), so no gap follows the commands' line.
 - **How it writes.** By `machine.set_now`, an optional write of `watch.kept`, never while this process holds the lock, between `now.NOW_SECONDS` and `now.BEAT_SECONDS` apart (`now.ticking`).
-- **Its counts.** Writer calls as each `claude -p` starts, reader records and tokens from Gadfly's records (`now.py`). A reading carries `about`, the calls `reading.cost` expects, and `line` says its records against it (`words.NOW_CALLS`).
+- **Its counts.** Writer calls as each `claude -p` starts, reader records and tokens from Gadfly's records (`now.py`). A reading carries `about`, the calls `reading.cost` expects, and `line` says its records against it until they reach it (`words.NOW_CALLS`), then the records alone, as a reading asked again can pass it.
 - **Off stops a run.** A run begun with the check on halts once its copy reads off (`now.halted`), and `work.ask` stops the call in flight; each row left is `words.STOPPED`, never owed.
 - **Whose off.** An off the chain does not show as the person's (`watch.trust`) leaves each row owed (`words.STOPPED_OTHER`), and the alert names another hand.
 - **A `now` left behind** by a killed hook is kept only where its process lives, is not this one, and is within its `until` (`machine.set_live`).

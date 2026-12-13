@@ -296,8 +296,8 @@ Claude goes on with these.
   left out, and files not as approved. Once every task has settled, the files changed while no piece was carried are
   left to the block that told them.
 - **After you approve,** the band says what you approved, dim, for five seconds, and a warning takes its place.
-- **While a check runs.** It shows a spinner, `reading` with its calls so far of about how many, and how long it has
-  run, as `⠋ frame-loop · reading · 12 of about 40 calls · 31 s`, or `running 2 commands` while your commands run. It
+- **While a check runs.** It shows a spinner, `reading` with its calls so far of about how many, or the calls alone
+  once they reach that, and how long it has run, as `⠋ frame-loop · reading · 12 of about 40 calls · 31 s`, or `running 2 commands` while your commands run. It
   says the reading from the moment it starts, so no gap follows the commands. If a check's hook went silent, it says «ended · no answer».
 - **An alert.** A failure or another hand's change takes the band's place until the next session start, prompt or
   turn's end. One a check's end set stays until your next prompt, so it never flashes past unread.

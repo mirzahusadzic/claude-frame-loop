@@ -537,10 +537,13 @@ def line(session: str) -> int:
         count = {key: running[key] if type(running.get(key)) is int and running[key] > 0 else 0 for key in RUN_COUNTS}
         about = running.get("about") if type(running.get("about")) is int and running["about"] > 0 else 0
         spent = words.spent_said(count["tokens"], count["writer"] + count["records"])
-        if about and not count["records"]:  # the writer at work, no reader asked yet: its calls move as they start,
-            running = {**running, "said": words.NOW_TURN, "spent": spent}  # never «0 of about 84» standing still
-        else:  # a reading counts its calls against about how many, «12 of about 40 calls»: a count that moves
-            running = {**running, "spent": words.NOW_CALLS.format(n=count["records"], about=about) if about else spent}
+        records = count["records"]
+        if about and not records:  # the writer at work, no reader asked yet: its calls move as they start,
+            running = {**running, "said": words.NOW_TURN}  # never «0 of about 84» standing still
+        elif about:  # a reading counts its calls against about how many, «12 of about 40 calls», until it reaches it:
+            # a reading asked again can pass it, so from there the count alone, «120 model calls», never «of about»
+            spent = words.NOW_CALLS.format(n=records, about=about) if records < about else words.spent_said(0, records)
+        running = {**running, "spent": spent}
     waits = machine.marked(where, machine.WAITING, session, hooks.STOP_SECONDS + 60)
     if running is not None and waits and "ended" not in running:  # the person's message waits for the commands: said
         running = {**running, "said": words.SEP.join([running["said"], words.NOW_MESSAGE_WAITS])}
