@@ -531,6 +531,12 @@ def one_line(value, where: str) -> None:
     need(shows(value) and value.strip() != "", where, "line", value)
 
 
+def reason_line(value, where: str) -> None:
+    """A reason's words on one line: as `one_line`, but the separator of the tool's own lines may stand in them, since
+    every line that sets a reason in draws it as a dash (`words.unseparated`)."""
+    need(is_text(value) and UNSHOWN.search(value) is None and value.strip() != "", where, "reason-line", value)
+
+
 def lines_of(value, where: str) -> None:
     need(isinstance(value, list) and len(value) > 0, where, "lines", value)
     for n, each in enumerate(value):

@@ -109,7 +109,6 @@ READING_LOCKED · test_judged.JudgedOnceTests
 CARRIES_IDLE · test_faults.DeclarationTests
 FILE_ONE · test_pieces.DeclaredTests
 FILE_MANY · test_pieces.DeclaredTests
-CLOSE_WAY · test_judged.OneTurnTests
 PIECE_LINE · test_footprint.FootprintTests
 PIECES_OVERLAP · unassigned
 WHOLE_REPLACED · test_footprint.ReplacedTests
@@ -183,6 +182,7 @@ DONE_NOTED · unassigned
 DONE_READS · test_check_seen.CostTests
 NOTHING_BOUGHT · test_check_seen.SpentTests
 HANDLE_LINE · test_pieces.DeclaredTests
+AMEND_DONE_AGAIN · test_amend.AmendTests
 MARKER_REFUSED · test_faults.MarkerTests
 no row named {handle} in {project} · test_faults.MarkerTests
 «{name}» names several rows · {claims} · test_turn.HandleTests
@@ -228,6 +228,8 @@ LONE_COMMAND · test_proposal.SeveralTests
 LEDGER_NO_FILE · test_faults.ProposeTests
 LEDGER_PAST_END · test_faults.ProposeTests
 LEDGER_ID_TAKEN · unassigned
+AMEND_TARGET · test_amend.AmendTests
+AMEND_UNBOUND · test_amend.AmendTests
 PROPOSAL_ITSELF · test_ledger.FormTests
 KEYS_EXACTLY · unassigned
 KEYS_MAYBE · unassigned
@@ -235,6 +237,8 @@ GOT_KEYS · unassigned
 GOT_EMPTY · unassigned
 GOT_CUT · unassigned
 words on one line, with no line break, control or separator · unassigned
+words on one line, with no line break or control · test_amend.AmendTests
+"command" · test_amend.AmendTests
 a list of one or more lines of words · unassigned
 a list · test_ledger.PromptTests
 a list of one or more · unassigned
@@ -315,6 +319,7 @@ no digests shown · test_proposal.ShownTests
 proposal {id} changed after shown · shown again · test_proposal.ShownTests
 no such item {ticked} · test_proposal.WriterTests
 would be left out · {fault} · test_proposal.BoundTests
+its plan changed after the amend · test_amend.AmendTests
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 check on from next prompt · view.spec.ts › switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt

@@ -52,6 +52,7 @@ CONTRACT_KEYS = ("provider", "dependents")  # a contract's: the step whose work 
 KEYS = ("asked", "laid", "items", "order")  # the ledger as a proposal keeps it
 DRAFT_KEYS = ("title", "items", "order", "reason", "asked", "laid")  # as the band writes the session's answer
 ITEM_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check", "opening")
+REPLACES = "replaces"  # an amend's new check: the id of the one it takes the place of, in the ledger alone
 STEP_KEYS = ("words", "carries")
 LABELS = ("id", "layer", "role", "provenance", "status", "rests")  # what a row keeps of its item, and a found item
 FOUND_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests")
@@ -203,8 +204,10 @@ def _item(items: list, n: int, at: str) -> None:
     """An item in its form: its keys, an id of its own, one line of words no earlier item has, its labels and how
     it is checked."""
     item = items[n]
-    claims.keys_of(item, at, ITEM_KEYS)
+    claims.keys_of(item, at, ITEM_KEYS, (REPLACES,))
     _id(item["id"], f"{at}.id")
+    if REPLACES in item:  # kept with the plan's ledger, never in the frame, so every release reads the frame as before
+        _id(item[REPLACES], f"{at}.{REPLACES}")
     earlier = [each for each in items[:n] if isinstance(each, dict)]  # one that is no object is named on its own
     claims.need(item["id"] not in [each.get("id") for each in earlier], f"{at}.id", "ledger-id-unique", item["id"])
     claims.one_line(item["words"], f"{at}.words")
@@ -573,7 +576,7 @@ def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
     ]
     for row in above:  # a plan as it stands, with the reason about a task: the person may dismiss the mismatch
         if reason is not None and reason.get("kept") and row["words"] == reason["about"]:
-            row["ask"] = words.RECOIL_DISMISS.format(words=reason["words"].rstrip("."))
+            row["ask"] = words.RECOIL_DISMISS.format(words=words.unseparated(reason["words"]).rstrip("."))
     rows, commands = [], []
     for k, step in enumerate(order):
         parts = []
@@ -711,7 +714,7 @@ def draft_faults(draft) -> list[str]:
         claims.keys_of(draft, words.PROPOSAL_ITSELF, DRAFT_KEYS)
         if draft["reason"] is not None:  # held to its form before the build reads it
             claims.keys_of(draft["reason"], "reason", ("words", "about"), ("kept",))
-            claims.one_line(draft["reason"]["words"], "reason.words")
+            claims.reason_line(draft["reason"]["words"], "reason.words")
             claims.one_line(draft["reason"]["about"], "reason.about")
     except claims.Unformed as unformed:
         return [words.unformed(unformed)]
@@ -790,6 +793,12 @@ def _content(plan: dict) -> dict:
     for each in plan.get(claims.FOUND) or []:
         found[each["id"]] = ("found", claims.digest("found", each))
     return found
+
+
+def held_as(plan: dict) -> dict:
+    """A plan's things by id, whole as the person approved them (`_content`): what a frame holds of a plan and what
+    a proposal of it builds are the same where these are."""
+    return _content(plan)
 
 
 def ids(frame: dict) -> set:

@@ -121,11 +121,8 @@ def handles(tree: claims.Tree) -> dict:
     six, that no other claim's id begins with. In a frame of pieces only a piece has one, since its rows are declared
     and read with it."""
     ids = {(place, claims.row_id(place, each)) for place, frame in tree.frames.items() for each in frame["claims"]}
-    order, shared = sorted({cid for _, cid in ids}), {}
-    for left, right in zip(order, order[1:]):  # an id's longest prefix any other shares is one its neighbours share
-        common = len(os.path.commonprefix([left, right]))
-        shared[left], shared[right] = max(shared.get(left, 0), common), max(shared.get(right, 0), common)
-    found = {(place, cid): cid[: max(6, shared.get(cid, 0) + 1)] for place, cid in ids}
+    short = _shortest({cid for _, cid in ids})
+    found = {(place, cid): short[cid] for place, cid in ids}
     owned = {
         (place, claims.row_id(place, each))
         for place, frame in tree.frames.items()
@@ -133,6 +130,32 @@ def handles(tree: claims.Tree) -> dict:
         if each["owner"] == "work" and each["narrows"] is None
     }
     return {key: handle for key, handle in found.items() if key in owned}
+
+
+def check_handles(tree: claims.Tree) -> dict:
+    """A short handle for each check of a piece's row read in the work, as `amend` takes it: by its handle, (its
+    piece's row, the check), made as a piece's handle is, from the check's own id, its place, words and plan, so it is
+    bound to that plan and that check alone. The fewest hex digits, at least six, no other row's or check's id begins
+    with."""
+    checks = [
+        (row, part, claims.claim_id("", part["words"], claims.plan_of(row)))
+        for row in (tree.frames.get("") or {"claims": []})["claims"]
+        for part in (row.get("ledger") or {}).get("parts") or []
+        if (part.get("check") or {}).get("how") == "seen"
+    ]
+    rows = {claims.row_id(place, each) for place, frame in tree.frames.items() for each in frame["claims"]}
+    short = _shortest(rows | {cid for _, _, cid in checks})
+    return {short[cid]: (row, part) for row, part, cid in checks}
+
+
+def _shortest(ids: set) -> dict:
+    """Each id by its fewest hex digits, at least six, that no other id begins with: an id's longest prefix any other
+    shares is one its neighbours in order share."""
+    order, shared = sorted(ids), {}
+    for left, right in zip(order, order[1:]):
+        common = len(os.path.commonprefix([left, right]))
+        shared[left], shared[right] = max(shared.get(left, 0), common), max(shared.get(right, 0), common)
+    return {cid: cid[: max(6, shared.get(cid, 0) + 1)] for cid in order}
 
 
 def frame(

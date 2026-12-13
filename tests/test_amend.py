@@ -1,0 +1,247 @@
+"""Amend: one call turns one check of an approved plan, read in the work, into a command checking the same row. The
+plan is rebuilt by code from the ledger it was approved from, under its approved request, and kept as a proposal of
+that plan; only the person's press approves it. Its plan's own rows are its base, so another plan's approval leaves
+it standing, and once approved its piece opens again until a fresh done."""
+
+import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
+
+import json
+import unittest
+
+from scene import Scene, declared, entry, lay, on_item
+from test_judged import SAID, TASK, done_turn, handle_for, plan_of, tasked
+from test_pieces import P, R, S
+
+from frameloop import claims, hooks, ledger, machine, reading, words
+from frameloop import proposal as writer
+
+
+def handle_of(scene, said: str) -> str:
+    """The handle `amend` takes for the check of these words."""
+    found = reading.check_handles(claims.load(scene.project)).items()
+    return next(handle for handle, (_, part) in found if part["words"] == said)
+
+
+def amending(scene, said: str = R, command: str = "true", reason: str = "The page now states it.", **payload):
+    """`amend` as the band runs it, on the check of words `said`: its exit code and answer."""
+    held = {"target": handle_of(scene, said), "reason": reason, "check": {"how": "command", "command": command}}
+    held.update(payload)
+    file = scene.outside / "amend.json"
+    file.write_text(json.dumps({key: value for key, value in held.items() if value is not None}), "utf-8")
+    return scene.by_hand("amend", str(file))
+
+
+def kept(scene, ident: str) -> dict:
+    return writer.read(scene.where, ident)[0]
+
+
+def approved(scene, ident: str):
+    """The person's press on a kept proposal, every row of it ticked: its exit code and answer."""
+    count = len(kept(scene, ident)["items"])
+    return scene.approving(ident, "--ticked", ",".join(str(n) for n in range(count)))
+
+
+def proposals(scene) -> list:
+    folder = scene.where / machine.PROPOSALS
+    return sorted(path.name for path in folder.glob("*.json")) if folder.is_dir() else []
+
+
+def holds(scene) -> list:
+    return claims.load(scene.project).frames[""]["holds"]
+
+
+class AmendTests(unittest.TestCase):
+    def test_one_amend_call_keeps_one_proposal_under_its_plan(self):
+        scene, _ = tasked(self)
+        scene.hook("UserPromptSubmit", prompt="Something else entirely.")  # a newer request: the plan's still holds
+        before = proposals(scene)
+        code, said = amending(scene)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(len(proposals(scene)), len(before) + 1)
+        held = kept(scene, said["id"])
+        self.assertEqual(held["plan"], plan_of(scene, TASK))
+        self.assertEqual(held[writer.AMEND]["replaces"], "R")
+        piece = next(row for row in held["items"] if row["words"] == P)
+        self.assertEqual([part["words"] for part in piece["ledger"]["parts"]], [S])  # the reading given way
+        self.assertIn((R, "true"), [(hold["words"], hold.get("command")) for hold in held["holds"]])
+
+    def test_no_command_runs_while_an_amend_waits(self):
+        scene, _ = tasked(self)
+        ran = scene.outside / "ran"
+        code, said = amending(scene, command=f"touch {ran}")
+        self.assertEqual(code, 0, said)
+        scene.by_hand("show", said["id"])
+        scene.hook("UserPromptSubmit", prompt="Thanks.")
+        scene.hook("Stop", stop_hook_active=False)
+        self.assertFalse(ran.exists())
+        self.assertNotIn(f"touch {ran}", [hold.get("command") for hold in holds(scene)])
+
+    def test_the_same_amend_sent_again_returns_the_same_proposal(self):
+        scene, _ = tasked(self)
+        first = amending(scene)[1]
+        count = len(proposals(scene))
+        again = amending(scene)[1]
+        self.assertEqual(again["id"], first["id"])
+        self.assertEqual(len(proposals(scene)), count)
+        other = amending(scene, command="false")[1]  # another command is another proposal
+        self.assertNotEqual(other["id"], first["id"])
+
+    def test_every_independent_fault_comes_back_in_one_answer(self):
+        scene, _ = tasked(self)
+        before = proposals(scene)
+        file = scene.outside / "amend.json"
+        file.write_text(json.dumps({"reason": "Why.", "check": {"how": "command", "command": ""}}), "utf-8")
+        code, said = scene.by_hand("amend", str(file))
+        self.assertEqual(code, 1, said)
+        self.assertEqual(len(said["faults"]), 2, said)
+        self.assertTrue(any("target" in fault for fault in said["faults"]), said)
+        self.assertTrue(any("`check.command`" in fault for fault in said["faults"]), said)
+        self.assertEqual(proposals(scene), before)
+        code, said = amending(scene, reason="", command="")  # each field its own fault, the target found
+        self.assertEqual((code, len(said["faults"])), (1, 2), said)
+        code, said = amending(scene, reason="Two\nlines.", check={"how": "seen", "command": "true"})
+        expected = [words.EXPECTED["reason-line"], words.EXPECTED["amend-how"]]
+        self.assertEqual((code, len(said["faults"])), (1, 2), said)
+        self.assertTrue(all(any(rule in fault for fault in said["faults"]) for rule in expected), said)
+
+    def test_a_plan_whose_approved_proposal_is_gone_is_refused_unbound(self):
+        scene, _ = tasked(self)
+        root = claims.load(scene.project).frames[""]
+        ident = writer.approved_of(scene.where, root, plan_of(scene, TASK))["id"]
+        (scene.where / machine.PROPOSALS / f"{ident}.json").write_text("{}\n", "utf-8")  # another hand's, unreadable
+        code, said = amending(scene)
+        self.assertEqual(code, 1, said)
+        self.assertEqual(said["faults"], [words.PROPOSAL_FAULT.format(reason=words.AMEND_UNBOUND)])
+
+    def test_a_handle_from_another_project_is_refused_unnamed(self):
+        scene, _ = tasked(self)
+        other = Scene(self)
+        other.write("README.md", "Another project.\n")
+        file = other.outside / "amend.json"
+        held = {"target": handle_of(scene, R), "reason": "Why.", "check": {"how": "command", "command": "true"}}
+        file.write_text(json.dumps(held), "utf-8")
+        code, said = other.by_hand("amend", str(file))
+        self.assertEqual(code, 1, said)
+        self.assertEqual(said["faults"], [words.PROPOSAL_FAULT.format(reason=words.AMEND_TARGET)])
+        self.assertNotIn(R, json.dumps(said, ensure_ascii=False))
+
+    def test_a_reason_may_hold_the_line_separator(self):
+        scene, _ = tasked(self)
+        reason = "The guide now states the rule · a line check can verify it directly."
+        code, said = amending(scene, reason=reason)
+        self.assertEqual(code, 0, said)
+        self.assertEqual(kept(scene, said["id"])["reason"]["words"], reason)  # kept as sent, drawn safe where shown
+        self.assertEqual(words.unseparated(reason), reason.replace(" · ", " - "))
+
+    def test_the_command_is_kept_byte_for_byte(self):
+        scene, _ = tasked(self)
+        command = "grep -Fxq 'A «failed» command returns to the builder.' docs/guide.md"
+        code, said = amending(scene, command=command)
+        self.assertEqual(code, 0, said)
+        self.assertIn(command, [hold.get("command") for hold in kept(scene, said["id"])["holds"]])
+        self.assertEqual(approved(scene, said["id"])[0], 0)
+        self.assertIn(command, [hold.get("command") for hold in holds(scene)])
+
+    def test_the_agent_is_given_each_readings_handle(self):
+        scene, handle = tasked(self)
+        part = claims.claim_id("", R, plan_of(scene, TASK))
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", "reading-" + part[:16]: "gap"}})
+        done_turn(scene, handle)
+        turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
+        aside = turn.get("aside") or []
+        self.assertIn(words.amend_way(R, handle_of(scene, R)), aside)
+        self.assertNotIn(words.amend_way(S, handle_of(scene, S)), aside)  # a check that passed is none to amend
+
+    def test_the_new_command_keeps_what_it_replaces(self):
+        scene, _ = tasked(self)
+        code, said = amending(scene)
+        items = kept(scene, said["id"])[writer.LEDGER]["items"]
+        self.assertEqual([each.get(ledger.REPLACES) for each in items if each["id"] == "R.amend1"], ["R"])
+        self.assertEqual(approved(scene, said["id"])[0], 0)
+        ours = next(hold for hold in holds(scene) if hold["words"] == R)
+        self.assertEqual(ours["ledger"]["id"], "R.amend1")
+        self.assertNotIn(ledger.REPLACES, ours["ledger"])  # the frame keeps the shape every release reads
+
+    def test_approving_an_unrelated_plan_leaves_a_pending_amendment_valid(self):
+        scene, _ = tasked(self)
+        code, said = amending(scene)
+        self.assertEqual(code, 0, said)
+        task = declared("UPH", "The tool prints help.")
+        verb = entry("H1", "Help lists every verb.", rests=[on_item("UPH")])
+
+        unrelated = scene.propose(lay([task, verb], [("The help shows each verb.", ["H1"])], title="Help"))
+        self.assertEqual(approved(scene, unrelated["id"])[0], 0)
+        code, done = approved(scene, said["id"])
+        self.assertEqual(code, 0, done)
+        self.assertIn(R, [hold["words"] for hold in holds(scene)])
+
+    def test_an_amend_whose_plan_changed_writes_nothing(self):
+        scene, _ = tasked(self)
+        first = amending(scene)[1]
+        second = amending(scene, said=S)[1]
+        self.assertEqual(approved(scene, second["id"])[0], 0)  # its plan changed by another amend of it
+        code, said = approved(scene, first["id"])
+        self.assertEqual((code, said["said"]), (1, words.AMEND_STALE))
+        self.assertNotIn(R, [hold["words"] for hold in holds(scene)])
+
+    def test_an_amend_approved_once_writes_nothing_again(self):
+        scene, _ = tasked(self)
+        said = amending(scene)[1]
+        self.assertEqual(approved(scene, said["id"])[0], 0)
+        before = claims.load(scene.project).frames[""]
+        code, again = approved(scene, said["id"])
+        self.assertEqual((code, again["said"]), (1, words.AMEND_STALE))
+        self.assertEqual(claims.load(scene.project).frames[""], before)
+
+    def test_an_approved_amend_opens_its_work_again_until_done(self):
+        scene, handle = tasked(self)
+        self.assertNotIn("decision", done_turn(scene, handle))  # P done, every check passing
+        key = (
+            "",
+            claims.row_id("", next(r for r in claims.load(scene.project).frames[""]["claims"] if r["words"] == P)),
+        )
+        self.assertFalse(hooks.see(scene.project).pieces[key].moved)
+        ran = scene.outside / "ran"
+        said = amending(scene, command=f"touch {ran}")[1]
+        self.assertEqual(approved(scene, said["id"])[0], 0)
+        now = hooks.see(scene.project).pieces[key]
+        self.assertTrue(now.done and now.moved)  # its done no longer stands
+        self.assertFalse(ran.exists())
+        scene.hook("UserPromptSubmit", prompt="Again.")
+        scene.shell(f": frame-loop done {handle_for(scene, P)}", call="again")
+        scene.hook("Stop", stop_hook_active=False)
+        self.assertTrue(ran.exists())  # run at the fresh done
+        self.assertFalse(hooks.see(scene.project).pieces[key].moved)
+
+    def test_the_agent_is_told_to_declare_the_work_done_again(self):
+        scene, handle = tasked(self)
+        done_turn(scene, handle)
+        said = amending(scene)[1]
+        self.assertEqual(approved(scene, said["id"])[0], 0)
+        told = scene.hook("UserPromptSubmit", prompt="I approved the plan.")
+        context = told.get("hookSpecificOutput", {}).get("additionalContext", "")
+        self.assertIn(words.amend_done_again(P, handle_for(scene, P)), context)
+        scene.shell(f": frame-loop done {handle_for(scene, P)}", call="again")
+        scene.hook("Stop", stop_hook_active=False)
+        later = scene.hook("UserPromptSubmit", prompt="Next.")
+        self.assertNotIn(words.amend_done_again(P, handle_for(scene, P)), json.dumps(later, ensure_ascii=False))
+
+    def test_the_replaced_readings_results_stay(self):
+        scene, handle = tasked(self)
+        done_turn(scene, handle)
+        part = claims.claim_id("", R, plan_of(scene, TASK))
+        files = [scene.where / machine.READINGS, *sorted((scene.where / machine.READINGS_DIR).glob("*.jsonl"))]
+
+        def readings_of_r() -> list:
+            rows = [json.loads(line) for path in files if path.is_file() for line in path.read_text().splitlines()]
+            return [row for row in rows if row.get("claim") == part]
+
+        before = readings_of_r()
+        self.assertTrue(before)
+        said = amending(scene)[1]
+        self.assertEqual(approved(scene, said["id"])[0], 0)
+        self.assertEqual(readings_of_r(), before)
+
+
+if __name__ == "__main__":
+    unittest.main()

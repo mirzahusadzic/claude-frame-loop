@@ -217,6 +217,7 @@ frame-loop · {n} {files} changed · no piece carried
 file
 files
 frame-loop: «{words}» · {state}
+frame-loop: «{words}» · to check it by a command, amend target {handle}
 frame-loop: piece «{words}» · {state} · {why}
 frame-loop: pieces {pieces} · each changed {files}
 frame-loop · {n} {files} replaced · {m} passed {pieces} not read again
@@ -331,6 +332,7 @@ frame-loop: its check reads about {n} reader calls at this turn's end
 nothing it read passed
 frame-loop · approved · handles:
   handle: {handle} · {words}
+frame-loop: «{words}» · its check amended · not done, handle {handle}
 frame-loop: marker · not read · {why}
 ````
 
@@ -425,6 +427,8 @@ frame-loop: propose · «{words}» · one command beneath it · make it the task
 {id} · rests on {path} · not a file of the project
 {id} · rests on {path} · line {n} past its end
 {id} · id taken by «{words}»
+`target` · no check here, read in the work of an open row of a plan approved here, has it
+`target` · the proposal its plan was approved from is no longer kept · propose the plan again
 ````
 
 ### Names: the rules a proposal's field keeps
@@ -437,6 +441,8 @@ an object of {keys}
 an empty object
 {shown}…
 words on one line, with no line break, control or separator
+words on one line, with no line break or control
+"command"
 a list of one or more lines of words
 a list
 a list of one or more
@@ -517,7 +523,7 @@ frame-loop: Git filters · trusted · snapshots run them
 frame-loop: Git filters · not trusted · snapshots do not run them
 on
 off
-usage: hooks/hand.sh propose <file> [--again] | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off | filters on|off | status | where | line <session id> | look [--session <id> --waiting <ids>]
+usage: hooks/hand.sh propose <file> [--again] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off | filters on|off | status | where | line <session id> | look [--session <id> --waiting <ids>]
 frame-loop: approvals and switch · kept by an earlier release · start afresh · check off
 ````
 
@@ -533,6 +539,7 @@ no digests shown
 proposal {id} changed after shown · shown again
 no such item {ticked}
 would be left out · {fault}
+its plan changed after the amend
 ````
 
 ### Names: why the person's own hand is refused

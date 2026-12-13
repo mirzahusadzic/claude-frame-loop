@@ -393,6 +393,8 @@ BLOCK_NO_PIECE = "no piece"  # beside a task no piece rests on
 BLOCK_DUE = "next turn's end"  # a task every piece under it passed, its own words not read yet
 # The same task as the session is told it, at its next prompt: the way on, and the close by the reason alone.
 CLOSE_WAY = "frame-loop: «{words}» · {state}"
+# A check read in the work that did not pass, with the handle `amend` takes to check it by a command instead.
+AMEND_WAY = "frame-loop: «{words}» · to check it by a command, amend target {handle}"
 # What the session does next, by the state or cause it reads: one table, told once as a session starts, after it the
 # two markers, the propose road and the close as it stands. Never again at a stop.
 NEXT_ACTS_HEAD = "frame-loop · next acts"
@@ -491,6 +493,7 @@ READER_UNKNOWN = _said("reader", "unknown", "FRAME_LOOP_READER={reader}")
 COMPOSED = frozenset(
     {
         *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "NOTHING_TICKED", "UNWRITTEN", "NOT_SHOWN"),
+        "AMEND_STALE",
         *("CHANGED_SINCE_SHOWN", "NO_ITEM", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED"),
         *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_UNRUN", "MARKER_NOT_ALONE"),
         *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
@@ -567,6 +570,8 @@ CARRIES_UNKNOWN = MARKER_REFUSED.format(why=MARKER_WHY["unknown"])
 CARRIES_AMBIGUOUS = MARKER_REFUSED.format(why=MARKER_WHY["ambiguous"])
 HANDLES_PIECES = "frame-loop · approved · handles:"
 HANDLE_LINE = "  handle: {handle} · {words}"
+# A piece done before an approved amend changed its check: its done no longer stands, told at each prompt till done.
+AMEND_DONE_AGAIN = "frame-loop: «{words}» · its check amended · not done, handle {handle}"
 MARKER_UNRUN = MARKER_REFUSED.format(why=MARKER_WHY["unrun"])
 MARKER_NOT_ALONE = MARKER_REFUSED.format(why=MARKER_WHY["alone"])
 FAULTS += (CARRIES_UNKNOWN, CARRIES_AMBIGUOUS, MARKER_UNRUN, MARKER_NOT_ALONE)
@@ -658,6 +663,8 @@ INSIDE += (PROPOSAL_FAULT,)
 # rules word it. No example, no why, no advice: the rules themselves are the propose tool's.
 EXPECTED = {
     "line": "words on one line, with no line break, control or separator",
+    "reason-line": "words on one line, with no line break or control",
+    "amend-how": '"command"',
     "lines": "a list of one or more lines of words",
     "list": "a list",
     "claims": "a list of one or more",  # a frame file's claims, and a ledger's items
@@ -732,6 +739,9 @@ PROPOSED = "frame-loop · proposal {id}: kept"
 CLOSE_PASSED = "frame-loop: «{words}» · passed · not closed"  # a task a close names
 NOT_PROPOSED = "frame-loop: propose · not kept"
 FAULTS += (NOT_PROPOSED,)
+# `amend`: one check of an approved plan, read in the work, kept as a proposal checking it by a command instead.
+AMEND_TARGET = "`target` · no check here, read in the work of an open row of a plan approved here, has it"
+AMEND_UNBOUND = "`target` · the proposal its plan was approved from is no longer kept · propose the plan again"
 # Rows that may say more than one thing: a head with how many and what sending it again does, and a line a row.
 SEVERAL = "frame-loop: propose · not kept · {n} of {m} rows may say several things · sent again, kept as written"
 SEVERAL_ROW = "frame-loop: propose · «{words}» · one claim a row"
@@ -751,6 +761,7 @@ FAULTS += tuple(
 )
 # A plan that would leave its frame out once set into it, said as the frame's own fault would say it.
 FAULTS += tuple(PROPOSAL_FAULT.format(reason=reason) for reason in (PUT_WITH_NONE, CHECK_WITH_NONE, LEDGER_REF_NONE))
+FAULTS += tuple(PROPOSAL_FAULT.format(reason=reason) for reason in (AMEND_TARGET, AMEND_UNBOUND))
 
 # The writer and the switch: the person's own hand, which the band calls. A hook never says these.
 # A proposal of pieces approved, in the person's voice: the plan in one count of its tasks and commands, and each of
@@ -788,12 +799,14 @@ APPROVE_WHY = {
     "changed": "proposal {id} changed after shown · shown again",
     "no-item": "no such item {ticked}",
     "left-out": "would be left out · {fault}",
+    "amended": "its plan changed after the amend",
 }
 FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])
 PIECE_WHOLE = APPROVE_REFUSED.format(why=APPROVE_WHY["whole"])
 NO_PROPOSAL = APPROVE_REFUSED.format(why=APPROVE_WHY["none"])
 NOTHING_TICKED = APPROVE_REFUSED.format(why=APPROVE_WHY["unticked"])
 UNWRITTEN = APPROVE_REFUSED.format(why=APPROVE_WHY["unwritten"])
+AMEND_STALE = APPROVE_REFUSED.format(why=APPROVE_WHY["amended"])
 NOT_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["unshown"])
 CHANGED_SINCE_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["changed"])
 NO_ITEM = APPROVE_REFUSED.format(why=APPROVE_WHY["no-item"])
@@ -815,7 +828,8 @@ OFF = "off"
 # The command line's usage, one line naming every verb, printed where it is given words it does not take; who may call
 # which is said by each refusal itself.
 USAGE = (
-    "usage: hooks/hand.sh propose <file> [--again] | approve <proposal> --ticked 0,2 --shown <digest> "
+    "usage: hooks/hand.sh propose <file> [--again] | amend <file> | approve <proposal> --ticked 0,2 "
+    "--shown <digest> "
     "| show <proposal> | switch on|off | filters on|off | status | where | line <session id> "
     "| look [--session <id> --waiting <ids>]"
 )
@@ -826,6 +840,7 @@ RESTORED = "frame-loop: {things} · put back"
 FAULTS += (RESTORED, WORD_SET_ASIDE)
 FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, NOTHING_TICKED, UNWRITTEN, NOT_SHOWN)
 FAULTS += (CHANGED_SINCE_SHOWN, NO_ITEM, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED)
+FAULTS += (AMEND_STALE,)
 FAULTS += (NOT_TAKEN,)
 
 # To the models the tool asks: the writer and the readers. None of these reaches a session or the person.
@@ -1050,6 +1065,7 @@ TOLD = (
             FILE_ONE,
             FILE_MANY,
             CLOSE_WAY,
+            AMEND_WAY,
             PIECE_LINE,
             PIECES_OVERLAP,
             WHOLE_REPLACED,
@@ -1109,6 +1125,7 @@ TOLD = (
             NOTHING_BOUGHT,
             HANDLES_PIECES,
             HANDLE_LINE,
+            AMEND_DONE_AGAIN,
             MARKER_REFUSED,
         ),
     ),
@@ -1158,6 +1175,8 @@ TOLD = (
             LEDGER_NO_FILE,
             LEDGER_PAST_END,
             LEDGER_ID_TAKEN,
+            AMEND_TARGET,
+            AMEND_UNBOUND,
         ),
     ),
     (
@@ -2113,6 +2132,20 @@ def piece_unjudged(said: str) -> str:
 
 def close_way(said: str, state: str) -> str:
     return CLOSE_WAY.format(words=inert(said), state=state)
+
+
+def amend_way(said: str, handle: str) -> str:
+    return AMEND_WAY.format(words=inert(said), handle=handle)
+
+
+def amend_done_again(said: str, handle: str) -> str:
+    return AMEND_DONE_AGAIN.format(words=inert(said), handle=handle)
+
+
+def unseparated(said: str) -> str:
+    """Words from outside that may hold the separator of the tool's own lines, as a reason may, made safe to set into
+    one: the separator drawn as a dash, so it never forges a piece of the line."""
+    return said.replace(SEP, " - ")
 
 
 def open_task(n: int, said: str, state: str = "open", detail: Optional[str] = None, extra: bool = False) -> str:

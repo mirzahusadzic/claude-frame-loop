@@ -31,6 +31,8 @@ LEDGER = "ledger"  # an item's labels from the ledger it was built from, in a pr
 PIECE_KEYS = ("found", "ledger")  # a proposal of pieces keeps the items found and the ledger it was built from
 NAMED = re.compile(r"(\d+)\.json")  # a proposal's own name
 PROPOSAL_BYTES = 1 << 20  # a proposal is read up to this, and none past it
+AMEND = "amend"  # what an amend of one check keeps beside the plan it rebuilds: whose it is and what it rests on
+AMEND_KEYS = ("target", "replaces", "by", "piece", "base")
 
 
 class Refused(Exception):
@@ -152,6 +154,49 @@ def read(where: Path, ref: str) -> Optional[tuple[dict, bytes]]:
     return (held, raw) if not faults(held) and held.get("id") == ref else None
 
 
+def amend_base(root: Optional[dict], plan: str, ticks) -> str:
+    """What an amend rests on: its plan's own rows, checks and items found as the frame holds them, and the person's
+    ticks of them and of their checks closed, so a change to that plan alone stales it, never another's approval."""
+    mine = claims.only(root or claims.empty_pieces(""), plan)
+    own = set(claims.ticks("", mine))
+    own |= {
+        claims.part_tick("", row, part["words"])
+        for row in mine["claims"]
+        for part in (row.get(LEDGER) or {}).get("parts") or []
+    }
+    return claims.digest(AMEND, mine["claims"], mine["holds"], mine.get(claims.FOUND, []), sorted(own & set(ticks)))
+
+
+def approved_of(where: Path, root: dict, plan: str) -> Optional[dict]:
+    """The proposal of pieces a plan was approved from, as the frame holds it now: the newest of that plan whose rows,
+    checks and items found, by their ids, are those the frame holds of it. None where no such proposal is kept."""
+    mine = claims.only(root, plan)
+    held = ledger.held_as(
+        {key: [_bare_of(each) for each in mine.get(key) or []] for key in ("claims", "holds", claims.FOUND)}
+    )
+    folder = where / machine.PROPOSALS
+    names = (
+        sorted((int(match.group(1)) for match in map(NAMED.fullmatch, machine.names(folder)) if match), reverse=True)
+        if folder.is_dir()
+        else []
+    )
+    for number in names:
+        found = read(where, str(number))
+        if found is None or found[0].get("kind") != "piece":
+            continue
+        each, raw = found
+        if each.get("plan", shown(raw)[:16]) != plan:
+            continue
+        if ledger.held_as({"claims": each["items"], "holds": each["holds"], claims.FOUND: each["found"]}) == held:
+            return each
+    return None
+
+
+def _bare_of(thing: dict) -> dict:
+    """A row, check or item found as its proposal holds it: without the plan the frame marks it with."""
+    return {key: value for key, value in thing.items() if key != "plan"}
+
+
 def shown(raw: bytes) -> str:
     """What the picker shows a proposal by: the digest of its bytes. The writer writes only where the file holds what
     it names."""
@@ -226,6 +271,10 @@ def tick(
         proposal, raw = held
         if seen != shown(raw):
             raise Refused(words.changed_since_shown(proposal["id"]))
+        if AMEND in proposal:  # its plan as the amend found it, or nothing: another plan's approval leaves it standing
+            base = amend_base(claims.load(project).frames.get(""), proposal["plan"], approval.read(where).ticks)
+            if base != proposal[AMEND]["base"]:
+                raise Refused(words.AMEND_STALE)
         plan = proposal["plan"] if "plan" in proposal else shown(raw)[:16]
         current, current_from = finished_now() if finished_now is not None else (finished, finished_from)
         done, digests, sets = _written(project, where, proposal, ticked, plan, set(current), current_from, seen)
@@ -881,7 +930,7 @@ def close_faults(draft: dict, frame: Optional[dict]) -> list[str]:
         claims.one_line(draft["title"], "title")
         reason = draft["reason"]
         claims.keys_of(reason, "reason", ("words", "about"), ("kept",))
-        claims.one_line(reason["words"], "reason.words")
+        claims.reason_line(reason["words"], "reason.words")
         about = abouts(reason)
         claims.need(len(about) > 0, "reason.about", "lines", reason.get("about"))
         for each in about:
@@ -993,7 +1042,7 @@ def _closed_frame(frame: dict, proposal: dict) -> dict:
         each not in frame.get(claims.FOUND, []) for each in proposal.get("found", [])
     ):
         raise Refused(words.UNWRITTEN)
-    ground = words.RECOIL_DISMISSED.format(words=proposal["reason"]["words"])
+    ground = words.RECOIL_DISMISSED.format(words=words.unseparated(proposal["reason"]["words"]))
     named = set(abouts(proposal["reason"]))
     return {
         **frame,
@@ -1041,7 +1090,7 @@ def _dismissed(proposal: dict) -> dict:
     if reason is None or not reason.get("kept"):
         return {}
     kept = [item for item in proposal["items"] if item["owner"] == "parts" and item["words"] == reason["about"]]
-    return {each["words"]: words.RECOIL_DISMISSED.format(words=reason["words"]) for each in kept}
+    return {each["words"]: words.RECOIL_DISMISSED.format(words=words.unseparated(reason["words"])) for each in kept}
 
 
 def _risks(proposal: dict) -> set:
@@ -1068,7 +1117,7 @@ def _form(proposal) -> None:
     closing = isinstance(proposal, dict) and proposal.get("kind") == CLOSE
     taking = isinstance(proposal, dict) and proposal.get("kind") == TAKE
     more = PIECE_KEYS if built else ((claims.FOUND,) if closing or taking else ())
-    claims.keys_of(proposal, words.PROPOSAL_ITSELF, KEYS + more, ("id", "plan"))
+    claims.keys_of(proposal, words.PROPOSAL_ITSELF, KEYS + more, ("id", "plan", AMEND) if built else ("id", "plan"))
     claims.need(proposal["kind"] in KINDS, "kind", "kind", proposal["kind"])
     claims.need(claims.is_place(proposal["place"]), "place", "place", proposal["place"])
     claims.need(proposal["place"] == "", "place", "piece-root", proposal["place"])  # flat work: a piece at the root
@@ -1085,7 +1134,7 @@ def _form(proposal) -> None:
         claims.need(
             proposal["reason"].get("kept", True) is True, "reason.kept", "kept-true", proposal["reason"].get("kept")
         )
-        claims.one_line(proposal["reason"]["words"], "reason.words")
+        claims.reason_line(proposal["reason"]["words"], "reason.words")
         if closing or taking:
             claims.need(len(abouts(proposal["reason"])) > 0, "reason.about", "lines", proposal["reason"]["about"])
             for each in abouts(proposal["reason"]):
@@ -1100,6 +1149,11 @@ def _form(proposal) -> None:
         raise claims.Unformed("reason", "keys", proposal["reason"], (("words", "about"), ("kept",)))
     if built:
         _piece(proposal)
+    if AMEND in proposal:  # an amend: the check it rebuilds, the plan it is laid out again under, and that plan's base
+        claims.keys_of(proposal[AMEND], AMEND, AMEND_KEYS)
+        for key in AMEND_KEYS:
+            claims.one_line(proposal[AMEND][key], f"{AMEND}.{key}")
+        claims.need("plan" in proposal, "plan", "line", proposal.get("plan"))
 
 
 def _close_form(proposal: dict) -> None:

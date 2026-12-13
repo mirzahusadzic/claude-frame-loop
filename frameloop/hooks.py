@@ -49,6 +49,7 @@ HOST_PROJECT = "CLAUDE_PROJECT_DIR"  # the session's folder as the host gives ev
 TENSION = ("open", "fulfilled", "rest")  # the band's counts: open holds unread and unticked claims too
 # What the band counts beside them: pieces waiting on the switch, rows opened, files outside the plan, commands and
 # rules that did not hold, frame files left out, and files not as approved; the last three stand until mended.
+AMENDED = re.compile(r"\.amend\d+$")  # the id an amend gives the command that takes a reading's place
 FLAGS = ("off", "opened", "outside", "unplanned", "failing", "leftout", "unlike")
 AS_WAS = object()  # an event with nothing for the band to show: its line or alert stays as it was
 
@@ -353,9 +354,10 @@ def prompt(event: dict, project: Path) -> tuple:
         for each in frame["claims"]
     }
     pairs = [(owned[cid], named[cid]) for cid in started if cid in named]
-    if pairs:  # each piece's handle, for the session alone: the person declares nothing
+    again = _amended(seen)  # a piece an approved amend opened again: its done stands no more
+    if pairs or again:  # each piece's handle, for the session alone: the person declares nothing
         context = out.get("hookSpecificOutput", {}).get("additionalContext")
-        text = "\n".join(filter(None, [context, words.handles_now(pairs)]))
+        text = "\n".join(filter(None, [context, words.handles_now(pairs) if pairs else "", *again]))
         out = {**out, **_context("UserPromptSubmit", text)}
     return out, AS_WAS, seen, _anchor(closed or looked), _alert(_persons([*lines, *late]))
 
@@ -1147,6 +1149,38 @@ def _tasks(seen: Seen) -> tuple[list, dict]:
     return piece.numbered(seen.tree)
 
 
+def _amend_ways(seen: Seen, parts: Optional[dict]) -> list[str]:
+    """For the session alone: each check of a piece read in the work now that did not pass, with the handle `amend`
+    takes to check it by a command instead."""
+    handles = {
+        (row["words"], part["words"]): handle for handle, (row, part) in reading.check_handles(seen.tree).items()
+    }
+    return [
+        words.amend_way(said, handles[(piece_, said)])
+        for piece_, read in (parts or {}).items()
+        for said, outcome, _ in read
+        if outcome in reading.HINTED and (piece_, said) in handles
+    ]
+
+
+def _amended(seen: Seen) -> list[str]:
+    """For the session alone, at each prompt: each piece declared done before an approved amend changed its check,
+    as its new command's id shows (`ledger.REPLACES` in the plan's ledger, `.amend` in the frame), whose done stands no
+    more, with its handle, till it is declared done again."""
+    root = seen.tree.frames.get("")
+    if root is None:
+        return []
+    named = {cid: handle for (_, cid), handle in reading.handles(seen.tree).items()}
+    amended = {hold.get("piece") for hold in root["holds"] if AMENDED.search((hold.get("ledger") or {}).get("id", ""))}
+    found = []
+    for row in root["claims"]:
+        cid = claims.row_id("", row)
+        now = seen.pieces.get(("", cid))
+        if row["words"] in amended and row["narrows"] is None and now is not None and now.done and now.moved:
+            found.append(words.amend_done_again(row["words"], named.get(cid, cid[:6])))
+    return found
+
+
 def _row_key(seen: Seen, said: str) -> tuple:
     """The key a root row's words are read by: the root's place with the row's plan-scoped id."""
     claim = next(each for each in seen.tree.frames[""]["claims"] if each["words"] == said)
@@ -1272,6 +1306,7 @@ def _pieces_block(
         if ((state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_NO_PIECE)
         and (listed is None or n in listed)
     ]
+    settled += _amend_ways(seen, parts)
     read = bool(parts or rows)
     unbought = bool(took.called and rows) and not any(outcome == "rests" for _, outcome, _ in rows)  # spent for none
     block = words.pieces_block(
