@@ -87,6 +87,11 @@ class HistoryTests(unittest.TestCase):
         history.store(where, rows)
         self.assertEqual((where / history.NAME).read_bytes(), FIXTURE.read_bytes())
 
+    def test_the_fixture_keeps_the_switch_the_persons_writer_makes_on(self):
+        """Crossings recalls only where the switch beside the history reads on, as `machine.set_switch` writes it."""
+        switch = FIXTURE.parent / machine.SWITCH
+        self.assertEqual(switch.read_bytes(), machine.SWITCH_TEXT[True].encode("utf-8"))
+
     def test_each_check_read_now_adds_one_row(self):
         scene, _ = turned(self)
         kept = readings(scene.where)
