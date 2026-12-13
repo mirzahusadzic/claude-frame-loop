@@ -139,7 +139,16 @@ class CountTests(unittest.TestCase):
         held = line(scene)
         self.assertEqual(
             held["flags"],
-            {"off": 1, "opened": 0, "outside": 0, "unplanned": 0, "failing": 1, "leftout": 0, "unlike": 0},
+            {
+                "off": 1,
+                "opened": 0,
+                "outside": 0,
+                "unplanned": 0,
+                "failing": 1,
+                "leftout": 0,
+                "unlike": 0,
+                "unlinked": 0,
+            },
         )  # D done and waiting on the switch to be read; C's command did not hold
         self.assertEqual(scene.by_hand("line", scene.session)[1]["flags"], held["flags"])
 
