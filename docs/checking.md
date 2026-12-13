@@ -257,8 +257,8 @@ Claude goes on with these.
   was not seen or not sure, the task stays open. Under a task stands each row of its work that did not hold, with its
   own state, and nothing under one you closed.
 - **Then the checks,** those that held in one count, and each that did not, whole.
-- **What else it found** stands under the tasks, without the tool's name, as «3 files changed · no piece carried» for
-  work changed while no piece was carried.
+- **What else it found** stands under the tasks, without the tool's name, as «3 files’ changes weren’t linked to a
+  task» for work changed while no piece was carried and a task stood open.
 - **Where the turn is held open,** a last line says so, and the agent reads this same block. The band sends it as its
   message to the agent, and that message is where you read it.
 - **Until no such line is left.** Those files stay in the block at every later turn's end, and counted on the band,
@@ -294,8 +294,8 @@ Claude goes on with these.
 - **A task you closed** is never counted as passed. Where you closed any, `/frame-loop` leads with those settled, as
   `8 of 8 tasks settled · 4 passed · 4 closed by you`.
 - **What needs your eye.** The band draws that the check is off where work waits for it, and the counts of rows open
-  again, files outside the plan, files changed while no piece was carried, commands or rules that failed, frame files
-  left out, and files not as approved. Once every task has settled, the files changed while no piece was carried are
+  again, files outside the plan, files changed outside a task or not linked to one, commands or rules that failed,
+  frame files left out, and files not as approved. Once every task has settled, the files changed while no piece was carried are
   left to the block that told them.
 - **After you approve,** the band says what you approved, dim, for five seconds, and a warning takes its place.
 - **While a check runs.** It shows a spinner, `reading` with its calls so far of about how many, or the calls alone

@@ -16,7 +16,10 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 - **What a done will read.** The agent is told with its done about how many reader calls the check makes. The band
   counts those calls as the check runs.
 - <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
-  piece is carried, one line says how many files changed with no piece carried. The band shows it as its alert.
+  piece is carried, one line says how many files. While a task of the plan stands open it reads «3 files’ changes
+  weren’t linked to a task», and with every task settled «3 files changed outside a task».
+- **The first words stay.** The band shows that line as its alert, and each file keeps the words it was first told
+  by, so a task settled later never rewords it. The agent alone is told the precise reason, that no piece was carried.
 - **Told in the call.** An edit or a shell call that changes the plan's work while no piece is carried is told so in
   its own result, with the files it changed. A carry lasts into later turns until the piece's done or the next carry.
 - **No piece's for good.** Work done while no piece is carried is no piece's: it stands around a piece's lines as context, never as its change. A
