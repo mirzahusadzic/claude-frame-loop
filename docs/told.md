@@ -745,6 +745,8 @@ closed · nothing written
 not shown here
 Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change.
 the id of the proposal to withdraw, as the picker holds it
+Check one row of an approved plan by a command instead of a reading: `target`, the handle frame-loop gave for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. Once approved, the row’s piece opens again and needs its done again.
+Checked by a command now: 
 withdrawn · nothing written
 refused · no change of the person’s stands to proposal
 kept

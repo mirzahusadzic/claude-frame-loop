@@ -178,6 +178,14 @@ export const LABELS = {
     'from the picker or typed at the prompt, stands unanswered, and only where they asked to drop it altogether. ' +
     'Nothing of it is approved or written. Otherwise propose it again with their change.',
   withdrawId: 'the id of the proposal to withdraw, as the picker holds it',
+  // The amend tool: one check of an approved plan, read in the work, checked by a command instead, through the picker.
+  amendTool:
+    'Check one row of an approved plan by a command instead of a reading: `target`, the handle frame-loop gave ' +
+    'for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. ' +
+    'frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. ' +
+    'Once approved, the row’s piece opens again and needs its done again.',
+  // An amend in the picker: one row, the row checked by a command in place of a reading, asked yes like a risk.
+  amendRow: 'Checked by a command now: ',
   withdrawn: 'withdrawn · nothing written',
   withdrawRefused: 'refused · no change of the person’s stands to proposal',
   withdrawKept: 'kept',
@@ -301,4 +309,15 @@ export const SCHEMA = {
     },
   },
   required: ['title'],
+} as const
+
+// The amend tool's input: the check by its handle, why, and the command, and nothing else, as `amend` refuses more.
+export const AMEND_SCHEMA = {
+  type: 'object',
+  properties: {
+    target: text,
+    reason: text,
+    check: { type: 'object', properties: { how: { enum: ['command'] }, command: text }, required: ['how', 'command'] },
+  },
+  required: ['target', 'reason', 'check'],
 } as const

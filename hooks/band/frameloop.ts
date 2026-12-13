@@ -307,6 +307,8 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
   const ids = new Set(found.map(each => str(each.id)))
   const resting = (x: unknown) => list(x).map(obj).filter(r => r.kind === 'item' && ids.has(str(r.id))).map(r => str(r.id))
   // what rests on each found item: any row, part, check or other found item of the plan
+  const a = p.amend === null || typeof p.amend !== 'object' ? null : obj(p.amend)
+  const by = a ? ledger.get(str(a.by)) : undefined // the new command's item, which names the reading it replaces
   const rested = new Set([...list(p.items).map(obj).flatMap(i => [...resting(obj(i.ledger).rests), ...list(obj(i.ledger).parts).flatMap(part => resting(obj(part).rests))]),
     ...list(p.holds).flatMap(h => resting(obj(obj(h).ledger).rests)), ...found.flatMap(f => resting(f.rests))])
   return {
@@ -317,5 +319,6 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
       // the files it rests on, by the lines of them it names
       paths: [...new Set(list(f.rests).map(obj).filter(r => r.kind === 'lines').map(r => str(r.path)))],
     })),
+    ...(a && by ? { amend: { piece: str(a.piece), words: str(by.words), reads: str(obj(by.check).words), command: str(obj(by.check).command) } } : {}),
   }
 }

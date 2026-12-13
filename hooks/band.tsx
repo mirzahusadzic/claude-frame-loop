@@ -3,8 +3,8 @@ import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
 import { argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
-import type { Ran, Word } from './band/frameloop'
-import { LABELS, SCHEMA } from './band/labels'
+import type { Proposed, Ran, Word } from './band/frameloop'
+import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
 import { changeTold, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from './band/picker'
 import type { Effect, Event } from './band/picker'
@@ -17,6 +17,9 @@ import type { Open, Picker, Seat } from '../types'
 // through `hooks/hand.sh`, writes and says everything else.
 const TOOL = 'mcp__frame-loop__propose'
 const WITHDRAW = 'mcp__frame-loop__withdraw'
+// matched as a pattern: the host types a tool's name only once it has loaded the tool, so a new one types as any
+const AMEND = /^mcp__frame-loop__amend$/
+const AMEND_FIELDS = ['target', 'reason', 'check'] as const
 const FIELDS = ['title', 'items', 'order', 'reason'] // the ledger, as the session answers the prompt with it
 // The picker's pane: one, by this id, opened with the keyboard asked for, closed by esc as the person's own close.
 const PANE = 'picker'
@@ -292,6 +295,22 @@ const dispatch = async ($: $, event: Event): Promise<string[]> => {
 const refresh = async ($: $, o: Open, drawn = false) => {
   const got = await show($, o.id)
   if (got && (drawn || got.shown !== o.shown || got.check !== o.check)) await dispatch($, { type: 'reshown', id: o.id, ...got })
+}
+// A proposal `propose` or `amend` kept, opened in the picker at once: the call's result says where it stands, or why it
+// could not be placed.
+const placed = async ($: $, verb: string, got: Extract<Proposed, { kind: 'stored' }>) => {
+  const shownNowIs = await show($, got.id)
+  if (!shownNowIs) return { deny: faultLine(verb, `${LABELS.cannotRun}: ${pathOf(folder, 'proposals', `${got.id}.json`)}`) }
+  const notes = await dispatch($, { type: 'proposed', id: got.id, ...shownNowIs })
+  const now = await read($, picker)
+  const told = (text: string) => ({ result: [got.said, ...notes, text, LABELS.pickerActs, LABELS.asked].filter(Boolean).join('\n') })
+  if (now.open?.id === got.id) return told(LABELS.opened)
+  const at = now.waiting.findIndex(w => w.id === got.id)
+  if (now.open && at >= 0) {
+    const ahead = [now.open.id, ...now.waiting.slice(0, at).map(w => w.id)].join(', ')
+    return told(`${LABELS.waitsBehind} ${ahead} · ${LABELS.waits}`)
+  }
+  return { deny: [got.said, ...notes, faultLine('picker', LABELS.unplaced)].filter(Boolean).join('\n') }
 }
 // The one line that tells what the person approved, with the count of its tasks as its sentence counts them, drawn
 // until their next prompt.
@@ -573,6 +592,7 @@ export const register: Register = on => {
     await $.tool.register({ name: 'propose', description: LABELS.tool, inputSchema: SCHEMA, isDeferred: false }).catch(() => undefined)
     const withdrawSchema = { type: 'object', properties: { id: { type: 'string', description: LABELS.withdrawId } }, required: ['id'] } as const
     await $.tool.register({ name: 'withdraw', description: LABELS.withdrawTool, inputSchema: withdrawSchema, isDeferred: false }).catch(() => undefined)
+    await $.tool.register({ name: 'amend', description: LABELS.amendTool, inputSchema: AMEND_SCHEMA, isDeferred: false }).catch(() => undefined)
     await $.command.register({ name: 'frame-loop', description: LABELS.command, argumentHint: '[on|off]' })
     void where($)
     $.clock.every(1000, () => tick($))
@@ -606,19 +626,24 @@ export const register: Register = on => {
       await update($, approvedAsked, () => '')
     }
     if (got.kind !== 'stored') return { deny: got.kind === 'failed' ? faultLine('propose', `${LABELS.cannotRun}: ${got.text}`) : got.text }
-    const shownNowIs = await show($, got.id)
-    if (!shownNowIs) return { deny: faultLine('propose', `${LABELS.cannotRun}: ${pathOf(folder, 'proposals', `${got.id}.json`)}`) }
-    const notes = await dispatch($, { type: 'proposed', id: got.id, ...shownNowIs })
-    const now = await read($, picker)
-    const told = (text: string) => ({ result: [got.said, ...notes, text, LABELS.pickerActs, LABELS.asked].filter(Boolean).join('\n') })
-    if (now.open?.id === got.id) return told(LABELS.opened)
-    const at = now.waiting.findIndex(w => w.id === got.id)
-    if (now.open && at >= 0) {
-      const ahead = [now.open.id, ...now.waiting.slice(0, at).map(w => w.id)].join(', ')
-      return told(`${LABELS.waitsBehind} ${ahead} · ${LABELS.waits}`)
-    }
-    return { deny: [got.said, ...notes, faultLine('picker', LABELS.unplaced)].filter(Boolean).join('\n') }
+    return placed($, 'propose', got)
   }).catch(() => ({ deny: faultLine('propose', LABELS.cannotRun) }))
+
+  // The amend call: one check of an approved plan, read in the work, kept as that plan with a command in its place,
+  // and opened in the picker as one row, as a proposal is; the plan's own request is the command line's to find.
+  on('tool.call', { tool: AMEND }, async ($, e) => {
+    if (!(await where($))) return { deny: whyNot }
+    if (checking) return { deny: faultLine('amend', LABELS.checkRuns) } // nothing new while a check runs
+    const given = e as unknown as Record<string, unknown>
+    const fields = Object.fromEntries(AMEND_FIELDS.filter(k => k in given).map(k => [k, given[k]]))
+    const session = await $.session.id()
+    const draft = pathOf((await $.process.hookEnv()).CLAUDE_PLUGIN_DATA ?? '', 'drafts', `${isPlain(session, windowsNow()) ? session : 'session'}-amend.json`)
+    await $.fs.write(draft, `${JSON.stringify(fields, null, 2)}\n`)
+    const got = proposedOf(await run($, 'amend', [draft]))
+    if (got.kind === 'lay') return { deny: faultLine('amend', LABELS.cannotRun) } // amend lays out nothing: no prompt comes
+    if (got.kind !== 'stored') return { deny: got.kind === 'failed' ? faultLine('amend', `${LABELS.cannotRun}: ${got.text}`) : got.text }
+    return placed($, 'amend', got)
+  }).catch(() => ({ deny: faultLine('amend', LABELS.cannotRun) }))
 
   // The pane's ring walks the list as the host moves it, each stop an element of the host's. A move onto the header is
   // the person's up, onto the last line their down, and the ring stays where it is while the cursor moves; the ring

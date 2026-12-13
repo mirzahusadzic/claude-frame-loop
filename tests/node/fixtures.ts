@@ -63,3 +63,11 @@ export const QUIET_FILE = { ...PIECES_FILE, id: 'p3', items: PIECES_FILE.items.m
 // The band keeps a queue by place and kind: a plan as it would be read at another place, and at a third.
 export const ELSEWHERE = { ...PIECES_FILE, id: 'p2', place: 'web' }
 export const THIRD = { ...PIECES_FILE, id: 'p4', place: 'docs' }
+
+// An amend of the plan: its reading of the tags' order given way to a command, as `amend` keeps it beside the plan.
+const AMENDED = { ...labels('IM1.amend1'), words: 'add keeps every tag in order.', check: { how: 'command', words: 'add lists the tags in the order they were given.', command: "grep -Fxq 'tags in order' notes.md" }, replaces: 'IM1' }
+export const AMEND_FILE = {
+  ...PIECES_FILE, id: 'a1', reason: { words: 'The page now states it · a line check shows it.', about: 'add stores the tags given.' },
+  amend: { target: 'abc123', replaces: 'IM1', by: 'IM1.amend1', piece: 'add stores the tags given.', base: 'b'.repeat(64) },
+  ledger: { items: [AMENDED] },
+}

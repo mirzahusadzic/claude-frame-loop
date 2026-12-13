@@ -408,6 +408,8 @@ closed · nothing written · band.test.tsx › files changed while a proposal wa
 not shown here · unassigned
 Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change. · unassigned
 the id of the proposal to withdraw, as the picker holds it · unassigned
+Check one row of an approved plan by a command instead of a reading: `target`, the handle frame-loop gave for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. Once approved, the row’s piece opens again and needs its done again. · unassigned
+Checked by a command now:  · picker.spec.ts › an amend is one row in Decide: its command and the reading it replaces under it, OK once it is answered
 withdrawn · nothing written · band.test.tsx › the session withdraws a proposal only at their word: refused without a change of theirs, done after one
 refused · no change of the person’s stands to proposal · band.test.tsx › the session withdraws a proposal only at their word: refused without a change of theirs, done after one
 kept · band.test.tsx › the session withdraws a proposal only at their word: refused without a change of theirs, done after one

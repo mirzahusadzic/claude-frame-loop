@@ -5,9 +5,9 @@ import { test } from 'node:test'
 import { LABELS } from '../../hooks/band/labels'
 import { answersTold, changeTold, closedTold, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from '../../hooks/band/picker'
 import type { Event } from '../../hooks/band/picker'
-import { plain, rowsOf, screen, stopsOf } from '../../hooks/band/view'
+import { groupRows, groupsOf, plain, rowsOf, screen, stopsOf } from '../../hooks/band/view'
 import type { Picker } from '../../types'
-import { ELSEWHERE, PIECES_FILE, proposed, QUIET_FILE, read, run, THIRD } from './fixtures'
+import { AMEND_FILE, ELSEWHERE, PIECES_FILE, proposed, QUIET_FILE, read, run, THIRD } from './fixtures'
 
 // The plan with its three questions under review: 1a, 1b and 3, as c2p0, c2p2 and c4.
 const PLAN = { ...PIECES_FILE, id: '4' }
@@ -421,4 +421,30 @@ test('OK acts again once the call ends', () => {
   const sc = screen(back.open!, 78, 'notes', '', false, true)
   assert.ok(sc.lines.find(line => line.kind === 'ok')!.segs.some(seg => seg.text === LABELS.ok))
   assert.ok(sc.foot.keys.some(key => key.key === 'o'))
+})
+
+test('an amend is one row in Decide: its command and the reading it replaces under it, OK once it is answered', () => {
+  const o = run([proposed(AMEND_FILE)]).state.open!
+  assert.deepEqual(groupsOf(o), ['decide']) // nothing else of the plan changes, so nothing else is shown
+  const rows = groupRows(o, 'decide')
+  assert.equal(rows.length, 1)
+  assert.equal(rows[0]!.status, 'Review')
+  assert.ok(rows[0]!.text.startsWith(LABELS.amendRow), rows[0]!.text)
+  assert.deepEqual(rows[0]!.notes, [`${LABELS.detailCommand}grep -Fxq 'tags in order' notes.md`, `${LABELS.detailChecked}add lists the tags in the order they were given.`])
+  assert.equal(o.cursor, 'amend')
+  const yes = run([{ type: 'yes' }], run([proposed(AMEND_FILE)]).state)
+  assert.ok(stopsOf(yes.state.open!).includes('ok'))
+  assert.deepEqual(run([{ type: 'approve' }], yes.state).effects.map(e => e.kind), ['approve'])
+})
+
+test('a changed command in an amend asks a fresh yes, though the row reads the same', () => {
+  const yes = run([proposed(AMEND_FILE), { type: 'yes' }]).state
+  const same = run([proposed({ ...AMEND_FILE, id: 'a2' })], yes).state.open!
+  assert.deepEqual([same.id, rowsOf(same)[0]!.status], ['a2', 'Yes']) // the same command: its yes stands
+  const raw = JSON.parse(JSON.stringify({ ...AMEND_FILE, id: 'a3' }))
+  raw.ledger.items[0].check.command = 'true'
+  const other = run([proposed(raw)], yes).state.open!
+  assert.deepEqual([other.id, rowsOf(other)[0]!.status, other.answered], ['a3', 'Review', []])
+  const early = run([{ type: 'approve' }], run([proposed(raw)], yes).state).effects
+  assert.deepEqual(early.filter(e => e.kind === 'approve'), []) // OK before the fresh yes approves nothing
 })

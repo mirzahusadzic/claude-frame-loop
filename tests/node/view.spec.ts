@@ -8,7 +8,7 @@ import { answersTold, step } from '../../hooks/band/picker'
 import { filesIn, fit, footerText, footPieces, groupRows, heightOf, isLeave, isRisk, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
 import type { Screen } from '../../hooks/band/view'
 import type { Open } from '../../types'
-import { opened, PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
+import { AMEND_FILE, opened, PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
 
 const at = (o: Open, ...events: Parameters<typeof step>[1][]) => {
   const s = run(events, { open: o, waiting: [], told: [], ever: true, closing: '' }).state.open
@@ -951,4 +951,10 @@ test('a take-on asks nothing of an extra the other tool kept, and is headed by i
   assert.ok(drawn.includes(LABELS.takenOn.trim()), drawn)
   assert.ok(!drawn.includes(LABELS.again.trim()), drawn)
   assert.ok(!drawn.includes(LABELS.keepIt), drawn)
+})
+
+test('a reason draws the line separator as a dash, never as a piece of the line', () => {
+  const lines = drawn(opened(AMEND_FILE))
+  assert.ok(lines.some(line => line.includes('The page now states it - a line check shows it.')), lines.join('\n'))
+  assert.ok(!lines.some(line => line.includes('states it · a line')), lines.join('\n'))
 })

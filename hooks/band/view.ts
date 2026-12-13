@@ -21,6 +21,8 @@ export const shownLines = (x: string) => x.split(/\r\n|\r|\n/).map(shown).join('
 
 // Words that already ask, ending in a question mark, take no question of the picker's after them.
 export const withAsk = (said: string, end: string): string => (said.trimEnd().endsWith('?') ? said : `${said} ${end}`)
+// A reason's words, which may hold the separator of the tool's own lines, drawn with a dash in its place.
+export const unseparated = (said: string): string => said.split(' · ').join(' - ')
 
 // accent: what needs the person (the cursor, a row under review, what is left to review); dim: a shade quieter.
 export type Tone = 'accent' | 'dim' | 'bold'
@@ -57,6 +59,12 @@ export const rowsOf = (o: Open): RowView[] => {
     const label = text.indexOf(': ') < 0 ? -1 : cells(text.slice(0, text.indexOf(': ')))
     const lead = cells(/^\s*(?:\d+[a-z]?\s+)?/.exec(text)?.[0] ?? '') // a row's number, or a piece's indent
     return { id, text, status, notes, details, hang: label >= 0 && label < 24 ? label + 2 : Math.max(2, lead), ...(before ? { before } : {}) }
+  }
+  // an amend: one row, the row checked by a command in place of a reading, with the command and the reading's words
+  // under it, the command first, so a changed command is another answer (`answerKey`) and asks yes again
+  if (p.amend) {
+    const notes = [`${LABELS.detailCommand}${shown(p.amend.command)}`, `${LABELS.detailChecked}${shown(p.amend.reads)}`]
+    return [row('amend', `${LABELS.amendRow}${withAsk(shown(p.amend.words), LABELS.isOk)}`, notes, [], true)]
   }
   const pieces: { it: Item; n: number }[] = []
   const tasks: { it: Item; n: number }[] = []
@@ -177,6 +185,7 @@ export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => 
 // in Checks each check, its command or paths under its details.
 export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   const p = o.proposal
+  if (p.amend && g !== 'decide') return [] // an amend is its one row in Decide: nothing else of the plan changes
   if (g === 'decide') {
     const asks = rowsOf(o).filter(r => r.status !== '')
     return [...asks.filter(r => !isRisk(r) && !isLeave(r)), ...asks.filter(isRisk), ...asks.filter(isLeave)]
@@ -412,7 +421,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   }
   // why it was asked again, its later lines under its first word after the lead, never at the border
   const again = ` ${p.kind === 'take' ? LABELS.takenOn : LABELS.again}`
-  if (p.reason) wrap(shown(p.reason.words), w - cells(again) - 1).forEach((piece, i) =>
+  if (p.reason) wrap(unseparated(shown(p.reason.words)), w - cells(again) - 1).forEach((piece, i) =>
     lines.push({ kind: 'reason', segs: [{ text: i ? ' '.repeat(cells(again)) : again }, { text: piece }] }))
   // the table's head on Work alone, as it tells what would be built
   if (shownGroup === 'work') {
