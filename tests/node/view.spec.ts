@@ -958,3 +958,11 @@ test('a reason draws the line separator as a dash, never as a piece of the line'
   assert.ok(lines.some(line => line.includes('The page now states it - a line check shows it.')), lines.join('\n'))
   assert.ok(!lines.some(line => line.includes('states it · a line')), lines.join('\n'))
 })
+
+test('with one group the keys line offers no group key', () => {
+  const amend = opened(AMEND_FILE) // its one row in Decide, and no other group
+  assert.equal(drawn(amend).filter(l => l.includes(LABELS.groups.work)).length, 0)
+  assert.ok(foot(amend).endsWith(`h help · esc ${LABELS.keys.close}`))
+  assert.ok(!foot(amend).includes(LABELS.keys.groupsMeans))
+  assert.ok(foot(at(opened(PLAN), { type: 'focus', stop: 'c2p2' })).includes(`${TABS} ${LABELS.keys.groupsMeans}`)) // three keep theirs
+})

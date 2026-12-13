@@ -304,9 +304,9 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   const close: Key[] = [{ key: LABELS.keys.esc, means: LABELS.keys.close }]
   const page: Key[] = paged ? [{ key: LABELS.keys.page, means: LABELS.keys.pageMeans }] : []
   const shown = groupsOf(o).length // the bar's own Buttons take the digits, one a tab shown
-  const groups: Key = { key: shown > 1 ? LABELS.keys.groups.replace('{n}', String(shown)) : '1', means: LABELS.keys.groupsMeans }
+  const groups: Key[] = shown > 1 ? [{ key: LABELS.keys.groups.replace('{n}', String(shown)), means: LABELS.keys.groupsMeans }] : []
   // tab and the arrows move as everywhere, so the line leaves them to the help list and keeps one row at 81 columns
-  const tail: Key[] = [...page, groups, { key: LABELS.keys.help, means: LABELS.keys.helpMeans, hotkey: LABELS.keys.help }, ...close]
+  const tail: Key[] = [...page, ...groups, { key: LABELS.keys.help, means: LABELS.keys.helpMeans, hotkey: LABELS.keys.help }, ...close]
   if (o.writing) return close
   const offered = isOffered(o) && !o.waits // while a call is out OK waits, so nothing builds it
   const build: Key[] = offered ? [{ key: 'o', means: LABELS.keys.build, hotkey: 'o' }] : []
