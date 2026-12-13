@@ -386,3 +386,39 @@ test('a plan shown again with no reader calls drops the count it had: no spend t
   const again = run([{ type: 'reshown', id: '4', proposal: read(PLAN), shown: 'shown-4b', check: 'on' }], counted).state
   assert.equal(again.open?.reads, undefined) // `show` answers every count: none given is none to read
 })
+
+// While a tool call or a check's command is out the person's hand may not write: OK waits for it, drawn dim with why,
+// and no refusal is drawn, as Astra met it in the other harness.
+const answeredAll = run([{ type: 'yes' }, { type: 'yes' }, { type: 'yes' }], ready).state
+const APPROVE = [{ kind: 'approve', id: '4', args: ['4', '--ticked', EVERY, '--shown', 'shown-4'] }]
+
+test('OK waits, dim, while a call runs, with the answers kept', () => {
+  const half = run([{ type: 'yes' }, { type: 'busy', on: true }], ready).state
+  assert.equal(half.open?.waits, true)
+  const all = run([{ type: 'yes' }, { type: 'yes' }], half).state // the person goes on answering while it waits
+  assert.deepEqual(all.open?.answered, answeredAll.open?.answered)
+  assert.deepEqual(run([{ type: 'approve' }], all).effects, []) // o waits
+  assert.deepEqual(run([{ type: 'press', stop: 'ok' }], all).effects, []) // and so does enter on OK
+  const sc = screen(all.open!, 78, 'notes', '', false, true)
+  const ok = sc.lines.find(line => line.kind === 'ok')!
+  assert.ok(ok.segs.some(seg => seg.text === LABELS.okWaits && seg.tone === 'dim'))
+  assert.ok(!sc.foot.keys.some(key => key.key === 'o')) // nothing builds it while it waits
+  const pressed = run([{ type: 'busy', on: false }, { type: 'approve' }], all).state // pressed as a call went out elsewhere
+  const refused = run([{ type: 'waits', id: '4' }], pressed).state // the hand answered busy
+  assert.deepEqual([refused.open?.waits, refused.open?.writing, refused.open?.failed], [true, false, ''])
+  assert.deepEqual(refused.open?.answered, answeredAll.open?.answered)
+  assert.ok(!plain(screen(refused.open!, 78, 'notes', '', false, true)).some(line => line.includes('refused')))
+  const opened = run([proposed(QUIET_FILE, 'off')], { ...EMPTY, busy: true } as Picker).state
+  assert.equal(opened.open?.waits, true) // one that opens while a call is out waits too
+})
+
+test('OK acts again once the call ends', () => {
+  const waiting = run([{ type: 'busy', on: true }], answeredAll).state
+  const back = run([{ type: 'busy', on: false }], waiting).state
+  assert.equal(back.open?.waits, false)
+  assert.deepEqual(run([{ type: 'approve' }], back).effects, APPROVE) // no press kept from before: theirs now
+  assert.deepEqual(run([{ type: 'press', stop: 'ok' }], back).effects, APPROVE)
+  const sc = screen(back.open!, 78, 'notes', '', false, true)
+  assert.ok(sc.lines.find(line => line.kind === 'ok')!.segs.some(seg => seg.text === LABELS.ok))
+  assert.ok(sc.foot.keys.some(key => key.key === 'o'))
+})

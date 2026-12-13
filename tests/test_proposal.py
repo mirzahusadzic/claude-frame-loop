@@ -385,7 +385,7 @@ class ShownTests(unittest.TestCase):
         shown = scene.by_hand("show", ident)[1]["shown"]
         hold_lock.holder(self, scene.where)
         said = scene.by_hand("approve", ident, "--ticked", "0", "--shown", shown)
-        self.assertEqual(said, (1, {"written": [], "approved": 0, "said": words.hand_locked("approve")}))
+        self.assertEqual(said, (1, {"written": [], "approved": 0, "said": words.hand_locked("approve"), "busy": True}))
         self.assertFalse((scene.project / ".frame").exists())
 
     def test_the_tools_own_writes_are_told_by_no_hook_and_another_hands_rewrite_is(self):

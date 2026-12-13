@@ -200,7 +200,7 @@ class MarkerTests(unittest.TestCase):
             scene.shell(f": frame-loop carries {handle}", call="declaring")
         self.assertEqual(seen["out"], ["Bash"])
         self.assertEqual(
-            seen["approve"], (1, {"written": [], "approved": 0, "said": words.during_call("approve", "Bash")})
+            seen["approve"], (1, {"written": [], "approved": 0, "said": words.during_call("approve", "Bash"), "busy": True})
         )
         self.assertEqual(watch.out(scene.where), [])
 

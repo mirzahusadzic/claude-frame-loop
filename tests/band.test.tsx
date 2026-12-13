@@ -1887,3 +1887,25 @@ test('an alert a prompt told leaves the band once the turn\'s end writes the liv
   await clock.advance(1000)
   expect((await peek($)).text).not.toContain(alert)
 })
+
+test('OK pressed while a call is out waits, drawn dim with why, and a press once it can approves', async ($, on) => {
+  let refusals = 1 // the hand refuses once, as a check's command or another session's call is out
+  const refused = { exitCode: 1, stdout: JSON.stringify({ written: [], approved: 0, said: 'frame-loop: approve · refused · a Bash call is out', busy: true }), stderr: '' }
+  const written = { exitCode: 0, stdout: JSON.stringify({ written: ['.frame/frame.json'], approved: 2, said: 'I approved 2 rows.', word: { 'approved.json': 'ticks', switch: null } }), stderr: '' }
+  const { seen, propose, clock } = await world($, on, { check: 'off', approve: () => (refusals-- > 0 ? refused : written) })
+  await propose(QUIET)
+  const first = await pane($)
+  await first.ui.press({ key: 'key-o' })
+  await first.ui.unmount()
+  const waiting = await look($)
+  expect(waiting.lines.some(line => line.includes(LABELS.okWaits))).toBe(true)
+  expect(waiting.text).not.toContain('refused') // the hand's refusal is never drawn
+  expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(1)
+  await clock.advance(2000) // no call of the session's own is out: OK is offered again, the answers kept
+  const again = await pane($)
+  expect(again.lines.some(line => line.includes(LABELS.ok))).toBe(true)
+  await again.ui.press({ key: 'key-o' })
+  await again.ui.unmount()
+  expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(2)
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`)
+})

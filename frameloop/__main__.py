@@ -384,7 +384,10 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
     such digest, nothing is written, since what the person saw is not known. Its sentence is the
     plan in the person's voice; its pieces' handles go to the session."""
     project, refused = _project()
-    refused = _refused(refused, "approve") or _out(project, "approve") or (words.NOT_SHOWN if seen is None else None)
+    refused = _refused(refused, "approve")
+    out = _out(project, "approve") if refused is None else None
+    busy = out is not None  # a call out, or the lock held a moment: the band's OK waits for it, rather than tell this
+    refused = refused or out or (words.NOT_SHOWN if seen is None else None)
     if refused is None:
         where = machine.folder(project)
 
@@ -404,10 +407,10 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
             )
         except proposal.Refused as refusal:
             refused = refusal.args[0]
-        except watch.CallOut as out:
-            refused = _during("approve", out.args[0])
+        except watch.CallOut as outs:
+            refused, busy = _during("approve", outs.args[0]), True
         except machine.Locked:
-            refused = words.hand_locked("approve")
+            refused, busy = words.hand_locked("approve"), True
         except OSError:
             refused = words.UNWRITTEN
         else:
@@ -432,7 +435,7 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
                 },
                 0,
             )
-    return _answer({"written": [], "approved": 0, "said": refused}, 1)
+    return _answer({"written": [], "approved": 0, "said": refused, **({"busy": True} if busy else {})}, 1)
 
 
 def show(ref: str) -> int:

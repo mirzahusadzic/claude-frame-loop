@@ -597,7 +597,7 @@ class TrustTests(unittest.TestCase):
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="out", tool_input={})
         self.assertEqual(
             scene.approving(held, "--ticked", "0"),
-            (1, {"written": [], "approved": 0, "said": words.during_call("approve", "Bash")}),
+            (1, {"written": [], "approved": 0, "said": words.during_call("approve", "Bash"), "busy": True}),
         )
         self.assertEqual(
             scene.by_hand("switch", "on"), (1, {"switch": "off", "said": words.during_call("switch", "Bash")})
@@ -640,7 +640,7 @@ class TrustTests(unittest.TestCase):
         self.assertEqual(watch.out(scene.where), ["Agent"])  # this session's is let go; the other's is not its to end
         self.assertEqual(
             scene.approving(held, "--ticked", "0"),
-            (1, {"written": [], "approved": 0, "said": words.during_call("approve", "Agent")}),
+            (1, {"written": [], "approved": 0, "said": words.during_call("approve", "Agent"), "busy": True}),
         )
         scene.session = "another-session"
         scene.hook("PostToolUse", tool_name="Agent", tool_use_id="long", tool_input={})

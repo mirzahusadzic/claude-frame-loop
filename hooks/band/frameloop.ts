@@ -119,6 +119,7 @@ export const retiredOf = (ran: Ran): string => {
 
 export const writtenOf = (id: string, ran: Ran): Event => {
   const said = parsed(ran)?.said
+  if (ran.exitCode === 1 && parsed(ran)?.busy === true) return { type: 'waits', id } // a call out: OK waits for it
   return ran.exitCode === 0 && typeof said === 'string' ? { type: 'written', id, said, closing: '' } : { type: 'unwritten', id, text: failure(ran) }
 }
 // The person's word: approved.json's text and the switch's as the band's own writes left them, each or null. The band

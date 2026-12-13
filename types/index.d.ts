@@ -67,13 +67,16 @@ export type Open = {
   failed: string
   // the group drawn, Decide where none is kept
   group?: Group
+  // OK waits, drawn dim with why, while a tool call or a check's command is out and the person's hand may not write
+  waits?: boolean
 }
 // A proposal stored while another was open, by its id, with the kind and place a re-proposal is known by.
 export type Waiting = { id: string; kind: string; place: string }
 // `told`: each proposal closed with nothing written, as the sentence the session is told at its next prompt;
 // `ever`: whether this session's picker ever held a proposal, so each prompt then says how it stands; `closing`:
-// the one line that tells what the person approved last, drawn in the band until their next prompt.
-export type Picker = { open: Open | null; waiting: Waiting[]; told: string[]; ever: boolean; closing: string }
+// the one line that tells what the person approved last, drawn in the band until their next prompt; `busy`: a call
+// out, so OK waits.
+export type Picker = { open: Open | null; waiting: Waiting[]; told: string[]; ever: boolean; closing: string; busy?: boolean }
 
 // What the band, as a second witness, found changed outside the picker: the sentence on its line, and whether the
 // session has been told it yet.

@@ -299,7 +299,7 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   // tab and the arrows move as everywhere, so the line leaves them to the help list and keeps one row at 81 columns
   const tail: Key[] = [...page, groups, { key: LABELS.keys.help, means: LABELS.keys.helpMeans, hotkey: LABELS.keys.help }, ...close]
   if (o.writing) return close
-  const offered = isOffered(o)
+  const offered = isOffered(o) && !o.waits // while a call is out OK waits, so nothing builds it
   const build: Key[] = offered ? [{ key: 'o', means: LABELS.keys.build, hotkey: 'o' }] : []
   if (o.cursor === 'ok') return [...build, ...(offered ? [{ key: LABELS.keys.enter, means: LABELS.keys.build }] : []), ...tail]
   const enter = (means: string): Key => ({ key: LABELS.keys.enter, means })
@@ -471,7 +471,8 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   const reads = isOn(o) && o.reads && (o.reads.parts || o.reads.tasks || o.reads.calls) && (shownGroup === 'decide' || isOffered(o))
   if (reads) lines.push({ kind: 'reads', segs: [{ text: ` ${readsText(o.reads!.calls)}` }] })
   if (okShown(o)) {
-    lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: o.writing ? LABELS.writing : LABELS.ok }], ...on('ok') })
+    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : LABELS.ok
+    lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: okText, ...(o.waits && !o.writing ? { tone: 'dim' as const } : {}) }], ...on('ok') })
   }
   if (o.failed) for (const piece of wrap(shown(o.failed), w - 2)) lines.push({ kind: 'writer', segs: [{ text: ` ${piece}` }] }) // its own head
   lines.push({ kind: 'blank', segs: [{ text: '' }] })

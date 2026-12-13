@@ -42,6 +42,8 @@ export type Event =
   | { type: 'unwritten'; id: string; text: string }
   | { type: 'prompted' } // the person sent a prompt of their own with no picker open
   | { type: 'faded'; closing: string } // an approval's confirmation drawn its time: gone, where it is still the one drawn
+  | { type: 'busy'; on: boolean } // a tool call or a check's command went out, or all came back: OK waits, or acts
+  | { type: 'waits'; id: string } // OK refused as a call was out: it waits, the answers kept, and no refusal drawn
   | { type: 'told' } // the session was told what the picker kept for it
 
 export type Effect =
@@ -100,7 +102,7 @@ export const step = (s: Picker, e: Event): Step => {
     if (o && !o.writing && (o.changed || same(o.proposal, e.proposal))) {
       // a re-proposal for the same place and kind, or the session's answer to their change, takes the open one's place,
       // which is dropped unwritten; a row whose words and question stand unchanged keeps their yes
-      const next = opened(e, keptOf(o))
+      const next = { ...opened(e, keptOf(o)), waits: !!s.busy }
       return { state: { ...s, open: next, ever: true, closing: '' }, effects: [{ kind: 'replaced', id: o.id, by: e.id }, { kind: 'focus' }] }
     }
     const waited = s.waiting.find(w => same(w, e.proposal))
@@ -110,8 +112,10 @@ export const step = (s: Picker, e: Event): Step => {
       return { state: { ...s, waiting }, effects: [{ kind: 'replaced', id: waited.id, by: e.id }] }
     }
     if (o) return { state: { ...s, waiting: [...s.waiting, entry] }, effects: [] }
-    return { state: { ...s, open: opened(e), waiting: s.waiting.filter(w => w.id !== e.id), ever: true, closing: '' }, effects: [] }
+    return { state: { ...s, open: { ...opened(e), waits: !!s.busy }, waiting: s.waiting.filter(w => w.id !== e.id), ever: true, closing: '' }, effects: [] }
   }
+  if (e.type === 'busy') return { state: { ...s, busy: e.on, open: o && { ...o, waits: e.on } }, effects: [] }
+  if (e.type === 'waits') return o?.id === e.id ? { state: { ...s, busy: true, open: { ...o, writing: false, failed: '', waits: true } }, effects: [] } : same_
   if (e.type === 'told') return { state: { ...s, told: [] }, effects: [] }
   if (e.type === 'prompted') return { state: { ...s, closing: '' }, effects: [] }
   if (e.type === 'faded') return { state: s.closing === e.closing ? { ...s, closing: '' } : s, effects: [] }
@@ -219,6 +223,7 @@ export const step = (s: Picker, e: Event): Step => {
       // from any group: Decide is shown, its OK saying the plan is being written, and any refusal under it; never
       // while their change line holds words, which they have not sent
       if (o.changing && o.typed.trim()) return same_
+      if (o.waits) return same_ // a call is out: OK waits, drawn dim with why, and acts once it comes back
       return isOffered(o) ? { state: { ...s, open: { ...o, writing: true, failed: '', group: 'decide', cursor: 'ok', details: '', changing: '', typed: '' } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] } : same_
   }
   return same_
