@@ -188,7 +188,8 @@ The keys, while the pane holds the keyboard:
   left to review, and approving writes every row and every check at once. A piece approved with half its checks would
   pass on the half that remains.
 - **While a command runs.** Your approval cannot be written while the agent's tool call or a check's command runs, so
-  a press of OK then waits, dim, with your answers kept, and OK is offered again a moment later.
+  a press of OK then waits, dim, with your answers kept, and OK is offered again a moment later. Pressed while the
+  command still runs, it waits again.
 - **What approving will spend.** With the check on, a line above OK, and in any group where `o` builds the plan, says
   about how many reader calls approving takes, as «About 84 reader calls.» It counts each part the check reads and each
   task, each read once.

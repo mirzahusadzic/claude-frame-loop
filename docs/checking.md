@@ -285,8 +285,8 @@ Claude goes on with these.
 
 #### The band
 
-- <a id="n26"></a>**The band above the prompt shows only what bears value.** At rest it draws nothing, and
-  `/frame-loop` counts your tasks, as `1 of 3 tasks passed · 2 open · 12.3k tokens`.
+- <a id="n26"></a>**The band above the prompt shows only what bears value.** At rest it draws nothing but what
+  needs your eye, and `/frame-loop` counts your tasks, as `1 of 3 tasks passed · 2 open · 12.3k tokens`.
 - **A task you closed** is never counted as passed. Where you closed any, `/frame-loop` leads with those settled, as
   `8 of 8 tasks settled · 4 passed · 4 closed by you`.
 - **What needs your eye.** The band draws that the check is off where work waits for it, and the counts of rows open
