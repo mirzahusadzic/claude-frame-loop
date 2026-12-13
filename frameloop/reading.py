@@ -824,6 +824,8 @@ def _turn(
     for place, row, found, told in _aboves_due(project, where, tree, ticks, held, now, deadline, opened):
         lines.append(words.read_line(row["words"], found, row["predicts"], told))
         block.append((row["words"], found, told))
+        if found in HINTED:  # a task read now that did not pass: the lines of its pieces' change it was read against
+            hints += _against(place, [row["words"]])
         if found == "unread":
             unread[(place, claims.row_id(place, row))] = (lines[-1], told)
     idle = [  # a declaration whose place did not change in this session's turn
@@ -835,8 +837,8 @@ def _turn(
 
 
 def _against(place: str, missed: list[str]) -> list[str]:
-    """For the agent alone, once a piece: the rows of it read now that failed, were not seen or not sure, and the
-    account's lines they were read against, each once, cut past HINT_LINES with how many more. Nothing of the
+    """For the agent alone, once a piece or a task: the rows of it read now that failed, were not seen or not sure,
+    and the account's lines they were read against, each once, cut past HINT_LINES with how many more. Nothing of the
     readings; none where no row was read now, as a reading kept from before is."""
     told: list[str] = []
     for said in missed:
