@@ -549,9 +549,10 @@ def switched_since(where: Path, at) -> bool:
 
 def _bytes_kept(name: str) -> bool:
     """Whether the watch keeps the bytes a hook's write of this record left: an account, what Gadfly read again, the
-    addresses, the index, a reading, holds.json, the chain's head and a session file."""
+    addresses, the index, a reading, holds.json, the chain's head, a session file and the history for Crossings."""
     return (
-        name.startswith(f"{machine.ACCOUNTS}/")
+        name == machine.HISTORY
+        or name.startswith(f"{machine.ACCOUNTS}/")
         or name in (machine.STOOD, machine.ADDRESSES, machine.INDEX, machine.READINGS, machine.LAST, machine.SNAPSHOTS)
         or name.startswith(f"{machine.READINGS_DIR}/")
         or name.startswith(f"../{machine.SESSIONS}/")

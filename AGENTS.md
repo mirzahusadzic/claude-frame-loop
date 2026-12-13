@@ -614,6 +614,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `behind/<session id>.json`, `waiting/<session id>.json` | A turn's end whose check the band runs behind the prompt, due and then owned by its process; and the session's prompt that waits for it. Each taken out by its owner. |
 | `stood.json` | The outcome Gadfly read again from a kept reading's records, by those records and its version, the newest `reading.STOOD_KEEP`; a hook's own write, its bytes in the watch. |
 | `addresses.json` | Each done's address by the release before and this one, by a digest of the form, commit, place, words, rows and paths (`piece._translated`), the newest `machine.ADDRESSES_KEEP`; a hook's own write, its bytes in the watch. |
+| `recoil-v1.json` | The history for Crossings: `version` 1, `project` the machine folder's name, and `rows`, the newest `history.ROWS` readings made now, each its row's id, the run's folder, its records' digest, `task` or `part`, the prediction, the outcome, and the baseline's and repeat's levels or null (`history.row`). A hook's own write, its bytes in the watch, and one another hand wrote is never taken on; nothing of frame-loop reads it back. |
 | `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, the newest approval's number, the digests of the last `watch.ROWS` log rows, and of the bytes each hook write of an account, a reading, `holds.json`, the chain head or a session file left. |
 | `watch.lock`, `commands.lock`, `mark.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; the mark's, held while any snapshot is committed and the head written; and the reading's, held while it reads. Never deleted. |
 | `writer/`, `withhold.json` | Where the writer runs, and the patterns Gadfly withholds. |
@@ -650,6 +651,7 @@ Which file holds what, and the names to look for.
 | `frameloop/intent.py` | What the writer must not read · a path's kind (test, doc or code), and code with its comments and docstrings taken out. |
 | `frameloop/account.py` | The writer, and the account's form and rules. |
 | `frameloop/reading.py` | The reader chosen, a piece's body, each part and task read in one turn, and the evidence. |
+| `frameloop/history.py` | The history for Crossings: a row for each reading made now, kept the newest `ROWS`, never read back. |
 | `frameloop/machine.py` | The machine folder: the pinned home, the copies of the person's word, and every record. |
 | `frameloop/now.py` | What runs now, its counts from Gadfly's records, and the session's `spent`. |
 | `frameloop/watch.py` | The watch, a hook's own writes, the band's look, and what counts as the person's. |

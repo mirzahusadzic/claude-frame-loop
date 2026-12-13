@@ -83,6 +83,9 @@ never does.
   you approve the plan again.
 - **Each finished plan keeps its own records.** Its readings live under `readings/`, by a digest of the plan, and its
   accounts under `accounts/`; the joined plan's records stay flat, and nothing is deleted.
+- **A short history of the check, for Crossings.** After each reading, a row of ids and labels joins `recoil-v1.json`
+  in the same folder, the newest 128, and none of your work's words. frame-loop never reads it back; Crossings may,
+  to recall how past checks went.
 - **An account counts only as frame-loop's own hook wrote it.** An account another program writes or changes, well
   formed or not, is left in place but never read, and the change is told again by the writer.
 - **A folder that could travel.** A project that holds its own machine folder, as a repository at your home would, is

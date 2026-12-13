@@ -32,7 +32,21 @@ import uuid
 from pathlib import Path
 from typing import Optional
 
-from frameloop import account, approval, claims, host, ledger, machine, piece, recoil, screen, watch, words, work
+from frameloop import (
+    account,
+    approval,
+    claims,
+    history,
+    host,
+    ledger,
+    machine,
+    piece,
+    recoil,
+    screen,
+    watch,
+    words,
+    work,
+)
 from frameloop import now as running  # `now` is a snapshot's tree id here
 
 ROOT = Path(__file__).resolve().parent.parent  # Gadfly's working folder
@@ -998,6 +1012,7 @@ def _kept_read(where: Path, place: str, claim: dict, tree: Optional[str], sides:
             kept["records"],
             plan=claims.plan_of(claim),
         )
+        history.remember(where, history.row(cid, claim["predicts"], found, ABOVE in sides, short, kept))
     return found, told
 
 

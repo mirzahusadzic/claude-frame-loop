@@ -50,6 +50,7 @@ STARTS = "starts.json"  # the commit of the chain at which each of the person's 
 PROPOSALS, LIVE, SESSIONS = "proposals", "live", "sessions"
 ACCOUNTS = "accounts"  # the writer's accounts, by their trees and rules; only the current rules are read
 STOOD = "stood.json"  # the outcome Gadfly read again from a kept reading's records, by those records and its version
+HISTORY = "recoil-v1.json"  # the newest outcomes for Crossings, by ids and labels: another shape takes another name
 ADDRESSES = "addresses.json"  # each done's address by the release before and this one, by the inputs that made them
 SESSION_PROJECTS = 8  # the projects a session's record keeps, latest last
 ADDRESSES_KEEP = 4096  # the address pairs addresses.json keeps, newest last
