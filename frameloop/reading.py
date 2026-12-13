@@ -725,6 +725,17 @@ def owed_of(rows: list) -> set:
     return found
 
 
+def owed_to(rows: list, session: str) -> set:
+    """What `owed_of` gives that is this session's own: what the last turn's end owes where it was this session's,
+    and what a turn's end of this session was about to read as its process died."""
+    last = next((row for row in reversed(rows) if row.get("event") == "turn"), {})
+    found = _keys(last.get("owed")) if last.get("session") == session else set()
+    for cut_session, owed in cut(rows):
+        if cut_session == session:
+            found |= owed
+    return found
+
+
 def cut(rows: list) -> list[tuple]:
     """Each turn's end about to read whose process died before its own row was written, as (its session, the rows
     it was about to read): none a later turn's end of that session ended, or a later one named as taken."""

@@ -527,7 +527,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     done_checks: list = []  # the commands a done piece ran in this turn's end, none where it ended before them
     took = running.Spent(0, 0, 0, None)  # what the reading spent: nothing where it did not run
     unapproved = AS_WAS  # work done while the band's picker holds a proposal, none of it approved
-    acted = False  # the turn changed the work or declared a piece: only such a turn sends back what stays open
+    acted = False  # the turn changed the work, declared a piece or missed a row owed to it: only such a turn holds open
     away = None  # the one line for work no piece was declared for, where any
     unplanned = None  # the files outside the plan as this turn's end leaves them, which its row keeps for the next
     first_told: set = set()  # those this turn's end tells for the first time
@@ -724,9 +724,10 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 owed = [list(key) for key in sorted(reading.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
         unapproved = _unapproved(seen, session, changed, now)
         ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it
-        # only what this turn did sends back what stays open: its own change, or a piece it declared done; a carry is
-        # no act, said now or left standing, or every turn after it would hold the next one open again
-        acted = bool(ours or finished)
+        # only what this turn did sends back what stays open: its own change, a piece it declared done, or a row owed
+        # to it that it read now and that did not pass; a carry is no act, said now or left standing, or every turn
+        # after it would hold the next one open again
+        acted = bool(ours or finished or _owed_miss(rows, session, block, seen))
         undeclared = _undeclared(seen, ours, mine, finished, strayed)
         prior = prior if _pieced(seen) and not _all_apart(seen) else []
         if changed and (seen.tree.frames or seen.sets or seen.tree.faults):
@@ -1398,14 +1399,28 @@ def _task_state(
 def _holds_open(
     seen: Optional[Seen], block: dict, done_checks: list, acted: bool, where: Path, session: str, event: dict
 ) -> bool:
-    """Whether this turn's end holds the turn open: once a turn, only a turn that changed the work or declared a
-    piece, never while the person's picker holds a proposal, which may settle it, and where the recoil finds what to
-    settle."""
+    """Whether this turn's end holds the turn open: once a turn, only a turn that changed the work, declared a piece
+    or missed a row owed to it, never while the person's picker holds a proposal, which may settle it, and where the
+    recoil finds what to settle."""
     if not acted or event.get("stop_hook_active") or watch.waiting(where, session):
         return False
     if _goes_on(_recorded(where), session):  # a turn the way on started is held once, as the host holds a turn once
         return False
     return _recoil(seen, block, frozenset(check[4] for check in done_checks if check[2] != "held"))
+
+
+def _owed_miss(rows: list, session: str, block: dict, seen: Optional[Seen]) -> bool:
+    """Whether this turn's end read now a row of the root owed to this session, and that row failed, was not seen or
+    not sure: the turn's own act, though it changed nothing, as the check that could not run before has run now. A
+    row owed to another session, or a miss kept from an earlier reading, is none, so one miss holds one turn."""
+    if seen is None or not seen.on or not block["rows"]:
+        return False
+    owed = reading.owed_to(rows, session)
+    missed = {said for said, found, _ in block["rows"] if found in reading.HINTED}
+    return any(
+        each["words"] in missed and ("", claims.row_id("", each)) in owed
+        for each in seen.tree.frames.get("", {}).get("claims", [])
+    )
 
 
 def _goes_on(rows: list, session: str) -> bool:

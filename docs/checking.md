@@ -216,13 +216,15 @@ What a turn's end found goes two ways: back to the agent while it still has the 
   agent reads the same block you do, and was told as it started how to settle each state there.
 - **Work in the middle.** A piece the agent carries and has not declared done holds nothing open, since a piece may
   span turns and a turn may end to wait. Its task stands open in the block.
-- **Only what the turn did.** A turn that changed no work and declared no piece done holds nothing open, whatever stays
-  open from before. A turn the agent went on in by itself holds nothing more.
+- **Only what the turn did.** A turn that changed no work, declared no piece done and read no check owed to it holds
+  nothing open, whatever stays open from before. A turn the agent went on in by itself holds nothing more.
+- **A check owed from before.** A check that could not run at a turn's end is read at the next one, even a turn that
+  changed nothing. Where it does not pass then, that turn still goes back to the agent, once.
 - **What the agent does then.** It fixes the work and declares the piece done again, or brings the plan back to you
   (see [proposing](proposing.md#n9)).
 - **Once a turn.** It is told once a turn, so it can never loop, and a mismatch under tasks you closed is not sent back.
-- **When nothing goes back.** Nothing is sent back from a turn that neither changed the work nor declared a piece. Nor
-  is it while the picker holds a proposal, or where the plan holds no pieces.
+- **When nothing goes back.** Nothing is sent back from a turn that changed no work, declared no piece and missed no
+  check owed to it. Nor is it while the picker holds a proposal, or where the plan holds no pieces.
 
 #### Your block
 
