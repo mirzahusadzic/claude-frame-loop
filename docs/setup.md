@@ -105,8 +105,8 @@ A check spends on two sides, and both are yours.
 
 ### The reader
 
-The variable `FRAME_LOOP_READER`, in the environment Claude Code runs in, chooses the reader. It is the only setting
-frame-loop reads.
+The variable `FRAME_LOOP_READER`, in the environment Claude Code runs in, chooses the reader. Beside it, frame-loop
+reads one other setting, `CLAUDE_RECOIL`, which keeps [the history for Crossings](#the-history-for-crossings).
 
 | Variable | Value | The reader |
 | --- | --- | --- |
@@ -119,6 +119,20 @@ frame-loop reads.
   read until its piece is read again (see [checking](checking.md#n20)).
 - **Set before Claude Code starts.** frame-loop reads the variable from the environment Claude Code started in, so
   start Claude Code again after you change it.
+
+---
+
+### The history for Crossings
+
+The variable `CLAUDE_RECOIL`, in the environment Claude Code runs in, decides whether frame-loop keeps a short history
+of its checks for Crossings. Set to `memory` or `ask`, each reading adds a row of ids and labels to `recoil-v1.json` in
+the project's machine folder, and Crossings recalls from it by the same setting. Unset, empty or any other value keeps
+nothing, and leaves what was kept before.
+
+- **Off is off.** A run with recoil off leaves no row, so nothing it did is recalled once recoil is on again.
+- **The check goes on either way.** A row that does not pass goes back to the agent with the lines it was read
+  against, whatever the setting says.
+- **Set before Claude Code starts.** As with the reader, start Claude Code again after you change it.
 
 ---
 
