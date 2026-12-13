@@ -45,7 +45,7 @@ FORM = 8  # raised with every change to what faults or formed find
 FORM_SOURCE = "af2ce9fa8ca12026499c1b301685f38b6d61bc57adb389fbe07e1cb35ee69d7d"  # pinned by tests/test_account.py
 WRITER_SECONDS = 180  # the writer's own bound, or the turn's time left where that is shorter
 WRITERS = 8  # the writer calls of one account asked at once: the code's, and one for each section of the docs'
-SHAPE = 3  # raised with every change to how a change is cut into the writer's calls
+SHAPE = 4  # raised with every change to how a change is cut into the writer's calls, or what each call is sent
 REGION_LINES = 30  # around a change in code that is neither Python nor a page, the lines its context tells each way
 SECTION_CHARS = 16_000  # a page of the docs past this is told in sections, a call each, split at its headings
 # Where a page's change may be cut into sections: before a heading, kept, added or taken out, or a hunk of the diff.
@@ -519,16 +519,18 @@ def _apart(
         if found == intent.CODE:
             stripped.setdefault(how, []).append(named)
     moves = _moved([(named, was, now) for named, was, now, _ in ready if was is not None and now is not None])
-    gone, marks = {}, {}
+    # a move's `taken` counts the lines of its source's text before, and its `stood` those of its target's text
+    # after, so each is cut from that side alone, as the same numbers name other lines in the other text
+    left, came, marks = {}, {}, {}
     for move in moves:
-        gone.setdefault(move.source, set()).update(move.taken)
-        gone.setdefault(move.target, set()).update(move.stood)
+        left.setdefault(move.source, set()).update(move.taken)
+        came.setdefault(move.target, set()).update(move.stood)
         moved = words.MOVED.format(n=len(move.taken), path=words.inert(move.source))
         marks.setdefault(move.target, {}).setdefault(move.stood[0], []).append(moved)
     for named, was, now, text in ready:
         if was is not None and now is not None:
-            was = _without(was, gone.get(named, set()), {})
-            now = _without(now, gone.get(named, set()), marks.get(named, {}))
+            was = _without(was, left.get(named, set()), {})
+            now = _without(now, came.get(named, set()), marks.get(named, {}))
             text = "".join(_unified(named, was, now))
         code.append((named, text))
     return code, docs, {"stripped": stripped, "untold": untold}

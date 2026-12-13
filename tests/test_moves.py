@@ -179,6 +179,44 @@ class MoveTests(unittest.TestCase):
         self.assertGreaterEqual(moves(text)[0][0], 3)
         self.assertNotIn("def moved():", added(text))
 
+    def test_a_move_inside_one_file_leaves_its_other_lines_as_they_were(self):
+        # as a real launcher met it: its build checks moved up into a new function, and the launch signature, which
+        # stood where they did in the other text, was told as lost while the checks were told as new
+        keep = "def launch(\n    home,\n    project,\n    runtime,\n    tier,\n    binary,\n):\n    return home\n\n"
+        block = (
+            "    if not binary.is_file():\n        raise LocalError('missing build')\n"
+            "    host = code_mode_host(binary)\n"
+            "    if not plugins.is_dir():\n        raise LocalError('missing plugins')\n"
+        )
+        before = keep + "def check(binary, plugins):\n" + block + "    return host\n"
+        after = "def guard(binary, plugins):\n" + block + "    return host\n\n" + keep
+        after += "def check(binary, plugins):\n    return guard(binary, plugins)\n"
+        text = change(Scene(self), {"pkg/local.py": before}, {"pkg/local.py": after})
+        self.assertEqual(moves(text), [(6, "pkg/local.py")])
+        lost = [line[1:] for line in text.splitlines() if line.startswith("-") and not line.startswith("---")]
+        for line in keep.splitlines():
+            if line.strip():
+                self.assertNotIn(line, lost)  # the signature stands as it was
+                self.assertNotIn(line, added(text))
+        self.assertNotIn("    host = code_mode_host(binary)", added(text))  # the checks are told moved, once
+
+    def test_a_move_between_files_leaves_each_files_other_lines_as_they_were(self):
+        block = (
+            "def guard(binary, plugins):\n    if not binary.is_file():\n        raise LocalError('missing build')\n"
+            "    host = code_mode_host(binary)\n    return host\n\n"
+        )
+        left = "def launch(home, project):\n    start = home\n    project.open()\n    return start\n"
+        right = "def check(binary, plugins):\n    found = binary\n    plugins.load()\n    return found\n"
+        before = {"pkg/a.py": block + left, "pkg/b.py": right}
+        after = {"pkg/a.py": left, "pkg/b.py": block + right}  # the lines that stayed stand where the moved ones did
+        text = change(Scene(self), before, after)
+        self.assertEqual(moves(text), [(5, "pkg/a.py")])
+        lost = [line[1:] for line in text.splitlines() if line.startswith("-") and not line.startswith("---")]
+        for line in left.splitlines():
+            self.assertNotIn(line, lost)  # what a.py kept is not told as lost
+        for line in right.splitlines():
+            self.assertNotIn(line, added(text))  # what b.py had is not told as new
+
     def test_trivial_lines_alone_do_not_make_a_move(self):
         real = "function sum() {\n  const first = 1;\n  const second = 2;\n  return first + second;\n}\n"
         common = "}\nreturn\nimport value from 'value';\n\n"
