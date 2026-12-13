@@ -318,7 +318,7 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
       return wrote
     })
     const done = writtenOf(fx.id, ran)
-    if (done.type === 'waits') void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'busy', on: calls > 0 })).catch(() => undefined)
+    if (done.type === 'waits') void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'busy', on: false })).catch(() => undefined)
     if (done.type === 'written') { // the plan finished: their next line starts afresh, and it is kept to bring it back
       await update($, fresh, () => true)
       const under = requestOf(await read($, asked))
@@ -469,10 +469,8 @@ let lastLive = '', askedAt = 0
 // on (that turn's own end then holds nothing more), and the way on a check found, for what goes in next.
 let checking = false
 const behind: Record<string, unknown>[] = []
-// The session's tool calls out now: while one is, the person's hand may not write, so the picker's OK waits for it.
-let calls = 0
-// How long OK waits after a press the hand refused as a call was out elsewhere, as a check's command or another
-// session's call, before it is offered again: the band sees no such call end, so the next press asks once more.
+// How long OK waits after a press the hand refused as a call was out, the session's own, a check's command or another
+// session's, before it is offered again: the band sees no call end, so the next press asks once more.
 const WAIT_AGAIN_MS = 2000
 const behindAt: number[] = [] // the prompts counted as each turn's end came, beside it in `behind`
 let wayHeld = false
@@ -579,18 +577,6 @@ export const register: Register = on => {
     void where($)
     $.clock.every(1000, () => tick($))
     return next(e)
-  })
-
-  // Each tool call the session makes is out until it comes back, and OK waits while any is: the hand refuses then.
-  on('tool.call', { plugin: '*' }, async ($, e, next) => {
-    calls += 1
-    if (calls === 1) await dispatch($, { type: 'busy', on: true })
-    try {
-      return await next(e)
-    } finally {
-      calls -= 1
-      if (calls === 0) await dispatch($, { type: 'busy', on: false })
-    }
   })
 
   // The tool call keeps the proposal and opens the picker with it in its pane, its rows shown at once.

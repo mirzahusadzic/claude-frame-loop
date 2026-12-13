@@ -42,7 +42,7 @@ export type Event =
   | { type: 'unwritten'; id: string; text: string }
   | { type: 'prompted' } // the person sent a prompt of their own with no picker open
   | { type: 'faded'; closing: string } // an approval's confirmation drawn its time: gone, where it is still the one drawn
-  | { type: 'busy'; on: boolean } // a tool call or a check's command went out, or all came back: OK waits, or acts
+  | { type: 'busy'; on: boolean } // OK waits for a call out, or is offered again
   | { type: 'waits'; id: string } // OK refused as a call was out: it waits, the answers kept, and no refusal drawn
   | { type: 'told' } // the session was told what the picker kept for it
 
