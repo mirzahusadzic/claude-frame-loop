@@ -103,7 +103,8 @@ class TurnFaultTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Made up.")
         scene.write("limits/count.py", "changed\n")
         scene.done(C)
-        person = shown(scene.hook("Stop", stop_hook_active=False))
+        # on the turn the way on started, as a failed extra now holds the first turn open: told, never held again
+        person = shown(scene.hook("Stop", stop_hook_active=True))
         line = "frame-loop: check «The build is clean.» · failed"
         self.assertNotIn(line, person.splitlines())  # the person reads it as a row of the block
         self.assertTrue(any(row.endswith("The build is clean. · exit 1") for row in person.splitlines()), person)

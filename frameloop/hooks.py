@@ -1442,10 +1442,11 @@ def _goes_on(rows: list, session: str) -> bool:
 def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) -> bool:
     """Whether a turn's end in a root of pieces holds the turn open, for the worker to settle what its block lists: a
     part of a piece judged now that did not pass, a task read now whose own words did not, a piece opened again,
-    failed or unchecked where it holds a task open, a task whose kept reading did not pass, or a contract that
-    did not hold. A piece carried and not yet declared done holds nothing: a piece spans turns, and a turn may end to
-    wait. With the check off, nothing a reader said holds it open: only a piece or a contract whose command did not
-    hold in this turn, by the keys in `failed`. A mismatch under tasks the person closed alone holds nothing."""
+    failed or unchecked where it holds a task open, an extra the person kept whose own command failed in this turn, a
+    task whose kept reading did not pass, or a contract that did not hold. A piece carried and not yet declared done
+    holds nothing: a piece spans turns, and a turn may end to wait. With the check off, nothing a reader said holds it
+    open: only a piece, an extra or a contract whose command did not hold in this turn, by the keys in `failed`. A
+    mismatch under tasks the person closed alone holds nothing."""
     if seen is None or not _pieced(seen):
         return False
     frame = seen.tree.frames[""]
@@ -1468,6 +1469,8 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
                 return True
     told = {said for said, *_ in block["rows"]}
     failing = {hold.get("piece") for hold in frame["holds"] if claims.hold_tick("", hold) in failed}
+    # an extra the person kept is a numbered row of its own, no task above it: its command failed now sends it back
+    extras = {said for _, extra, said in _tasks(seen)[0] if extra and said in failing} if failing else set()
     for row in frame["claims"]:  # a piece moved, failed or unchecked where it holds a task open: never one not done
         if row["owner"] != "work" or row["narrows"] is not None or row["state"] != "open" or row["words"] in told:
             continue
@@ -1479,7 +1482,8 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         held = recoil.holding("", frame, row, seen.pieces, reach)
         above = [ident for ident in sorted(held) if ident in tasks and tasks[ident]["state"] == "open"]
         left = state and (state[0] in ("failed", "reopened", *KEPT_MISSES) or unchecked)
-        if left and above and row["predicts"] != "open":
+        extra_failed = state and state[0] == "failed" and row["words"] in extras
+        if (extra_failed or (left and above)) and row["predicts"] != "open":
             return True
     for row in tasks.values():  # a task whose own reading, kept at its address and not read now, did not pass
         now = seen.pieces.get(("", claims.row_id("", row)))

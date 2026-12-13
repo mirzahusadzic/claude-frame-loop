@@ -212,8 +212,10 @@ What a turn's end found goes two ways: back to the agent while it still has the 
 #### Back to the agent
 
 - <a id="n22"></a>**What does not hold goes back to the agent in the same turn.** A part that did not pass, a task whose
-  own words did not, a piece opened again or whose command failed, or a contract that broke holds the turn open. The
-  agent reads the same block you do, and was told as it started how to settle each state there.
+  own words did not, a piece opened again or whose command failed, or a contract that broke holds the turn open. So
+  does an extra you kept whose own command failed in that turn, with no task above it.
+- **The same block.** The agent reads the same block you do, and was told as it started how to settle each state
+  there.
 - **Work in the middle.** A piece the agent carries and has not declared done holds nothing open, since a piece may
   span turns and a turn may end to wait. Its task stands open in the block.
 - **Only what the turn did.** A turn that changed no work, declared no piece done and read no check owed to it holds
