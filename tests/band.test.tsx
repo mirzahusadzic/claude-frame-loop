@@ -375,6 +375,30 @@ test('with the check off the picker opens at once, says so, and OK approves the 
   expect((await peek($)).text).toBe('')
 })
 
+// An amend of the plan: its one reading given way to a command, as `amend` keeps it beside the plan it rebuilds.
+const AMEND = {
+  ...PLAN, reason: { words: 'A line check shows it.', about: 'add saves the note it is given' },
+  amend: { target: 'abc123', replaces: 'IM1', by: 'IM1.amend1', piece: 'add saves the note it is given', base: 'b'.repeat(64) },
+  ledger: { items: [{ id: 'IM1.amend1', layer: 'implementation', role: 'implementation', provenance: 'proposed', status: 'proposed', rests: [],
+    words: 'add saves the note it is given.', check: { how: 'command', words: 'add writes the note to notes.md.', command: 'grep -q note notes.md' }, replaces: 'IM1' }] },
+}
+
+test('an amend asks its one row with no group key, and closes on one line with no count of tasks', async ($, on) => {
+  const { seen, propose, clock } = await world($, on)
+  await propose(AMEND)
+  const asked = await pane($)
+  expect(asked.lines.at(-1)).not.toContain(LABELS.keys.groupsMeans) // one group: no key to move between groups
+  await asked.ui.press({ key: 'key-y' })
+  await clock.settle()
+  await asked.ui.unmount()
+  const answered = await pane($)
+  await answered.ui.press({ key: 'key-o' })
+  await clock.settle()
+  await answered.ui.unmount()
+  expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(1)
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} ${LABELS.in} notes`) // it lays out no task
+})
+
 test('a warning draws before an approval’s confirmation, which steps aside for it', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
   const { seen, propose, clock } = await world($, on, { check: 'off' })

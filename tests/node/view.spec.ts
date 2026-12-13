@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { cells } from '../../hooks/band/cells'
 import { LABELS } from '../../hooks/band/labels'
 import { answersTold, step } from '../../hooks/band/picker'
-import { filesIn, fit, footerText, footPieces, groupRows, heightOf, isLeave, isRisk, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
+import { closingOf, filesIn, fit, footerText, footPieces, groupRows, heightOf, isLeave, isRisk, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
 import type { Screen } from '../../hooks/band/view'
 import type { Open } from '../../types'
 import { AMEND_FILE, opened, PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
@@ -965,4 +965,10 @@ test('with one group the keys line offers no group key', () => {
   assert.ok(foot(amend).endsWith(`h help · esc ${LABELS.keys.close}`))
   assert.ok(!foot(amend).includes(LABELS.keys.groupsMeans))
   assert.ok(foot(at(opened(PLAN), { type: 'focus', stop: 'c2p2' })).includes(`${TABS} ${LABELS.keys.groupsMeans}`)) // three keep theirs
+})
+
+test('an approved amend closes on approved with no count of tasks', () => {
+  assert.equal(closingOf(opened(AMEND_FILE), 'notes'), `${LABELS.name} · ${LABELS.approved} ${LABELS.in} notes`) // it lays out no task
+  assert.equal(closingOf(opened(AMEND_FILE), ''), `${LABELS.name} · ${LABELS.approved}`)
+  assert.equal(closingOf(opened(PLAN), 'notes'), `${LABELS.name} · ${LABELS.approved} 3 ${LABELS.tasks[1]} ${LABELS.in} notes`) // a plan counts its own
 })

@@ -290,6 +290,14 @@ const wrap = (x: string, w: number, later = w): string[] => {
 
 // The tasks of a plan: each row of the person's own, numbered, as the band's closing line counts them.
 export const tasksOf = (o: Open): RowView[] => rowsOf(o).filter(r => /^c\d+$/.test(r.id))
+// The one line that tells what the person approved, with the count of its tasks as its sentence counts them, drawn
+// until their next prompt. An amend lays out no task, so its line counts none.
+export const closingOf = (o: Open, project: string): string => {
+  const n = tasksOf(o).length
+  const count = o.proposal.amend ? '' : ` ${n} ${n === 1 ? LABELS.tasks[0] : LABELS.tasks[1]}`
+  const base = shown(project) + (o.proposal.place ? `${LABELS.down}${shown(o.proposal.place)}` : '')
+  return `${LABELS.name} · ${LABELS.approved}${count}${base ? ` ${LABELS.in} ${base}` : ''}`
+}
 // The header: the state and the folder, with the place. What is left to answer is the bar's number beside Decide, so
 // the header counts nothing. Nothing is checked before approval, so the state says only where the check is off: or,
 // `onNext`, that the person switched it on and their next prompt takes it, as `show` answers off until then.

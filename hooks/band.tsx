@@ -8,7 +8,7 @@ import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
 import { changeTold, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from './band/picker'
 import type { Effect, Event } from './band/picker'
-import { fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf, tasksOf } from './band/view'
+import { closingOf, fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
 import type { Open, Picker, Seat } from '../types'
 
@@ -312,13 +312,6 @@ const placed = async ($: $, verb: string, got: Extract<Proposed, { kind: 'stored
   }
   return { deny: [got.said, ...notes, faultLine('picker', LABELS.unplaced)].filter(Boolean).join('\n') }
 }
-// The one line that tells what the person approved, with the count of its tasks as its sentence counts them, drawn
-// until their next prompt.
-const closingOf = (o: Open) => {
-  const n = tasksOf(o).length
-  const base = shown(project) + (o.proposal.place ? `${LABELS.down}${shown(o.proposal.place)}` : '')
-  return `${LABELS.name} · ${LABELS.approved} ${n} ${n === 1 ? LABELS.tasks[0] : LABELS.tasks[1]}${base ? ` ${LABELS.in} ${base}` : ''}`
-}
 const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
   if (fx.kind === 'replaced') return [replacedTold(fx.id)]
   if (fx.kind === 'focus' && paneFor) void ringTo($, fx.key, drawnAt).catch(() => undefined)
@@ -344,7 +337,7 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
       await update($, approvedAsked, () => under)
     }
     const retired = retiredOf(ran) // the finished plans this approval retired, said at the line's end
-    const closing = held ? `${closingOf(held)}${retired ? ` · ${retired}` : ''}` : ''
+    const closing = held ? `${closingOf(held, project)}${retired ? ` · ${retired}` : ''}` : ''
     if (done.type === 'written' && closing) { // drawn its time, then gone: the transcript keeps the approval
       void $.clock.sleep(CLOSING_SECONDS * 1000).then(() => dispatch($, { type: 'faded', closing })).catch(() => undefined)
     }
