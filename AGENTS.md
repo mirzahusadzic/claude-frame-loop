@@ -336,8 +336,8 @@ A row of a piece stands with its piece at the address the work holds now, and is
 - **How a row stands.** With its piece, never by itself (`recoil.piece_standing`, from `reading.pieces_now`).
 - **Passed.** Its piece is done, every command held there, and its reading at the address now rests. A piece with no step passes on its commands where it has one, and with the check off no row of a piece passes.
 - **Closed whole.** A row whose every part the person closed, its piece with no command, stands closed by them however the work stands. With no snapshot, as with the check off, the ticks alone give it (`reading.closed_alone`).
-- **Its tension** in the band's line counts the person's own rows alone, as the picker numbers them (`hooks._tasks`).
-- **Settled, where any is closed.** The band's count (`line.ts`'s `tensionText`) and the block's head (`words._tasks_head`) then lead with those settled, passed and closed together, and give each part once, so a closed task is never read as passed.
+- **Its tension** in `/frame-loop`'s line counts the person's own rows alone, as the picker numbers them (`hooks._tasks`).
+- **Settled, where any is closed.** `/frame-loop`'s count (`line.ts`'s `tensionText`) and the block's head (`words._tasks_head`) then lead with those settled, passed and closed together, and give each part once, so a closed task is never read as passed.
 - **Numbered once.** `piece.numbered` indexes the root's task ids and piece positions once, so the status and band number rows without a scan for every task.
 - **Finished with the check off.** No row passes with the check off, so a plan counts as finished for retiring where each piece is closed by the person, or done and unmoved with its commands held (`hooks._done_off`). Retired so, it is never read.
 
@@ -567,7 +567,9 @@ How proposals wait, how one closes, and what the session and the band's line say
 - **A change.** A line sent while the picker is open reaches the session as the person's change (`picker.changeTold`), and the picker is closed until the main turn ends (`turned`). `withdraw` works only while that change stands.
 - **Closing.** OK, a change and esc close it, esc first backing out one layer (`regain`); closed by esc, it waits with its answers until `/frame-loop` (`Open.aside`).
 - **What each prompt says** once a session has proposed: what the picker holds, that nothing of it is approved, and to build nothing toward it. The band's own submit of a change sends the person's words alone, with `asUser`, and its `classic.UserPromptSubmit` hook adds the rest for that prompt alone, as a plugin's own `prompt.submit` hook does not see its own submit.
-- **The band's line** draws the first state that applies, or nothing, and the `propose` call is one quiet line in the transcript (`ToolUse`).
+- **The band's line** draws the first state that applies, or nothing: what runs, a warning, the approval's line dim for `CLOSING_SECONDS`, then the flags that ask for the person's eye (`restFlags`). It never draws the counts or the spend, which `/frame-loop` gives, and the `propose` call is one quiet line in the transcript (`ToolUse`).
+- **A settled plan** leaves the files changed while no piece was carried, and that notice as an alert, to the block that told them (`alertOf`).
+- **OK waits** while a call is out: the session's own tool calls, counted as they go out and come back, or an `approve` answered `busy`, after which it is offered again in `WAIT_AGAIN_MS` (`Open.waits`).
 
 #### Gadfly and the writer
 

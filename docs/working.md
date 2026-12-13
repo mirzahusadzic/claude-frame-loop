@@ -21,8 +21,9 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
   its own result, with the files it changed. A carry lasts into later turns until the piece's done or the next carry.
 - **No piece's for good.** Work done while no piece is carried is no piece's: it stands around a piece's lines as context, never as its change. A
   piece carried later never takes it, in that turn or another.
-- **Until no such line is left.** The line stays at every later turn's end, and the band counts those files at rest,
-  until a piece's own work replaces every line changed while no piece was carried, or a plan is approved after them.
+- **Until no such line is left.** The line stays at every later turn's end, and the band counts those files while a
+  task is open, until a piece's own work replaces every line changed while no piece was carried, or a plan is approved
+  after them.
 - **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line.
 - **A declaration with no change.** A piece the agent declared but whose place nothing changed in is told too.
 

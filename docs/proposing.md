@@ -187,6 +187,8 @@ The keys, while the pane holds the keyboard:
 - <a id="n5"></a>**You answer every question, and approve the plan whole.** OK, build it is offered only once no row is
   left to review, and approving writes every row and every check at once. A piece approved with half its checks would
   pass on the half that remains.
+- **While a command runs.** Your approval cannot be written while the agent's tool call or a check's command runs, so
+  OK waits, dim, with your answers kept, and is offered again once it ends.
 - **What approving will spend.** With the check on, a line above OK, and in any group where `o` builds the plan, says
   about how many reader calls approving takes, as «About 84 reader calls.» It counts each part the check reads and each
   task, each read once.

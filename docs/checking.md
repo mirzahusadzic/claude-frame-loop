@@ -285,13 +285,15 @@ Claude goes on with these.
 
 #### The band
 
-- <a id="n26"></a>**The band above the prompt shows only what bears value.** At rest it counts your tasks, as
-  `frame-loop · 1 of 3 tasks passed · 2 open · 12.3k tokens`, and with no plan it shows nothing.
-- **A task you closed** is never counted as passed. Where you closed any, the count leads with those settled, as
-  `frame-loop · 8 of 8 tasks settled · 4 passed · 4 closed by you`.
-- **What needs your eye.** It adds that the check is off where work waits for it, and the counts of rows open again,
-  files outside the plan, files changed while no piece was carried, commands or rules that failed, frame files left
-  out, and files not as approved. A count of nothing is never drawn.
+- <a id="n26"></a>**The band above the prompt shows only what bears value.** At rest it draws nothing, and
+  `/frame-loop` counts your tasks, as `1 of 3 tasks passed · 2 open · 12.3k tokens`.
+- **A task you closed** is never counted as passed. Where you closed any, `/frame-loop` leads with those settled, as
+  `8 of 8 tasks settled · 4 passed · 4 closed by you`.
+- **What needs your eye.** The band draws that the check is off where work waits for it, and the counts of rows open
+  again, files outside the plan, files changed while no piece was carried, commands or rules that failed, frame files
+  left out, and files not as approved. Once every task has settled, the files changed while no piece was carried are
+  left to the block that told them.
+- **After you approve,** the band says what you approved, dim, for five seconds, and a warning takes its place.
 - **While a check runs.** It shows a spinner, `reading` with its calls so far of about how many, and how long it has
   run, as `⠋ frame-loop · reading · 12 of about 40 calls · 31 s`, or `running 2 commands` while your commands run. It
   says the reading from the moment it starts, so no gap follows the commands. If a check's hook went silent, it says «ended · no answer».
@@ -299,8 +301,8 @@ Claude goes on with these.
   turn's end. One a check's end set stays until your next prompt, so it never flashes past unread.
 - **A fault that stands.** As a check that still fails, it is told at the turn's end where it first shows, then lives
   on the band and on `/frame-loop` until it is mended. A turn's end with nothing new shows you nothing.
-- **`/frame-loop` with no word** shows the line at rest, each task still open as the block tells it, the alert, each
-  fault that stands, and what runs. A task that failed or stays open on a row not seen or not sure says why.
+- **`/frame-loop` with no word** shows the counts and what needs your eye, each task still open as the block tells it,
+  the alert, each fault that stands, and what runs. A task that failed or stays open on a row not seen or not sure says why.
 - **With no plan yet,** `/frame-loop` says «no plan», and «check off» where the check is off.
 
 #### Time and spend
