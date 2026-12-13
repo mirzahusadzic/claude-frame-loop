@@ -102,7 +102,7 @@ The plan is the document, and what the person sees and what the session is told 
 frame-loop is three programs the host starts and two it calls, around one folder of its own on the machine. They talk through files and the JSON a command answers, never through a shared process.
 
 - **The hooks.** `hooks/run.sh` starts `frameloop.hooks.main` in isolated Python, one function a hook event. They snapshot the work, keep the watch, run and judge the pieces declared done, and write the band's line.
-- **The band.** `hooks/band.tsx` is the hooks module the host loads: the picker, the line above the prompt, `/frame-loop`, and the `propose` and `withdraw` tools. Every write it makes goes through `hooks/hand.sh`.
+- **The band.** `hooks/band.tsx` is the hooks module the host loads: the picker, the line above the prompt, `/frame-loop`, and the `propose`, `amend` and `withdraw` tools. Every write it makes goes through `hooks/hand.sh`.
 - **The command line.** `frameloop/__main__.py`, started by `hooks/hand.sh` without the hook's mark, keeps proposals and writes what the person approved, answering in JSON. In a session the band is its only caller.
 - **The files.** All but the frame files lie in the machine folder, `~/.frame/loop/claude/<name>-<hash16>/` (`machine.py`); the frame file lies in the project's `.frame/`, a retired plan lies in `.frame/retired/`, and the person's word in the host's store.
 - **Git.** Each snapshot is committed into a git store of the tool's own beside the project's (`work.py`), and a piece's work is read back from that chain alone.
@@ -366,6 +366,21 @@ These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch s
 - **Dismissed.** A plan proposed again about a task, all that rests on it as it was (`ledger.stands`), asks the person to keep it closed (`words.RECOIL_DISMISS`, `proposal._dismissed`); a closed task recoils no more.
 - **Shown by commands alone.** Pieces done in the turn that their commands alone show are told as a block all the same, in a turn that changed no work too.
 
+#### Amending one check
+
+These keep [a reading given way to a command](docs/proposing.md#when-the-check-finds-a-mismatch): one call changes one check of an approved plan, and only the person's press approves it.
+
+- **One call, one check.** `amend` takes a check's handle (`reading.check_handles`), a reason and a command, and nothing else (`__main__.amend`). The plan is rebuilt from the proposal it was approved from (`proposal.approved_of`), under its approved request, through every guard a ledger meets (`__main__._built`).
+- **Only a reading becomes a command.** Its target is a check read in the work of an open row of a plan approved here. Every other target is refused alike (`words.AMEND_TARGET`), so no other project's rows are told.
+- **Every fault at once.** Its fields' faults and its target's come in one answer, and nothing is kept while any stands (`__main__._amend_faults`).
+- **The same amend once.** Sent again as it was, it answers the proposal it made (`__main__._kept_already`).
+- **The new command's id.** It is the old id with `.amend` and a number, `replaces` naming the old on its item in the plan's ledger alone (`ledger.REPLACES`). So the frame keeps the shape every release reads, and the hooks know the command by its id (`hooks.AMENDED`).
+- **Its base.** Its plan's own rows, checks, items found and the person's ticks of them (`proposal.amend_base`). Approval writes nothing where they moved (`words.AMEND_STALE`), and another plan's approval leaves it standing.
+- **Its piece opens again.** The reading was part of its piece's step and address, so the piece's done stands no more. The session is told so with the piece's handle at each prompt until it is declared done again (`hooks._amended`).
+- **The handle told.** Each check read in the work now that did not pass is told to the session aside with its handle (`hooks._amend_ways`, `words.AMEND_WAY`).
+- **One row in the picker.** The band draws an amend as one row in Decide, its command the first line under it, so a changed command is another answer and asks yes again (`view.rowsOf`, `view.answerKey`).
+- **A reason's separator.** A reason may hold « · », and every line that sets it in draws it as a dash (`claims.reason_line`, `words.unseparated`, `view.unseparated`).
+
 #### Contracts between pieces
 
 These keep the contracts of [the plan built by code](docs/proposing.md#n2): one command that checks the pieces whose work another's uses.
@@ -509,6 +524,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | Verb | Takes, and answers |
 | --- | --- |
 | `where` | `{"folder"}`, the machine folder's path; outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered. |
+| `amend <file>` | A check's handle, a reason and a command. The plan rebuilt around that one change and kept as `proposals/<id>.json`, answered as `propose` answers; the same amend sent again answers the proposal it made. |
 | `propose <draft> [--again]` | A ledger. Unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept; refused for no request seen, `afresh` too. |
 | `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "reads"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), and what its check reads (`reading.cost`). |
 | `approve <id or path> --ticked <n,…> --shown <digests>` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`; refused while a call is out or the lock held, it adds `busy`, and the picker's OK waits. |
@@ -597,7 +613,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `approved.json` | `{"version": 1, "ticked", "sets"}` (`approval.text_of`); past `approval.TICKS_BYTES` it is no ticks. |
 | `approval-journal.json` | One approval cut short: each file it writes with the digest before and text after, the aside, and the hand entry's names, ticks, sets and unticked ticks, and when (`proposal.journal`). Written before the first write and removed once the watch seals it or recovery finds it cannot finish. |
 | `switch`, `filters` | `on` or `off` and a newline; anything else is off. |
-| `proposals/<id>.json` | A plan as `ledger.build` makes it: `id`, `kind` `piece`, `place` `""`, `title`, `items`, `holds`, `reason`, `found` and the `ledger` whole, with `plan` where laid out again. Ids count up from 1. |
+| `proposals/<id>.json` | A plan as `ledger.build` makes it: `id`, `kind` `piece`, `place` `""`, `title`, `items`, `holds`, `reason`, `found` and the `ledger` whole, with `plan` where laid out again, and for an amend `amend`: its target, the id it replaces and the one it gives, the row and its base. Ids count up from 1. |
 | A ledger, in a plan | `ledger.KEYS`, an item `ledger.ITEM_KEYS` with values from `ledger.ROLES`, `ledger.PROVENANCE`, `ledger.STATUSES` and `ledger.CHECKS`; a step of the order holds `words` and `carries`. |
 | `readings.jsonl`, `readings/<digest>.jsonl` | A reading a line: claim, step, prediction, tree, outcome (`machine.OUTCOMES`), trials, and the evidence `runs` and `records`, the flat file holding the joined plan's and each other file its plan's (`machine.plan_folder`). |
 | `accounts/`, `accounts/<digest>/` | An account by its place's two ids and its scope's and rules' first twelve hex: version 2, the rules whole, the writer's `calls`, the lines with their `pages`, `dropped` and `sent` as `{line, fault}`, and `scope`, the flat folder holding the joined plan's and each other folder its plan's (`account._name`). `part-<digest>.json` keeps each writer call's answer, with what it sent back, for a turn's end out of time. |

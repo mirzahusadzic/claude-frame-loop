@@ -243,6 +243,10 @@ the check found, and the row or part it is about. The picker shows the reason ab
   task go back with the fault that asks for the reason alone.
 - **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a
   risk as you approve the plan.
+- **A reading given way to a command.** Where a command can show a row the check reads in the work, the agent sends
+  `amend` with that check's handle, a reason and the command, and frame-loop rebuilds the plan around that one change.
+  The picker asks it as one row in Decide, the command and the reading it replaces under it, and once you approve it
+  the row's step needs its done again.
 - <a id="n9"></a>**A mismatch is settled by you, never waved through by the agent.** The agent can fix the work, or bring
   the plan back to you to reframe or dismiss, and only your approval closes a task the work did not bear out. A task
   closed by you is counted as closed by you, never as passed.
