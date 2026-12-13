@@ -440,8 +440,11 @@ BLOCK_MOVED = "files changed after done"
 PIECE_NONE_READ = "no row to read"
 CARRIES_IDLE = FAULT.format(thing="«{words}»", reason="carried · nothing changed")
 # Work no piece was declared for, this turn's or from before it: one line for the person, as the band's alert too, and
-# the session's own step, told it alone at its next prompt.
-OUTSIDE_PLAN = "frame-loop · {n} {files} changed · no piece carried"
+# the session's own step, told it alone at its next prompt. Changed while a task of the plan stood open, the work was
+# most likely that task's, so the line says its changes were not linked to one; with every task settled, it lies
+# outside them. Each file keeps the line it was first told by, as its turn's row keeps it.
+OUTSIDE_PLAN = "frame-loop · {n} {files} changed outside a task"
+NOT_LINKED = "frame-loop · {n} {files} changes weren’t linked to a task"
 FILE_ONE, FILE_MANY = "file", "files"
 UNDECLARED_HOW = "frame-loop ·" + NEXT_ACT.format(state=NEXT_ACTS[5][0], act=NEXT_ACTS[5][1])[1:]  # the table's row
 # A piece declared done whose files a later change touched, or whose checks did not all hold, in the block's words;
@@ -1062,6 +1065,7 @@ TOLD = (
             READING_LOCKED,
             CARRIES_IDLE,
             OUTSIDE_PLAN,
+            NOT_LINKED,
             FILE_ONE,
             FILE_MANY,
             CLOSE_WAY,
@@ -2121,9 +2125,15 @@ def outside_plan(n: int) -> str:
     return OUTSIDE_PLAN.format(n=n, files=_one(n, FILE_ONE, FILE_MANY))
 
 
+def not_linked(n: int) -> str:
+    """Files changed while no piece was carried and a task of the plan stood open, likely its work: not linked to it."""
+    return NOT_LINKED.format(n=n, files=_one(n, f"{FILE_ONE}’s", f"{FILE_MANY}’"))
+
+
 def strayed(paths: list[str]) -> str:
-    """A call's own change while no piece was carried, as that call's result tells it: how many files, and which."""
-    return SEP.join([outside_plan(len(paths)), listed(paths)])
+    """A call's own change while no piece was carried, as that call's result tells it, for the session alone: how many
+    files, the precise reason, as its next act names it, and which."""
+    return SEP.join([outside_plan(len(paths)), NEXT_ACTS[5][0], listed(paths)])
 
 
 def piece_unjudged(said: str) -> str:

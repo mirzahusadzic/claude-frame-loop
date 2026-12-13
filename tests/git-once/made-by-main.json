@@ -1,5 +1,5 @@
 {
- "block": "frame-loop · none of 2 tasks passed\n  1 file changed · no piece carried",
+ "block": "frame-loop · none of 2 tasks passed\n  1 file’s changes weren’t linked to a task",
  "chain": [
   [
    "ed0814c9da0519159c8821e1faa7b97cc1d3aead",
@@ -118,6 +118,7 @@
    "opened": 1,
    "outside": 0,
    "unlike": 0,
+   "unlinked": 0,
    "unplanned": 0
   },
   "line": "",

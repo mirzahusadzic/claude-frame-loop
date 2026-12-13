@@ -68,7 +68,7 @@ class StopLostTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Check this turn.")
         (scene.where / machine.SNAPSHOTS).write_text("not-a-commit\n", "utf-8")
         said = scene.ended()
-        self.assertNotIn(words.outside_plan(1), said)
+        self.assertFalse(any(line in said for line in (words.outside_plan(1), words.not_linked(1))))
 
 
 class UnapprovedTests(unittest.TestCase):

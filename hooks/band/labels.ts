@@ -135,7 +135,8 @@ export const LABELS = {
   flags: {
     opened: ['open again', 'open again'],
     outside: ['file outside the plan', 'files outside the plan'],
-    unplanned: ['file changed · no piece carried', 'files changed · no piece carried'],
+    unplanned: ['file changed outside a task', 'files changed outside a task'], // every task settled as it changed
+    unlinked: ['file’s changes weren’t linked to a task', 'files’ changes weren’t linked to a task'], // a task open
     failing: ['command or rule failed', 'commands or rules failed'],
     leftout: ['frame file left out', 'frame files left out'],
     unlike: ['file not as approved', 'files not as approved'],

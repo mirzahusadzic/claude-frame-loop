@@ -213,7 +213,8 @@ no line about it · no reader asked
 {said} · writer dropped {n} lines
 lock held
 frame-loop: «{words}» · carried · nothing changed
-frame-loop · {n} {files} changed · no piece carried
+frame-loop · {n} {files} changed outside a task
+frame-loop · {n} {files} changes weren’t linked to a task
 file
 files
 frame-loop: «{words}» · {state}
@@ -711,8 +712,10 @@ open again
 open again
 file outside the plan
 files outside the plan
-file changed · no piece carried
-files changed · no piece carried
+file changed outside a task
+files changed outside a task
+file’s changes weren’t linked to a task
+files’ changes weren’t linked to a task
 command or rule failed
 commands or rules failed
 frame file left out

@@ -50,7 +50,7 @@ TENSION = ("open", "fulfilled", "rest")  # the band's counts: open holds unread 
 # What the band counts beside them: pieces waiting on the switch, rows opened, files outside the plan, commands and
 # rules that did not hold, frame files left out, and files not as approved; the last three stand until mended.
 AMENDED = re.compile(r"\.amend\d+$")  # the id an amend gives the command that takes a reading's place
-FLAGS = ("off", "opened", "outside", "unplanned", "failing", "leftout", "unlike")
+FLAGS = ("off", "opened", "outside", "unplanned", "failing", "leftout", "unlike", "unlinked")
 AS_WAS = object()  # an event with nothing for the band to show: its line or alert stays as it was
 
 
@@ -530,8 +530,10 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     took = running.Spent(0, 0, 0, None)  # what the reading spent: nothing where it did not run
     unapproved = AS_WAS  # work done while the band's picker holds a proposal, none of it approved
     acted = False  # the turn changed the work, declared a piece or missed a row owed to it: only such a turn holds open
-    away = None  # the one line for work no piece was declared for, where any
+    aways: list = []  # the lines for work no piece was declared for, where any
     unplanned = None  # the files outside the plan as this turn's end leaves them, which its row keeps for the next
+    unlinked: list = []  # of those, each changed while a task of the plan stood open: its line kept with the event
+    task_open = False  # whether a task of the plan stood open as this turn's files changed
     first_told: set = set()  # those this turn's end tells for the first time
     heading = None  # in a plan, the block's head alone, which an alert told for the first time stands under
     ended = False  # the row that says where this turn's end began is logged: a new turn's rows after it are its own
@@ -551,6 +553,8 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         seen = see(project, now, trust, deadline)
         rows = _recorded(where)
         unplanned = _outside_kept(seen, rows)  # until this turn's own change says more
+        unlinked = _unlinked_kept(rows, unplanned)  # each kept with the line it was first told by
+        task_open = bool(_open_tasks(seen))  # as the work stood before this turn's end read it
         mine = reading.declared(rows, session) or _carried_before(rows, session)  # this turn's, or one left standing
         finished = reading.declared(rows, session, "done")
         began = getattr(_began(held, session), "commit", None)
@@ -756,8 +760,9 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             # told while its file holds a line no piece took, until a plan is approved after it
             kept = (path for path in unplanned if piece.outside(owners, path))
             unplanned = sorted({*first_told, *kept})
-            away = words.outside_plan(len(unplanned)) if unplanned else None
-            undeclared_ = [away] if away else []
+            unlinked = sorted(path for path in unplanned if path in unlinked or (task_open and path in first_told))
+            aways = _aways(unplanned, unlinked)
+            undeclared_ = aways
             failing = [
                 *filter(None, [_failed_work(unapproved)]),  # work done while a proposal waited, first of the faults
                 *undeclared_,
@@ -831,8 +836,8 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                     parts_ = block.get("parts")
                     person, ways = _pieces_block(seen, took, block["rows"], held_, [], parts_, held_open, touched)
                     aside = [*aside, *ways]
-                    away = words.outside_plan(len(unplanned)) if unplanned else None  # still outside the plan
-                    person = words.alerted(person, [*filter(None, [away]), *written, *rowed])  # faults, last
+                    aways = _aways(unplanned or [], unlinked)  # still outside the plan, each in its first words
+                    person = words.alerted(person, [*aways, *written, *rowed])  # faults, last
                 else:  # nothing checked: a row only for what this turn's end found, a fault told for the first time
                     person = words.alerted(heading, [*read, *written, *rowed]) if read or written or rowed else ""
     finally:  # the row is logged whatever came before it, so the next turn's end has a base that exists
@@ -863,7 +868,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 **({"standing": standing} if standing else {}),
                 **({"owed": kept} if kept else {}),
                 **({"unapproved": waited} if waited else {}),
-                **({"outside": {"paths": unplanned, "pieces": _pieces_now(seen)}} if unplanned else {}),
+                **({"outside": _outside_row(unplanned, unlinked, _pieces_now(seen))} if unplanned else {}),
                 **({"way": text_of(late)} if held else {}),  # the way on, told with the next prompt where it waited
                 **({"ended": True} if ended else {}),  # where it began is logged before it: no turn starts here
             }
@@ -877,7 +882,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     line = words.SEP.join(piece for piece in said.split("\n", 1)[0].split(words.SEP) if piece != words.READY)
     unchecked = words.check_failed(sum(1 for _, why in failed if why == failure), failure) if failure else None
     alert = (
-        _alert(_persons([*lines, *late])) or unchecked or (away if first_told else None)
+        _alert(_persons([*lines, *late])) or unchecked or (aways[0] if aways and first_told else None)
     )  # what stays is on the band's counts
     alert = words.STOPPED_ALERT if person_stopped() else alert  # the person's own switch stopped it: said first
     # an off of another hand's: named so, with the check as the person set it
@@ -1592,6 +1597,28 @@ def _outside_kept(seen: Seen, rows: list) -> list[str]:
     return paths
 
 
+def _unlinked_kept(rows: list, paths: list) -> list[str]:
+    """Of the files kept outside the plan, those the newest turn's end told as changed while a task stood open: each
+    keeps the line it was first told by, so a task settled since never words it again."""
+    turns = [row for row in rows if row.get("event") == "turn"]
+    kept = turns[-1].get("outside") if turns else None
+    held = kept.get("unlinked") if isinstance(kept, dict) else None
+    return [path for path in paths if isinstance(held, list) and path in held]
+
+
+def _aways(paths: list, unlinked: list) -> list[str]:
+    """The person's lines for files changed while no piece was carried: those changed while a task stood open as not
+    linked to a task, the rest as outside one."""
+    rest = len(paths) - len(unlinked)
+    return [*([words.not_linked(len(unlinked))] if unlinked else []), *([words.outside_plan(rest)] if rest else [])]
+
+
+def _outside_row(paths: list, unlinked: list, pieces: list) -> dict:
+    """What a turn's row keeps of the files outside the plan: the files, the plan's pieces then, and which of them were
+    changed while a task stood open."""
+    return {"paths": paths, "pieces": pieces, **({"unlinked": unlinked} if unlinked else {})}
+
+
 def _carried_before(rows: list, session: str) -> dict:
     """The piece an earlier turn of the session left carried, with no done since, as `reading.declared` gives a
     turn's own: a carry lasts until its done or the next carry. Nothing where none stands."""
@@ -2131,7 +2158,10 @@ def _flags(seen: Seen) -> dict:
         if _why_unread(seen, key, {}) == "opened":
             found["opened"] += 1
     found["outside"] = len(_holes(seen)) if seen.tree.frames else 0
-    found["unplanned"] = len(_outside_kept(seen, _recorded(seen.where)))
+    rows = _recorded(seen.where)
+    outside = _outside_kept(seen, rows)
+    found["unlinked"] = len(_unlinked_kept(rows, outside))
+    found["unplanned"] = len(outside) - found["unlinked"]
     found["failing"] = len(seen.lasts)
     found["leftout"] = len(seen.tree.faults)
     found["unlike"] = sum(

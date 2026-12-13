@@ -27,7 +27,7 @@ export type Line = {
 const KEYS = ['open', 'fulfilled', 'rest'] as const
 // What needs the person's eye, each counted: pieces done that wait on the switch, rows a change opened, files nobody
 // asked for, and checks that did not hold.
-const FLAGS = ['off', 'opened', 'outside', 'unplanned', 'failing', 'leftout', 'unlike'] as const
+const FLAGS = ['off', 'opened', 'outside', 'unplanned', 'failing', 'leftout', 'unlike', 'unlinked'] as const
 // A run's hook writes at least every 10 seconds while it lives (frameloop/now.py, BEAT_SECONDS); one silent this
 // long is taken as gone.
 export const STALE_SECONDS = 45
@@ -96,16 +96,26 @@ const counted = (k: number, [one, many]: readonly [string, string]) => `${k} ${k
 // A plan whose every task is settled, passed or closed by the person: none of it open.
 const settled = (l: Line) => total(l) > 0 && (l.counts[0] ?? 0) === 0
 const UNPLANNED = FLAGS.indexOf('unplanned')
+const UNLINKED = FLAGS.indexOf('unlinked')
+const FILES = [UNPLANNED, UNLINKED] as const // files changed while no piece was carried, each as it was first told
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-// The notice a turn's end gives for files changed while no piece was carried, as `words.outside_plan` makes it.
-const UNPLANNED_NOTICE = new RegExp(`^${literal(LABELS.name)} · \\d+ (?:${LABELS.flags.unplanned.map(literal).join('|')})$`)
-// The alert the band draws: on a settled plan, none where it is that notice word for word, as the block told it once.
-export const alertOf = (l: Line) => (l.alert && settled(l) && UNPLANNED_NOTICE.test(l.alert) ? '' : l.alert)
+// The notice a turn's end gives for files changed while no piece was carried, as `words.outside_plan` and
+// `words.not_linked` make it.
+const UNPLANNED_NOTICE = new RegExp(`^${literal(LABELS.name)} · \\d+ (?:${[...LABELS.flags.unplanned, ...LABELS.flags.unlinked].map(literal).join('|')})$`)
+// The alert the band draws: on a settled plan, none where it is that notice word for word, as the block told it once;
+// else, where it is the notice word for word, as a first refresh carries it, the line the band draws at rest, so the
+// first refresh and every later one say the same. A notice with any other detail is drawn as it came.
+export const alertOf = (l: Line) => {
+  if (!l.alert || !UNPLANNED_NOTICE.test(l.alert)) return l.alert
+  if (settled(l)) return ''
+  const notices = FILES.filter(i => l.flags[i]).map(i => `${LABELS.name} · ${counted(l.flags[i] ?? 0, LABELS.flags[FLAGS[i] as 'unplanned' | 'unlinked'])}`)
+  return notices.includes(l.alert) ? LABELS.name + restFlags(l) : l.alert
+}
 // What the band draws at rest after its name: only what asks for the person's eye, each flag counted, and never the
 // tasks' counts or the spend, which /frame-loop gives; on a settled plan, not the files changed while no piece was
 // carried either, as its block told them once.
 export const restFlags = (l: Line) =>
-  flagsText({ ...l, flags: l.flags.map((k, i) => (i === UNPLANNED && settled(l) ? 0 : k)) }).map(piece => ` · ${piece}`).join('')
+  flagsText({ ...l, flags: l.flags.map((k, i) => ((FILES as readonly number[]).includes(i) && settled(l) ? 0 : k)) }).map(piece => ` · ${piece}`).join('')
 // How long an approval's confirmation stands above the prompt, drawn dim, before it steps aside: the transcript keeps
 // the approval, so the line needs it no longer than a glance.
 export const CLOSING_SECONDS = 5

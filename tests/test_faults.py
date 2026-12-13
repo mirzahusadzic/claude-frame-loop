@@ -271,7 +271,7 @@ class MidWorkPromptTests(unittest.TestCase):
         said = scene.ended()
         self.assertTrue(asked(scene, "reading-"), said)  # its parts read: its work is the turn's
         if kept:  # work an earlier turn's end told outside the plan stays told, and this turn's is never added
-            self.assertIn(words.outside_plan(kept), said.splitlines())
+            self.assertIn(words.not_linked(kept), said.splitlines())
         else:
             self.assertNotIn(words.OUTSIDE_PLAN.split("{")[0], said)  # never as work outside the plan
         self.assertNotIn(words.NO_WORK, said)
@@ -404,8 +404,8 @@ class DeclarationTests(unittest.TestCase):
         scene.turn(lambda: None)  # a turn's end the next turn is measured from
         scene.write("before.py", "x = 1\n")  # by the person's own hand, before the turn began
         said = scene.turn(lambda: scene.write("list.py", "notes = sorted(notes)\n")).splitlines()
-        self.assertIn("frame-loop · 2 files changed · no piece carried", said[1:])  # the two as one
-        self.assertEqual(machine.live(scene.where, scene.session).get("alert"), words.outside_plan(2))
+        self.assertIn(words.not_linked(2), said[1:])  # the two as one
+        self.assertEqual(machine.live(scene.where, scene.session).get("alert"), words.not_linked(2))
         self.assertIn(words.UNDECLARED_HOW, "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Next."))))
 
     def test_a_declaration_whose_place_did_not_change(self):

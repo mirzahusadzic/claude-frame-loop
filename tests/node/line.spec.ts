@@ -116,7 +116,7 @@ test('a command answer leaves out the name the host puts before it, and only at 
 
 test('a count that is not a count reads as naught; a line with a break stays one line', () => {
   const l = lineOf(live('one\ntwo\u001b[31m', { open: '3', fulfilled: -2, rest: 1.7 }, { flags: { outside: 'x', off: Infinity } }))
-  assert.deepEqual([l.line, l.counts, l.flags], ['one ⏎ two�[31m', [0, 0, 1], [0, 0, 0, 0, 0, 0, 0]])
+  assert.deepEqual([l.line, l.counts, l.flags], ['one ⏎ two�[31m', [0, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0]])
 })
 
 test('while a run goes on: a spinner frame that moves each second, what runs, what it spent so far and its seconds', () => {
@@ -262,8 +262,10 @@ test('each flag the band counts says its count with its own noun, one or more', 
   assert.ok(at({ outside: 1 }).endsWith(' · 1 file outside the plan'), at({ outside: 1 }))
   assert.ok(at({ unlike: 1 }).endsWith(' · 1 file not as approved'), at({ unlike: 1 }))
   assert.ok(at({ unlike: 2 }).endsWith(' · 2 files not as approved'), at({ unlike: 2 }))
-  assert.ok(at({ unplanned: 1 }).endsWith(' · 1 file changed · no piece carried'), at({ unplanned: 1 }))
-  assert.ok(at({ unplanned: 2 }).endsWith(' · 2 files changed · no piece carried'), at({ unplanned: 2 }))
+  assert.ok(at({ unplanned: 1 }).endsWith(' · 1 file changed outside a task'), at({ unplanned: 1 }))
+  assert.ok(at({ unplanned: 2 }).endsWith(' · 2 files changed outside a task'), at({ unplanned: 2 }))
+  assert.ok(at({ unlinked: 1 }).endsWith(' · 1 file’s changes weren’t linked to a task'), at({ unlinked: 1 }))
+  assert.ok(at({ unlinked: 2 }).endsWith(' · 2 files’ changes weren’t linked to a task'), at({ unlinked: 2 }))
   assert.ok(at({ failing: 1 }).endsWith(' · 1 command or rule failed'), at({ failing: 1 }))
   assert.ok(at({ failing: 2 }).endsWith(' · 2 commands or rules failed'), at({ failing: 2 }))
   assert.ok(at({ leftout: 2 }).endsWith(' · 2 frame files left out'), at({ leftout: 2 }))
@@ -326,7 +328,7 @@ test('a settled plan with only files changed while no piece was carried draws no
   assert.equal(alertOf(l), '')
   assert.equal(restFlags(l), '')
   assert.equal(isQuiet(l), true)
-  assert.ok(commandText(l, 1).includes('10 files changed · no piece carried')) // /frame-loop still counts them
+  assert.ok(commandText(l, 1).includes('10 files changed outside a task')) // /frame-loop still counts them
   const open = lineOf(live(TURN, { open: 1, fulfilled: 2, rest: 0 }, { ...PARTS, flags: { unplanned: 10 }, alert: NOTICE }))
   assert.equal(alertOf(open), NOTICE) // during open work they still show
   assert.equal(restFlags(open), ` · 10 ${LABELS.flags.unplanned[1]}`)
@@ -352,4 +354,32 @@ test('an approval confirmation draws dim for five seconds, then leaves', () => {
   const later = `${LABELS.name} · ${LABELS.approved} 1 ${LABELS.tasks[0]} in notes`
   assert.equal(step({ ...EMPTY, closing: later }, { type: 'faded', closing }).state.closing, later) // a later one stands its own time
   assert.deepEqual(step(drawn, { type: 'faded', closing }).effects, [])
+})
+
+test('the band tells files not linked to a task as the turn did', () => {
+  const turn = 'frame-loop · 3 files’ changes weren’t linked to a task' // words.not_linked(3), the turn's own line
+  const l = lineOf(live(TURN, { open: 1, fulfilled: 0, rest: 0 }, { ...PARTS, flags: { unlinked: 3 }, alert: turn }))
+  assert.equal(restFlags(l), ' · 3 files’ changes weren’t linked to a task')
+  assert.equal(alertOf(l), turn) // its first refresh and every later one say the same
+  const settledNow = lineOf(live(TURN, { open: 0, fulfilled: 1, rest: 0 }, { ...PARTS, flags: { unlinked: 3 }, alert: turn }))
+  assert.deepEqual([alertOf(settledNow), restFlags(settledNow)], ['', '']) // its block told it once
+})
+
+test('the command tells files outside a task as the turn did', () => {
+  const l = lineOf(live(TURN, { open: 1, fulfilled: 0, rest: 0 }, { ...PARTS, flags: { unplanned: 3, unlinked: 2 } }))
+  const first = commandText(l, 1).split('\n')[0]!
+  assert.ok(first.includes('3 files changed outside a task'), first) // words.outside_plan(3)
+  assert.ok(first.includes('2 files’ changes weren’t linked to a task'), first) // words.not_linked(2)
+  assert.ok(!first.includes('no piece carried'), first) // the precise reason is the session's alone
+})
+
+test('an idle warning names the files and reopened tasks while the command keeps the full account', () => {
+  const tension = { open: 3, fulfilled: 5, rest: 1 }
+  const alert = 'frame-loop · 3 files changed outside a task' // the hook's notice, word for word
+  const l = lineOf(live(TURN, tension, { ...PARTS, flags: { opened: 1, unplanned: 3 }, alert, spent: '2.2m tokens' }))
+  assert.equal(restFlags(l), ' · 1 open again · 3 files changed outside a task')
+  assert.equal(alertOf(l), LABELS.name + restFlags(l)) // the notice on its first refresh: the line drawn at rest
+  assert.equal(alertOf({ ...l, alert: `${alert}!` }), `${alert}!`) // a warning with any other detail keeps it
+  assert.equal(commandText(l, 1).split('\n')[0],
+    'frame-loop · 6 of 9 tasks settled · 5 passed · 1 closed by you · 3 open · 1 open again · 3 files changed outside a task · 2.2m tokens')
 })

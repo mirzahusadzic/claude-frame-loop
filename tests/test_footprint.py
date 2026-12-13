@@ -217,7 +217,7 @@ class FootprintTests(unittest.TestCase):
         told = windowed(scene, ("paper.pdf", "%PDF by hand\0\n"))  # no piece carried: none opens, told outside
         for said in (P, Q, T):
             self.assertNotIn(words.piece_reopened(said, ["paper.pdf"]), told)
-        self.assertIn(words.outside_plan(1), told)
+        self.assertIn(words.not_linked(1), told)
         told = windowed(scene, f"carries {handle[Q]}", ("paper.pdf", "%PDF again\0\n"))
         self.assertIn(words.piece_reopened(Q, ["paper.pdf"]), told)  # its own window moved what it left: open again
         self.assertNotIn(words.piece_reopened(P, ["paper.pdf"]), told)

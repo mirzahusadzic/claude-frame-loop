@@ -35,7 +35,7 @@ class CarryOnTests(unittest.TestCase):
         scene.shell(f": frame-loop done {handle}", call="c-2")
         scene.hook("Stop", stop_hook_active=False)
         told = scene.turn(lambda: scene.write("other.py", "x = 1\n"))
-        self.assertIn(words.outside_plan(1), told)
+        self.assertIn(words.not_linked(1), told)
 
 
 if __name__ == "__main__":

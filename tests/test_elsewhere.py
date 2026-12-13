@@ -223,7 +223,7 @@ class HandOverTests(unittest.TestCase):
         scene.commit()
         approved_elsewhere(scene, elsewhere_task())
         told = scene.turn(lambda: scene.write("list.py", "notes = sorted(notes)\n"))
-        self.assertNotIn(words.outside_plan(1), told)
+        self.assertFalse(any(line in told for line in (words.outside_plan(1), words.not_linked(1))))
         scene.hook("UserPromptSubmit", prompt="Go on.")
         out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes, key=len)\n"), tool="Edit", call="e-1")
         self.assertNotIn("no piece carried", str(out))  # nor in the call's own notice

@@ -107,6 +107,7 @@ SILENT_NO_LINE · unassigned
 SILENT_LOST · unassigned
 READING_LOCKED · test_judged.JudgedOnceTests
 CARRIES_IDLE · test_faults.DeclarationTests
+OUTSIDE_PLAN · test_wording.WordingTests
 FILE_ONE · test_pieces.DeclaredTests
 FILE_MANY · test_pieces.DeclaredTests
 PIECE_LINE · test_footprint.FootprintTests
@@ -377,7 +378,9 @@ of · band.test.tsx › after the turn their approval started, the band at rest 
 open again · line.spec.ts › the resting line is short, holds no file name, no naught, and no sentence of the turn
 file outside the plan · unassigned
 files outside the plan · unassigned
-files changed · no piece carried · line.spec.ts › each flag the band counts says its count with its own noun, one or more
+file changed outside a task · line.spec.ts › each flag the band counts says its count with its own noun, one or more
+files changed outside a task · line.spec.ts › the command tells files outside a task as the turn did
+files’ changes weren’t linked to a task · line.spec.ts › the band tells files not linked to a task as the turn did
 commands or rules failed · line.spec.ts › each flag the band counts says its count with its own noun, one or more
 frame file left out · band.test.tsx › /frame-loop off runs the switch and shows its sentence; /frame-loop shows the line at rest and each standing fault
 frame files left out · line.spec.ts › each flag the band counts says its count with its own noun, one or more

@@ -1175,7 +1175,7 @@ class InertTests(unittest.TestCase):
         said = scene.turn(change)
         line, *after = said.split("\n")
         self.assertEqual(line.splitlines(), [line])  # one line, by every separator Python knows
-        self.assertEqual(after, [words.outside_plan(len(names))])  # and after it, no name: work outside the plan
+        self.assertEqual(after, [words.not_linked(len(names))])  # and after it, no name: work outside the plan
         self.assertNotIn(words.READY, line.split(words.SEP))
         self.assertEqual(unmade(said), [])
         for mark in ("\u2028", "\x1b", "\u202e"):

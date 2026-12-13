@@ -167,9 +167,11 @@ class CheckedOnceTests(unittest.TestCase):
         said = "\n".join(work_on(scene, {"list.py": "x\n"}, f"carries {handle}", f"done {handle}"))
         self.assertTrue((scene.project / "stamp.txt").exists())
         self.assertIn(words.commands_wrote(1), said)  # told once, as the commands' own
-        self.assertNotIn(words.outside_plan(1), said)
+        self.assertFalse(any(line in said for line in (words.outside_plan(1), words.not_linked(1))))
         later = "\n".join(work_on(scene, {}))  # the next turn's end, nothing changed by anyone
-        self.assertNotIn(words.outside_plan(1), later)  # never the agent's change with no piece carried
+        self.assertFalse(
+            any(line in later for line in (words.outside_plan(1), words.not_linked(1)))
+        )  # never the agent's change with no piece carried
         self.assertNotIn(words.commands_wrote(1), later)  # and told once only
 
     def test_a_command_that_rewrites_what_the_piece_wrote_never_opens_it(self):

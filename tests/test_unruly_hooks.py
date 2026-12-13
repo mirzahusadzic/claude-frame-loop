@@ -38,7 +38,7 @@ class LateTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.write("outside.py", "outside = 1\n")
         first = turn_end(scene)
-        self.assertIn(alert(words.outside_plan(1)), first.splitlines()[1:])
+        self.assertIn(alert(words.not_linked(1)), first.splitlines()[1:])
         self.assertFalse(any(TASK in line for line in first.splitlines()[1:]))  # its piece not touched: not listed
         self.assertIn(words.UNDECLARED_HOW, "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Next."))))
 
@@ -47,7 +47,7 @@ class LateTests(unittest.TestCase):
         scene.write("inside.py", "inside = 1\n")
         scene.shell(f": frame-loop done {handle}", call="late-done")
         second = turn_end(scene)
-        self.assertIn(alert(words.outside_plan(1)), second.splitlines())  # still no piece's, told again
+        self.assertIn(alert(words.not_linked(1)), second.splitlines())  # still no piece's, told again
         self.assertIn(words.BLOCK_STATES["rests"], second)
 
         given = "\n".join(call.get("stdin", "") for call in scene.calls())
@@ -63,11 +63,11 @@ class NeverTests(unittest.TestCase):
                 scene.hook("UserPromptSubmit", prompt=f"Go on turn {n + 1}.")
                 scene.write("list.py", f"notes = {n}\n")
                 told = turn_end(scene)
-                self.assertIn(alert(words.outside_plan(1)), told)  # new work outside the plan each turn: told each
+                self.assertIn(alert(words.not_linked(1)), told)  # new work outside the plan each turn: told each
                 self.assertFalse(any(TASK in line for line in told.splitlines()[1:]))  # its piece not touched
                 line = scene.by_hand("line", scene.session)[1]
-                self.assertEqual(line["flags"]["unplanned"], 1)
-                self.assertEqual(line["alert"], words.outside_plan(1))
+                self.assertEqual(line["flags"]["unlinked"], 1)
+                self.assertEqual(line["alert"], words.not_linked(1))
                 self.assertIn(
                     words.UNDECLARED_HOW,
                     "\n".join(texts(scene.hook("UserPromptSubmit", prompt="What next?"))),
@@ -131,7 +131,7 @@ class BadTests(unittest.TestCase):
         self.assertIn(words.carries_unknown(UNKNOWN, scene.project.name), answer)
         self.assertNotRegex(answer, WAY_ON)  # what it found, never what to do
         told = turn_end(scene)
-        self.assertIn(alert(words.outside_plan(1)), told)
+        self.assertIn(alert(words.not_linked(1)), told)
 
     def test_a_marker_inside_a_longer_shell_command_is_refused_with_the_way_to_run_it(self):
         scene = Scene(self)
@@ -150,7 +150,7 @@ class BadTests(unittest.TestCase):
         self.assertEqual(said[0], words.MARKER_NOT_ALONE)
         self.assertIn(words.strayed(["list.py"]), said)  # and the change made with no piece carried, in the same call
         told = turn_end(scene)
-        self.assertIn(alert(words.outside_plan(1)), told)
+        self.assertIn(alert(words.not_linked(1)), told)
 
 
 if __name__ == "__main__":

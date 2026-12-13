@@ -197,7 +197,7 @@ class BehindTests(unittest.TestCase):
         rows = machine.logged(scene.where)
         self.assertEqual(list(reading.declared(rows, scene.session).values()), [P])  # the late row hid none of it
         told = scene.ended()  # the next turn's end: its edit is the carried piece's, never outside the plan
-        self.assertNotIn(words.outside_plan(1), told)
+        self.assertFalse(any(line in told for line in (words.outside_plan(1), words.not_linked(1))))
         self.assertNotIn("no piece carried", told)
 
     def test_the_rows_say_where_each_turns_end_began(self):

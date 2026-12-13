@@ -561,7 +561,7 @@ class DeclaredTests(unittest.TestCase):
     def test_a_turn_that_changes_a_root_of_pieces_and_declares_no_piece_is_flagged(self):
         scene, handle = approved(self)
         said = scene.turn(lambda: scene.write("list.py", "notes = sorted(notes)\n"))
-        outside = words.outside_plan(1)
+        outside = words.not_linked(1)
         self.assertIn(outside, said.splitlines()[1:])  # a line after the turn's, as the band's alert
         self.assertEqual(machine.live(scene.where, scene.session).get("alert"), outside)
         self.assertNotIn("carries", words.OUTSIDE_PLAN)  # the fact for the person; the step is the session's
@@ -578,37 +578,37 @@ class DeclaredTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Add a flag.")
         scene.write("flag.py", "utc = True\n")  # no piece carried: its lines are no piece's
         said = shown(scene.hook("Stop", stop_hook_active=False))
-        self.assertIn(alert(words.outside_plan(1)), said.splitlines())  # under the block's head
-        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 1)
+        self.assertIn(alert(words.not_linked(1)), said.splitlines())  # under the block's head
+        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unlinked"], 1)
         scene.hook("UserPromptSubmit", prompt="Declare it.")
         scene.shell(f": frame-loop carries {handle}", call="c1")  # the next piece carried takes none of them
         scene.shell(f": frame-loop done {handle}", call="d1")
         scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 1)  # still no piece's
+        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unlinked"], 1)  # still no piece's
 
     def test_work_outside_the_plan_is_told_no_more_once_a_piece_deletes_its_file(self):
         scene, handle = approved(self)
         scene.hook("UserPromptSubmit", prompt="Add a flag.")
         scene.write("flag.py", "utc = True\n")  # no piece carried: outside the plan
         scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 1)
+        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unlinked"], 1)
         scene.hook("UserPromptSubmit", prompt="Take it out.")
         scene.shell(f": frame-loop carries {handle}", call="c1")
         (scene.project / "flag.py").unlink()  # the piece's own work deletes it: no line of it is left anywhere
         scene.shell(f": frame-loop done {handle}", call="d1")
         scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unplanned"], 0)
+        self.assertEqual(machine.live(scene.where, scene.session)["flags"]["unlinked"], 0)
         last = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         self.assertNotIn("flag.py", (last.get("outside") or {}).get("paths", []))
 
     def test_work_outside_the_plan_stays_told_until_declared_work_changes_it_or_a_plan_comes_after_it(self):
         scene, handle = approved(self)
-        outside = words.outside_plan(1)  # the band's alert
+        outside = words.not_linked(1)  # the band's alert
         held = alert(outside)  # as the person's block holds it, under its head
 
         def person(**more) -> tuple:  # what the person reads of the turn's end, and the band's count of it after
             said = shown(scene.hook("Stop", **{"stop_hook_active": False, **more}))
-            return said, machine.live(scene.where, scene.session)["flags"]["unplanned"]
+            return said, machine.live(scene.where, scene.session)["flags"]["unlinked"]
 
         scene.hook("UserPromptSubmit", prompt="Add a flag.")
         scene.write("flag.py", "utc = True\n")  # no piece declared: outside the plan
@@ -651,11 +651,11 @@ class DeclaredTests(unittest.TestCase):
         )
         scene.write("clock.py", "tick = 2\n")  # by the person's own hand, between two turns
         said = scene.turn(lambda: None)  # a turn that changes nothing
-        self.assertIn(words.outside_plan(1), said.splitlines()[1:])  # no piece's: outside the plan, not checked
+        self.assertIn(words.not_linked(1), said.splitlines()[1:])  # no piece's: outside the plan, not checked
         self.assertIn(words.piece_reopened(P, ["clock.py"]), said)  # its files were touched: open again all the same
         scene.write("before.py", "x = 1\n")
         said = scene.turn(lambda: scene.write("during.py", "y = 1\n"))  # its own change, and one before it
-        self.assertIn(words.outside_plan(3), said.splitlines())  # counted as one, with the file still outside the plan
+        self.assertIn(words.not_linked(3), said.splitlines())  # counted as one, with the file still outside the plan
 
     def test_a_turn_sent_on_after_its_end_counts_only_what_changed_since_that_end(self):
         scene, handle = approved(self)
@@ -669,10 +669,10 @@ class DeclaredTests(unittest.TestCase):
         said = scene.ended(stop_hook_active=True)  # the same turn, gone on with no prompt, and no change since
         self.assertNotIn(words.OUTSIDE_PLAN.split("{")[0], said)
         # told once, and its alert stands with no prompt since, as a turn's end keeps the one a turn's end set
-        self.assertEqual(machine.live(scene.where, scene.session).get("alert"), words.outside_plan(1))
+        self.assertEqual(machine.live(scene.where, scene.session).get("alert"), words.not_linked(1))
         scene.write("list.py", "notes = sorted(notes, reverse=True)\n")  # the same turn goes on and changes it
         said = scene.ended(stop_hook_active=True)
-        self.assertIn(words.outside_plan(1), said.splitlines())
+        self.assertIn(words.not_linked(1), said.splitlines())
 
     def test_a_turns_end_with_no_prompt_in_the_chain_takes_the_whole_change_as_its_own(self):
         scene, _ = approved(self)
@@ -680,7 +680,7 @@ class DeclaredTests(unittest.TestCase):
         scene.session = "another-session"  # a session whose prompt the chain does not hold
         scene.write("clock.py", "tick = 1\n")
         said = scene.ended().splitlines()
-        self.assertIn(words.outside_plan(1), said)  # the whole change its own: one file, counted once
+        self.assertIn(words.not_linked(1), said)  # the whole change its own: one file, counted once
 
 
 if __name__ == "__main__":
