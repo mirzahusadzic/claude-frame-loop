@@ -15,7 +15,7 @@ from unittest import mock
 
 from scene import Scene, by_command, claim, declared, entry, lay, on_item, shown
 from test_checked import counted, passing
-from test_footprint import chain, windowed, work_on
+from test_footprint import Q, chain, windowed, work_on
 from test_pieces import P, R, S
 
 from frameloop import claims, hooks, ledger, machine, reading, recoil, words, work
@@ -938,6 +938,23 @@ class OneTurnTests(unittest.TestCase):
         turn(both, {"list.py": "notes = 3\n"})
         self.assertEqual(scene.standing("", RISKY).tension, "fulfilled")  # it holds again: nothing across it is open
         self.assertEqual(scene.standing("", user).tension, "fulfilled")
+
+    def test_a_contract_broken_between_two_extras_holds_the_turn_open_by_itself(self):
+        scene = Scene(self)
+        pact = {"how": "contract", "words": "Run it.", "command": "false", "provider": P}
+        items = [entry("R", R), entry("S", S), entry("K", "The viewer reads the list.", {**pact, "dependents": [Q]})]
+        ident = scene.propose(lay(items, [(P, ["R"]), (Q, ["S"])]))["id"]
+        self.assertEqual(scene.approving(ident, "--ticked", "0,1")[0], 0)
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="On.")
+        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        first = reading.handles(claims.load(scene.project))[("", row_id(scene, P))]
+        scene.hook("UserPromptSubmit", prompt="Go.")
+        scene.shell(f": frame-loop carries {first}", call="pact-carries")
+        scene.write("list.py", "notes = 1\n")
+        scene.shell(f": frame-loop done {first}", call="pact-done")
+        out = scene.hook("Stop", stop_hook_active=False)
+        self.assertEqual(out.get("decision"), "block", out)  # no task above either piece: the contract alone
 
     def test_a_task_is_never_read_while_a_contract_under_it_does_not_hold(self):
         scene = Scene(self)

@@ -98,6 +98,15 @@ class CutTests(unittest.TestCase):
 
 
 class LeftBehindTests(unittest.TestCase):
+    def test_a_check_cut_while_it_read_is_owed_to_its_own_session_alone(self):
+        rows = [
+            {"event": "turn", "session": "a", "owed": [["", "t"]]},
+            {"event": "ended", "session": "a", "owed": [["", "x"]], "pid": dead_pid()},
+            {"event": "ended", "session": "b", "owed": [["", "y"]], "pid": dead_pid()},
+        ]
+        self.assertEqual(reading.owed_to(rows, "a"), {("", "t"), ("", "x")})
+        self.assertEqual(reading.owed_to(rows, "b"), {("", "y")})  # the last turn's end was another session's
+
     def test_no_folder_of_marks_leaves_nothing_behind(self):
         scene, _ = tasked(self)
         self.assertEqual(machine.left_behind(scene.where, "no-such-kind", scene.session), [])

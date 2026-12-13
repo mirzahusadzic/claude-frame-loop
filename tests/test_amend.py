@@ -104,6 +104,58 @@ class AmendTests(unittest.TestCase):
         self.assertEqual((code, len(said["faults"])), (1, 2), said)
         self.assertTrue(all(any(rule in fault for fault in said["faults"]) for rule in expected), said)
 
+    def test_an_amend_file_that_cannot_be_read_or_lies_outside_a_repository_is_refused(self):
+        scene, _ = tasked(self)
+        file = scene.outside / "amend.json"
+        file.write_text("{}", "utf-8")
+        self.assertEqual(scene.by_hand("amend", str(file), cwd=scene.outside)[1]["said"], words.NOT_GIT)
+        file.write_text("not json", "utf-8")
+        self.assertEqual(scene.by_hand("amend", str(file))[1]["faults"], [words.proposal_not_json(str(file))])
+        file.write_text('{"target": "a", "target": "b"}', "utf-8")
+        self.assertEqual(scene.by_hand("amend", str(file))[1]["faults"], [words.proposal_twice("target")])
+
+    def test_each_field_an_amend_lacks_or_holds_out_of_form_is_one_fault(self):
+        scene, _ = tasked(self)
+        file = scene.outside / "amend.json"
+        for held, count in (([], 1), ({}, 1), ({"check": "x"}, 2), ({"check": {}}, 2)):
+            with self.subTest(held=held):
+                file.write_text(json.dumps(held), "utf-8")
+                code, said = scene.by_hand("amend", str(file))
+                self.assertEqual((code, len(said["faults"])), (1, count), said)
+
+    def test_a_check_closed_by_the_person_is_no_target(self):
+        scene, _ = tasked(self)
+        handle = handle_of(scene, R)
+        close = {"title": "Close", "items": [], "order": [], "reason": {"words": "Kept as it is.", "about": R}}
+        ident = scene.propose(lay([], [], title="Close", reason=close["reason"]))["id"]
+        self.assertEqual(approved(scene, ident)[0], 0)
+        file = scene.outside / "amend.json"
+        held = {"target": handle, "reason": "Why.", "check": {"how": "command", "command": "true"}}
+        file.write_text(json.dumps(held), "utf-8")
+        code, said = scene.by_hand("amend", str(file))
+        self.assertEqual((code, said["faults"]), (1, [words.PROPOSAL_FAULT.format(reason=words.AMEND_TARGET)]))
+
+    def test_a_check_whose_id_cannot_take_the_mark_is_refused_uncut(self):
+        scene = Scene(self)
+        long = "A" * 30  # an id near the longest a ledger takes: with the mark it would pass it
+        task = declared("UP1", TASK)
+        ident = scene.propose(lay([task, entry(long, R, rests=[on_item("UP1")])], [(P, [long])]))["id"]
+        self.assertEqual(approved(scene, ident)[0], 0)
+        code, said = amending(scene)
+        self.assertEqual(code, 1, said)
+        self.assertEqual(len(said["faults"]), 1, said)
+        self.assertIn("target", said["faults"][0])
+
+    def test_another_plans_newer_proposal_is_passed_over(self):
+        scene, _ = tasked(self)
+        task = declared("UPH", "The tool prints help.")
+        verb = entry("H1", "Help lists every verb.", rests=[on_item("UPH")])
+        unrelated = scene.propose(lay([task, verb], [("The help shows each verb.", ["H1"])], title="Help"))
+        self.assertEqual(approved(scene, unrelated["id"])[0], 0)
+        code, said = amending(scene)  # its plan's proposal lies behind the newer one of another plan
+        self.assertEqual(code, 0, said)
+        self.assertEqual(kept(scene, said["id"])["plan"], plan_of(scene, TASK))
+
     def test_a_plan_whose_approved_proposal_is_gone_is_refused_unbound(self):
         scene, _ = tasked(self)
         root = claims.load(scene.project).frames[""]
