@@ -1,11 +1,12 @@
 """The history for Crossings: each reading made now and kept leaves one row of ids and labels in the machine folder,
 the newest 128, in the shape Crossings reads; one another hand wrote is never taken on, and one that cannot be written
-leaves every reading as it was."""
+leaves every reading as it was. Each test sets recoil to keep it, as the person would."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import hashlib
 import json
+import os
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -49,6 +50,11 @@ def turned(test) -> tuple:
 
 
 class HistoryTests(unittest.TestCase):
+    def setUp(self):  # the history is kept only where the person set recoil to keep it (`history.keeping`)
+        keeping = mock.patch.dict(os.environ, {history.RECOIL_SETTING: "memory"})
+        keeping.start()
+        self.addCleanup(keeping.stop)
+
     def test_the_history_lies_in_the_machine_folder_in_the_recoil_v1_shape(self):
         scene, _ = turned(self)
         root = machine.home().joinpath(".frame", "loop", "claude")

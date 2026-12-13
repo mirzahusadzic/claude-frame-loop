@@ -88,6 +88,7 @@ for _name in [name for name in os.environ if name.startswith("GIT_")]:
 os.environ.pop("FRAME_LOOP_READER", None)
 os.environ.pop("CLAUDE_PROJECT_DIR", None)  # the host's folder for the session running the suite: no scene's
 os.environ.pop("FRAME_LOOP_IN_HOOK", None)  # machine.IN_HOOK: the mark of a hook running this suite as a check
+os.environ.pop("CLAUDE_RECOIL", None)  # history.RECOIL_SETTING: the person's own; a test sets it where it means to
 os.environ.update(
     {
         PIN: str(HOME),
