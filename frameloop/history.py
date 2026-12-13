@@ -15,12 +15,13 @@ VERSION = 1
 ROWS = 128  # the readings it keeps, the newest last
 HISTORY_BYTES = 1 << 17  # ROWS rows of ids and labels take about 40 KiB: a file past this is none of the hooks'
 SOURCE = re.compile(r"[0-9a-f]{32}")  # a run's own folder, by which its reading is read again
+LEVELS = ("yes", "no", "unclear")  # the labels every frame asks (reading.LABELS): any other level is kept as null
 
 
 def row(claim: str, predicted: str, observed: str, task: bool, trials: list, kept: dict) -> Optional[dict]:
     """A reading made now and kept, as one row: the row's id, the run's folder and its records' digest, a task's or
     a part's, what it predicted and what was found, and the levels of its baseline and repeat, null where a trial
-    gave none. None where the run lies in no folder of its own."""
+    gave none or a level no frame asks. None where the run lies in no folder of its own."""
     source = Path(kept["runs"]).parent.name
     if SOURCE.fullmatch(source) is None:
         return None
@@ -32,8 +33,8 @@ def row(claim: str, predicted: str, observed: str, task: bool, trials: list, kep
         "kind": "task" if task else "part",
         "predicted": predicted,
         "observed": observed,
-        "baseline": levels.get("baseline"),
-        "repeat": levels.get("repeat"),
+        "baseline": levels["baseline"] if levels.get("baseline") in LEVELS else None,
+        "repeat": levels["repeat"] if levels.get("repeat") in LEVELS else None,
     }
 
 

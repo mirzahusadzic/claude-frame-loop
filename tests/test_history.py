@@ -6,7 +6,6 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import hashlib
 import json
-import re
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -14,7 +13,7 @@ from unittest import mock
 from scene import shown
 from test_judged import TASK, done_turn, row_id, tasked
 
-from frameloop import history, machine, watch
+from frameloop import history, machine, reading, watch
 
 FIXED = Path("/srv/notes")  # a project path no machine holds, so its folder's name is the same everywhere
 FIXTURE = Path(__file__).resolve().parent / "recoil-v1" / "notes-b9c5ef133aecc073" / "recoil-v1.json"
@@ -68,10 +67,15 @@ class HistoryTests(unittest.TestCase):
             self.assertIn(each["predicted"], ("fulfilled", "open"))
             self.assertIn(each["observed"], ("rests", "gap", "silent", "doubt"))
             for key in ("baseline", "repeat"):
-                self.assertTrue(each[key] is None or re.fullmatch(r"[a-z]+", each[key]), each)
+                self.assertIn(each[key], ("yes", "no", "unclear", None))
         kept, how = watch._read(scene.where)
         self.assertEqual(how, "ok")
         self.assertEqual(kept[watch.CONTENT]["recoil-v1.json"], hashlib.sha256(raw).hexdigest())
+
+    def test_a_level_no_frame_asks_is_kept_as_null(self):
+        self.assertEqual(history.LEVELS, tuple(reading.LABELS))
+        odd = made(4, trials=("baseline split", "repeat no"))
+        self.assertEqual((odd["baseline"], odd["repeat"]), (None, "no"))
 
     def test_the_fixture_is_what_the_writer_makes(self):
         where = machine.folder(FIXED)
