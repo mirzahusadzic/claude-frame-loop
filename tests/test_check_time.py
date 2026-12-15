@@ -184,5 +184,47 @@ class SecondRunTests(unittest.TestCase):
         self.assertEqual((len(run.runs_of(SUITE)), checks[SUITE]), (1, "late"))
 
 
+class TimeToldTests(unittest.TestCase):
+    """Where a check timed out, the line and the row that tell it say after how long."""
+
+    def test_the_time_is_told_in_minutes_and_seconds(self):
+        self.assertEqual(words.result_said("late", 180.0), "failed · timed out after 3 m")
+        self.assertEqual(words.result_said("late", 100.4), "failed · timed out after 1 m 40 s")
+        self.assertEqual(words.result_said("late", 0.4), "failed · timed out after 1 s")  # never after no time at all
+        self.assertEqual(words.result_said("late"), "failed · timed out")  # where the time is not known
+        self.assertEqual(words.result_said("failed", 180.0), "failed")  # only where time is what ended it
+
+    def test_the_turns_line_and_the_persons_row_tell_the_time_a_check_was_given(self):
+        for told in (Scene.turn, Scene.person):
+            with self.subTest(told=told.__name__):
+                self.told_after(told)
+
+    def told_after(self, told):
+        scene = Scene(self)
+        shop(scene, holds=[{"words": SUITE, "command": "sleep 30", "piece": C}], on=False)
+        with mock.patch.object(hooks, "STOP_SECONDS", 3):
+            said = told(scene, lambda: (scene.declare("", C), scene.write("web/page.py", "changed\n"), scene.done(C)))
+        late = [line for line in said.splitlines() if words.WHY_TIMED_OUT in line]
+        self.assertEqual(len(late), 1, said)
+        self.assertIn(SUITE, late[0])
+        self.assertRegex(late[0], r"timed out after [123] s$")
+
+    def test_a_check_cut_short_twice_is_told_by_its_second_and_longer_time(self):
+        run = Clocked({SUITE: 600, **QUICK})
+        run.done()
+        self.assertEqual(run.runs_of(SUITE), [180, 354])
+        late = words.CHECK_RESULT.format(words=SUITE, result="failed · timed out after 5 m 54 s")
+        self.assertEqual(words.check_faults(run.checks), [late])
+
+    def test_a_later_turn_tells_only_that_it_timed_out_as_the_record_holds_no_time(self):
+        scene = Scene(self)
+        shop(scene, holds=[{"words": SUITE, "command": "sleep 30", "piece": C}], on=False)
+        with mock.patch.object(hooks, "STOP_SECONDS", 2):
+            scene.turn(lambda: (scene.declare("", C), scene.write("web/page.py", "changed\n"), scene.done(C)))
+        (last,) = machine.lasts(scene.where).values()
+        self.assertEqual(last, {"place": "", "kind": "command", "name": SUITE, "result": "late"})  # as released
+        self.assertIn("failed · timed out at its last run", words.still_failed("late", SUITE))
+
+
 if __name__ == "__main__":
     unittest.main()

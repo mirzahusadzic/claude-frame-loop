@@ -1011,9 +1011,10 @@ class StopTests(unittest.TestCase):
         with mock.patch.object(hooks, "STOP_SECONDS", 1):
             told = scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C)))
         self.assertLess(time.monotonic() - began, 10)
-        said = words.CHECK_RESULT.format(words="The tests pass.", result=words.result_said("late"))
+        said = words.CHECK_RESULT.format(words="The tests pass.", result=words.result_said("late", 1))
         self.assertIn(said, told.splitlines())  # a line of its own, whole
-        self.assertTrue(said.endswith(f"{words.STATE_FAILED}{words.SEP}{words.WHY_TIMED_OUT}"))  # one word, then why
+        after = words.WHY_TIMED_OUT_AFTER.format(time=words.duration(1))
+        self.assertTrue(said.endswith(f"{words.STATE_FAILED}{words.SEP}{after}"))  # one word, then why
         self.assertFalse(_alive(int(pid.read_text("utf-8"))))
 
 

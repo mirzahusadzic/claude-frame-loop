@@ -279,6 +279,7 @@ These keep the command's road of [two roads](docs/proposing.md#two-roads), [a co
 - **A path rule** is held against every change at every turn's end, whichever piece the work was for (`hold.checks`).
 - **A failed command's last lines** go to the session alone, under its check's line (`work.TAIL_LINES`, `hold.TAILS`, `words.failed_tails`), none that look like a secret (`screen.secret_in`).
 - **Run once more.** A command cut short runs again after the others, once, where it may now take `hold.RESERVE` longer than it had and left nothing running (`hold._again`). A second run that came to no result of its own, as one the person stopped, leaves the first result standing.
+- **The time told.** The seconds a command had stand in its check alone (`words.given`), for that turn's line and row. `holds.json` keeps none, so its shape stands, and a later turn says «timed out» with no time.
 - **A command mended.** A command never run where its piece's work still stands as last done runs at the next turn's end, the piece judged as at that done (`piece.mended`).
 - **Another hand.** A change to `holds.json` by another hand makes every result there unknown.
 - **With the check off** no row of a piece passes, but commands, path rules and contracts still run.

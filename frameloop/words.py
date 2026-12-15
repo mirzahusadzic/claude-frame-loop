@@ -112,6 +112,7 @@ def _said(who: str, found: str, data: Optional[str] = None) -> str:
 # after the command's words, joined as a part's reason is, where one says more.
 STATE_HOLDS, STATE_FAILED, STATE_NOT_RUN = "held", "failed", "not run"
 WHY_TIMED_OUT, WHY_NOT_STARTED = "timed out", "not started"
+WHY_TIMED_OUT_AFTER = "timed out after {time}"  # in the turn's end it ran in; a later one knows no time
 NO_TIME = _said("time", "spent")  # why a command was not run, or a claim not read
 COMMAND_SAID = {
     "failed": (STATE_FAILED, None),
@@ -1081,8 +1082,8 @@ TOLD = (
         "At a turn's end, what the person reads: a small block, a line a row",
         (BLOCK_ROW, BLOCK_WHY, BLOCK_WHY_TWO, STATE_NOT_SURE)
         + (STATE_NOT_SEEN, STATE_NOT_READ, BLOCK_DOUBT, BLOCK_DOUBT_UNSETTLED)
-        + (BLOCK_DOUBT_UNREVERSED, STATE_HOLDS, STATE_FAILED, STATE_NOT_RUN, WHY_TIMED_OUT, WHY_NOT_STARTED)
-        + (BLOCK_HOLD_TOUCHED, BLOCK_HOLD_LINGERS)
+        + (BLOCK_DOUBT_UNREVERSED, STATE_HOLDS, STATE_FAILED, STATE_NOT_RUN, WHY_TIMED_OUT, WHY_TIMED_OUT_AFTER)
+        + (WHY_NOT_STARTED, BLOCK_HOLD_TOUCHED, BLOCK_HOLD_LINGERS)
         + (
             STATE_OPEN_AGAIN,
             BLOCK_REOPENED,
@@ -1458,19 +1459,33 @@ def failed_tails(tails: dict) -> list[str]:
     return found
 
 
-def check_lines(kind: str, name: str, result: str, paths: list[str]) -> list[str]:
-    """A check that ran and did not hold, or left something running, as its fault lines; none where it held."""
+def check_lines(kind: str, name: str, result: str, paths: list[str], seconds: Optional[float] = None) -> list[str]:
+    """A check that ran and did not hold, or left something running, as its fault lines; none where it held. One
+    that timed out says after how long, by the `seconds` it was given."""
     if kind == "path":
         return [TOUCHED.format(words=name, paths=listed(paths))] if result == "failed" else []
-    lines = [CHECK_RESULT.format(words=name, result=result_said(result))] if result in COMMAND_SAID else []
+    lines = [CHECK_RESULT.format(words=name, result=result_said(result, seconds))] if result in COMMAND_SAID else []
     return lines + ([LINGERS.format(words=name)] if "lingers" in paths else [])
 
 
-def result_said(result: str) -> str:
-    """A command's result in the one vocabulary, its state and why: «failed», «failed, timed out», «not run, not
-    started»; or that it is not known, where another hand changed its record."""
+def result_said(result: str, seconds: Optional[float] = None) -> str:
+    """A command's result in the one vocabulary, its state and why: «failed», «failed, timed out after 3 m», «not run,
+    not started»; or that it is not known, where another hand changed its record."""
     state, why = COMMAND_SAID.get(result, (RESULT_UNKNOWN, None))
+    why = _timed_out(why, seconds)
     return RESULT_WHY.format(state=state, why=why) if why else state
+
+
+def _timed_out(why: Optional[str], seconds: Optional[float]) -> Optional[str]:
+    """Why a command did not hold, with the time it was given where it timed out and that is known."""
+    if why != WHY_TIMED_OUT or seconds is None:
+        return why
+    return WHY_TIMED_OUT_AFTER.format(time=duration(max(1, seconds)))
+
+
+def given(check: tuple) -> Optional[float]:
+    """The seconds a command had at this turn's end, where `hold.done` gave them, its check's eighth part."""
+    return check[7] if len(check) > 7 else None
 
 
 def unticked(n: int) -> str:
@@ -1525,11 +1540,7 @@ def held(checks: list[tuple]) -> list[str]:
 def check_faults(checks: list[tuple], rowed: bool = False) -> list[str]:
     """Each check that ran at a turn's end and did not hold, a fault line each, then how many were not run for want
     of the person's tick; with `rowed`, where the person's block holds each that ran as a row, only that count."""
-    lines = (
-        []
-        if rowed
-        else [line for kind, name, result, paths, *_ in checks for line in check_lines(kind, name, result, paths)]
-    )
+    lines = [] if rowed else [line for check in checks for line in check_lines(*check[:4], given(check))]
     n = sum(1 for check in checks if check[2] == "unticked")
     return lines + ([unticked(n)] if n else [])
 
@@ -1932,12 +1943,19 @@ def block_why(outcome: str, told: Optional[str]) -> str:
     return told or OUTCOME_WHYS.get(outcome, "")
 
 
-def hold_row(said: str, result: str, detail: Optional[str], touched: tuple = (), lingers: bool = False) -> tuple:
+def hold_row(
+    said: str,
+    result: str,
+    detail: Optional[str],
+    touched: tuple = (),
+    lingers: bool = False,
+    seconds: Optional[float] = None,
+) -> tuple:
     """A hold or a contract of the person's checked at a turn's end, as a row of the block: its mark, its state, its
     words, and after them its command or the paths it keeps untouched, then what else the tool tells of it where it
-    did not hold or left something running, every piece whole."""
+    did not hold or left something running, as after how many `seconds` it timed out, every piece whole."""
     state, why = (STATE_HOLDS, None) if result == "held" else COMMAND_SAID.get(result, COMMAND_SAID["failed"])
-    whys = [*filter(None, [detail, why])]
+    whys = [*filter(None, [detail, _timed_out(why, seconds)])]
     whys += [BLOCK_HOLD_TOUCHED.format(paths=listed(touched))] if touched else []
     whys += [BLOCK_HOLD_LINGERS] if lingers else []
     return BLOCK_HOLD_MARKS.get(result, "!"), state, said, whys

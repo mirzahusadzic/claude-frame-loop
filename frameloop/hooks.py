@@ -1932,12 +1932,13 @@ def _whys(seen: Seen, ways: list, unread: Optional[dict]) -> dict:
 
 def _held_rows(seen: Seen, checks: list[tuple]) -> list[tuple]:
     """Each hold and contract check that ran at this turn's end, as a row of the person's block: its words, its result,
-    how a command that failed ended or the paths it keeps untouched, the paths a path's hold found touched, and
-    whether it left something running. A check not run for want of the person's tick is no row; the turn's line
-    counts it."""
+    how a command that failed ended or the paths it keeps untouched, the paths a path's hold found touched, whether it
+    left something running, and the seconds it had. A check not run for want of the person's tick is no row; the
+    turn's line counts it."""
     things = {key: thing for _, _, thing, key in hold.applying(seen.tree, seen.sets)}
     found = []
-    for kind, name, result, paths, key, *more in checks:
+    for check in checks:
+        kind, name, result, paths, key, *more = check
         if result == "unticked":
             continue
         thing = things.get(key, {})
@@ -1950,6 +1951,7 @@ def _held_rows(seen: Seen, checks: list[tuple]) -> list[tuple]:
                 detail,
                 tuple(paths) if kind == "path" else (),
                 "lingers" in paths and kind != "path",
+                words.given(check),
             )
         )
     return found

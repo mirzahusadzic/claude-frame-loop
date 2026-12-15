@@ -96,7 +96,7 @@ def done(
         place, thing, key, *_ = found[at]
         persons, own = _persons(ticks, current, place, thing), time.monotonic() + seconds
         kind, name, result, extras, code = _run("command", thing["words"], thing["command"], persons, project, own)
-        return kind, name, result, extras, key, place, code  # how it ended, last, for the block's row
+        return kind, name, result, extras, key, place, code, seconds  # how it ended and the time it had, for its row
 
     after = to_run(found)
     for at, (place, thing, key, checked, held) in enumerate(found):

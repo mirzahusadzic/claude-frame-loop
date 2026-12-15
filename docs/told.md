@@ -242,6 +242,7 @@ held
 failed
 not run
 timed out
+timed out after {time}
 not started
 touched: {paths}
 process left running

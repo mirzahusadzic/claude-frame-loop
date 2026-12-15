@@ -119,7 +119,8 @@ BLOCK_DOUBT · test_reading.OutcomeTests
 BLOCK_DOUBT_UNSETTLED · test_judged.OneTurnTests
 BLOCK_DOUBT_UNREVERSED · test_reading_edges.HandleAndTurnTests
 STATE_NOT_RUN · test_hooks.HoldOutputTests
-WHY_TIMED_OUT · test_hooks.StopTests
+WHY_TIMED_OUT · test_check_time.TimeToldTests
+WHY_TIMED_OUT_AFTER · test_check_time.TimeToldTests
 WHY_NOT_STARTED · test_rest.PieceStateTests
 BLOCK_HOLD_TOUCHED · test_rest.PieceStateTests
 BLOCK_HOLD_LINGERS · test_rest.PieceStateTests

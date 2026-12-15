@@ -108,8 +108,8 @@ Only what you ticked runs at a turn's end: path rules against every change, and 
 - **Asked again before it runs.** Whether a command is yours is asked again right before it would run, since a frame
   file is text anyone can write.
 - <a id="n15"></a>**A command holds only by running and exiting with 0.** Otherwise it "failed", or was "not run", and
-  why follows its words: "timed out", "not started", or "no time was left in the turn". A command the shell could not
-  find or execute, exit 127 or 126, is "not started", never failed work.
+  why follows its words: "timed out after 3 m", "not started", or "no time was left in the turn". A command the shell
+  could not find or execute, exit 127 or 126, is "not started", never failed work.
 - **Where and how it runs.** Each command runs from the top of the project, its output read and dropped, with your
   environment and permissions, and with no sandbox around it. It is stopped with its group once the time left in the
   turn runs out.
@@ -319,7 +319,8 @@ Claude goes on with these.
 - **A slow check fails alone.** Each of your commands may take the time left, less 30 seconds for each one still to come
   and never under an even share, so a slow one is told as timed out and the rest still run.
 - **A check cut short runs once more.** Where the others left it at least 30 seconds more than it had, it runs again
-  after them, unless its first run left something running.
+  after them, unless its first run left something running. Where the second run is cut short too, its longer time is
+  the one told.
 - **It never holds your prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how
   far it is. A message you send meanwhile waits only while your commands run, never for a reader, and a new proposal
   waits for the whole check.
