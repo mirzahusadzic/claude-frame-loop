@@ -11,7 +11,7 @@ from __future__ import annotations
 import fnmatch
 import time
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Callable, Iterator, Optional
 
 from frameloop import approval, claims, now, piece, screen, words, work
 
@@ -83,26 +83,56 @@ def done(
     deadline: float,
     ticked: Optional[Callable[[str], bool]] = None,
 ) -> tuple[list[tuple], dict]:
-    """Each command due, run once, inside a run that tells the band how many run: one that held there before holds
-    unrun. Gives each as `checks` gives it, and the result of each command that ran, by the digest of its tick and
-    the address, for the chain."""
+    """Each command due, run in order, inside a run that tells the band how many run: one that held there before holds
+    unrun, and one cut short runs once more where the others left it the time (_again). Gives each as `checks` gives
+    it, and the result of each command that ran, by the digest of its tick and the address, for the chain."""
     current = ticked or (lambda digest: digest in ticks)
-    checks, results = [], {}
+    checks, results, late = [], {}, []
     TAILS.clear()
     if to_run(found):  # the person's commands may run for minutes: the band says so while they do
         now.doing(words.now_commands(to_run(found)))
+
+    def run(at: int, seconds: float) -> tuple:
+        place, thing, key, *_ = found[at]
+        persons, own = _persons(ticks, current, place, thing), time.monotonic() + seconds
+        kind, name, result, extras, code = _run("command", thing["words"], thing["command"], persons, project, own)
+        return kind, name, result, extras, key, place, code  # how it ended, last, for the block's row
+
     after = to_run(found)
-    for place, thing, key, checked, held in found:
+    for at, (place, thing, key, checked, held) in enumerate(found):
         if held:  # the same command at the same content: checked once
             checks.append(("command", thing["words"], "held", [], key, place))
             continue
         after -= 1  # the commands still to come after this one, each kept its reserve
-        own = min(deadline, time.monotonic() + share(deadline - time.monotonic(), after))
-        persons = _persons(ticks, current, place, thing)
-        kind, name, result, extras, code = _run("command", thing["words"], thing["command"], persons, project, own)
-        checks.append((kind, name, result, extras, key, place, code))  # how it ended, last, for the block's row
-        results[checked] = result
+        seconds = _given(deadline, after)
+        checks.append(run(at, seconds))
+        results[checked] = checks[at][2]
+        if results[checked] == "late" and not checks[at][3]:  # what it left running would meet a second run
+            late.append((at, seconds))
+    for at, ended in _again(late, run, deadline):
+        checks[at] = ended
+        results[found[at][3]] = ended[2]
     return checks, results
+
+
+def _given(deadline: float, after: int) -> float:
+    """The seconds a command may take now, by its share of what is left, and never past the deadline."""
+    left = deadline - time.monotonic()
+    return min(left, share(left, after))
+
+
+def _again(late: list[tuple], run: Callable[[int, float], tuple], deadline: float) -> Iterator[tuple]:
+    """Each command cut short, as (its place among those due, the seconds it had), run once more in the same order
+    after all the others, only where it may now take a reserve longer than it had, as a second run of the same length
+    would be cut the same: gives each whose second run came to a result of its own. One that the person stopped, or
+    that never started, gives none, so the first result stands."""
+    for n, (at, had) in enumerate(late):
+        seconds = _given(deadline, len(late) - n - 1)
+        if seconds >= had + RESERVE:
+            now.doing(words.now_commands(1))
+            ended = run(at, seconds)
+            if ended[2] == "late" or ended[6] is not None:  # it ran, to its time or to an end
+                yield at, ended
 
 
 def pacts(tree: claims.Tree, sets: Optional[dict] = None) -> list[tuple]:

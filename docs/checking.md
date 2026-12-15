@@ -318,6 +318,8 @@ Claude goes on with these.
   secret, so it need not run the command again to see why. Your block tells the failure as before.
 - **A slow check fails alone.** Each of your commands may take the time left, less 30 seconds for each one still to come
   and never under an even share, so a slow one is told as timed out and the rest still run.
+- **A check cut short runs once more.** Where the others left it at least 30 seconds more than it had, it runs again
+  after them, unless its first run left something running.
 - **It never holds your prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how
   far it is. A message you send meanwhile waits only while your commands run, never for a reader, and a new proposal
   waits for the whole check.

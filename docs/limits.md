@@ -31,8 +31,10 @@ Where frame-loop records and checks, and cannot enforce.
   found it in an account of the change, so what must hold as the software runs takes a command. The reader can fail a
   row the work meets, or answer «not sure», and such a row closes by its reason in one press.
 - **540 seconds a turn's end.** frame-loop gives a turn's end 540 seconds, to fit the 600 Claude Code gives its hook,
-  and its commands share them. In a done with many slow commands one can still time out, told as timed out, and it runs
+  and its commands share them. A command that needs longer than its second run can have still times out, and it runs
   again at its piece's next done.
+- **A command that hangs.** It may take both its runs whole, up to all of those 540 seconds. What was to be read then
+  waits for the next turn's end.
 - **The watch tells, it cannot lock.** Everything frame-loop decides by lies in files your own account owns. A change by
   another hand is told, and frame-loop puts your ticks and the switch back as you gave them.
 - **What it cannot stop.** A program running as you that rewrites the kept checks together with the watch over them is

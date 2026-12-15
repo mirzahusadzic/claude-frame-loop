@@ -278,6 +278,7 @@ These keep the command's road of [two roads](docs/proposing.md#two-roads), [a co
 - **A rise from a hold.** A check that did not hold stays in `holds.json` (`machine.RISES`) and keeps its own piece open, never its place (`hooks.see`); a path rule keeps its place open.
 - **A path rule** is held against every change at every turn's end, whichever piece the work was for (`hold.checks`).
 - **A failed command's last lines** go to the session alone, under its check's line (`work.TAIL_LINES`, `hold.TAILS`, `words.failed_tails`), none that look like a secret (`screen.secret_in`).
+- **Run once more.** A command cut short runs again after the others, once, where it may now take `hold.RESERVE` longer than it had and left nothing running (`hold._again`). A second run that came to no result of its own, as one the person stopped, leaves the first result standing.
 - **A command mended.** A command never run where its piece's work still stands as last done runs at the next turn's end, the piece judged as at that done (`piece.mended`).
 - **Another hand.** A change to `holds.json` by another hand makes every result there unknown.
 - **With the check off** no row of a piece passes, but commands, path rules and contracts still run.
@@ -495,7 +496,7 @@ These keep [a turn's end within its time](docs/checking.md#n27). Each hook has t
 
 | Hook, and its limit | What runs, and the time each part may take |
 | --- | --- |
-| `Stop`, 600 s | Run behind the prompt by the band (below), the host's own hook answering at once. One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, then under `commands.lock` the done pieces' commands, each taking what is left less `hold.RESERVE` for each one still to come, never under an even share (`hold.share`), and the commit. Then under `reading.lock`, waited for until 60 s before it: the writer's calls, each 180 s or what is left, `account.WRITERS` at once and none asked again once late; each Gadfly run, asked once more after 5 s where the router refused every call; what holds. A part with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
+| `Stop`, 600 s | Run behind the prompt by the band (below), the host's own hook answering at once. One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, then under `commands.lock` the done pieces' commands, each taking what is left less `hold.RESERVE` for each one still to come, never under an even share (`hold.share`), one cut short run once more after them (`hold._again`), and the commit. Then under `reading.lock`, waited for until 60 s before it: the writer's calls, each 180 s or what is left, `account.WRITERS` at once and none asked again once late; each Gadfly run, asked once more after 5 s where the router refused every call; what holds. A part with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
 | `PreToolUse`, 600 s | The watch alone. |
 | `PostToolUse`, 600 s | A shell call's marker, which calls no model; then the watch. |
 | `SessionStart`, 30 s | The watch and the snapshot, and kept evidence read again in `hooks.SEE_SECONDS`. |
