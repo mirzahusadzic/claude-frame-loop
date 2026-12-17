@@ -180,6 +180,8 @@ LAY_ANSWER = (
     "passes.\n"
     "- Where one command shows a declared ask whole, give the ask that command as its own check, not a row beneath "
     "it: the task then passes by the command.\n"
+    "- A command shows only what it tests, as a word found in a list is there, never that it comes first. Give a "
+    "command no promise it does not test, and leave that promise to its reading.\n"
     "- An item's or a step's words stand alone: they name no item by its id, as UP1, and nothing only this ledger "
     "names. What an item rests on goes in its rests.\n"
     "- Each item checked seen, command or person, each that needs opening, and each of the role unknown is carried "
