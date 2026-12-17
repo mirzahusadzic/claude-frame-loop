@@ -3,7 +3,7 @@ At the root:
 - open: The clock prints the current year when run with --year.
 - open again: The clock can be asked for the year alone, in local time.
   handle: 2c908f
-- not read: The year flag has tests that run with all the rest.
+- not read: The year flag has tests that run with all the rest. · not done
   handle: f7c868
 - passed: With --week, the clock prints today's ISO week number.
 - open: The --week flag uses week_of. · not seen

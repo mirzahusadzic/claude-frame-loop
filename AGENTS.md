@@ -296,7 +296,7 @@ These keep the command's road of [two roads](docs/proposing.md#two-roads), [a co
 These keep [when the check cannot run](docs/checking.md#n24), [what holds without the check's programs](docs/setup.md#n42), [the plan at rest](docs/checking.md#n28) and [nothing is built while a proposal waits](docs/proposing.md#n6).
 
 - **Never turn by turn.** A piece is judged once, at its done, and a task once it is due; no row is read for its turn alone.
-- **Not read, and why.** Each row not read is counted with its reason (`hooks._why_unread`), and a piece's row not done as waiting (`words.NOT_READ_UNDONE`).
+- **Not read, and why.** Each row not read is counted with its reason (`hooks._why_unread`), and a piece's row not done as waiting (`words.NOT_READ_UNDONE`). The status tells such a row's reason beside it: not done, the next turn's end where owed, or the pieces that took it over (`hooks._status_why`).
 - **A check that could not run is a failure** (`words.failed_check`): told, the band's alert, and owed to the next turn's end (`reading.owed_of`), as is a piece done with the switch off.
 - **The session's own.** What is for the session alone goes under the turn row's `aside`, told at its next prompt, never in the person's `systemMessage` or the band's line.
 - **The person's block** is `words.pieces_block`, one line a task (`hooks._task_state`) and under it each row that did not hold, as the ledger's reach places it (`hooks._pieces_block`). Its head says `words.NOTHING_BOUGHT` where a check spent and none of what it read passed, and pieces and parts stand under `d`, never in it.

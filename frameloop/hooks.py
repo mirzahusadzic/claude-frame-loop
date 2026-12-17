@@ -1769,6 +1769,7 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
     # the way on; one due and not yet read keeps its own line, which says so
     found = _task_rows(seen) if place == "" else []
     tasks = {said: (state, detail) for _, _, said, state, detail, _ in found if state != "open" or detail}
+    owed = reading.owed_of(_recorded(seen.where)) if seen.on else set()
     for claim in frame["claims"]:
         key = (place, claims.row_id(place, claim))
         standing = seen.shown[key]
@@ -1779,7 +1780,9 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
             against = claim["predicts"] if standing.mismatch else None
             lines.append(words.task_told(claim["words"], *tasks[claim["words"]], against))
         else:
-            lines.append(words.claim(standing.tension, claim["words"], claim["predicts"], standing.mismatch, claim))
+            said = words.claim(standing.tension, claim["words"], claim["predicts"], standing.mismatch, claim)
+            why = _status_why(seen, key, owed) if standing.tension == "unread" else None
+            lines.append(words.SEP.join([said, why]) if why else said)
         lines += [words.handle(handles[key])] if key in handles else []
     if unticked:
         lines.append(words.projects_here(unticked, claims.file_of(place)))
@@ -1787,6 +1790,18 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
     lines += _drift_told(seen, place)
     lines += [words.last_failed(each["result"], each["name"]) for each in seen.lasts.values() if each["place"] == place]
     return lines
+
+
+def _status_why(seen: Seen, key: tuple, owed: set) -> Optional[str]:
+    """Why a row the status tells as not read is not, so no row stands without a state or a reason: its piece not
+    done, its reading owed to the next turn's end, or later work that took its lines over. The check off is said in
+    the status's head."""
+    why = _why_unread(seen, key, {})
+    if why == "undone":
+        return words.NOT_READ_STATES["undone"]
+    if key in owed:
+        return words.BLOCK_DUE
+    return why if why not in (None, "off", words.NO_WORK) else None
 
 
 def _drift_told(seen: Seen, place: str) -> list[str]:

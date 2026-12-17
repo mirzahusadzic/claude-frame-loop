@@ -87,7 +87,10 @@ class HandleTests(unittest.TestCase):
         handles = reading.handles(claims.load(scene.project))
         self.assertEqual(sorted(handles), sorted(("", claims.claim_id("", said)) for said in (C, D)))
         for said in (C, D):
-            at = told.index(words.claim("unread", said, "fulfilled", False, {}))
+            not_done = words.SEP.join(
+                [words.claim("unread", said, "fulfilled", False, {}), words.NOT_READ_STATES["undone"]]
+            )
+            at = told.index(not_done)  # each piece not read yet, and why
             self.assertEqual(told[at + 1], words.handle(handle_of(scene, said)))
         self.assertTrue(all(len(h) >= 6 for h in handles.values()))
 
