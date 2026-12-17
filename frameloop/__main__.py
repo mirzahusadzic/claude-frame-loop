@@ -174,7 +174,8 @@ def _built(project: Path, draft: dict, again: bool, more: Optional[dict] = None)
             held = ledger.proposal_of({**draft, "reason": {**held["reason"], "kept": True}})
             held = _plan_at(held, target)
         # the finished plans the approval would retire, but the one laid out again: their ids and words are free
-        finished = hooks.finished(hooks.see(project))
+        seen = hooks.see(project)
+        finished = hooks.finished(seen)
         gone = set(finished) - {target}
         live = claims.without(scope, gone) if scope is not None else None
         held = {**held, **(more or {})}
@@ -182,7 +183,7 @@ def _built(project: Path, draft: dict, again: bool, more: Optional[dict] = None)
         # never offered where the writer would refuse it, with the finished plans the approval would retire
         found = (
             found
-            or proposal.left_out(project, held, finished)
+            or proposal.left_out(project, held, finished, seen.apart)
             or ledger.words_once(claims.without(root, gone) if root is not None else None, held)
         )
     if found:
@@ -411,7 +412,7 @@ def _close_laid(project: Path, draft: dict, root: Optional[dict], again: bool) -
             return _answer({"id": None, "path": None, "faults": [], "said": _told_passed(passed)}, 1)
         reason = {**draft["reason"], "about": [said for said in named if said not in passed]}
         held = proposal.closing(root or {"claims": [], "holds": [], claims.FOUND: []}, draft["title"], reason)
-        found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(seen))
+        found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(seen), seen.apart)
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
     return _kept(project, held, again, _told_passed(passed))

@@ -1934,7 +1934,16 @@ def retired(n: int) -> Optional[str]:
 
 def frame_full(n: int) -> str:
     """An approval refused at the frame's bound, with how many plans in it are still open."""
-    return FRAME_FULL.format(open=OPEN_PLANS[0] if n == 1 else OPEN_PLANS[1].format(n=n))
+    return FRAME_FULL.format(open=_open_plans(n))
+
+
+def plans_full(n: int) -> str:
+    """Why a plan proposed would not fit beside the plans still open, as the approval would refuse it."""
+    return APPROVE_WHY["full"].format(open=_open_plans(n))
+
+
+def _open_plans(n: int) -> str:
+    return OPEN_PLANS[0] if n == 1 else OPEN_PLANS[1].format(n=n)
 
 
 def block_why(outcome: str, told: Optional[str]) -> str:

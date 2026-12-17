@@ -672,7 +672,7 @@ class BoundTests(unittest.TestCase):
         framed, built = proposal_._framed, []
 
         def meanwhile(kept, changes, broken=False):  # another approval lands each time this one is built
-            def write(project, tree, proposal, items, plan, finished):
+            def write(project, tree, proposal, items, plan, finished, waiting=frozenset()):
                 built.append(proposal["id"])
                 if len(built) <= changes:
                     landed = kept[(len(built) - 1) % len(kept)]
@@ -681,7 +681,7 @@ class BoundTests(unittest.TestCase):
                     )
                     text = "{" if broken else json.dumps(frames[""], ensure_ascii=False, indent=1) + "\n"
                     machine.write_whole(project / claims.file_of(""), text, project)
-                return framed(project, tree, proposal, items, plan, finished)
+                return framed(project, tree, proposal, items, plan, finished, waiting)
 
             return write
 

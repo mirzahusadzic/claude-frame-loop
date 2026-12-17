@@ -278,6 +278,20 @@ class PlanTests(unittest.TestCase):
         project.approve(kept["id"])
         return project
 
+    def with_one_open(self) -> Installed:
+        """After 25, the older joined plan's rows closed by the person's own hand, so it is finished: 26 or 27 then
+        comes in beside 25 alone, as the limit of two open plans asks."""
+        project = self.after_25()
+        path = project.project / claims.file_of("")
+        frame = json.loads(path.read_text("utf-8"))
+        for claim in frame["claims"]:
+            if claims.plan_of(claim) == "":
+                claim.update(state="rest", whose="person", ground=words.RISK_TAKEN)
+        path.write_text(json.dumps(frame, ensure_ascii=False, indent=1) + "\n", "utf-8")
+        held = claims.load(project.project).frames[""]
+        machine.approve(project.where, claims.ticks("", held), {"": approval.set_of(held)})
+        return project
+
     def kept(self, project: Installed, number: int):
         draft, said = project.replay(number)
         self.assertEqual(said["faults"], [], said)
@@ -323,10 +337,15 @@ class PlanTests(unittest.TestCase):
         project.approve(said["id"])
         after = project.frame()
         after_rows = {claims.row_id("", claim): claim for claim in after["claims"]}
+        retired = claims.plans(before) - claims.plans(after)  # a finished plan leaves whole, beside the frame
         for claim in before["claims"]:
-            if claim["words"] not in named:
+            if claim["words"] not in named and claims.plan_of(claim) not in retired:
                 self.assertEqual(after_rows.get(claims.row_id("", claim)), claim)
-        removed = [hold for hold in before["holds"] if hold["words"] not in named and hold not in after["holds"]]
+        removed = [
+            hold
+            for hold in before["holds"]
+            if hold["words"] not in named and hold not in after["holds"] and claims.plan_of(hold) not in retired
+        ]
         self.assertEqual(removed, [])
 
     def closed(self, project: Installed, number: int):
@@ -372,11 +391,18 @@ class PlanTests(unittest.TestCase):
         # as recorded, it laid the plan out again without the year piece's interpretation, a reframe by the rule
         self.closed(self.after_23(), 25)
 
+    def test_a_third_open_plan_of_the_records_waits_for_one_to_finish(self):
+        project = self.after_25()  # plans 23 and 25 open
+        for number in (26, 27):
+            _, said = project.replay(number)
+            self.assertIsNone(said["id"], said)
+            self.assertEqual(said["faults"], [words.ledger_left_out(words.plans_full(2))])
+
     def test_plan_26_of_the_hello_flag_is_kept_without_rewriting_another_row(self):
-        self.kept(self.after_25(), 26)
+        self.kept(self.with_one_open(), 26)
 
     def test_plan_27_after_the_typed_change_is_kept_without_rewriting_another_row(self):
-        self.kept(self.after_25(), 27)
+        self.kept(self.with_one_open(), 27)
 
     def test_plan_28_as_recorded_is_kept_and_sent_as_the_reason_alone_closes_the_month_task(self):
         project = Installed(self, "now")

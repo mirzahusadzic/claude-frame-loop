@@ -302,7 +302,9 @@ def _written(
             raise Refused(words.not_taken(tree.faults[place]))
         if not _finished_still(tree, place, finished, finished_from):
             raise Refused(words.UNWRITTEN)
-        frames, after, leaving = _framed(project, tree, proposal, items, plan, finished)
+        record = approval.read(where)  # the plans approved elsewhere wait apart, and count toward no limit
+        waiting = approval.unnamed(tree.frames.get(""), record.ticks, record.sets) if record.fault is None else set()
+        frames, after, leaving = _framed(project, tree, proposal, items, plan, finished, waiting)
         now = claims.load(project)
         if (now.frames.get(place), now.faults.get(place)) == (tree.frames.get(place), tree.faults.get(place)):
             break
@@ -627,13 +629,28 @@ def drop_journal(where: Path) -> None:
         pass
 
 
+OPEN_PLANS = 2  # the most plans a frame holds open at once: a third waits for one to finish
+
+
+def _full(tree: claims.Tree, place: str, frame: dict, waiting=frozenset()) -> Optional[int]:
+    """How many plans stay open beside a plan this frame adds past OPEN_PLANS, the finished ones retired and those
+    approved elsewhere and `waiting` apart left out, as nothing counts them; None where it adds none, so a frame that
+    held more before may still close or lay out again what it holds, and never grow."""
+    held = claims.plans(frame) - set(waiting)
+    added = held - claims.plans(tree.frames.get(place) or {})
+    return len(held - added) if added and len(held) > OPEN_PLANS else None
+
+
 def _framed(
-    project: Path, tree: claims.Tree, proposal: dict, items: list, plan: str, finished: set
+    project: Path, tree: claims.Tree, proposal: dict, items: list, plan: str, finished: set, waiting=frozenset()
 ) -> tuple[dict, claims.Tree, dict]:
     """The frame files an approval of `items` writes, built and not written, and the tree they make. Where the file
     it writes would be left out for the plan's own sake, Refused: why, and that the plan is to be asked for again."""
     place = proposal["place"]
     frames, leaving = _composed(tree, proposal, items, plan, finished)
+    full = _full(tree, place, frames[place], waiting)
+    if full is not None:  # a third plan open: one is to be finished or closed first
+        raise Refused(words.frame_full(full))
     after = claims.load(project, instead=frames)
     if place not in after.frames:  # a frame of pieces stands at the root alone: no other file hangs on it
         others = claims.plans(frames[place]) - {plan}
@@ -677,7 +694,7 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
     return {place: frame}, leaving
 
 
-def left_out(project: Path, proposal: dict, finished=frozenset()) -> list[str]:
+def left_out(project: Path, proposal: dict, finished=frozenset(), waiting=frozenset()) -> list[str]:
     """Where approving the whole plan would leave the frame file it writes out, the fault of its form that says why,
     so the picker never offers what the writer would refuse; else none. A frame left out as it stands is the
     writer's to tell."""
@@ -686,6 +703,9 @@ def left_out(project: Path, proposal: dict, finished=frozenset()) -> list[str]:
         return []
     plan = proposal["plan"] if "plan" in proposal else "0" * 16  # a new plan's id is made from the bytes shown
     frames, _ = _composed(tree, proposal, list(proposal["items"]), plan, set(finished))  # retired, as approval does
+    full = _full(tree, place, frames[place], waiting)
+    if full is not None:
+        return [words.ledger_left_out(words.plans_full(full))]
     after = claims.load(project, instead=frames)
     if place in after.frames:
         return []

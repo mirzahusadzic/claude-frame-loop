@@ -207,14 +207,13 @@ class FinishedPlanTests(unittest.TestCase):
     def test_an_approval_past_the_frames_bound_counts_the_open_plans(self):
         scene = Scene(self)
         approve(scene, command_plan("Count", PA, "A1", "The command passes."))
-        approve(scene, command_plan("Export", PB, "B1", F))
         size = len((scene.project / claims.file_of("")).read_bytes())
-        kept = scene.propose(command_plan("Search", "Notes can be found by a word.", "C1", D))
+        kept = scene.propose(command_plan("Export", PB, "B1", F))
         _, shown = scene.by_hand("show", kept["id"])
-        with mock.patch.object(claims, "FRAME_BYTES", size + 8):  # the two open plans fit, the third does not
+        with mock.patch.object(claims, "FRAME_BYTES", size + 8):  # the open plan fits, the second does not
             with self.assertRaises(proposal.Refused) as refused:
                 proposal.tick(scene.project, scene.where, kept["id"], [0], shown["shown"], strict=True, finished=set())
-        self.assertEqual(refused.exception.args[0], words.frame_full(2))
+        self.assertEqual(refused.exception.args[0], words.frame_full(1))
 
     def test_a_piece_of_a_finished_plan_opens_again_until_the_next_approval(self):
         scene = Scene(self)

@@ -4,6 +4,7 @@ that tells a piece open again where a later change touched its files, and the fi
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import hashlib
 import itertools
 import shlex
 import unittest
@@ -14,7 +15,7 @@ import link
 from scene import STEP, Scene, alert, shown
 from test_pieces import CHECK, P, one, piece
 
-from frameloop import claims, hooks, machine, reading, words, work
+from frameloop import claims, hooks, machine, proposal, reading, words, work
 from frameloop import piece as pieces
 
 Q = "Each note keeps the time it was added."
@@ -251,9 +252,35 @@ def windows(test, *more, before=None):
         ok = scene.outside / f"ok-{ident}"
         ok.write_text("yes\n", "utf-8")
         check = {"words": f"The {which} check holds.", "command": f"test -f {shlex.quote(str(ok))}"}
-        scene.picked(one(said, ident, check), "--ticked", "0")
+        if len(claims.plans(claims.load(scene.project).frames.get("") or {})) < proposal.OPEN_PLANS:
+            scene.picked(one(said, ident, check), "--ticked", "0")
+        else:  # a third plan no proposal brings in now: as a frame from before the limit holds one
+            older_plan(scene, said, ident, check)
     handles = reading.handles(claims.load(scene.project))
     return scene, {said: handles[("", row_id(scene, said))] for said in (P, Q, *(each[0] for each in more))}
+
+
+def older_plan(scene, said, ident, check):
+    """A plan of one piece and its command written beside the plans in the frame and ticked by hand, as a frame from
+    before the limit of `proposal.OPEN_PLANS` holds one."""
+    frame, plan = scene.framed(), hashlib.sha256(said.encode("utf-8")).hexdigest()[:16]
+    labels = {"layer": "implementation", "role": "implementation", "provenance": "proposed", "status": "proposed"}
+    frame["claims"].append(
+        {
+            "words": said,
+            "of": said,
+            "narrows": None,
+            "owner": "work",
+            "step": None,
+            "predicts": "fulfilled",
+            "state": "open",
+            "ledger": {"step": 1, "rests": [], "parts": []},
+            "plan": plan,
+        }
+    )
+    frame["holds"].append({**check, "piece": said, "ledger": {"id": ident, **labels, "rests": []}, "plan": plan})
+    scene.frame(frame)
+    scene.approve("")
 
 
 def windowed(scene, *steps):

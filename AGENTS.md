@@ -264,10 +264,17 @@ These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/propo
 - **A frame changed meanwhile.** Before writing, it reads the frame again, sets the plan anew on what is there up to `proposal.AGAIN` times, and writes nothing (`words.UNWRITTEN`) if a finished plan changed meanwhile or a frame was left out.
 - **A command gives way** only to one of the same words and the same piece (`proposal._hold`).
 - **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A member gone or come opens the place, and a ticked hold gone from its file still runs.
-- **Its sentence** is `words.plan_approved`, in the person's voice, counting the finished plans it retired, and the answer's `retired` (`words.retired`) ends the band's closing line; each piece's handle goes to the session alone. An approval whose frame would pass `claims.FRAME_BYTES` with other plans still in it is refused with how many are open (`words.frame_full`).
+- **Its sentence** is `words.plan_approved`, in the person's voice, counting the finished plans it retired, and the answer's `retired` (`words.retired`) ends the band's closing line; each piece's handle goes to the session alone.
+
+#### What an approval keeps and refuses
+
+These keep [a new request over an earlier plan](docs/proposing.md#a-new-request-over-an-earlier-plan): what the person settled before stays settled, and a frame never holds more open than it can carry.
+
 - **A risk taken.** A piece of unknowns alone, with no command, is written closed by the person (`proposal._risks`, `words.RISK_TAKEN`), once they said yes to each.
 - **Closed stays closed** where a plan proposed again lays the row out in the same words (`proposal.tick`).
 - **Answered before.** A plan laid out again shows answered each question said yes to before in that plan, but a part its reason is about (`proposal.settled`). The writer reads none of it.
+- **A full frame.** An approval whose frame would pass `claims.FRAME_BYTES` with other plans still in it is refused with how many are open (`words.frame_full`).
+- **Two plans at most.** A plan that would be a third open beside `proposal.OPEN_PLANS`, the finished ones retired and those waiting apart left out, is refused at propose (`words.plans_full`) and at approval (`words.frame_full`), by `proposal._full`. A frame that held more before only shrinks or is laid out again, so an older backlog can still be closed.
 
 #### Holds and the person's commands
 
