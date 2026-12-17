@@ -113,6 +113,8 @@ Only what you ticked runs at a turn's end: path rules against every change, and 
 - **Where and how it runs.** Each command runs from the top of the project, its output read and dropped, with your
   environment and permissions, and with no sandbox around it. It is stopped with its group once the time left in the
   turn runs out.
+- **Safe to start over.** A command runs again at each done of its piece, and once more right after it was cut short.
+  So each command you approve must be safe to start over from what a run stopped midway left behind.
 - **What it writes.** A file a command writes is the commands' own: the turn's end tells it once, as «commands
   wrote 1 file · not read», and it is no piece's work, never told as a change with no piece carried. It opens no piece,
   even where it rewrites lines the piece wrote.
