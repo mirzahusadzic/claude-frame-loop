@@ -275,6 +275,7 @@ These keep [a new request over an earlier plan](docs/proposing.md#a-new-request-
 - **Answered before.** A plan laid out again shows answered each question said yes to before in that plan, but a part its reason is about (`proposal.settled`). The writer reads none of it.
 - **A full frame.** An approval whose frame would pass `claims.FRAME_BYTES` with other plans still in it is refused with how many are open (`words.frame_full`).
 - **Two plans at most.** A plan that would be a third open beside `proposal.OPEN_PLANS`, the finished ones retired and those waiting apart left out, is refused at propose (`words.plans_full`) and at approval (`words.frame_full`), by `proposal._full`. A frame that held more before only shrinks or is laid out again, so an older backlog can still be closed.
+- **A piece closed whole.** A reason alone may name a piece by its step's words, whatever checks it (`proposal._pieces`), and its approval writes that row's state, ground and whose. Its commands are then due no more (`hold.due`), what they last gave keeps no plan from finishing (`hooks.finished`), and the task above stops waiting for it (`recoil.holding`), so a plan held open by paused commands can still retire.
 
 #### Holds and the person's commands
 

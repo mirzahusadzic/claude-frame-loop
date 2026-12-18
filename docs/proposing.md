@@ -51,7 +51,8 @@ the plan that wrote it, and only what the frame holds now is listed or read.
 - **A full frame.** Where a new plan would make the frame larger than frame-loop reads, the approval is refused with
   how many plans are still open. Finish one, or close its tasks, and approve again.
 - **Two plans at most.** At most two plans stay open at once, so a third is refused when it is proposed and when it is
-  approved, until one is finished or closed. A frame that held more before can still close them or lay them out again.
+  approved, until one is finished or closed. A frame that held more before can still close them or lay them out again,
+  and a plan whose pieces wait on commands can be closed too.
 - **A new plan starts fresh.** A plan approved after one left does not take up its rows by their words: the same words
   laid out again are a new row, read again.
 - **Words stand once while a plan stays.** A row or part whose words another plan in the frame already holds is sent
@@ -241,6 +242,8 @@ the check found, and the row or part it is about. The picker shows the reason ab
 - **One row of a step, closed.** The reason alone may also name one row of a step, as one where
   the readers did not agree. Closed by you, it is never read again, its step stands by its other rows, and nothing in
   the file changes.
+- **A piece closed whole.** The reason alone may also name a piece by its step's words, whatever checks it, as one paused
+  before its commands ran. Closed by you, its commands run no more, and its task no longer waits for it.
 - **Items are still a reframe.** A ledger with items and a reason is a reframe as before. Pieces without their named
   task go back with the fault that asks for the reason alone.
 - **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a

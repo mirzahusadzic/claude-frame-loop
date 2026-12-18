@@ -1209,8 +1209,15 @@ def finished(seen: Seen) -> set:
     for _, _, said in numbered:
         claim = by_words[said]
         rows.setdefault(claims.plan_of(claim), []).append(claim)
+    shut = {  # each piece the person closed, by its plan and words: what its commands last gave counts no more
+        (claims.plan_of(claim), claim["words"])
+        for claim in frame["claims"]
+        if claim["owner"] == "work" and claim["narrows"] is None and claim["state"] == "rest"
+    }
     failed = {
-        claims.plan_of(thing) for place, _, thing, key in hold.applying(seen.tree, seen.sets) if key in seen.lasts
+        claims.plan_of(thing)
+        for place, _, thing, key in hold.applying(seen.tree, seen.sets)
+        if key in seen.lasts and (claims.plan_of(thing), thing.get("piece")) not in shut
     }
     standing = {
         plan

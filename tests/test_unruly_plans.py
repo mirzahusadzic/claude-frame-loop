@@ -109,7 +109,8 @@ class RelaidTests(unittest.TestCase):
         self.assertIsNone(said["id"], said)
         self.assertEqual(said["said"], words.NOT_PROPOSED)
         self.assertTrue(
-            any("with none, the words of tasks, extras or a step's rows" in fault for fault in said["faults"]), said
+            any("with none, the words of tasks, pieces, extras or a step's rows" in fault for fault in said["faults"]),
+            said,
         )
         self.assertEqual((scene.project / FRAME).read_bytes(), before)  # neither task nor the other plan moved
 

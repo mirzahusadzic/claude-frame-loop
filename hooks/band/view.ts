@@ -134,7 +134,8 @@ export const rowsOf = (o: Open): RowView[] => {
     k += 1
     // kept or not; in a close that names it, the close's own question under it, as a task's is
     const closing = p.kind === 'close' && e.it.ask ? [shown(e.it.ask)] : []
-    const mark = e.it.narrows ? '' : LABELS.extra // a row of a step a close names is no extra of its own
+    // a row of a step a close names is no extra of its own, nor is a piece of a task, its task not in the close
+    const mark = e.it.narrows || (p.kind === 'close' && e.it.under.length) ? '' : LABELS.extra
     const kept = p.kind === 'take' // taken on as it stands: an extra the other tool kept is asked nothing again
     const text = `${k}  ${mark}${shown(e.it.words)}${closing.length || kept ? '' : ` ${LABELS.keepIt}`}`
     rows.push(row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length && !kept))

@@ -383,8 +383,14 @@ def _written(
     kept = aside.relative_to(project).as_posix() if aside is not None else None
     retired = sum(1 for each, _, _ in left if each != plan)  # a plan laid out again leaves rows, and retires not
     gave = tuple(sorted(before.ticks & gone))
-    tasks = tuple(  # what a close closed: each task or extra it asked of, an extra said so
-        (n, item["owner"] != "parts" and item["narrows"] is None, item["words"], item["narrows"] is not None)
+    kept_alone = _tasks(tree.frames.get(place) or {"claims": []})  # a piece of a task is no extra of its own
+    tasks = tuple(  # what a close closed: each task, piece or extra it asked of, an extra said so
+        (
+            n,
+            item["owner"] != "parts" and item["narrows"] is None and item["words"] in kept_alone,
+            item["words"],
+            item["narrows"] is not None,
+        )
         for n, item in enumerate(proposal["items"], 1)
         if proposal["kind"] == CLOSE and ASK in item
     )
@@ -968,26 +974,39 @@ def close_faults(draft: dict, frame: Optional[dict]) -> list[str]:
             )
     except claims.Unformed as unformed:
         return [words.unformed(unformed)]
-    tasks, parts = _tasks(frame or {"claims": []}), _parts(frame or {"claims": []})
-    return [words.reason_unknown(each, "") for each in about if each not in tasks and each not in parts]
+    held = frame or {"claims": []}
+    known = {**_tasks(held), **_parts(held), **_pieces(held)}
+    return [words.reason_unknown(each, "") for each in about if each not in known]
 
 
 def closing(frame: dict, title: str, reason: dict) -> dict:
     """A proposal built from the frame as it stands: each task the reason names, every row and found item resting on
     it, and its checks. Each task asks the person one closing question; approving changes nothing but those tasks."""
     named = list(dict.fromkeys(abouts(reason)))
-    tasks, parts = _tasks(frame), _parts(frame)
+    tasks, parts, pieces = _tasks(frame), _parts(frame), _pieces(frame)
     under = _resting(frame, ledger.reach(frame), set(named), linked=True)  # an extra rests on no task it closes
-    items = [  # the reason stands once, above; a part of a piece's row is asked as a row of its own
-        {**(_bare(tasks[each]) if each in tasks else _part_row(*parts[each])), "ask": words.CLOSE_ASK} for each in named
+
+    def asked(each: str) -> dict:  # a task or a piece as it stands; a part of a piece's row as a row of its own
+        if each in tasks or each in pieces:
+            return _bare(tasks.get(each) or pieces[each])
+        return _part_row(*parts[each])
+
+    def its_own(hold: dict) -> bool:  # a command of a piece the close names: it runs no more once that piece closes
+        row = pieces.get(hold.get("piece"))
+        return row is not None and row["words"] in named and claims.plan_of(row) == claims.plan_of(hold)
+
+    items = [{**asked(each), "ask": words.CLOSE_ASK} for each in named]  # the reason stands once, above
+    items += [
+        _bare(each)
+        for each in frame["claims"]
+        if each not in tasks.values() and each["words"] not in named and under(each)
     ]
-    items += [_bare(each) for each in frame["claims"] if each not in tasks.values() and under(each)]
     return {
         "kind": CLOSE,
         "place": "",
         "title": title,
         "items": items,
-        "holds": [each for each in frame["holds"] if under(each)],
+        "holds": [each for each in frame["holds"] if under(each) or its_own(each)],
         "found": [each for each in frame.get(claims.FOUND, []) if under(each)],
         "reason": {**reason, "about": named, "kept": True},
     }
@@ -1015,6 +1034,17 @@ def _parts(frame: dict) -> dict[str, tuple]:
     and its piece stands by its other parts."""
     rows = [claim for claim in frame.get("claims", []) if claim.get("narrows") is None and claim.get("owner") == "work"]
     return {part["words"]: (row, part) for row in rows for part in (row.get("ledger") or {}).get("parts") or []}
+
+
+def _pieces(frame: dict) -> dict[str, dict]:
+    """Each piece's own row a close may name, by its words, whatever checks it: closed, it stands closed by the
+    person, its commands run and count no more, and the task above no longer waits for it. So a plan whose pieces
+    wait on commands, paused or never to be run, can still be closed and retire."""
+    return {
+        claim["words"]: claim
+        for claim in frame.get("claims", [])
+        if claim.get("narrows") is None and claim.get("owner") == "work"
+    }
 
 
 def _part_row(row: dict, part: dict) -> dict:

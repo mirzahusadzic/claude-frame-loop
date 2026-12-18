@@ -910,6 +910,19 @@ test('a close asks an extra it names its own question, and tells it closed as an
   assert.deepEqual(answersTold(answered), [LABELS.answeredYes, `  1   ${LABELS.extra}The list prints in colour. · ${LABELS.counts.rest}`])
 })
 
+test('a close asks a piece of a task its own question, and never calls it an extra', () => {
+  const asked = 'Keep this row as it stands, closed by you?'
+  const said = 'A live reader rejects a guide out of order.'
+  const o = opened({ id: 'c4', kind: 'close', place: '', title: 'Close the paused piece', split: null, options: null, found: [], holds: [],
+    reason: { words: 'Paused before it ran.', about: [said] },
+    items: [{ words: said, of: said, narrows: null, owner: 'work', step: null, predicts: 'fulfilled', ask: asked,
+      ledger: { step: 4, rests: [{ kind: 'item', id: 'N1' }], parts: [] } }] }) // its task, N1, is not in the close
+  const [only] = rowsOf(o)
+  assert.deepEqual([only!.text, only!.notes, only!.status], [`1  ${said}`, [asked], 'Review'])
+  const answered = at(o, { type: 'go', stop: only!.id }, { type: 'yes' })
+  assert.deepEqual(answersTold(answered), [LABELS.answeredYes, `  1   ${said} · ${LABELS.counts.rest}`])
+})
+
 test('a take-on asks nothing, so it opens on OK and one press takes the plan on as it stands', () => {
   const task = { words: 'Notes can be exported.', of: 'Notes can be exported.', narrows: null, owner: 'parts', step: null,
     predicts: 'fulfilled', ledger: { id: 'B0', layer: 'user_posture', role: 'commitment', provenance: 'declared', status: 'established', rests: [] } }

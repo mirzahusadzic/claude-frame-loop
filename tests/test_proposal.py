@@ -184,7 +184,9 @@ class ProposeTests(unittest.TestCase):
         scene.picked(plan(), "--ticked", "0")
         said = scene.propose(lay([], [], title="Close", reason={"words": "Done as it stands.", "about": [NOWHERE]}))
         self.assertEqual(said["faults"], [words.reason_unknown(NOWHERE, "")])
-        self.assertIn("with none, the words of tasks, extras or a step's rows, closed as they stand", said["faults"][0])
+        self.assertIn(
+            "with none, the words of tasks, pieces, extras or a step's rows, closed as they stand", said["faults"][0]
+        )
 
     def test_the_ledger_in_the_tools_description_builds_a_proposal_in_its_form(self):
         tool = _label("tool")

@@ -50,6 +50,8 @@ def due(tree: claims.Tree, addresses: dict, kept: set, sets: Optional[dict] = No
         found.append((place, thing, claims.hold_tick(place, thing), checked, checked in kept))
 
     for (place, cid), each in sorted(piece.of(tree, sets).items()):
+        if each["rows"] and each["rows"][0]["state"] == "rest":  # closed by the person: its commands run no more
+            continue
         for thing in each["holds"] if cid in addresses else []:
             once(place, thing, addresses[cid])
     for place, thing, named in pacts(tree, sets):  # each contract joining a piece done in this turn, run once
