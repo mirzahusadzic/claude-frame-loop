@@ -51,6 +51,7 @@ def standings(
     shown: dict = {}
     sets = sets or {}
     reaches: dict = {}  # each frame's reach, built once however many rows above it holds
+    closed: dict = {}  # each frame's rows above, as `tasks` gives them, built once
 
     def standing(place: str, frame: dict, claim: dict) -> Standing:
         cid = claims.row_id(place, claim)
@@ -60,11 +61,14 @@ def standings(
             return Standing(claim["state"], False)
         if claims.drift(frame, sets.get(place)) or place in failing:
             return Standing("open", False)
+        if place not in reaches:
+            reaches[place], closed[place] = ledger.reach(frame), tasks(frame)
         if claim["owner"] == "parts":
-            if place not in reaches:
-                reaches[place] = ledger.reach(frame)
             due_ = on and due(place, frame, claim, pieces or {}, reaches[place])
             return above_standing((pieces or {}).get((place, cid)), due_, ledger.self_checked(frame, claim))
+        row = piece_row(frame, claim)
+        if row is not None and spent(frame, row, reaches[place], closed[place]):
+            return Standing("rest", False)  # its every row above closed by the person: it opens no more
         if (place, cid) in (pieces or {}):
             return piece_standing(pieces[(place, cid)], claim, on)
         return Standing("unread", False)  # no piece known: with the reading off, as no snapshot was made
@@ -114,6 +118,43 @@ def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict) -> se
             found |= reach.get(ident, set())
     whole = _rests(row) - reached
     return found | (whole if whole and not _passed(place, frame, row, pieces) else set())
+
+
+def tasks(frame: dict) -> dict:
+    """Each row above the pieces of a frame, by its plan and its ledger id: whether the person closed it."""
+    return {
+        (claims.plan_of(each), (each.get("ledger") or {}).get("id")): each["state"] == "rest"
+        for each in frame["claims"]
+        if each["owner"] == "parts" and each["narrows"] is None
+    }
+
+
+def spent(frame: dict, row: dict, reach: dict, closed: Optional[dict] = None) -> bool:
+    """A piece every row above it serves, one at least, the person closed: its work stays as they closed it, so it
+    opens no more, runs no command, is read no more and keeps no plan from finishing. `closed` is `tasks`, built once
+    by a caller that asks for many."""
+    closed = tasks(frame) if closed is None else closed
+    plan = claims.plan_of(row)
+    served = {ident for at in _rests(row) for ident in reach.get(at, {at})}
+    for ident, _, _ in _items(frame, row):
+        served |= reach.get(ident, set())
+    mine = [closed[(plan, ident)] for ident in served if (plan, ident) in closed]
+    return bool(mine) and all(mine)
+
+
+def piece_row(frame: dict, claim: dict) -> Optional[dict]:
+    """The piece's own row of a row of the work: itself, or the row it narrows in its own plan."""
+    if claim["narrows"] is None:
+        return claim
+    said, plan = claim["narrows"].get("words"), claims.plan_of(claim)
+    return next(
+        (
+            each
+            for each in frame["claims"]
+            if each["narrows"] is None and each["words"] == said and claims.plan_of(each) == plan
+        ),
+        None,
+    )
 
 
 def _rests(row: dict) -> set:

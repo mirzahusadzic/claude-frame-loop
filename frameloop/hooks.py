@@ -1209,10 +1209,13 @@ def finished(seen: Seen) -> set:
     for _, _, said in numbered:
         claim = by_words[said]
         rows.setdefault(claims.plan_of(claim), []).append(claim)
-    shut = {  # each piece the person closed, by its plan and words: what its commands last gave counts no more
+    reach, closed = ledger.reach(frame), recoil.tasks(frame)
+    shut = {  # each piece the person closed, or whose every task they closed: what its commands gave counts no more
         (claims.plan_of(claim), claim["words"])
         for claim in frame["claims"]
-        if claim["owner"] == "work" and claim["narrows"] is None and claim["state"] == "rest"
+        if claim["owner"] == "work"
+        and claim["narrows"] is None
+        and (claim["state"] == "rest" or recoil.spent(frame, claim, reach, closed))
     }
     failed = {
         claims.plan_of(thing)

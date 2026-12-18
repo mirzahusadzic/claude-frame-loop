@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 from typing import Optional
 
-from frameloop import claims, intent, machine, watch, words, work
+from frameloop import claims, intent, ledger, machine, recoil, watch, words, work
 
 UNSAID = "?"  # the owner of a line changed outside every piece's window: outside the plan, no piece's for good
 # Before a plan's id, in owners an earlier release kept: a line changed while none of that plan's pieces was carried,
@@ -772,9 +772,9 @@ def judged(
     """Of the pieces declared done in this turn, by `addresses`, those to judge now, each by (place, claim id) with
     its address: every command of it held. And for each other one, the line that says it is not judged."""
     results = {check[4]: check[2] for check in checks}
-    judge, lines = {}, []
+    judge, lines, built = {}, [], {}
     for (place, cid), each in sorted(of(tree, sets).items()):
-        if cid not in addresses:
+        if cid not in addresses or closed(tree, place, each, built):  # closed: read no more
             continue
         if all(results.get(claims.hold_tick(place, hold)) == "held" for hold in each["holds"]):
             judge[(place, cid)] = addresses[cid]
@@ -815,6 +815,20 @@ def owed(project: Path, where: Path, tree: claims.Tree, held: work.Chain, keys: 
     return judge
 
 
+def closed(tree: claims.Tree, place: str, each: dict, built: Optional[dict] = None) -> bool:
+    """Whether the person closed a piece of `of`, as its own row, or every task it serves (`recoil.spent`). `built`
+    keeps each frame's reach and tasks once for a caller that asks of many pieces."""
+    row = each["rows"][0] if each["rows"] else None
+    if row is None:
+        return False
+    if row["state"] == "rest":
+        return True
+    frame, built = tree.frames[place], {} if built is None else built
+    if place not in built:
+        built[place] = (ledger.reach(frame), recoil.tasks(frame))
+    return recoil.spent(frame, row, *built[place])
+
+
 def told(project: Path, where: Path, tree: claims.Tree, held: work.Chain, changed: list[str]) -> list[str]:
     """What a turn's end tells of its pieces, as sentences: each piece open again, and each overlap (`moved`)."""
     reopened, overlaps = moved(project, where, tree, held, changed)
@@ -834,10 +848,10 @@ def moved(project: Path, where: Path, tree: claims.Tree, held: work.Chain, chang
     prints = {key: footprint(project, where, held, key[1]) for key in found}
     owners = owners_at(project, where, now)
     whole = {key: _whole(owners, key[1], paths) for key, paths in prints.items()}
-    lines = []
+    lines, built = [], {}
     for (place, cid), piece in sorted(found.items()):
         done, hit = last_done(held, cid), sorted(set(prints[(place, cid)]) & touched)
-        if done is None or done[0] == last or not hit:
+        if done is None or done[0] == last or not hit or closed(tree, place, piece, built):  # closed: opens no more
             continue
         if address_now(project, where, held, now, place, piece, prints[(place, cid)]) != done[1]:
             lines.append((piece["words"], hit))

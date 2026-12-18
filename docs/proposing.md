@@ -245,6 +245,8 @@ the check found, and the row or part it is about. The picker shows the reason ab
   the file changes.
 - **A piece closed whole.** The reason alone may also name a piece by its step's words, whatever checks it, as one paused
   before its commands ran. Closed by you, its commands run no more, and its task no longer waits for it.
+- **Work under closed tasks.** Once you close every task a piece serves, the piece stays closed too. An edit opens it
+  no more, its commands and readings stop, and what they last gave keeps no plan from finishing.
 - **Items are still a reframe.** A ledger with items and a reason is a reframe as before. Pieces without their named
   task go back with the fault that asks for the reason alone.
 - **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a
