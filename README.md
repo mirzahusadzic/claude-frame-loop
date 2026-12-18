@@ -22,7 +22,7 @@ model or a router. It still runs the commands you approve and the Git filters yo
   <a href="docs/images/cross-cut-dark.svg">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/images/cross-cut-dark.svg">
-      <img src="docs/images/cross-cut-light.svg" width="830" alt="A cross-cut of the loop. Your sentence goes down as a plan you approve whole, laid out before any code. Your request is taken apart into what you asked, what was assumed and what is unknown; then come your tasks in your words, the pieces of the work with their parts and commands, and what only you decide. A change of yours lays the plan out again. Each turn the work becomes code, and the change is told in plain lines. When a piece is done your commands run first, and with the check on, the reader, shown only those lines, checks it in fixed trials through Gadfly. What does not hold goes back to the agent in the same turn and rises to you with its reason, and a pass is a mark.">
+      <img src="docs/images/cross-cut-light.svg" width="830" alt="A cross-cut of the loop. Your sentence goes down as a plan you approve whole, laid out before any code. Your request is taken apart into what you asked, what was assumed and what is unknown; then come your tasks in plain words, the pieces of the work with their parts and commands, and what only you decide. A change of yours lays the plan out again. Each turn the work becomes code, and the change is told in plain lines. When a piece is done your commands run first, and with the check on, the reader, shown only those lines, checks it in fixed trials through Gadfly. What does not hold goes back to the agent in the same turn and rises to you with its reason, and a pass is a mark.">
     </picture>
   </a>
 </p>

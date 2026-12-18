@@ -223,7 +223,7 @@ The session never writes a plan: `propose` builds it by code from the ledger the
 - **The way `rests` points.** Work rests on the commitment it serves, so a declared commitment resting on a proposed item is a fault (`ref-served`).
 - **No task without work.** A declared commitment with no check that no item a step carries rests on, at any depth, is a fault (`uncarried`, as an item to work no step carries), since nothing could ever pass it.
 - **Words that stand alone.** Words that name an item by its id are a fault (`words-alone`, `ledger._names_an_id`).
-- **The person's own words.** A declared commitment's words stand in the request as they said them, in any case and spacing, or the form sends it back as the request the band saw (`asked`, `ledger.form_faults`).
+- **Tasks the agent words.** A declared commitment is the session's own plain row of what the person asked, held to `ledger._readable` like any row (`words.LAY_ANSWER`). The person's yes in the picker approves it, and nothing holds it to the request's words.
 - **Words a person reads.** An item's and a step's words, and a question's, are held to `ledger._readable`: at most `ledger.ROW_CHARS` characters, one sentence, no path first, none of `ledger.OWN_WORDS`, and a question ending on its one question mark. Words that stand whole in the person's request, and a word of those they used, are spared.
 - **What the prompt asks.** `words.LAY_OUT` and `words.LAY_ANSWER` ask for a step as one claim, a row's words short and plain, a seen item's check as an account's line, and an open choice as a question. Past the form, the reader of the finished work checks these, no code.
 - **The request that stands.** `hooks.prompts` gives the messages recorded after the newest approval where any stands later, by the boundary the watch keeps (`watch.request_boundary`); `ledger.sent` holds a new plan's `asked` to them. Before the person's next message the approved request may still be laid out, and a plan brought back with a reason may answer the request it was approved under.
@@ -245,7 +245,7 @@ Beyond its form, a plan is held to the frame it goes into, by whichever road it 
 
 #### What the build makes
 
-These keep [tasks in your words](docs/proposing.md#n4): from a ledger in its form, the plan is made by code alone.
+These keep [tasks written for you](docs/proposing.md#n4): from a ledger in its form, the plan is made by code alone.
 
 - **The build.** `ledger.build` makes each step of the order a piece, and each item it carries a command or a part: seen, asked, needing opening, or a risk the person takes.
 - **Its step** is made by code from its parts (`ledger._step`); a piece its commands alone show has none, and is never read.

@@ -15,8 +15,9 @@ asked for, what it only assumed, and what it cannot know yet.
   stands, and where the agent saw no request of yours, it asks you first.
 - <a id="n2"></a>**You see a plan built by code.** frame-loop builds it from what the agent laid out, with no model in
   between, and refuses a plan the agent worded itself. So what you approve is what will be checked.
-- <a id="n4"></a>**Tasks are your words.** Each thing you asked for is a task, kept apart from what the agent read into
-  it. Each piece of work stands under the task it serves, and nothing the agent marks as its own becomes a task of yours.
+- <a id="n4"></a>**Tasks written for you.** Each thing you asked for is a task, written by the agent in its own words as
+  a plain row of what the software then does, and kept apart from what it read into your request. You approve each row
+  in the picker, and nothing the agent marks as its own becomes a task of yours.
 - **Your words that became no task are shown.** A sentence the agent marked as yours that became no task is a row of
   its own, «Your words: …», asking whether to leave it out.
 - <a id="n3"></a>**Each row says one thing.** A row that seems to say several things goes back to the agent once, to be
@@ -102,7 +103,7 @@ its parts and its commands, under the tasks they serve.
 
 | You see | It is |
 | --- | --- |
-| **Task** | Something you asked for, in your words, numbered, with the pieces of work that serve it under it. |
+| **Task** | Something you asked for, as a plain row the agent wrote, numbered, with the pieces of work under it. |
 | **Piece** | A step of the work, under the task it serves, its parts under `d`. |
 | **Question** | A part only you can settle, asked of you. |
 | **Extra** | A piece, or a part of one, that rests on nothing you asked for, with "Keep it?". |

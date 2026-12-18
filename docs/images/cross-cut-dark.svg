@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1050" width="1800" height="1575" role="img" aria-labelledby="t d">
   <title id="t">frame-loop, cut across: from the words at the top to the code at the bottom</title>
-  <desc id="d">A cross-section of the loop. Claude stands on the left and you on the right. Your sentence is the top band, where the work begins and returns. Below it the plan, laid out from your request before any code: the request taken apart into what you asked, what was assumed and what is unknown; your tasks, in your words; the pieces of the work, each with its parts and commands; and what you decide, the questions, the risks and the words left out. You approve it whole, and a change of yours lays it out again. Below that each turn, drawn as a pan on the heat: the code as written lies on top, still; the change, described in plain lines, churns beneath it, with the extra lines caught apart; at the bottom glows the check of each piece once done, your commands first with the check on or off, and with it on, readers shown only those lines, in fixed trials through Gadfly. What does not hold goes back to Claude in the same turn, and rises to you with its reason; what passed stays below as a mark, with no reason.</desc>
+  <desc id="d">A cross-section of the loop. Claude stands on the left and you on the right. Your sentence is the top band, where the work begins and returns. Below it the plan, laid out from your request before any code: the request taken apart into what you asked, what was assumed and what is unknown; your tasks, in plain words; the pieces of the work, each with its parts and commands; and what you decide, the questions, the risks and the words left out. You approve it whole, and a change of yours lays it out again. Below that each turn, drawn as a pan on the heat: the code as written lies on top, still; the change, described in plain lines, churns beneath it, with the extra lines caught apart; at the bottom glows the check of each piece once done, your commands first with the check on or off, and with it on, readers shown only those lines, in fixed trials through Gadfly. What does not hold goes back to Claude in the same turn, and rises to you with its reason; what passed stays below as a mark, with no reason.</desc>
   <defs>
     <pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H10M0 0V10" stroke="#fbbc5d" stroke-width="1.1" fill="none"/></pattern>
     <pattern id="meshsmall" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H4M0 0V4" stroke="#fbbc5d" stroke-width="0.7" fill="none"/></pattern>
@@ -64,7 +64,7 @@
   <rect x="414" y="240" width="150" height="104" rx="10" fill="#1d3355" stroke="#7fb6f5" stroke-width="1.2"/>
   <text x="489" y="272" text-anchor="middle" class="b">Tasks</text>
   <text x="489" y="299" text-anchor="middle" class="s">what you asked,</text>
-  <text x="489" y="323" text-anchor="middle" class="s">in your words</text>
+  <text x="489" y="323" text-anchor="middle" class="s">in plain words</text>
 
   <rect x="580" y="240" width="236" height="104" rx="10" fill="#1d3355" stroke="#7fb6f5" stroke-width="1.2"/>
   <text x="698" y="272" text-anchor="middle" class="b">Pieces</text>

@@ -15,7 +15,7 @@ What you approve, and what it is made of.
   may hold several plans, and a finished one is retired whole to `.frame/retired/`, never read.
 - **A row.** One line of a plan that says one thing: a task, a piece, or a part of a piece. A row that seems to say
   several things goes back to the agent to be split ([each row says one thing](proposing.md#n3)).
-- **A task.** Something you asked for, in your own words. It passes once the work under it has passed and its own words
+- **A task.** Something you asked for, written by the agent as a plain row that you approve. It passes once the work under it has passed and its own words
   are read in that work, or by a check of its own where it has one ([a task in its own words](checking.md#n21)).
 - **A piece.** A step of the work, under the task it serves. It is checked once, when the agent declares it done
   ([a piece checked once](checking.md#n17)).
@@ -28,7 +28,7 @@ What you approve, and what it is made of.
   command, is closed by you as you approve the plan
   ([when the check finds a mismatch](proposing.md#when-the-check-finds-a-mismatch)).
 - **Extra.** Work that rests on nothing you asked for, asked of you with «Keep it?» before you approve. It never
-  becomes a task of yours ([tasks are your words](proposing.md#n4)).
+  becomes a task of yours ([tasks written for you](proposing.md#n4)).
 - **Layer and status.** Two labels the agent gives each thing it lays out: its layer, what kind of thing it is, as
   `user_posture` or `architecture`, and its status, how it stands, as `established` or `proposed`. The picker shows
   neither. They decide no row's state, but they are part of what you tick, so a change to one by another hand
