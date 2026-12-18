@@ -107,8 +107,8 @@ models it asks is sent only what its job needs.
   anything, frame-loop screens it for what looks like a secret, and cuts out whole the stretch of a change that holds
   one. So a key and the secret written beside it go together.
 - **What it cannot see.** The screening goes by known forms, so a short password, or a secret under a name it does not
-  know, is not recognised. Neither is a key split across lines or percent-encoded, and such a secret is sent with the
-  change.
+  know, is not recognised. Neither is a key split across lines or percent-encoded, nor an `sk-` key with no digit, and
+  such a secret is sent with the change.
 - **What it looks for.** API keys, AWS keys and session tokens, GitHub, GitLab, npm, Slack, DigitalOcean, Shopify and
   Twilio tokens, Stripe secret keys, Google keys, private keys, JSON web tokens, and a key, secret, token or password
   assigned a long value in code.

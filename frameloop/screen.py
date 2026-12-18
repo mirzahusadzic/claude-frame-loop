@@ -11,7 +11,8 @@ import re
 from typing import Optional
 
 PATTERNS = (
-    ("api-key", r"\b(sk-[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,})"),
+    # A key's random body holds a digit; a name of words with an sk segment, as with-sk-learn-pipeline, holds none.
+    ("api-key", r"\b(sk-(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{20,}|sk-ant-[A-Za-z0-9_-]{20,})"),
     ("aws-key", r"\bAKIA[0-9A-Z]{16}\b"),
     ("aws-secret", r"(?i)secret[_-]?access[_-]?key[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9/+=]{40}"),
     ("aws-session", r"(?i)session[_-]?token[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9/+=]{100,}"),
