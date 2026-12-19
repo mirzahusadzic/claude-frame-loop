@@ -371,8 +371,14 @@ def _written(frame, place: str) -> tuple[Optional[dict], Optional[str]]:
     return _taken(frame, place)
 
 
+def canonical(frame) -> str:
+    """A frame's one text, as every client writes it and measures its bound on: its keys sorted, one space of indent,
+    nothing escaped that UTF-8 holds, and a newline at its end. Archives in `.frame/retired` take it too."""
+    return json.dumps(frame, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+
+
 def _past_bound(frame) -> bool:
-    return len((json.dumps(frame, ensure_ascii=False, indent=1) + "\n").encode("utf-8", "surrogatepass")) > FRAME_BYTES
+    return len(canonical(frame).encode("utf-8", "surrogatepass")) > FRAME_BYTES
 
 
 def _taken(frame, place: str) -> tuple[Optional[dict], Optional[str]]:

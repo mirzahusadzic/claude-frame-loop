@@ -333,7 +333,7 @@ def _written(
     }
     ticks = (before.ticks - gone) | set(digests)
     kept_word = approval.text_of(ticks, {**before.sets, **sets})
-    frame_text = {each: json.dumps(frames[each], ensure_ascii=False, indent=1) + "\n" for each in frames}
+    frame_text = {each: claims.canonical(frames[each]) for each in frames}
     left_paths = [project / claims.FRAME / claims.RETIRED / name for _, name, _ in left]
     wrote = [path.relative_to(project).as_posix() for path in [*written, *left_paths]] + [approval.FILE]
     files = [
@@ -757,7 +757,7 @@ def _left_texts(leaving: dict) -> list[tuple[str, str, str]]:
             "holds": held["holds"],
             "found": held.get(claims.FOUND, []),
         }
-        text = json.dumps(frame, ensure_ascii=False, indent=1) + "\n"
+        text = claims.canonical(frame)
         found.append((plan, f"{hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]}.json", text))
     return found
 
