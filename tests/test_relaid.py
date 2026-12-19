@@ -14,7 +14,7 @@ import unittest
 from scene import Scene, by_command, declared, entry, lay, on_item
 from test_pieces import ROOT, P
 
-from frameloop import claims, words
+from frameloop import claims, machine, words
 
 TASK = "Notes keep the order they came in."
 VIEWED = "Saved notes load in the viewer."
@@ -81,11 +81,9 @@ class RelaidTests(unittest.TestCase):
             self.command("IM2", "Without the week flag, the clock prints as before.", ["UP1"]),
         ]
         said = scene.propose(lay(again, [(WEEKS, ["IM1", "IM2"])], reason={"words": "Checked anew.", "about": WEEK}))
-        self.assertIsNone(said["id"])
-        self.assertEqual(
-            said["faults"],
-            [words.ledger_left_out(words.LEDGER_ID_TWICE.format(id="UP1"))],
-        )  # its own plan's place alone: the other plan's ids name two things
+        self.assertEqual(said["faults"], [], said)  # kept, every id the year plan holds given another
+        kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))["ledger"]
+        self.assertEqual([item["id"] for item in kept["items"]], ["UP1.2", "IM1.2", "IM2.2"])
         self.assertEqual((scene.project / ROOT).read_bytes(), before)  # the year plan untouched
         self.assertEqual(tasks(scene), sorted([YEAR, WEEK]))
 

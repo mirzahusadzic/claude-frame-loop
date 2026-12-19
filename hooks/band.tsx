@@ -614,6 +614,11 @@ export const register: Register = on => {
       return { result: `${got.lay}\n\n${got.said}${back ? `\n${LABELS.laidUnderApproved}` : ''}` }
     }
     several = got.kind === 'faults' && got.several ? { session, text: sent } : { session: '', text: '' }
+    if (got.kind === 'faults' && got.rules && got.laid) { // sent in one call with no prompt seen: its faults, then the prompt, once
+      const prompt = got.laid
+      await update($, laid, () => ({ session, asked: request, laid: prompt }))
+      return { deny: `${got.text}\n\n${got.rules}${back ? `\n${LABELS.laidUnderApproved}` : ''}` }
+    }
     if (got.kind === 'refused' && got.afresh) { // no message of theirs held the request: their next line is the request,
       await update($, fresh, () => true) // a plan brought back with a reason's too
       await update($, approvedAsked, () => '')

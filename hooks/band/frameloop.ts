@@ -88,7 +88,7 @@ export const whereOf = (ran: Ran): string => {
 // `refused` where the command ran and said why it keeps nothing: its sentence alone, as any refusal is an answer, and
 // `afresh` where no message of the person's held the request, so their next line is taken as the request.
 export type Proposed =
-  | { kind: 'faults' | 'failed' | 'refused'; text: string; several?: true; afresh?: true }
+  | { kind: 'faults' | 'failed' | 'refused'; text: string; several?: true; afresh?: true; rules?: string; laid?: string }
   | { kind: 'stored'; id: string; said: string }
   | { kind: 'lay'; lay: string; laid: string; said: string }
 export const proposedOf = (ran: Ran): Proposed => {
@@ -98,7 +98,9 @@ export const proposedOf = (ran: Ran): Proposed => {
     return { kind: 'lay', lay: out.lay, laid: out.laid, said: str(out.said) }
   }
   if (out && faults.length) {
-    return { kind: 'faults', text: [str(out.said), ...faults].filter(Boolean).join('\n'), ...(out.several === true ? { several: true as const } : {}) }
+    // a whole answer sent in one call with no prompt seen for its request: the prompt and its digest come beside it
+    const rules = typeof out.rules === 'string' && out.rules && typeof out.laid === 'string' && out.laid ? { rules: out.rules, laid: out.laid } : {}
+    return { kind: 'faults', text: [str(out.said), ...faults].filter(Boolean).join('\n'), ...(out.several === true ? { several: true as const } : {}), ...rules }
   }
   if (out && ran.exitCode === 0 && typeof out.id === 'string' && out.id) return { kind: 'stored', id: out.id, said: str(out.said) }
   if (out && ran.exitCode !== 0 && typeof out.said === 'string' && out.said.trim()) {

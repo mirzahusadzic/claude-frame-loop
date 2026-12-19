@@ -157,9 +157,7 @@ class PromptTests(unittest.TestCase):
     def test_the_first_call_of_a_request_keeps_nothing_and_answers_with_the_prompt(self):
         scene = Scene(self)
         scene.sent(ASKED)  # the person's request, which the band asks to be laid out
-        code, said = scene.by_hand(
-            "propose", str(self._draft(scene, lay([entry("R", IM1)], [(STEP1, ["R"])], laid=False)))
-        )
+        code, said = scene.by_hand("propose", str(self._draft(scene, lay([], [], laid=False))))  # a title alone
         self.assertEqual(code, 0)
         self.assertEqual(
             said,
@@ -179,11 +177,13 @@ class PromptTests(unittest.TestCase):
         self.assertEqual(kept["faults"], [])
         self.assertEqual(kept["id"], "1")
 
-    def test_a_ledger_that_answers_the_prompt_of_another_request_gets_this_ones(self):
+    def test_a_ledger_that_answers_the_prompt_of_another_request_is_kept_under_this_one(self):
         scene = Scene(self)
         other = {**lay([entry("R", IM1)], [(STEP1, ["R"])]), "asked": "Now list them by name."}
-        said = scene.propose(other)
-        self.assertEqual((said["id"], said["lay"]), (None, words.lay_out("Now list them by name.")))
+        said = scene.propose(other)  # one call: built under the request as it stands, which the picker shows
+        self.assertIsNotNone(said["id"], said)
+        kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))
+        self.assertEqual(kept["ledger"]["laid"], ledger.laid_of("Now list them by name."))
 
     def test_with_no_request_seen_nothing_is_laid_out(self):
         scene = Scene(self)
@@ -302,14 +302,14 @@ class SentTests(unittest.TestCase):
 
     def test_a_new_plan_before_the_next_prompt_is_laid_out_and_kept_under_the_approved_request(self):
         """A plan approved, then a new plan with no message since, not even the band's approval line, as where the
-        band could not submit it: the approved request still stands, so the call that lays it out and the call that
-        answers the prompt agree."""
+        band could not submit it: the approved request still stands, so a title alone is answered with its prompt,
+        and the whole answer is kept under it."""
         scene = Scene(self)
         asked = "The list keeps every note in the order it came."
         first = lay([entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], asked=asked)
         scene.picked(first, "--ticked", "0")
         new = lay([entry("B1", "The list is shown by name.")], [("Names show.", ["B1"])], asked=asked, laid=False)
-        code, said = self.proposed(scene, new)
+        code, said = self.proposed(scene, {**new, "items": [], "order": []})  # a title alone
         self.assertEqual((code, said["lay"]), (0, words.lay_out(asked)), said)
         code, said = self.proposed(scene, {**new, "laid": said["laid"]})
         self.assertEqual(code, 0, said)
@@ -544,7 +544,7 @@ class FormTests(unittest.TestCase):
 
     def test_a_draft_with_a_field_more_or_less_is_kept_nowhere(self):
         held = lay([entry("R", IM1)], [(STEP1, ["R"])])
-        less = {key: value for key, value in held.items() if key != "order"}  # an absent reason is read as null
+        less = {key: value for key, value in held.items() if key != "items"}  # an absent reason or order is filled in
         said = Scene(self).propose(less)
         self.assertEqual(said["faults"], [fault(words.PROPOSAL_ITSELF, "keys", less, (ledger.DRAFT_KEYS, ()))])
 
@@ -883,7 +883,11 @@ class WrittenTests(unittest.TestCase):
             ],
             [("Notes older than a year are dropped.", ["R"])],
         )
-        self.assertEqual(scene.propose(again)["faults"], [words.ledger_id_taken("UP1", UP1)])
+        said = scene.propose(again)  # kept, the id the frame gives to other words renamed with the rest on it
+        self.assertEqual(said["faults"], [])
+        kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))["ledger"]
+        self.assertEqual([item["id"] for item in kept["items"]], ["UP1.2", "R"])
+        self.assertEqual(kept["items"][1]["rests"], [on_item("UP1.2")])
         same = lay(
             [declared("UP1", UP1), entry("R1", "Old notes keep their order.", rests=[on_item("UP1")])],
             [("Old notes are kept in order.", ["R1"])],

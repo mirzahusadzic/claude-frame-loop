@@ -31,6 +31,9 @@ test('propose: faults go back as the answer; a stored one by its id; a refusal b
     kind: 'faults', text: 'Two faults.\nclaim 2 says two things\n{"item":3}',
   })
   assert.deepEqual(proposedOf(ran({ id: 'p1', path: '/x', faults: [], said: 'Stored.' })), { kind: 'stored', id: 'p1', said: 'Stored.' })
+  assert.deepEqual(proposedOf(ran({ id: null, path: null, faults: ['a row too long'], said: 'Not kept.', rules: 'The prompt.', laid: 'd1' }, 1)), {
+    kind: 'faults', text: 'Not kept.\na row too long', rules: 'The prompt.', laid: 'd1',
+  }) // sent in one call with no prompt seen: the prompt comes beside the faults
   assert.deepEqual(proposedOf(ran('', 2, 'Traceback: boom\n')), { kind: 'failed', text: 'Traceback: boom' })
   assert.deepEqual(proposedOf(ran({ faults: [] }, 0)), { kind: 'failed', text: '{"faults":[]}' })
   assert.deepEqual(proposedOf(ran('', 3)), { kind: 'failed', text: `${LABELS.exitCode} 3` })

@@ -7,7 +7,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import json
 import unittest
 
-from scene import Scene
+from scene import Scene, lay
 from test_plans import PA, PB, F, approve, command_plan
 
 from frameloop import claims, words
@@ -56,6 +56,12 @@ class ProposeAnswerTests(unittest.TestCase):
         own = [each for each in kept["faults"] if "this ledger's own words" in each]
         self.assertEqual(len(own), 1, kept["faults"])
         self.assertIn("none of this ledger's own words, as «piece» · got", own[0])  # named whole, though the row is cut
+
+    def test_a_title_call_alone_gets_the_prompt_with_no_why(self):
+        scene = Scene(self)
+        said = scene.propose(lay([], [], laid=False))
+        self.assertIsNone(said["id"])
+        self.assertEqual(said["said"], words.LAY_ANSWER)
 
 
 if __name__ == "__main__":

@@ -264,8 +264,10 @@ class FinishedPlanTests(unittest.TestCase):
         live = frame("", [{**claim(A, owner="parts", plan="A"), "ledger": {"id": "A1", **labels, "rests": []}}])
         scene.frame(live)  # an open plan stays at the approval: its ids are still its own
         scene.approve("")
-        refused = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
-        self.assertIsNone(refused["id"], refused)
+        renamed = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        self.assertIsNotNone(renamed["id"], renamed)  # kept, A1 given another id while the open plan holds it
+        held = json.loads((scene.where / machine.PROPOSALS / f"{renamed['id']}.json").read_text("utf-8"))["ledger"]
+        self.assertEqual([item["id"] for item in held["items"]], ["A1.2"])
 
     def test_a_finished_plan_is_retired_whole_in_frame_retired(self):
         scene = Scene(self)

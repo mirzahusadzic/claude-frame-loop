@@ -127,8 +127,23 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         )
     if draft.get("laid") != ledger.laid_of(asked):
         lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
-        return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
+        if not (draft.get("items") or draft.get("reason") is not None):  # a title alone asks for the prompt: its answer
+            return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
+        # one call: a whole answer is built at once, and a fault comes back with the prompt it was not shown
+        _RULES.update(rules=f"{lay['lay']}\n\n{words.LAY_ANSWER}", laid=lay["laid"])
+        try:
+            return _built(project, {**draft, "laid": lay["laid"]}, again)  # laid out under the request as it stands
+        finally:
+            _RULES.clear()
     return _built(project, draft, again)
+
+
+def _expanded(project: Path, draft, root: Optional[dict]):
+    """A short answer set out in full (`ledger.expanded`). Only where one of its ids is another plan's are the plans
+    the approval would retire read, as their ids are free to take; else nothing of the state is read for it."""
+    if root is None or not ledger.clashes(draft, root):
+        return ledger.expanded(draft, root)
+    return ledger.expanded(draft, claims.without(root, set(hooks.finished(hooks.see(project)))))
 
 
 def _built(project: Path, draft: dict, again: bool, more: Optional[dict] = None) -> int:
@@ -136,6 +151,7 @@ def _built(project: Path, draft: dict, again: bool, more: Optional[dict] = None)
     any proposal is, with the ledger in it, and `more` beside it, as an amend keeps its own."""
     tree = claims.load(project)
     root = tree.frames.get("")
+    draft = _expanded(project, draft, root)  # a short answer set out in full, its ids kept apart from other plans'
     taken = _waiting_plan(project, draft, root)
     if taken is not None:  # a reason alone naming a task of a plan approved elsewhere: that plan, taken on whole
         return _take_laid(project, draft, root, taken, again)
@@ -882,7 +898,13 @@ def _picked(rest: list[str]) -> Optional[tuple]:
     return ticked, given.get("--shown")
 
 
+# The prompt and its digest, given beside the faults of a whole answer sent with no prompt seen for its request, so the
+# session that sent it in one call learns the rules from the answer that refuses it, once.
+_RULES: dict = {}
+
+
 def _answer(out: dict, code: int) -> int:
+    out = {**out, **_RULES} if _RULES and out.get("faults") else out
     print(json.dumps(out, ensure_ascii=False))
     return code
 

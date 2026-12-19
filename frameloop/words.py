@@ -127,9 +127,9 @@ READY = "ready"
 UNCOVERED_HERE = "ready · files outside the plan ({paths})"
 MORE_LINES = "frame-loop: {n} lines more · hooks/hand.sh status"
 PROPOSE = (
-    "frame-loop · propose: mcp__frame-loop__propose · title alone first, then the ledger its prompt asks for · the "
-    "picker opens at once in a pane of its own, with nothing more checked before approval · one sentence pointing to "
-    "it · nothing retold"
+    "frame-loop · propose: mcp__frame-loop__propose · the ledger in one call, or a title alone for the prompt that "
+    "lays it out · a fault comes back with that prompt · the picker opens at once in a pane of its own, with nothing "
+    "more checked before approval · one sentence pointing to it · nothing retold"
 )
 # The prompt that lays a request out, word for word, the person's request in place of its first line; and the
 # tool's own line after it. The lists in it are ledger's, which a test holds it to.
@@ -154,6 +154,9 @@ Close with the order of work, each step naming the items it carries."""
 LAY_ANSWER = (
     "Nothing of this call is kept. Answer the prompt above in the next propose call, as its fields ask: the ledger, "
     "with a title and, where a mismatch brought it, the reason. frame-loop builds the proposal from it.\n\n"
+    "A short answer is enough. An item may give only its id, words, check and rests, with its kind, task where it "
+    "names none, work or found. frame-loop fills in the layer, role, provenance and status of that kind, an opening "
+    "of false, and with no order one step in the title's words. An id another plan holds is renamed.\n\n"
     "A row's words are what the person reads in the picker. Write them as a good command-line tool speaks: one short "
     "plain sentence, at most 80 characters, that says what they get or see. No path, no id, and none of this ledger's "
     "own words. The same word for the same thing in every row. A question asks one thing they can answer with yes. A "
@@ -193,6 +196,8 @@ LAY_ANSWER = (
     "or that holds the program to how it was before, as a fix that makes the software keep what it already claimed, by "
     "a command that fails on the old code: the account a seen item is read against says neither, so such an item is "
     "never also a part to read.\n"
+    "- A command or a path rule is checked in one go, so its opening is false. Opening is for an item no command can "
+    "settle at once.\n"
     "- Where one step's work provides what other steps use, as an interface, a file format or a message, check that "
     "they fit by a contract: how contract, a command that fails while they do not, the provider's step words and "
     "the dependents'. No step carries a contract, and its command runs as any step it joins is done.\n"

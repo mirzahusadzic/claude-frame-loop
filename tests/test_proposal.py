@@ -37,7 +37,7 @@ def bare(held):
     return {key: held[key] for key in proposal_.KEYS}
 
 
-LEDGER_LEAD = "A ledger in full is `"
+LEDGER_LEAD = "A short ledger is `"
 
 
 def _label(key):
@@ -191,19 +191,20 @@ class ProposeTests(unittest.TestCase):
     def test_the_ledger_in_the_tools_description_builds_a_proposal_in_its_form(self):
         tool = _label("tool")
         example = json.JSONDecoder().raw_decode(tool.split(LEDGER_LEAD, 1)[1])[0]
-        self.assertEqual(sorted(example), ["items", "order", "reason", "title"])
+        self.assertEqual(sorted(example), ["items", "title"])  # a short answer: the rest is filled in
         asked = f"{ASKED} Notes stay in order."  # the request the example answers, its task in the person's words
-        draft = {**example, "asked": asked, "laid": ledger.laid_of(asked)}
+        short = {**example, "reason": None, "asked": asked, "laid": ledger.laid_of(asked)}
+        draft = ledger.expanded(short, None)
         self.assertEqual(ledger.draft_faults(draft), [])
         built = ledger.proposal_of(draft)
         self.assertEqual(proposal_.faults(built), [])
         self.assertEqual([each["owner"] for each in built["items"]], ["parts", "work"])  # above, and a piece
         self.assertEqual([sorted(hold) for hold in built["holds"]], [["command", "ledger", "piece", "words"]])
-        for field in ledger.ITEM_KEYS + ("order",):
+        for field in ("id", "words", "rests", "check", "kind", "order"):
             with self.subTest(field=field):
                 self.assertIn(field, tool.split(LEDGER_LEAD, 1)[0])  # each named before the example
         scene = Scene(self)
-        said = scene.propose(draft)
+        said = scene.propose(short)
         self.assertEqual(said["faults"], [])
         self.assertEqual(scene.approving(said["id"], "--ticked", "0,1")[0], 0)
 
@@ -226,10 +227,19 @@ class ProposeTests(unittest.TestCase):
     def test_the_bands_tool_asks_for_the_ledger_and_its_lists_are_the_ledgers(self):
         schema = LABELS.read_text("utf-8").split("export const SCHEMA", 1)[1].split("} as const", 1)[0]
         asked = [re.findall(r"'(\w+)'", each) for each in re.findall(r"required: \[([^\]]*)\]", schema)]
-        self.assertEqual(asked[-1], ["title"])  # the first call of a request carries its title alone
-        for form in (list(ledger.ITEM_KEYS), list(ledger.STEP_KEYS), ["how", "words"], ["kind"]):
+        self.assertEqual(asked[-1], ["title"])  # a title alone asks for the prompt
+        for form in (
+            ["id", "words"],
+            list(ledger.STEP_KEYS),
+            ["how", "words"],
+            ["kind"],
+        ):  # a short item: the rest filled
             with self.subTest(form=form):
                 self.assertIn(form, asked)
+        kinds = re.search(r"\n\s*kind: \{ enum: \[([^\]]*)\]", schema).group(
+            1
+        )  # an item's kind comes before its rests'
+        self.assertEqual(re.findall(r"'(\w+)'", kinds), list(ledger.KINDS))
         tops = re.findall(r"^    (\w+): ", schema, re.M)
         self.assertEqual(tops, [key for key in ledger.DRAFT_KEYS if key not in ("asked", "laid")])
         for field, allowed in (
@@ -241,7 +251,8 @@ class ProposeTests(unittest.TestCase):
             ("how", ledger.CHECKS),
         ):
             with self.subTest(field=field):
-                listed = re.search(rf"\n\s*{field}: {{ enum: \[([^\]]*)\]", schema).group(1)
+                within = schema.split("rests: {", 1)[1] if field == "kind" else schema  # a rest's kind, not an item's
+                listed = re.search(rf"\n\s*{field}: {{ enum: \[([^\]]*)\]", within).group(1)
                 self.assertEqual(sorted(re.findall(r"'(\w+)'", listed)), sorted(allowed))
 
     def test_the_tools_description_fits_the_hosts_first_four_thousand_characters(self):
@@ -251,10 +262,10 @@ class ProposeTests(unittest.TestCase):
         tool = _label("tool")
         phrases = (
             "laid out as a ledger",
-            "Call it first with only `title`",
-            "it keeps nothing and answers with the prompt that lays the request out",
-            "Answer that prompt in the next call",
-            "`items`, each { id, words, layer, role, provenance, status, rests, check, opening }",
+            "A call with only `title`",
+            "keeps nothing and answers with the prompt that lays the request out",
+            "in one call",
+            "`items`, each { id, words, rests, check }, with its `kind`",
             "`order`, the order of work, each step { words, carries }",
             "builds the proposal from the ledger",
             "each step a piece, worked, checked and judged once as it is done",
@@ -765,7 +776,9 @@ class BoundTests(unittest.TestCase):
         self.assertEqual(scene.approving(first, "--ticked", "0")[0], 0)
         whole = ledger.proposal_of(lay([entry("Y1", "Other words.")], [("Notes can be exported.", ["Y1"])]))
         said = scene.propose(whole)  # the plan itself, not its ledger, as a script may send it
-        self.assertEqual((said["id"], said["faults"]), (None, [words.ledger_id_taken("Y1", D)]))
+        self.assertEqual(said["faults"], [])  # kept, the id another plan holds given another
+        kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))
+        self.assertEqual([item["id"] for item in kept["ledger"]["items"]], ["Y1.2"])
 
     def test_a_plan_that_would_grow_the_frame_past_what_is_read_writes_nothing(self):
         scene = Scene(self)

@@ -52,6 +52,14 @@ CONTRACT_KEYS = ("provider", "dependents")  # a contract's: the step whose work 
 KEYS = ("asked", "laid", "items", "order")  # the ledger as a proposal keeps it
 DRAFT_KEYS = ("title", "items", "order", "reason", "asked", "laid")  # as the band writes the session's answer
 ITEM_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check", "opening")
+# A short answer's item may give its kind alone: a task where it names none. The tool fills in the labels of its kind,
+# no rests, no check and no opening where the item gives none (`expanded`), so the form reads the ledger in full.
+KIND = "kind"
+KINDS = {
+    "task": ("user_posture", "commitment", "declared", "established"),
+    "work": ("implementation", "implementation", "proposed", "proposed"),
+    "found": ("evidence", "evidence", "source_supported", "observed"),
+}
 REPLACES = "replaces"  # an amend's new check: the id of the one it takes the place of, in the ledger alone
 STEP_KEYS = ("words", "carries")
 LABELS = ("id", "layer", "role", "provenance", "status", "rests")  # what a row keeps of its item, and a found item
@@ -308,6 +316,123 @@ def _check(item: dict, where: str) -> None:
         claims.need(not (run and item["opening"]), f"{where}.opening", "opening-run", item["opening"])
     proposed = item["provenance"] == "proposed"
     claims.need(not proposed or check is not None or item["opening"], f"{where}.check", "checked", check)
+
+
+def expanded(draft, frame: Optional[dict]):
+    """A short answer set out in full, as the form reads it: each item given its kind's labels and no rests, check or
+    opening where it gives none; with no order, one step in the title's words carrying every item to work; and each id
+    another plan of the frame holds renamed, with each rest, step and pair that names it. A draft out of shape is left
+    as it is, for the form to name what is wrong."""
+    if not isinstance(draft, dict) or not isinstance(draft.get("items"), list) or not draft["items"]:
+        return draft
+    items = [_set_out(item) for item in draft["items"]]
+    out = {**draft, "items": items}
+    whole = all(isinstance(item, dict) and set(ITEM_KEYS) <= set(item) for item in items)
+    if draft.get("order") is None and whole and claims.is_text(draft.get("title")):
+        carried = [item["id"] for item in items if isinstance(item["check"], (dict, type(None))) and _works(item)]
+        said = draft["title"].strip().rstrip(".") + "."
+        out["order"] = [{"words": said, "carries": carried}] if carried else []
+    renamed = _renamed(items, _others(frame, draft))
+    return _named_anew(out, renamed) if renamed else out
+
+
+def clashes(draft, frame: Optional[dict]) -> bool:
+    """Whether a draft gives an item an id another plan of the frame holds."""
+    items = draft.get("items") if isinstance(draft, dict) else None
+    if not isinstance(items, list):
+        return False
+    others = _others(frame, draft)
+    return any(isinstance(item, dict) and item.get("id") in others for item in items)
+
+
+def _set_out(item):
+    """An item of a short answer with what its kind leaves out filled in; one of another kind, or out of shape, as it
+    is."""
+    if not isinstance(item, dict):
+        return item
+    kind = item.get(KIND, "task")
+    if not isinstance(kind, str) or kind not in KINDS:
+        return item
+    layer, role, provenance, status = KINDS[kind]
+    given = {key: value for key, value in item.items() if key != KIND}
+    filled = {"layer": layer, "role": role, "provenance": provenance, "status": status, "rests": [], "check": None}
+    # what it gives first, in its own order, so a ledger in full stays the same dict, byte for byte
+    return {**given, **{key: value for key, value in {**filled, "opening": False}.items() if key not in given}}
+
+
+def _works(item: dict) -> bool:
+    try:
+        return worked(item)
+    except (KeyError, TypeError):
+        return False
+
+
+def _others(frame: Optional[dict], draft: dict) -> set:
+    """Every id the frame gives to another plan than the one a draft lays out again, or every id it holds, for a new
+    plan."""
+    if frame is None:
+        return set()
+    reason, target = draft.get("reason"), None
+    about = reason.get("about") if isinstance(reason, dict) else None
+    if isinstance(about, str):
+        plans = {
+            claims.plan_of(claim)
+            for claim in frame["claims"]
+            if claim["words"] == about
+            or any(part["words"] == about for part in claim.get("ledger", {}).get("parts", []))
+        }
+        target = next(iter(plans)) if len(plans) == 1 else None
+    found = set()
+    for key in ("claims", "holds", claims.FOUND):
+        for thing in frame.get(key) or []:
+            if target is not None and claims.plan_of(thing) == target:
+                continue
+            labels = thing.get("ledger", {}) if key != claims.FOUND else thing
+            found |= {labels.get("id")} | {part.get("id") for part in labels.get("parts", [])}
+    return {ident for ident in found if isinstance(ident, str)}
+
+
+def _renamed(items: list, others: set) -> dict:
+    """Each id of the items another plan holds, and the id it takes in its place: the first `<id>.<n>` free."""
+    mine = {item.get("id") for item in items if isinstance(item, dict)}
+    renamed: dict = {}
+    for item in items:
+        ident = item.get("id") if isinstance(item, dict) else None
+        if not isinstance(ident, str) or ident not in others or ident in renamed:
+            continue
+        n = 2
+        while f"{ident[:28]}.{n}" in others | mine | set(renamed.values()):
+            n += 1
+        renamed[ident] = f"{ident[:28]}.{n}"
+    return renamed
+
+
+def _named_anew(draft: dict, renamed: dict) -> dict:
+    """A draft with each id renamed, in its items, their rests and its steps."""
+
+    def item(each):
+        if not isinstance(each, dict):
+            return each
+        rests = each.get("rests")
+        if isinstance(rests, list):
+            rests = [
+                {**ref, "id": renamed.get(ref["id"], ref["id"])}
+                if isinstance(ref, dict) and ref.get("kind") == "item" and isinstance(ref.get("id"), str)
+                else ref
+                for ref in rests
+            ]
+        ident = each.get("id")
+        return {**each, "id": renamed.get(ident, ident) if isinstance(ident, str) else ident, "rests": rests}
+
+    out = {**draft, "items": [item(each) for each in draft["items"]]}
+    if isinstance(draft.get("order"), list):
+        out["order"] = [
+            {**step, "carries": [renamed.get(c, c) if isinstance(c, str) else c for c in step["carries"]]}
+            if isinstance(step, dict) and isinstance(step.get("carries"), list)
+            else step
+            for step in draft["order"]
+        ]
+    return out
 
 
 def worked(item: dict) -> bool:

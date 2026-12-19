@@ -218,7 +218,7 @@ A frame's words and the names the tool shows come from outside it, and are held 
 The session never writes a plan: `propose` builds it by code from the ledger the session answers the band's prompt with. The ledger stays inside the proposal it built, so the digests the picker shows bind both. These keep [your request taken apart](docs/proposing.md#n1) and [each row saying one thing](docs/proposing.md#n3).
 
 - **A ledger** is a draft with no `kind`: `title`, `items`, `order` and `reason`, an absent one read as null (`__main__._laid`), with the band's `asked` and `laid`. A plan is in its form only where its ledger builds it (`proposal._piece`).
-- **Seen, then laid out.** With no request, or one no message the watch vouches for holds (`ledger.sent`), `propose` refuses before the lay and the form (`words.no_request`), so it lays out nothing a later call would refuse. That refusal carries `afresh`, and the band takes the person's next line as the request; else, where `laid` is not `ledger.laid_of(asked)`, it keeps nothing and answers the prompt `words.LAY_OUT`.
+- **Seen, then laid out.** With no request, or one no message the watch vouches for holds (`ledger.sent`), `propose` refuses before the lay and the form (`words.no_request`), so it lays out nothing a later call would refuse. That refusal carries `afresh`, and the band takes the person's next line as the request; else a title alone, unlaid, gets the prompt `words.LAY_OUT`, and a whole answer is built at once, its faults coming back with that prompt (`__main__._RULES`).
 - **Its form.** One answer names every fault (`ledger.form_faults`), its line references held to the project as it stands. The rules go beside the brief, in `words.LAY_ANSWER`, since the brief stays the person's.
 - **The way `rests` points.** Work rests on the commitment it serves, so a declared commitment resting on a proposed item is a fault (`ref-served`).
 - **No task without work.** A declared commitment with no check that no item a step carries rests on, at any depth, is a fault (`uncarried`, as an item to work no step carries), since nothing could ever pass it.
@@ -247,11 +247,12 @@ Beyond its form, a plan is held to the frame it goes into, by whichever road it 
 
 These keep [tasks written for you](docs/proposing.md#n4): from a ledger in its form, the plan is made by code alone.
 
+- **A short answer.** An item may give only its id, words, check, rests and kind, and `ledger.expanded` fills in its kind's labels (`ledger.KINDS`), no opening, and with no order one step in the title's words, before the form reads it.
 - **The build.** `ledger.build` makes each step of the order a piece, and each item it carries a command or a part: seen, asked, needing opening, or a risk the person takes.
 - **Its step** is made by code from its parts (`ledger._step`); a piece its commands alone show has none, and is never read.
 - **Above and beside.** A declared commitment is a task, carried by a step or not (`ledger.above_ask`), a path rule the root's, and every other item found. Work that rests on no declared commitment is asked as extra (`words.LEDGER_EXTRA`).
 - **One walk.** `ledger._acyclic` marks cycles in one walk of the draft, and `ledger._roots` keeps a one-reference chain's roots once (`ledger.build`), so proposal work grows with its rows, not their square.
-- **Where a ledger goes.** An id any plan in the frame gives to other words is refused (`ledger.taken`), an open plan's too.
+- **Where a ledger goes.** An id another plan in the frame holds is renamed in the draft, with each rest and step that names it (`ledger.expanded`). One the frame still gives to other words is refused (`ledger.taken`).
 - **Nothing read before approval.** A part's question goes to the picker alone, never into the frame file, and no model reads the plan before it is approved.
 
 #### Approving a plan
@@ -536,7 +537,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | --- | --- |
 | `where` | `{"folder"}`, the machine folder's path; outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered. |
 | `amend <file>` | A check's handle, a reason and a command. The plan rebuilt around that one change and kept as `proposals/<id>.json`, answered as `propose` answers; the same amend sent again answers the proposal it made. |
-| `propose <draft> [--again]` | A ledger. Unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept; refused for no request seen, `afresh` too. |
+| `propose <draft> [--again]` | A ledger. A title alone, unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept, with `rules` and `laid` beside the faults of one sent unlaid; refused for no request seen, `afresh` too. |
 | `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "reads"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), and what its check reads (`reading.cost`). |
 | `approve <id or path> --ticked <n,…> --shown <digests>` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`; refused while a call is out or the lock held, it adds `busy`, and the picker's OK waits. |
 | `switch on\|off`, `filters on\|off` | `{"switch", "said", "word"}` and `{"filters", "said"}`; `switch on` says what the owed pieces read (`hooks.owed_pieces`). |
@@ -547,7 +548,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 
 - **Digests.** The band works out a digest only to see that a proposal changed, and asks `show` again where it did; the writer is held to `show`'s.
 - **The tool's schema.** `SCHEMA` in `labels.ts` asks for `title` alone, its lists held to `ledger.py` by a test, and a first call gets the prompt back with nothing kept.
-- **The band's gate.** Each ledger carries `asked`, the person's request, and `laid`, the digest `propose` last answered for it (the `laid` atom); a change to an open proposal keeps `asked`.
+- **The band's gate.** Each ledger carries `asked`, the person's request, and `laid`, the digest `propose` last answered for it, to a title alone or beside a whole answer's faults (the `laid` atom); a change to an open proposal keeps `asked`.
 - **The request** is every message since the last plan was approved or withdrawn, or since `propose` answered `afresh`, a long paste folded (`frameloop.folded`, `frameloop.requestOf`). A plan proposed again with a reason goes under the request it was approved under (`approvedAsked`), until an `afresh` answer clears it, and its prompt says so (`LABELS.laidUnderApproved`).
 - **Sent again.** The band keeps a draft's fields by session (`frameloop.fieldsText`) and sends the same one with `--again`, a flag no part of `proposal.faults`.
 

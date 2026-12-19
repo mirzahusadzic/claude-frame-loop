@@ -199,9 +199,9 @@ export const LABELS = {
     'no reason.',
   cannotLook: 'frame-loop: look · approvals and switch not put back',
   tool:
-    'Put the person’s request in frame-loop’s picker, laid out as a ledger. Call it first with only `title` and ' +
-    'it keeps nothing and answers with the prompt that lays the request out. Answer that prompt in the next call with ' +
-    '`items`, each { id, words, layer, role, provenance, status, rests, check, opening }, and `order`, the order of ' +
+    'Put the person’s request in frame-loop’s picker, laid out as a ledger, in one call. A call with only `title` ' +
+    'keeps nothing and answers with the prompt that lays the request out, which also comes beside any fault. Send ' +
+    '`items`, each { id, words, rests, check }, with its `kind` and any label its kind does not give, and `order`, the order of ' +
     'work, each step { words, carries }, its words what its work makes so, one claim and never an activity, in ' +
     'words of its own that no item and no other step has, carrying the ids of its items. frame-loop ' +
     'builds the proposal from the ledger, each step a piece, worked, checked and judged once as it is done, and each ' +
@@ -222,14 +222,11 @@ export const LABELS = {
     'opening, and each item to work is carried by one step, no earlier than the steps of the items it rests on. ' +
     '`status` is what you say of it now; frame-loop works out its own. `reason` null, or { words, about } where a ' +
     'mismatch brought it back. `about` is one task\'s or extra\'s words or a list; to close them as they stand, send the ' +
-    'reason alone, no items. A ledger in full is `{"title":"Notes","items":[{"id":"UP1","words":"Notes stay in ' +
-    'order.","layer":"user_posture","role":"commitment","provenance":"declared","status":"established","rests":[],' +
-    '"check":null,"opening":false},{"id":"IM1","words":"The list sorts notes.","layer":"implementation","role":' +
-    '"implementation","provenance":"proposed","status":"proposed","rests":[{"kind":"item","id":"UP1"}],"check":{' +
-    '"how":"seen","words":"The list shows notes in order."},"opening":false},{"id":"IM2","words":"Tests pass.",' +
-    '"layer":"evidence","role":"evidence","provenance":"proposed","status":"proposed","rests":[{"kind":"item",' +
-    '"id":"IM1"}],"check":{"how":"command","words":"Run them.","command":"test -f pass"},"opening":false}],' +
-    '"order":[{"words":"The list keeps its order.","carries":["IM1","IM2"]}],"reason":null}`. frame-loop checks ' +
+    'reason alone, no items. A short ledger is `{"title":"Notes","items":[{"id":"T1","words":"Notes stay in order.",' +
+    '"check":{"how":"seen","words":"The list shows notes in order."}},{"id":"W1","words":"Tests pass.","kind":"work",' +
+    '"rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","words":"Run them.","command":"test -f pass"}}]}`: ' +
+    'an item is a task where it names no `kind`, and frame-loop fills in the labels of its kind, work or found, an ' +
+    'opening of false, and with no `order` one step in the title\'s words. frame-loop checks ' +
     'its form and faults come back as ' +
     'this tool’s error naming field, rule and what it got, to mend and send again. A row looking like several claims comes back ' +
     'once the same way, to split or send the same ledger again to keep it as written. With no faults, the picker ' +
@@ -239,7 +236,8 @@ export const LABELS = {
 } as const
 
 // The tool's input, as the session reads it: the ledger it answers the prompt with, less the person's request and the
-// prompt's digest, which the band adds. Only `title` is asked for, since the first call of a request carries it alone;
+// prompt's digest, which the band adds. Only `title` is required, as a title alone asks for the prompt and a ledger
+// sent in one call carries the rest;
 // `propose` keeps no ledger with a field missing. null stands for none.
 const text = { type: 'string' }
 export const SCHEMA = {
@@ -254,6 +252,7 @@ export const SCHEMA = {
         properties: {
           id: { type: 'string', description: 'its id, such as UP1: a letter, then letters, digits, dots, dashes or underscores' },
           words: text,
+          kind: { enum: ['task', 'work', 'found'] },
           layer: { enum: ['user_posture', 'product_posture', 'sponsor_posture', 'architecture', 'implementation', 'evidence', 'uncertainty', 'consequence'] },
           role: { enum: ['commitment', 'interpretation', 'implementation', 'evidence', 'unknown', 'consequence'] },
           provenance: { enum: ['declared', 'source_supported', 'proposed', 'unverified'] },
@@ -289,7 +288,7 @@ export const SCHEMA = {
           },
           opening: { type: 'boolean', description: 'true where it cannot be checked in one go and needs opening; a step still carries it' },
         },
-        required: ['id', 'words', 'layer', 'role', 'provenance', 'status', 'rests', 'check', 'opening'],
+        required: ['id', 'words'],
       },
     },
     order: {
