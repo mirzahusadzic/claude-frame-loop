@@ -134,9 +134,10 @@ class MigrationTests(unittest.TestCase):
 
     def test_a_frame_file_that_is_not_json_is_still_refused_and_moved_nowhere(self):
         scene = Scene(self)
+        said = scene.propose(piece())  # kept while no frame stands
         scene.write(ROOT, "{")
         scene.hook("SessionStart")
-        said = scene.propose(piece())
+        self.assertIsNone(scene.propose(piece())["id"])  # refused before the picker while the file is left out
         code, answer = scene.approving(said["id"], "--ticked", "0")
         self.assertEqual(code, 1)  # a fault in the present: it wants the person's eye
         self.assertIn("not JSON", answer["said"])  # the fault named, in its present

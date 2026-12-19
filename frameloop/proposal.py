@@ -702,11 +702,12 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
 
 def left_out(project: Path, proposal: dict, finished=frozenset(), waiting=frozenset()) -> list[str]:
     """Where approving the whole plan would leave the frame file it writes out, the fault of its form that says why,
-    so the picker never offers what the writer would refuse; else none. A frame left out as it stands is the
-    writer's to tell."""
+    so the picker never offers what the writer would refuse; else none. A frame left out as it stands is told so too,
+    as the writer would refuse to write over it, but a frame of a release before 0.3, which the first approval keeps
+    beside the plan (`_written`)."""
     tree, place = claims.load(project), proposal["place"]
     if place in tree.faults:
-        return []
+        return [] if place == "" and claims.earlier(tree) is not None else [words.ledger_left_out(tree.faults[place])]
     plan = proposal["plan"] if "plan" in proposal else "0" * 16  # a new plan's id is made from the bytes shown
     frames, _ = _composed(tree, proposal, list(proposal["items"]), plan, set(finished))  # retired, as approval does
     full = _full(tree, place, frames[place], waiting)

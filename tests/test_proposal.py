@@ -480,8 +480,11 @@ class WriterTests(unittest.TestCase):
 
     def test_a_root_out_of_its_form_takes_no_plan(self):
         scene = Scene(self)
+        ident = scene.propose(plan())["id"]  # kept while no frame stands; then another hand breaks it
         scene.write(".frame/frame.json", "{")
-        ident = scene.propose(plan())["id"]
+        refused = scene.propose(plan())
+        self.assertIsNone(refused["id"])  # never offered while the root is left out
+        self.assertEqual(refused["faults"], [words.ledger_left_out(claims.load(scene.project).faults[""])])
         said = scene.approving(ident, "--ticked", "0")[1]["said"]
         self.assertEqual(said, words.not_taken(claims.load(scene.project).faults[""]))
         self.assertEqual(approval.approved(scene.where), set())

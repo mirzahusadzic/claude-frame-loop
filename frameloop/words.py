@@ -1892,9 +1892,9 @@ def ledger_id_taken(ident: str, said: str) -> str:
 
 
 def ledger_left_out(why: str) -> str:
-    """The plan would leave its frame out once set into it: why, as the frame's own fault says it, for the session
-    to lay the plan out again."""
-    return proposal_fault(why)
+    """The plan's frame left out, as it stands or once the plan is set into it: why, as the frame's own fault says
+    it, not said twice as frame-loop's, for the session to mend the frame or lay the plan out again."""
+    return proposal_fault(why.removeprefix(FAULT.split("{")[0]))
 
 
 def plan_left_out(file: str, why: str) -> str:
