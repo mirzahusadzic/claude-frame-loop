@@ -717,7 +717,7 @@ class ReadableTests(unittest.TestCase):
         held = lay([entry("R", said)], [(STEP1, ["R"])])
         found = ledger.form_faults({key: held[key] for key in ledger.KEYS})
         self.assertEqual(
-            [words.unformed(each) for each in found], [fault("ledger.items[0].words", "row-own-words", said)]
+            [words.unformed(each) for each in found], [fault("ledger.items[0].words", "row-own-words", said, ("part",))]
         )
         self.assertIn("none of this ledger's own words", words.EXPECTED["row-own-words"])
         self.assertIn(f"at most {ledger.ROW_CHARS} characters", words.EXPECTED["row-long"])

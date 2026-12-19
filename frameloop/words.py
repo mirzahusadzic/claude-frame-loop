@@ -711,7 +711,7 @@ EXPECTED = {
     "row-long": "at most 80 characters",
     "row-sentences": "one sentence",
     "row-path": "no path at the start",
-    "row-own-words": "none of this ledger's own words",
+    "row-own-words": "none of this ledger's own words, as «{word}»",
     "row-question": "one question with yes for an answer, ending on «?»",
     "ref-commitment": "an item reference to a declared commitment",
     "ref-served": "a declared commitment rests on no proposed work",
@@ -1829,6 +1829,8 @@ def _field(where: str) -> str:
 
 
 def _expected(fault) -> str:
+    if fault.expect == "row-own-words":  # the word at fault, which the row cut short may no longer show
+        return EXPECTED[fault.expect].format(word=inert(str(fault.names[0])))
     if fault.expect != "keys":
         return EXPECTED[fault.expect]
     required, optional = fault.names

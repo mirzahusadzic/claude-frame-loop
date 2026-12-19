@@ -277,7 +277,7 @@ no item's id, as UP1, in the words · unassigned
 at most 80 characters · unassigned
 one sentence · unassigned
 no path at the start · unassigned
-none of this ledger's own words · unassigned
+none of this ledger's own words, as «{word}» · unassigned
 one question with yes for an answer, ending on «?» · unassigned
 an item reference to a declared commitment · unassigned
 a declared commitment rests on no proposed work · unassigned

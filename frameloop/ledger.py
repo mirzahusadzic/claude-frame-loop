@@ -172,7 +172,8 @@ def _readable(found: list, said: str, where: str, asked: str, question: bool = F
     _told(found, claims.need, len(said.strip()) <= ROW_CHARS, where, "row-long", said)
     theirs = {each.lower() for each in _OWN.findall(asked)}
     own = [each for each in _OWN.findall(said) if each.lower() not in theirs]
-    _told(found, claims.need, not own, where, "row-own-words", said)
+    if own:  # the first such word named, as the row it stands in may be cut where it is shown
+        found.append(claims.Unformed(where, "row-own-words", said, (own[0],)))
 
 
 def _plain(said: str) -> str:

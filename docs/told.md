@@ -482,7 +482,7 @@ no item's id, as UP1, in the words
 at most 80 characters
 one sentence
 no path at the start
-none of this ledger's own words
+none of this ledger's own words, as «{word}»
 one question with yes for an answer, ending on «?»
 an item reference to a declared commitment
 a declared commitment rests on no proposed work
