@@ -8,7 +8,7 @@ import { answersTold, step } from '../../hooks/band/picker'
 import { closingOf, filesIn, fit, footerText, footPieces, groupRows, heightOf, isLeave, isRisk, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
 import type { Screen } from '../../hooks/band/view'
 import type { Open } from '../../types'
-import { AMEND_FILE, opened, PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
+import { AMEND_FILE, opened, PIECES_FILE, proposed, QUIET_FILE, run, WORDED_FILE } from './fixtures'
 
 const at = (o: Open, ...events: Parameters<typeof step>[1][]) => {
   const s = run(events, { open: o, waiting: [], told: [], ever: true, closing: '' }).state.open
@@ -154,6 +154,20 @@ test('the keys tell n on a row, and y on a row marked no, within 81 columns, and
   assert.ok(marked.foot.keys.some(k => k.key === 'y'))
   assert.ok(!marked.foot.keys.some(k => k.key === 'n'))
   assert.ok(LABELS.help.some(line => line.startsWith('n  no: ')))
+})
+
+test('every task asks a review where the session worded it, and stands where it quotes the request', () => {
+  const o = opened(WORDED_FILE, 'off')
+  assert.equal(o.group, 'decide') // something to answer: Decide first, no bare OK
+  const tasks = groupRows(o, 'decide').filter(r => /^c\d+$/.test(r.id))
+  assert.equal(tasks.length, 2)
+  for (const r of tasks) {
+    assert.equal(r.status, 'Review')
+    assert.ok(r.text.trimEnd().endsWith(LABELS.isOk), r.text)
+  }
+  const quoted = opened({ ...WORDED_FILE, ledger: { asked: 'add takes one or more --tag options. delete removes a note by its number.', items: [] } }, 'off')
+  assert.deepEqual(groupRows(quoted, 'decide').filter(r => /^c\d+$/.test(r.id)), []) // the person's own words stand
+  assert.deepEqual([quoted.group, quoted.cursor], ['work', 'ok'])
 })
 
 test('the footer names Enter when Enter on OK builds the plan', () => {

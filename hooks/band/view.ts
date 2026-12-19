@@ -44,6 +44,10 @@ export type RowView = {
 }
 
 const isOn = (o: Open) => o.check === 'on'
+// Whether a task's words stand whole in the person's request, compared as typed: in any case, spaces run together,
+// with no stop at the end, as the ledger spares their own words (`ledger._plain`).
+const plainOf = (x: string) => x.toLowerCase().split(/\s+/).filter(Boolean).join(' ').replace(/\.$/, '')
+export const quotes = (asked: string, words: string): boolean => !!plainOf(words) && plainOf(asked).includes(plainOf(words))
 // The rows the person said no to, with n: none in a state from before n was a key.
 export const declinedOf = (o: Open): string[] => o.declined ?? []
 
@@ -125,7 +129,10 @@ export const rowsOf = (o: Open): RowView[] => {
     const mine = (piecesByTask.get(it.lid) ?? []).filter(e => !drawn.has(e.n))
     piecesByTask.delete(it.lid)
     const notes = it.ask ? [shown(it.ask)] : []
-    rows.push(row(`c${n}`, `${k}  ${shown(it.words)}`, notes, []))
+    // a task in the session's own words asks the person, «… OK?»; one that quotes their request stands as theirs, and so
+    // does every task of a proposal that carries no request to hold it to, as one saved before the request was kept
+    const asks = p.kind === 'piece' && !notes.length && p.asked !== undefined && !quotes(p.asked, it.words)
+    rows.push(row(`c${n}`, `${k}  ${asks ? withAsk(shown(it.words), LABELS.isOk) : shown(it.words)}`, notes, [], asks))
     for (const e of mine) {
       drawn.add(e.n)
       rows.push(row(`w${e.n}`, `     ${shown(e.it.words)}`, [], linesOf(e.it)))

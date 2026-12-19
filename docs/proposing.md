@@ -166,7 +166,7 @@ with nothing found Checks is 3.
 - **OK under every group.** Once nothing is left to answer, OK stands under the rows of each group, not in Decide
   alone.
 - **Review, then Yes.** Each row that asks something shows Review until you answer it, then Yes, in Decide and in Work
-  alike.
+  alike. A task in the agent's own words asks too, «… OK?», and only one that quotes your request stands unasked.
 - **Any script.** Rows in Chinese, Japanese or Korean, or with emoji, fit the pane as Latin rows do. The picker counts
   the columns each character takes on screen, and wraps only between whole characters.
 - **Without the keyboard.** Where the pane does not hold the keys, its last line says so: `ctrl+x tab` gives them to it,

@@ -7,7 +7,7 @@ import { answersTold, changeTold, closedTold, declineText, EMPTY, held, INPUT, p
 import type { Event } from '../../hooks/band/picker'
 import { groupRows, groupsOf, plain, rowsOf, screen, stopsOf } from '../../hooks/band/view'
 import type { Picker } from '../../types'
-import { AMEND_FILE, ELSEWHERE, PIECES_FILE, proposed, QUIET_FILE, read, run, THIRD } from './fixtures'
+import { AMEND_FILE, ELSEWHERE, PIECES_FILE, proposed, QUIET_FILE, read, run, THIRD, WORDED_FILE } from './fixtures'
 
 // The plan with its three questions under review: 1a, 1b and 3, as c2p0, c2p2 and c4.
 const PLAN = { ...PIECES_FILE, id: '4' }
@@ -31,6 +31,15 @@ test('OK sends the rows marked no back as a change, and builds nothing', () => {
   const back = run([{ type: 'approve' }], check).effects
   assert.equal(back[0]?.kind, 'decline')
   assert.ok(back[0]?.kind === 'decline' && back[0].text.includes(groupRows(check.open!, 'checks')[0]!.text))
+})
+
+test('OK waits for every task the session worded, then builds', () => {
+  const { state } = run([proposed(WORDED_FILE, 'off')])
+  assert.deepEqual(run([{ type: 'approve' }], state).effects.map(e => e.kind), []) // two tasks still to answer
+  const one = run([{ type: 'yes' }], state).state
+  assert.deepEqual(run([{ type: 'approve' }], one).effects.map(e => e.kind), [])
+  const both = run([{ type: 'yes' }], one).state
+  assert.deepEqual(run([{ type: 'approve' }], both).effects.map(e => e.kind), ['approve'])
 })
 
 test('y takes a no back, and OK builds again', () => {

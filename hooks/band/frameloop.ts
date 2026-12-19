@@ -315,6 +315,7 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
     ...list(p.holds).flatMap(h => resting(obj(obj(h).ledger).rests)), ...found.flatMap(f => resting(f.rests))])
   return {
     id, kind: str(p.kind), place: str(p.place), items: list(p.items).map(each => itemOf(each, ledger, above, resolved, resting)),
+    ...(str(obj(p.ledger).asked) ? { asked: str(obj(p.ledger).asked) } : {}),
     holds: list(p.holds).map(holdOf), reason: r && { words: str(r.words), about },
     found: found.map(f => ({
       lid: str(f.id), words: str(f.words), declared: f.provenance === 'declared', rested: rested.has(str(f.id)),

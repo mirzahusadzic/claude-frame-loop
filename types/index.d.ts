@@ -26,6 +26,8 @@ export type Proposal = {
   holds: Hold[]
   reason: { words: string; about: string | string[] } | null
   found: Found[]
+  // the request the plan answers, by which a task the session worded asks and one quoting the person stands
+  asked?: string
   // an amend: the row it checks by a command, the words the reading it replaces read, and the command
   amend?: { target: string; base: string; replaces: string; piece: string; words: string; reads: string; command: string }
 }
