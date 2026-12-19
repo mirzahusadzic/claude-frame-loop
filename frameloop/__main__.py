@@ -110,7 +110,9 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
     before anything else, so no request is laid out that a later call would refuse. Where the band gave no prompt for
     it, or one other than the prompt as it stands, the prompt is the answer, and nothing is kept: so no proposal is
     built from an answer to no prompt. Else the ledger is held to its form and to the files it names, and the
-    proposal it builds is kept as any proposal is, with the ledger in it."""
+    proposal it builds is kept as any proposal is, with the ledger in it. A draft with no reason is one no mismatch
+    brought, as a reason of null says."""
+    draft = draft if "reason" in draft else {**draft, "reason": None}
     asked = draft.get("asked")
     current = draft.get("reason") is None  # a new plan answers the request since the last approval
     if (

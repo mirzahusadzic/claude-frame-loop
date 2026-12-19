@@ -217,7 +217,7 @@ A frame's words and the names the tool shows come from outside it, and are held 
 
 The session never writes a plan: `propose` builds it by code from the ledger the session answers the band's prompt with. The ledger stays inside the proposal it built, so the digests the picker shows bind both. These keep [your request taken apart](docs/proposing.md#n1) and [each row saying one thing](docs/proposing.md#n3).
 
-- **A ledger** is a draft with no `kind`: `title`, `items`, `order` and `reason`, with the band's `asked` and `laid`. A plan is in its form only where its ledger builds it (`proposal._piece`).
+- **A ledger** is a draft with no `kind`: `title`, `items`, `order` and `reason`, an absent one read as null (`__main__._laid`), with the band's `asked` and `laid`. A plan is in its form only where its ledger builds it (`proposal._piece`).
 - **Seen, then laid out.** With no request, or one no message the watch vouches for holds (`ledger.sent`), `propose` refuses before the lay and the form (`words.no_request`), so it lays out nothing a later call would refuse. That refusal carries `afresh`, and the band takes the person's next line as the request; else, where `laid` is not `ledger.laid_of(asked)`, it keeps nothing and answers the prompt `words.LAY_OUT`.
 - **Its form.** One answer names every fault (`ledger.form_faults`), its line references held to the project as it stands. The rules go beside the brief, in `words.LAY_ANSWER`, since the brief stays the person's.
 - **The way `rests` points.** Work rests on the commitment it serves, so a declared commitment resting on a proposed item is a fault (`ref-served`).

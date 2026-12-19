@@ -544,7 +544,7 @@ class FormTests(unittest.TestCase):
 
     def test_a_draft_with_a_field_more_or_less_is_kept_nowhere(self):
         held = lay([entry("R", IM1)], [(STEP1, ["R"])])
-        less = {key: value for key, value in held.items() if key != "reason"}
+        less = {key: value for key, value in held.items() if key != "order"}  # an absent reason is read as null
         said = Scene(self).propose(less)
         self.assertEqual(said["faults"], [fault(words.PROPOSAL_ITSELF, "keys", less, (ledger.DRAFT_KEYS, ()))])
 

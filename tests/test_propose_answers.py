@@ -1,5 +1,6 @@
-"""What propose answers where it keeps nothing: a plan over a frame file already left out is refused before the
-picker, as the writer would refuse its approval."""
+"""What propose answers where it keeps nothing, and what it takes as said: a plan over a frame file already left out
+is refused before the picker, as the writer would refuse its approval; a draft with no reason is one no mismatch
+brought."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -38,6 +39,14 @@ class ProposeAnswerTests(unittest.TestCase):
             "frame-loop: propose · .frame/frame.json · «A check that rests on nothing here.»"
             " rests on choice, nothing here · left out",
         )
+
+    def test_a_proposal_with_no_reason_is_read_as_no_mismatch(self):
+        scene = Scene(self)
+        draft = command_plan("Count", PA, "A1", "The command passes.")
+        self.assertIsNone(draft.pop("reason"))
+        kept = scene.propose(draft)
+        self.assertIsNotNone(kept["id"], kept)  # kept as a new plan, never «missing keys reason»
+        self.assertEqual(kept["faults"], [])
 
 
 if __name__ == "__main__":

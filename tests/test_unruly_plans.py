@@ -160,8 +160,9 @@ class TitleTests(unittest.TestCase):
         code, second = launcher(scene, "propose", str(held))
         self.assertEqual((code, second["id"], second["said"]), (1, None, words.NOT_PROPOSED))
         faults = "\n".join(second["faults"])
-        for field in ("items", "order", "reason"):
+        for field in ("items", "order"):
             self.assertIn(field, faults)
+        self.assertNotIn("reason", faults)  # an absent reason is read as null, never a key missing
         self.assertFalse((scene.where / machine.PROPOSALS).exists())
 
     def test_a_ledger_without_the_prompts_request_is_not_kept_and_says_to_ask_first(self):
