@@ -596,6 +596,7 @@ How proposals wait, how one closes, and what the session and the band's line say
 - **What each prompt says** once a session has proposed: what the picker holds, that nothing of it is approved, and to build nothing toward it. The band's own submit of a change sends the person's words alone, with `asUser`, and its `classic.UserPromptSubmit` hook adds the rest for that prompt alone, as a plugin's own `prompt.submit` hook does not see its own submit.
 - **The band's line** draws the first state that applies, or nothing: what runs, a warning, the approval's line dim for `CLOSING_SECONDS`, then the flags that ask for the person's eye (`restFlags`). It never draws the counts or the spend, which `/frame-loop` gives, and the `propose` call is one quiet line in the transcript (`ToolUse`).
 - **A settled plan** leaves the files changed while no piece was carried, and that notice as an alert, to the block that told them (`alertOf`).
+- **An early OK** builds nothing while rows are still to answer, and how many are left stands under it until none is (`picker.ts`'s `early`, `LABELS.okLeft`).
 - **OK waits** where `approve` answered `busy`, as a call was out or the lock held, drawn dim with why (`Open.waits`). The band sees no call end, so OK is offered again after `WAIT_AGAIN_MS`, and a press during the call waits once more.
 
 #### Gadfly and the writer

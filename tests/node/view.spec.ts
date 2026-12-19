@@ -85,6 +85,21 @@ test('with the check off the picker opens at once, says so, judges no row, and o
   assert.equal(isOffered(at(o, { type: 'yes' }, { type: 'yes' }, { type: 'yes' })), true)
 })
 
+test('an early OK tells the rows left to answer, and the line goes once none is', () => {
+  const o = opened(PLAN)
+  const left = rowsOf(o).filter(r => r.status === 'Review').length
+  assert.ok(left > 1)
+  const pressed = at(o, { type: 'press', stop: 'ok' })
+  assert.equal(pressed.writing, false) // nothing built while rows are to answer
+  const line = ` ${LABELS.okLeft.replace('{n}', String(left))}`
+  assert.ok(drawn(pressed).includes(line), drawn(pressed).join('\n'))
+  assert.ok(drawn(at(pressed, { type: 'yes' })).includes(` ${LABELS.okLeft.replace('{n}', String(left - 1))}`)) // it counts down
+  const answered = at(pressed, ...Array.from({ length: left }, () => ({ type: 'yes' as const })))
+  assert.equal(isOffered(answered), true)
+  assert.ok(!drawn(answered).some(l => l.includes(LABELS.okLeft.split('{n}')[0]!)), drawn(answered).join('\n'))
+  assert.ok(!drawn(o).some(l => l.includes(LABELS.okLeft.split('{n}')[0]!))) // never before OK is pressed
+})
+
 test('switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt', () => {
   const head = (o: Open, onNext: boolean) => [
     plain(screen(o, 78, 'notes', '', false, true, false, onNext))[0],

@@ -42,6 +42,7 @@ export const LABELS = {
     'frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → ' +
     'answer it; it opens again unchanged · asked to drop it → withdraw it',
   writing: 'writing…',
+  okLeft: 'Left to answer before OK: {n}', // under OK pressed while rows are still to answer, until none is
   okWaits: 'OK waits while a command runs',
   // A proposal of pieces as the person reads it: what they asked for, each with its pieces under its details; the
   // questions and the extras under the row they belong to; and every check on one row.

@@ -637,6 +637,7 @@ row
 nothing approved
 frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it
 writing…
+Left to answer before OK: {n}
 OK waits while a command runs
 Extra: 
 Stays open: 

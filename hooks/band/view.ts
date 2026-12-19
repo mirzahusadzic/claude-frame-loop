@@ -492,6 +492,8 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : LABELS.ok
     lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: okText, ...(o.waits && !o.writing ? { tone: 'dim' as const } : {}) }], ...on('ok') })
   }
+  const early = o.early && !o.writing ? toReview(o).length : 0 // OK pressed early: what is left, until none is
+  if (okShown(o) && early) lines.push({ kind: 'writer', segs: [{ text: ` ${LABELS.okLeft.replace('{n}', String(early))}` }] })
   if (o.failed) for (const piece of wrap(shown(o.failed), w - 2)) lines.push({ kind: 'writer', segs: [{ text: ` ${piece}` }] }) // its own head
   lines.push({ kind: 'blank', segs: [{ text: '' }] })
   // every row but the cursor's is a shade quieter

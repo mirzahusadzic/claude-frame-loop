@@ -10,7 +10,7 @@
 import type { Group, Open, Picker, Proposal } from '../../types'
 import { approveArgs } from './frameloop'
 import { LABELS } from './labels'
-import { answerKey, firstCursor, firstGroup, groupRows, groupsOf, INPUT, isOffered, openCursor, rowsOf, stopsOf } from './view'
+import { answerKey, firstCursor, firstGroup, groupRows, groupsOf, INPUT, isOffered, openCursor, rowsOf, stopsOf, toReview } from './view'
 import type { RowView } from './view'
 
 type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; reads?: Open['reads'] }
@@ -137,6 +137,8 @@ export const step = (s: Picker, e: Event): Step => {
   if (!o) return same_
   const set = (change: Partial<Open>, effects: Effect[] = []): Step => ({ state: { ...s, open: { ...o, ...change } }, effects })
   const cursorIn = (x: Open, at: string) => (stopsOf(x).includes(at) ? at : firstCursor(x))
+  // OK pressed while rows are still to answer: nothing is built, and how many are left is drawn under it
+  const early = (x: Open): Step => (!x.writing && toReview(x).length ? set({ early: true }) : same_)
   switch (e.type) {
     case 'reshown': {
       if (e.id !== o.id || o.writing) return same_ // under the writer nothing changes: the write tells what it found
@@ -215,7 +217,7 @@ export const step = (s: Picker, e: Event): Step => {
     }
     case 'press': { // on a row: its line opens under it, with the keyboard in it
       const at = e.stop && stops.includes(e.stop) ? e.stop : o.cursor
-      if (at === 'ok') return isOffered(o) ? step(s, { type: 'approve' }) : same_
+      if (at === 'ok') return isOffered(o) ? step(s, { type: 'approve' }) : early(o)
       if (!stops.includes(at)) return same_
       return set({ cursor: at, changing: at, typed: '', help: false }, [{ kind: 'focus', key: INPUT }])
     }
@@ -234,7 +236,7 @@ export const step = (s: Picker, e: Event): Step => {
       // while their change line holds words, which they have not sent
       if (o.changing && o.typed.trim()) return same_
       if (o.waits) return same_ // a call is out: OK waits, drawn dim with why, and acts once it comes back
-      return isOffered(o) ? { state: { ...s, open: { ...o, writing: true, failed: '', group: 'decide', cursor: 'ok', details: '', changing: '', typed: '' } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] } : same_
+      return isOffered(o) ? { state: { ...s, open: { ...o, writing: true, failed: '', group: 'decide', cursor: 'ok', details: '', changing: '', typed: '' } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] } : early(o)
   }
   return same_
 }
