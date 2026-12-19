@@ -73,6 +73,8 @@ export type Open = {
   waits?: boolean
   // OK pressed while rows were still to answer: how many are left is drawn under it, until none is
   early?: boolean
+  // the rows the person said no to with n: OK then sends them back as their change, and builds nothing
+  declined?: string[]
 }
 // A proposal stored while another was open, by its id, with the kind and place a re-proposal is known by.
 export type Waiting = { id: string; kind: string; place: string }

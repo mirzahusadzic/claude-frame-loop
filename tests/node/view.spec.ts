@@ -52,7 +52,7 @@ test('the plan in the pane: Decide first, with what to answer and OK; then Work,
     '   3   Extra: The README names every command. Keep it?                │ Review',
     '   OK, build it',
     '',
-    ` y yes · enter change · ${KEYS_TAIL}`,
+    ` y yes · n no · enter change · ${KEYS_TAIL}`,
   ])
   assert.deepEqual(drawn(group(opened(PLAN), 'work')), [
     HEAD,
@@ -65,7 +65,7 @@ test('the plan in the pane: Decide first, with what to answer and OK; then Work,
     '        delete removes the note --list shows as n.                    │',
     ' ❯ 3  Extra: The README names every command. Keep it?                 │ Review', // a row that asks, here as in Decide
     '',
-    ` y yes · enter change · d details · ${KEYS_TAIL}`,
+    ` y yes · n no · enter change · d details · ${KEYS_TAIL}`,
   ])
   assert.deepEqual(drawn(group(opened(PLAN), 'checks')), [
     HEAD,
@@ -73,7 +73,7 @@ test('the plan in the pane: Decide first, with what to answer and OK; then Work,
     ' ❯ The tag tests pass.', // asking nothing: no rule, no status
     '   .gitignore stays as it is.',
     '',
-    ` enter ${LABELS.keys.change} · d details · ${KEYS_TAIL}`,
+    ` n no · enter ${LABELS.keys.change} · d details · ${KEYS_TAIL}`, // a check takes a no too
   ])
 })
 
@@ -113,10 +113,10 @@ test('switched on by the person, with no prompt yet to take it, the header says 
 
 test('the last line shows only the keys that act at the cursor, and all of them fit one row of 81 columns', () => {
   const off = opened(PLAN, 'off')
-  assert.ok(/^enter change · /.test(foot(at(group(off, 'work'), { type: 'focus', stop: 'c0' })))) // a task asks nothing
+  assert.ok(/^n no · enter change · /.test(foot(at(group(off, 'work'), { type: 'focus', stop: 'c0' })))) // a task asks nothing, but takes a no
   const on = at(opened(PLAN), { type: 'focus', stop: 'c2p2' })
   assert.equal(rowsOf(on).find(r => r.id === 'c2p2')?.status, 'Review')
-  assert.ok(/^y yes · enter change · /.test(foot(on)))
+  assert.ok(/^y yes · n no · enter change · /.test(foot(on)))
   assert.ok(foot(on).includes(`${TABS} ${LABELS.keys.groupsMeans}`)) // Decide, Work and Checks
   // every key that may act at once, in one row of an 81-column terminal: on a row under review, and in Work once o
   // builds the plan, a piece's details there too (o and y never stand together)
@@ -128,6 +128,32 @@ test('the last line shows only the keys that act at the cursor, and all of them 
     assert.ok(keys.length <= sc.width - 1, `${keys.length} of ${sc.width - 1}: ${keys}`)
   }
   assert.ok(footPieces(paneScreen(at(group(answered, 'work'), { type: 'focus', stop: piece.id }), 81, 30, 'notes', '', false, true)).join('').includes('o: build'))
+})
+
+test('n marks a row no, and the row shows No in its status column', () => {
+  const o = opened(QUIET_FILE, 'off')
+  const marked = at(o, { type: 'move', by: -1 }, { type: 'no' })
+  const row = rowsOf(marked).find(r => r.id === marked.cursor)!
+  assert.equal(row.status, 'No')
+  const lines = drawn(marked)
+  assert.ok(lines.some(l => l.includes(row.text.trim().slice(0, 24)) && l.trimEnd().endsWith(LABELS.no)), lines.join('\n'))
+  assert.ok(lines.some(l => l.includes(LABELS.okDecline)), lines.join('\n')) // OK says it sends the noes back
+  assert.ok(!drawn(o).some(l => l.includes(LABELS.okDecline))) // and builds, with none marked
+  const check = at(group(opened(PLAN, 'off'), 'checks'), { type: 'no' }) // Checks has no status column: the no after the words
+  const marked2 = groupRows(check).find(r => r.id === check.cursor)!
+  assert.equal(marked2.status, 'No')
+  assert.ok(drawn(check).some(l => l.trimEnd().endsWith(`${marked2.text.trim()} · ${LABELS.no}`)), drawn(check).join('\n'))
+})
+
+test('the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n', () => {
+  const o = at(opened(QUIET_FILE, 'off'), { type: 'move', by: -1 })
+  const sc = paneScreen(o, 81, 30, 'notes', '', false, true)
+  assert.ok(sc.foot.keys.some(k => k.key === 'n' && k.means === LABELS.keys.n && k.hotkey === 'n'))
+  assert.ok(footPieces(sc).join('').length <= sc.width - 1)
+  const marked = paneScreen(at(o, { type: 'no' }), 81, 30, 'notes', '', false, true)
+  assert.ok(marked.foot.keys.some(k => k.key === 'y'))
+  assert.ok(!marked.foot.keys.some(k => k.key === 'n'))
+  assert.ok(LABELS.help.some(line => line.startsWith('n  no: ')))
 })
 
 test('the footer names Enter when Enter on OK builds the plan', () => {
@@ -221,7 +247,7 @@ test('nothing is told by colour alone: with every tone taken away, each state is
       assert.ok(decide.test(text[1]!), `${name}: ${text[1]}`)
       for (const r of rows.filter(r => r.status)) { // Decide holds each row that asks
         const line = text.find(l => l.includes(r.text.replace(/^\s*\S+\s{2}/, '').slice(0, 20)))
-        const word = { Review: LABELS.review, Yes: LABELS.yes, '': '' }[r.status]
+        const word = { Review: LABELS.review, Yes: LABELS.yes, No: LABELS.no, '': '' }[r.status]
         assert.ok(line && (word ? line.trimEnd().endsWith(word) : !/(Review|Yes)$/.test(line.trimEnd())), `${name}: ${r.id} ${line}`)
         if (r.status === 'Review') assert.ok(r.text.trimEnd().endsWith('?'), name) // its words ask the question
       }
@@ -294,16 +320,16 @@ test('the last line is always there: without the keyboard and with it; the heade
   const o = opened(PLAN)
   const without = drawn(o, 78, false)
   assert.equal(without[0], HEAD)
-  assert.equal(without.at(-1), ` ${LABELS.hintAll} · ${LABELS.toAnswer} y yes · enter change`) // the keys they will have
+  assert.equal(without.at(-1), ` ${LABELS.hintAll} · ${LABELS.toAnswer} y yes · n no · enter change`) // the keys they will have
   const given = drawn(o)
   assert.equal(given[0], without[0])
-  assert.equal(given.at(-1), ` y yes · enter change · ${KEYS_TAIL}`)
+  assert.equal(given.at(-1), ` y yes · n no · enter change · ${KEYS_TAIL}`)
   assert.ok(plain(screen(o, 78, 'notes', '', true)).at(-1)?.startsWith(` ${LABELS.sendsAll} · `)) // they typed in the prompt
 })
 
 test('enter on a row opens one line under it, dim while empty; its words wrap inside the table; esc goes back', () => {
   const o = opened(PLAN)
-  assert.equal(foot(o), `y yes · enter ${LABELS.keys.change} · ${KEYS_TAIL}`) // no hint to write before the line opens
+  assert.equal(foot(o), `y yes · n no · enter ${LABELS.keys.change} · ${KEYS_TAIL}`) // no hint to write before the line opens
   const pressed = at(o, { type: 'press' })
   assert.deepEqual([pressed.changing, pressed.cursor], ['c2p0', 'c2p0'])
   const sc = screen(pressed, 78, 'notes', '', false, true)
@@ -424,7 +450,7 @@ test('page down and page up move the cursor a window’s room of lines, at least
 test('the keys line is counted as the pane lays it out: each piece whole, on the next row where this one has no room', () => {
   const o = opened(MANY)
   const sc = paneScreen(o, 60, 14, 'notes', '', false, true)
-  assert.deepEqual(footPieces(sc), ['y: yes · ', 'enter change · ', 'pgup pgdn a page · ',
+  assert.deepEqual(footPieces(sc), ['y: yes · ', 'n: no · ', 'enter change · ', 'pgup pgdn a page · ',
     `${TABS} ${LABELS.keys.groupsMeans} · `, 'h: help · ', `esc ${LABELS.keys.close}`])
   // in 59 cells after the margin: y, enter, pgup and the digits (56); h and esc (19); and the header in two rows
   const lines = sc.lines.length
@@ -668,7 +694,7 @@ test('Decide holds what to answer, then what they take on by approving, each hea
     ' About 48 reader calls.',
     '   OK, build it',
     '',
-    ` y yes · enter change · ${KEYS_TAIL}`,
+    ` y yes · n no · enter change · ${KEYS_TAIL}`,
   ])
   assert.deepEqual([1, 2, 3].map(k => at(o, ...Array(k).fill({ type: 'yes' })).cursor), ['c2p2', 'c4', 'c2p1']) // in Decide's order
   const risk = at(o, { type: 'go', stop: 'c2p1' })
@@ -890,7 +916,7 @@ test('a plan laid out again shows each row that would leave, one line a row', ()
     ' About 12 reader calls.',
     '   OK, build it',
     '',
-    ' y yes · enter change · 1–3 groups · h help · esc close',
+    ' y yes · n no · enter change · 1–3 groups · h help · esc close',
   ])
   assert.equal(isOffered(o), false) // one OK gate: nothing offered while an omitted row is left to answer
   const answered = at(o, ...rowsOf(o).filter(r => r.status === 'Review').flatMap(r => [{ type: 'go' as const, stop: r.id }, { type: 'yes' as const }]))

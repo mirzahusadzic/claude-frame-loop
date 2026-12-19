@@ -36,7 +36,7 @@ export type Key = { key: string; means: string; hotkey?: string }
 // One row of the list: its words, its status at the right edge, its notes, and its details. `hang`, where a row's later
 // lines begin under a word of its first other than its first: the cells before that word. `before`: a question the
 // person already said yes to in the plan they approved, a risk they took among them, answered yes as the picker opens.
-export type Status = '' | 'Review' | 'Yes'
+export type Status = '' | 'Review' | 'Yes' | 'No'
 // `risk`: an unknown the person takes on by approving, answered yes as any question. `files`: in Found, the files an
 // item rests on, drawn at the right.
 export type RowView = {
@@ -44,6 +44,8 @@ export type RowView = {
 }
 
 const isOn = (o: Open) => o.check === 'on'
+// The rows the person said no to, with n: none in a state from before n was a key.
+export const declinedOf = (o: Open): string[] => o.declined ?? []
 
 // A proposal of pieces as the person reads it: each task they asked for, numbered; under it, each piece of the work
 // that rests on it, in the order of work, with the count of its parts and its parts and commands under its details,
@@ -55,7 +57,7 @@ export const rowsOf = (o: Open): RowView[] => {
   const p = o.proposal
   // a row's later lines hang under the first word after what it says it is, as a list's do under its first word
   const row = (id: string, text: string, notes: string[], details: string[], asks = false, before = false): RowView => {
-    const status: Status = asks || notes.length ? (o.answered.includes(id) ? 'Yes' : 'Review') : ''
+    const status: Status = declinedOf(o).includes(id) ? 'No' : asks || notes.length ? (o.answered.includes(id) ? 'Yes' : 'Review') : ''
     const label = text.indexOf(': ') < 0 ? -1 : cells(text.slice(0, text.indexOf(': ')))
     const lead = cells(/^\s*(?:\d+[a-z]?\s+)?/.exec(text)?.[0] ?? '') // a row's number, or a piece's indent
     return { id, text, status, notes, details, hang: label >= 0 && label < 24 ? label + 2 : Math.max(2, lead), ...(before ? { before } : {}) }
@@ -199,8 +201,9 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
       ...(f.paths.length ? { files: f.paths.map(shown) } : {}),
     }))
   }
-  return p.holds.map((h, i) => plain(`h${i}`, shown(h.words), [h.joins ? `${LABELS.detailContract}${joined(h)} · ${shown(h.detail)}`
-    : `${h.byCommand ? LABELS.detailCommand : ''}${shown(h.detail)}`]))
+  // a check takes a no too, as every row the plan would build does
+  return p.holds.map((h, i) => ({ ...plain(`h${i}`, shown(h.words), [h.joins ? `${LABELS.detailContract}${joined(h)} · ${shown(h.detail)}`
+    : `${h.byCommand ? LABELS.detailCommand : ''}${shown(h.detail)}`]), ...(declinedOf(o).includes(`h${i}`) ? { status: 'No' as const } : {}) }))
 }
 // The number the bar gives a group: Decide what is left to answer, falling as the person answers; Work its pieces, an
 // extra one among them; the others their rows.
@@ -234,7 +237,7 @@ export const INPUT = 'input'
 export const stopsOf = (o: Open): string[] => [...groupRows(o).map(r => r.id), ...(okShown(o) ? ['ok'] : [])]
 export const toReview = (o: Open) => rowsOf(o).filter(r => r.status === 'Review')
 // OK is offered once nothing is left to review.
-export const isOffered = (o: Open) => !o.writing && toReview(o).length === 0
+export const isOffered = (o: Open) => !o.writing && (toReview(o).length === 0 || declinedOf(o).length > 0) // or sends the noes
 // OK stands in Decide, and under the rows of every group once nothing is left to answer, so enter builds from there.
 export const okShown = (o: Open) => groupOf(o) === 'decide' || isOffered(o)
 // Where the cursor opens in the group shown: on its first row under review, else on its first row, else on OK.
@@ -324,10 +327,13 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   const row = groupRows(o).find(r => r.id === o.cursor)
   const review = row?.status === 'Review'
   const yes: Key[] = review ? [{ key: 'y', means: LABELS.keys.y, hotkey: 'y' }] : []
+  // n says no to any row but what was found, which is read by no one; y takes a no back
+  const no: Key[] = row && groupOf(o) !== 'found' && row.status !== 'No' ? [{ key: 'n', means: LABELS.keys.n, hotkey: 'n' }] : []
+  const back: Key[] = row?.status === 'No' ? [{ key: 'y', means: LABELS.keys.y, hotkey: 'y' }] : []
   // enter opens the row's line, where words change the row; y says yes, so the line says no more
   const change = enter(LABELS.keys.change)
   const details: Key[] = row?.details.length ? [{ key: 'd', means: LABELS.keys.d, hotkey: 'd' }] : []
-  return [...yes, ...build, change, ...details, ...tail]
+  return [...yes, ...back, ...no, ...build, change, ...details, ...tail]
 }
 const rowAt = (o: Open, id: string): RowView | undefined => rowsOf(o).find(r => r.id === id)
 const inputHintAt = (o: Open, id: string): string => rowAt(o, id)?.status === 'Review'
@@ -403,7 +409,8 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   // Found and Checks ask nothing, so their lines have no rule and no status
   const ruled = shownGroup === 'decide' || shownGroup === 'work'
   const cell = (segs: Seg[], status = '', tone?: Tone): Seg[] => {
-    if (!ruled) return [{ text: ' ' }, ...segs]
+    // a group with no status column tells a row marked no after its words, as a state's why stands after a row's
+    if (!ruled) return [{ text: ' ' }, ...segs, ...(status === LABELS.no ? [{ text: ' · ' }, { text: status }] : [])]
     const used = segs.reduce((n, x) => n + cells(x.text), 0)
     return [{ text: ' ' }, ...segs, { text: ' '.repeat(Math.max(0, left - used)) }, { text: status ? '│ ' : '│' },
       ...(status ? [{ text: status, ...(tone ? { tone } : {}) }] : [])]
@@ -463,7 +470,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     const heading = headed(r, i)
     if (heading) lines.push({ kind: 'heading', segs: [{ text: ` ${heading}`, tone: 'bold' }] })
     const review = r.status === 'Review'
-    const word = review ? LABELS.review : r.status === 'Yes' ? LABELS.yes : ''
+    const word = review ? LABELS.review : r.status === 'Yes' ? LABELS.yes : r.status === 'No' ? LABELS.no : ''
     if (shownGroup === 'found') filed(r)
     else wrapped(gutter(r.id), r.text, undefined, r.hang ?? 2).forEach((piece, i) =>
       lines.push({ kind: 'row', ...on(r.id), segs: i ? cell(piece) : cell(piece, word, review ? 'accent' : undefined) }))
@@ -489,7 +496,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   const reads = isOn(o) && o.reads && (o.reads.parts || o.reads.tasks || o.reads.calls) && (shownGroup === 'decide' || isOffered(o))
   if (reads) lines.push({ kind: 'reads', segs: [{ text: ` ${readsText(o.reads!.calls)}` }] })
   if (okShown(o)) {
-    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : LABELS.ok
+    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : declinedOf(o).length ? LABELS.okDecline : LABELS.ok
     lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: okText, ...(o.waits && !o.writing ? { tone: 'dim' as const } : {}) }], ...on('ok') })
   }
   const early = o.early && !o.writing ? toReview(o).length : 0 // OK pressed early: what is left, until none is
@@ -514,18 +521,19 @@ export const footLines = (sc: Screen): string[] => (sc.help.length ? [...helpLin
 // `y: yes`.
 export const footPieces = (sc: Screen): string[] => {
   const f = sc.foot
-  const navigation = (k: Key) => k.key === LABELS.keys.page || k.means === LABELS.keys.groupsMeans
+  // the keys whose meaning a tight row leaves out: paging, the tabs, and esc, which closes as everywhere
+  const navigation = (k: Key) => k.key === LABELS.keys.page || k.means === LABELS.keys.groupsMeans || k.key === LABELS.keys.esc
   const pieces = (brief = false) => {
     const keys = f.keys.map((k, i) => {
       const means = brief && navigation(k) ? '' : k.means
-      const key = k.hotkey && sc.focused ? `${k.hotkey}: ${means}` : `${k.key} ${means}`
+      const key = (k.hotkey && sc.focused ? `${k.hotkey}: ${means}` : `${k.key} ${means}`).trimEnd()
       return `${key}${i < f.keys.length - 1 ? ' · ' : ''}`
     })
     return [...(f.lead ? [`${f.lead}${keys.length ? ' ' : ''}`] : []), ...keys]
   }
   const full = pieces()
-  // The host draws these keys too. Where leaving out only the two navigation meanings keeps them on one row, leave them
-  // out here as well, so what is measured and what is drawn do not diverge; the help list keeps both meanings whole.
+  // The host draws these keys too. Where leaving out only the navigation meanings keeps them on one row, leave them
+  // out here as well, so what is measured and what is drawn do not diverge; the help list keeps every meaning whole.
   const compact = pieces(true)
   if (cells(full.join('')) > sc.width - 1 && cells(compact.join('')) <= sc.width - 1) {
     for (const k of f.keys) if (navigation(k)) k.means = ''

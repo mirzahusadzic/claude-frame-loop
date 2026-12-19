@@ -322,6 +322,7 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
     if (told.length) await dispatch($, { type: 'told' })
     if (entered(await $.prompt.submit({ text: [fx.text, ...told].join('\n') }))) await taken($) // its hook takes the switch
   }
+  if (fx.kind === 'decline') await sendDeclined($, fx.text)
   if (fx.kind === 'approve') {
     const held = (await read($, picker)).open
     const ran = await inTurn(async () => {
@@ -449,6 +450,22 @@ const sendChange = async ($: $, typed: string) => {
   const done = await $.prompt.submit({ text: typed, asUser: true }).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
   if ('drop' in done) {
     pendingChange = null // it never entered: nothing to tell
+    await dispatch($, { type: 'reopen' })
+  } else await taken($)
+}
+// OK with rows marked no: their noes go as their own change to the whole proposal, read bare, as a typed change goes,
+// and the picker closes while the session answers it; one that never entered opens the picker again at once.
+const sendDeclined = async ($: $, text: string) => {
+  const o = (await read($, picker)).open
+  if (!o || o.aside || o.changed) return
+  const told = changeTold(o, true)
+  await dispatch($, { type: 'changed', text })
+  const now = pickerTold(await read($, picker))
+  if (now.length) await dispatch($, { type: 'told' })
+  pendingChange = { text, told: [...told, ...now] } // taken by the classic prompt event of this text, once
+  const done = await $.prompt.submit({ text, asUser: true }).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
+  if ('drop' in done) {
+    pendingChange = null
     await dispatch($, { type: 'reopen' })
   } else await taken($)
 }
@@ -958,7 +975,7 @@ export const register: Register = on => {
       k++
     }
     const keyOf = (hotkey: string): Event =>
-      hotkey === 'y' ? { type: 'yes' } : hotkey === 'o' ? { type: 'approve' } : hotkey === 'd' ? { type: 'details' } : { type: 'help' }
+      hotkey === 'y' ? { type: 'yes' } : hotkey === 'n' ? { type: 'no' } : hotkey === 'o' ? { type: 'approve' } : hotkey === 'd' ? { type: 'details' } : { type: 'help' }
     // the last line in pieces, each going whole to the next row where this one has no room for it, as `footPieces`
     // counts them: the lead, then each key, bold, and its meaning, a hotkey the host's Button
     const f = sc.foot

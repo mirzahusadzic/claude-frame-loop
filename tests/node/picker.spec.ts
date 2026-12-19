@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { LABELS } from '../../hooks/band/labels'
-import { answersTold, changeTold, closedTold, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from '../../hooks/band/picker'
+import { answersTold, changeTold, closedTold, declineText, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from '../../hooks/band/picker'
 import type { Event } from '../../hooks/band/picker'
 import { groupRows, groupsOf, plain, rowsOf, screen, stopsOf } from '../../hooks/band/view'
 import type { Picker } from '../../types'
@@ -13,6 +13,33 @@ import { AMEND_FILE, ELSEWHERE, PIECES_FILE, proposed, QUIET_FILE, read, run, TH
 const PLAN = { ...PIECES_FILE, id: '4' }
 const ready = run([proposed(PLAN)]).state
 const EVERY = '0,1,2,3,4' // the plan is approved whole
+
+test('OK sends the rows marked no back as a change, and builds nothing', () => {
+  const { state } = run([proposed(QUIET_FILE, 'off')])
+  const stops = stopsOf(state.open!)
+  const marked = run([{ type: 'move', by: -1 }, { type: 'no' }, { type: 'move', by: -1 }, { type: 'no' }], state).state
+  const noes = rowsOf(marked.open!).filter(r => r.status === 'No')
+  assert.deepEqual(new Set(noes.map(r => r.id)), new Set([stops.at(-2), stops.at(-3)])) // the two rows above OK
+  const sent = run([{ type: 'approve' }], marked)
+  assert.deepEqual(sent.effects, [{ kind: 'decline', text: declineText(marked.open!) }]) // no approve among them
+  assert.ok(declineText(marked.open!).startsWith(`${LABELS.noTo}\n«`))
+  assert.equal(declineText(marked.open!).split('\n').length, 3) // the lead, and each row marked no on a line
+  const found = run([{ type: 'group', to: 'found' }, { type: 'no' }], state).state.open!
+  assert.deepEqual(found.declined ?? [], []) // what was found takes no no
+  const check = run([{ type: 'group', to: 'checks' }, { type: 'no' }], ready).state
+  assert.equal(check.open?.declined?.length, 1) // a check takes a no, and goes back with the rest
+  const back = run([{ type: 'approve' }], check).effects
+  assert.equal(back[0]?.kind, 'decline')
+  assert.ok(back[0]?.kind === 'decline' && back[0].text.includes(groupRows(check.open!, 'checks')[0]!.text))
+})
+
+test('y takes a no back, and OK builds again', () => {
+  const { state } = run([proposed(QUIET_FILE, 'off')])
+  const marked = run([{ type: 'move', by: -1 }, { type: 'no' }], state).state
+  const back = run([{ type: 'yes' }], marked).state
+  assert.deepEqual(rowsOf(back.open!).filter(r => r.status === 'No'), [])
+  assert.deepEqual(run([{ type: 'approve' }], back).effects.map(e => e.kind), ['approve'])
+})
 
 test('a plan opens with its rows at once, the check on or off: nothing is checked before approval', () => {
   for (const check of ['on', 'off'] as const) {

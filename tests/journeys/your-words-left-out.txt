@@ -11,7 +11,7 @@ you see        frame-loop · pick · shop
                    ↳ No task is made of them. Leave them out?                         │
                About {calls} reader calls.
                  OK, build it
-               y: yes · enter change · 1–4 groups · h: help · esc close
+               y: yes · n: no · enter change · 1–4 groups · h: help · esc close
 
 you press     y
 you press     o

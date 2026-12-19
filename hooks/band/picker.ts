@@ -10,7 +10,7 @@
 import type { Group, Open, Picker, Proposal } from '../../types'
 import { approveArgs } from './frameloop'
 import { LABELS } from './labels'
-import { answerKey, firstCursor, firstGroup, groupRows, groupsOf, INPUT, isOffered, openCursor, rowsOf, stopsOf, toReview } from './view'
+import { answerKey, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isOffered, openCursor, rowsOf, stopsOf, toReview } from './view'
 import type { RowView } from './view'
 
 type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; reads?: Open['reads'] }
@@ -35,6 +35,7 @@ export type Event =
   | { type: 'details' }
   | { type: 'help' }
   | { type: 'approve' } // o, or enter on OK
+  | { type: 'no' } // n: no to the row under the cursor
   | { type: 'aside' } // the pane gone: closed for now, the proposal waiting with its answers
   | { type: 'closed' } // the person's close of the pane, by esc, its mark or its key
   | { type: 'resume' } // /frame-loop: the picker again
@@ -50,6 +51,7 @@ export type Effect =
   | { kind: 'approve'; id: string; args: string[] }
   | { kind: 'load'; id: string }
   | { kind: 'submit'; text: string }
+  | { kind: 'decline'; text: string } // OK with rows marked no: they go back as the person's change, nothing built
   | { kind: 'focus'; key?: string } // the pane's ring onto the cursor's stop, or onto the element keyed `key`
   | { kind: 'regain' } // the pane opened again over its close, so it takes the keys back
   | { kind: 'replaced'; id: string; by: string }
@@ -195,7 +197,7 @@ export const step = (s: Picker, e: Event): Step => {
   if (o.writing || o.changed) return same_ // nothing changes under the writer or their change
   const stops = stopsOf(o)
   const rows = rowsOf(o)
-  const row = rows.find(r => r.id === o.cursor)
+  const row = rows.find(r => r.id === o.cursor) ?? groupRows(o).find(r => r.id === o.cursor) // a check's row too
   const ring: Effect[] = [{ kind: 'focus' }]
   switch (e.type) {
     case 'move': { // round again at either end, so no move takes the keyboard out of the picker
@@ -207,6 +209,7 @@ export const step = (s: Picker, e: Event): Step => {
     case 'focus': // the ring moved to a stop of its own; off the line, it closes, nothing sent
       return stops.includes(e.stop) ? set({ cursor: e.stop, changing: '', typed: '' }) : same_
     case 'yes': {
+      if (row?.status === 'No') return set({ declined: declinedOf(o).filter(id => id !== row.id) }, ring) // the no taken back
       if (row?.status !== 'Review') return same_
       const answered = { ...o, answered: [...o.answered, row.id], changing: '', typed: '' }
       // the next row under review after it in the group's own order, else OK in Decide, else the row answered
@@ -231,11 +234,14 @@ export const step = (s: Picker, e: Event): Step => {
       return stops.includes(o.cursor) && o.cursor !== 'ok' ? set({ details: o.details === o.cursor ? '' : o.cursor }, ring) : same_
     case 'help':
       return set({ help: !o.help }, ring)
+    case 'no': // n: no to the row under the cursor, any but what was found; OK then sends the noes back
+      return row && groupOf(o) !== 'found' && row.status !== 'No' ? set({ declined: [...declinedOf(o), row.id] }, ring) : same_
     case 'approve':
       // from any group: Decide is shown, its OK saying the plan is being written, and any refusal under it; never
       // while their change line holds words, which they have not sent
       if (o.changing && o.typed.trim()) return same_
       if (o.waits) return same_ // a call is out: OK waits, drawn dim with why, and acts once it comes back
+      if (declinedOf(o).length) return { state: s, effects: [{ kind: 'decline', text: declineText(o) }] } // nothing built
       return isOffered(o) ? { state: { ...s, open: { ...o, writing: true, failed: '', group: 'decide', cursor: 'ok', details: '', changing: '', typed: '' } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] } : early(o)
   }
   return same_
@@ -287,6 +293,9 @@ export const pickerTold = (s: Picker): string[] =>
   s.ever ? [...s.told, ...(held(s).length ? [`${LABELS.pickerNow} ${pickerLine(s)}`, LABELS.unapprovedTold] : [])] : []
 // What the session is told beside their change: to the row they chose in the pane or to the whole proposal, and what to do
 // with it. A line they send at the host's prompt is a change to the whole, `whole`.
+// The change OK sends where rows are marked no: the lead, then each row they said no to, quoted, in their order.
+export const declineText = (o: Open): string =>
+  [LABELS.noTo, ...[...rowsOf(o), ...groupRows(o, 'checks')].filter(r => r.status === 'No').map(r => `«${r.text.replace(/^\s*\d+[a-z]?\s+/, '').trim()}»`)].join('\n')
 export const changeTold = (o: Open, whole = false): string[] => {
   const row = whole ? undefined : groupRows(o).find(r => r.id === o.changing)
   const to = row ? `${o.id}, ${LABELS.row} “${row.text}”` : o.id

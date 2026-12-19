@@ -176,7 +176,8 @@ The keys, while the pane holds the keyboard:
 
 | Key | Does |
 | --- | --- |
-| `y` | Answers yes to the row under the cursor, and moves to the next one under review. |
+| `y` | Answers yes to the row under the cursor, and moves to the next one under review. On a row marked No, takes the no back. |
+| `n` | Marks the row under the cursor No: any task, piece, question or check, but not what was found. |
 | `enter` | Opens a line under the row. Enter on the empty line confirms a row under review, and words there are your change to the row. |
 | `o` | Approves the plan once nothing is left to review, from any group, as enter on OK, build it does. |
 | `1` to `4` | Shows a group, the cursor on its first row to answer. |
@@ -189,7 +190,7 @@ The keys, while the pane holds the keyboard:
 #### Approving it
 
 - <a id="n5"></a>**You answer every question, and approve the plan whole.** OK, build it is offered only once no row is
-  left to review, and approving writes every row and every check at once. A piece approved with half its checks would
+  left to review, and approving writes every row and every check at once. Where you marked rows No, OK sends them back to the agent as your change, and builds nothing. A piece approved with half its checks would
   pass on the half that remains.
 - **While a command runs.** Your approval cannot be written while the agent's tool call or a check's command runs, so
   a press of OK then waits, dim, with your answers kept, and OK is offered again a moment later. Pressed while the

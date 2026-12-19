@@ -13,7 +13,7 @@ you see        frame-loop · pick · shop
                  1b  Risk: Notes saved before this keep the order they had. OK?       │ Review
                About 36 reader calls.
                  OK, build it
-               y: yes · enter change · 1–4 groups · h: help · esc close
+               y: yes · n: no · enter change · 1–4 groups · h: help · esc close
 
 you press     y
 you press     y
@@ -42,6 +42,8 @@ you see        frame-loop · pick · shop
                a digit  show the tab of that number, as the bar counts the tabs that hold
                anything
                y  yes: answers the row under the cursor and goes to the next under review
+               n  no: marks the row under the cursor no; OK then sends the rows marked no back
+               as your change, and builds nothing
                enter  open a line under the row; enter in the empty line confirms a row under
                review, words send your change, and on OK it builds it
                o  build it, once nothing is left to review
@@ -67,7 +69,7 @@ you see        frame-loop · pick · shop
                ❯ The list tests pass.
                About 36 reader calls.
                  OK, build it
-               o: build · enter change · d: details · 1–4 groups · h: help · esc close
+               n: no · o: build · enter change · d: details · 1–4 groups · h: help · esc close
 
 you press     2
 you see        frame-loop · pick · shop
@@ -78,7 +80,7 @@ you see        frame-loop · pick · shop
                       The list keeps the order notes came in.                         │
                About 36 reader calls.
                  OK, build it
-               o: build · enter change · 1–4 groups · h: help · esc close
+               n: no · o: build · enter change · 1–4 groups · h: help · esc close
 
 you press     o
 you see       I approved the plan: 1 task and 1 command.

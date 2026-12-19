@@ -333,6 +333,9 @@ more · band.test.tsx › page down and page up move the cursor a page of the li
 Asked again because:  · view.spec.ts › a plan laid out again for a mismatch says what brought it back
 Approved elsewhere:  · view.spec.ts › a take-on asks nothing of an extra the other tool kept, and is headed by its own lead
 Yes · band.test.tsx › enter in the empty line answers a row under review yes, as y does; spaces alone are empty
+No · view.spec.ts › n marks a row no, and the row shows No in its status column
+OK, send back the rows marked no · view.spec.ts › n marks a row no, and the row shows No in its status column
+No to these rows: · picker.spec.ts › OK sends the rows marked no back as a change, and builds nothing
 frame-loop · the person’s message is a change to proposal · band.test.tsx › enter on a row opens one line under it with the keyboard in it; enter with words sends their change to that row
 row · band.test.tsx › enter on a row opens one line under it with the keyboard in it; enter with words sends their change to that row
 frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
@@ -356,6 +359,7 @@ contract:  · view.spec.ts › Checks holds each check a row, its command, its p
 command:  · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
 checked as:  · unassigned
 yes · unassigned
+no · view.spec.ts › the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n
 confirm · unassigned
 h · view.spec.ts › h lists every key, wrapped under its first word, and there is no key that closes the picker but esc
 esc · band.test.tsx › h opens the key list; h again closes it on the same mark, whose enter approves, the ring asked for after each drawing
@@ -363,6 +367,7 @@ back, nothing sent · band.test.tsx › a line left open under a row as the keyb
 1–{n} · view.spec.ts › the last line shows only the keys that act at the cursor, and all of them fit one row of 81 columns
 ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end · the-groups
 a digit  show the tab of that number, as the bar counts the tabs that hold anything · the-groups
+n  no: marks the row under the cursor no; OK then sends the rows marked no back as your change, and builds nothing · view.spec.ts › the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n
 enter  open a line under the row; enter in the empty line confirms a row under review, words send your change, and on OK it builds it · the-groups
 esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it · the-groups
 a plan waits · unassigned

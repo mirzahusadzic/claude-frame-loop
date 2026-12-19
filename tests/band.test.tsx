@@ -1075,7 +1075,7 @@ test('the last line is always there: without the keyboard it says how to give it
   await propose()
   const before = await pane($, { isFocused: false })
   expect(before.lines[0]).toBe(`${HEAD} · notes`) // no hint in the header
-  expect(before.lines.at(-1)).toBe(` ${LABELS.hintAll} · ${LABELS.toAnswer} y yes · enter change`) // the task's cursor row has no details: d would do nothing
+  expect(before.lines.at(-1)).toBe(` ${LABELS.hintAll} · ${LABELS.toAnswer} y yes · n no · enter change`) // the task's cursor row has no details: d would do nothing
   expect(await before.ui.find({ key: 'key-y' })).toBeUndefined()
   expect((await before.ui.find({ key: 'c1' }))?.props.autoFocus).toBe(true) // ctrl+x tab: the ring starts on the cursor
   await before.ui.unmount()

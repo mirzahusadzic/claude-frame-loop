@@ -634,7 +634,10 @@ I'd build
 Check
 Review
 Yes
+No
 OK, build it
+OK, send back the rows marked no
+No to these rows:
 frame-loop · the person’s message is a change to proposal
 row
 nothing approved
@@ -661,6 +664,7 @@ I said yes to:
 command: 
 checked as: 
 yes
+no
 enter
 change
 confirm
@@ -689,6 +693,7 @@ You take on by approving
 pgup pgdn  move a page up or down the list
 a digit  show the tab of that number, as the bar counts the tabs that hold anything
 y  yes: answers the row under the cursor and goes to the next under review
+n  no: marks the row under the cursor no; OK then sends the rows marked no back as your change, and builds nothing
 enter  open a line under the row; enter in the empty line confirms a row under review, words send your change, and on OK it builds it
 o  build it, once nothing is left to review
 d  the details of the row: its pieces, their parts and their checks

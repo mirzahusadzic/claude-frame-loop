@@ -5036,7 +5036,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide 2    2: Work 1    3: Found 1    4: Checks 1\n To answer\n ❯ 1a  You said order; I take it as the time added. OK?                 │ Review\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Review\n About 36 reader calls.\n   OK, build it\n y: yes · enter change · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide 2    2: Work 1    3: Found 1    4: Checks 1\n To answer\n ❯ 1a  You said order; I take it as the time added. OK?                 │ Review\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Review\n About 36 reader calls.\n   OK, build it\n y: yes · n: no · enter change · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {
@@ -5128,7 +5128,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide    2: Work 1    3: Found 1    4: Checks 1\n To answer\n   1a  You said order; I take it as the time added. OK?                 │ Yes\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes\n About 36 reader calls.\n ❯ OK, build it\n ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it\n in Decide, round again at either end\n pgup pgdn  move a page up or down the list\n a digit  show the tab of that number, as the bar counts the tabs that hold\n anything\n y  yes: answers the row under the cursor and goes to the next under review\n enter  open a line under the row; enter in the empty line confirms a row under\n review, words send your change, and on OK it builds it\n o  build it, once nothing is left to review\n d  the details of the row: its pieces, their parts and their checks\n h  this list; h again closes it\n esc  close this list, or the picker for now, nothing approved; /frame-loop\n reopens the picker as you left it\n h: close it · esc close it"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide    2: Work 1    3: Found 1    4: Checks 1\n To answer\n   1a  You said order; I take it as the time added. OK?                 │ Yes\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes\n About 36 reader calls.\n ❯ OK, build it\n ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it\n in Decide, round again at either end\n pgup pgdn  move a page up or down the list\n a digit  show the tab of that number, as the bar counts the tabs that hold\n anything\n y  yes: answers the row under the cursor and goes to the next under review\n n  no: marks the row under the cursor no; OK then sends the rows marked no back\n as your change, and builds nothing\n enter  open a line under the row; enter in the empty line confirms a row under\n review, words send your change, and on OK it builds it\n o  build it, once nothing is left to review\n d  the details of the row: its pieces, their parts and their checks\n h  this list; h again closes it\n esc  close this list, or the picker for now, nothing approved; /frame-loop\n reopens the picker as you left it\n h: close it · esc close it"
      }
     ],
     "step": {
@@ -5220,7 +5220,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide    2: Work 1    3: Found 1  ❯ 4: Checks 1\n ❯ The list tests pass.\n About 36 reader calls.\n   OK, build it\n o: build · enter change · d: details · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide    2: Work 1    3: Found 1  ❯ 4: Checks 1\n ❯ The list tests pass.\n About 36 reader calls.\n   OK, build it\n n: no · o: build · enter change · d: details · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {
@@ -5284,7 +5284,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    3: Found 1    4: Checks 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n ❯ 1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n About 36 reader calls.\n   OK, build it\n o: build · enter change · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    3: Found 1    4: Checks 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n ❯ 1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n About 36 reader calls.\n   OK, build it\n n: no · o: build · enter change · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {
@@ -6276,7 +6276,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ No task is made of them. Leave them out?                         │\n About {calls} reader calls.\n   OK, build it\n y: yes · enter change · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ No task is made of them. Leave them out?                         │\n About {calls} reader calls.\n   OK, build it\n y: yes · n: no · enter change · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {
@@ -7003,7 +7003,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ No task is made of them. Leave them out?                         │\n About {calls} reader calls.\n   OK, build it\n y: yes · enter change · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ No task is made of them. Leave them out?                         │\n About {calls} reader calls.\n   OK, build it\n y: yes · n: no · enter change · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {

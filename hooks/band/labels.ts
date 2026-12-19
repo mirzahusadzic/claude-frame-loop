@@ -29,10 +29,13 @@ export const LABELS = {
   // The status words at the right edge, and the marks of the path, the note and the cursor.
   review: 'Review',
   yes: 'Yes',
+  no: 'No', // a row the person said no to, with n: OK then sends it back as their change
   note: '↳ ',
   cursor: '❯',
   down: ' → ',
   ok: 'OK, build it',
+  okDecline: 'OK, send back the rows marked no',
+  noTo: 'No to these rows:', // the change OK sends where rows are marked no, each row quoted on a line under it
   // A line the person sends at the host's prompt while the picker is open: their change, to the row they chose or to the
   // whole proposal, as the session is told it beside their line, which reaches it as they typed it.
   change: 'frame-loop · the person’s message is a change to proposal',
@@ -75,6 +78,7 @@ export const LABELS = {
   // The last line while the pane holds the keys: each key that applies now, and its meaning; and the full list.
   keys: {
     y: 'yes',
+    n: 'no',
     enter: 'enter',
     change: 'change',
     confirm: 'confirm',
@@ -104,6 +108,7 @@ export const LABELS = {
     'pgup pgdn  move a page up or down the list',
     'a digit  show the tab of that number, as the bar counts the tabs that hold anything',
     'y  yes: answers the row under the cursor and goes to the next under review',
+    'n  no: marks the row under the cursor no; OK then sends the rows marked no back as your change, and builds nothing',
     'enter  open a line under the row; enter in the empty line confirms a row under review, words send your ' +
       'change, and on OK it builds it',
     'o  build it, once nothing is left to review',
