@@ -32,6 +32,7 @@ PIECE_KEYS = ("found", "ledger")  # a proposal of pieces keeps the items found a
 NAMED = re.compile(r"(\d+)\.json")  # a proposal's own name
 PROPOSAL_BYTES = 1 << 20  # a proposal is read up to this, and none past it
 AMEND = "amend"  # what an amend of one check keeps beside the plan it rebuilds: whose it is and what it rests on
+CLOSES = "closes"  # a new plan past the open ones a frame holds: each open plan it may close as it stands, to make room
 AMEND_KEYS = ("target", "replaces", "by", "piece", "base")
 
 
@@ -245,6 +246,7 @@ def tick(
     finished=frozenset(),
     finished_from: Optional[dict] = None,
     finished_now=None,
+    closes=(),
 ) -> Ticked:
     """Writes what the person picked of a proposal into the frame file, with the proposal's holds, and ticks it all
     as theirs, all of it under the watch's lock, so that nothing is read here that another hand changes before it is
@@ -266,7 +268,12 @@ def tick(
                 raise Refused(words.AMEND_STALE)
         plan = proposal["plan"] if "plan" in proposal else shown(raw)[:16]
         current, current_from = finished_now() if finished_now is not None else (finished, finished_from)
-        done, digests, sets = _written(project, where, proposal, ticked, plan, set(current), current_from, seen)
+        offered = {each["plan"] for each in proposal.get(CLOSES) or []}
+        if not set(closes) <= offered:  # only a plan this proposal offered to close, as the picker showed it
+            raise Refused(words.NOT_SHOWN)
+        done, digests, sets = _written(
+            project, where, proposal, ticked, plan, set(current), current_from, seen, set(closes)
+        )
         wrote = [path.relative_to(project).as_posix() for path in done.written] + [approval.FILE]
         return watch.Wrote(done, wrote, digests, sets, unticked=list(done.unticked))
 
@@ -282,7 +289,10 @@ def _written(
     finished: set,
     finished_from: Optional[dict] = None,
     journal_id: str = "",
+    closing=frozenset(),
 ) -> tuple:
+    """The approval written: `closing`, the open plans the person said yes to closing as they stand, leave the frame
+    beside it as the finished ones do, so a plan past the open ones has its room."""
     place, tree = proposal["place"], claims.load(project)
     earlier = place == "" and claims.earlier(tree) is not None  # kept beside the plan, never written over
     items = _picked(proposal, ticked)
@@ -293,7 +303,7 @@ def _written(
             raise Refused(words.UNWRITTEN)
         record = approval.read(where)  # the plans approved elsewhere wait apart, and count toward no limit
         waiting = approval.unnamed(tree.frames.get(""), record.ticks, record.sets) if record.fault is None else set()
-        frames, after, leaving = _framed(project, tree, proposal, items, plan, finished, waiting)
+        frames, after, leaving = _framed(project, tree, proposal, items, plan, set(finished) | set(closing), waiting)
         now = claims.load(project)
         if (now.frames.get(place), now.faults.get(place)) == (tree.frames.get(place), tree.faults.get(place)):
             break
@@ -624,16 +634,48 @@ def drop_journal(where: Path) -> None:
         pass
 
 
-OPEN_PLANS = 2  # the most plans a frame holds open at once: a third waits for one to finish
+OPEN_PLANS = 2  # the most plans a frame holds open at once: a third makes room by a close the person picks
 
 
 def _full(tree: claims.Tree, place: str, frame: dict, waiting=frozenset()) -> Optional[int]:
     """How many plans stay open beside a plan this frame adds past OPEN_PLANS, the finished ones retired and those
     approved elsewhere and `waiting` apart left out, as nothing counts them; None where it adds none, so a frame that
     held more before may still close or lay out again what it holds, and never grow."""
+    beside = _beside(tree, place, frame, waiting)
+    return None if beside is None else len(beside)
+
+
+def _beside(tree: claims.Tree, place: str, frame: dict, waiting=frozenset()) -> Optional[list]:
+    """The plans that stay open beside a plan this frame adds past OPEN_PLANS, in the frame's order; None where it
+    adds none or stays within the bound."""
     held = claims.plans(frame) - set(waiting)
     added = held - claims.plans(tree.frames.get(place) or {})
-    return len(held - added) if added and len(held) > OPEN_PLANS else None
+    if not added or len(held) <= OPEN_PLANS:
+        return None
+    order = [claims.plan_of(row) for row in frame["claims"]]
+    return [plan for plan in dict.fromkeys(order) if plan in held - added]
+
+
+def closes_offered(project: Path, proposal: dict, finished=frozenset(), waiting=frozenset()) -> list:
+    """For a new plan past the open ones a frame holds, each open plan beside it it may close as it stands, by its
+    plan and the words of its first task (else its first row); none where there is room, or for a plan laid out
+    again, which adds no plan. Where none can be offered, the plan is refused as before, the frame full."""
+    if proposal.get("kind") != "piece" or proposal.get("reason") is not None or "plan" in proposal:
+        return []
+    tree, place = claims.load(project), proposal["place"]
+    if place in tree.faults:
+        return []
+    frames, _ = _composed(tree, proposal, list(proposal["items"]), "0" * 16, set(finished))
+    beside = _beside(tree, place, frames[place], waiting) or []
+    root = tree.frames.get(place) or claims.empty_pieces(place)
+
+    def first(plan: str) -> str:
+        rows = claims.only(root, plan)["claims"]
+        tasks = [row for row in rows if row["owner"] == "parts"]
+        return (tasks or rows)[0]["words"]
+
+    # the joined plan of an earlier release's frame has no id to name it by, so it is closed by its tasks alone
+    return [{"plan": plan, "words": first(plan)} for plan in beside if plan and claims.only(root, plan)["claims"]]
 
 
 def _framed(
@@ -703,10 +745,10 @@ def left_out(project: Path, proposal: dict, finished=frozenset(), waiting=frozen
     plan = proposal["plan"] if "plan" in proposal else "0" * 16  # a new plan's id is made from the bytes shown
     frames, _ = _composed(tree, proposal, list(proposal["items"]), plan, set(finished))  # retired, as approval does
     full = _full(tree, place, frames[place], waiting)
-    if full is not None:
+    if full is not None and not proposal.get(CLOSES):  # one that offers a close makes its room at approval
         return [words.ledger_left_out(words.plans_full(full))]
     after = claims.load(project, instead=frames)
-    if place in after.frames:
+    if place in after.frames or full is not None:
         return []
     return [words.ledger_left_out(claims.broken(frames[place]) or after.faults[place])]
 
@@ -1160,7 +1202,9 @@ def _form(proposal) -> None:
     closing = isinstance(proposal, dict) and proposal.get("kind") == CLOSE
     taking = isinstance(proposal, dict) and proposal.get("kind") == TAKE
     more = PIECE_KEYS if built else ((claims.FOUND,) if closing or taking else ())
-    claims.keys_of(proposal, words.PROPOSAL_ITSELF, KEYS + more, ("id", "plan", AMEND) if built else ("id", "plan"))
+    claims.keys_of(
+        proposal, words.PROPOSAL_ITSELF, KEYS + more, ("id", "plan", AMEND, CLOSES) if built else ("id", "plan")
+    )
     claims.need(proposal["kind"] in KINDS, "kind", "kind", proposal["kind"])
     claims.need(claims.is_place(proposal["place"]), "place", "place", proposal["place"])
     claims.need(proposal["place"] == "", "place", "piece-root", proposal["place"])  # flat work: a piece at the root
@@ -1197,6 +1241,13 @@ def _form(proposal) -> None:
         for key in AMEND_KEYS:
             claims.one_line(proposal[AMEND][key], f"{AMEND}.{key}")
         claims.need("plan" in proposal, "plan", "line", proposal.get("plan"))
+    if CLOSES in proposal:  # a new plan's offer to close open ones as they stand, each by its plan and first task
+        claims.need(isinstance(proposal[CLOSES], list) and proposal[CLOSES], CLOSES, "list", proposal[CLOSES])
+        claims.need(proposal["reason"] is None and "plan" not in proposal, CLOSES, "new-plan", proposal[CLOSES])
+        for n, each in enumerate(proposal[CLOSES]):
+            claims.keys_of(each, f"{CLOSES}[{n}]", ("plan", "words"))
+            claims.one_line(each["plan"], f"{CLOSES}[{n}].plan")
+            claims.one_line(each["words"], f"{CLOSES}[{n}].words")
 
 
 def _close_form(proposal: dict) -> None:

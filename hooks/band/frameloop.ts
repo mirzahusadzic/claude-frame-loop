@@ -33,7 +33,12 @@ export const argvOf = (root: string, verb: string, args: readonly string[] = [],
   [...(windows ? ['bash'] : []), pathOf(root, 'hooks', 'hand.sh'), verb, ...args]
 
 // approve <id> --ticked 0,1,2: the plan approved whole, every item, as shown.
-export const approveArgs = (o: Open): string[] => [o.id, '--ticked', o.proposal.items.map((_, i) => String(i)).join(','), '--shown', o.shown]
+// The person's approval as `approve` takes it: every row ticked, the bytes shown, and each open plan they said yes to
+// closing as it stands, to make room for this one
+export const approveArgs = (o: Open): string[] => {
+  const closes = (o.proposal.closes ?? []).filter((_, i) => o.answered.includes(`x${i}`)).map(c => c.plan)
+  return [o.id, '--ticked', o.proposal.items.map((_, i) => String(i)).join(','), '--shown', o.shown, ...(closes.length ? ['--closes', closes.join(',')] : [])]
+}
 
 // A proposal as `show` answers it, with the digest it was shown by, the switch of the check as it read it, and each
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
@@ -272,6 +277,9 @@ const restingOn = (rests: unknown, items: Ledger, above: Set<string>, resolved: 
 }
 // What a row of a plan is in the build: its item's id, the ids a piece's own row rests on, its parts, each with the row
 // above its question belongs under.
+// The open plans a plan past the two may close, each by its plan and the words of its first task
+const closesOf = (x: unknown): { plan: string; words: string }[] =>
+  list(x).map(obj).map(c => ({ plan: str(c.plan), words: str(c.words) })).filter(c => c.plan && c.words)
 const pieceOf = (x: unknown, items: Ledger, above: Set<string>, resolved: Map<string, string>) => {
   const l = obj(obj(x).ledger)
   return {
@@ -316,6 +324,7 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
   return {
     id, kind: str(p.kind), place: str(p.place), items: list(p.items).map(each => itemOf(each, ledger, above, resolved, resting)),
     ...(str(obj(p.ledger).asked) ? { asked: str(obj(p.ledger).asked) } : {}),
+    ...(closesOf(p.closes).length ? { closes: closesOf(p.closes) } : {}),
     holds: list(p.holds).map(holdOf), reason: r && { words: str(r.words), about },
     found: found.map(f => ({
       lid: str(f.id), words: str(f.words), declared: f.provenance === 'declared', rested: rested.has(str(f.id)),

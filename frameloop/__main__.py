@@ -242,6 +242,8 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None) -> int:
         gone = set(finished) - {target}
         live = claims.without(scope, gone) if scope is not None else None
         held = {**held, **(more or {})}
+        offered = proposal.closes_offered(project, held, finished, seen.apart)
+        held = {**held, proposal.CLOSES: offered} if offered else held  # past the open plans: a close makes room
         found = proposal.faults(held) or _reason(project, held) or ledger.taken(live, held)
         # never offered where the writer would refuse it, with the finished plans the approval would retire
         found = (
@@ -577,7 +579,7 @@ def _plan_at(held: dict, plan: Optional[str]) -> dict:
     return held if plan is None else {**held, "plan": plan}
 
 
-def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
+def approve(ref: str, ticked: list[int], seen: Optional[str], closes=()) -> int:
     """The person's pick written and ticked, where the proposal is what the picker showed it by, `seen`; with no
     such digest, nothing is written, since what the person saw is not known. Its sentence is the
     plan in the person's voice; its pieces' handles go to the session."""
@@ -602,6 +604,7 @@ def approve(ref: str, ticked: list[int], seen: Optional[str]) -> int:
                 seen,
                 strict=True,
                 finished_now=finished_now,
+                closes=closes,
             )
         except proposal.Refused as refusal:
             refused = refusal.args[0]
@@ -914,15 +917,15 @@ def _waits(rest: list[str]) -> Optional[tuple]:
 
 
 def _picked(rest: list[str]) -> Optional[tuple]:
-    """--ticked and --shown, each at most once and in either order; None where they are not so."""
+    """--ticked, --shown and --closes, each at most once and in any order; None where they are not so."""
     given = dict(zip(rest[::2], rest[1::2]))
-    if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= {"--ticked", "--shown"}:
+    if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= {"--ticked", "--shown", "--closes"}:
         return None
     try:
         ticked = [int(n) for n in given.get("--ticked", "").split(",") if n.strip()]
     except ValueError:
         return None
-    return ticked, given.get("--shown")
+    return ticked, given.get("--shown"), [plan for plan in given.get("--closes", "").split(",") if plan.strip()]
 
 
 # The prompt and its digest, given beside the faults of a whole answer sent with no prompt seen for its request, so the

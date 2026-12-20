@@ -391,12 +391,12 @@ class PlanTests(unittest.TestCase):
         # as recorded, it laid the plan out again without the year piece's interpretation, a reframe by the rule
         self.closed(self.after_23(), 25)
 
-    def test_a_third_open_plan_of_the_records_waits_for_one_to_finish(self):
+    def test_a_third_open_plan_of_the_records_is_offered_with_a_close_of_each(self):
         project = self.after_25()  # plans 23 and 25 open
         for number in (26, 27):
             _, said = project.replay(number)
-            self.assertIsNone(said["id"], said)
-            self.assertEqual(said["faults"], [words.ledger_left_out(words.plans_full(2))])
+            self.assertEqual(said["faults"], [], said)
+            self.assertIsNotNone(said["id"], said)  # kept, its room made by a close the person picks
 
     def test_plan_26_of_the_hello_flag_is_kept_without_rewriting_another_row(self):
         self.kept(self.with_one_open(), 26)

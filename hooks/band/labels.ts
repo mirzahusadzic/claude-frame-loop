@@ -46,6 +46,7 @@ export const LABELS = {
     'answer it; it opens again unchanged · asked to drop it → withdraw it',
   writing: 'writing…',
   okLeft: 'Left to answer before OK: {n}', // under OK pressed while rows are still to answer, until none is
+  okRoom: 'Say yes to closing one plan before OK', // under OK pressed while every close was answered no
   okWaits: 'OK waits while a command runs',
   // A proposal of pieces as the person reads it: what they asked for, each with its pieces under its details; the
   // questions and the extras under the row they belong to; and every check on one row.
@@ -64,6 +65,8 @@ export const LABELS = {
   yourWords: 'Your words: ',
   noTask: 'No task is made of them. Leave them out?',
   leftOut: 'Left out: ',
+  // a plan past the two a frame holds open: one row for each open plan, n keeping that plan open
+  closePlan: 'Close the plan of «{words}» as it stands, to make room?',
   // The request a plan answers: a paste kept as one line with its size, and the earlier lines the bound left out.
   pastedLines: 'lines pasted',
   earlierLeftOut: ['earlier line left out', 'earlier lines left out'],

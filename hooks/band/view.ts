@@ -41,6 +41,7 @@ export type Status = '' | 'Review' | 'Yes' | 'No'
 // item rests on, drawn at the right.
 export type RowView = {
   id: string; text: string; status: Status; notes: string[]; details: string[]; hang?: number; before?: boolean; risk?: true; leave?: true; files?: string[]
+  close?: string // the plan a close row would close as it stands
 }
 
 const isOn = (o: Open) => o.check === 'on'
@@ -167,6 +168,10 @@ export const rowsOf = (o: Open): RowView[] => {
   ;(o.leaves ?? []).forEach((said, i) => {
     rows.push({ ...row(`l${i}`, `${LABELS.leftOut}${withAsk(shown(said), LABELS.isOk)}`, [], [], true), leave: true as const })
   })
+  // a plan past the two a frame holds open: each open plan it may close, yes closing it, no keeping it open
+  ;(p.closes ?? []).forEach((c, i) => {
+    rows.push({ ...row(`x${i}`, LABELS.closePlan.replace('{words}', shown(c.words)), [], [], true), close: c.plan })
+  })
   return rows
 }
 // What a contract joins: its provider, then the pieces that use it.
@@ -188,6 +193,14 @@ export const groupOf = (o: Open): Group => (o.group && o.group !== 'decide' && g
 export const isRisk = (r: RowView) => !!r.risk
 // An omitted row, which they answer yes as any question, drawn after every risk under the same heading.
 export const isLeave = (r: RowView) => !!r.leave
+// What the person takes on by approving, under its own heading in Decide: a risk, a row left out, a plan closed
+const takes = (r: RowView) => isRisk(r) || isLeave(r) || !!r.close
+// The rows marked no that go back as the person's change: a close marked no keeps its plan open, and sends nothing
+export const sentBack = (o: Open): string[] => declinedOf(o).filter(id => !/^x\d+$/.test(id))
+// The plans a yes closes as they stand, in the order offered
+export const closing = (o: Open): string[] => (o.proposal.closes ?? []).filter((_, i) => o.answered.includes(`x${i}`)).map(c => c.plan)
+// Room for the plan: none was asked for, or one close was said yes to
+export const roomMade = (o: Open) => !(o.proposal.closes ?? []).length || closing(o).length > 0
 // The group a proposal opens on: Decide where there is anything to answer, Work where there is not, so no plan is
 // approved without a task seen.
 export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => r.status === 'Review') ? 'decide' : 'work')
@@ -198,7 +211,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   if (p.amend && g !== 'decide') return [] // an amend is its one row in Decide: nothing else of the plan changes
   if (g === 'decide') {
     const asks = rowsOf(o).filter(r => r.status !== '')
-    return [...asks.filter(r => !isRisk(r) && !isLeave(r)), ...asks.filter(isRisk), ...asks.filter(isLeave)]
+    return [...asks.filter(r => !takes(r)), ...asks.filter(isRisk), ...asks.filter(isLeave), ...asks.filter(r => !!r.close)]
   }
   if (g === 'work') return rowsOf(o).filter(r => /^[cw]\d+$/.test(r.id))
   const plain = (id: string, text: string, details: string[] = []): RowView => ({ id, text, status: '', notes: [], details, hang: 2 })
@@ -244,7 +257,7 @@ export const INPUT = 'input'
 export const stopsOf = (o: Open): string[] => [...groupRows(o).map(r => r.id), ...(okShown(o) ? ['ok'] : [])]
 export const toReview = (o: Open) => rowsOf(o).filter(r => r.status === 'Review')
 // OK is offered once nothing is left to review.
-export const isOffered = (o: Open) => !o.writing && (toReview(o).length === 0 || declinedOf(o).length > 0) // or sends the noes
+export const isOffered = (o: Open) => !o.writing && ((toReview(o).length === 0 && roomMade(o)) || sentBack(o).length > 0) // or sends the noes
 // OK stands in Decide, and under the rows of every group once nothing is left to answer, so enter builds from there.
 export const okShown = (o: Open) => groupOf(o) === 'decide' || isOffered(o)
 // Where the cursor opens in the group shown: on its first row under review, else on its first row, else on OK.
@@ -454,7 +467,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   // Decide holds what the person answers, then what they take on by approving, each under its heading
   const all = groupRows(o)
   const headed = (r: RowView, i: number): string =>
-    shownGroup !== 'decide' ? '' : i === 0 && !isRisk(r) && !isLeave(r) ? LABELS.decideAsks : (isRisk(r) || isLeave(r)) && (i === 0 || (!isRisk(all[i - 1]!) && !isLeave(all[i - 1]!))) ? LABELS.decideTakes : ''
+    shownGroup !== 'decide' ? '' : i === 0 && !takes(r) ? LABELS.decideAsks : takes(r) && (i === 0 || !takes(all[i - 1]!)) ? LABELS.decideTakes : ''
   // in Decide the rows' names stand in one column, «1a», «1b» and «3» lined up, the cursor's mark left of them all
   const named = (r: RowView) => /^\s*(\S+)\s{2}(.*)$/s.exec(r.text)
   const column = Math.max(0, ...all.map(r => cells(named(r)?.[1] ?? '')))
@@ -503,11 +516,12 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   const reads = isOn(o) && o.reads && (o.reads.parts || o.reads.tasks || o.reads.calls) && (shownGroup === 'decide' || isOffered(o))
   if (reads) lines.push({ kind: 'reads', segs: [{ text: ` ${readsText(o.reads!.calls)}` }] })
   if (okShown(o)) {
-    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : declinedOf(o).length ? LABELS.okDecline : LABELS.ok
+    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : sentBack(o).length ? LABELS.okDecline : LABELS.ok
     lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: okText, ...(o.waits && !o.writing ? { tone: 'dim' as const } : {}) }], ...on('ok') })
   }
   const early = o.early && !o.writing ? toReview(o).length : 0 // OK pressed early: what is left, until none is
   if (okShown(o) && early) lines.push({ kind: 'writer', segs: [{ text: ` ${LABELS.okLeft.replace('{n}', String(early))}` }] })
+  else if (okShown(o) && o.early && !o.writing && !roomMade(o)) lines.push({ kind: 'writer', segs: [{ text: ` ${LABELS.okRoom}` }] })
   if (o.failed) for (const piece of wrap(shown(o.failed), w - 2)) lines.push({ kind: 'writer', segs: [{ text: ` ${piece}` }] }) // its own head
   lines.push({ kind: 'blank', segs: [{ text: '' }] })
   // every row but the cursor's is a shade quieter

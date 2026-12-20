@@ -11,9 +11,9 @@ import unittest
 from pathlib import Path
 
 from scene import ROOT, Scene, by_command, declared, entry, lay, on_item
-from test_plans import PA, command_plan
+from test_plans import PA, approve, command_plan
 
-from frameloop import ledger, machine, words
+from frameloop import claims, ledger, machine, words
 
 _SPEC = importlib.util.spec_from_file_location("told", ROOT / "scripts" / "told.py")  # by its path: no package
 told = importlib.util.module_from_spec(_SPEC)
@@ -191,6 +191,30 @@ class ShortAnswerTests(unittest.TestCase):
                 self.assertIn("5 seconds", said)
                 self.assertIn("within 10", said)
                 self.assertIn("apart, after approval", said)
+
+    def test_a_third_plan_asks_to_close_an_open_one(self):
+        scene = Scene(self)
+        approve(scene, command_plan("Count", PA, "A1", "The count passes."))
+        approve(scene, command_plan("Tags", "Every note keeps its tags.", "B1", "The tags pass."))
+        first, second = list(dict.fromkeys(claims.plan_of(row) for row in scene.framed("")["claims"]))
+        said = scene.propose(
+            command_plan("Search", "The list can be searched.", "C1", "The search passes."), current=True
+        )
+        self.assertIsNotNone(said["id"], said)  # kept, never refused for a full frame
+        offered = json.loads(Path(said["path"]).read_text("utf-8"))["closes"]
+        self.assertEqual(
+            offered, [{"plan": first, "words": PA}, {"plan": second, "words": "Every note keeps its tags."}]
+        )
+        code, refused = scene.approving(said["id"], "--ticked", "0")  # no close said yes to: no room, nothing written
+        self.assertEqual((code, refused["said"]), (1, words.frame_full(2)))
+        code, answer = scene.approving(said["id"], "--ticked", "0", "--closes", first)
+        self.assertEqual(code, 0, answer)
+        plans = set(claims.plan_of(row) for row in scene.framed("")["claims"])
+        self.assertNotIn(first, plans)  # closed as it stood, and retired beside the frame
+        self.assertIn(second, plans)
+        self.assertEqual(len(plans), 2)
+        retired = list((scene.project / claims.FRAME / claims.RETIRED).glob("*.json"))
+        self.assertTrue(any(json.loads(path.read_text("utf-8"))["plan"] == first for path in retired))
 
 
 if __name__ == "__main__":

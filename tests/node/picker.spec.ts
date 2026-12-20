@@ -524,3 +524,26 @@ test('o is a key whenever the picker holds the keys: early it builds nothing, of
   assert.equal(paneKey(ready, 'y'), null) // every other key is left to the Buttons
   assert.equal(paneKey(EMPTY, 'o'), null) // no picker, no key
 })
+
+test('a plan past the two open asks to close each, n keeping one open, a yes making room, and OK sends the closes', () => {
+  const [a, b] = ['a'.repeat(16), 'b'.repeat(16)]
+  const raw = { ...PLAN, closes: [{ plan: a, words: 'Notes keep the order they came in.' }, { plan: b, words: 'Every note keeps its tags.' }] }
+  let s = run([proposed(raw)]).state
+  const closes = rowsOf(s.open!).filter(r => r.close)
+  assert.deepEqual(closes.map(r => [r.id, r.text, r.status]), [
+    ['x0', LABELS.closePlan.replace('{words}', 'Notes keep the order they came in.'), 'Review'],
+    ['x1', LABELS.closePlan.replace('{words}', 'Every note keeps its tags.'), 'Review'],
+  ])
+  const others = rowsOf(s.open!).filter(r => r.status === 'Review' && !r.close).length
+  for (let i = 0; i < others; i++) s = step(s, { type: 'yes' }).state // every other row answered
+  s = run([{ type: 'go', stop: 'x0' }, { type: 'no' }, { type: 'go', stop: 'x1' }, { type: 'no' }], s).state
+  const none = step(s, { type: 'approve' })
+  assert.deepEqual(none.effects, []) // both kept open: no room, nothing built and nothing sent back
+  assert.ok(plain(screen(none.state.open!, 78, 'notes', '', false, true)).includes(` ${LABELS.okRoom}`))
+  s = run([{ type: 'go', stop: 'x1' }, { type: 'yes' }, { type: 'go', stop: 'x1' }, { type: 'yes' }], s).state // no taken back, then yes
+  const built = step(s, { type: 'approve' })
+  assert.equal(built.effects[0]?.kind, 'approve')
+  const args = (built.effects[0] as { args: string[] }).args
+  assert.deepEqual(args.slice(-2), ['--closes', b]) // only the plan said yes to
+})
+

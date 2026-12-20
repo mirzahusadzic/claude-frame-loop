@@ -28,6 +28,8 @@ export type Proposal = {
   found: Found[]
   // the request the plan answers, by which a task the session worded asks and one quoting the person stands
   asked?: string
+  // a plan past the two a frame holds open: each open plan it may close as it stands to make room, by its first task
+  closes?: { plan: string; words: string }[]
   // an amend: the row it checks by a command, the words the reading it replaces read, and the command
   amend?: { target: string; base: string; replaces: string; piece: string; words: string; reads: string; command: string }
 }
