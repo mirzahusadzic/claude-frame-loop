@@ -1174,7 +1174,7 @@ def _dismissed(proposal: dict) -> dict:
     reason = proposal["reason"]
     if reason is None or not reason.get("kept"):
         return {}
-    kept = [item for item in proposal["items"] if item["owner"] == "parts" and item["words"] == reason["about"]]
+    kept = [item for item in proposal["items"] if item["owner"] == "parts" and item["words"] in abouts(reason)]
     return {each["words"]: words.RECOIL_DISMISSED.format(words=words.unseparated(reason["words"])) for each in kept}
 
 
@@ -1226,8 +1226,9 @@ def _form(proposal) -> None:
             claims.need(len(abouts(proposal["reason"])) > 0, "reason.about", "lines", proposal["reason"]["about"])
             for each in abouts(proposal["reason"]):
                 claims.one_line(each, "reason.about")
-        else:
-            claims.one_line(proposal["reason"]["about"], "reason.about")
+        else:  # a plan laid out again names one row, or several of one plan
+            for each in abouts(proposal["reason"]) or [proposal["reason"]["about"]]:
+                claims.one_line(each, "reason.about")
         if closing:
             _close_form(proposal)
         if taking:

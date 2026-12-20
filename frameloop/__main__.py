@@ -202,9 +202,6 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None) -> int:
         return _take_laid(project, draft, root, taken)
     if _close_draft(draft, root):  # the frame already holds every row the named tasks need
         return _close_laid(project, draft, root)
-    if _listed_with_items(draft):  # with items, a reason is about one row: a list of them is a close's alone
-        why = words.reason_unknown(json.dumps(draft["reason"]["about"], ensure_ascii=False), "")
-        return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
     if _task_left_out(draft, root):  # pieces without the task they serve are neither a reframe nor a close
         why = words.reason_alone(", ".join(proposal.abouts(draft["reason"])), "")
         return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
@@ -226,6 +223,9 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None) -> int:
         target = _about_plan(root, about) if about is not None else None
         held = _plan_at(held, target)
         scope = claims.only(root, target) if root is not None and target is not None else root
+        named = ledger.stranded(scope, draft, held)
+        if named is not draft:  # an id of its plan under a task it leaves as it is: named anew, so that task keeps it
+            draft, held = named, _plan_at(ledger.proposal_of(named), target)
         if held["reason"] is not None and scope is not None and not ledger.stands(scope, held, held["reason"]["about"]):
             adopted = ledger.adopted(
                 scope, draft
@@ -421,14 +421,6 @@ def _close_draft(draft: dict, root: Optional[dict]) -> bool:
     )
 
 
-def _listed_with_items(draft: dict) -> bool:
-    """Whether items come with a reason about a list: a reframe is about one row, and only a close names several."""
-    reason, items = draft.get("reason"), draft.get("items")
-    return (
-        isinstance(reason, dict) and isinstance(reason.get("about"), list) and isinstance(items, list) and bool(items)
-    )
-
-
 def _task_left_out(draft: dict, root: Optional[dict]) -> bool:
     """Whether items and a reason name tasks that the items leave out, as pieces alone do."""
     reason = draft.get("reason")
@@ -552,22 +544,24 @@ def _reason(project: Path, held: dict) -> list[str]:
     frame = claims.load(project).frames.get(held["place"]) or claims.empty_pieces(held["place"])
     known = [claim["words"] for claim in frame["claims"]]
     known += [part["words"] for claim in frame["claims"] for part in (claim.get("ledger") or {}).get("parts") or []]
-    return [] if reason["about"] in known else [words.reason_unknown(reason["about"], held["place"])]
+    return [words.reason_unknown(each, held["place"]) for each in ledger.abouts(reason["about"]) if each not in known]
 
 
-def _about_plans(frame: Optional[dict], about: str) -> set:
-    """The plans of the rows and parts the words `about` name; none where no row or part of the frame has them."""
+def _about_plans(frame: Optional[dict], about) -> set:
+    """The plans of the rows and parts the words `about` name, one row's or several's; none where no row or part of
+    the frame has them."""
     if frame is None:
         return set()
+    named = ledger.abouts(about)
     return {
         claims.plan_of(claim)
         for claim in frame["claims"]
-        if claim["words"] == about
-        or any(part["words"] == about for part in (claim.get("ledger") or {}).get("parts", []))
+        if claim["words"] in named
+        or any(part["words"] in named for part in (claim.get("ledger") or {}).get("parts", []))
     }
 
 
-def _about_plan(frame: Optional[dict], about: str) -> Optional[str]:
+def _about_plan(frame: Optional[dict], about) -> Optional[str]:
     """The plan of the row or part the words `about` name; None where no row or part of the frame has them, or
     rows and parts of more than one plan do, since those words bind neither."""
     plans = _about_plans(frame, about)

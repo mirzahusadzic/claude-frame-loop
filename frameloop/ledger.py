@@ -396,13 +396,13 @@ def _others(frame: Optional[dict], draft: dict) -> set:
     if frame is None:
         return set()
     reason, target = draft.get("reason"), None
-    about = reason.get("about") if isinstance(reason, dict) else None
-    if isinstance(about, str):
+    named = abouts(reason.get("about")) if isinstance(reason, dict) else []
+    if named:
         plans = {
             claims.plan_of(claim)
             for claim in frame["claims"]
-            if claim["words"] == about
-            or any(part["words"] == about for part in claim.get("ledger", {}).get("parts", []))
+            if claim["words"] in named
+            or any(part["words"] in named for part in claim.get("ledger", {}).get("parts", []))
         }
         target = next(iter(plans)) if len(plans) == 1 else None
     found = set()
@@ -413,6 +413,13 @@ def _others(frame: Optional[dict], draft: dict) -> set:
             labels = thing.get("ledger", {}) if key != claims.FOUND else thing
             found |= {labels.get("id")} | {part.get("id") for part in labels.get("parts", [])}
     return {ident for ident in found if isinstance(ident, str)}
+
+
+def abouts(about) -> list[str]:
+    """The rows a reason's `about` names, by their words: one, or a list of several; none where it is neither."""
+    if isinstance(about, str):
+        return [about]
+    return list(about) if isinstance(about, list) and all(isinstance(each, str) for each in about) else []
 
 
 def _renamed(items: list, others: set) -> dict:
@@ -721,7 +728,7 @@ def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
         if above_ask(item, carried)
     ]
     for row in above:  # a plan as it stands, with the reason about a task: the person may dismiss the mismatch
-        if reason is not None and reason.get("kept") and row["words"] == reason["about"]:
+        if reason is not None and reason.get("kept") and row["words"] in abouts(reason["about"]):
             row["ask"] = words.RECOIL_DISMISS.format(words=words.unseparated(reason["words"]).rstrip("."))
     rows, commands = [], []
     for k, step in enumerate(order):
@@ -861,7 +868,8 @@ def draft_faults(draft) -> list[str]:
         if draft["reason"] is not None:  # held to its form before the build reads it
             claims.keys_of(draft["reason"], "reason", ("words", "about"), ("kept",))
             claims.reason_line(draft["reason"]["words"], "reason.words")
-            claims.one_line(draft["reason"]["about"], "reason.about")
+            for each in abouts(draft["reason"]["about"]) or [draft["reason"]["about"]]:  # one row, or several
+                claims.one_line(each, "reason.about")
     except claims.Unformed as unformed:
         return [words.unformed(unformed)]
     return [words.unformed(unformed) for unformed in form_faults({key: draft[key] for key in KEYS}, "ledger")]
@@ -889,13 +897,16 @@ def _named(frame: dict) -> dict:
     return found
 
 
-def stands(frame: Optional[dict], built: dict, about: Optional[str] = None) -> bool:
+def stands(frame: Optional[dict], built: dict, about=None) -> bool:
     """Whether a plan proposed again lays out again just what a root of pieces holds by the ids it names: each id the
     same thing in the same words, each piece it touches with the same words and the same parts and checks, so that
     approving it changes nothing but what the person says of the mismatch. Where `about` names a task of the plan,
-    only what rests on that task must stand, each as it was and none of it gone: the rest may be reframed beside."""
+    only what rests on that task must stand, each as it was and none of it gone: the rest may be reframed beside.
+    Where it names several rows, each must stand so."""
     if frame is None:
         return False
+    if isinstance(about, list):
+        return bool(about) and all(stands(frame, built, each) for each in about)
     mine = {"claims": built["items"], "holds": built["holds"], "found": built["found"]}
     held, named = _content(frame), _content(mine)
     task = next((c for c in built["items"] if c["owner"] == "parts" and not c["narrows"] and c["words"] == about), None)
@@ -954,12 +965,13 @@ def ids(frame: dict) -> set:
 
 def taken(frame: Optional[dict], built: dict) -> list[str]:
     """Each id of a built proposal that the frame it goes into already gives to something else: a ledger names its
-    items afresh, so one that reuses an id must mean the same thing by it, or take another. So does a plan proposed
-    again with a reason, whose approval takes the place of what its ids name: but for the row its reason is about,
-    which it may give new words in place, an id the frame holds with other words is never another plan's to take."""
+    items afresh, so one that reuses an id must mean the same thing by it, or take another. A plan proposed again with
+    a reason may give its own plan's ids new words or checks in place, the picker asking each again, as `stranded`
+    has named anew each that fell under a task it leaves as it is; an id of another plan is never its to take."""
     if frame is None:
         return []
-    free = _reworded(frame, built["reason"]["about"]) if built.get("reason") is not None else set()
+    plan = built.get("plan")
+    free = _own_ids(frame, plan) if built.get("reason") is not None and plan is not None else set()
     held, mine = _named(frame), _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
     found = [
         words.ledger_id_taken(ident, held[ident][1])
@@ -990,34 +1002,43 @@ def words_once(frame: Optional[dict], built: dict) -> list[str]:
     ]
 
 
-def _reworded(frame: dict, about: str) -> set:
-    """The ids a plan proposed again about the row, piece or part of words `about` may give new words in place: that
-    row's or part's, each task it rests on, and each item under those tasks, its rests, or a check's piece's, reaching
-    them. Another task's own id never, nor anything under another task alone."""
-    by_id, named = _items(frame), _named(frame)
-    tasks = {ident for ident, what in named.items() if what[0] == "row"}  # the rows above the pieces
-    rested = {claim["words"]: _item_rests(claim.get("ledger") or {}) for claim in frame["claims"]}
-    roots = {ident for ident, what in named.items() if what[0] in ("row", "part") and what[1] == about}
-    anchors = roots | (_reaching(by_id, roots | rested.get(about, set())) & tasks)
-    pieces = {hold["ledger"]["id"]: rested.get(hold.get("piece"), set()) for hold in frame["holds"] if "ledger" in hold}
-    return anchors | {
+def _own_ids(frame: dict, plan: str) -> set:
+    """Every item id the frame gives to things of `plan`: its rows above, its pieces' parts, its checks and its items
+    found."""
+    return {
         ident
-        for ident in by_id
-        if ident not in tasks and _reaching(by_id, {ident} | pieces.get(ident, set())) & anchors
+        for key in ("claims", "holds", claims.FOUND)
+        for thing in frame.get(key) or []
+        if claims.plan_of(thing) == plan
+        for ident in _ids_of(thing, key)
     }
 
 
-def _item_rests(labels: dict) -> set:
-    return {ref["id"] for ref in labels.get("rests") or [] if ref["kind"] == "item"}
+def _ids_of(thing: dict, key: str) -> set:
+    labels = thing if key == claims.FOUND else thing.get("ledger") or {}
+    return {each for each in [labels.get("id"), *(part.get("id") for part in labels.get("parts") or [])] if each}
 
 
-def _reaching(by_id: dict, start: set) -> set:
-    """The given ids and every item they rest on, at any depth."""
-    found, edge = set(), set(start)
-    while edge:
-        found |= edge
-        edge = {ident for each in edge for ident in _item_rests(by_id.get(each, {}))} - found
-    return found
+def stranded(frame: Optional[dict], draft: dict, built: dict) -> dict:
+    """A plan proposed again with each id of its own that the frame gives to something else under a task the plan
+    does not lay out again named anew, with each rest and step that names it: that task keeps what it had, and the
+    new words stand beside it. An id under the tasks it lays out again, an extra's, or an item found's, keeps its
+    name, to be given new words in place."""
+    if frame is None or built.get("reason") is None:
+        return draft
+    held, mine = _named(frame), _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
+    laid = {(c.get("ledger") or {}).get("id") for c in built["items"] if c["owner"] == "parts" and not c["narrows"]}
+    roots, used = reach(frame), set(held) | set(mine)
+    renamed: dict = {}
+    for ident, named in mine.items():
+        if held.get(ident, named) == named or held[ident][0] == "found" or roots.get(ident, set()) <= laid:
+            continue
+        n = 2
+        while f"{ident[:28]}.{n}" in used:
+            n += 1
+        renamed[ident] = f"{ident[:28]}.{n}"
+        used.add(renamed[ident])
+    return _named_anew(draft, renamed) if renamed else draft
 
 
 READ = ("seen", "person")  # the parts a piece's done reads, each one claim; the others it reads by none

@@ -87,7 +87,7 @@ class RelaidTests(unittest.TestCase):
         self.assertEqual((scene.project / ROOT).read_bytes(), before)  # the year plan untouched
         self.assertEqual(tasks(scene), sorted([YEAR, WEEK]))
 
-    def test_rows_of_one_task_reworded_in_place_go_through_and_one_from_another_task_goes_back(self):
+    def test_rows_of_one_task_reworded_in_place_go_through_and_one_from_another_task_takes_a_new_name(self):
         scene = self.scene
         first = [
             declared("UP1", TASK),
@@ -107,7 +107,9 @@ class RelaidTests(unittest.TestCase):
         ]
         stray = self.command("E", "The export tests pass.", ["UP1"])  # an id from under the other task
         said = scene.propose(lay([*again, stray], [(P, ["S1", "S2", "C", "E"])], reason=why))
-        self.assertEqual(said["faults"], [words.ledger_id_taken("E", "The viewer tests pass.")])  # that id alone
+        self.assertEqual(said["faults"], [])  # kept, that id alone named anew, so the other task keeps its own
+        kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))["ledger"]
+        self.assertEqual([item["id"] for item in kept["items"]], ["UP1", "S1", "S2", "C", "E.2"])
         said = scene.propose(lay(again, [(P, ["S1", "S2", "C"])], reason=why))
         self.assertEqual(said["faults"], [])
         code, answer = scene.approving(said["id"], "--ticked", "0,1")

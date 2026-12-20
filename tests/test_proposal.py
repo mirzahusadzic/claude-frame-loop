@@ -168,15 +168,19 @@ class ProposeTests(unittest.TestCase):
                 if not kept_:
                     self.assertEqual(said["faults"], [words.reason_unknown(about, "")])
 
-    def test_a_reframe_about_several_rows_is_told_what_each_road_of_a_reason_takes(self):
-        """Items with a reason about a list: a reframe is about one row, and only a reason alone names several, so the
-        answer says what each road takes, never that the words must be on one line."""
+    def test_a_reframe_about_several_rows_of_one_plan_is_kept_and_an_unknown_one_is_named(self):
+        """Items with a reason about a list: rows of one plan, each named, as a mismatch may be about two of them; a
+        row no plan holds is named alone, with what each road of a reason takes."""
         scene = Scene(self)
         scene.picked(plan(), "--ticked", "0")
         reason = {"words": "The count was read as one for all.", "about": [C, D]}
         said = scene.propose(plan(reason=reason))
-        self.assertEqual((said["id"], said["faults"]), (None, [words.reason_unknown(json.dumps([C, D]), "")]))
-        self.assertIn("with items, the words of one row at the root", said["faults"][0])
+        self.assertEqual(said["faults"], [])
+        self.assertIsNotNone(said["id"])
+        reason = {"words": "The count was read as one for all.", "about": [C, "Nothing like it."]}
+        said = scene.propose(plan(reason=reason))
+        self.assertEqual((said["id"], said["faults"]), (None, [words.reason_unknown("Nothing like it.", "")]))
+        self.assertIn("with items, the words of rows of one plan at the root", said["faults"][0])
 
     def test_a_close_that_names_no_task_or_extra_is_told_what_a_close_names(self):
         NOWHERE = "Nothing in the frame says this."  # no task, extra or row of a step
