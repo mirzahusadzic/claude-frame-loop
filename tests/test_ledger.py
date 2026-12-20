@@ -438,11 +438,6 @@ class FormTests(unittest.TestCase):
                 [(STEP1, ["R"])],
                 fault("ledger.items[0].rests[0].id", "ref-item", "Z"),
             ),
-            "a declared commitment resting on its own work": (  # the work rests on what it serves
-                [r, declared("D", UP1, [on_item("R")]), {**cmd, "rests": [on_item("D")]}],
-                [(STEP1, ["R", "C"])],
-                fault("ledger.items[1].rests[0].id", "ref-served", "R"),
-            ),
             "an item resting on itself": (
                 [{**r, "rests": [on_item("R")]}],
                 [(STEP1, ["R"])],
@@ -811,15 +806,11 @@ class BuildTests(unittest.TestCase):
         self.assertEqual([(each["words"], each["step"]) for each in built["items"]], [(STEP1, None)])
         self.assertEqual([hold["piece"] for hold in built["holds"]], [STEP1])
 
-    def test_a_step_that_looks_like_several_claims_is_sent_back_once(self):
+    def test_a_step_that_looks_like_several_claims_is_kept_on_its_first_send(self):
         scene = Scene(self)
         held = lay([entry("R", IM1)], [("The list sorts; the page shows it.", ["R"])])
         said = scene.propose(held)
-        self.assertEqual((said["id"], said.get("several")), (None, True))
-        self.assertEqual(said["faults"], [words.several_row("The list sorts; the page shows it.")])
-        path = scene.outside / "again.json"
-        path.write_text(json.dumps(held), "utf-8")
-        self.assertEqual(scene.by_hand("propose", str(path), "--again")[1]["id"], "1")
+        self.assertEqual((said["id"], said.get("several"), said["faults"]), ("1", None, []))
 
 
 class WrittenTests(unittest.TestCase):

@@ -205,10 +205,9 @@ LAY_ANSWER = (
     "the dependents'. No step carries a contract, and its command runs as any step it joins is done.\n"
     "- What you propose rests on the declared commitment it serves, and a declared commitment rests on nothing you "
     "propose.\n"
-    '- One claim a row: a row with a semicolon, a colon before a clause, or a list joined by commas and "and" comes '
-    "back. Split it into rows of one claim each. A list inside one claim, as «hours, minutes and seconds», is "
-    "still one claim. Where the form sends such a row back as maybe several, send the same ledger again as it is, "
-    "and it is kept.\n"
+    '- One claim a row: a row with a semicolon, a colon before a clause, or a list joined by commas and "and" may say '
+    "several things. Split it into rows of one claim each. A list inside one claim, as «hours, minutes and "
+    "seconds», is still one claim.\n"
     "- A row's words begin with what the person gets or sees, never a file, a path or a flag: «The clock prints "
     "seconds when asked.», never «clock.py recognizes --seconds.»\n"
     '- A row speaks of the software and its files, never of "the person". A question asks them as "you".\n'
@@ -757,14 +756,10 @@ FAULTS += (NOT_PROPOSED,)
 AMEND_TARGET = "`target` · no check here, read in the work of an open row of a plan approved here, has it"
 AMEND_UNBOUND = "`target` · the proposal its plan was approved from is no longer kept · propose the plan again"
 # Rows that may say more than one thing: a head with how many and what sending it again does, and a line a row.
-SEVERAL = "frame-loop: propose · not kept · {n} of {m} rows may say several things · sent again, kept as written"
 SEVERAL_ROW = "frame-loop: propose · «{words}» · one claim a row"
-# A task one command alone rests on, with no check of its own: the command may show it whole, so it is asked once.
-LONE_COMMAND = (
-    "frame-loop: propose · «{words}» · one command beneath it · make it the task's own check, or send the plan "
-    "again as it is"
-)
-FAULTS += (SEVERAL, SEVERAL_ROW, LONE_COMMAND)
+# A task that rested on the work that serves it, kept with that rest dropped: told under the plan's sentence.
+REST_DROPPED = "frame-loop: propose · «{words}» rested on {id}, work that serves it · that rest dropped"
+FAULTS += (SEVERAL_ROW, REST_DROPPED)
 LEDGER_NO_FILE = "{id} · rests on {path} · not a file of the project"
 LEDGER_PAST_END = "{id} · rests on {path} · line {n} past its end"
 LEDGER_ID_TAKEN = "{id} · id taken by «{words}»"
@@ -1184,9 +1179,8 @@ TOLD = (
             PROPOSED,
             CLOSE_PASSED,
             NOT_PROPOSED,
-            SEVERAL,
             SEVERAL_ROW,
-            LONE_COMMAND,
+            REST_DROPPED,
             LEDGER_NO_FILE,
             LEDGER_PAST_END,
             LEDGER_ID_TAKEN,
@@ -1868,13 +1862,8 @@ def reason_alone(about: str, at_place: str) -> str:
     )
 
 
-def several(n: int, m: int) -> str:
-    return SEVERAL.format(n=n, m=m)
-
-
-def lone_command(said: str) -> str:
-    """A task that one command alone rests on, asked once whether the command is its own check."""
-    return LONE_COMMAND.format(words=inert(said))
+def rest_dropped(said: str, ident: str) -> str:
+    return REST_DROPPED.format(words=inert(said), id=inert(ident))
 
 
 def several_row(said: str) -> str:

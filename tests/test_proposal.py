@@ -14,7 +14,7 @@ from unittest import mock
 
 import hold_lock
 import link
-from scene import ASKED, ROOT, C, D, Scene, by_command, declared, entry, lay, on_item, plan, planned, texts
+from scene import ASKED, ROOT, C, D, Scene, by_command, declared, entry, lay, plan, planned, texts
 
 from frameloop import approval, claims, hooks, host, ledger, machine, words
 from frameloop import proposal as proposal_
@@ -294,7 +294,6 @@ class ProposeTests(unittest.TestCase):
             LEDGER_LEAD,
             "faults come back as this tool’s error naming field, rule and what it got",
             "to mend and send again",
-            "send the same ledger again to keep it as written",
             "the picker opens at once in a pane of its own",
             "with nothing more checked before the person approves; run nothing",
             "Say one sentence that points the person there",
@@ -534,8 +533,8 @@ class AskTests(unittest.TestCase):
 
 
 class SeveralTests(unittest.TestCase):
-    """A row whose words may say several things goes back to the session once: `propose` names it, and keeps the same
-    plan sent again with `--again`, as the band sends it. No model is asked, and no reader of a proposal meets it."""
+    """A row whose words may say several things, found by patterns alone: named beside the faults of a plan sent back
+    for its form, and never the cause of a send back on its own. No model is asked."""
 
     CAUGHT = {
         "The store is SQLite; it is written by the tool's own code.": ["semicolon"],
@@ -572,97 +571,8 @@ class SeveralTests(unittest.TestCase):
                 self.assertEqual(proposal_.several(said), [])
         self.assertEqual(list(proposal_.SEVERAL), ["semicolon", "colon-clause", "comma-and"])
 
-    def test_propose_sends_rows_that_look_like_several_back_once_and_keeps_the_same_plan_sent_again(self):
-        scene = Scene(self)
-        two = "The store is a file, written by the tool and checked by its tests."
-        checked = entry("K", "The tests pass; the linter too.", by_command("Run them.", "true"))
-        held = lay([entry("Y", D), checked], [(two, ["Y", "K"])])
-        scene.sent(ASKED)  # the person's request, as they sent it
-        file = scene.outside / "proposal.json"
-        file.write_text(json.dumps(held), "utf-8")
-        code, said = scene.by_hand("propose", str(file))
-        self.assertEqual(code, 1)
-        self.assertEqual(
-            said,
-            {
-                "id": None,
-                "path": None,
-                "several": True,
-                "said": words.several(2, 2),
-                "faults": [words.several_row(two), words.several_row("The tests pass; the linter too.")],
-            },
-        )
-        self.assertIn("sent again, kept as written", said["said"])  # what sending it again does
-        self.assertIn("send the same ledger again to keep it as written", _label("tool"))
-        self.assertEqual(kept(scene), [])
-        code, said = scene.by_hand("propose", str(file), "--again")
-        self.assertEqual((code, said["id"], said["faults"]), (0, "1", []))
-        self.assertEqual(
-            json.loads((scene.where / machine.PROPOSALS / "1.json").read_text("utf-8"))["items"][0]["words"], two
-        )
-        self.assertEqual(scene.calls(), [])  # no model
-
-    def test_rows_that_may_say_several_things_are_counted_in_one_head_and_named_a_line_each(self):
-        for n in (1, 2):
-            with self.subTest(n=n):
-                self.assertEqual(
-                    words.several(n, 11),
-                    f"frame-loop: propose · not kept · {n} of 11 rows may say several things · sent again, kept as "
-                    "written",
-                )
+    def test_a_row_that_may_say_several_things_is_named_by_its_rule(self):
         self.assertEqual(words.several_row("a, b and c"), "frame-loop: propose · «a, b and c» · one claim a row")
-
-    def test_propose_names_one_row_and_says_split_it(self):
-        scene = Scene(self)
-        one = "The store is a file, written by the tool and checked by its tests."
-        file = scene.outside / "proposal.json"
-        file.write_text(json.dumps(plan(one)), "utf-8")
-        scene.sent(plan(one)["asked"])  # the person's request, so the answer is the rows'
-        code, said = scene.by_hand("propose", str(file))
-        self.assertEqual(code, 1)
-        self.assertEqual(said["said"], words.several(1, 1))
-        self.assertEqual(said["faults"], [words.several_row(one)])
-        self.assertIn("one claim a row", said["faults"][0])  # the rule it breaks, by its name
-        self.assertNotIn("each say", said["said"])
-
-    def test_a_task_one_command_alone_rests_on_is_asked_once_and_kept_when_sent_again(self):
-        task = "One second is named in the singular."
-        items = [
-            declared("UP1", task),
-            entry("C1", "A count of one is named 1 second.", by_command("Run it.", "true"), [on_item("UP1")]),
-        ]
-        held = lay(items, [("The clock names one second.", ["C1"])])
-        scene = Scene(self)
-        file = scene.outside / "proposal.json"
-        file.write_text(json.dumps(held), "utf-8")
-        scene.sent(held["asked"])
-        code, said = scene.by_hand("propose", str(file))
-        self.assertEqual((code, said["id"], said.get("several")), (1, None, True))
-        self.assertEqual(
-            said["faults"],
-            [
-                f"frame-loop: propose · «{task}» · one command beneath it · make it the task's own check, or send the "
-                "plan again as it is"
-            ],
-        )
-        code, said = scene.by_hand("propose", str(file), "--again")  # the same draft sent again is kept as written
-        self.assertEqual(code, 0, said)
-        self.assertIsNotNone(said["id"])
-
-    def test_a_task_with_two_rows_beneath_or_its_own_check_is_never_asked(self):
-        task = "One second is named in the singular."
-        command = by_command("Run it.", "true")
-        two = [
-            declared("UP1", task),
-            entry("C1", "A count of one is named 1 second.", command, [on_item("UP1")]),
-            entry("C2", "A count of two is named 2 seconds.", command, [on_item("UP1")]),
-        ]
-        self.assertEqual(proposal_.lone_commands({"ledger": {"items": two}}), [])
-        own = [
-            {**declared("UP1", task), "check": command},
-            entry("R", "The clock names seconds.", rests=[on_item("UP1")]),
-        ]
-        self.assertEqual(proposal_.lone_commands({"ledger": {"items": own}}), [])
 
     def test_a_row_out_of_form_is_told_by_its_fault_first(self):
         scene = Scene(self)

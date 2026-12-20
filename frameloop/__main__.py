@@ -4,7 +4,7 @@ the band's look, which puts the person's word back where another hand changed it
 `where` names the machine folder, for the band to read its files in. Each answers the band in JSON, with its one
 sentence under "said", but `where`, whose folder is no sentence.
 
-    python3 -m frameloop propose <file> [--again]
+    python3 -m frameloop propose <file>
     python3 -m frameloop approve <proposal id or path> --ticked 0,2,3 --shown <digest>
     python3 -m frameloop show <proposal id or path>
     python3 -m frameloop switch on|off
@@ -51,8 +51,8 @@ def main(argv: list[str]) -> int:
 
 
 def _main(argv: list[str]) -> int:
-    if argv[:1] == ["propose"] and (len(argv) == 2 or argv[2:] == ["--again"]):
-        return propose(Path(argv[1]), again=len(argv) == 3)
+    if argv[:1] == ["propose"] and (len(argv) == 2 or argv[2:] == ["--again"]):  # an older band's flag, read as none
+        return propose(Path(argv[1]))
     if argv[:1] == ["amend"] and len(argv) == 2:
         return amend(Path(argv[1]))
     picked = _picked(argv[2:]) if len(argv) >= 2 and argv[0] == "approve" else None
@@ -110,10 +110,10 @@ def contract(verb: str, file: Path) -> int:
     return 0
 
 
-def propose(file: Path, again: bool = False) -> int:
-    """Keeps a proposal in its form. Rows that look like several claims send it back once, naming them; sent again
-    as it was, with `again`, it is kept as written. A draft with no kind is the band's draft of a ledger, from which
-    the proposal is built (`_laid`)."""
+def propose(file: Path) -> int:
+    """Keeps a proposal in its form, on its first send: what the tool can mend it mends and tells, and nothing it could
+    keep is sent back. A draft with no kind is the band's draft of a ledger, from which the proposal is built
+    (`_laid`)."""
     project, refused = _project()
     if refused is not None:
         return _answer({"id": None, "path": None, "faults": [], "said": refused}, 1)
@@ -125,17 +125,17 @@ def propose(file: Path, again: bool = False) -> int:
         found = [words.proposal_not_json(str(file))]
     else:
         if isinstance(held, dict) and "kind" not in held:
-            return _laid(project, held, again)
+            return _laid(project, held)
         closing = isinstance(held, dict) and held.get("kind") in (proposal.CLOSE, proposal.TAKE)
         found = proposal.faults(held) or ([] if closing else _reason(project, held))
         if not found and closing:
             found = [words.NOT_PROPOSED]
         if not found:  # in its form it is a plan sent whole (`proposal.KINDS`), and meets every guard its ledger does
-            return _laid(project, {**held[proposal.LEDGER], "title": held["title"], "reason": held["reason"]}, again)
+            return _laid(project, {**held[proposal.LEDGER], "title": held["title"], "reason": held["reason"]})
     return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
 
 
-def _laid(project: Path, draft: dict, again: bool) -> int:
+def _laid(project: Path, draft: dict) -> int:
     """A ledger the session sent through the band. Where no message the person sent holds the request, it is refused
     before anything else, so no request is laid out that a later call would refuse. Where the band gave no prompt for
     it, or one other than the prompt as it stands, the prompt is the answer, and nothing is kept: so no proposal is
@@ -162,10 +162,10 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         # one call: a whole answer is built at once, and a fault comes back with the prompt it was not shown
         _RULES.update(rules=f"{lay['lay']}\n\n{words.LAY_ANSWER}", laid=lay["laid"])
         try:
-            return _built(project, {**draft, "laid": lay["laid"]}, again)  # laid out under the request as it stands
+            return _built(project, {**draft, "laid": lay["laid"]})  # laid out under the request as it stands
         finally:
             _RULES.clear()
-    return _built(project, draft, again)
+    return _built(project, draft)
 
 
 def _fresh(project: Path, draft: dict) -> dict:
@@ -190,17 +190,18 @@ def _expanded(project: Path, draft, root: Optional[dict]):
     return ledger.expanded(draft, claims.without(root, set(hooks.finished(hooks.see(project)))))
 
 
-def _built(project: Path, draft: dict, again: bool, more: Optional[dict] = None) -> int:
+def _built(project: Path, draft: dict, more: Optional[dict] = None) -> int:
     """A ledger whose request stands, held to its form and to the files it names, and the proposal it builds kept as
     any proposal is, with the ledger in it, and `more` beside it, as an amend keeps its own."""
     tree = claims.load(project)
     root = tree.frames.get("")
     draft = _expanded(project, draft, root)  # a short answer set out in full, its ids kept apart from other plans'
+    draft, mended = ledger.served(draft)  # a task resting on the work that serves it: that rest dropped, and told
     taken = _waiting_plan(project, draft, root)
     if taken is not None:  # a reason alone naming a task of a plan approved elsewhere: that plan, taken on whole
-        return _take_laid(project, draft, root, taken, again)
+        return _take_laid(project, draft, root, taken)
     if _close_draft(draft, root):  # the frame already holds every row the named tasks need
-        return _close_laid(project, draft, root, again)
+        return _close_laid(project, draft, root)
     if _listed_with_items(draft):  # with items, a reason is about one row: a list of them is a close's alone
         why = words.reason_unknown(json.dumps(draft["reason"]["about"], ensure_ascii=False), "")
         return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
@@ -253,7 +254,7 @@ def _built(project: Path, draft: dict, again: bool, more: Optional[dict] = None)
     kept = _kept_already(machine.folder(project), held) if more else None
     if kept is not None:  # the same amend sent again: the proposal it made, never a second
         return _answer({"id": kept[0], "path": str(kept[1]), "faults": [], "said": words.proposed(kept[0])}, 0)
-    return _kept(project, held, again)
+    return _kept(project, held, "\n".join(words.rest_dropped(said, ident) for said, ident in mended))
 
 
 AMEND_FIELDS = ("target", "reason", "check")  # all an amend sends: no title, words, id or ledger
@@ -378,7 +379,7 @@ def _amended(project: Path, held: dict, target: dict) -> int:
         "piece": target["row"]["words"],
         "base": target["base"],
     }
-    return _built(project, draft, True, {proposal.AMEND: mark})
+    return _built(project, draft, {proposal.AMEND: mark})
 
 
 def _kept_already(where: Path, held: dict) -> Optional[tuple[str, Path]]:
@@ -456,13 +457,13 @@ def _waiting_plan(project: Path, draft: dict, root: Optional[dict]) -> Optional[
     return next(iter(plans)) if len(plans) == 1 and plans <= waiting else None
 
 
-def _take_laid(project: Path, draft: dict, root: dict, plan: str, again: bool) -> int:
+def _take_laid(project: Path, draft: dict, root: dict, plan: str) -> int:
     """A plan approved elsewhere, kept as a take-on of it whole, as the frame holds it: built from rows the frame
     already holds in their form, and leaving the frame as it stands, it has no fault of its own to answer."""
-    return _kept(project, proposal.taking(root, draft["title"], draft["reason"], plan), again)
+    return _kept(project, proposal.taking(root, draft["title"], draft["reason"], plan))
 
 
-def _close_laid(project: Path, draft: dict, root: Optional[dict], again: bool) -> int:
+def _close_laid(project: Path, draft: dict, root: Optional[dict]) -> int:
     """A reason-only draft, or one naming only its tasks, kept as the close of the tasks the frame holds. A task that
     has passed is left as it is, and the answer says so; where every task named has passed, nothing is kept."""
     found, passed = proposal.close_faults(draft, root), []
@@ -477,7 +478,7 @@ def _close_laid(project: Path, draft: dict, root: Optional[dict], again: bool) -
         found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(seen), seen.apart)
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
-    return _kept(project, held, again, _told_passed(passed))
+    return _kept(project, held, _told_passed(passed))
 
 
 def _passed(seen: hooks.Seen, said: str) -> bool:
@@ -516,26 +517,8 @@ def _past_bound(draft: dict) -> bool:
     return len(laid.encode("utf-8", "surrogatepass")) > claims.FRAME_BYTES
 
 
-def _kept(project: Path, held: dict, again: bool, told: str = "") -> int:
-    """A proposal in its form kept, but where rows look like several claims and it was not sent again as it was."""
-    asked_once = again or held.get("kind") in (proposal.CLOSE, proposal.TAKE)  # rows as the frame holds them
-    rows = [] if asked_once else proposal.several_rows(held)
-    lone = [] if asked_once else proposal.lone_commands(held)
-    if rows or lone:  # asked once each, and the same draft sent again is kept as written
-        return _answer(
-            {
-                "id": None,
-                "path": None,
-                "faults": [*(words.several_row(said) for said in rows), *(words.lone_command(said) for said in lone)],
-                "several": True,
-                "said": (
-                    words.several(len(rows), len(proposal.every(held)) + len(held["holds"]))
-                    if rows
-                    else words.NOT_PROPOSED
-                ),
-            },
-            1,
-        )
+def _kept(project: Path, held: dict, told: str = "") -> int:
+    """A proposal in its form kept, with what the tool mended or found passed told under its sentence."""
     where = machine.folder(project)
     try:  # the work as it stands, so that its wait counts only what changes after
         tree = work.snapshot(project, where)

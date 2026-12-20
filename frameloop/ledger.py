@@ -336,6 +336,29 @@ def expanded(draft, frame: Optional[dict]):
     return _named_anew(out, renamed) if renamed else out
 
 
+def served(draft):
+    """A draft whose declared commitments rest on no proposed work, each such rest dropped, as work rests on what it
+    serves and never the other way (`ref-served`); with the words of each commitment so mended and the id it rested
+    on. A draft out of shape is left as it is, for the form to name what is wrong."""
+    items = draft.get("items") if isinstance(draft, dict) else None
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        return draft, []
+    proposed = {item.get("id") for item in items if item.get("provenance") == "proposed"}
+    dropped, out = [], []
+    for item in items:
+        rests = item.get("rests")
+        if item.get("provenance") == "declared" and isinstance(rests, list):
+            gone = [
+                ref
+                for ref in rests
+                if isinstance(ref, dict) and ref.get("kind") == "item" and ref.get("id") in proposed - {item.get("id")}
+            ]
+            dropped += [(item.get("words"), ref["id"]) for ref in gone]
+            item = {**item, "rests": [ref for ref in rests if ref not in gone]} if gone else item
+        out.append(item)
+    return ({**draft, "items": out}, dropped) if dropped else (draft, [])
+
+
 def clashes(draft, frame: Optional[dict]) -> bool:
     """Whether a draft gives an item an id another plan of the frame holds."""
     items = draft.get("items") if isinstance(draft, dict) else None

@@ -211,8 +211,8 @@ export const LABELS = {
     'words of its own that no item and no other step has, carrying the ids of its items. frame-loop ' +
     'builds the proposal from the ledger, each step a piece, worked, checked and judged once as it is done, and each ' +
     'item it carries a row of that piece or its command. One claim a row. An item saying several things becomes ' +
-    'several items, and a row with a semicolon, a colon before a clause, or a list joined by commas and "and" ' +
-    'comes back. Each takes one of two roads. What a person using or running the software could see for ' +
+    'several items, as a row with a semicolon, a colon before a clause, or a list joined by commas and "and" ' +
+    'may. Each takes one of two roads. What a person using or running the software could see for ' +
     'themselves is checked "seen", in the work. What only a run can show is checked by a "command" failing while it ' +
     'is not so, as how the software is made, what it is built from, a number inside it, a published test vector. What ' +
     'only the person can settle, such as the meaning you took of a word of theirs, is checked by the "person", its ' +
@@ -233,8 +233,7 @@ export const LABELS = {
     'an item is a task where it names no `kind`, and frame-loop fills in the labels of its kind, work or found, an ' +
     'opening of false, and with no `order` one step in the title\'s words. frame-loop checks ' +
     'its form and faults come back as ' +
-    'this tool’s error naming field, rule and what it got, to mend and send again. A row looking like several claims comes back ' +
-    'once the same way, to split or send the same ledger again to keep it as written. With no faults, the picker ' +
+    'this tool’s error naming field, rule and what it got, to mend and send again. With no faults, the picker ' +
     'opens at once in a pane of its own, with nothing more checked before the person approves; run nothing. ' +
     'Say one sentence that points the person there, and never retell the proposal. Frame files are written by ' +
     'frame-loop at the person’s approval, never by you; the approval stays on their machine, never in a frame file.',

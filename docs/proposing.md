@@ -20,8 +20,8 @@ asked for, what it only assumed, and what it cannot know yet.
   in the picker, and nothing the agent marks as its own becomes a task of yours.
 - **Your words that became no task are shown.** A sentence the agent marked as yours that became no task is a row of
   its own, «Your words: …», asking whether to leave it out.
-- <a id="n3"></a>**Each row says one thing.** A row that seems to say several things goes back to the agent once, to be
-  split. Where splitting would be wrong the agent may keep it whole, and you can still change it.
+- <a id="n3"></a>**Each row says one thing.** The agent is asked to split a row that says several things. A row that
+  only seems to is kept, never sent back, and you can still change it or mark it no.
 
 #### Whether a message gets a plan
 

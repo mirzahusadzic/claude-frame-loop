@@ -10,7 +10,7 @@ import re
 import unittest
 from pathlib import Path
 
-from scene import ROOT, Scene, by_command, entry, lay
+from scene import ROOT, Scene, by_command, declared, entry, lay, on_item
 from test_plans import PA, command_plan
 
 from frameloop import ledger, machine, words
@@ -139,6 +139,37 @@ class ShortAnswerTests(unittest.TestCase):
         self.assertIsNone(json.loads(Path(said["path"]).read_text("utf-8"))["reason"])  # read as a fresh plan
         typo = dict(again, reason={"words": "A row.", "about": "Words no plan offered."})
         self.assertIsNone(scene.propose(typo, current=True)["id"])  # about nothing offered: refused as before
+
+    def test_a_task_resting_on_proposed_work_is_kept(self):
+        scene = Scene(self)
+        task = "Notes keep the order they came in."
+        items = [
+            declared("T1", task, rests=[on_item("W1")]),  # the task rests on the work that serves it
+            entry("W1", "The order test passes.", by_command("Run it.", "true"), rests=[on_item("T1")]),
+        ]
+        said = scene.propose(lay(items, [(PA, ["W1"])]), current=True)
+        self.assertIsNotNone(said["id"], said)  # kept on its first send
+        self.assertIn(words.rest_dropped(task, "W1"), said["said"])  # and the session told what was mended
+        held = json.loads(Path(said["path"]).read_text("utf-8"))
+        self.assertEqual(next(i for i in held["ledger"]["items"] if i["id"] == "T1")["rests"], [])
+
+    def test_a_row_that_may_say_several_things_is_kept_at_once(self):
+        scene = Scene(self)
+        row = "The list sorts, filters and pages the notes."
+        said = scene.propose(command_plan("Count", PA, "A1", row), current=True)
+        self.assertIsNotNone(said["id"], said)  # no second send asked for
+        self.assertNotIn("several", said)
+
+    def test_a_task_one_command_shows_is_kept_at_once(self):
+        scene = Scene(self)
+        task = "One second is named in the singular."
+        items = [
+            declared("T1", task),
+            entry("C1", "A count of one is named 1 second.", by_command("Run it.", "true"), [on_item("T1")]),
+        ]
+        said = scene.propose(lay(items, [("The clock names one second.", ["C1"])]), current=True)
+        self.assertIsNotNone(said["id"], said)  # kept as written, its task read in its own words
+        self.assertEqual(said["faults"], [])
 
     def test_the_tool_tells_each_row_rule_up_front(self):
         said = described("words")  # an item's words, as the picker shows them
