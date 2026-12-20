@@ -733,6 +733,8 @@ What is easy to get wrong, and what breaks when it is.
 | Isolated mode | `python3 -I` puts neither the script's folder nor the current one on `sys.path`. Both launchers add the plugin root by hand, so a project's own `json.py` never stands in for the standard library's, nor its `frameloop/` for the tool. |
 | The band runs the launcher alone | `python3 -m frameloop` from the project's folder loads a project's own `frameloop/` or `json.py` first, whatever `PYTHONPATH` says. A test plants one and holds `hooks/hand.sh` to the plugin's. |
 | Windows launchers | Git Bash receives Windows paths, so both launchers turn `\\` into `/` before `dirname`. They skip the Windows Store alias and fall back from `python3` and `python` to `py -3`. |
+| Exec, never a child | `hooks/run.sh` replaces itself with Python (`exec`), so the host stopping a hook stops its Python too. Run as a child, a killed hook would leave Python running on, its `now` alive (`tests/test_now.py`). |
+| Modules at first use | `hooks.py` imports `hold`, `ledger`, `piece`, `reading`, `recoil` and `now` at their first use (`hooks._Later`), and `claims.Tree` and `work.Whole` are plain classes, so a tool call's hooks load only what the watch needs. A test patches the module itself. |
 | A refusal is an answer | Exit code 1, with its sentence under `said`. The band shows that sentence, and stderr only where no answer came. |
 | The band's words | `scripts/told.py` gathers each text of `labels.ts` written in single quotes, and the words test fails on a text written any other way. |
 | The pin comes first | Each test module imports `pinned_home` before anything else, and a test of the suite holds that. Its guard raises `Reached`, which no `except Exception` swallows. |

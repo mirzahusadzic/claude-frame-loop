@@ -14,7 +14,6 @@ import hashlib
 import json
 import os
 import re
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
@@ -37,12 +36,20 @@ FOUND = "found"  # a frame of pieces may keep beside its rows the items its ledg
 SET_ASIDE = {"split": None, "open": []}
 
 
-@dataclass
 class Tree:
-    """The frame by place: the root's frame file where it is taken, and why it is left out where it is not."""
+    """The frame by place: the root's frame file where it is taken, and why it is left out where it is not. A plain
+    class, as `dataclasses` alone would add a third to the time every hook takes to start."""
 
-    frames: dict = field(default_factory=dict)
-    faults: dict = field(default_factory=dict)
+    __slots__ = ("frames", "faults")
+
+    def __init__(self, frames: Optional[dict] = None, faults: Optional[dict] = None):
+        self.frames = {} if frames is None else frames
+        self.faults = {} if faults is None else faults
+
+    def __eq__(self, other) -> bool:
+        return isinstance(other, Tree) and (self.frames, self.faults) == (other.frames, other.faults)
+
+    __hash__ = None  # a tree changes as frames are taken, so it is never a key
 
 
 class Unformed(Exception):

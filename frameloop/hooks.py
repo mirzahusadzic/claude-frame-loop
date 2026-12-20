@@ -7,6 +7,7 @@ the tool's own machine folders, where the writer runs, every hook stands aside.
 from __future__ import annotations
 
 import contextlib
+import importlib
 import json
 import os
 import re
@@ -15,21 +16,22 @@ import time
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from frameloop import (
-    approval,
-    claims,
-    hold,
-    host,
-    ledger,
-    machine,
-    piece,
-    reading,
-    recoil,
-    watch,
-    words,
-    work,
-)
-from frameloop import now as running  # `now` is a snapshot's tree id here
+from frameloop import approval, claims, host, machine, watch, words, work
+
+
+class _Later:
+    """A module of the tool's, imported at its first use: a tool call's hooks reach few of them, and importing every
+    one as each hook starts would add half again to the time a shell call waits on them."""
+
+    def __init__(self, name: str):
+        self._name = name
+
+    def __getattr__(self, attr: str):
+        return getattr(importlib.import_module(f"frameloop.{self._name}"), attr)
+
+
+hold, ledger, piece, reading, recoil = (_Later(name) for name in ("hold", "ledger", "piece", "reading", "recoil"))
+running = _Later("now")  # `now` is a snapshot's tree id here
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
@@ -183,9 +185,11 @@ def _elsewhere(project: Path, event: dict) -> list[str]:
 def _finish_cut(project: Path) -> None:
     """Finish or drop an approval cut short before an event looks at this project, where its folder can be held: the
     watch's lock is asked for only where a journal is there, so an event with none waits on no other process."""
+    where = machine.folder(project)
+    if not os.path.lexists(where / machine.JOURNAL):  # none: nothing to finish, and the writer is not even imported
+        return
     from frameloop import proposal as writer  # as watch.hand reaches it
 
-    where = machine.folder(project)
     if writer.journal(where) == (None, None):
         return
     try:
@@ -424,10 +428,11 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
         for row in rows[machine.turn_start(rows, session) + 1 :]
         if row.get("session") == session and isinstance(row.get("tree"), str)
     ]
-    marks = [row for row in mine if row.get("event") == "marker"]
-    carried = marks[-1].get("verb") == "carries" if marks else piece.carried_on(rows, session) is not None
-    if not planned or not mine or carried:  # a carry this turn, or one an earlier turn left standing
+    if not planned or not mine:
         return []
+    marks = [row for row in mine if row.get("event") == "marker"]
+    if marks[-1].get("verb") == "carries" if marks else piece.carried_on(rows, session) is not None:
+        return []  # a carry this turn, or one an earlier turn left standing
     try:
         now = work.snapshot(project, where)
         paths = work.changed(project, where, mine[-1]["tree"], now)

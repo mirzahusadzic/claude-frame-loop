@@ -14,7 +14,6 @@ import shutil
 import subprocess
 import threading
 import time
-from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -1143,15 +1142,23 @@ UNREAD = "*"  # a path whose lines are not followed and whose owner is not known
 TEXT_BYTES = 262144  # a file larger than this is not read line by line for who changed which line
 
 
-@dataclass(frozen=True)
 class Whole:
     """A path whose lines are not followed, as a file past TEXT_BYTES or not text, held whole: `by`, the piece whose
     window last changed it, or none's; and `left`, each piece whose window changed it, with the object its window last
     left there, as sorted (claim id, object) pairs, and under UNREAD the object each piece held it by while its owner
-    was not known. A change in another window passes it on and leaves those as they were, so no former owner opens."""
+    was not known. A change in another window passes it on and leaves those as they were, so no former owner opens.
+    A plain value, never set after it is made, as `dataclasses` would slow every hook's start."""
 
-    by: Optional[str]
-    left: tuple = ()
+    __slots__ = ("by", "left")
+
+    def __init__(self, by: Optional[str], left: tuple = ()):
+        self.by, self.left = by, left
+
+    def __eq__(self, other) -> bool:
+        return isinstance(other, Whole) and (self.by, self.left) == (other.by, other.left)
+
+    def __hash__(self) -> int:
+        return hash((self.by, self.left))
 
 
 def _owners(said) -> Optional[tuple]:
