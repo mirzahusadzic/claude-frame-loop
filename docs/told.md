@@ -623,6 +623,14 @@ About
 reader calls
 task
 tasks
+command
+commands
+New
+Revised
+Carried
+and
+Kept
+Replaces 
 ctrl+x tab to answer:
 What do you want to change?
 enter sends it as your change to the whole proposal

@@ -223,8 +223,8 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None) -> int:
         target = _about_plan(root, about) if about is not None else None
         held = _plan_at(held, target)
         scope = claims.only(root, target) if root is not None and target is not None else root
-        named = ledger.stranded(scope, draft, held)
-        if named is not draft:  # an id of its plan under a task it leaves as it is: named anew, so that task keeps it
+        named = ledger.stranded(scope, draft, held, root)
+        if named is not draft:  # an id of work its plan keeps as approved: named anew, free in every plan, so it stays
             draft, held = named, _plan_at(ledger.proposal_of(named), target)
         if held["reason"] is not None and scope is not None and not ledger.stands(scope, held, held["reason"]["about"]):
             adopted = ledger.adopted(
@@ -636,8 +636,9 @@ def approve(ref: str, ticked: list[int], seen: Optional[str], closes=()) -> int:
 def show(ref: str) -> int:
     """A kept proposal as the picker shows it: the proposal; `shown`, the digest of its bytes as they were read here,
     which the band sends back with the person's pick; the switch the picker goes by; and `settled`, the questions of a
-    plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; and `reads`, for a plan,
-    how many parts and tasks its check reads and about how many reader calls that takes."""
+    plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; `revision`, for a plan
+    laid out again, the checks it held before and what it adds, revises and carries; and `reads`, for a plan, how many
+    parts and tasks its check reads and about how many reader calls that takes."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
@@ -657,6 +658,7 @@ def show(ref: str) -> int:
             "check": "on" if check_on(where) else "off",
             "settled": proposal.settled(project, where, held[0]),
             "leaves": proposal.leaving(project, held[0]),
+            "revision": proposal.revision(project, held[0]),
             "reads": {"parts": parts, "tasks": tasks, "calls": calls},
         },
         0,

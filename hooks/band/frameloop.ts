@@ -1,6 +1,6 @@
 // The Python side as the band speaks to it: the command line of each verb, and what its answers
 // and stored files mean. Plain functions; the shell runs the commands and reads the files.
-import type { Hold, Item, Open, Proposal } from '../../types'
+import type { Hold, Item, Open, Proposal, Revision } from '../../types'
 import { LABELS } from './labels'
 import type { Event } from './picker'
 
@@ -44,13 +44,22 @@ export const approveArgs = (o: Open): string[] => {
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
 // `reads`: for a plan, how many parts and tasks its check reads, and about how many reader calls, as `show` counts them
 export type Reads = { parts: number; tasks: number; calls: number }
-export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; reads?: Reads }
+// `revision`: for a plan laid out again, the checks its plan held before, read as a proposal's are, and the tasks and
+// commands it adds, revises and carries, each as [tasks, commands]
+export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; reads?: Reads; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 export const readsOf = (x: unknown): Reads | undefined => {
   if (x === null || typeof x !== 'object' || Array.isArray(x)) return undefined
   const v = x as Record<string, unknown>
   const reads = { parts: count(v.parts), tasks: count(v.tasks), calls: count(v.calls) }
   return reads.parts || reads.tasks || reads.calls ? reads : undefined
+}
+const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
+export const revisionOf = (x: unknown): Revision | undefined => {
+  if (x === null || typeof x !== 'object' || Array.isArray(x)) return undefined
+  const v = x as Record<string, unknown>
+  const c = obj(v.counts)
+  return { before: list(v.before).map(holdOf), counts: { new: pair(c.new), revised: pair(c.revised), carried: pair(c.carried) } }
 }
 export const settledOf = (x: unknown): string[] =>
   list(x).filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2 && pair.every(each => typeof each === 'string'))
@@ -60,7 +69,8 @@ export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
   return proposal && typeof out?.shown === 'string'
-    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: leavesOf(out.leaves), ...(readsOf(out.reads) ? { reads: readsOf(out.reads) } : {}) }
+    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: leavesOf(out.leaves), ...(readsOf(out.reads) ? { reads: readsOf(out.reads) } : {}),
+      ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }
 // The digest a proposal would be shown by now, from its text: the band reads it each second and asks `show` again

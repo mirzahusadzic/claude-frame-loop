@@ -266,7 +266,7 @@ These keep [tasks written for you](docs/proposing.md#n4): from a ledger in its f
 - **Its step** is made by code from its parts (`ledger._step`); a piece its commands alone show has none, and is never read.
 - **Above and beside.** A declared commitment is a task, carried by a step or not (`ledger.above_ask`), a path rule the root's, and every other item found. Work that rests on no declared commitment is asked as extra (`words.LEDGER_EXTRA`).
 - **One walk.** `ledger._acyclic` marks cycles in one walk of the draft, and `ledger._roots` keeps a one-reference chain's roots once (`ledger.build`), so proposal work grows with its rows, not their square.
-- **Where a ledger goes.** An id another plan in the frame holds is renamed in the draft, with each rest and step that names it (`ledger.expanded`). One the frame still gives to other words is refused (`ledger.taken`).
+- **Where a ledger goes.** An id another plan in the frame holds is renamed in the draft to the first `<id>.<n>` no plan holds, with each rest and step that names it (`ledger.expanded`). One the frame still gives to other words is refused (`ledger.taken`).
 - **Nothing read before approval.** A part's question goes to the picker alone, never into the frame file, and no model reads the plan before it is approved.
 
 #### Approving a plan
@@ -287,7 +287,7 @@ These keep [a new request over an earlier plan](docs/proposing.md#a-new-request-
 
 - **A risk taken.** A piece of unknowns alone, with no command, is written closed by the person (`proposal._risks`, `words.RISK_TAKEN`), once they said yes to each.
 - **Closed stays closed** where a plan proposed again lays the row out in the same words (`proposal.tick`).
-- **Answered before.** A plan laid out again shows answered each question said yes to before in that plan, but a part its reason is about (`proposal.settled`). The writer reads none of it.
+- **Answered before.** A plan laid out again shows answered each question said yes to before in that plan, but each part its reason names, alone or in a list (`proposal.settled`). The writer reads none of it.
 - **A full frame.** An approval whose frame would pass `claims.FRAME_BYTES` with other plans still in it is refused with how many are open (`words.frame_full`).
 - **Two plans at most.** A third open plan beside `proposal.OPEN_PLANS`, the finished and the waiting left out, is kept offering a close of each open one (`proposal.closes_offered`). It is written only where the person said yes to one, which leaves as a finished plan does (`--closes`), else `words.frame_full`; with no close to offer, as for the joined plan, it is refused (`words.plans_full`).
 - **A piece closed whole.** A reason alone may name a piece by its step's words, whatever checks it (`proposal._pieces`), and its approval writes that row's state, ground and whose. Its commands are then due no more (`hold.due`), what they last gave keeps no plan from finishing (`hooks.finished`), and the task above stops waiting for it (`recoil.holding`), so a plan held open by paused commands can still retire.
@@ -388,7 +388,7 @@ These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch s
 - **What holds it open** (`hooks._recoil`): a part judged now that did not pass, a task whose own words did not, or an extra whose own command did not hold in that turn. So does a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept reading that does not pass (`hooks.KEPT_MISSES`), or a broken contract.
 - **With the check off,** only a piece, an extra or a contract whose command did not hold in that turn, since nothing a reader said holds a turn open then.
 - **Settled in the picker.** The worker fixes the work, or proposes the plan again with the mismatch as its `reason`, displacing each row, piece, check and found item of its own plan it names again by its id (`proposal._displace`).
-- **Its own plan's rows.** Its reason may name several rows of one plan (`ledger.abouts`), and it may give any id of its own plan new words or a new check, the picker asking each again (`ledger.taken`). An id it reuses under a task it does not lay out again is named anew, so that task keeps what it had (`ledger.stranded`).
+- **Its own plan's rows.** Its reason may name several rows of one plan (`ledger.abouts`), and it may give any id of its own plan new words or a new check, the picker asking each again (`ledger.taken`). An id it reuses that work under no task it lays out again holds is named anew, free in every plan, so that work stays whole (`ledger.stranded`, `ledger.kept_work`).
 - **Dismissed.** A plan proposed again about a task, all that rests on it as it was (`ledger.stands`), asks the person to keep it closed (`words.RECOIL_DISMISS`, `proposal._dismissed`); a closed task recoils no more.
 - **Shown by commands alone.** Pieces done in the turn that their commands alone show are told as a block all the same, in a turn that changed no work too.
 
@@ -552,7 +552,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `where` | `{"folder", "rules"}`, the machine folder's path and the rules a ledger is held to (`words.lay_rules`); outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered. |
 | `amend <file>` | A check's handle, a reason and a command. The plan rebuilt around that one change and kept as `proposals/<id>.json`, answered as `propose` answers; the same amend sent again answers the proposal it made. |
 | `propose <draft>` | A ledger. A title alone, unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept, with `rules` and `laid` beside the faults of one sent unlaid; refused for no request seen, `afresh` too. |
-| `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "reads"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), and what its check reads (`reading.cost`). |
+| `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "revision", "reads"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), what it revises (`proposal.revision`), and what its check reads (`reading.cost`). |
 | `approve <id or path> --ticked <n,…> --shown <digests> [--closes <plans>]` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`; refused while a call is out or the lock held, it adds `busy`, and the picker's OK waits. |
 | `switch on\|off`, `filters on\|off` | `{"switch", "said", "word"}` and `{"filters", "said"}`; `switch on` says what the owed pieces read (`hooks.owed_pieces`). |
 | `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`; with nothing, `{"copies", "digests"}`, writing nothing. |
@@ -600,7 +600,7 @@ How a plan is laid out in the pane, row by row, and what its rows ask.
 - **What was found** stands in Found alone, and under `d` of each row that rests on it (`frameloop.proposalOf`). A declared item nothing rests on asks as `Your words: …`.
 - **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work and the rows elsewhere, with no naught (`view.groupCount`), and the closing line the tasks (`view.tasksOf`).
 - **Answers kept.** A proposal that takes another's place keeps each `Yes` whose row's words and question stand, without the picker's number in its key (`picker.keptKey`).
-- **What would leave.** Each row the plan laid out again would leave out stands in Decide under what the person takes on, answered yes like a risk (`view.rowsOf`, `proposal.leaving`).
+- **A plan laid out again.** Each row it would leave out stands in Decide under what the person takes on, answered yes like a risk (`view.rowsOf`, `proposal.leaving`). The header counts what it adds, revises and carries, and Checks marks a check the plan held in the same words Kept or with the one it replaces (`proposal.revision`, `view.beforeOf`).
 - **One line under a row.** Enter opens one `Input` (`Open.changing`): an empty Enter on a row under review answers yes, words go through the band's own submit, and esc or the ring moved off sends nothing.
 
 #### The picker's queue and its close

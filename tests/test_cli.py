@@ -429,7 +429,9 @@ class CheckTests(unittest.TestCase):
         held = scene.propose(plan())["id"]
         code, shown = scene.by_hand("show", held)
         raw = (scene.where / "proposals" / f"{held}.json").read_bytes()
-        self.assertEqual((code, sorted(shown)), (0, ["check", "leaves", "proposal", "reads", "settled", "shown"]))
+        self.assertEqual(
+            (code, sorted(shown)), (0, ["check", "leaves", "proposal", "reads", "revision", "settled", "shown"])
+        )
         self.assertEqual((shown["shown"], shown["check"]), (hashlib.sha256(raw).hexdigest(), "on"))
         self.assertEqual(scene.by_hand("examine", held, "--session", scene.session), (2, words.usage()))
         self.assertEqual(sorted(path.name for path in (scene.where / "proposals").iterdir()), [f"{held}.json"])

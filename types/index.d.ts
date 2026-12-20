@@ -18,6 +18,9 @@ export type Found = { lid: string; words: string; declared: boolean; rested: boo
 // A check: `byCommand` where a command checks it, its detail that command; else its detail the paths a change must not
 // touch. `piece`, the piece a command checks; `joins`, for a contract, its provider and dependents.
 export type Hold = { words: string; detail: string; byCommand: boolean; piece: string; joins?: { provider: string; dependents: string[] } }
+// A plan laid out again, as `show` answers it: `before` each check its plan held, and `counts` the tasks and commands
+// it adds, revises and carries, each as [tasks, commands].
+export type Revision = { before: Hold[]; counts: { new: [number, number]; revised: [number, number]; carried: [number, number] } }
 export type Proposal = {
   id: string
   kind: string
@@ -60,6 +63,8 @@ export type Open = {
   leaves: string[]
   // for a plan, how many parts and tasks its check reads, and about how many reader calls; none from an older band
   reads?: { parts: number; tasks: number; calls: number }
+  // for a plan laid out again, the checks its plan held before and what it adds, revises and carries; none for a new plan
+  revision?: Revision
   cursor: string
   answered: string[]
   kept: string[]

@@ -61,7 +61,8 @@ the plan that wrote it, and only what the frame holds now is listed or read.
 - **Laid out again, its own rows alone.** A plan proposed again with a reason replaces only the rows of its own plan,
   leaving other plans as they stand (see [when the check finds a mismatch](#when-the-check-finds-a-mismatch)). Rows it
   no longer lays out under a task it lays out again are kept with what left, and the picker shows each to leave out. A
-  task it does not lay out stays as it is, and a frame from before 0.3 loses only what the new plan names.
+  task it does not lay out stays as it is with the work that serves it alone, and a frame from before 0.3 loses only
+  what the new plan names.
 
 #### What your request is
 
@@ -167,6 +168,9 @@ with nothing found Checks is 3.
   alone.
 - **Review, then Yes.** Each row that asks something shows Review until you answer it, then Yes, in Decide and in Work
   alike. A task in the agent's own words asks too, «… OK?», and only one that quotes your request stands unasked.
+- **A plan laid out again.** Its header counts what it adds, revises and carries, as «New 1 task · Revised 1 task and
+  1 command · Carried 2 tasks». In Checks, a check it held before in the same words says Kept, or Replaces with the
+  check it had.
 - **Any script.** Rows in Chinese, Japanese or Korean, or with emoji, fit the pane as Latin rows do. The picker counts
   the columns each character takes on screen, and wraps only between whole characters.
 - **Without the keyboard.** Where the pane does not hold the keys, its last line says so: `ctrl+x tab` gives them to it,

@@ -332,7 +332,7 @@ def expanded(draft, frame: Optional[dict]):
         carried = [item["id"] for item in items if isinstance(item["check"], (dict, type(None))) and _works(item)]
         said = draft["title"].strip().rstrip(".") + "."
         out["order"] = [{"words": said, "carries": carried}] if carried else []
-    renamed = _renamed(items, _others(frame, draft))
+    renamed = _renamed(items, _others(frame, draft), set(_named(frame)) if frame is not None else set())
     return _named_anew(out, renamed) if renamed else out
 
 
@@ -422,8 +422,9 @@ def abouts(about) -> list[str]:
     return list(about) if isinstance(about, list) and all(isinstance(each, str) for each in about) else []
 
 
-def _renamed(items: list, others: set) -> dict:
-    """Each id of the items another plan holds, and the id it takes in its place: the first `<id>.<n>` free."""
+def _renamed(items: list, others: set, every: frozenset = frozenset()) -> dict:
+    """Each id of the items another plan holds, and the id it takes in its place: the first `<id>.<n>` that no plan of
+    the frame, `every` by its ids, and no item gives to anything."""
     mine = {item.get("id") for item in items if isinstance(item, dict)}
     renamed: dict = {}
     for item in items:
@@ -431,7 +432,7 @@ def _renamed(items: list, others: set) -> dict:
         if not isinstance(ident, str) or ident not in others or ident in renamed:
             continue
         n = 2
-        while f"{ident[:28]}.{n}" in others | mine | set(renamed.values()):
+        while f"{ident[:28]}.{n}" in others | set(every) | mine | set(renamed.values()):
             n += 1
         renamed[ident] = f"{ident[:28]}.{n}"
     return renamed
@@ -967,7 +968,7 @@ def taken(frame: Optional[dict], built: dict) -> list[str]:
     """Each id of a built proposal that the frame it goes into already gives to something else: a ledger names its
     items afresh, so one that reuses an id must mean the same thing by it, or take another. A plan proposed again with
     a reason may give its own plan's ids new words or checks in place, the picker asking each again, as `stranded`
-    has named anew each that fell under a task it leaves as it is; an id of another plan is never its to take."""
+    has named anew each of the work it keeps as approved; an id of another plan is never its to take."""
     if frame is None:
         return []
     plan = built.get("plan")
@@ -1019,19 +1020,20 @@ def _ids_of(thing: dict, key: str) -> set:
     return {each for each in [labels.get("id"), *(part.get("id") for part in labels.get("parts") or [])] if each}
 
 
-def stranded(frame: Optional[dict], draft: dict, built: dict) -> dict:
-    """A plan proposed again with each id of its own that the frame gives to something else under a task the plan
-    does not lay out again named anew, with each rest and step that names it: that task keeps what it had, and the
-    new words stand beside it. An id under the tasks it lays out again, an extra's, or an item found's, keeps its
-    name, to be given new words in place."""
+def stranded(frame: Optional[dict], draft: dict, built: dict, every: Optional[dict] = None) -> dict:
+    """A plan proposed again with each id of its own that work it keeps as approved holds (`kept_work`) named anew,
+    with each rest and step that names it, in the same words or new ones: that work keeps what it had, and the new
+    row stands beside it. The new name is the first `<id>.<n>` no plan of `every`, the whole frame, gives to anything.
+    An id under the tasks it lays out again, an extra's, or an item found's, keeps its name, to be given new words in
+    place."""
     if frame is None or built.get("reason") is None:
         return draft
-    held, mine = _named(frame), _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
-    laid = {(c.get("ledger") or {}).get("id") for c in built["items"] if c["owner"] == "parts" and not c["narrows"]}
-    roots, used = reach(frame), set(held) | set(mine)
+    mine = _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
+    kept = kept_work(frame, laid_tasks(frame, built))
+    used = set(_named(every if every is not None else frame)) | set(mine)
     renamed: dict = {}
-    for ident, named in mine.items():
-        if held.get(ident, named) == named or held[ident][0] == "found" or roots.get(ident, set()) <= laid:
+    for ident in mine:
+        if ident not in kept:
             continue
         n = 2
         while f"{ident[:28]}.{n}" in used:
@@ -1039,6 +1041,44 @@ def stranded(frame: Optional[dict], draft: dict, built: dict) -> dict:
         renamed[ident] = f"{ident[:28]}.{n}"
         used.add(renamed[ident])
     return _named_anew(draft, renamed) if renamed else draft
+
+
+def laid_tasks(frame: dict, built: dict) -> set:
+    """The ids of the frame's tasks a plan laid out again lays out: each of its own rows above by its id, and each row
+    above of the frame in the words of one, as one laid out again under a new id."""
+    laid = [c for c in built["items"] if c["owner"] == "parts" and not c["narrows"]]
+    said = {c["words"] for c in laid}
+    ids = {(c.get("ledger") or {}).get("id") for c in laid}
+    ids |= {(c.get("ledger") or {}).get("id") for c in frame["claims"] if c["owner"] == "parts" and c["words"] in said}
+    return {ident for ident in ids if isinstance(ident, str)}
+
+
+def kept_work(frame: dict, laid: set) -> set:
+    """In the frame of a plan laid out again, the ids of the work it keeps as the person approved it, under no task it
+    lays out again: each task outside `laid`; every part and command of a step that serves such tasks alone; and each
+    other check that rests on them alone. A step that serves a task laid out again is laid out again or left, and an
+    extra, serving none, and an item found are laid out in place."""
+    reached = reach(frame)
+
+    def apart(ids: list) -> bool:  # it serves tasks, and none the plan lays out again
+        served = {task for ident in ids for task in reached.get(ident, ())}
+        return bool(served) and not served & laid
+
+    checks: dict = {}  # each step's commands, by its words
+    for hold in frame["holds"]:
+        checks.setdefault(hold.get("piece"), []).append((hold.get("ledger") or {}).get("id"))
+    kept = {ident for ident in checks.pop(None, []) if apart([ident])}
+    for claim in frame["claims"]:
+        labels = claim.get("ledger") or {}
+        if claim["narrows"] is not None:
+            continue
+        if claim["owner"] == "parts":
+            kept |= {labels.get("id")} - laid
+            continue
+        held = [part.get("id") for part in labels.get("parts") or []] + checks.get(claim["words"], [])
+        if apart(held):
+            kept |= set(held)
+    return {ident for ident in kept if isinstance(ident, str)}
 
 
 READ = ("seen", "person")  # the parts a piece's done reads, each one claim; the others it reads by none

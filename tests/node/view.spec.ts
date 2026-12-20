@@ -77,6 +77,34 @@ test('the plan in the pane: Decide first, with what to answer and OK; then Work,
   ])
 })
 
+// A revision as `show` answers it, read back: the checks its plan held before, and the tasks and commands it adds,
+// revises and carries.
+type Counts = { new: [number, number]; revised: [number, number]; carried: [number, number] }
+const NONE: Counts = { new: [0, 0], revised: [0, 0], carried: [0, 0] }
+const revised = (o: Open, before: unknown[], counts: Counts = NONE): Open => ({ ...o, revision: { before, counts } } as Open)
+
+test('a revised check shows what it replaces, and a check the revision keeps as it was says Kept', () => {
+  const o = revised(opened(PLAN), [
+    { words: 'The tag tests pass.', detail: 'python3 -m unittest test_notes', byCommand: true, piece: 'add stores the tags given.' },
+    { words: '.gitignore stays as it is.', detail: '.gitignore', byCommand: false, piece: '' },
+  ])
+  assert.deepEqual(drawn(group(o, 'checks')).slice(2, 6), [
+    ' ❯ The tag tests pass.',
+    '     ↳ Replaces python3 -m unittest test_notes', // the old check, beside the new one under d
+    '   .gitignore stays as it is.',
+    '     ↳ Kept',
+  ])
+  // a check the plan did not hold before, as every check of a new plan, is marked neither way
+  assert.deepEqual(drawn(group(opened(PLAN), 'checks')).slice(2, 4), [' ❯ The tag tests pass.', '   .gitignore stays as it is.'])
+})
+
+test('the title counts what a revision adds, revises and carries, and a fresh plan counts none', () => {
+  const o = revised(opened(PLAN), [], { new: [1, 1], revised: [1, 0], carried: [2, 3] })
+  assert.equal(drawn(o)[0], `${HEAD} · New 1 task and 1 command · Revised 1 task · Carried 2 tasks and 3 commands`)
+  assert.equal(drawn(revised(opened(PLAN), [], { ...NONE, revised: [0, 2] }))[0], `${HEAD} · Revised 2 commands`) // no naught
+  assert.equal(drawn(opened(PLAN))[0], HEAD)
+})
+
 test('with the check off the picker opens at once, says so, judges no row, and offers OK once each question is answered', () => {
   const o = opened(PLAN, 'off')
   const lines = drawn(o)

@@ -197,8 +197,8 @@ def settled(project: Path, where: Path, held: dict) -> list[list[str]]:
     """Each question the person already said yes to in the plan they approved at the proposal's place, as its part's
     words and the question: a part asked of them in a piece row they ticked, as the copy of their ticks holds it, or
     an unknown they took as a risk, in a piece that predicts it passes and so holds none that needs opening. The
-    picker shows the same question about the same words as answered, so a plan laid out again asks nothing twice; a
-    part the plan's reason is about is asked again. Display alone: the writer reads none."""
+    picker shows the same question about the same words as answered, so a plan laid out again asks nothing twice; each
+    part the plan's reason names, alone or in a list, is asked again. Display alone: the writer reads none."""
     if held.get("kind") in (CLOSE, TAKE) or held.get("reason") is None:
         return []
     place = held["place"]
@@ -206,7 +206,7 @@ def settled(project: Path, where: Path, held: dict) -> list[list[str]]:
     if frame is None:
         return []
     frame = claims.only(frame, held.get("plan", ""))
-    ticks, about = approval.approved(where), (held.get("reason") or {}).get("about")
+    ticks, about = approval.approved(where), abouts(held.get("reason"))  # one row, or each of a list
     pairs = []
     for claim in frame["claims"]:
         if not approval.claim_is_persons(ticks, place, frame, claim):
@@ -217,7 +217,7 @@ def settled(project: Path, where: Path, held: dict) -> list[list[str]]:
             if asked is None and part.get("role") == "unknown" and claim["predicts"] == "fulfilled":
                 asked = words.LEDGER_UNKNOWN  # a risk they took
             pair = [part["words"], asked]
-            if asked is not None and part["words"] != about and pair not in pairs:
+            if asked is not None and part["words"] not in about and pair not in pairs:
                 pairs.append(pair)
     return pairs
 
@@ -767,6 +767,53 @@ def leaving(project: Path, proposal: dict) -> list[str]:
     return [each["words"] for each in [*frame["claims"], *frame["holds"]]]
 
 
+def revision(project: Path, proposal: dict) -> Optional[dict]:
+    """What a plan laid out again changes, as the picker marks its checks and counts in its title: `before`, each check
+    of the plan as the frame holds it now; and `counts`, the tasks and commands it adds, revises and carries, each as
+    [tasks, commands] under `new`, `revised` and `carried`. A task, or an extra, is compared by its words with every
+    step that serves it, those steps' rows and their commands; a command by its words. None for a new plan, a close,
+    a take-on or an amend, which lays out no plan again. Display alone: the writer reads none."""
+    if proposal.get("kind") in (CLOSE, TAKE) or proposal.get("reason") is None or proposal.get("plan") is None:
+        return None
+    place, plan = proposal["place"], proposal["plan"]
+    tree = claims.load(project)
+    if proposal.get(AMEND) is not None or place not in tree.frames:
+        return None
+    base = claims.only(tree.frames[place], plan)
+    frames, _ = _composed(tree, proposal, list(proposal["items"]), plan, set())
+    after = claims.only(frames[place], plan)
+    counts = {"new": [0, 0], "revised": [0, 0], "carried": [0, 0]}
+    old = _scopes(base)
+    for said, scope in _scopes(after).items():
+        counts["new" if said not in old else "carried" if old[said] == scope else "revised"][0] += 1
+    held = {each["words"]: _bare_of(each) for each in base["holds"] if "command" in each}
+    for each in after["holds"]:
+        if "command" in each:
+            prior = held.get(each["words"])
+            counts["new" if prior is None else "carried" if prior == _bare_of(each) else "revised"][1] += 1
+    return {"before": [_bare_of(each) for each in base["holds"]], "counts": counts}
+
+
+def _scopes(frame: dict) -> dict:
+    """Each task and extra of one plan's frame by its words, with all that serves it, as a revision is counted by: its
+    own row, then each step whose parts or commands reach it, with that step's commands, in no order. A step that
+    serves two tasks stands in both."""
+    reached = ledger.reach(frame)
+    tasks = [each for each in frame["claims"] if each["owner"] == "parts" and each["narrows"] is None]
+    named = {(each.get(LEDGER) or {}).get("id"): each["words"] for each in tasks}
+    scopes = {each["words"]: [_bare_of(each)] for each in tasks}
+    for claim in frame["claims"]:
+        if claim["narrows"] is not None or claim["owner"] != "work":
+            continue
+        commands = [each for each in frame["holds"] if each.get("piece") == claim["words"]]
+        ids = [part.get("id") for part in (claim.get(LEDGER) or {}).get("parts") or []]
+        ids += [(each.get(LEDGER) or {}).get("id") for each in commands]
+        served = {named[at] for ident in ids for at in reached.get(ident, ()) if at in named}
+        for said in sorted(served) or [claim["words"]]:  # an extra stands for itself
+            scopes.setdefault(said, []).extend(_bare_of(each) for each in [claim, *commands])
+    return {said: sorted(json.dumps(each, sort_keys=True) for each in rows) for said, rows in scopes.items()}
+
+
 def _kept_already(path: Path, text: str) -> bool:
     """Whether a retired plan's copy stands already as this text, as an approval cut short before it wrote the frame
     left it: the same name holds the same text, so the approval goes on over it."""
@@ -1141,8 +1188,11 @@ def _closed_frame(frame: dict, proposal: dict) -> dict:
 def _displace(frame: dict, proposal: dict, plan: str) -> None:
     """A plan proposed again with a reason, a reframe, set down into its root: each row, piece, check and item found
     there whose id the plan names again gives way to it, a piece by any part of it, with the rows put with it and its
-    checks. So the reframed plan takes the place of what it lays out again, and the rest of the root stays."""
+    checks. So the reframed plan takes the place of what it lays out again, and the rest of the root stays: what it
+    keeps as approved (`ledger.kept_work`) gives way to nothing, as no id of it is the plan's to name again."""
     ids = ledger.ids({"claims": proposal["items"], "holds": proposal["holds"], "found": proposal["found"]})
+    own = claims.only(frame, plan)
+    ids -= ledger.kept_work(own, ledger.laid_tasks(own, proposal))
 
     def named(claim: dict) -> bool:
         labels = claim.get("ledger") or {}

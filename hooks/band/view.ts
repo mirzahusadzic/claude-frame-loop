@@ -176,6 +176,14 @@ export const rowsOf = (o: Open): RowView[] => {
 }
 // What a contract joins: its provider, then the pieces that use it.
 const joined = (h: Hold) => `«${shown(h.joins!.provider)}»${LABELS.contractTo}${h.joins!.dependents.map(d => `«${shown(d)}»`).join(', ')}`
+// A check as Checks compares it with the one the plan held before: what a contract joins, then its command or paths.
+const checkText = (h: Hold) => (h.joins ? `${joined(h)} · ${shown(h.detail)}` : shown(h.detail))
+// In a plan laid out again, a check the plan held before in the same words: kept as it was, or the check it replaces.
+const beforeOf = (o: Open, h: Hold): string[] => {
+  const old = (o.revision?.before ?? []).find(b => b.words === h.words)
+  if (!old) return []
+  return checkText(old) === checkText(h) && old.byCommand === h.byCommand ? [LABELS.revision.kept] : [`${LABELS.revision.replaces}${checkText(old)}`]
+}
 // A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged.
 export const answerKey = (r: RowView) => `${r.text}\n${r.notes[0] ?? ''}`
 // The rows under review this proposal answers yes by what a proposal it took the place of answered, and each question
@@ -223,7 +231,8 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   }
   // a check takes a no too, as every row the plan would build does
   return p.holds.map((h, i) => ({ ...plain(`h${i}`, shown(h.words), [h.joins ? `${LABELS.detailContract}${joined(h)} · ${shown(h.detail)}`
-    : `${h.byCommand ? LABELS.detailCommand : ''}${shown(h.detail)}`]), ...(declinedOf(o).includes(`h${i}`) ? { status: 'No' as const } : {}) }))
+    : `${h.byCommand ? LABELS.detailCommand : ''}${shown(h.detail)}`]), notes: beforeOf(o, h),
+  ...(declinedOf(o).includes(`h${i}`) ? { status: 'No' as const } : {}) }))
 }
 // The number the bar gives a group: Decide what is left to answer, falling as the person answers; Work its pieces, an
 // extra one among them; the others their rows.
@@ -325,9 +334,23 @@ export const closingOf = (o: Open, project: string): string => {
 // The header: the state and the folder, with the place. What is left to answer is the bar's number beside Decide, so
 // the header counts nothing. Nothing is checked before approval, so the state says only where the check is off: or,
 // `onNext`, that the person switched it on and their next prompt takes it, as `show` answers off until then.
+// For a plan laid out again, after the folder: the tasks and commands it adds, revises and carries, each kind once,
+// its naughts left out.
 const headOf = (o: Open, base: string, onNext = false): Seg[] => {
   const off = isOn(o) ? '' : ` · ${onNext ? LABELS.checkNext : LABELS.checkOff}`
-  return [{ text: `${LABELS.name} · ${LABELS.pick}${off}${base ? ` · ${base}` : ''}` }]
+  const counts = countsOf(o)
+  return [{ text: `${LABELS.name} · ${LABELS.pick}${off}${base ? ` · ${base}` : ''}${counts ? ` · ${counts}` : ''}` }]
+}
+const countsOf = (o: Open): string => {
+  const c = o.revision?.counts
+  if (!c) return ''
+  const r = LABELS.revision
+  const n = (k: number, said: readonly string[]) => `${k} ${k === 1 ? said[0] : said[1]}`
+  return ([['new', r.new], ['revised', r.revised], ['carried', r.carried]] as const).map(([key, label]) => {
+    const [tasks, commands] = c[key]
+    const said = [...(tasks ? [n(tasks, LABELS.tasks)] : []), ...(commands ? [n(commands, LABELS.commands)] : [])]
+    return said.length ? `${label} ${said.join(` ${r.and} `)}` : ''
+  }).filter(Boolean).join(' · ')
 }
 
 // The keys that apply at the cursor now, as the pane holding the keyboard takes them. `paged` where the list is taller

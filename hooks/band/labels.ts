@@ -10,6 +10,10 @@ export const LABELS = {
   // Above OK, with the check on: what approving the plan will read, and about how many reader calls.
   reads: { about: 'About', calls: 'reader calls' },
   tasks: ['task', 'tasks'],
+  commands: ['command', 'commands'],
+  // A plan laid out again: what its header counts, each kind's tasks and commands joined by `and`; and in Checks, each
+  // check the plan held before by its words, kept as it was or the check it replaces.
+  revision: { new: 'New', revised: 'Revised', carried: 'Carried', and: 'and', kept: 'Kept', replaces: 'Replaces ' },
   // The last line while the pane does not hold the keys, which the person gives it with ctrl+x tab: how to give them,
   // and the keys they will be; what a line typed in the host's prompt is, and what enter there sends.
   toAnswer: 'ctrl+x tab to answer:',

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { argvOf, digestsOf, droppedOf, failure, fieldsText, leavesOf, lockedOf, pathOf, proposalOf, proposedOf, restoredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, writtenOf } from '../../hooks/band/frameloop'
+import { argvOf, digestsOf, droppedOf, failure, fieldsText, leavesOf, lockedOf, pathOf, proposalOf, proposedOf, restoredOf, revisionOf, saidOf, sameDigests, shownNow, shownOf, whereOf, writtenOf } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 
 const ran = (stdout: unknown, exitCode = 0, stderr = '') => ({ exitCode, stdout: typeof stdout === 'string' ? stdout : JSON.stringify(stdout), stderr })
@@ -153,4 +153,21 @@ test('show leaves read omitted rows as the picker draws them, nothing where none
   const digest = await shownNow(JSON.stringify(proposal))
   assert.deepEqual(shownOf(ran({ proposal, shown: digest, check: 'on', settled: [], leaves: ['Left out.'] }), '1')?.leaves, ['Left out.'])
   assert.deepEqual(shownOf(ran({ proposal, shown: digest, check: 'on', settled: [] }), '1')?.leaves, [])
+})
+
+test('show reads a revision as the picker draws it: the checks held before as a proposal\'s are, and each count', () => {
+  const before = [{ words: 'The list tests pass.', command: 'test -f pass', piece: 'Notes keep their order.' }, { words: 'README stays.', untouched: ['README.md'] }]
+  assert.deepEqual(revisionOf({ before, counts: { new: [1, 0], revised: [0, 2], carried: [3, 1] } }), {
+    before: [
+      { words: 'The list tests pass.', detail: 'test -f pass', byCommand: true, piece: 'Notes keep their order.' },
+      { words: 'README stays.', detail: 'README.md', byCommand: false, piece: '' },
+    ],
+    counts: { new: [1, 0], revised: [0, 2], carried: [3, 1] },
+  })
+  assert.deepEqual(revisionOf({ counts: { new: [-1, 'x'] } })?.counts, { new: [0, 0], revised: [0, 0], carried: [0, 0] }) // nothing read is none
+  for (const none of [null, undefined, [], 'x']) assert.equal(revisionOf(none), undefined) // a new plan's null
+  const proposal = { kind: 'piece', place: '', title: 'T', items: [], holds: [] }
+  assert.equal(shownOf(ran({ proposal, shown: 'a'.repeat(64), check: 'on', revision: null }), '1')?.revision, undefined)
+  assert.deepEqual(shownOf(ran({ proposal, shown: 'a'.repeat(64), check: 'on', revision: { before: [], counts: {} } }), '1')?.revision,
+    { before: [], counts: { new: [0, 0], revised: [0, 0], carried: [0, 0] } })
 })
