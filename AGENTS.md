@@ -614,6 +614,7 @@ How proposals wait, how one closes, and what the session and the band's line say
 - **A settled plan** leaves the files changed while no piece was carried, and that notice as an alert, to the block that told them (`alertOf`).
 - **A row marked no.** n marks any row but what was found No (`declined`), and y takes it back. OK then submits the rows marked no as the person's change to the whole proposal and builds nothing (`picker.declineText`, the band's `sendDeclined`), and a plan sent again about such a row is read as a fresh one (`__main__._fresh`).
 - **An early OK** builds nothing while rows are still to answer, and how many are left stands under it until none is (`picker.ts`'s `early`, `LABELS.okLeft`).
+- **o in every state.** The band's `ui.key` hook takes o whenever the pane holds the keys and no change line is open (`picker.paneKey`), so an o pressed while no Button draws it never hands the keys to the host's prompt.
 - **OK waits** where `approve` answered `busy`, as a call was out or the lock held, drawn dim with why (`Open.waits`). The band sees no call end, so OK is offered again after `WAIT_AGAIN_MS`, and a press during the call waits once more.
 
 #### Gadfly and the writer

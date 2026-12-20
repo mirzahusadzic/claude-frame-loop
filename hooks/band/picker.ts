@@ -247,6 +247,15 @@ export const step = (s: Picker, e: Event): Step => {
   return same_
 }
 
+// The event a key typed in the pane is, heard before any Button: o is OK's key whenever the picker holds the keys,
+// early or offered, so it never falls through to the host's prompt, every key after it with it. In the change line it
+// is a letter of their words, and any other key is left to the Buttons: null.
+export const paneKey = (s: Picker, key: string): Event | null => {
+  const o = s.open
+  if (!o || o.aside || o.changed || o.changing || key.toLowerCase() !== 'o') return null
+  return { type: 'approve' }
+}
+
 // What the session is told beside the person's approval, in their voice: each question they said yes to, under its
 // number in the picker, without the picker's own words around it, as their plan numbers their rows.
 export const answersTold = (o: Open): string[] => {

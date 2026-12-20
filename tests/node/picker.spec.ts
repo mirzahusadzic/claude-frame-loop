@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { LABELS } from '../../hooks/band/labels'
-import { answersTold, changeTold, closedTold, declineText, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from '../../hooks/band/picker'
+import { answersTold, changeTold, closedTold, declineText, EMPTY, held, INPUT, paneKey, pickerLine, pickerTold, replacedTold, step } from '../../hooks/band/picker'
 import type { Event } from '../../hooks/band/picker'
 import { groupRows, groupsOf, plain, rowsOf, screen, stopsOf } from '../../hooks/band/view'
 import type { Picker } from '../../types'
@@ -509,4 +509,18 @@ test('an amend keeps yes only from the immediately preceding identical check', (
   assert.deepEqual(same.open!.answered, ['amend'])
   const refreshed = run([{ type: 'reshown', id: 'a2', proposal: same.open!.proposal, shown: 'changed', check: 'on' }], same).state
   assert.deepEqual(refreshed.open!.answered, [])
+})
+
+test('o is a key whenever the picker holds the keys: early it builds nothing, offered it builds, in the line a letter', () => {
+  assert.deepEqual(paneKey(ready, 'o'), { type: 'approve' })
+  assert.deepEqual(paneKey(ready, 'O'), { type: 'approve' }) // shift as the host's hotkeys read it
+  const early = step(ready, paneKey(ready, 'o')!)
+  assert.deepEqual(early.effects, []) // rows still wait: nothing is built
+  assert.equal(early.state.open?.early, true)
+  assert.equal(step(answeredAll, paneKey(answeredAll, 'o')!).effects[0]?.kind, 'approve')
+  const typing = run([{ type: 'press', stop: ready.open!.cursor }], ready).state // the change line open under a row
+  assert.ok(typing.open?.changing)
+  assert.equal(paneKey(typing, 'o'), null) // a letter of their words
+  assert.equal(paneKey(ready, 'y'), null) // every other key is left to the Buttons
+  assert.equal(paneKey(EMPTY, 'o'), null) // no picker, no key
 })

@@ -6,7 +6,7 @@ import { argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, fieldsText,
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
-import { changeTold, EMPTY, held, INPUT, pickerLine, pickerTold, replacedTold, step } from './band/picker'
+import { changeTold, EMPTY, held, INPUT, paneKey, pickerLine, pickerTold, replacedTold, step } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { closingOf, fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
@@ -699,6 +699,16 @@ export const register: Register = on => {
     const by = e.by > 0 ? 1 : -1
     if (e.pointer || Math.abs(e.by) === 1) await dispatch($, { type: 'move', by })
     else await paged($, by)
+    return {}
+  }).catch(($, e, next) => next(e))
+
+  // A key in the pane, before any Button hears it: o is OK's key while rows still wait too, where no Button draws it,
+  // so it never reaches the host's prompt. The host lets a key go on unanswered past 50 ms, so it is dispatched after.
+  on('ui.key', async ($, e, next) => {
+    if (e.component !== 'Pane' || e.requestId !== PANE || e.ctrl || e.meta) return next(e)
+    const event = paneKey(await read($, picker), e.key)
+    if (!event) return next(e)
+    void dispatch($, event).catch(() => undefined)
     return {}
   }).catch(($, e, next) => next(e))
 

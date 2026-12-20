@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { cells } from '../../hooks/band/cells'
 import { LABELS } from '../../hooks/band/labels'
-import { answersTold, step } from '../../hooks/band/picker'
+import { answersTold, paneKey, step } from '../../hooks/band/picker'
 import { closingOf, filesIn, fit, footerText, footPieces, groupRows, heightOf, isLeave, isRisk, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
 import type { Screen } from '../../hooks/band/view'
 import type { Open } from '../../types'
@@ -83,6 +83,18 @@ test('with the check off the picker opens at once, says so, judges no row, and o
   assert.equal(lines[0], ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checkOff} · notes`)
   assert.ok(!lines.some(l => /│ Clear$/.test(l)), lines.join('\n'))
   assert.equal(isOffered(at(o, { type: 'yes' }, { type: 'yes' }, { type: 'yes' })), true)
+})
+
+test('o is a key whenever the picker holds the keys, though the last line draws it only once OK is offered', () => {
+  const o = opened(PLAN)
+  assert.ok(rowsOf(o).some(r => r.status === 'Review'))
+  const keys = (x: Open) => paneScreen(x, 81, 40, 'notes', '', false, true).foot.keys.map(k => k.key)
+  assert.ok(!keys(o).includes('o')) // not drawn while rows wait, as no key is drawn that builds nothing
+  const pressed = { open: o, waiting: [], told: [], ever: true, closing: '' }
+  assert.deepEqual(paneKey(pressed, 'o'), { type: 'approve' }) // taken all the same, never left to the host's prompt
+  assert.equal(step(pressed, paneKey(pressed, 'o')!).state.open?.early, true) // and it tells the rows left
+  const answered = at(o, ...rowsOf(o).filter(r => r.status === 'Review').map(() => ({ type: 'yes' as const })))
+  assert.ok(keys(answered).includes('o')) // drawn once OK is offered
 })
 
 test('an early OK tells the rows left to answer, and the line goes once none is', () => {
