@@ -46,6 +46,7 @@ claude plugin test .
 python3 tests/journey.py <journey>
 python3 tests/journey.py --write
 python3 tests/test_git_once.py --write
+python3 tests/test_contract.py --write
 python3 scripts/told.py > docs/told.md
 python3 scripts/make-light.py docs/images/cross-cut-dark.svg docs/images/cross-cut-light.svg
 python3 scripts/frame_schema.py <frame.schema.json> <frame>...
@@ -66,6 +67,7 @@ hooks/hand.sh status
 | `claude plugin test .` | The band's shell, `tests/band.test.tsx`, under the host's own kit, and its half of each journey, `tests/journeys.test.tsx`. |
 | `python3 tests/journey.py` | Walks one journey through the real hooks and command line and prints what they show, as a storyboard would say it. With `--write`, makes the journeys' record again after any change to what the person sees. |
 | `python3 tests/test_git_once.py --write` | Makes the golden files of `tests/git-once/` again from the records, only after a change meant to move what the chain, the pieces or the person's lines give. |
+| `python3 tests/test_contract.py --write` | Writes `contract/MANIFEST` again, only after a change to the shared cases, with `contract/VERSION` raised. |
 | `python3 scripts/told.py > docs/told.md` | Makes the page again after any change to `words.py` or `labels.ts`. |
 | `python3 scripts/make-light.py docs/images/cross-cut-dark.svg docs/images/cross-cut-light.svg` | Makes the README's light drawing from the dark one, the drawing that is drawn, after any change to it. |
 | `python3 scripts/frame_schema.py` | Checks frames against Gadfly's `midwife/frame.schema.json` with no `jsonschema`, and refuses a keyword it does not read. Run it on the frames a real run leaves in `runs/`. |
@@ -207,10 +209,14 @@ These keep [the frame files](docs/trust.md#n30): what the person approved lies i
 - **Left out whole.** A file out of its form, or past `claims.FRAME_BYTES`, is left out with one sentence why, though a null `split` or an empty `open` of the builds before the release is read as absent (`claims.SET_ASIDE`). A version 1 file is left out too (`claims.earlier`), and no plan is written over it (`proposal._written`, [a frame before 0.3](docs/proposing.md#n10)).
 #### The shared cases
 
-These keep the frame file one format for every client that reads or writes it.
+These keep the frame file one format for every client that reads or writes it. `contract/` holds cases that fix what each must make of a frame, and its README tells another client how to run them.
 
 - **Two commands.** `hooks/hand.sh contract check <file>` answers `{"ok", "fault"}` on one line by `claims.contract_fault`, and `contract canon <file>` prints `claims.canonical`. Neither needs a project nor writes anything (`__main__.contract`).
 - **The writer held to them.** An approval writes no frame whose very bytes fail `claims.contract_fault` (`proposal._framed`), so each test that approves a plan holds the writer to the shared check.
+- **A case** is a folder of `contract/cases/`: `frame.json` in, `expect.json` out, and `canonical.json` where the text written back differs. `tests/test_contract.py` runs each in process and through both commands.
+- **Words compared** only for the faults `NAMED` in `tests/test_contract.py`, which the README lists. Any other refusal counts as refused alone, as another client words it its own way.
+- **A change** starts as cases, before either client is changed. `VERSION` rises, and `python3 tests/test_contract.py --write` writes `MANIFEST` again, the digest another client pins its copy by.
+- **No other client named.** No case, nor the README, names another client, so the cases stay as public as this repository.
 
 #### Words from outside
 
@@ -705,6 +711,7 @@ Which file holds what, and the names to look for.
 | `types/index.d.ts` | The band's state, as the manifest names it. |
 | `hooks/hooks.json`, `hooks/run.sh`, `hooks/hand.sh` | Every event to `run.sh`, which starts `frameloop.hooks.main` with the hook's mark; `hand.sh` starts `frameloop.__main__` without it. |
 | `.claude-plugin/plugin.json`, `CITATION.cff` | The manifest and the citation, each with the version. |
+| `contract/` | The shared frame cases every client answers alike, with their `VERSION`, `MANIFEST` and README. |
 | `tests/bin/` | The stand-in `claude` and `gadfly`, with `.cmd` and `.ps1` forms that keep Windows arguments data. |
 | `tests/pinned_home.py`, `tests/scene.py`, `tests/run.py` | The pinned home; a project scene; the suite in its order. |
 | `tests/node/`, `tests/band.test.tsx` | The band's plain tests, and its shell under the host's kit. |

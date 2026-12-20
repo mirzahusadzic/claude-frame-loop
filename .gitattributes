@@ -4,3 +4,5 @@
 *.bundle binary
 # A page made by a program from the code is never told by the account writer: what makes it is told.
 docs/told.md linguist-generated
+# The shared frame cases are bytes, each held by its digest: no line ending is ever changed.
+contract/cases/** -text

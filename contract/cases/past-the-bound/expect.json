@@ -1,0 +1,5 @@
+{
+ "about": "A frame one byte past the bound in its canonical text, though shorter on one line, is refused.",
+ "fault": "larger than 131072 bytes",
+ "ok": false
+}

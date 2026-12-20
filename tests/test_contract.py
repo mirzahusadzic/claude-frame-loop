@@ -1,10 +1,13 @@
 """The shared frame contract, as this client keeps it: every frame written in one canonical text, the bound measured on
-that text, a frame written so keeping every tick it had, and the two commands another client runs. An approval
-writes no frame whose very bytes fail their check."""
+that text, a frame written so keeping every tick it had, the two commands another client runs, and the shared cases of
+`contract/`, which every client must answer alike. `python3 tests/test_contract.py --write` writes their manifest."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import hashlib
 import json
+import re
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +20,33 @@ from test_plans import PA, approve, command_plan
 from frameloop import approval, claims, proposal, words
 
 LAUNCHER = ROOT / "hooks" / "hand.sh"
+SHARED = ROOT / "contract"
+MANIFEST = SHARED / "MANIFEST"
+# the faults every client says word for word, as the cases' README lists them; any other is compared as refused alone
+NAMED = (words.TOO_LARGE, words.PUT_WITH_NONE, words.CHECK_WITH_NONE, words.LEDGER_ID_TWICE, words.LEDGER_REF_NONE)
+
+
+def shared_cases():
+    """Each case by name: the file's bytes, what it expects, and the canonical text a frame taken is written back as."""
+    for folder in sorted(path for path in (SHARED / "cases").iterdir() if path.is_dir()):
+        data = (folder / "frame.json").read_bytes()
+        expect = json.loads((folder / "expect.json").read_text("utf-8"))
+        written_back = folder / "canonical.json"
+        yield folder.name, data, expect, written_back.read_bytes() if written_back.exists() else data
+
+
+def manifest() -> str:
+    """The SHA-256 of every file of the shared cases but the manifest itself, by its path there, in order."""
+    files = sorted(path for path in SHARED.rglob("*") if path.is_file() and path != MANIFEST)
+    lines = [
+        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(SHARED).as_posix()}" for path in files
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def said_as(template: str) -> "re.Pattern":
+    """A fault's template as a pattern its words, its slots filled, match whole."""
+    return re.compile(re.sub(r"\\\{\w+\\\}", ".+", re.escape(template)))
 
 
 def contract(verb: str, file: Path, cwd: Path):
@@ -120,6 +150,58 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(str(refused.exception), words.plan_left_out(claims.file_of(""), "a made-up fault"))
         self.assertEqual(path.read_bytes(), text)  # nothing written
 
+    def test_every_shared_case_gives_its_result(self):
+        elsewhere = Path(tempfile.mkdtemp(dir=Scene(self).outside))
+        for name, data, expect, written_back in shared_cases():
+            with self.subTest(case=name):
+                fault = claims.contract_fault(data)
+                self.assertEqual(fault is None, expect["ok"], fault)
+                if expect["fault"] is not None:
+                    self.assertEqual(fault, expect["fault"])
+                line = json.dumps({"ok": fault is None, "fault": fault}, ensure_ascii=False) + "\n"
+                code = 0 if expect["ok"] else 1
+                self.assertEqual(
+                    contract("check", SHARED / "cases" / name / "frame.json", elsewhere)[:2], (code, line.encode())
+                )
+                if expect["ok"]:
+                    self.assertEqual(
+                        claims.canonical(claims.strict(data.decode("utf-8"))).encode("utf-8"), written_back
+                    )
+                    self.assertEqual(
+                        contract("canon", SHARED / "cases" / name / "frame.json", elsewhere), (0, written_back, "")
+                    )
+                    self.assertIsNone(claims.contract_fault(written_back))
+
+    def test_every_named_fault_has_a_case(self):
+        said = {name: expect["fault"] for name, _, expect, _ in shared_cases() if expect["fault"] is not None}
+        for template in NAMED:
+            with self.subTest(fault=template):
+                self.assertTrue(any(said_as(template).fullmatch(each) for each in said.values()), said)
+        for name, each in said.items():
+            with self.subTest(case=name):  # a case compares words only where every client says them alike
+                self.assertEqual(sum(bool(said_as(template).fullmatch(each)) for template in NAMED), 1, each)
+
+    def test_a_case_holds_the_bound_on_the_canonical_text(self):
+        bound, too_large = claims.FRAME_BYTES, words.TOO_LARGE.format(n=claims.FRAME_BYTES)
+        cases = list(shared_cases())
+        self.assertTrue(any(expect["ok"] and len(back) == bound for _, _, expect, back in cases))  # at the bound
+        canonical_past = [
+            name
+            for name, data, expect, _ in cases
+            if expect["fault"] == too_large
+            and len(data) <= bound < len(claims.canonical(claims.strict(data.decode("utf-8"))).encode("utf-8"))
+        ]
+        self.assertTrue(canonical_past)  # shorter than the bound as written, past it in its canonical text
+        own_past = [name for name, data, expect, _ in cases if expect["fault"] == too_large and len(data) > bound]
+        self.assertTrue(own_past)  # past it in its own bytes, read no further
+
+    def test_the_manifest_holds_every_case_file(self):
+        self.assertEqual(MANIFEST.read_text("utf-8"), manifest(), "python3 tests/test_contract.py --write")
+        self.assertRegex((SHARED / "VERSION").read_text("utf-8"), r"\A[1-9][0-9]*\n\Z")
+
 
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:] == ["--write"]:
+        MANIFEST.write_text(manifest(), "utf-8")
+    else:
+        unittest.main()

@@ -1,0 +1,5 @@
+{
+ "about": "A command naming a step its plan does not hold.",
+ "fault": "command «The list tests pass.» names «No such step.», no piece here",
+ "ok": false
+}
