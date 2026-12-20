@@ -8,6 +8,7 @@ import importlib.util
 import json
 import re
 import unittest
+from pathlib import Path
 
 from scene import ROOT, Scene, by_command, entry, lay
 from test_plans import PA, command_plan
@@ -125,6 +126,19 @@ class ShortAnswerTests(unittest.TestCase):
         kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))["ledger"]
         self.assertEqual([item["id"] for item in kept["items"]], ["A1.2", "W1"])
         self.assertEqual(kept["items"][1]["rests"], [{"kind": "item", "id": "A1.2"}])  # the rest follows its id
+
+    def test_a_plan_sent_again_after_a_no_is_kept(self):
+        scene = Scene(self)
+        kept = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        self.assertIsNotNone(kept["id"], kept)
+        # the person said no to a row in the picker and approved nothing: the plan comes back with a reason about it
+        again = command_plan("Count", PA, "A1", "The count command passes.")
+        again["reason"] = {"words": "No to these rows: «The command passes.»", "about": "The command passes."}
+        said = scene.propose(again, current=True)
+        self.assertIsNotNone(said["id"], said)  # kept on its first send
+        self.assertIsNone(json.loads(Path(said["path"]).read_text("utf-8"))["reason"])  # read as a fresh plan
+        typo = dict(again, reason={"words": "A row.", "about": "Words no plan offered."})
+        self.assertIsNone(scene.propose(typo, current=True)["id"])  # about nothing offered: refused as before
 
     def test_the_tool_tells_each_row_rule_up_front(self):
         said = described("words")  # an item's words, as the picker shows them

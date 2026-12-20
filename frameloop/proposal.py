@@ -192,6 +192,23 @@ def approved_of(where: Path, root: dict, plan: str) -> Optional[dict]:
     return None
 
 
+OFFERED = 8  # the newest proposals a reason may name a row of, as the person's no in the picker names one
+
+
+def offered_words(where: Path) -> set:
+    """The words of every row and step of the newest proposals of pieces kept, `OFFERED` of them, approved or not: what
+    the picker may have shown the person, and they said no to."""
+    folder = where / machine.PROPOSALS
+    kept = machine.names(folder) if folder.is_dir() else []
+    names = sorted((int(m.group(1)) for m in map(NAMED.fullmatch, kept) if m), reverse=True)
+    found: set = set()
+    for number in names[:OFFERED]:
+        held = read(where, str(number))
+        laid = (held[0].get(LEDGER) or {}) if held is not None and held[0].get("kind") == "piece" else {}
+        found |= {each.get("words") for each in [*(laid.get("items") or []), *(laid.get("order") or [])]}
+    return {said for said in found if isinstance(said, str)}
+
+
 def _bare_of(thing: dict) -> dict:
     """A row, check or item found as its proposal holds it: without the plan the frame marks it with."""
     return {key: value for key, value in thing.items() if key != "plan"}

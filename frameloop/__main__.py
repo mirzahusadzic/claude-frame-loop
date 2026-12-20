@@ -142,7 +142,7 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
     built from an answer to no prompt. Else the ledger is held to its form and to the files it names, and the
     proposal it builds is kept as any proposal is, with the ledger in it. A draft with no reason is one no mismatch
     brought, as a reason of null says."""
-    draft = draft if "reason" in draft else {**draft, "reason": None}
+    draft = _fresh(project, draft if "reason" in draft else {**draft, "reason": None})
     asked = draft.get("asked")
     current = draft.get("reason") is None  # a new plan answers the request since the last approval
     if (
@@ -166,6 +166,20 @@ def _laid(project: Path, draft: dict, again: bool) -> int:
         finally:
             _RULES.clear()
     return _built(project, draft, again)
+
+
+def _fresh(project: Path, draft: dict) -> dict:
+    """A plan sent again with items, its reason about a row no plan in the frame holds but a proposal offered: the
+    person's no in the picker names such a row, and no mismatch with approved work brought it. It is read as a
+    reason of null, a fresh plan, never refused for naming a row the frame does not hold."""
+    reason = draft.get("reason")
+    if not (draft.get("items") and isinstance(reason, dict) and isinstance(reason.get("about"), str)):
+        return draft
+    about = reason["about"].strip()
+    if _about_plans(claims.load(project).frames.get(""), reason["about"]):
+        return draft
+    offered = {said.strip() for said in proposal.offered_words(machine.folder(project))}
+    return {**draft, "reason": None} if about in offered else draft
 
 
 def _expanded(project: Path, draft, root: Optional[dict]):
