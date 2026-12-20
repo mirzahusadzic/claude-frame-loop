@@ -7,6 +7,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import hashlib
 import json
 import os
+import re
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -47,6 +48,11 @@ def turned(test) -> tuple:
     """TASK's piece done and every reading resting: the scene, and what the person was shown."""
     scene, handle = tasked(test)
     return scene, shown(done_turn(scene, handle))
+
+
+def untimed(said: str) -> str:
+    """A block with the time its check took taken out: two turns read alike may fall either side of a second."""
+    return re.sub(r"(?<= · )(?:\d+ m(?: \d+ s)?|\d+ s)(?= · |\n|$)", "…", said)
 
 
 class HistoryTests(unittest.TestCase):
@@ -163,7 +169,7 @@ class HistoryTests(unittest.TestCase):
         with mock.patch.object(machine, "keep_json", broken):
             scene, said = turned(self)
         self.assertFalse((scene.where / history.NAME).exists())
-        self.assertEqual(said, person)
+        self.assertEqual(untimed(said), untimed(person))
         self.assertEqual(  # each scene's plan has an id of its own, so its rows' ids differ: their outcomes do not
             sorted(r["outcome"] for r in readings(scene.where)), sorted(r["outcome"] for r in readings(reference.where))
         )
