@@ -664,6 +664,9 @@ def _framed(
             raise Refused(words.frame_full(len(others)))
         why = claims.broken(frames[place]) or after.faults[place]
         raise Refused(words.plan_left_out(claims.file_of(place), why))
+    why = claims.contract_fault(claims.canonical(frames[place]).encode("utf-8", "surrogatepass"))
+    if why is not None:  # the very bytes it writes, held to the shared check every client reads a frame by
+        raise Refused(words.plan_left_out(claims.file_of(place), why))
     return frames, after, leaving
 
 

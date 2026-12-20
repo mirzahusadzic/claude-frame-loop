@@ -210,6 +210,7 @@ These keep [the frame files](docs/trust.md#n30): what the person approved lies i
 These keep the frame file one format for every client that reads or writes it.
 
 - **Two commands.** `hooks/hand.sh contract check <file>` answers `{"ok", "fault"}` on one line by `claims.contract_fault`, and `contract canon <file>` prints `claims.canonical`. Neither needs a project nor writes anything (`__main__.contract`).
+- **The writer held to them.** An approval writes no frame whose very bytes fail `claims.contract_fault` (`proposal._framed`), so each test that approves a plan holds the writer to the shared check.
 
 #### Words from outside
 

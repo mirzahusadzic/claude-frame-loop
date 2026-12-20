@@ -1,5 +1,6 @@
 """The shared frame contract, as this client keeps it: every frame written in one canonical text, the bound measured on
-that text, a frame written so keeping every tick it had, and the two commands another client runs."""
+that text, a frame written so keeping every tick it had, and the two commands another client runs. An approval
+writes no frame whose very bytes fail their check."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -7,12 +8,13 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import launch
 from scene import ROOT, Scene
 from test_plans import PA, approve, command_plan
 
-from frameloop import approval, claims, words
+from frameloop import approval, claims, proposal, words
 
 LAUNCHER = ROOT / "hooks" / "hand.sh"
 
@@ -98,6 +100,25 @@ class ContractTests(unittest.TestCase):
         path.write_text("{", "utf-8")
         self.assertEqual(contract("canon", path, elsewhere), (1, b"", words.NOT_JSON + "\n"))
         self.assertEqual(contract("canon", path.with_name("none.json"), elsewhere), (1, b"", words.UNREADABLE + "\n"))
+
+    def test_a_frame_written_in_a_test_meets_the_shared_check(self):
+        # every approval of every test goes through the writer, so each test that writes a frame holds it to the check
+        scene = Scene(self)
+        kept = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        shown = scene.by_hand("show", kept["id"])[1]["shown"]
+        with mock.patch.object(claims, "contract_fault", wraps=claims.contract_fault) as checked:
+            scene.ticked(kept["id"], [0], shown)
+        path = scene.project / claims.file_of("")
+        text = path.read_bytes()
+        self.assertIn(mock.call(text), checked.call_args_list)  # the very bytes written were checked
+        self.assertIsNone(claims.contract_fault(text))
+        kept = scene.propose(command_plan("Tags", "Every note keeps its tags.", "B1", "The tags pass."), current=True)
+        shown = scene.by_hand("show", kept["id"])[1]["shown"]
+        with mock.patch.object(claims, "contract_fault", return_value="a made-up fault"):
+            with self.assertRaises(proposal.Refused) as refused:
+                scene.ticked(kept["id"], [0], shown)
+        self.assertEqual(str(refused.exception), words.plan_left_out(claims.file_of(""), "a made-up fault"))
+        self.assertEqual(path.read_bytes(), text)  # nothing written
 
 
 if __name__ == "__main__":
