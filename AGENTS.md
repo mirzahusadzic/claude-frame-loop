@@ -205,6 +205,12 @@ These keep [the frame files](docs/trust.md#n30): what the person approved lies i
 - **Known by place, words and plan.** A row's id is the digest of its place, words and plan (`claims.row_id`, `claims.plan_of`); the joined plan keeps no `plan` key and its old id (`claims.claim_id`). A step's digest covers its reversal (`claims.step_digest`).
 - **What a tick covers:** the whole row with its labels and the version, or the whole hold (`claims.ticks`), so a state another hand sets, or a version set back, ticks nothing.
 - **Left out whole.** A file out of its form, or past `claims.FRAME_BYTES`, is left out with one sentence why, though a null `split` or an empty `open` of the builds before the release is read as absent (`claims.SET_ASIDE`). A version 1 file is left out too (`claims.earlier`), and no plan is written over it (`proposal._written`, [a frame before 0.3](docs/proposing.md#n10)).
+#### The shared cases
+
+These keep the frame file one format for every client that reads or writes it.
+
+- **Two commands.** `hooks/hand.sh contract check <file>` answers `{"ok", "fault"}` on one line by `claims.contract_fault`, and `contract canon <file>` prints `claims.canonical`. Neither needs a project nor writes anything (`__main__.contract`).
+
 #### Words from outside
 
 A frame's words and the names the tool shows come from outside it, and are held to one line.
@@ -544,6 +550,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`; with nothing, `{"copies", "digests"}`, writing nothing. |
 | `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts", "faults", "tasks", "check", "waits"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither, and `check`, the person's own switch at once, is said only where there is no row (`__main__._check_said`). |
 | `stop <session id>` | `{"stopping"}`: where the session's check runs behind the prompt, the mark it halts at as at the person's off; never refused while a call is out. |
+| `contract check\|canon <file>` | The shared check of one frame file, `{"ok", "fault"}` on a line and exit 1 where it fails, or its canonical text. Run from anywhere, as another client runs it ([the shared cases](#the-shared-cases)). |
 | `status` | The whole frame as text, every row with its state, and a task not passed with why and the way on. |
 
 - **Digests.** The band works out a digest only to see that a proposal changed, and asks `show` again where it did; the writer is held to `show`'s.

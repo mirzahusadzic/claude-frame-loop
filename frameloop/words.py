@@ -843,7 +843,7 @@ USAGE = (
     "usage: hooks/hand.sh propose <file> [--again] | amend <file> | approve <proposal> --ticked 0,2 "
     "--shown <digest> "
     "| show <proposal> | switch on|off | filters on|off | status | where | line <session id> "
-    "| look [--session <id> --waiting <ids>]"
+    "| look [--session <id> --waiting <ids>] | contract check|canon <frame file>"
 )
 WORD_SET_ASIDE = "frame-loop: approvals and switch · kept by an earlier release · start afresh · check off"
 

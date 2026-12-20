@@ -13,6 +13,7 @@ sentence under "said", but `where`, whose folder is no sentence.
     python3 -m frameloop where
     python3 -m frameloop look [--session <session id> --waiting <proposal ids>] < <the person's word>
     python3 -m frameloop line <session id>
+    python3 -m frameloop contract check|canon <frame file>
 """
 
 from __future__ import annotations
@@ -73,11 +74,40 @@ def _main(argv: list[str]) -> int:
         return line(argv[1])
     if len(argv) == 2 and argv[0] == "stop":
         return stop(argv[1])
+    if len(argv) == 3 and argv[:2] in (["contract", "check"], ["contract", "canon"]):
+        return contract(argv[1], Path(argv[2]))
     waits = _waits(argv[1:]) if argv[:1] == ["look"] else None
     if waits is not None:
         return look(sys.stdin.buffer.read().decode("utf-8", "replace"), waits or None)
     print(words.usage())
     return 2
+
+
+def contract(verb: str, file: Path) -> int:
+    """The shared contract on one frame file, wherever it lies, with no project and nothing written: `check` answers
+    whether every client takes it, `{"ok", "fault"}` on one line, exiting 1 where not; `canon` prints its canonical
+    text, or exits 1 with the reason on stderr where the file holds no JSON."""
+    try:
+        data = file.read_bytes()
+    except OSError:
+        data = b""
+        fault = words.UNREADABLE
+    else:
+        fault = claims.contract_fault(data)
+    if verb == "check":
+        print(json.dumps({"ok": fault is None, "fault": fault}, ensure_ascii=False))
+        return 0 if fault is None else 1
+    try:
+        frame = claims.strict(data.decode("utf-8"))
+        json.dumps(frame, allow_nan=False)
+        out = claims.canonical(frame).encode("utf-8")
+    except (ValueError, RecursionError):  # no file, no UTF-8 text or no JSON: a frame in no form has a text still
+        print(fault or words.NOT_JSON, file=sys.stderr)
+        return 1
+    sys.stdout.flush()
+    sys.stdout.buffer.write(out)  # its bytes as they are, with no newline turned into another
+    sys.stdout.buffer.flush()
+    return 0
 
 
 def propose(file: Path, again: bool = False) -> int:

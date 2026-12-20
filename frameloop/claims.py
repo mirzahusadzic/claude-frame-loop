@@ -419,11 +419,34 @@ def broken(frame: dict) -> Optional[str]:
     if _past_bound(frame):
         return words.TOO_LARGE.format(n=FRAME_BYTES)
     try:
-        _form(frame, frame.get("place", ""))
+        _form(frame, "")  # read as the root's file, the one place a frame of pieces stands
     except Unformed as unformed:
         return words.unformed(unformed).removeprefix(words.proposal_fault(""))
+    if frame["place"] != "":
+        return words.MISPLACED
     found = _structure(frame)
     return None if found is None else found[0].format(**found[1])
+
+
+def contract_fault(data: bytes) -> Optional[str]:
+    """Why a frame file's bytes are no frame of the shared contract, which every client reads and writes alike, as a
+    reason in the tool's words; None where they are one. It is what a read of the root's file leaves out, with the
+    bound held to the canonical text as the writer holds it (`broken`), and no text JSON or UTF-8 cannot hold."""
+    if len(data) > FRAME_BYTES:
+        return words.TOO_LARGE.format(n=FRAME_BYTES)
+    try:
+        frame = strict(data.decode("utf-8"))
+        json.dumps(frame, allow_nan=False)  # NaN and the infinities are no JSON a client must read
+        canonical(frame).encode("utf-8")  # nor a lone surrogate, which no UTF-8 text holds
+    except UnicodeError:
+        return words.NOT_TEXT
+    except Twice as twice:
+        return words.TWICE.format(key=words.inert(str(twice)))
+    except (ValueError, RecursionError):
+        return words.NOT_JSON
+    if isinstance(frame, dict) and type(frame.get("version")) is int and frame["version"] == EARLIER:
+        return words.EARLIER_RELEASE
+    return broken(_set_aside(frame))
 
 
 def piece_of(frame: dict, claim: dict) -> Optional[str]:

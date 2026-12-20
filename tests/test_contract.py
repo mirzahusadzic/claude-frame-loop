@@ -1,15 +1,33 @@
 """The shared frame contract, as this client keeps it: every frame written in one canonical text, the bound measured on
-that text, and a frame written so keeps every tick it had."""
+that text, a frame written so keeping every tick it had, and the two commands another client runs."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import tempfile
 import unittest
+from pathlib import Path
 
-from scene import Scene
+import launch
+from scene import ROOT, Scene
 from test_plans import PA, approve, command_plan
 
-from frameloop import approval, claims
+from frameloop import approval, claims, words
+
+LAUNCHER = ROOT / "hooks" / "hand.sh"
+
+
+def contract(verb: str, file: Path, cwd: Path):
+    """`hooks/hand.sh contract <verb> <file>` as another client runs it, from a folder of its own: the exit, stdout's
+    bytes and stderr."""
+    done = launch.run(LAUNCHER, "contract", verb, file, cwd=cwd, capture_output=True)
+    return done.returncode, done.stdout, done.stderr.decode("utf-8")
+
+
+def written(scene: Scene) -> Path:
+    """A frame of one plan the tool wrote, and its file."""
+    approve(scene, command_plan("Count", PA, "A1", "The command passes."))
+    return scene.project / claims.file_of("")
 
 
 class ContractTests(unittest.TestCase):
@@ -48,6 +66,38 @@ class ContractTests(unittest.TestCase):
         self.assertTrue(claims._past_bound(frame))  # one byte over
         compact = json.dumps(frame, ensure_ascii=False, separators=(",", ":"))
         self.assertLess(len(compact.encode("utf-8")), claims.FRAME_BYTES)  # shorter written compact, past all the same
+
+    def test_the_check_command_answers_ok_or_the_fault(self):
+        scene = Scene(self)
+        path = written(scene)
+        elsewhere = Path(tempfile.mkdtemp(dir=scene.outside))  # no project: the check needs none
+        self.assertEqual(contract("check", path, elsewhere), (0, b'{"ok": true, "fault": null}\n', ""))
+        frame = json.loads(path.read_text("utf-8"))
+        frame["holds"][0]["ledger"]["rests"] = [{"kind": "item", "id": "gone"}]
+        path.write_text(claims.canonical(frame), "utf-8")
+        why = words.LEDGER_REF_NONE.format(words=frame["holds"][0]["words"], id="gone")
+        said = json.dumps({"ok": False, "fault": why}, ensure_ascii=False) + "\n"
+        self.assertEqual(contract("check", path, elsewhere), (1, said.encode("utf-8"), ""))
+        path.write_text("{", "utf-8")
+        self.assertEqual(contract("check", path, elsewhere), (1, b'{"ok": false, "fault": "not JSON"}\n', ""))
+        code, out, _ = contract("check", path.with_name("none.json"), elsewhere)
+        self.assertEqual((code, json.loads(out)), (1, {"ok": False, "fault": words.UNREADABLE}))
+
+    def test_the_canon_command_prints_the_canonical_text(self):
+        scene = Scene(self)
+        path = written(scene)
+        frame = json.loads(path.read_text("utf-8"))
+        frame["claims"][0]["words"] = 'Notes keep «Vis», é ß ☃ 📝, "quoted" \\ and a\ttab.'
+        canonical = claims.canonical(frame).encode("utf-8")
+        reversed_keys = json.loads(json.dumps(frame), object_pairs_hook=lambda pairs: dict(reversed(pairs)))
+        path.write_text(json.dumps(reversed_keys, separators=(",", ":")), "utf-8")  # compact, escaped, keys reversed
+        elsewhere = Path(tempfile.mkdtemp(dir=scene.outside))
+        self.assertEqual(contract("canon", path, elsewhere), (0, canonical, ""))
+        path.write_bytes(canonical)
+        self.assertEqual(contract("canon", path, elsewhere), (0, canonical, ""))  # the canonical text is its own
+        path.write_text("{", "utf-8")
+        self.assertEqual(contract("canon", path, elsewhere), (1, b"", words.NOT_JSON + "\n"))
+        self.assertEqual(contract("canon", path.with_name("none.json"), elsewhere), (1, b"", words.UNREADABLE + "\n"))
 
 
 if __name__ == "__main__":
