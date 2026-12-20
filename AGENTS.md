@@ -217,6 +217,7 @@ These keep the frame file one format for every client that reads or writes it. `
 - **Words compared** only for the faults `NAMED` in `tests/test_contract.py`, which the README lists. Any other refusal counts as refused alone, as another client words it its own way.
 - **A change** starts as cases, before either client is changed. `VERSION` rises, and `python3 tests/test_contract.py --write` writes `MANIFEST` again, the digest another client pins its copy by.
 - **No other client named.** No case, nor the README, names another client, so the cases stay as public as this repository.
+- **The round trip.** `tests/test_round_trip.py` passes every case, and this checkout's own frame, through the client `FRAME_CONTRACT_CLIENT` names, both ways byte for byte. With none named it skips with a notice, so it binds where both clients are installed, as before a release.
 
 #### Words from outside
 
