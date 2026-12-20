@@ -1883,6 +1883,12 @@ def no_request(project: str) -> str:
     return LAY_NO_REQUEST.format(project=inert(project))
 
 
+def lay_rules() -> str:
+    """The rules a ledger is held to, as the propose tool's description carries them so a session reads them before
+    its first call: the answer to a title alone less its first paragraph, which speaks of that call."""
+    return LAY_ANSWER.split("\n\n", 1)[1]
+
+
 def lay_out(asked: str) -> str:
     """The prompt that lays a request out, word for word, the person's request in place of its first line."""
     return LAY_OUT.format(asked=asked)

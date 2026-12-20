@@ -549,7 +549,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 
 | Verb | Takes, and answers |
 | --- | --- |
-| `where` | `{"folder"}`, the machine folder's path; outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered. |
+| `where` | `{"folder", "rules"}`, the machine folder's path and the rules a ledger is held to (`words.lay_rules`); outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered. |
 | `amend <file>` | A check's handle, a reason and a command. The plan rebuilt around that one change and kept as `proposals/<id>.json`, answered as `propose` answers; the same amend sent again answers the proposal it made. |
 | `propose <draft>` | A ledger. A title alone, unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept, with `rules` and `laid` beside the faults of one sent unlaid; refused for no request seen, `afresh` too. |
 | `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "reads"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), and what its check reads (`reading.cost`). |
@@ -562,6 +562,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `status` | The whole frame as text, every row with its state, and a task not passed with why and the way on. |
 
 - **Digests.** The band works out a digest only to see that a proposal changed, and asks `show` again where it did; the writer is held to `show`'s.
+- **The rules, read first.** The band registers `propose` once, after `where` answers or `WHERE_WAIT` passes, its description `LABELS.tool` and the rules `where` gave, so a session reads them before its first call (`tests/propose-rules.txt`).
 - **The tool's schema.** `SCHEMA` in `labels.ts` asks for `title` alone, its lists held to `ledger.py` by a test. Its descriptions tell each rule a row's words meet, the way rests point and a command's time, so a first send can meet them (`tests/test_short_answers.py`).
 - **The band's gate.** Each ledger carries `asked`, the person's request, and `laid`, the digest `propose` last answered for it, to a title alone or beside a whole answer's faults (the `laid` atom); a change to an open proposal keeps `asked`.
 - **The request** is every message since the last plan was approved or withdrawn, or since `propose` answered `afresh`, a long paste folded (`frameloop.folded`, `frameloop.requestOf`). A plan proposed again with a reason goes under the request it was approved under (`approvedAsked`), until an `afresh` answer clears it, and its prompt says so (`LABELS.laidUnderApproved`).

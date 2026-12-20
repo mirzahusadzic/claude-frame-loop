@@ -176,7 +176,7 @@ class HandTests(unittest.TestCase):
         self.assertEqual(before.stdout, '{"folder": "/a/made/up/folder"}\n')
         stood = stood_in.read_text("utf-8")
         for argv, answer in (
-            (["where"], {"folder": str(scene.where)}),
+            (["where"], {"folder": str(scene.where), "rules": words.lay_rules()}),
             (["switch", "on"], {"switch": "on", "said": words.switched(True)}),
         ):
             with self.subTest(argv=argv):
@@ -221,7 +221,7 @@ class HandTests(unittest.TestCase):
             self.assertIn("hookSpecificOutput", json.loads(ran.stdout))
             hand = launch.run(LAUNCHER, "where", capture_output=True, text=True, env=env, cwd=scene.project)
             self.assertEqual(hand.returncode, 0, hand.stderr)
-            self.assertEqual(json.loads(hand.stdout), {"folder": str(scene.where)})
+            self.assertEqual(json.loads(hand.stdout), {"folder": str(scene.where), "rules": words.lay_rules()})
             self.assertFalse(marker.exists())
 
     def test_the_writer_takes_what_the_band_sends_through_the_launcher(self):
@@ -314,11 +314,15 @@ class HandTests(unittest.TestCase):
         scene = shop(Scene(self), on=False)
         self.assertEqual(scene.by_hand("status"), (0, hooks.frame_told(scene.project)))
 
-    def test_where_names_the_machine_folder_alone_and_outside_a_repository_none(self):
+    def test_where_names_the_machine_folder_and_the_rules_and_outside_a_repository_none(self):
         scene = Scene(self)
-        self.assertEqual(scene.by_hand("where"), (0, {"folder": str(scene.where)}))  # no sentence, a path alone
+        here = {
+            "folder": str(scene.where),
+            "rules": words.lay_rules(),
+        }  # no sentence: a path, and the rules to lay out by
+        self.assertEqual(scene.by_hand("where"), (0, here))
         scene.write("deep/down/file.txt")
-        self.assertEqual(scene.by_hand("where", cwd=scene.project / "deep" / "down"), (0, {"folder": str(scene.where)}))
+        self.assertEqual(scene.by_hand("where", cwd=scene.project / "deep" / "down"), (0, here))
         self.assertEqual(scene.by_hand("where", cwd=scene.outside), (1, {"folder": None, "said": words.NOT_GIT}))
         self.assertFalse(scene.where.exists())  # asking makes nothing
 

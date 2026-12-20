@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, rulesOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
@@ -105,9 +105,13 @@ const run = async ($: $, verb: string, args: string[] = [], timeoutMs = 60000, s
     return { exitCode: 1, stdout: '', stderr: String(err) }
   }
 }
+// The rules a ledger is held to, as `where` answered them: the propose tool's description carries them.
+let rules = ''
+const WHERE_WAIT = 5000 // how long a session's start waits for them before it registers the band's own words alone
 const where = async ($: $): Promise<string> => {
   asking ??= run($, 'where', [], 15000).then(async ran => {
     folder = whereOf(ran)
+    rules = rulesOf(ran)
     whyNot = folder ? '' : saidOf(ran, 'where') // the refusal's own sentence, in the one shape of a fault
     project = (await $.session.root()).replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? ''
     return folder
@@ -599,12 +603,15 @@ export const register: Register = on => {
     draws = 0
     onNext = false // nothing switched in this session yet
     reask = false
-    await $.tool.register({ name: 'propose', description: LABELS.tool, inputSchema: SCHEMA, isDeferred: false }).catch(() => undefined)
+    // The rules in the tool's description, so the session reads them before its first call. Registered once, before
+    // the prompt, so a prompt given at launch never meets a missing tool: past WHERE_WAIT, the band's own words alone.
+    const ruled = await Promise.race([where($).then(() => rules), $.clock.sleep(WHERE_WAIT).then(() => '')])
+    const description = ruled ? `${LABELS.tool}\n\n${ruled}` : LABELS.tool
+    await $.tool.register({ name: 'propose', description, inputSchema: SCHEMA, isDeferred: false }).catch(() => undefined)
     const withdrawSchema = { type: 'object', properties: { id: { type: 'string', description: LABELS.withdrawId } }, required: ['id'] } as const
     await $.tool.register({ name: 'withdraw', description: LABELS.withdrawTool, inputSchema: withdrawSchema, isDeferred: false }).catch(() => undefined)
     await $.tool.register({ name: 'amend', description: LABELS.amendTool, inputSchema: AMEND_SCHEMA, isDeferred: false }).catch(() => undefined)
     await $.command.register({ name: 'frame-loop', description: LABELS.command, argumentHint: '[on|off]' })
-    void where($)
     $.clock.every(1000, () => tick($))
     return next(e)
   })

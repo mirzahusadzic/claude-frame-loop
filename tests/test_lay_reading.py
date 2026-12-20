@@ -5,10 +5,14 @@ pass. A task no line of an account could show, as a test or a heading, still tak
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
+from pathlib import Path
 
-from scene import Scene
+from scene import Scene, by_command, entry, lay
+
+from frameloop import words
 
 ASKED = "The list keeps notes in the order they came, and the README tells how."
+RULES = Path(__file__).resolve().parent / "propose-rules.txt"  # the rules as the propose tool registers them, whole
 
 
 def laid(test) -> str:
@@ -49,6 +53,31 @@ class LayReadingTests(unittest.TestCase):
             "serves staying a promise of its own with its reading",
             told,
         )
+
+    def test_where_answers_the_rules_for_laying_out(self):
+        scene = Scene(self)
+        code, said = scene.by_hand("where")
+        self.assertEqual(code, 0, said)
+        rules = " ".join(said["rules"].split())
+        self.assertIn("keeps a reading of that behaviour, an item checked seen, beside its commands", rules)
+        for gone in ("Nothing of this call is kept", "the prompt above", "the next propose call"):
+            self.assertNotIn(gone, rules)  # the title-alone answer's own paragraph stays with that answer
+
+    def test_a_title_alone_and_a_fault_still_bring_the_rules(self):
+        scene = Scene(self)
+        scene.hook("UserPromptSubmit", prompt=ASKED)
+        alone = scene.propose({"title": "Notes", "asked": ASKED, "laid": None})
+        self.assertEqual((alone["id"], alone["said"]), (None, words.LAY_ANSWER))  # a title alone, as before
+        long = "The list keeps every note in the order it came, the oldest first, with the time it was added to it."
+        draft = dict(lay([entry("A1", long, by_command("Run it.", "true"))], [("Notes are kept.", ["A1"])]), laid=None)
+        faulted = scene.propose(draft)
+        self.assertIsNone(faulted["id"])
+        self.assertIn(words.LAY_ANSWER, faulted["rules"])  # a fault, as before
+
+    def test_the_registered_rules_stand_whole_in_their_file(self):
+        scene = Scene(self)
+        said = scene.by_hand("where")[1]
+        self.assertEqual(RULES.read_text("utf-8"), said["rules"])  # make it again from `where` after a change of them
 
 
 if __name__ == "__main__":

@@ -855,12 +855,13 @@ def stop(session: str) -> int:
 
 
 def where() -> int:
-    """The project's machine folder, where the band reads proposals and its line; outside a git repository there is
-    none, and the refusal says why."""
+    """The project's machine folder, where the band reads proposals and its line, and the rules a ledger is held to,
+    which the band puts in the propose tool's description; outside a git repository there is none, and the refusal
+    says why."""
     project, refused = _project()
     if refused is not None:
         return _answer({"folder": None, "said": refused}, 1)
-    return _answer({"folder": str(machine.folder(project))}, 0)
+    return _answer({"folder": str(machine.folder(project)), "rules": words.lay_rules()}, 0)
 
 
 def _project() -> tuple[Optional[Path], Optional[str]]:
