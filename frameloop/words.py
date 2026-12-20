@@ -196,6 +196,8 @@ LAY_ANSWER = (
     "or that holds the program to how it was before, as a fix that makes the software keep what it already claimed, by "
     "a command that fails on the old code: the account a seen item is read against says neither, so such an item is "
     "never also a part to read.\n"
+    "- A command runs before the person's next message, so give only one measured to end within 5 seconds, and a "
+    "plan's commands together within 10. Run slow suites, builds and live sessions apart, after approval.\n"
     "- A command or a path rule is checked in one go, so its opening is false. Opening is for an item no command can "
     "settle at once.\n"
     "- Where one step's work provides what other steps use, as an interface, a file format or a message, check that "

@@ -562,7 +562,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `status` | The whole frame as text, every row with its state, and a task not passed with why and the way on. |
 
 - **Digests.** The band works out a digest only to see that a proposal changed, and asks `show` again where it did; the writer is held to `show`'s.
-- **The tool's schema.** `SCHEMA` in `labels.ts` asks for `title` alone, its lists held to `ledger.py` by a test, and a first call gets the prompt back with nothing kept.
+- **The tool's schema.** `SCHEMA` in `labels.ts` asks for `title` alone, its lists held to `ledger.py` by a test. Its descriptions tell each rule a row's words meet, the way rests point and a command's time, so a first send can meet them (`tests/test_short_answers.py`).
 - **The band's gate.** Each ledger carries `asked`, the person's request, and `laid`, the digest `propose` last answered for it, to a title alone or beside a whole answer's faults (the `laid` atom); a change to an open proposal keeps `asked`.
 - **The request** is every message since the last plan was approved or withdrawn, or since `propose` answered `afresh`, a long paste folded (`frameloop.folded`, `frameloop.requestOf`). A plan proposed again with a reason goes under the request it was approved under (`approvedAsked`), until an `afresh` answer clears it, and its prompt says so (`LABELS.laidUnderApproved`).
 - **Sent again.** The band keeps a draft's fields by session (`frameloop.fieldsText`) and sends the same one with `--again`, a flag no part of `proposal.faults`.

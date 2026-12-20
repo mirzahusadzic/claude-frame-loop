@@ -256,7 +256,11 @@ export const SCHEMA = {
         type: 'object',
         properties: {
           id: { type: 'string', description: 'its id, such as UP1: a letter, then letters, digits, dots, dashes or underscores' },
-          words: text,
+          // the rules a row's words meet, told in the schema itself so a first send can meet them (`ledger._readable`)
+          words: { type: 'string', description: 'what the person reads in the picker, one plain sentence of at most 80 ' +
+            'characters that begins with what they get or see, never a path, a flag or an id, with none of the words ' +
+            'layer, role, provenance, ledger, item, piece, part, claim or account; words standing whole in their ' +
+            'request may run longer' },
           kind: { enum: ['task', 'work', 'found'] },
           layer: { enum: ['user_posture', 'product_posture', 'sponsor_posture', 'architecture', 'implementation', 'evidence', 'uncertainty', 'consequence'] },
           role: { enum: ['commitment', 'interpretation', 'implementation', 'evidence', 'unknown', 'consequence'] },
@@ -264,7 +268,8 @@ export const SCHEMA = {
           status: { enum: ['established', 'observed', 'proposed', 'disputed', 'unknown', 'missing'] },
           rests: {
             type: 'array',
-            description: 'what it rests on: lines of a file of the project, another item, or something outside it; empty for nothing',
+            description: 'what it rests on: lines of a file of the project, another item, or something outside it; ' +
+              'empty for nothing. Work rests on the declared task it serves, and a declared task on nothing proposed',
             items: {
               type: 'object',
               properties: {
@@ -283,8 +288,11 @@ export const SCHEMA = {
               'contract, a command failing while the work of one step and the steps using it do not fit',
             properties: {
               how: { enum: ['seen', 'command', 'person', 'untouched', 'contract'] },
-              words: text,
-              command: text,
+              words: { type: 'string', description: 'for seen, the line an account of the finished change would hold; ' +
+                'for a person, one question to them of at most 80 characters, ending on its one question mark' },
+              command: { type: 'string', description: 'run from the top of the project, failing while it is not so, and ' +
+                'measured to end within 5 seconds, all of a plan together within 10. Slow suites, builds and live ' +
+                'sessions run apart, after approval' },
               paths: { type: 'array', items: text },
               provider: { type: 'string', description: 'for a contract: the words of the step whose work the others use' },
               dependents: { type: 'array', items: text, description: 'for a contract: the words of the steps that use it' },
@@ -303,7 +311,7 @@ export const SCHEMA = {
         'to work, each once',
       items: {
         type: 'object',
-        properties: { words: text, carries: { type: 'array', items: text } },
+        properties: { words: { type: 'string', description: 'held to the same rules as the words of an item' }, carries: { type: 'array', items: text } },
         required: ['words', 'carries'],
       },
     },

@@ -4,13 +4,27 @@ is set out in full by the tool, and an id another plan holds is renamed."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import importlib.util
 import json
+import re
 import unittest
 
-from scene import Scene, by_command, entry, lay
+from scene import ROOT, Scene, by_command, entry, lay
 from test_plans import PA, command_plan
 
 from frameloop import ledger, machine, words
+
+_SPEC = importlib.util.spec_from_file_location("told", ROOT / "scripts" / "told.py")  # by its path: no package
+told = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(told)
+
+
+def described(field: str, after: str = "") -> str:
+    """The description the propose tool's schema gives a field, its pieces joined, as the session reads it; with
+    `after`, the field of that name first found past those words."""
+    block = told.block((ROOT / "hooks" / "band" / "labels.ts").read_text("utf-8"), "SCHEMA")
+    block = block[block.index(after) :] if after else block
+    return told.joined(re.search(rf"(?:\n\s*|{{ ){field}: {{[^{{}}]*?description:\s*({told.JOINED})", block).group(1))
 
 
 class ShortAnswerTests(unittest.TestCase):
@@ -111,6 +125,27 @@ class ShortAnswerTests(unittest.TestCase):
         kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))["ledger"]
         self.assertEqual([item["id"] for item in kept["items"]], ["A1.2", "W1"])
         self.assertEqual(kept["items"][1]["rests"], [{"kind": "item", "id": "A1.2"}])  # the rest follows its id
+
+    def test_the_tool_tells_each_row_rule_up_front(self):
+        said = described("words")  # an item's words, as the picker shows them
+        self.assertIn(f"at most {ledger.ROW_CHARS} characters", said)
+        self.assertIn("one plain sentence", said)
+        self.assertIn("never a path, a flag or an id", said)
+        for word in ledger.OWN_WORDS:
+            self.assertIn(word, said)
+        self.assertIn("standing whole in their request", said)  # the words spared
+        self.assertEqual(described("words", after="order: {"), "held to the same rules as the words of an item")
+        question = described("words", after="how: {")  # a check's words, a question to the person among them
+        self.assertIn(f"at most {ledger.ROW_CHARS} characters, ending on its one question mark", question)
+        served = "Work rests on the declared task it serves, and a declared task on nothing proposed"
+        self.assertIn(served, described("rests"))
+
+    def test_the_tool_asks_for_fast_checks(self):
+        for said in (words.LAY_ANSWER, described("command")):
+            with self.subTest(said=said[:40]):
+                self.assertIn("5 seconds", said)
+                self.assertIn("within 10", said)
+                self.assertIn("apart, after approval", said)
 
 
 if __name__ == "__main__":
