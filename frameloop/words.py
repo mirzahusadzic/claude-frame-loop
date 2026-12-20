@@ -589,6 +589,10 @@ MARKER_UNRUN = MARKER_REFUSED.format(why=MARKER_WHY["unrun"])
 MARKER_NOT_ALONE = MARKER_REFUSED.format(why=MARKER_WHY["alone"])
 FAULTS += (CARRIES_UNKNOWN, CARRIES_AMBIGUOUS, MARKER_UNRUN, MARKER_NOT_ALONE)
 FAULTS += (CARRIES_IDLE,)
+# A shell call made from a folder outside the project, told in its result to the session alone: what it runs next,
+# a commit among them, runs there, while the project is the folder the plan and its checks are kept for.
+SHELL_ELSEWHERE = "frame-loop: shell · in {folder}, outside the project {project}"
+FAULTS += (SHELL_ELSEWHERE,)
 FAULTS += (LAY_NO_REQUEST,)
 
 # As a prompt is sent: what turn ends told since the session's last prompt, each line after this one.
@@ -1137,6 +1141,7 @@ TOLD = (
             HANDLE_LINE,
             AMEND_DONE_AGAIN,
             MARKER_REFUSED,
+            SHELL_ELSEWHERE,
         ),
     ),
     ("Names: why a marker is not read", tuple(MARKER_WHY.values())),
@@ -2156,6 +2161,10 @@ def outside_plan(n: int) -> str:
 def not_linked(n: int) -> str:
     """Files changed while no piece was carried and a task of the plan stood open, likely its work: not linked to it."""
     return NOT_LINKED.format(n=n, files=_one(n, f"{FILE_ONE}’s", f"{FILE_MANY}’"))
+
+
+def shell_elsewhere(folder: str, project: str) -> str:
+    return SHELL_ELSEWHERE.format(folder=inert(folder), project=inert(project))
 
 
 def strayed(paths: list[str]) -> str:

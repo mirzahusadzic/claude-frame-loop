@@ -341,6 +341,7 @@ frame-loop · approved · handles:
   handle: {handle} · {words}
 frame-loop: «{words}» · its check amended · not done, handle {handle}
 frame-loop: marker · not read · {why}
+frame-loop: shell · in {folder}, outside the project {project}
 ````
 
 ### Names: why a marker is not read

@@ -186,6 +186,7 @@ NOTHING_BOUGHT · test_check_seen.SpentTests
 HANDLE_LINE · test_pieces.DeclaredTests
 AMEND_DONE_AGAIN · test_amend.AmendTests
 MARKER_REFUSED · test_faults.MarkerTests
+SHELL_ELSEWHERE · test_shell_folder.ShellFolderTests
 no row named {handle} in {project} · test_faults.MarkerTests
 «{name}» names several rows · {claims} · test_turn.HandleTests
 call failed, stopped or not watched · test_faults.MarkerTests

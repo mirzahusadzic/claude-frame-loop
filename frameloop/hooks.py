@@ -399,6 +399,7 @@ def after(event: dict, project: Path) -> tuple:
     elif MARKED.search(command):
         marked = [words.MARKER_NOT_ALONE]
     strayed = [] if found else _strayed(event, project, where, session)
+    strayed += _shell_elsewhere(event, project)
     looked, lines = _look(where, project, event)
     # a marker's answer is the session's alone, and so is a change no piece carried; what changed under the watch the
     # person reads too
@@ -408,6 +409,19 @@ def after(event: dict, project: Path) -> tuple:
         **(_context(event["hook_event_name"], told) if told else {}),
     }
     return out, AS_WAS, None, _anchor(looked), _alert(shown) if shown else AS_WAS
+
+
+def _shell_elsewhere(event: dict, project: Path) -> list[str]:
+    """A shell call made from a folder outside the project, told in its own result: what the session runs next there,
+    a commit among it, lands in another repository or in none, out of the plan's sight. Nothing for a call made in
+    the project or below it, or one whose folder cannot be read."""
+    if event.get("tool_name") != "Bash" or not isinstance(event.get("cwd"), str) or not event["cwd"]:
+        return []
+    try:
+        shell, top = Path(event["cwd"]).resolve(), project.resolve()
+    except (OSError, RuntimeError):
+        return []
+    return [] if shell == top or top in shell.parents else [words.shell_elsewhere(str(shell), str(top))]
 
 
 def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]:
