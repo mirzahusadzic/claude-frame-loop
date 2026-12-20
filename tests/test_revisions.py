@@ -204,8 +204,8 @@ class RevisionTests(unittest.TestCase):
         self.approve(held)
         after = frame(self.scene)
         parts = {each["words"]: [part["words"] for part in each["ledger"].get("parts", [])] for each in after["claims"]}
-        self.assertEqual(parts[VIEWER], [VIEWS, SHARED])  # the viewer's step stands whole, as the person approved it
-        self.assertIn("The viewer tests pass.", [each["words"] for each in after["holds"]])  # with its command
+        self.assertEqual(parts[VIEWER], [VIEWS])  # the viewer's step keeps every other row, as the person approved it
+        self.assertIn("The viewer tests pass.", [each["words"] for each in after["holds"]])  # and its command
 
     def test_a_reused_id_takes_a_fresh_one_and_keeps_the_work(self):
         self.first()
@@ -255,6 +255,62 @@ class RevisionTests(unittest.TestCase):
         ids = {item["words"]: item["id"] for item in held["ledger"]["items"]}
         self.assertEqual(ids["The sort tests pass."], "K.3")  # K.2 is this plan's own, never taken in passing
         self.assertEqual(self.shown(held)["leaves"], ["The list tests pass."])  # the check it drops, offered to leave
+
+    def moved(self, ident) -> dict:
+        """The viewer's plan laid out again about its order row, with the viewer step's row in SHARED's words carried
+        under the list's task as `ident`, approved; the frame it wrote."""
+        reason = {"words": "The order row said too little.", "about": ORDER}
+        again = [
+            declared("UP1", TASK),
+            entry("S1", "The list shows notes in the order they came.", rests=[on_item("UP1")]),
+            entry("S2", LAST, rests=[on_item("UP1")]),
+            entry(ident, SHARED, rests=[on_item("UP1")]),
+            entry("C", "The list tests pass.", by_command("Run them.", self.ok), [on_item("UP1")]),
+        ]
+        self.approved(lay(again, [(P, ["S1", "S2", ident, "C"])], reason=reason))
+        return frame(self.scene)
+
+    @staticmethod
+    def parts_of(after) -> list:
+        """Every row of every step, as (the step's words, the row's id, its words)."""
+        return [
+            (each["words"], part["id"], part["words"])
+            for each in after["claims"]
+            for part in (each.get("ledger") or {}).get("parts") or []
+        ]
+
+    def test_a_row_in_kept_words_stands_once_under_the_revision(self):
+        self.viewer()
+        held = [row for row in self.parts_of(self.moved("X")) if row[2] == SHARED]
+        self.assertEqual(held, [(P, "X", SHARED)])  # once, under the list's step, by the id the revision gave it
+
+    def test_a_row_in_kept_words_keeps_the_revisions_id(self):
+        self.viewer()
+        rows = self.parts_of(self.moved("Y"))
+        self.assertEqual([row for row in rows if row[2] == SHARED], [(P, "Y", SHARED)])
+        self.assertNotIn("Y.2", [row[1] for row in rows])  # no new name for it
+        self.assertNotIn("X", [row[1] for row in rows])  # and the row it took the place of is gone
+
+    def test_an_emptied_step_is_offered_to_leave(self):
+        items = [
+            declared("UP1", TASK),
+            entry("S1", ORDER, rests=[on_item("UP1")]),
+            entry("C", "The list tests pass.", by_command("Run them.", self.ok), [on_item("UP1")]),
+            declared("UP9", VIEWED),
+            entry("X", SHARED, rests=[on_item("UP9")]),  # the viewer step's only row, with no command
+        ]
+        self.approved(lay(items, [(P, ["S1", "C"]), (VIEWER, ["X"])]))
+        reason = {"words": "The order row said too little.", "about": ORDER}
+        again = [
+            declared("UP1", TASK),
+            entry("S1", "The list shows notes in the order they came.", rests=[on_item("UP1")]),
+            entry("X", SHARED, rests=[on_item("UP1")]),
+            entry("C", "The list tests pass.", by_command("Run them.", self.ok), [on_item("UP1")]),
+        ]
+        held = self.kept(self.scene.propose(lay(again, [(P, ["S1", "X", "C"])], reason=reason)))
+        self.assertIn(VIEWER, self.shown(held)["leaves"])  # the step left with nothing, offered to leave
+        self.approve(held)
+        self.assertNotIn(VIEWER, [each["words"] for each in frame(self.scene)["claims"]])  # never kept empty
 
 
 if __name__ == "__main__":

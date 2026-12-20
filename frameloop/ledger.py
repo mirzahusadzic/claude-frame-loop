@@ -1021,19 +1021,20 @@ def _ids_of(thing: dict, key: str) -> set:
 
 
 def stranded(frame: Optional[dict], draft: dict, built: dict, every: Optional[dict] = None) -> dict:
-    """A plan proposed again with each id of its own that work it keeps as approved holds (`kept_work`) named anew,
-    with each rest and step that names it, in the same words or new ones: that work keeps what it had, and the new
-    row stands beside it. The new name is the first `<id>.<n>` no plan of `every`, the whole frame, gives to anything.
-    An id under the tasks it lays out again, an extra's, or an item found's, keeps its name, to be given new words in
-    place."""
+    """A plan proposed again with each id of its own that work it keeps as approved holds (`kept_work`) for other
+    words named anew, with each rest and step that names it: that work keeps what it had, and the new row stands
+    beside it. The new name is the first `<id>.<n>` no plan of `every`, the whole frame, gives to anything. An id
+    laid out in the very words the kept work gives it is that row, moving under the plan's task (`proposal._moved`),
+    and keeps its name; so does an id under the tasks it lays out again, an extra's, or an item found's, to be given
+    new words in place."""
     if frame is None or built.get("reason") is None:
         return draft
     mine = _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
-    kept = kept_work(frame, laid_tasks(frame, built))
+    kept, held = kept_work(frame, laid_tasks(frame, built)), _named(frame)
     used = set(_named(every if every is not None else frame)) | set(mine)
     renamed: dict = {}
-    for ident in mine:
-        if ident not in kept:
+    for ident, named in mine.items():
+        if ident not in kept or held.get(ident) == named:
             continue
         n = 2
         while f"{ident[:28]}.{n}" in used:

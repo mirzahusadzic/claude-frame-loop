@@ -63,6 +63,8 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   no longer lays out under a task it lays out again are kept with what left, and the picker shows each to leave out. A
   task it does not lay out stays as it is with the work that serves it alone, and a frame from before 0.3 loses only
   what the new plan names.
+- **A row moved in its own words.** A row of such work laid out again in the same words moves under the task the new
+  plan lays out, and a step it leaves empty is offered to leave.
 
 #### What your request is
 

@@ -725,6 +725,9 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
         if claims.plans(omitted):
             leaving[plan] = _joined(leaving.get(plan), omitted)
         _displace(frame, proposal, plan)
+        moved = _moved(frame, proposal, plan)
+        if moved is not None:
+            leaving[plan] = _joined(leaving.get(plan), moved)
     closing = closed | {said: words.RISK_TAKEN for said in _risks(proposal)} | _dismissed(proposal)
     for item in items:
         _put(frame, item, plan, closing.get(item["words"]))
@@ -1216,6 +1219,36 @@ def _displace(frame: dict, proposal: dict, plan: str) -> None:
     frame[claims.FOUND] = [
         each for each in frame.get(claims.FOUND) or [] if claims.plan_of(each) != plan or each["id"] not in ids
     ]
+
+
+def _moved(frame: dict, proposal: dict, plan: str) -> Optional[dict]:
+    """A row the plan laid out again lays out in the words of a row of work it keeps (`ledger.kept_work`) is that row:
+    it stands once, under the plan's task, so the step it came from loses it and keeps every other row and command,
+    its step's lines less the words gone. A step left with no row and no command leaves, given as the file kept beside
+    the frame, so the picker asks to leave it out; none where nothing moved. The joined plan of a frame an earlier
+    release wrote loses only what the new plan names by its ids (`_displace`)."""
+    if plan == "":
+        return None
+    own = claims.only(frame, plan)
+    kept = ledger.kept_work(own, ledger.laid_tasks(own, proposal))
+    said = {part["words"] for item in proposal["items"] for part in (item.get(LEDGER) or {}).get("parts") or []}
+    commanded = {hold.get("piece") for hold in own["holds"]}
+    rows, gone = [], []
+    for claim in frame["claims"]:
+        parts = (claim.get(LEDGER) or {}).get("parts") or []
+        stays = [part for part in parts if part["words"] not in said]
+        if claims.plan_of(claim) != plan or len(stays) == len(parts) or not any(p.get("id") in kept for p in parts):
+            rows.append(claim)
+        elif not stays and claim["words"] not in commanded:
+            gone.append(claim)
+        else:
+            lines = [line for line in (claim["step"] or {}).get("lines") or [] if line not in said]
+            step = ledger.made_step(claim["words"], lines) if lines else None
+            rows.append({**claim, "step": step, LEDGER: {**claim[LEDGER], "parts": stays}})
+    if len(rows) == len(frame["claims"]) and rows == frame["claims"]:
+        return None
+    frame["claims"] = rows
+    return {**own, "claims": gone, "holds": [], claims.FOUND: []} if gone else None
 
 
 def _dismissed(proposal: dict) -> dict:
