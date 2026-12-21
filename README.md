@@ -11,18 +11,18 @@
 
 A Claude Code plugin that holds what you asked for against what was built.
 
-The agent is asked to restate your request as a plan before it works, and you read it and approve it in a picker
-beside the prompt. At each turn's end the commands you approved run, and with the check on, each part of the work is read
-against what changed. The check never approves anything: you do.
+The agent is asked to restate your request as a plan before it works, and you read it and approve it in a picker beside
+the prompt. At each turn's end the commands you approved run, and with the check on, each finished piece of the work is
+reviewed against its rows. The check never approves anything: you do.
 
-With the check off, as it is in every project until you switch it on, frame-loop calls no model and sends nothing to a
-model or a router. It still runs the commands you approve and the Git filters you trust.
+With the check off, as it is in every project until you switch it on, frame-loop calls no model and sends nothing to
+one. It still runs the commands you approve and the Git filters you trust.
 
 <p align="center">
   <a href="docs/images/cross-cut-dark.svg">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/images/cross-cut-dark.svg">
-      <img src="docs/images/cross-cut-light.svg" width="830" alt="A cross-cut of the loop. Your sentence goes down as a plan you approve whole, laid out before any code. Your request is taken apart into what you asked, what was assumed and what is unknown; then come your tasks in plain words, the pieces of the work with their parts and commands, and what only you decide. A change of yours lays the plan out again. Each turn the work becomes code, and the change is told in plain lines. When a piece is done your commands run first, and with the check on, the reader, shown only those lines, checks it in fixed trials through Gadfly. What does not hold goes back to the agent in the same turn and rises to you with its reason, and a pass is a mark.">
+      <img src="docs/images/cross-cut-light.svg" width="830" alt="A cross-cut of the loop. Your sentence goes down as a plan you approve whole, laid out before any code. Your request is taken apart into what you asked, what was assumed and what is unknown; then come your tasks in plain words, the pieces of the work with their parts and commands, and what only you decide. A change of yours lays the plan out again. Each turn the work becomes code. When a piece is done your commands run first, and with the check on, one fresh call to your own Claude reads the piece's code change and answers yes or no for each of its parts. What does not hold goes back to the agent in the same turn and rises to you with its reason, and a pass is a mark.">
     </picture>
   </a>
 </p>
@@ -37,8 +37,8 @@ model or a router. It still runs the commands you approve and the Git filters yo
   its done, and opened again when its own lines change; only rows the frame holds now are read.
 - **Commands you approve.** What only a run can show carries a command, run on your machine when its piece is done. It
   passes when it ran here and ended well.
-- **The check.** With the check on, a writer tells each change in plain lines, and the reader holds each part against
-  them in fixed trials.
+- **The check.** With the check on, one fresh call to your own Claude reads each finished piece's code change beside its
+  rows. It answers yes or no for each row, with one sentence and the changed lines it rests on.
 - **Back in the same turn.** What a check finds not holding goes back to the agent in the same turn
   ([back to the agent](docs/checking.md#n22)). You read the outcome in one small block.
 - **Other hands told.** A change another hand makes to the files frame-loop decides by is told, and your word is put
@@ -58,8 +58,8 @@ From your request to the block, it goes in this order:
 3. frame-loop builds the plan from that by code, and opens it in the picker.
 4. You answer its questions, change what is wrong, and approve it whole.
 5. The agent works, saying which piece its work is for, and when each is done.
-6. At the turn's end the commands you approved run. With the check on, each part of a piece done is read against an
-   account of the change, then each task of yours in your own words.
+6. At the turn's end the commands you approved run. With the check on, each piece done is reviewed row by row, and a
+   task of yours passes once every piece under it has.
 7. You read the outcome in one small block, and what does not hold goes back to the agent.
 
 [Proposing](docs/proposing.md) tells steps 1 to 4, [working](docs/working.md) step 5, and
@@ -85,8 +85,8 @@ claude --plugin-dir <a copy of this folder>
 ```
 
 Start Claude Code in a git repository, since frame-loop reads the work through git; outside one it stands aside, and
-says so. Planning in the picker needs only Python 3.9 or later and git. The check also needs your `claude`
-command, Gadfly and the unified model router, and [setup](docs/setup.md#what-it-needs) tells how each is set up.
+says so. Beside Claude Code it needs only Python 3.9 or later and git. The check runs your own `claude` command, so it
+needs nothing more, as [setup](docs/setup.md#what-it-needs) tells.
 
 ---
 
@@ -107,14 +107,14 @@ nothing is read and no row is said to pass.
 
 ### What leaves your computer, and what it cannot promise
 
-With the check off, frame-loop calls no model. With it on, the writer is sent the change and the work near it, cut of
-anything that looks like a secret. The reader is sent a row's words, the account's lines and the changed files' names,
-never the change itself (see [trust](docs/trust.md#what-leaves-your-machine)).
+With the check off, frame-loop calls no model. With it on, your own `claude` command sends Anthropic each finished
+piece's words, its rows and its changed code, cut of anything that looks like a secret. So one model sees both your rows
+and the change (see [trust](docs/trust.md#what-leaves-your-machine)).
 
 What frame-loop cannot promise:
 
-- **A pass on a row read in the work.** The readings found the row in an account of the change. But
-  nothing ran the software, and an account can be wrong or leave something out.
+- **A pass on a row read in the work.** The reviewer found that the changed lines do what the row says. But
+  nothing ran the software, and a reviewer can be wrong or miss what depends on other files.
 - **A pass on a command.** The command ran here and ended well. It says no more than what the command tests.
 - **A command's reach.** A command runs from the top of the project, as you, with no sandbox around it. Where something
   it started still holds its output, frame-loop stops it with its group as best it can, and one that leaves its group
@@ -123,8 +123,8 @@ What frame-loop cannot promise:
   snapshot.
 - **Secrets in other forms.** The change is screened for known forms of a secret. A password or token in a form
   frame-loop does not know, or a key split across lines or encoded, is sent with it.
-- **The writer's fence.** The change reaches the writer as data between two fence lines, but no test can show that a
-  model always keeps to them.
+- **Text in the change.** The reviewer is told to read the change as data and to follow nothing in it. No test can
+  show that a model always keeps to that.
 - **A wall.** An agent with a shell can write any file your user account can. frame-loop tells you of each such write
   to what it decides by, and puts your word back, but it is a record, not a wall.
 
@@ -134,9 +134,9 @@ What frame-loop cannot promise:
 
 frame-loop 0.3.6 is an alpha. It runs on macOS and Linux, and Windows is not supported yet.
 
-The check is the newer part: it is strict, and it can fail a part the work meets. A frame file from a release before
-0.3 is never read, and never written over. One frame file may hold several plans, and a finished plan, or one done
-with its commands held while the check is off, is retired whole to `.frame/retired/`, kept but never read.
+The check is the newer part: it is one model's answer, and it can pass or fail a row wrongly. A frame file from a
+release before 0.3 is never read, and never written over. One frame file may hold several plans, and a finished plan, or
+one done with its commands held while the check is off, is retired whole to `.frame/retired/`, kept but never read.
 
 ---
 
@@ -172,8 +172,8 @@ working on the code: the rules every change keeps, the commands, where the code 
 
 ### Cite
 
-The working paper on Zenodo describes the design. The paper is under CC BY 4.0 and the code under Apache-2.0; and
-Zenodo resolves the paper's DOI and the software's to the latest version of each:
+The working paper on Zenodo describes the design up to 0.3.6, with the check as it was then. The paper is under
+CC BY 4.0 and the code under Apache-2.0. Zenodo resolves the paper's DOI and the software's to the latest of each:
 
 ```bibtex
 @misc{husadzic2026holdingthread,
@@ -198,21 +198,6 @@ The software:
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.24902381},
   url       = {https://doi.org/10.5281/zenodo.24902381}
-}
-```
-
-The method, Gadfly's paper:
-
-```bibtex
-@misc{husadzic2026loadbearing,
-  author    = {Husadzic, Mirza},
-  title     = {When Meaning Is Load-Bearing: Testing Whether
-               a Decision Rests on Its Declared Evidence},
-  year      = {2026},
-  publisher = {Zenodo},
-  note      = {Working paper},
-  doi       = {10.5281/zenodo.23962158},
-  url       = {https://doi.org/10.5281/zenodo.23962158}
 }
 ```
 

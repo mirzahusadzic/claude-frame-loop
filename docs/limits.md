@@ -16,8 +16,8 @@ frame-loop has been tried in few places so far.
 - **One machine so far.** Every real session has been on one Mac.
 - **Claude Code, and plans between tools.** This plugin runs in Claude Code. A plan can pass to and from another tool
   that keeps the same frame file, and that road has run for real with one such tool so far.
-- **One writer.** Opus writes every account of a change, through your own `claude` command. No setting chooses another
-  yet.
+- **One reviewer.** Your session's own Claude model reviews every piece, through your own `claude` command. No setting
+  names another yet.
 - **A project kept by its path.** Your approvals and its record lie under the project's path, so a project moved or
   renamed starts afresh. They come back if you move it back.
 
@@ -27,14 +27,20 @@ frame-loop has been tried in few places so far.
 
 Where frame-loop records and checks, and cannot enforce.
 
-- **A reading is a judgement, not a proof.** A row read in the work passes when the reader, a model with no reasoning,
-  found it in an account of the change, so what must hold as the software runs takes a command. The reader can fail a
-  row the work meets, or answer «not sure», and such a row closes by its reason in one press.
+- **A review is a judgement, not a proof.** A row passes when the reviewer, a model, found that the changed lines do what
+  it says, so what must hold as the software runs takes a command. The reviewer can pass a row the work misses or fail
+  one it meets, and a row failed wrongly closes by its reason in one press.
+- **The change, not the code around it.** The reviewer sees a piece's change and the lines near it, not the code that
+  did not change. What depends on other files is better checked by a command.
+- **One answer.** A row stands on one yes or no, not on several askings. The reviewer is by default the same family of
+  model that wrote the code, so it can miss what the agent missed.
+- **256 KB of code a piece.** A larger change is not sent for review: it is split, or you accept it without one (see
+  [proposing](proposing.md#a-piece-too-large-to-review)).
 - **540 seconds a turn's end.** frame-loop gives a turn's end 540 seconds, to fit the 600 Claude Code gives its hook,
   and its commands share them. A command that needs longer than its second run can have still times out, and it runs
   again at its piece's next done.
-- **A command that hangs.** It may take both its runs whole, up to all of those 540 seconds. What was to be read then
-  waits for the next turn's end.
+- **A command that hangs.** It may take both its runs whole, up to all of those 540 seconds. What was to be reviewed
+  then waits for the next turn's end.
 - **The watch tells, it cannot lock.** Everything frame-loop decides by lies in files your own account owns. A change by
   another hand is told, and frame-loop puts your ticks and the switch back as you gave them.
 - **What it cannot stop.** A program running as you that rewrites the kept checks together with the watch over them is
@@ -45,5 +51,5 @@ Where frame-loop records and checks, and cannot enforce.
   is given, can get a plan kept for some of your messages, or for them in another order. The picker still shows every
   task before you approve.
 - **Secrets by their known forms.** A short password, a secret under a name the screening does not know, or one in a
-  form it does not know, as split across lines or encoded, is not recognised. Such a secret goes to the writer with the
-  change.
+  form it does not know, as split across lines or encoded, is not recognised. Such a secret goes to the reviewer with
+  the change.

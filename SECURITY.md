@@ -1,11 +1,11 @@
 # Security
 
-frame-loop decides what leaves the machine for each reading, as [the trust page](docs/trust.md) lists. Report a way to make it send more than that, such as code, a secret or a private name, through a private security advisory on GitHub, not a public issue.
+frame-loop decides what leaves the machine for each review, as [the trust page](docs/trust.md) lists. Report a way to make it send more than that, such as a test, a secret or a file it should leave out, through a private security advisory on GitHub, not a public issue.
 
 ---
 
 ### In scope
 
-- A reading that sends a diff, a secret, a line read from outside the project, or a private name it should have refused or masked.
-- A model that trains on what it is sent, reached by any reading.
+- A review that sends a secret it should have cut, a file it should have left out, or a line read from outside the project.
+- A review that reaches a model or a service other than through your own `claude` command.
 - A change to a frame file, to your approvals or to the switch that the tool does not tell you of.

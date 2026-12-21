@@ -15,12 +15,13 @@ What you approve, and what it is made of.
   may hold several plans, and a finished one is retired whole to `.frame/retired/`, never read.
 - **A row.** One line of a plan that says one thing: a task, a piece, or a part of a piece. The agent is asked to
   split a row that says several things ([each row says one thing](proposing.md#n3)).
-- **A task.** Something you asked for, written by the agent as a plain row that you approve. It passes once the work under it has passed and its own words
-  are read in that work, or by a check of its own where it has one ([a task in its own words](checking.md#n21)).
+- **A task.** Something you asked for, written by the agent as a plain row that you approve. It passes once every piece
+  of work under it has passed, or by a check of its own where it has one ([a task above its pieces](checking.md#n21)).
 - **A piece.** A step of the work, under the task it serves. It is checked once, when the agent declares it done
   ([a piece checked once](checking.md#n17)).
 - **A part.** One thing a piece makes so: one thing a person using or running the software could then see, or one thing
-  a page then tells. Each part is read on its own ([how to read a row](proposing.md#how-to-read-a-row)).
+  a page then tells. The review answers yes or no for each part on its own ([how to read a
+  row](proposing.md#how-to-read-a-row)).
 - **Stays open.** A part that cannot be checked in one go. It never passes, so the task resting on it stays open until a
   plan proposed again lays that part out as rows that can each be checked
   ([how a plan is built](proposing.md#how-a-plan-is-built)).
@@ -41,17 +42,22 @@ What you approve, and what it is made of.
 How the work is held to the plan, and who tells what.
 
 - **A check.** What holds the work to a plan: a command, a rule that paths stay untouched, or a contract. A row read in
-  the work is checked by the reader instead ([in order](checking.md#in-order)).
+  the work is checked by the review instead ([in order](checking.md#in-order)).
 - **A command.** A check that runs on your machine, as you, when its piece is declared done. It holds only by ending
   well, with exit 0 ([a command holds only by running](checking.md#n15)).
 - **A path rule.** A rule that some paths stay untouched, held against every change, whichever piece the work was for
   ([path rules](checking.md#n16)).
 - **A contract.** A command that joins a step whose work other steps use to those steps. It runs as any piece it joins
   is done, and where it fails, the pieces across it are open again until it holds ([what runs](checking.md#what-runs)).
-- **The account.** Plain lines that tell what a change made the software do, one thing a line. Your own `claude`
-  command writes it, and it never sees your rows ([the account](checking.md#the-account)).
-- **The reader, and the readings.** The reader is the model that reads each part against the account. The readings are
-  its calls, in fixed trials that a pass must survive ([the trials](checking.md#the-trials)).
+- **The review.** One fresh call to your own Claude for each finished piece, with the check on. It reads the piece's
+  code change beside its rows, and answers yes or no for each ([the review](checking.md#the-review)).
+- **The reviewer.** The model that makes the review: your session's own, seeing nothing of the conversation
+  ([who does what](checking.md#who-does-what)).
+- **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass and it holds
+  nothing, and the piece's next done reviews it again
+  ([each case](checking.md#when-a-check-cannot-run-or-is-switched-off)).
+- **Not read.** The review had no time, or was cut short. The next turn's end makes it
+  ([when a check cannot run](checking.md#n24)).
 - **Open again.** A piece already done whose own work, beyond its tests, a later change touched. It is checked again
   once it is declared done again ([a piece's own lines](working.md#n13)).
 - **The band.** The one line above the prompt, where frame-loop shows only what bears value

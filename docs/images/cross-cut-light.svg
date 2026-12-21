@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1050" width="1800" height="1575" role="img" aria-labelledby="t d">
   <title id="t">frame-loop, cut across: from the words at the top to the code at the bottom</title>
-  <desc id="d">A cross-section of the loop. Claude stands on the left and you on the right. Your sentence is the top band, where the work begins and returns. Below it the plan, laid out from your request before any code: the request taken apart into what you asked, what was assumed and what is unknown; your tasks, in plain words; the pieces of the work, each with its parts and commands; and what you decide, the questions, the risks and the words left out. You approve it whole, and a change of yours lays it out again. Below that each turn, drawn as a pan on the heat: the code as written lies on top, still; the change, described in plain lines, churns beneath it, with the extra lines caught apart; at the bottom glows the check of each piece once done, your commands first with the check on or off, and with it on, readers shown only those lines, in fixed trials through Gadfly. What does not hold goes back to Claude in the same turn, and rises to you with its reason; what passed stays below as a mark, with no reason.</desc>
+  <desc id="d">A cross-section of the loop. Claude stands on the left and you on the right. Your sentence is the top band, where the work begins and returns. Below it the plan, laid out from your request before any code: the request taken apart into what you asked, what was assumed and what is unknown; your tasks, in plain words; the pieces of the work, each with its parts and commands; and what you decide, the questions, the risks and the words left out. You approve it whole, and a change of yours lays it out again. Below that each turn, drawn as a pan on the heat: the code as written lies on top, still; the piece's change, its own code alone, churns beneath it, with the extra lines caught apart; at the bottom glows the check of each piece once done, your commands first with the check on or off, and with it on, one fresh call to your own Claude, which answers yes or no for each part. What does not hold goes back to Claude in the same turn, and rises to you with its reason; what passed stays below as a mark, with no reason.</desc>
   <defs>
     <pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H10M0 0V10" stroke="#dd8e0b" stroke-width="1.1" fill="none"/></pattern>
     <pattern id="meshsmall" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H4M0 0V4" stroke="#dd8e0b" stroke-width="0.7" fill="none"/></pattern>
@@ -14,7 +14,6 @@
     <linearGradient id="plate" gradientUnits="userSpaceOnUse" x1="330" y1="0" x2="1040" y2="0"><stop offset="0" stop-color="#f0960a" stop-opacity="0"/><stop offset=".62" stop-color="#dd8e0b"/><stop offset="1" stop-color="#f0960a" stop-opacity="0"/></linearGradient>
     <linearGradient id="sed" gradientUnits="userSpaceOnUse" x1="150" y1="0" x2="1050" y2="0"><stop offset="0" stop-color="#c2c9d1"/><stop offset=".68" stop-color="#737c88"/><stop offset="1" stop-color="#737c88" stop-opacity="0"/></linearGradient>
     <linearGradient id="seam" gradientUnits="userSpaceOnUse" x1="756" y1="0" x2="1040" y2="0"><stop offset="0" stop-color="#5f6975"/><stop offset=".35" stop-color="#7d8792"/><stop offset="1" stop-color="#8c959f" stop-opacity="0"/></linearGradient>
-    <mask id="gadfly-segments" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><path d="M9.4 7.25Q12 7.75 14.6 7.25M9.6 11.75Q12 12.25 14.4 11.75" stroke="#000" stroke-width="0.55"/><path d="M12 3 12 7" stroke="#000" stroke-width="0.4"/></mask>
     <linearGradient id="bond" gradientUnits="userSpaceOnUse" x1="0" y1="566" x2="0" y2="580"><stop offset="0" stop-color="#2b7de0"/><stop offset="1" stop-color="#dd8e0b"/></linearGradient>
     <clipPath id="pan"><rect x="150" y="582" width="900" height="384" rx="14"/></clipPath>
   </defs>
@@ -104,8 +103,8 @@
   <path d="M1100 288 l6 7 l12 -14" fill="none" stroke="#f0960a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="1038" y="320" class="s warm">approval</text>
 
-  <!-- the strata: a pan on the heat. The code lies on top, still; the change described churns
-       beneath the sieve; the reading glows at the bottom, and one of its rays goes up to the author -->
+  <!-- the strata: a pan on the heat. The code lies on top, still; a piece's change churns
+       beneath the sieve; the check glows at the bottom, and one of its rays goes up to the author -->
   <rect x="150" y="582" width="900" height="384" rx="14" fill="url(#strata)"/>
   <g clip-path="url(#pan)">
     <g stroke="url(#sed)" stroke-width="1.4" fill="none">
@@ -116,21 +115,10 @@
     <ellipse cx="770" cy="966" rx="370" ry="132" fill="url(#ember)"/>
     <path d="M330 964.5 H1040" stroke="url(#plate)" stroke-width="3"/>
     <circle cx="770" cy="966" r="34" fill="url(#core)"/>
-    <!-- the reader in the sun: Gadfly's own fly, as its icon draws it, seen from above -->
-    <g transform="translate(755.6 935.6) scale(1.2) rotate(-38 12 12)" color="#7a4a06" opacity=".3" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-      <path stroke-width="0.7" fill="currentColor" fill-opacity="0.3" d="M10.6 9.2C7.2 9.6 3.4 14.6 3.2 19.8 5.6 20.4 9.2 16 10.8 11.4ZM13.4 9.2C16.8 9.6 20.6 14.6 20.8 19.8 18.4 20.4 14.8 16 13.2 11.4Z"/>
-      <path stroke-width="0.9" d="M10.4 8.6 8.6 7.2 8 5.4M13.6 8.6 15.4 7.2 16 5.4M10.2 10.4 6.9 10.6 5.6 12.6M13.8 10.4 17.1 10.6 18.4 12.6M10.4 11.8 8.8 14.6 8.6 17.4M13.6 11.8 15.2 14.6 15.4 17.4"/>
-      <g fill="currentColor" stroke="none" mask="url(#gadfly-segments)">
-        <path d="M12 11.6C14.9 11.6 15.6 15.4 14.6 18 13.9 19.7 10.1 19.7 9.4 18 8.4 15.4 9.1 11.6 12 11.6Z"/>
-        <ellipse cx="12" cy="9.6" rx="2.5" ry="2.4"/>
-        <path d="M12 3C9.2 2.8 7.4 4.3 7.7 6 8 7.3 10.6 7.6 12 7.1 13.4 7.6 16 7.3 16.3 6 16.6 4.3 14.8 2.8 12 3Z"/>
-      </g>
-      <path stroke-width="0.9" d="M11.3 3.3 10.7 1.8M12.7 3.3 13.3 1.8"/>
-    </g>
   </g>
   <rect x="150" y="582" width="900" height="384" rx="14" fill="none" stroke="#8c959f" stroke-width="1.4"/>
   <!-- the two layers are bound: the frames' lower edge and the strata's upper edge are opposite poles,
-       the promise above and its reading below, with the pull between them drawn as fine lines -->
+       the promise above and its check below, with the pull between them drawn as fine lines -->
   <path d="M180 564 H1052" stroke="#2b7de0" stroke-width="6" opacity=".18" stroke-linecap="round"/><path d="M180 564 H1052" stroke="#2b7de0" stroke-width="1.8" stroke-linecap="round"/>
   <path d="M164 582 H1036" stroke="#dd8e0b" stroke-width="6" opacity=".18" stroke-linecap="round"/><path d="M164 582 H1036" stroke="#dd8e0b" stroke-width="1.8" stroke-linecap="round"/>
   <path d="M190 567 V579.5 M206 567 V579.5 M222 567 V579.5 M238 567 V579.5 M254 567 V579.5 M270 567 V579.5 M286 567 V579.5 M302 567 V579.5 M318 567 V579.5 M334 567 V579.5 M350 567 V579.5 M366 567 V579.5 M382 567 V579.5 M398 567 V579.5 M414 567 V579.5 M430 567 V579.5 M446 567 V579.5 M462 567 V579.5 M478 567 V579.5 M494 567 V579.5 M510 567 V579.5 M526 567 V579.5 M542 567 V579.5 M558 567 V579.5 M574 567 V579.5 M590 567 V579.5 M606 567 V579.5 M622 567 V579.5 M638 567 V579.5 M654 567 V579.5 M670 567 V579.5 M686 567 V579.5 M702 567 V579.5 M718 567 V579.5 M734 567 V579.5 M750 567 V579.5 M766 567 V579.5 M782 567 V579.5 M798 567 V579.5 M814 567 V579.5 M830 567 V579.5 M846 567 V579.5 M862 567 V579.5 M878 567 V579.5 M894 567 V579.5 M910 567 V579.5 M926 567 V579.5 M942 567 V579.5 M958 567 V579.5 M974 567 V579.5 M990 567 V579.5" stroke="url(#bond)" stroke-width="1.2" stroke-linecap="round" fill="none" opacity=".85"/>
@@ -150,9 +138,9 @@
   <rect x="754" y="710" width="96" height="28" rx="8" fill="#f1f2f3" stroke="#59636e" stroke-width=".9"/><text x="802" y="730" text-anchor="middle" class="s dim">extra</text>
   <text class="flb" x="680" y="749">+</text><text class="flb" x="758" y="749">−</text><text class="flb" x="896" y="749">+</text>
 
-  <!-- beneath it, turbulence: the change described, warm from below, cooling as it climbs -->
-  <text x="172" y="776" class="b" style="fill:#30363d">The change, described<tspan dx="12" class="s i dim" font-weight="400">the account</tspan></text>
-  <text x="172" y="803" class="s dim">in plain lines, each one thing a person could see</text>
+  <!-- beneath it, turbulence: a piece's change, warm from below, cooling as it climbs -->
+  <text x="172" y="776" class="b" style="fill:#30363d">The piece's change<tspan dx="12" class="s i dim" font-weight="400">its own lines</tspan></text>
+  <text x="172" y="803" class="s dim">code alone, with no test or page beside it</text>
   <g fill="none" stroke="url(#temp)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
     <path d="M622 852 C612 826 628.0 826.0 628.0 792.0 L628.4 789.7 L629.1 787.4 L630.2 785.4 L631.7 783.6 L633.3 782.1 L635.2 780.9 L637.3 780.1 L639.4 779.6 L641.6 779.5 L643.7 779.8 L645.6 780.4 L647.5 781.4 L649.1 782.6 L650.5 784.0 L651.6 785.7 L652.4 787.5 L652.8 789.3 L652.9 791.2 L652.7 793.1 L652.2 794.8 L651.5 796.5 L650.4 797.9 L649.2 799.1 L647.8 800.1 L646.2 800.8 L644.6 801.2 L643.0 801.4 L641.4 801.3 L639.9 800.9 L638.5 800.2 L637.2 799.4 L636.2 798.3 L635.3 797.1 L634.7 795.9 L634.3 794.5 L634.2 793.1 L634.2 791.8 L634.6 790.5 L635.1 789.3 L635.8 788.3 L636.6 787.4 L637.6 786.7 L638.6 786.1 L639.7 785.8 L640.9 785.7 L641.9 785.8 L643.0 786.0 L643.9 786.4 L644.8 787.0 L645.5 787.6 L646.0 788.4 L646.4 789.2 L646.7 790.1 L646.8 791.0 L646.7 791.8 L646.5 792.6 L646.2 793.3 L645.8 793.9 L645.3 794.4 L644.7 794.8 L644.1 795.1 L643.5 795.2 L642.8 795.3 L642.3 795.2 L641.7 795.0 L641.3 794.8 L640.9 794.5 L640.6 794.1 L640.3 793.7 L640.2 793.3"/>
     <path d="M704 852 C718 826 704.0 806.0 704.0 772.0 L703.5 768.6 L702.4 765.5 L700.8 762.6 L698.7 760.0 L696.3 757.9 L693.6 756.2 L690.7 755.1 L687.7 754.4 L684.6 754.3 L681.7 754.7 L678.8 755.6 L676.2 756.9 L673.9 758.7 L672.0 760.7 L670.5 763.1 L669.4 765.6 L668.8 768.2 L668.6 770.9 L668.9 773.5 L669.6 776.0 L670.7 778.2 L672.2 780.3 L673.9 782.0 L675.9 783.3 L678.1 784.3 L680.3 784.9 L682.6 785.1 L684.8 784.9 L686.9 784.3 L688.9 783.4 L690.6 782.2 L692.0 780.7 L693.2 779.1 L694.0 777.3 L694.6 775.4 L694.7 773.6 L694.6 771.7 L694.1 770.0 L693.4 768.4 L692.4 767.0 L691.3 765.8 L689.9 764.8 L688.5 764.1 L687.0 763.7 L685.5 763.6 L684.1 763.7 L682.7 764.1 L681.5 764.6 L680.4 765.4 L679.5 766.3 L678.7 767.3 L678.2 768.4 L678.0 769.5 L677.9 770.7 L678.0 771.7 L678.3 772.7 L678.7 773.6 L679.3 774.4 L680.0 775.0 L680.7 775.4 L681.5 775.7 L682.3 775.9 L683.0 775.9 L683.7 775.7 L684.3 775.5 L684.8 775.1 L685.2 774.7 L685.5 774.2 L685.7 773.8 L685.8 773.3"/>
@@ -163,15 +151,15 @@
   <text x="812" y="784" class="s cool">✓ passed:</text>
   <text x="812" y="807" class="s cool">a mark, and no reason</text>
 
-  <!-- at the bottom, the reading: radiant -->
+  <!-- at the bottom, the check: radiant -->
   <!-- what does not hold goes back to the agent in the same turn; the commands the person
-       approved run first, whether the check is on or off, and the readers only with it on -->
+       approved run first, whether the check is on or off, and the review only with it on -->
   <path d="M144 906 H122" class="loop"/><path d="M108 906 l14 -8 v16 z" fill="#2b7de0"/>
   <text transform="translate(119 735) rotate(-90)" text-anchor="middle" class="s cool">back: what does not hold, the same turn</text>
   <text x="172" y="888" class="b warm">The check<tspan dx="12" class="s i" font-weight="400">each piece, once done</tspan></text>
   <rect x="172" y="902" width="14" height="14" rx="3" fill="url(#meshsmall)" stroke="#dd8e0b" stroke-width="0.8"/>
   <text x="194" y="915" class="s" style="fill:#5a4525">your commands first, check on or off</text>
-  <text x="172" y="942" class="s" style="fill:#5a4525">check on: readers shown only those lines, in fixed trials · Gadfly</text>
+  <text x="172" y="942" class="s" style="fill:#5a4525">check on: one fresh call to Claude, yes or no for each part</text>
   <g stroke="#dd8e0b" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M727.1 946.9 L676.8 924.5"/><path d="M734.5 935.2 L684.0 891.2"/><path d="M745.1 926.1 L718.1 882.9"/><path d="M757.0 920.8 L738.6 856.4"/><path d="M770.0 919.0 L770.0 866.0"/><path d="M783.0 920.8 L801.4 856.4"/><path d="M794.9 926.1 L821.9 882.9"/><path d="M805.5 935.2 L853.0 893.8"/></g>
 
   <!-- what rises: the one ray that does not cool, fed from every layer on its way up -->

@@ -41,10 +41,9 @@ Talk and questions get none, and nothing stops work done with no plan.
 A plan approved for a new request joins the plans before it in the same frame. Each row, check and found item carries
 the plan that wrote it, and only what the frame holds now is listed or read.
 
-- **A finished plan is retired whole.** Where every numbered row of a plan has passed or is closed by you, the next
-  approval retires that plan whole into `.frame/retired/`, under a name made from its text, and the line above the
-  prompt says how many it retired. What is retired is kept but never read, and only what the frame holds now is listed
-  or read.
+- **A finished plan is retired whole.** Where every numbered row of a plan has passed, was not reviewed or is closed by
+  you, the next approval retires that plan whole into `.frame/retired/`, under a name made from its text. The line above
+  the prompt says how many it retired, and what is retired is kept but never read.
 - **Finished with the check off.** With the check off nothing passes, so a plan whose pieces are each declared done,
   with every command held, counts as finished too, though nothing of it is said to pass. Retired so, it is never read,
   even once you turn the check on.
@@ -55,7 +54,7 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   the plan of … as it stands, to make room?»: n keeps that plan open, and OK builds once you say yes to one. A frame
   that held more before can still close them or lay them out again, and a plan whose pieces wait on commands too.
 - **A new plan starts fresh.** A plan approved after one left does not take up its rows by their words: the same words
-  laid out again are a new row, read again.
+  laid out again are a new row, reviewed again.
 - **Words stand once while a plan stays.** A row or part whose words another plan in the frame already holds is sent
   back to the agent, since a reason names the row or part it is about by those words. Commands may repeat.
 - **Laid out again, its own rows alone.** A plan proposed again with a reason replaces only the rows of its own plan,
@@ -93,8 +92,7 @@ misses one is worth a change.
   the list".
 - **A part says what you could see.** It says one thing a person using or running the software could then observe, or
   one thing a page then tells (see [checking](checking.md#n18)).
-- **The check has its own words for it.** You read a part in its short words, and the check reads it as the line an
-  account of the change would hold. `d` shows those under the part, after `checked as:`.
+- **The review reads the row's own words.** What you approve is what the reviewer is asked, word for word.
 - **An open choice is asked of you.** It is to be a question in the picker, not the words of a row.
 
 ---
@@ -116,24 +114,25 @@ its parts and its commands, under the tasks they serve.
 | **Found** | What the agent only found in the project, with the files it names. It is never checked. |
 | **Check** | A piece's command, a rule that paths stay untouched held against every change, or a contract joining a step to those that use its work. |
 
-`d` on a row shows a piece's parts and commands, the words the check reads a part in, and what found thing the row
-rests on.
+`d` on a row shows a piece's parts and commands, and what found thing the row rests on.
 
 ---
 
 ### Two roads
 
 A part of a piece is checked by one of two roads, and a pass says something different on each.
-Only the first road goes through the reader.
+Only the first road goes through the reviewer.
 
-- **The first road: read in the work.** A part to be seen in the work, in its check's words, or one you settled by
-  your answer, is read against an account of what the change made the software do (see [checking](checking.md#who-does-what)). When it
-  passes, the readings found it in that account.
-- **What the first road cannot show.** Nothing ran the software, and an account can be wrong or leave something out. So
+- **The first road: read in the work.** A part to be seen in the work, or one you settled by your answer, is put to the
+  reviewer, which reads the piece's changed code (see [checking](checking.md#who-does-what)). When it passes, the
+  reviewer found that the changed lines do what the row says.
+- **What the first road cannot show.** Nothing ran the software, and a reviewer can be wrong. So
   a row that must be true of the software as it runs takes the second road.
-- **A fix of a promise.** Work that makes the software keep what it already claimed reads the same before and after
-  the change, so a reading finds it «holds without the change». It takes a command that fails on the old code.
-- **What no account shows.** An account tells what the software does, never a test, a comment or a page's layout. So
+- **What rests on other files.** The reviewer sees the change and the lines near it, not the code the piece left alone.
+  So a row that depends on other files is better checked by a command.
+- **A fix of a promise.** Work that makes the software keep what it already claimed takes a command that fails on the
+  old code. The reviewer sees that the lines changed, not that the promise was broken before.
+- **What no review shows.** The reviewer reads code alone, never a test or a page, and no comment makes a row true. So
   a task such as «It comes with a test.» or «It has a heading of its own.» takes a command of its own, such as the
   whole suite passing or a search for the heading.
 - **The second road: a command.** A command you approved runs
@@ -187,7 +186,7 @@ The keys, while the pane holds the keyboard:
 | `enter` | Opens a line under the row. Enter on the empty line confirms a row under review, and words there are your change to the row. |
 | `o` | Approves the plan once nothing is left to review, from any group, as enter on OK, build it does. |
 | `1` to `4` | Shows a group, the cursor on its first row to answer. |
-| `d` | Shows the row's details: a piece's parts, the words the check reads each in, and a check's command. |
+| `d` | Shows the row's details: a piece's parts, and a check's command. |
 | `tab`, shift+tab, the arrows | Move between the group's rows and OK, round again at either end. |
 | `pgup`, `pgdn` | Move a page. |
 | `h` | Lists the keys. |
@@ -201,9 +200,6 @@ The keys, while the pane holds the keyboard:
 - **While a command runs.** Your approval cannot be written while the agent's tool call or a check's command runs, so
   a press of OK then waits, dim, with your answers kept, and OK is offered again a moment later. Pressed while the
   command still runs, it waits again.
-- **What approving will spend.** With the check on, a line above OK, and in any group where `o` builds the plan, says
-  about how many reader calls approving takes, as «About 84 reader calls.» It counts each part the check reads and each
-  task, each read once.
 - **The agent is told.** It is told in your voice what you approved: the plan in one count, each of your tasks as the
   picker numbered it, and each question you said yes to.
 - **A plan changed under the press.** If a plan the approval would retire changes while it is written, nothing is
@@ -247,24 +243,37 @@ the check found, and the row or part it is about. The picker shows the reason ab
 - **Closed from the reason alone.** To close tasks or extras as they stand, the agent sends a title and a reason whose
   `about` names them, with no items. frame-loop asks «Keep this row as it stands, closed by you?» of each, leaves one
   that passed as it is, and writes only those closed by you.
-- **One row of a step, closed.** The reason alone may also name one row of a step, as one where
-  the readers did not agree. Closed by you, it is never read again, its step stands by its other rows, and nothing in
+- **One row of a step, closed.** The reason alone may also name one row of a step, as one the reviewer said no to and
+  you take as it stands. Closed by you, it is never reviewed again, its step stands by its other rows, and nothing in
   the file changes.
 - **A piece closed whole.** The reason alone may also name a piece by its step's words, whatever checks it, as one paused
   before its commands ran. Closed by you, its commands run no more, and its task no longer waits for it.
-- **Work under closed tasks.** Once you close every task a piece serves, the piece stays closed too. An edit opens it
-  no more, its commands and readings stop, and what they last gave keeps no plan from finishing.
+- **Work under closed tasks.** Once you close every task a piece serves, the piece stays closed too, and no edit opens
+  it. Neither its commands nor a review run, the agent is told no more of it, and what they last gave keeps no plan from
+  finishing.
 - **Items are still a reframe.** A ledger with items and a reason is a reframe as before. Pieces without their named
   task go back with the fault that asks for the reason alone.
 - **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a
   risk as you approve the plan.
-- **A reading given way to a command.** Where a command can show a row the check reads in the work, the agent sends
-  `amend` with that check's handle, a reason and the command, and frame-loop rebuilds the plan around that one change.
-  The picker asks it as one row in Decide, the command and the reading it replaces under it, and once you approve it
-  the row's step needs its done again.
+- **A review given way to a command.** Where a command can show a row the review answers for, the agent sends `amend`
+  with that check's handle, a reason and the command, and frame-loop rebuilds the plan around that one change. The
+  picker asks it as one row in Decide, the command and the check it replaces under it, and once you approve it the row's
+  step needs its done again.
 - <a id="n9"></a>**A mismatch is settled by you, never waved through by the agent.** The agent can fix the work, or bring
   the plan back to you to reframe or dismiss, and only your approval closes a task the work did not bear out. A task
   closed by you is counted as closed by you, never as passed.
+
+#### A piece too large to review
+
+A review is sent at most 256 KB of a piece's code change, and the agent is told so before it lays out a plan. A larger
+piece is not sent and stays open, since asking again would change nothing. You settle it in the picker, in one of two
+ways:
+
+- **Split it.** The agent proposes smaller pieces in its place, and the picker asks «Split «…» into smaller steps, as it
+  is too large to review?». Once you approve, the large piece leaves, and the agent makes each new one's edits under it,
+  to be reviewed on its own.
+- **Accept it without a review.** The picker asks «Accept this step as it stands, without a review?», which suits a
+  change such as a lockfile. On your yes the piece reads "not reviewed", never passed, and its plan can finish.
 
 ---
 

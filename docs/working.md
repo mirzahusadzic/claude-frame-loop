@@ -13,8 +13,6 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 - <a id="n11"></a>**The agent says which piece its work is for, and when the piece is done.** A piece declared done has
   its checks run at that turn's end. The agent's word is taken only from a call of its own that ran and ended well, so
   it cannot be slipped into another command.
-- **What a done will read.** The agent is told with its done about how many reader calls the check makes. The band
-  counts those calls as the check runs.
 - <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
   piece is carried, one line says how many files. While a task of the plan stands open it reads «3 files’ changes
   weren’t linked to a task», and with every task settled «3 files changed outside a task».
@@ -53,7 +51,7 @@ them through later changes. This is how a piece is known again later.
   is not opened again. Its commands run again at that turn's end all the same, since a change beside a piece's lines
   may still break it.
 - **Its tests alone.** When a change touches only the test files of a piece that was done, the piece is not opened
-  again, as no reading ever looked at its tests. Its commands run again at that turn's end, since they run the tests.
+  again, as no review ever reads its tests. Its commands run again at that turn's end, since they run the tests.
 - **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next.
   Such a change opens no piece that held it before, only one whose own work changes it again. The turn's end tells
   how many such files were replaced, and how many passed pieces that held them are not read again.

@@ -28,7 +28,7 @@ TABLE = {
     "#6e7681": "#8c959f",
     "#b6bec8": "#3a4149",
     "#d6c4a4": "#5a4525",
-    # amber: the reading, and what rises
+    # amber: the check, and what rises
     "#f99d12": "#f0960a",
     "#fbbc5d": "#dd8e0b",
     "#9c7a55": "#a98a68",
