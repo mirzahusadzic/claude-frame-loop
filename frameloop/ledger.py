@@ -7,13 +7,12 @@ and the order of work, each step naming the items it carries. Its form is held h
 model:
 
 - Each step of the order of work is a piece, its own row the step's words.
-- An item a step carries is, by its check, a command of that piece, or one of its parts: seen in the work, a
+- An item a step carries is, by its check, a command of that piece, or one of its parts: seen in the change, a
   question to the person, keeping the piece open where it needs opening, or an unknown the person takes as a risk,
-  which keeps nothing open. The parts' words, less the risks, are the piece's step, and code reverses them for the
-  reading: nothing is made by a model before approval, and the piece is read once, as it is done.
-- A commitment the person declared is a row above the pieces, in their words: one with no check of its own is read
-  in them once the pieces resting on it pass. One a step carries stays that piece's part or command, and its row
-  above is settled by that check alone (`self_checked`), never read in its words.
+  which keeps nothing open. The parts' words, less the risks, are the piece's step, with their reversal made by code,
+  as every release kept it: nothing is made by a model before approval, and the piece is reviewed once, as it is done.
+- A commitment the person declared is a row above the pieces, in their words: it passes once every part and command
+  resting on it has. One a step carries stays that piece's part or command, and passes with it.
 - An item checked by a path rule is a path rule of the root.
 - Every other item is found: kept beside the rows, shown under each one resting on it, and never read.
 
@@ -321,8 +320,8 @@ def _check(item: dict, where: str) -> None:
 def expanded(draft, frame: Optional[dict]):
     """A short answer set out in full, as the form reads it: each item given its kind's labels and no rests, check or
     opening where it gives none; with no order, one step in the title's words carrying every item to work; and each id
-    another plan of the frame holds renamed, with each rest, step and pair that names it. A draft out of shape is left
-    as it is, for the form to name what is wrong."""
+    another plan of the frame holds renamed, with each rest and step that names it. A draft out of shape is left as it
+    is, for the form to name what is wrong."""
     if not isinstance(draft, dict) or not isinstance(draft.get("items"), list) or not draft["items"]:
         return draft
     items = [_set_out(item) for item in draft["items"]]
@@ -379,6 +378,9 @@ def _set_out(item):
     layer, role, provenance, status = KINDS[kind]
     given = {key: value for key, value in item.items() if key != KIND}
     filled = {"layer": layer, "role": role, "provenance": provenance, "status": status, "rests": [], "check": None}
+    check = item.get("check")
+    if isinstance(check, dict) and check.get("how") == "seen" and "words" not in check:
+        given["check"] = {**check, "words": item.get("words")}  # the row's own are what its review is asked
     # what it gives first, in its own order, so a ledger in full stays the same dict, byte for byte
     return {**given, **{key: value for key, value in {**filled, "opening": False}.items() if key not in given}}
 
@@ -642,22 +644,6 @@ def above_ask(item: dict, carried: set) -> bool:
     return declared(item) and (item["id"] in carried or item["check"] is None)
 
 
-def self_checked(frame: dict, claim: dict) -> bool:
-    """Whether a row above the pieces is also a part or a command of a piece, as an ask a step carried is: settled
-    by that check, as every part or command resting on it passed (`recoil.due`), and never read in its words."""
-    ident = (claim.get("ledger") or {}).get("id")
-    if claim.get("owner") != "parts" or not ident:
-        return False
-    parts = {
-        (part or {}).get("id")
-        for row in frame.get("claims", [])
-        if row.get("owner") == "work"
-        for part in (row.get("ledger") or {}).get("parts") or []
-    }
-    commands = {(hold.get("ledger") or {}).get("id") for hold in frame.get("holds", []) if hold.get("piece")}
-    return ident in parts | commands
-
-
 def declared(item: dict) -> bool:
     """A commitment the person declared: what the work is for, and what a proposed item must rest on."""
     return item["role"] == "commitment" and item["provenance"] == "declared"
@@ -815,14 +801,15 @@ def _ask(item: dict, roots: list, piece_asked: bool) -> Optional[str]:
 
 def _step(said: str, parts: list) -> Optional[dict]:
     """A piece's step, made by code from its ledger before anything is approved, with no model: its parts' words as
-    its lines, the risks the person takes left out, and the piece reversed with each part reversed, for the reading's
-    inversion. None for a piece its commands alone show, which is never read."""
+    its lines, the risks the person takes left out, and the piece reversed with each part reversed, as every
+    release kept it in the frame file. None for a piece its commands alone show, which is never reviewed."""
     return made_step(said, [part["words"] for part in parts]) if parts else None
 
 
 def made_step(said: str, lines: list) -> dict:
-    """A step made by code with no model: `lines` its lines, and `said` reversed with each line reversed, for the
-    reading's inversion. A piece's, a part's and a task's are made so, and their digests with them."""
+    """A step made by code with no model: `lines` its lines, and `said` reversed with each line reversed, as
+    every release kept it in the frame file. A piece's, a part's and a task's are made so, and their digests with
+    them."""
     reversal = {"words": words.NOT_SO.format(words=said), "lines": [words.NOT_SO.format(words=line) for line in lines]}
     return {"maker": MAKER, "lines": list(lines), "reversal": reversal}
 
@@ -843,8 +830,7 @@ def _row(item: dict, of: str, narrows: Optional[dict], owner: str, predicts: str
 def proposal_of(draft: dict) -> dict:
     """The proposal a draft of the band's makes, its ledger in its form: the session's title and reason, and the
     ledger with the person's request and the prompt's digest beside the session's items and order."""
-    held = {key: draft[key] for key in KEYS}
-    return build(held, draft["title"], draft["reason"])
+    return build(_held(draft), draft["title"], draft["reason"])
 
 
 def shown_words(ledger: dict) -> list[str]:
@@ -873,7 +859,12 @@ def draft_faults(draft) -> list[str]:
                 claims.one_line(each, "reason.about")
     except claims.Unformed as unformed:
         return [words.unformed(unformed)]
-    return [words.unformed(unformed) for unformed in form_faults({key: draft[key] for key in KEYS}, "ledger")]
+    return [words.unformed(unformed) for unformed in form_faults(_held(draft), "ledger")]
+
+
+def _held(draft: dict) -> dict:
+    """The ledger a draft holds: its request, prompt, items and order."""
+    return {key: draft[key] for key in KEYS if key in draft}
 
 
 def _named(frame: dict) -> dict:
@@ -1021,7 +1012,7 @@ def _ids_of(thing: dict, key: str) -> set:
 
 
 def stranded(frame: Optional[dict], draft: dict, built: dict, every: Optional[dict] = None) -> dict:
-    """A plan proposed again with each id of its own that work it keeps as approved holds (`kept_work`) for other
+    """A plan proposed again with each id of its own that work it keeps as approved holds (`kept_by`) for other
     words named anew, with each rest and step that names it: that work keeps what it had, and the new row stands
     beside it. The new name is the first `<id>.<n>` no plan of `every`, the whole frame, gives to anything. An id
     laid out in the very words the kept work gives it is that row, moving under the plan's task (`proposal._moved`),
@@ -1030,7 +1021,7 @@ def stranded(frame: Optional[dict], draft: dict, built: dict, every: Optional[di
     if frame is None or built.get("reason") is None:
         return draft
     mine = _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
-    kept, held = kept_work(frame, laid_tasks(frame, built)), _named(frame)
+    kept, held = kept_by(frame, built), _named(frame)
     used = set(_named(every if every is not None else frame)) | set(mine)
     renamed: dict = {}
     for ident, named in mine.items():
@@ -1042,6 +1033,15 @@ def stranded(frame: Optional[dict], draft: dict, built: dict, every: Optional[di
         renamed[ident] = f"{ident[:28]}.{n}"
         used.add(renamed[ident])
     return _named_anew(draft, renamed) if renamed else draft
+
+
+def kept_by(frame: dict, built: dict) -> set:
+    """In the frame of a plan laid out again, the ids of what it keeps as the person approved it: the work under no task
+    it lays out again (`kept_work`); or where it only splits a step, the frame given without that step, every row and
+    check there is, of the same tasks too."""
+    if built.get("split") is not None:
+        return {ident for ident, named in _named(frame).items() if named[0] != "found"}
+    return kept_work(frame, laid_tasks(frame, built))
 
 
 def laid_tasks(frame: dict, built: dict) -> set:
@@ -1122,7 +1122,7 @@ def _under(by_id: dict, ident: str) -> list:
 def settled(frame: dict) -> dict:
     """In a frame of pieces, by item id, the words of each meaning the person settled that the item rests on at any
     depth, nearest first, its own left out: a part checked by the person, which they answered in the picker as they
-    approved. A reading of the item takes them as given, beside its question."""
+    approved. They are part of the step its rows are known by."""
     by_id = _items(frame)
     return {
         ident: [

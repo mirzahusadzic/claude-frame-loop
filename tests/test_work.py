@@ -18,20 +18,6 @@ from scene import C, Scene, alert, passing, shop
 from frameloop import machine, words, work
 
 
-class ErrorOutputTests(unittest.TestCase):
-    def test_a_programs_error_output_is_kept_where_asked_and_one_past_its_time_keeps_none(self):
-        scene = Scene(self)
-        heard: list = []
-        said = "import sys; sys.stderr.write('first\\nlast\\n')"
-        self.assertEqual(work.ask([sys.executable, "-c", said], scene.project, 30, errors=heard), (0, b""))
-        self.assertEqual(heard, ["first", "last"])
-        late: list = []
-        slow = "import sys, time; sys.stderr.write('started\\n'); sys.stderr.flush(); time.sleep(30)"
-        self.assertEqual(work.ask([sys.executable, "-c", slow], scene.project, 1, errors=late), (None, b""))
-        self.assertEqual(late, [])  # stopped at its time, its output left unread
-        self.assertEqual(work.ask([sys.executable, "-c", said], scene.project, 30), (0, b""))  # dropped, unasked
-
-
 class SnapshotTests(unittest.TestCase):
     def test_a_command_with_no_git_bash_on_windows_is_not_started_and_one_no_program_can_launch_is_missing(self):
         scene = Scene(self)

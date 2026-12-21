@@ -66,7 +66,7 @@ export const WORDED_FILE = { ...QUIET_FILE, id: 'p5', ledger: { asked: 'can you 
 export const ELSEWHERE = { ...PIECES_FILE, id: 'p2', place: 'web' }
 export const THIRD = { ...PIECES_FILE, id: 'p4', place: 'docs' }
 
-// An amend of the plan: its reading of the tags' order given way to a command, as `amend` keeps it beside the plan.
+// An amend of the plan: its seen check of the tags' order given way to a command, as `amend` keeps it beside the plan.
 const AMENDED = { ...labels('IM1.amend1'), words: 'add keeps every tag in order.', check: { how: 'command', words: 'add lists the tags in the order they were given.', command: "grep -Fxq 'tags in order' notes.md" }, replaces: 'IM1' }
 export const AMEND_FILE = {
   ...PIECES_FILE, id: 'a1', reason: { words: 'The page now states it · a line check shows it.', about: 'add stores the tags given.' },

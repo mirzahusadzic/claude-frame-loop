@@ -5,6 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 
 import scale
+from reviewed import asked
 
 from frameloop import claims
 
@@ -17,8 +18,8 @@ class ActiveFrameTests(unittest.TestCase):
 
         for (name, small_counts, _), (other, large_counts, _) in zip(small, large):
             self.assertEqual(name, other)
-            self.assertEqual((small_counts.claude, small_counts.gadfly), (0, 0))
-            self.assertEqual((large_counts.claude, large_counts.gadfly), (0, 0))
+            self.assertEqual(small_counts.calls, 0)
+            self.assertEqual(large_counts.calls, 0)
             for field in ("opened", "parsed", "processes"):
                 self.assertLessEqual(
                     getattr(large_counts, field),
@@ -44,7 +45,7 @@ class FinishedPlanTests(unittest.TestCase):
 
 
 class KeptHistoryTests(unittest.TestCase):
-    def test_ten_and_two_thousand_plans_of_accounts_and_readings_do_not_change_an_event(self):
+    def test_ten_and_two_thousand_plans_of_reviews_and_readings_do_not_change_an_event(self):
         small_scene = scale.make_scene(self, 1)
         large_scene = scale.make_scene(self, 1)
         small_paths = {str(path) for path in scale.history(small_scene, 10)}
@@ -60,12 +61,9 @@ class KeptHistoryTests(unittest.TestCase):
 
 
 class OneDoneTests(unittest.TestCase):
-    def test_one_done_in_two_hundred_rows_asks_only_for_its_piece_and_task(self):
+    def test_one_done_in_two_hundred_rows_asks_only_about_its_own(self):
         scene = scale.make_scene(self, 1, tasks=100, pieces=True, on=True)
-        scene.fakes(
-            claude={"result": "1. The piece holds."},
-            gadfly={"readers": {"reading-": "rests"}},
-        )
+        scene.fakes()
         scene.hook("UserPromptSubmit", prompt="Go.")
         handle = scale.handle_of(scene, "Piece 0.0 holds.")
         scene.shell(f": frame-loop carries {handle}", call="carries-one")
@@ -73,18 +71,12 @@ class OneDoneTests(unittest.TestCase):
         scene.shell(f": frame-loop done {handle}", call="done-one")
         scene.hook("Stop", stop_hook_active=False)
 
-        calls = scene.calls()
-        writers = [call for call in calls if call["program"] == "claude"]
-        readers = [call["frame"] for call in calls if call["program"] == "gadfly" and call.get("frame") is not None]
-        self.assertEqual(len(writers), 1)
-        self.assertEqual(len(readers), 2)
-        self.assertIn("piece.py", writers[0]["stdin"])
-        self.assertNotIn("Piece 99.99 holds.", writers[0]["stdin"])
-        self.assertNotIn("Task 99.99 is done.", writers[0]["stdin"])
-        questions = [frame["inputs"][0]["text"] for frame in readers]
-        self.assertTrue(any("Piece 0.0 holds." in text for text in questions), questions)
-        self.assertTrue(any("Task 0.0 is done." in text for text in questions), questions)
-        self.assertFalse(any("Piece 99.99 holds." in text or "Task 99.99 is done." in text for text in questions))
+        self.assertEqual(asked(scene), [["Piece 0.0 holds."]])
+        (call,) = scene.calls()
+        self.assertIn("piece.py", call["stdin"])
+        for other in ("Piece 99.99 holds.", "Task 99.99 is done.", "Task 0.0 is done."):  # nor the task above it
+            self.assertNotIn(other, call["stdin"])
+        self.assertEqual(scene.standing("", "Task 0.0 is done.").tension, "fulfilled")  # which passes with it
         self.assertEqual(len(claims.load(scene.project).frames[""]["claims"]), 200)
 
 

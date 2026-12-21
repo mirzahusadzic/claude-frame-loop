@@ -7,8 +7,6 @@ export const LABELS = {
   pick: 'pick',
   checkOff: 'check off',
   checkNext: 'check on from next prompt', // switched on by the person, until a prompt takes it
-  // Above OK, with the check on: what approving the plan will read, and about how many reader calls.
-  reads: { about: 'About', calls: 'reader calls' },
   tasks: ['task', 'tasks'],
   commands: ['command', 'commands'],
   // A plan laid out again: what its header counts, each kind's tasks and commands joined by `and`; and in Checks, each
@@ -71,6 +69,10 @@ export const LABELS = {
   leftOut: 'Left out: ',
   // a plan past the two a frame holds open: one row for each open plan, n keeping that plan open
   closePlan: 'Close the plan of «{words}» as it stands, to make room?',
+  // a plan laid out again to split a step held as too large to review: its smaller steps take that step's place
+  splitStep: 'Split «{words}» into smaller steps, as it is too large to review?',
+  // how the question ends that accepts a step without a review (`words.ACCEPT_ASK`), so a yes is told as not reviewed
+  noReview: 'without a review?',
   // The request a plan answers: a paste kept as one line with its size, and the earlier lines the bound left out.
   pastedLines: 'lines pasted',
   earlierLeftOut: ['earlier line left out', 'earlier lines left out'],
@@ -79,9 +81,8 @@ export const LABELS = {
   contractTo: ' to ',
   // What the session is told of the questions the person said yes to, beside what they approved.
   answeredYes: 'I said yes to:',
-  // A check's command, as a row's details name it; and the words the check reads a part in, where they differ.
+  // A check's command, as a row's details name it.
   detailCommand: 'command: ',
-  detailChecked: 'checked as: ',
   // The last line while the pane holds the keys: each key that applies now, and its meaning; and the full list.
   keys: {
     y: 'yes',
@@ -140,7 +141,7 @@ export const LABELS = {
   layingOut: 'laying out',
   proposing: 'proposing',
   sentBack: 'not kept',
-  counts: { open: 'open', fulfilled: 'passed', rest: 'closed by you', settled: 'settled' },
+  counts: { open: 'open', fulfilled: 'passed', rest: 'closed by you', unreviewed: 'not reviewed', settled: 'settled' },
   // The band at rest: the tree's tension with its total, "1 of 6 passed", then what needs the person's eye, each
   // counted, as one and as many, then what the checks of this session spent.
   of: 'of',
@@ -192,13 +193,13 @@ export const LABELS = {
     'from the picker or typed at the prompt, stands unanswered, and only where they asked to drop it altogether. ' +
     'Nothing of it is approved or written. Otherwise propose it again with their change.',
   withdrawId: 'the id of the proposal to withdraw, as the picker holds it',
-  // The amend tool: one check of an approved plan, read in the work, checked by a command instead, through the picker.
+  // The amend tool: one check of an approved plan, seen by the review, checked by a command instead, through the picker.
   amendTool:
-    'Check one row of an approved plan by a command instead of a reading: `target`, the handle frame-loop gave ' +
+    'Check one row of an approved plan by a command instead of the review: `target`, the handle frame-loop gave ' +
     'for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. ' +
     'frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. ' +
     'Once approved, the row’s piece opens again and needs its done again.',
-  // An amend in the picker: one row, the row checked by a command in place of a reading, asked yes like a risk.
+  // An amend in the picker: one row, the row checked by a command in place of the review, asked yes like a risk.
   amendRow: 'Checked by a command now: ',
   withdrawn: 'withdrawn · nothing written',
   withdrawRefused: 'refused · no change of the person’s stands to proposal',
@@ -216,26 +217,28 @@ export const LABELS = {
     '`items`, each { id, words, rests, check }, with its `kind` and any label its kind does not give, and `order`, the order of ' +
     'work, each step { words, carries }, its words what its work makes so, one claim and never an activity, in ' +
     'words of its own that no item and no other step has, carrying the ids of its items. frame-loop ' +
-    'builds the proposal from the ledger, each step a piece, worked, checked and judged once as it is done, and each ' +
-    'item it carries a row of that piece or its command. One claim a row. An item saying several things becomes ' +
+    'builds the proposal from the ledger, each step a piece, worked, checked and reviewed once as it is done, and each ' +
+    'item it carries a row of that piece or its command. A review reads up to 256 KB of a step’s code change, so lay ' +
+    'larger work out as several steps. One claim a row. An item saying several things becomes ' +
     'several items, as a row with a semicolon, a colon before a clause, or a list joined by commas and "and" ' +
     'may. Each takes one of two roads. What a person using or running the software could see for ' +
-    'themselves is checked "seen", in the work. What only a run can show is checked by a "command" failing while it ' +
-    'is not so, as how the software is made, what it is built from, a number inside it, a published test vector. What ' +
+    'themselves is checked "seen", by the review of the change. What only a run can show is checked by a ' +
+    '"command" failing while it is not so, as how the software is made, what it is built from, a number inside it, a published test vector. What ' +
     'only the person can settle, such as the meaning you took of a word of theirs, is checked by the "person", its ' +
     'words one line asking them. A rule that paths stay unchanged is "untouched", with its `paths`, and no step ' +
     'carries it. What cannot be checked in one go has `opening` true, and stays open until it is opened. What ' +
     'nothing here can show, as how it runs on another operating system, has the role "unknown", and the person ' +
     'takes it as a risk as they approve, and it keeps nothing open. A step carries each that needs opening and each ' +
-    'unknown. A commitment the person declared that no step carries stands above ' +
-    'the pieces, and is read in its own words once the pieces resting on it pass. What you found, with no check, is shown under each row resting on it and never read. `rests` is ' +
+    'unknown. A commitment the person declared that no step carries stands above the pieces, and passes once ' +
+    'every piece resting on it has. What you found, with no check, is shown under each row resting on it and ' +
+    'never read. `rests` is ' +
     '{ kind: "lines", path, from, to } for lines of a file of the project, { kind: "item", id } for another item, ' +
     '{ kind: "external", words } for anything else; none for nothing. A proposed item says how it is checked or needs ' +
     'opening, and each item to work is carried by one step, no earlier than the steps of the items it rests on. ' +
     '`status` is what you say of it now; frame-loop works out its own. `reason` null, or { words, about } where a ' +
     'mismatch brought it back. `about` is one task\'s or extra\'s words or a list; to close them as they stand, send the ' +
     'reason alone, no items. A short ledger is `{"title":"Notes","items":[{"id":"T1","words":"Notes stay in order.",' +
-    '"check":{"how":"seen","words":"The list shows notes in order."}},{"id":"W1","words":"Tests pass.","kind":"work",' +
+    '"check":{"how":"seen"}},{"id":"W1","words":"Tests pass.","kind":"work",' +
     '"rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","words":"Run them.","command":"test -f pass"}}]}`: ' +
     'an item is a task where it names no `kind`, and frame-loop fills in the labels of its kind, work or found, an ' +
     'opening of false, and with no `order` one step in the title\'s words. frame-loop checks ' +
@@ -248,8 +251,7 @@ export const LABELS = {
 
 // The tool's input, as the session reads it: the ledger it answers the prompt with, less the person's request and the
 // prompt's digest, which the band adds. Only `title` is required, as a title alone asks for the prompt and a ledger
-// sent in one call carries the rest;
-// `propose` keeps no ledger with a field missing. null stands for none.
+// sent in one call carries the rest; `propose` keeps no ledger with a field missing. null stands for none.
 const text = { type: 'string' }
 export const SCHEMA = {
   type: 'object',
@@ -289,12 +291,12 @@ export const SCHEMA = {
               required: ['kind'],
             },
           },
-          check: { type: ['object', 'null'], description: 'how it is checked, or null for what you found, as seen in the ' +
-              'work, a command failing while it is not so, the person asked in one line, paths that stay untouched, or a ' +
+          check: { type: ['object', 'null'], description: 'how it is checked, or null for what you found, as seen by the ' +
+              'review of the change, a command failing while it is not so, the person asked in one line, paths that stay untouched, or a ' +
               'contract, a command failing while the work of one step and the steps using it do not fit',
             properties: {
               how: { enum: ['seen', 'command', 'person', 'untouched', 'contract'] },
-              words: { type: 'string', description: 'for seen, the line an account of the finished change would hold; ' +
+              words: { type: 'string', description: 'none needed for seen, as the review is asked the item\'s own; ' +
                 'for a person, one question to them of at most 80 characters, ending on its one question mark' },
               command: { type: 'string', description: 'run from the top of the project, failing while it is not so, and ' +
                 'measured to end within 5 seconds, all of a plan together within 10. Slow suites, builds and live ' +
@@ -303,7 +305,7 @@ export const SCHEMA = {
               provider: { type: 'string', description: 'for a contract: the words of the step whose work the others use' },
               dependents: { type: 'array', items: text, description: 'for a contract: the words of the steps that use it' },
             },
-            required: ['how', 'words'],
+            required: ['how'],
           },
           opening: { type: 'boolean', description: 'true where it cannot be checked in one go and needs opening; a step still carries it' },
         },

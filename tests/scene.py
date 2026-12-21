@@ -15,7 +15,7 @@ import uuid
 from pathlib import Path
 from unittest import mock
 
-from frameloop import approval, claims, hooks, ledger, machine, proposal, reading, recoil, words, work
+from frameloop import approval, claims, hooks, ledger, machine, proposal, recoil, steps, words, work
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -113,7 +113,7 @@ def frame(place, held, holds=()):
 
 
 ASKED = "Keep the notes in the order they came, and check it all."  # the person's request a test ledger answers
-SEEN = {"how": "seen"}  # seen in the work, its check's words, which the reader is given, the item's own words
+SEEN = {"how": "seen"}  # seen in the work, its check's words the item's own
 
 
 def entry(
@@ -296,19 +296,6 @@ class Scene:
         turn = [row for row in machine.logged(self.where) if row.get("event") == "turn"][-1]
         self.test.assertIn(own, turn.get("aside") or [])
 
-    def late(self, call, place="") -> str:
-        """What a late writer is told as, worked out from the change its calls were given, one call or a list of them:
-        the change's size, and each file's stretch of it by name and size, the largest first, named from the root of
-        the project."""
-        given = ""
-        for each in call if isinstance(call, list) else [call]:
-            text = each["stdin"]
-            start = text.index("\n", text.index("<<< the change ")) + 1
-            given += text[start : text.rindex("\n>>> the change ")]
-        pieces = re.split(r"(?m)^(?=diff --git )", given)[1:]
-        sized = [(re.match(r"diff --git a/(\S+) b/", piece).group(1), len(piece)) for piece in pieces]
-        return words.writer_late(place, len(given), sorted(sized, key=lambda each: (-each[1], each[0])))
-
     def row(self, place, said) -> dict:
         """The frame's row of these words."""
         return next(each for each in claims.load(self.project).frames[place]["claims"] if each["words"] == said)
@@ -421,25 +408,24 @@ class Scene:
         held = self.word if word is None else word
         return self.by_hand("look", given=json.dumps(held))
 
-    def fakes(self, claude=None, gadfly=None) -> None:
-        """The stand-ins' scenarios for this test (tests/bin), and the file each call they are given is kept in."""
+    def fakes(self, claude=None) -> None:
+        """The stand-in's scenario for this test (tests/bin/claude), and the file each call it is given is kept in."""
         given = {"FAKE_LOG": str(self.outside / "calls.jsonl")}
-        for name, said in (("FAKE_CLAUDE", claude), ("FAKE_GADFLY", gadfly)):
-            if said is not None:
-                path = self.outside / f"{name.lower()}.json"
-                path.write_text(json.dumps(said), "utf-8")
-                given[name] = str(path)
+        if claude is not None:
+            path = self.outside / "fake_claude.json"
+            path.write_text(json.dumps(claude), "utf-8")
+            given["FAKE_CLAUDE"] = str(path)
         patched = mock.patch.dict(os.environ, given)
         patched.start()
         self.test.addCleanup(patched.stop)
 
-    def calls(self, program=None) -> list:
-        """Each call the stand-ins were given, in order, of one program or of both."""
+    def calls(self) -> list:
+        """Each call the stand-in was given, in order: every one a review, as nothing else asks a model."""
         try:
             lines = (self.outside / "calls.jsonl").read_text("utf-8").splitlines()
         except OSError:
             return []
-        return [row for row in map(json.loads, lines) if program is None or row["program"] == program]
+        return [json.loads(line) for line in lines]
 
     def shell(self, command, call="call-shell") -> dict:
         """A shell call holding a command, as the session makes one: what the hook after it says."""
@@ -449,7 +435,7 @@ class Scene:
 
     def done(self, *said, plan=None) -> None:
         """The session's word that each piece of these words is done, a shell call each, as the session makes it."""
-        named = reading.handles(claims.load(self.project))
+        named = steps.handles(claims.load(self.project))
         for each in said:
             plan_ = claims.plan_of(self.row("", each)) if plan is None else plan
             handle = named[("", claims.claim_id("", each, plan_))]
@@ -483,5 +469,5 @@ class Scene:
     def declare(self, place, said, plan=None) -> dict:
         """The session's declaration that its work in this turn carries a claim, by the claim's handle."""
         plan = claims.plan_of(self.row(place, said)) if plan is None else plan
-        handle = reading.handles(claims.load(self.project))[(place, claims.claim_id(place, said, plan))]
+        handle = steps.handles(claims.load(self.project))[(place, claims.claim_id(place, said, plan))]
         return self.shell(f": frame-loop carries {handle}", call=f"declare-{handle}")

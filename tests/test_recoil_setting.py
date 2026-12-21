@@ -1,6 +1,6 @@
-"""CLAUDE_RECOIL keeps the history for Crossings: exactly memory or ask adds a row for each reading made now, as
-Crossings recalls by the same rule; unset, empty or any other value adds none and leaves the rows kept before. The
-check's own recoil never reads it: with recoil off, a failed task still hands the agent its lines and goes back."""
+"""CLAUDE_RECOIL keeps the history for Crossings: exactly memory or ask adds a row for each row a review answers
+now, as Crossings recalls by the same rule; unset, empty or any other value adds none and leaves the rows kept before.
+The check's own recoil never reads it: with recoil off, a failed task still goes back with the reviewer's sentence."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -10,10 +10,10 @@ import unittest
 from unittest import mock
 
 from scene import shown
-from test_history import made, readings
-from test_judged import SAID, TASK, done_turn, row_id, tasked
+from test_history import added
+from test_judged import TASK, WHY, S, done_turn, missing, tasked
 
-from frameloop import history, machine, words
+from frameloop import history
 
 SETTING = "CLAUDE_RECOIL"  # the name Crossings reads by the same rule: the contract, so spelled out here
 
@@ -33,7 +33,7 @@ def kept(scene):
 
 
 def read_under(test, value):
-    """TASK's piece done under the setting `value`, every reading resting: the scene."""
+    """TASK's piece done under the setting `value`, every row answered yes: the scene."""
     scene, handle = tasked(test)
     with recoil(value):
         done_turn(scene, handle)
@@ -41,44 +41,40 @@ def read_under(test, value):
 
 
 class RecoilSettingTests(unittest.TestCase):
-    def test_memory_keeps_a_row_for_each_reading_made_now(self):
+    def test_memory_keeps_a_row_for_each_row_answered_now(self):
         scene = read_under(self, "memory")
         rows = kept(scene)
-        self.assertTrue(rows, rows)
-        self.assertEqual(len(rows), len(readings(scene.where)))
-        self.assertEqual({row["kind"] for row in rows}, {"part", "task"})
+        self.assertEqual([row["observed"] for row in rows], ["rests", "rests"])
 
     def test_ask_keeps_rows_as_memory_does(self):
         rows = kept(read_under(self, "ask"))
         self.assertTrue(rows, rows)
 
-    def test_a_reading_with_recoil_unset_or_off_keeps_no_row(self):
+    def test_a_review_with_recoil_unset_or_off_keeps_no_row(self):
         for value in (None, "", "off", "Memory", " memory", "memory\n"):  # values matched exactly
             with self.subTest(value=value):
                 scene = read_under(self, value)
-                self.assertTrue(readings(scene.where))  # the check read as ever
+                self.assertEqual(scene.standing("", TASK).tension, "fulfilled")  # judged as ever
                 self.assertIsNone(kept(scene))
 
     def test_rows_kept_before_stay_while_recoil_is_off(self):
         scene = read_under(self, "memory")
         before = (scene.where / history.NAME).read_bytes()
         with recoil("off"):
-            history.remember(scene.where, made(99))
+            added(scene, 99)
         self.assertEqual((scene.where / history.NAME).read_bytes(), before)
         with recoil("memory"):
-            history.remember(scene.where, made(99))
+            added(scene, 99)
         self.assertEqual(len(kept(scene)), len(json.loads(before)["rows"]) + 1)  # kept again once it is on
 
-    def test_recoil_off_still_hands_a_failed_task_its_lines_and_goes_back(self):
+    def test_recoil_off_still_sends_a_failed_task_back_with_the_reviewers_sentence(self):
         scene, handle = tasked(self)
-        readers = {"reading-": "rests", "reading-" + row_id(scene, TASK)[:16]: "gap"}
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": readers})
+        missing(scene, S)
         with recoil("off"):
             out = done_turn(scene, handle)
         self.assertEqual(out.get("decision"), "block", out)
         self.assertIn(TASK, shown(out))
-        turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
-        self.assertIn(words.read_against([TASK]), turn.get("aside") or [])
+        self.assertIn(f"«{WHY}»", shown(out))
         self.assertIsNone(kept(scene))
 
     def test_the_pinned_home_clears_the_recoil_setting(self):

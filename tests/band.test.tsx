@@ -395,7 +395,7 @@ test('with the check off the picker opens at once, says so, and OK approves the 
   expect((await peek($)).text).toBe('')
 })
 
-// An amend of the plan: its one reading given way to a command, as `amend` keeps it beside the plan it rebuilds.
+// An amend of the plan: its one seen check given way to a command, as `amend` keeps it beside the plan it rebuilds.
 const AMEND = {
   ...PLAN, reason: { words: 'A line check shows it.', about: 'add saves the note it is given' },
   amend: { target: 'abc123', replaces: 'IM1', by: 'IM1.amend1', piece: 'add saves the note it is given', base: 'b'.repeat(64) },
@@ -1822,7 +1822,7 @@ test('where a prompt came while the check ran, the band sends no way on of its o
   const before = seen.submitted.length
   await $.classic.Stop(STOP as any)
   await pause(30)
-  await $.classic.UserPromptSubmit(PROMPT as any) // the person goes on while it reads: their prompt waits for no reader
+  await $.classic.UserPromptSubmit(PROMPT as any) // the person goes on while it reads: their prompt waits for no review
   gate.open()
   await pause(30)
   expect(seen.submitted.slice(before)).toEqual([]) // their next prompt carries it in, from the turn's row: told once

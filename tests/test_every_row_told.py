@@ -1,13 +1,14 @@
 """No approved row stands without a state or a reason: the status tells each row its state, and each row not read why,
-as a piece not done or a reading owed to the next turn's end, so an audit finds no row silently unchecked."""
+as a piece not done or a review owed to the next turn's end, so an audit finds no row silently unchecked."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
+from reviewed import locked_out
 from scene import Scene, declared, entry, lay, on_item
 from test_footprint import work_on
-from test_judged import SAID, handle_for
+from test_judged import handle_for
 from test_settled_choice import RIGHT, STEP, TASK
 
 from frameloop import machine, words
@@ -16,7 +17,7 @@ MAP = "A map stands beside the guide."
 
 
 def mixed(test):
-    """A guide's piece done while the reader cannot be reached, and a map's piece never done: the status."""
+    """A guide's piece done while no review can be made, and a map's piece never done: the status."""
     scene = Scene(test)
     scene.write("README.md", "Islands.\n")
     items = [
@@ -38,9 +39,10 @@ def mixed(test):
     assert scene.approving(ident, "--ticked", "0,1,2")[0] == 0
     machine.set_switch(scene.where, True)
     scene.hook("UserPromptSubmit", prompt="On.")
-    scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "fail"}, "opening": "no connection"})
+    scene.fakes()
     handle = handle_for(scene, STEP)
-    work_on(scene, {"guide.txt": RIGHT}, f"carries {handle}", f"done {handle}")
+    with locked_out():
+        work_on(scene, {"guide.py": RIGHT}, f"carries {handle}", f"done {handle}")
     return scene.by_hand("status")[1].splitlines()
 
 

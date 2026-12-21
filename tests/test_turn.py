@@ -11,10 +11,10 @@ from unittest import mock
 
 from scene import ROOT, C, D, Scene, plan, shop, texts, unmade
 from test_footprint import work_on
-from test_judged import judging
+from test_judged import WHY, judging
 from test_pieces import E, P, one, piece
 
-from frameloop import claims, hooks, machine, reading, watch, words, work
+from frameloop import claims, hooks, machine, review, steps, watch, words, work
 
 
 def row_id(scene, said, place=""):
@@ -24,16 +24,13 @@ def row_id(scene, said, place=""):
 
 
 def handle_for(scene, said, place=""):
-    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+    return steps.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
 
 
 def plan_of(scene, said, place=""):
     frame = claims.load(scene.project).frames[place]
     row = next(each for each in frame["claims"] if each["words"] == said)
     return claims.plan_of(row)
-
-
-SAID = "1. Each client's requests are counted.\n2. A test checks the count."
 
 
 def handle_of(scene, said):
@@ -84,7 +81,7 @@ class HandleTests(unittest.TestCase):
     def test_a_session_start_shows_the_handle_of_each_piece(self):
         scene = shop(Scene(self))
         told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
-        handles = reading.handles(claims.load(scene.project))
+        handles = steps.handles(claims.load(scene.project))
         self.assertEqual(sorted(handles), sorted(("", claims.claim_id("", said)) for said in (C, D)))
         for said in (C, D):
             not_done = words.SEP.join(
@@ -198,8 +195,8 @@ class MarkerTests(unittest.TestCase):
             seen["approve"] = scene.approving(ident, "--ticked", "0")
             return declaring(*args)
 
-        declaring = reading.declare
-        with mock.patch.object(reading, "declare", side_effect=during):
+        declaring = steps.declare
+        with mock.patch.object(steps, "declare", side_effect=during):
             scene.shell(f": frame-loop carries {handle}", call="declaring")
         self.assertEqual(seen["out"], ["Bash"])
         self.assertEqual(
@@ -254,9 +251,9 @@ class MarkerTests(unittest.TestCase):
 
 
 class AsideTests(unittest.TestCase):
-    def test_every_hook_stands_aside_in_the_writers_folder_with_no_flag_set(self):
+    def test_every_hook_stands_aside_in_the_folder_a_review_runs_in_with_no_flag_set(self):
         scene = Scene(self)
-        folder = scene.where / "writer"
+        folder = scene.where / review.RUNS_IN
         folder.mkdir(parents=True)
         for name in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
             with self.subTest(event=name):
@@ -264,30 +261,27 @@ class AsideTests(unittest.TestCase):
 
 
 class WordsTests(unittest.TestCase):
-    def test_every_sentence_the_reading_tells_was_made_by_words(self):
+    def test_every_sentence_the_check_tells_was_made_by_words(self):
         outs = []
-        for reader in ("rests", "gap", "stuck", "fail"):
+        for said in ("yes", "no", {"exit": 1}):
             scene, handle = judging(self)
-            scene.fakes(
-                claude={"result": "1. Notes are kept in the order they came."}, gadfly={"readers": {"reading-": reader}}
-            )
+            scene.fakes(claude={"reviews": [said]})
             outs.append(scene.hook("SessionStart"))
             outs.append(scene.shell(f": frame-loop carries {handle}", call="carries"))
             outs.append(scene.shell(": frame-loop carries 0123456789", call="unknown"))
             scene.hook("UserPromptSubmit", prompt="Made up.")
-            scene.write("list.py", f"changed for {reader}\n")
+            scene.write("list.py", f"changed for {len(outs)}\n")
             outs.append(scene.shell(f": frame-loop done {handle}", call="done"))
             outs.append(scene.hook("Stop"))
             outs.append(scene.hook("UserPromptSubmit", prompt="Made up."))
-            work_on(scene, {"list.py": f"again for {reader}\n"})
+            work_on(scene, {"list.py": f"again for {len(outs)}\n"})
         told = [text for out in outs for text in texts(out)]
         lines = [line for text in told for line in text.splitlines()]
-        said = {
-            outcome: words.read_line("", outcome, "fulfilled").split("»", 1)[1] for outcome in ("rests", "gap", "doubt")
-        }
-        for kind in said.values():  # each outcome as the session is told it, the block's words
-            self.assertTrue(any(kind in line for line in lines), kind)
-        self.assertEqual([line for text in told for line in unmade(text)], [])
+        for kind in (words.FULFILLED, words.STATE_FAILED, words.STATE_NOT_REVIEWED):  # each as the session is told it
+            self.assertTrue(any(f": {kind}" in line for line in lines), kind)
+        quoted = words.SEP + words.sentence(WHY)  # the reviewer's own words, beside the row it said no to
+        self.assertTrue(any(quoted in line for line in lines))
+        self.assertEqual([line for text in told for line in unmade(text.replace(quoted, ""))], [])
 
 
 class TimeTests(unittest.TestCase):
@@ -303,7 +297,7 @@ class TimeTests(unittest.TestCase):
         limits, margin = self.limits(), 60  # git's own calls, the lock and the turn's row, past the deadline
         self.assertGreaterEqual(limits["Stop"], hooks.STOP_SECONDS + margin)
         for name in ("SessionStart", "UserPromptSubmit"):
-            self.assertGreaterEqual(limits[name], hooks.SEE_SECONDS + 2 * machine.LOCK_SECONDS + 5, name)
+            self.assertGreaterEqual(limits[name], 2 * machine.LOCK_SECONDS + 5, name)
         self.assertEqual(
             set(limits),
             {

@@ -177,8 +177,7 @@ class SeedTests(unittest.TestCase):
     hash seed, as it does in this one, so the work of several pieces is read in the same order every time."""
 
     def test_the_golden_records_hold_under_a_hash_seed_that_once_reordered_a_tasks_steps(self):
-        env = {**os.environ, "PYTHONHASHSEED": "11"}  # one that read two pieces' steps of one turn the other way
-        env.pop("FRAME_LOOP_TIER", None)
+        env = {**os.environ, "PYTHONHASHSEED": "11"}  # one that once took two pieces' steps of one turn the other way
         argv = [sys.executable, "-B", str(HERE / "test_git_once.py"), "GoldenTests"]
         done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", env=env, cwd=HERE.parent)
         self.assertEqual(done.returncode, 0, done.stderr[-2000:])

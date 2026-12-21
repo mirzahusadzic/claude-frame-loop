@@ -13,7 +13,7 @@ from unittest import mock
 from scene import Scene, shown
 from test_pieces import ROOT, P, one, piece
 
-from frameloop import claims, host, machine, reading, words
+from frameloop import claims, host, machine, steps, words
 
 
 def row_id(scene, said, place=""):
@@ -23,7 +23,7 @@ def row_id(scene, said, place=""):
 
 
 def handle_for(scene, said, place=""):
-    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+    return steps.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
 
 
 def plan_of(scene, said, place=""):

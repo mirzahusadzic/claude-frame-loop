@@ -9,16 +9,16 @@ import json
 import unittest
 
 from scene import Scene, declared, entry, lay, on_item
-from test_judged import SAID, TASK, done_turn, handle_for, plan_of, tasked
+from test_judged import TASK, done_turn, handle_for, missing, plan_of, tasked
 from test_pieces import P, R, S
 
-from frameloop import claims, hooks, ledger, machine, reading, words
+from frameloop import claims, hooks, ledger, machine, steps, words
 from frameloop import proposal as writer
 
 
 def handle_of(scene, said: str) -> str:
     """The handle `amend` takes for the check of these words."""
-    found = reading.check_handles(claims.load(scene.project)).items()
+    found = steps.check_handles(claims.load(scene.project)).items()
     return next(handle for handle, (_, part) in found if part["words"] == said)
 
 
@@ -194,10 +194,9 @@ class AmendTests(unittest.TestCase):
         self.assertEqual(approved(scene, said["id"])[0], 0)
         self.assertIn(command, [hold.get("command") for hold in holds(scene)])
 
-    def test_the_agent_is_given_each_readings_handle(self):
+    def test_the_agent_is_given_the_handle_of_each_check_that_missed(self):
         scene, handle = tasked(self)
-        part = claims.claim_id("", R, plan_of(scene, TASK))
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", "reading-" + part[:16]: "gap"}})
+        missing(scene, R)
         done_turn(scene, handle)
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         aside = turn.get("aside") or []
@@ -278,21 +277,14 @@ class AmendTests(unittest.TestCase):
         later = scene.hook("UserPromptSubmit", prompt="Next.")
         self.assertNotIn(words.amend_done_again(P, handle_for(scene, P)), json.dumps(later, ensure_ascii=False))
 
-    def test_the_replaced_readings_results_stay(self):
+    def test_the_answers_given_before_stay(self):
         scene, handle = tasked(self)
         done_turn(scene, handle)
-        part = claims.claim_id("", R, plan_of(scene, TASK))
-        files = [scene.where / machine.READINGS, *sorted((scene.where / machine.READINGS_DIR).glob("*.jsonl"))]
-
-        def readings_of_r() -> list:
-            rows = [json.loads(line) for path in files if path.is_file() for line in path.read_text().splitlines()]
-            return [row for row in rows if row.get("claim") == part]
-
-        before = readings_of_r()
-        self.assertTrue(before)
+        files = {path: path.read_bytes() for path in (scene.where / machine.REVIEWS).rglob("*.json")}
+        self.assertEqual(len(files), 1)
         said = amending(scene)[1]
         self.assertEqual(approved(scene, said["id"])[0], 0)
-        self.assertEqual(readings_of_r(), before)
+        self.assertEqual({path: path.read_bytes() for path in files}, files)
 
 
 if __name__ == "__main__":

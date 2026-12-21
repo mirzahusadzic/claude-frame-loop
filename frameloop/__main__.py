@@ -26,9 +26,9 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from frameloop import approval, claims, hooks, host, ledger, machine, piece, proposal, reading, watch, words, work
+from frameloop import approval, claims, hooks, host, ledger, machine, piece, proposal, steps, watch, words, work
 
-RUN_COUNTS = ("tokens", "writer", "records")  # what a run under `now` counts of its spend
+RUN_COUNTS = ("tokens", "calls")  # what a run under `now` counts of its spend
 
 
 def main(argv: list[str]) -> int:
@@ -221,23 +221,29 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None) -> int:
             why = words.unformed(claims.Unformed("reason.about", "unique", about))
             return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
         target = _about_plan(root, about) if about is not None else None
-        held = _plan_at(held, target)
         scope = claims.only(root, target) if root is not None and target is not None else root
+        seen = hooks.see(project)
+        split = proposal.splits(scope, draft, hooks.too_large(seen))  # a step too large to review: it alone gives way
+        if split is not None:  # its rows and its tasks by the ids the frame has, so what stays is told apart
+            draft = ledger.adopted(scope, draft)
+            held = {**ledger.proposal_of(draft), proposal.SPLIT: split}
+            proposal.split_off(scope, split, target)
+        held = _plan_at(held, target)
         named = ledger.stranded(scope, draft, held, root)
         if named is not draft:  # an id of work its plan keeps as approved: named anew, free in every plan, so it stays
-            draft, held = named, _plan_at(ledger.proposal_of(named), target)
-        if held["reason"] is not None and scope is not None and not ledger.stands(scope, held, held["reason"]["about"]):
+            draft, held = named, {**held, **ledger.proposal_of(named)}
+        laid = held["reason"] is not None and split is None  # laid out again: the person may keep a task as it stands
+        if laid and scope is not None and not ledger.stands(scope, held, held["reason"]["about"]):
             adopted = ledger.adopted(
                 scope, draft
             )  # laid out as it stands, in the words the frame holds, its ids unseen
             again = _plan_at(ledger.proposal_of(adopted), target)
             if adopted != draft and ledger.stands(scope, again, held["reason"]["about"]):
                 draft, held = adopted, again
-        if held["reason"] is not None and ledger.stands(scope, held, held["reason"]["about"]):  # the person may dismiss
+        if laid and ledger.stands(scope, held, held["reason"]["about"]):
             held = ledger.proposal_of({**draft, "reason": {**held["reason"], "kept": True}})
             held = _plan_at(held, target)
         # the finished plans the approval would retire, but the one laid out again: their ids and words are free
-        seen = hooks.see(project)
         finished = hooks.finished(seen)
         gone = set(finished) - {target}
         live = claims.without(scope, gone) if scope is not None else None
@@ -265,7 +271,7 @@ AMEND_CHECK = ("how", "command")
 
 def amend(file: Path) -> int:
     """One check of an approved plan, read in the work, laid out again as a command checking the same row: the plan
-    rebuilt by code from the ledger it was approved from, under the request it was approved under, the reading given
+    rebuilt by code from the ledger it was approved from, under the request it was approved under, the seen check given
     way to a command of a new id that names the one it replaces. Every fault found without the target comes back
     with the target's own, in one answer, and nothing is kept while any stands."""
     project, refused = _project()
@@ -326,7 +332,7 @@ def _amend_target(project: Path, named: str) -> tuple[Optional[dict], Optional[s
     root = tree.frames.get("")
     where = machine.folder(project)
     unknown = words.PROPOSAL_FAULT.format(reason=words.AMEND_TARGET)
-    found = reading.check_handles(tree).get(named) if root is not None else None
+    found = steps.check_handles(tree).get(named) if root is not None else None
     if found is None:
         return None, unknown
     row, part = found
@@ -344,7 +350,7 @@ def _amend_target(project: Path, named: str) -> tuple[Optional[dict], Optional[s
 
 
 def _amended(project: Path, held: dict, target: dict) -> int:
-    """The approved ledger with the one check given way: the reading's item a command under a new id naming it, each
+    """The approved ledger with the one check given way: the seen check's item a command under a new id naming it, each
     reference to it moved to that id, under the plan's own title and request, its reason about the check's row."""
     approved, old = target["approved"], target["part"]["id"]
     led = approved[proposal.LEDGER]
@@ -468,7 +474,8 @@ def _close_laid(project: Path, draft: dict, root: Optional[dict]) -> int:
         if len(passed) == len(named):
             return _answer({"id": None, "path": None, "faults": [], "said": _told_passed(passed)}, 1)
         reason = {**draft["reason"], "about": [said for said in named if said not in passed]}
-        held = proposal.closing(root or {"claims": [], "holds": [], claims.FOUND: []}, draft["title"], reason)
+        frame = root or {"claims": [], "holds": [], claims.FOUND: []}
+        held = proposal.closing(frame, draft["title"], reason, hooks.too_large(seen))
         found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(seen), seen.apart)
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
@@ -484,24 +491,6 @@ def _passed(seen: hooks.Seen, said: str) -> bool:
 
 def _told_passed(passed: list) -> str:
     return "\n".join(words.close_passed(said) for said in passed)
-
-
-def _anew(project: Path, items: list, proposal: Optional[dict] = None, finished=frozenset()) -> set:
-    """The pieces of a plan its approval will have read anew: each that the frame does not hold in the same words
-    with the same step. A piece laid out again as it stands keeps its readings, and a task closed as it stands reads
-    nothing."""
-    root = claims.load(project).frames.get("")
-    gone = set(finished) - {(proposal or {}).get("plan")}
-    held = {
-        (row["words"], claims.step_digest(row))
-        for row in (root or {}).get("claims", [])
-        if row["narrows"] is None and claims.plan_of(row) not in gone
-    }
-    return {
-        row["words"]
-        for row in items
-        if row["owner"] == "work" and row["narrows"] is None and (row["words"], claims.step_digest(row)) not in held
-    }
 
 
 def _past_bound(draft: dict) -> bool:
@@ -636,21 +625,13 @@ def approve(ref: str, ticked: list[int], seen: Optional[str], closes=()) -> int:
 def show(ref: str) -> int:
     """A kept proposal as the picker shows it: the proposal; `shown`, the digest of its bytes as they were read here,
     which the band sends back with the person's pick; the switch the picker goes by; and `settled`, the questions of a
-    plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; `revision`, for a plan
-    laid out again, the checks it held before and what it adds, revises and carries; and `reads`, for a plan, how many
-    parts and tasks its check reads and about how many reader calls that takes."""
+    plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; and `revision`, for a
+    plan laid out again, the checks it held before and what it adds, revises and carries."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
         return _answer({"proposal": None, "said": refused or words.no_proposal(ref)}, 1)
     where = machine.folder(project)
-    items = held[0]["items"]
-    if held[0].get("kind") in (proposal.CLOSE, proposal.TAKE):  # a close writes states alone, a take-on ticks
-        # alone, and neither asks a reader anything
-        parts, tasks, calls = 0, 0, 0
-    else:
-        finished = hooks.finished(hooks.see(project))
-        parts, tasks, calls = reading.cost(items, _anew(project, items, held[0], finished), held[0].get("holds") or [])
     return _answer(
         {
             "proposal": held[0],
@@ -659,7 +640,6 @@ def show(ref: str) -> int:
             "settled": proposal.settled(project, where, held[0]),
             "leaves": proposal.leaving(project, held[0]),
             "revision": proposal.revision(project, held[0]),
-            "reads": {"parts": parts, "tasks": tasks, "calls": calls},
         },
         0,
     )
@@ -684,13 +664,7 @@ def switch(on: bool) -> int:
         now = project is not None and machine.reading_on(machine.folder(project))
         return _answer({"switch": "on" if now else "off", "said": refused}, 1)
     where = machine.folder(project)
-    said = words.switched(on)
-    tree = claims.load(project)
-    if on and "" in tree.frames:  # what waits to be read, done while it was off, and what it will spend
-        waiting = hooks.owed_pieces(tree, where)
-        _, _, calls = reading.cost(tree.frames[""]["claims"], set(waiting), tree.frames[""]["holds"])
-        said = words.switched(on, len(waiting), calls)
-    return _answer({"switch": "on" if on else "off", "said": said, "word": machine.copies(where)}, 0)
+    return _answer({"switch": "on" if on else "off", "said": words.switched(on), "word": machine.copies(where)}, 0)
 
 
 def filters(on: bool) -> int:
@@ -732,15 +706,7 @@ def line(session: str) -> int:
         running = {**running, "ended": words.NOW_PAST if past else words.NOW_STOPPED}
     if running is not None:  # what it spent so far, said here, so the band words no spend of its own
         count = {key: running[key] if type(running.get(key)) is int and running[key] > 0 else 0 for key in RUN_COUNTS}
-        about = running.get("about") if type(running.get("about")) is int and running["about"] > 0 else 0
-        spent = words.spent_said(count["tokens"], count["writer"] + count["records"])
-        records = count["records"]
-        if about and not records:  # the writer at work, no reader asked yet: its calls move as they start,
-            running = {**running, "said": words.NOW_TURN}  # never «0 of about 84» standing still
-        elif about:  # a reading counts its calls against about how many, «12 of about 40 calls», until it reaches it:
-            # a reading asked again can pass it, so from there the count alone, «120 model calls», never «of about»
-            spent = words.NOW_CALLS.format(n=records, about=about) if records < about else words.spent_said(0, records)
-        running = {**running, "spent": spent}
+        running = {**running, "spent": words.spent_said(count["tokens"], count["calls"])}
     waits = machine.marked(where, machine.WAITING, session, hooks.STOP_SECONDS + 60)
     if running is not None and waits and "ended" not in running:  # the person's message waits for the commands: said
         running = {**running, "said": words.SEP.join([running["said"], words.NOW_MESSAGE_WAITS])}
@@ -750,9 +716,6 @@ def line(session: str) -> int:
     alert = held.get("alert") if isinstance(held.get("alert"), str) else None
     if alert is not None and words.foreign_switch(alert) and watch.switched_since(where, held.get("at")):
         alert = None  # the person's own switch since: the check stands as they set it, and nothing is to be said
-    _, unread = reading.chosen()
-    if unread is not None and check_on(where):  # no reader chosen: the counts the hooks last wrote stand on none
-        alert = unread
     unapproved = held.get("unapproved") if isinstance(held.get("unapproved"), dict) else None
     spent = machine.spent_of(held)
     parts = held.get("parts") if isinstance(held.get("parts"), dict) else None

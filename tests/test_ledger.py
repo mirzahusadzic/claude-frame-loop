@@ -24,7 +24,7 @@ from scene import (
     under,
 )
 
-from frameloop import account, approval, claims, hold, hooks, ledger, machine, reading, recoil, watch, words
+from frameloop import approval, claims, hold, hooks, ledger, machine, recoil, steps, watch, words
 from frameloop import proposal as writer
 
 # The prompt as the person wrote it, the person's own prompt in place of its first line.
@@ -593,19 +593,18 @@ class FormTests(unittest.TestCase):
             "an item some step carries rests on each such commitment",  # else nothing could pass it
             "a semicolon",
             "never of",
-            "an exact output",  # a command's, as an account says no string and nothing of before
+            "names what a run gives exactly",  # a command's, as the change alone does not show it
             "never what a word means",  # a question's item says what the software does, so what changed can show it
-            "as a line of the account of the finished change would say it",  # one grammar with the writer's
+            "say one thing the change shows the software does",  # as the review answers from the change alone
             "what you do while you work",  # the worker's own conduct is never seen
-            "what a help text, a message or a comment says",  # quoted, it is dropped from the account; a comment unseen
+            "What a run, a test, a comment or a document alone would show",  # the review reads none of them
             "a question for the person",  # a choice still open
             "by its id",
-            "write for yourself the line",  # the nudge to read each seen item once more
-            "a figure of speech",  # a step in plain words a line could hold
-            "declared commitment that no line of an account could show",  # a road of its own, never a reading
-            "A question would not do",  # its answer is read against the account too
-            "keeps a reading of that behaviour, an item checked seen, beside its commands",  # never one command alone
-            "no reading is ever dropped to make a task pass",  # a reading kept, never traded for a pass
+            "ask of each item checked seen which lines of the change would show it",  # the nudge to read each once more
+            "a figure of speech",  # a step in plain words
+            "One that no code change shows takes a command as its own check",  # a road of its own
+            "keeps an item checked seen for that behaviour beside its commands",  # never one command alone
+            "none is ever dropped to make a task pass",  # never traded for a pass
             "never a file, a path or a flag",  # a row begins with what the person gets, as a second model missed
             "A list inside one claim",  # a list of nouns is one claim: the same ledger sent again is kept
         ):
@@ -642,12 +641,6 @@ class FormTests(unittest.TestCase):
         answer = scene.propose(lay([entry("list", IM1)], [(STEP1, ["list"])]))  # «The list sorts notes…»
         self.assertEqual(answer["faults"], [])
         self.assertIsNotNone(answer["id"])
-
-    def test_the_seen_items_the_rules_give_as_examples_are_lines_the_accounts_form_takes(self):
-        for line in ("The list shows notes in the order they came.", "README.md tells how to sort the list."):
-            with self.subTest(line=line):
-                self.assertIn(f"«{line}»", words.LAY_ANSWER)
-                self.assertEqual(account.formed([line], "", {}, ()), [])  # one grammar for the rows and the account
 
 
 def unreadable(items, order, asked=ASKED):
@@ -720,12 +713,13 @@ class ReadableTests(unittest.TestCase):
 
     def test_the_session_is_told_what_a_row_is_before_the_rules(self):
         told = words.LAY_ANSWER
-        lead = "A row's words are what the person reads in the picker."
+        lead = "A row's words are what the person reads in the picker, and what the reviewer of the finished step is "
+        lead += "asked."
         self.assertIn(lead, told)
         self.assertIn(f"at most {ledger.ROW_CHARS} characters", told)
-        self.assertIn("The check's words are for the reader, and keep the rules below.", told)
+        self.assertIn("A check that is seen needs no words of its own.", told)
         self.assertLess(told.index(lead), told.index("Before you send it, hold it to these rules."))
-        self.assertIn("- Word the check of each item checked seen as a line of the account", told)
+        self.assertIn("- One review of a finished step answers yes or no for each of its items checked seen", told)
 
 
 class BuildTests(unittest.TestCase):
@@ -859,7 +853,7 @@ class WrittenTests(unittest.TestCase):
         scene, held = written(self)
         named = {
             said
-            for (_, cid), _ in reading.handles(claims.load(scene.project)).items()
+            for (_, cid), _ in steps.handles(claims.load(scene.project)).items()
             for said in [next(each["words"] for each in held["claims"] if claims.row_id("", each) == cid)]
         }
         self.assertEqual(named, {STEP1, STEP2, STEP3})
@@ -887,13 +881,6 @@ class WrittenTests(unittest.TestCase):
         said = scene.propose(same)
         self.assertIsNone(said["id"])  # its words already stand in a plan still in the frame
         self.assertTrue(said["faults"])
-
-    def test_a_pieces_parts_and_its_checks_are_the_persons_own_words_to_the_account_check(self):
-        scene, _ = written(self)
-        asked = reading.asked_at(claims.load(scene.project), approval.approved(scene.where), "")
-        for said in (UP1, STEP1, UP3, IM1, UN1, CQ1, IM2, SP1):  # rows, parts, a command and a path rule alike
-            with self.subTest(said=said):
-                self.assertIn(said, asked)
 
 
 class FrameTests(unittest.TestCase):
@@ -995,19 +982,17 @@ class FrameTests(unittest.TestCase):
         held = {**frame("", [top, lone, piece_row, row]), "version": 2, "found": []}
         tree = claims.Tree(frames={"": held})
         ticks = set(claims.ticks("", held))
-        rests = {"outcome": "rests"}
+        rests = {"outcome": "rests", "why": None}
 
-        def standing(on=True, row_reading=rests, own=rests):
+        def standing(on=True, row_reading=rests):
             pieces = {
-                ("", claims.claim_id("", STEP1)): recoil.Piece(True, False, True, False, rests, True),
-                ("", claims.claim_id("", IM1)): recoil.Piece(True, False, True, False, row_reading, True),
-                ("", claims.claim_id("", UP1)): recoil.Piece(True, False, True, False, own, True),
+                ("", claims.claim_id("", STEP1)): recoil.Piece(True, False, True, False, rests),
+                ("", claims.claim_id("", IM1)): recoil.Piece(True, False, True, False, row_reading),
             }
             shown = recoil.standings(tree, ticks, on, pieces=pieces)
             return shown[("", claims.claim_id("", UP1))].tension, shown[("", claims.claim_id("", UP2))].tension
 
         self.assertEqual(standing(), ("fulfilled", "open"))  # no piece rests on UP2: it stays open
-        self.assertEqual(standing(own=None), ("unread", "open"))  # never by its pieces alone: its own reading
         self.assertEqual(standing(row_reading=None), ("open", "open"))
         self.assertEqual(standing(on=False), ("open", "open"))
         self.assertFalse(recoil.ready(tree, ticks, recoil.standings(tree, ticks, True, pieces={}), {}))

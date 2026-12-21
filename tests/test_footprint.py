@@ -15,7 +15,7 @@ import link
 from scene import STEP, Scene, alert, shown
 from test_pieces import CHECK, P, one, piece
 
-from frameloop import claims, hooks, machine, proposal, reading, words, work
+from frameloop import claims, hooks, machine, proposal, steps, words, work
 from frameloop import piece as pieces
 
 Q = "Each note keeps the time it was added."
@@ -29,7 +29,7 @@ def row_id(scene, said, place=""):
 
 
 def handle_for(scene, said, place=""):
-    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+    return steps.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
 
 
 def approved(test, *more):
@@ -40,7 +40,7 @@ def approved(test, *more):
         scene.picked(
             one(said, f"Q{n}", {"words": f"The checks of {said}", "command": CHECK["command"]}), "--ticked", "0"
         )
-    handles = reading.handles(claims.load(scene.project))
+    handles = steps.handles(claims.load(scene.project))
     return scene, {said: handles[("", row_id(scene, said))] for said in (P, *more)}
 
 
@@ -159,7 +159,7 @@ class FootprintTests(unittest.TestCase):
         scene.write("two.py", "two = 2\n")
         handle, _ = counted(scene, on=True)
         passing(scene)
-        scene.fakes(claude={"result": "1. The list is shown."}, gadfly={"readers": {"reading-": "rests"}})
+        scene.fakes()
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.shell(f": frame-loop carries {handle}", call="carry")
         link.make(self, scene.project / "link.py", "one.py")
@@ -206,23 +206,23 @@ class FootprintTests(unittest.TestCase):
                 scene,
                 f"carries {handle[said]}",
                 (f"part{n}.py", f"part = {n}\n"),
-                ("paper.pdf", f"%PDF {n}\0\n"),
+                ("paper.bin", f"%PDF {n}\0\n"),
                 f"done {handle[said]}",
             )
             for before in done:  # passed on to the piece that built it last: each done before stays where it was
-                self.assertNotIn(words.piece_reopened(before, ["paper.pdf"]), told)
+                self.assertNotIn(words.piece_reopened(before, ["paper.bin"]), told)
             self.assertFalse(any(line.startswith(overlap) or "failed" in line for line in told), told)
             done.append(said)
         owners = pieces.owners_at(scene.project, scene.where, chain(scene).snaps[-1].tree)
-        self.assertEqual(owners["paper.pdf"].by, row_id(scene, T))  # one owner: the window that last changed it
-        told = windowed(scene, ("paper.pdf", "%PDF by hand\0\n"))  # no piece carried: none opens, told outside
+        self.assertEqual(owners["paper.bin"].by, row_id(scene, T))  # one owner: the window that last changed it
+        told = windowed(scene, ("paper.bin", "%PDF by hand\0\n"))  # no piece carried: none opens, told outside
         for said in (P, Q, T):
-            self.assertNotIn(words.piece_reopened(said, ["paper.pdf"]), told)
+            self.assertNotIn(words.piece_reopened(said, ["paper.bin"]), told)
         self.assertIn(words.not_linked(1), told)
-        told = windowed(scene, f"carries {handle[Q]}", ("paper.pdf", "%PDF again\0\n"))
-        self.assertIn(words.piece_reopened(Q, ["paper.pdf"]), told)  # its own window moved what it left: open again
-        self.assertNotIn(words.piece_reopened(P, ["paper.pdf"]), told)
-        self.assertNotIn(words.piece_reopened(T, ["paper.pdf"]), told)
+        told = windowed(scene, f"carries {handle[Q]}", ("paper.bin", "%PDF again\0\n"))
+        self.assertIn(words.piece_reopened(Q, ["paper.bin"]), told)  # its own window moved what it left: open again
+        self.assertNotIn(words.piece_reopened(P, ["paper.bin"]), told)
+        self.assertNotIn(words.piece_reopened(T, ["paper.bin"]), told)
 
     def test_nothing_is_told_of_pieces_where_there_is_none_or_no_change(self):
         rows = Scene(self)  # no frame, so no piece
@@ -256,7 +256,7 @@ def windows(test, *more, before=None):
             scene.picked(one(said, ident, check), "--ticked", "0")
         else:  # a third plan no proposal brings in now: as a frame from before the limit holds one
             older_plan(scene, said, ident, check)
-    handles = reading.handles(claims.load(scene.project))
+    handles = steps.handles(claims.load(scene.project))
     return scene, {said: handles[("", row_id(scene, said))] for said in (P, Q, *(each[0] for each in more))}
 
 
@@ -428,17 +428,17 @@ class ReplacedTests(unittest.TestCase):
         scene, handle = windows(self)
         machine.set_switch(scene.where, True)
         scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
-        windowed(scene, f"carries {handle[P]}", ("paper.pdf", "%PDF 0\0\n"), f"done {handle[P]}")
+        windowed(scene, f"carries {handle[P]}", ("paper.bin", "%PDF 0\0\n"), f"done {handle[P]}")
         self.assertEqual(scene.standing("", P).tension, "fulfilled")  # passed on its command, the file held whole
         scene.hook("UserPromptSubmit", prompt="Build it again.")
         scene.shell(f": frame-loop carries {handle[Q]}", call="replace-carries")
-        scene.write("paper.pdf", "%PDF 1\0\n")  # the second piece's window replaces it
+        scene.write("paper.bin", "%PDF 1\0\n")  # the second piece's window replaces it
         out = scene.hook("Stop", stop_hook_active=False)
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         line = words.whole_replaced(1, 1)
         self.assertIn(alert(line), shown(out).splitlines())  # the person's block, under its tasks
         self.assertIn(line, turn["said"].splitlines())  # and the session's
-        self.assertNotIn(words.piece_reopened(P, ["paper.pdf"]), turn["said"].splitlines())
+        self.assertNotIn(words.piece_reopened(P, ["paper.bin"]), turn["said"].splitlines())
         self.assertEqual(scene.standing("", P).tension, "fulfilled")  # not opened
 
 
@@ -592,16 +592,16 @@ class OwnersTests(unittest.TestCase):
 
     def test_a_file_held_with_no_owner_known_opens_none_of_its_holders_at_its_next_change(self):
         scene, handle = windows(self)
-        windowed(scene, f"carries {handle[P]}", ("paper.pdf", "%PDF 0\0\n"), f"done {handle[P]}")
+        windowed(scene, f"carries {handle[P]}", ("paper.bin", "%PDF 0\0\n"), f"done {handle[P]}")
         held, tree = chain(scene), claims.load(scene.project)
         found, before = pieces.of(tree)[("", row_id(scene, P))], held.snaps[-1].tree
         prints = footprint(scene)
-        earlier = {**pieces.owners_at(scene.project, scene.where, before), "paper.pdf": work.UNREAD}  # as main kept it
+        earlier = {**pieces.owners_at(scene.project, scene.where, before), "paper.bin": work.UNREAD}  # as main kept it
         then = pieces.address(scene.project, scene.where, before, "", found, prints, earlier)
-        windowed(scene, f"carries {handle[Q]}", ("paper.pdf", "%PDF 1\0\n"))
+        windowed(scene, f"carries {handle[Q]}", ("paper.bin", "%PDF 1\0\n"))
         after = chain(scene).snaps[-1].tree
         now = pieces._follow(scene.project, scene.where, earlier, before, after, row_id(scene, Q))
-        self.assertEqual(now["paper.pdf"].by, row_id(scene, Q))
+        self.assertEqual(now["paper.bin"].by, row_id(scene, Q))
         self.assertEqual(pieces.address(scene.project, scene.where, after, "", found, prints, now), then)
 
     def test_a_piece_unmoved_with_no_command_or_done_now_is_not_run_again(self):

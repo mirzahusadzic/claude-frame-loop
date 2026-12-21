@@ -43,7 +43,7 @@ def constants(tree):
 
 # How many sentences the tool may say, as docs/told.md holds them, set at the count after the faults were folded into
 # one shape: a new sentence takes an old one's place, and only the person moves the number.
-SENTENCES_BOUND = 473  # the exact count: a new sentence takes an old one's place, or the bound is raised on purpose
+SENTENCES_BOUND = 424  # the exact count: a new sentence takes an old one's place, or the bound is raised on purpose
 
 
 class WordsTests(unittest.TestCase):
@@ -71,7 +71,7 @@ class WordsTests(unittest.TestCase):
 
     def test_the_page_holds_every_sentence_of_words_once(self):
         told = [template for _, said in words.TOLD for template in said]
-        classes = ("UNSHOWN", "STRAY")  # characters a line may not hold, as patterns: no sentence
+        classes = ("UNSHOWN", "STRAY", "NOT_SO")  # patterns of characters, and what a frame file keeps: told to no one
         made = [
             value
             for name, value in vars(words).items()
@@ -118,7 +118,13 @@ class WordsTests(unittest.TestCase):
         counts = dict(re.findall(r"(\w+): '([^']*)'", source.split("counts: {", 1)[1].split("}", 1)[0]))
         self.assertEqual(
             counts,
-            {"open": words.OPEN, "fulfilled": words.FULFILLED, "rest": words.REST, "settled": words.SETTLED},
+            {
+                "open": words.OPEN,
+                "fulfilled": words.FULFILLED,
+                "rest": words.REST,
+                "unreviewed": words.STATE_NOT_REVIEWED,
+                "settled": words.SETTLED,
+            },
         )
 
     def test_the_band_says_why_a_claim_is_not_read_in_the_turns_own_words(self):
@@ -163,15 +169,7 @@ class WordsTests(unittest.TestCase):
         for said in (words.PROPOSE, *opened):  # one sentence that points at the picker, and the check is the tool's
             with self.subTest(said=said[:30]):
                 self.assertIn("one sentence", said)
-        self.assertFalse(hasattr(words, "MARK_SECRET"))  # a secret is told as a reading tells it, once
-        accounts = (
-            words.WRITER_MISSING,
-            words.WRITER_LATE,
-            words.WRITER_LATE_SIZED,
-            words.WRITER_FAILED,
-            words.WRITER_FAULTED,
-        )
-        self.assertTrue(all(said.startswith("writer ") for said in accounts))  # the one object, named the one way
+        self.assertFalse(hasattr(words, "MARK_SECRET"))  # a secret is told as a review tells it, once
 
     def test_no_sentence_asks_ok_after_a_question_it_already_asks(self):
         told = [template for _, said in words.TOLD for template in said]
@@ -196,14 +194,12 @@ class WordsTests(unittest.TestCase):
                 with self.subTest(name=name):
                     counts = [said.index(slot) for slot in ("{k}", "{n}") if slot in said]
                     self.assertLess(max(counts, default=-1), said.index("«"), said)
-        self.assertEqual(words.NOW_CALLS.format(n=12, about=40), "12 of about 40 calls")
 
     def test_a_task_open_for_want_of_work_says_why(self):
         seen = SimpleNamespace(on=True)
-        said = "Add a --hello flag to clock.py that prints hello."
-        state = hooks._task_state(seen, "open", said, {said: ("unread", words.NO_WORK)}, [], True)
-        self.assertEqual(state, ("open", words.NO_WORK))  # never a bare «open»
-        self.assertEqual(words.NO_WORK, "work not carried")  # what it found, never what to do
+        self.assertEqual(hooks._task_state(seen, "open", [("unread", words.NO_WORK)], True), ("open", None))
+        self.assertEqual(hooks._task_state(seen, "open", [], False), ("open", words.BLOCK_NO_PIECE))  # no bare «open»
+        self.assertEqual(words.NO_WORK, "work not carried")  # its row's why: what it found, never what to do
 
     def test_a_row_whose_lines_later_work_took_over_says_by_whom_and_the_session_its_way_on(self):
         self.assertEqual(words.taken_over(["B"]), "work taken over by «B»")
@@ -212,15 +208,13 @@ class WordsTests(unittest.TestCase):
             words.taken_over(names), f"work taken over by {words.listed([f'«{n}»' for n in names])}"
         )  # five, then a count
         self.assertFalse(words.failed_check(words.taken_over(["B"])))  # no check failed: nothing owed
-        self.assertIn(("taken over", "propose the reason alone, to close it"), words.NEXT_ACTS)
-        self.assertIn("  taken over → propose the reason alone, to close it", words.briefing())
-        # a row not passed whose lines read against already tell it is closed by its reason, never mended in a comment
-        way = dict(words.NEXT_ACTS)["failed, not seen, not sure"]
-        # a row that holds without the change is a fix of what was claimed before: a command first, never a close
-        self.assertTrue(way.startswith(f"where it {words.BLOCK_DOUBT}, the work fixes what was claimed before"))
-        self.assertIn("; where the lines it was read against already tell it, propose the reason alone", way)
-        self.assertIn("else make the work say it plainly and declare the piece done again", way)
-        self.assertIn(words.READ_AGAINST.split("{rows} ")[1].split(" these")[0], way)  # the lead's own words
+        act = "make its lines again under its own carry and declare it done, or propose the reason alone, to close it"
+        self.assertIn(("taken over", act), words.NEXT_ACTS)
+        self.assertIn(f"  taken over → {act}", words.briefing())
+        # a row the review said no to is mended by its sentence first, and closed only where that is wrong
+        way = dict(words.NEXT_ACTS)["failed, «what the reviewer said»"]
+        self.assertTrue(way.startswith("mend the work by that sentence and declare the piece done again"), way)
+        self.assertIn("; where it is wrong about the work, propose the plan again, or the reason alone", way)
 
     def test_the_session_is_told_what_closing_a_task_as_it_stands_takes(self):
         for told in (
@@ -235,38 +229,6 @@ class WordsTests(unittest.TestCase):
         schema = told.block(source, "SCHEMA")
         self.assertIn("about: { type: ['string', 'array'], items: text }", schema)
         self.assertIn("reason alone, no items", source)
-
-    def test_a_check_whose_writer_broke_every_rule_says_the_same_answer_and_promises_no_run(self):
-        said = words.check_failed(1, words.WRITER_FAULTED)
-        self.assertNotIn(words.BLOCK_DUE, said)  # the same work gives the same answer, kept
-        self.assertTrue(said.endswith(" · final"), said)  # the same work gives the same answer: final
-        self.assertTrue(words.check_failed(1, words.WRITER_LATE).endswith(words.BLOCK_DUE))  # may answer next time
-
-    def test_a_line_past_what_one_call_reads_says_its_size_and_the_limit(self):
-        said = words.change_too_large("data/big.json", 512300, 400000)
-        self.assertEqual(
-            said,
-            "line refused (data/big.json, 512,300 characters, limit 400,000)",
-        )
-
-    def test_the_files_set_aside_for_a_secret_say_so_and_name_the_place(self):
-        touched = {"added": ["cli.py"]}
-        said = words.files("api", touched, "api-key")
-        self.assertEqual(
-            said,
-            words.FILES_CUT.format(place="api", files="added api/cli.py", kind=words.SECRETS["api-key"]),
-        )
-        self.assertIn("api/cli.py", said)
-        self.assertIn(words.SECRETS["api-key"], said)
-        bare = words.files("api", touched, None)
-        self.assertEqual(bare, words.FILES.format(place="api", files="added api/cli.py"))
-        self.assertNotIn("secret", bare)
-        self.assertIn(words.SECRET_ASSIGNED, words.files("api", touched, "no-such-kind"))
-        self.assertEqual(words.files("api", {"added": [""]}, None), "Files of the change in api: added api.")
-        self.assertEqual(
-            words.files("", {"added": ["cli.py"]}, None),
-            "Files of the change in the root: added cli.py.",
-        )
 
 
 # The words a person reads, made here: the frame's status, the turn's line, a check's line and its outcomes, the
@@ -290,23 +252,11 @@ PERSON = (
     "CHECK_FAILED",
     "READ",
     "AGAINST_PREDICTION",
-    "SILENT_NO_LINE",
-    "SILENT_LOST",
     "READING_LOCKED",
-    "NOT_KEPT",
     "UNAPPROVED_WORK",
-    "READER_UNKNOWN",
-    "ACCOUNTS_USAGE",
-    "ACCOUNTS_NO_FOLDER",
-    "ACCOUNTS_NONE",
-    "ACCOUNTS_HEAD",
-    "ACCOUNTS_HEAD_ALL",
-    "ACCOUNTS_DROPPED",
     "WATCHED_PROPOSAL",
     "NOW_TURN",
     "NOW_WAITING",
-    "NOW_READING",
-    "NOW_CALLS",
     "TOOK_READING",
     "SPENT_TOKENS",
     "SPENT_CALLS",

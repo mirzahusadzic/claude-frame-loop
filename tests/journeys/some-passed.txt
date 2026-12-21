@@ -1,5 +1,6 @@
-# Some parts passed and one did not: the block says what was read, and a turn of talk after it is left alone.
+# The review said no to one row of a finished step: the block gives its sentence, and a turn of talk is left alone.
 # The plan of two tasks is approved before the first frame. Holds calls 2, 8 and 10.
+# shows: BLOCK_SHARE, SPENT_BOTH, SPENT_CALLS_ONE
 
 the session   declares both pieces done, with the check on
 
@@ -8,10 +9,12 @@ you see       {spinner} frame-loop · checking this turn's work · {spent so far
 you see       frame-loop · 1 of 2 tasks passed · {time} · {spent}
                 ✓ passed  1  Notes are listed in the order they came.
                 ✗ failed  2  Notes can be exported.
-                    ✗ failed  The export writes one file per note.
+                    ✗ failed  The export writes one file per note. · «{what the reviewer said}»
                 ✓ held    commands 1 of 1
+                The list keeps the order notes came in. · {spent}
+                Notes leave as files. · {spent}
               Claude goes on with these.
-the session   is told the missing part once, in the same turn
+the session   is told the missing row once, in the same turn
 at rest
 
 you type      thanks, later

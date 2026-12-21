@@ -10,7 +10,7 @@ through, where a Python keeps its bytecode outside the source (sys.pycache_prefi
 under ~/Library/Caches). That is the interpreter's own cache, written for every module it imports, and the hooks'
 children write there too, unseen by this guard.
 
-The stand-ins in tests/bin come first on every test's PATH: a `claude` and a `gadfly` that call no model. The guard
+The stand-ins in tests/bin come first on every test's PATH: a `claude` that calls no model. The guard
 stops any child named claude or gadfly that is not one of them, so no test reaches a real model, a real Gadfly or the
 router, even where the person has them installed.
 """
@@ -70,7 +70,7 @@ EVENTS = {
 
 
 FAKES = TESTS / "bin"
-STOOD_IN = ("claude", "gadfly")
+STOPPED = ("claude", "gadfly")
 
 
 class Reached(BaseException):
@@ -85,7 +85,6 @@ MARK = ".made-by-the-suite"  # machine.SUITE_MARK: the tool follows the pin only
 
 for _name in [name for name in os.environ if name.startswith("GIT_")]:
     del os.environ[_name]
-os.environ.pop("FRAME_LOOP_READER", None)
 os.environ.pop("CLAUDE_PROJECT_DIR", None)  # the host's folder for the session running the suite: no scene's
 os.environ.pop("FRAME_LOOP_IN_HOOK", None)  # machine.IN_HOOK: the mark of a hook running this suite as a check
 os.environ.pop("CLAUDE_RECOIL", None)  # history.RECOIL_SETTING: the person's own; a test sets it where it means to
@@ -151,7 +150,7 @@ def _audit(event: str, args: tuple) -> None:
             raise Reached(f"a child started without the pinned home: {args[0]}")
         command = args[1] if len(args) > 1 else None
         program = os.fsdecode(command[0]) if isinstance(command, (list, tuple)) and command else None
-        if program and Path(program).stem.casefold() in STOOD_IN and Path(program).resolve().parent != FAKES:
+        if program and Path(program).stem.casefold() in STOPPED and Path(program).resolve().parent != FAKES:
             raise Reached(f"a child that is no stand-in: {program}")
         return
     if event not in EVENTS:

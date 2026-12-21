@@ -10,10 +10,10 @@ import unittest
 
 from scene import STEP, Scene, by_command, declared, entry, lay, on_item, shown
 from test_footprint import work_on
-from test_judged import SAID, judging
+from test_judged import failed, judging, missing
 from test_pieces import P, R, S
 
-from frameloop import claims, hooks, machine, reading, recoil, words
+from frameloop import claims, hooks, machine, recoil, steps, words
 from frameloop.now import Spent
 
 
@@ -24,7 +24,7 @@ def row_id(scene, said, place=""):
 
 
 def handle_for(scene, said, place=""):
-    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+    return steps.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
 
 
 def plan_of(scene, said, place=""):
@@ -108,20 +108,20 @@ class RestTests(unittest.TestCase):
         self.assertIn(words.piece_reopened(P, ["list.py"]), turn["said"])  # the session is told it in full
 
     def test_the_block_tells_each_task_on_one_line_and_under_it_each_row_that_did_not_hold(self):
-        spent = Spent(seconds=100, writer=0, records=3, tokens=None)
+        spent = Spent(seconds=100, calls=3, tokens=4200)
         export = [("gap", "An export writes one file a note."), ("reopened", "Notes leave as files.")]
         tasks = [
             (1, False, "Notes come in order.", "rests", None, []),
             (2, False, "Notes export.", "failed", None, export),
-            (3, False, "Notes are searched.", "doubt", None, [("doubt", "A search finds a word.")]),
+            (3, False, "Notes are searched.", "unreviewed", None, [("unreviewed", "A search finds a word.")]),
             (4, False, "Notes are shared.", "open", None, []),
             (5, False, "Notes are tagged.", "rest", None, []),
         ]
         block = words.pieces_block(spent, tasks, read=True, held_open=True).splitlines()
-        counted = "2 of 5 tasks settled · 1 passed · 1 closed by you"  # passed, never the closed
+        counted = "2 of 5 tasks settled · 1 passed · 1 closed by you · 1 not reviewed"  # passed, never the closed
         self.assertEqual(block[0], words.SEP.join(["frame-loop", counted, words.duration(100), words.spend(spent)]))
         marks = [line.lstrip()[:1] for line in block[1:-1]]
-        self.assertEqual(marks, ["✓", "✗", "✗", "~", "·", "?", "·", "–"])  # every state by its mark and its word
+        self.assertEqual(marks, ["✓", "✗", "✗", "~", "!", "!", "·", "–"])  # every state by its mark and its word
         self.assertTrue(block[3].strip().endswith("An export writes one file a note."), block[3])  # under its task
         self.assertTrue(block[2].endswith(words.BLOCK_TASK.format(n=2, words="Notes export.")), block[2])
         self.assertEqual(block[-1], words.BLOCK_GOES_ON)  # a turn held open says so, last
@@ -130,7 +130,7 @@ class RestTests(unittest.TestCase):
 
     def test_a_closed_task_is_one_line_and_what_else_is_told_stands_under_the_tasks_without_the_name(self):
         """What the person read before: a closed task with its rows still under it, and an alert with the name in it."""
-        spent = Spent(seconds=3, writer=0, records=0, tokens=None)
+        spent = Spent(seconds=3, calls=0, tokens=0)
         tasks = [
             (1, False, "The marker file exists.", "rest", None, [("failed", "A marker sits in the folder.")]),
             (2, False, "Notes are listed.", "failed", None, [("gap", "The list is sorted.")]),
@@ -148,7 +148,7 @@ class RestTests(unittest.TestCase):
         self.assertEqual(words.alerted(told[0], ["No name before it."]), f"{told[0]}\n  No name before it.")
 
     def test_where_the_person_closed_any_task_the_head_leads_with_those_settled_then_each_part_once(self):
-        spent = Spent(seconds=3, writer=0, records=0, tokens=None)
+        spent = Spent(seconds=3, calls=0, tokens=0)
         again = [("reopened", "The clock tells UTC when asked.")]
 
         def task(n, state, under=()):
@@ -178,7 +178,7 @@ class RestTests(unittest.TestCase):
                 self.assertEqual(words.pieces_block(spent, tasks).splitlines()[0], f"frame-loop · {head}")
 
     def test_where_none_passed_and_none_failed_the_head_says_what_is_open(self):
-        spent = Spent(seconds=3, writer=0, records=0, tokens=None)
+        spent = Spent(seconds=3, calls=0, tokens=0)
         again = [("reopened", "The clock tells UTC when asked.")]
         head = {
             "open again": [(1, False, "The clock prints UTC.", "open", None, again)],
@@ -205,11 +205,11 @@ class RestTests(unittest.TestCase):
         held = words.pieces_block(spent, head["open again"], held_open=True).splitlines()
         self.assertEqual(held[-1], "Claude goes on with these.")  # one closing line for every state
 
-    def test_a_task_failed_or_not_sure_at_a_turns_end_carries_no_advice_after_its_words(self):
-        spent = Spent(seconds=3, writer=0, records=0, tokens=None)
+    def test_a_task_failed_or_not_reviewed_at_a_turns_end_carries_no_advice_after_its_words(self):
+        spent = Spent(seconds=3, calls=0, tokens=0)
         tasks = [
             (1, False, "The clock prints UTC.", "rests", None, []),
-            (2, False, "The new flag has a test.", "doubt", None, []),
+            (2, False, "The new flag has a test.", "unreviewed", None, []),
             (3, False, "The clock prints the zone.", "failed", None, [("gap", "It names the zone.")]),
             (4, False, "The clock prints local time.", "open", None, []),
         ]
@@ -237,8 +237,8 @@ class RestTests(unittest.TestCase):
         code, said = scene.approving(ident, "--ticked", "0,1,2,3")
         self.assertEqual(code, 0, said)
         machine.set_switch(scene.where, True)
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
-        handles = reading.handles(claims.load(scene.project))
+        scene.fakes()
+        handles = steps.handles(claims.load(scene.project))
         mine, other = (handles[("", row_id(scene, said))] for said in (P, Q))
         scene.hook("UserPromptSubmit", prompt="Made up.")
         scene.shell(f": frame-loop carries {mine}", call="t-0")
@@ -260,8 +260,7 @@ class RestTests(unittest.TestCase):
 
     def test_a_part_that_did_not_pass_is_named_under_its_piece(self):
         scene, handle = judging(self)
-        part = claims.claim_id("", R, plan_of(scene, P))
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{part[:16]}": "gap"}})
+        missing(scene, R)
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.shell(f": frame-loop carries {handle}", call="p-0")
         scene.write("list.py", "notes = sorted(notes)\n")
@@ -270,8 +269,7 @@ class RestTests(unittest.TestCase):
         self.assertEqual(tensions(scene), ["open"])  # one part short keeps its piece open
         at = next(n for n, line in enumerate(person) if P in line)
         self.assertTrue(person[at].lstrip().startswith(f"✗ {words.STATE_FAILED}"), person[at])  # its task, one line
-        self.assertTrue(person[at + 1].strip().startswith(f"✗ {words.STATE_FAILED}"), person[at + 1])
-        self.assertTrue(person[at + 1].endswith(R), person[at + 1])  # in its own words, under its task
+        self.assertEqual(person[at + 1].strip(), failed(R))  # in its own words, under its task
         self.assertFalse(any(S in line for line in person))  # the part that passed is no row
 
     def test_with_the_check_off_no_row_of_a_piece_passes(self):
@@ -337,7 +335,7 @@ class RestTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")  # the switch as the person set it, taken by the watch
         code, said = scene.approving(ident, "--ticked", "0,1")
         self.assertEqual(code, 0, said)
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        scene.fakes()
         handle = handle_for(scene, P)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}")
         self.assertEqual(tensions(scene, (asked, P)), ["open", "unread"])  # it waits for its piece
@@ -352,17 +350,17 @@ class RestTests(unittest.TestCase):
     def test_a_frame_with_no_piece_asks_nothing_of_pieces(self):
         scene = Scene(self)  # no frame, so no piece
         tree = claims.load(scene.project)
-        self.assertEqual(reading.pieces_now(scene.project, scene.where, tree, "", [], set(), True, 0.0), {})
+        self.assertEqual(steps.pieces_now(scene.project, scene.where, tree, "", [], set(), True, 0.0), {})
         self.assertEqual(hooks.see(scene.project).pieces, {})
 
 
 class PieceStateTests(unittest.TestCase):
     def test_how_a_piece_stands_for_the_persons_block(self):
         key = ("", claims.claim_id("", P))
-        done = recoil.Piece(True, False, True, False, None, True)
+        done = recoil.Piece(True, False, True, False, None)
 
         def state(tension="open", now=done, judged=None, reopened=None):
-            tree = claims.Tree(frames={"": {"claims": [{"words": P}]}})
+            tree = claims.Tree(frames={"": {"claims": [{"words": P, "state": "open"}]}})
             seen = types.SimpleNamespace(
                 shown={key: recoil.Standing(tension, False)},
                 pieces={key: now} if now else {},
@@ -374,19 +372,21 @@ class PieceStateTests(unittest.TestCase):
             "passed": (state("fulfilled"), None),
             "open again this turn": (
                 state(reopened={P: ["list.py"]}),
-                ("reopened", words.BLOCK_REOPENED.format(files="list.py")),
+                ("reopened", None),
             ),
-            "open again in six files": (
-                state(reopened={P: [f"f{n}.py" for n in range(6)]}),
-                ("reopened", words.BLOCK_REOPENED.format(files="f0.py, f1.py, f2.py, f3.py, f4.py and 1 more")),
+            "a check failed": (state(now=done._replace(failing=True)), ("failed", None)),
+            "moved before": (state(now=done._replace(moved=True)), ("reopened", None)),
+            "reviewed this turn": (state(judged={P: ("gap", None)}), ("gap", None)),
+            "not reviewed this turn": (
+                state(judged={P: ("unreviewed", words.NO_WORK)}),
+                ("unreviewed", words.NO_WORK),
             ),
-            "a check failed": (state(now=done._replace(failing=True)), ("failed", words.BLOCK_PIECE_FAILED)),
-            "moved before": (state(now=done._replace(moved=True)), ("reopened", words.BLOCK_MOVED)),
-            "read this turn": (state(judged={P: ("doubt", None)}), ("doubt", words.BLOCK_DOUBT)),
-            "read and not seen": (state(judged={P: ("silent", None)}), ("silent", None)),
             "not known": (state(now=None), ("undone", None)),
             "not done": (state(now=done._replace(done=False)), ("undone", None)),
-            "read before": (state(now=done._replace(reading={"outcome": "gap"})), ("gap", None)),
+            "reviewed before": (
+                state(now=done._replace(answer={"outcome": "unreviewed", "why": words.NO_WORK})),
+                ("unreviewed", words.NO_WORK),
+            ),
             "not read": (state(), ("unread", None)),
         }
         for name, (found, expected) in cases.items():
@@ -394,7 +394,7 @@ class PieceStateTests(unittest.TestCase):
                 self.assertEqual(found, expected)
 
     def test_a_check_that_touched_paths_left_a_child_or_never_started_says_so_after_its_words(self):
-        spent = type("Spent", (), {"seconds": 5, "tokens": 0, "writer": 0, "maker": 0, "records": 0})()
+        spent = Spent(seconds=5, calls=0, tokens=0)
         holds = [
             ("Nothing under vendor.", "failed", "vendor", ("vendor/a.py", "vendor/b.py"), False),
             ("The list tests pass.", "held", "make test", (), True),
@@ -411,7 +411,7 @@ class PieceStateTests(unittest.TestCase):
         )
 
     def test_with_the_check_off_and_nothing_failed_the_head_says_what_the_band_says(self):
-        spent = type("Spent", (), {"seconds": 5, "tokens": 0, "writer": 0, "maker": 0, "records": 0})()
+        spent = Spent(seconds=5, calls=0, tokens=0)
         tasks = [(1, False, TASK_ONE, "off", words.BLOCK_SKIPPED, []), (2, True, Q, "off", words.BLOCK_SKIPPED, [])]
         holds = [("The list tests pass.", "held", "make test", (), False)]
         head = words.pieces_block(spent, tasks, holds).splitlines()[0]
@@ -419,7 +419,7 @@ class PieceStateTests(unittest.TestCase):
         self.assertEqual(head, words.SEP.join([words.BLOCK_NAME, open_, words.BLOCK_SKIPPED]))  # never «none passed»
 
     def test_a_check_that_touched_six_paths_names_five_and_counts_the_rest(self):
-        spent = type("Spent", (), {"seconds": 5, "tokens": 0, "writer": 0, "maker": 0, "records": 0})()
+        spent = Spent(seconds=5, calls=0, tokens=0)
         touched = tuple(f"vendor/{n}.py" for n in range(6))
         holds = [("Nothing under vendor.", "failed", "vendor", touched, False)]
         block = words.pieces_block(spent, [(1, False, TASK_ONE, "rests", None, [])], holds).splitlines()
@@ -432,7 +432,7 @@ class PieceStateTests(unittest.TestCase):
         )
 
     def test_the_block_of_pieces_tells_an_extra_and_each_check_not_held(self):
-        spent = type("Spent", (), {"seconds": 5, "tokens": 0, "writer": 0, "maker": 0, "records": 0})()
+        spent = Spent(seconds=5, calls=0, tokens=0)
         tasks = [(1, False, TASK_ONE, "rests", None, []), (2, True, Q, "open", None, [])]
         holds = [
             ("The list tests pass.", "late", "make test", (), False),

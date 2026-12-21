@@ -1,6 +1,6 @@
-"""The person sees every check: a line on the band from a check's commands to its last reader call, an alert that
-stands until their next prompt, a message that waits for the commands told as waiting, what a done's check will read
-told before it runs, and a check that passed nothing told with what it spent."""
+"""The person sees every check: a line on the band from a check's commands to its last review, an alert that
+stands until their next prompt, a message that waits for the commands told as waiting, and a check that passed nothing
+told with what it spent."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -9,9 +9,9 @@ import unittest
 import uuid
 from unittest import mock
 
-from test_judged import SAID, P, done_turn, tasked
+from test_judged import TASK, R, S, done_turn, missing, tasked
 
-from frameloop import claims, hold, hooks, machine, reading, words
+from frameloop import hold, hooks, machine, review, steps, words
 
 
 def live(scene) -> dict:
@@ -28,39 +28,39 @@ def behind_done(scene, handle):
 
 
 class RunLineTests(unittest.TestCase):
-    """While a check runs its commands and while it reads, the band's line says so, with no gap between them."""
+    """While a check runs its commands and while it reviews, the band's line says so, with no gap between them."""
 
-    def test_the_line_says_the_commands_then_the_reading_from_its_first_moment(self):
+    def test_the_line_says_the_commands_then_the_check_from_its_first_moment(self):
         scene, handle = tasked(self)
         behind_done(scene, handle)
-        seen, real_done, real_turn = {}, hold.done, reading.turn
+        seen, real_done, real_step = {}, hold.done, review.step
 
         def done(*a, **k):
             out = real_done(*a, **k)
             seen["commands"] = (live(scene).get("now") or {}).get("said")  # as its commands ran
             return out
 
-        def turn(*a, **k):
-            seen["reading"] = (live(scene).get("now") or {}).get("said")  # before any program of the reading starts
-            return real_turn(*a, **k)
+        def step(*a, **k):
+            seen["review"] = (live(scene).get("now") or {}).get("said")  # before its call is made
+            return real_step(*a, **k)
 
-        with mock.patch.object(hold, "done", done), mock.patch.object(reading, "turn", turn):
+        with mock.patch.object(hold, "done", done), mock.patch.object(review, "step", step):
             scene.hook("Stop", stop_hook_active=False)  # the band's child
-        self.assertEqual(seen, {"commands": words.now_commands(1), "reading": words.NOW_READING})
+        self.assertEqual(seen, {"commands": words.now_commands(1), "review": words.NOW_TURN})
         self.assertIsNone(live(scene).get("now"))  # taken out as it ended
 
-    def test_a_turns_end_with_nothing_to_read_draws_no_reading(self):
+    def test_a_turns_end_with_nothing_to_review_draws_no_check(self):
         scene, _ = tasked(self)
-        seen, real_turn = {}, reading.turn
+        seen, real_turn = {}, steps.turn
 
         def turn(*a, **k):
-            seen["reading"] = live(scene).get("now")
+            seen["check"] = live(scene).get("now")
             return real_turn(*a, **k)
 
         scene.hook("UserPromptSubmit", prompt="Look.")
-        with mock.patch.object(reading, "turn", turn):
+        with mock.patch.object(steps, "turn", turn):
             scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual(seen, {"reading": None})
+        self.assertEqual(seen, {"check": None})
 
 
 class AlertTests(unittest.TestCase):
@@ -108,46 +108,26 @@ class WaitingTests(unittest.TestCase):
         self.assertEqual(seen["waiting"], words.SEP.join([words.now_commands(1), words.NOW_MESSAGE_WAITS]))
 
 
-class CostTests(unittest.TestCase):
-    """The answer to a done marker says about how many reader calls its check makes, before the check runs."""
-
-    def done_said(self, on: bool) -> str:
-        scene, handle = tasked(self)
-        if not on:
-            machine.set_switch(scene.where, False)
-        scene.hook("UserPromptSubmit", prompt="Go.")
-        scene.shell(f": frame-loop carries {handle}", call="c-1")
-        scene.write("list.py", "notes = sorted(notes)\n")
-        frame = claims.load(scene.project).frames[""]
-        self.calls = reading.cost(frame["claims"], {P}, frame["holds"])[2]
-        return str(scene.shell(f": frame-loop done {handle}", call="c-2"))
-
-    def test_a_done_says_what_its_check_will_read(self):
-        said = self.done_said(on=True)
-        self.assertGreater(self.calls, 0)
-        self.assertIn(words.done_reads(self.calls), said)
-
-    def test_a_done_with_the_check_off_says_no_reading(self):
-        said = self.done_said(on=False)
-        self.assertNotIn(words.DONE_READS.split("{n}")[0], said)
-
-
 class SpentTests(unittest.TestCase):
     """A check that read and passed nothing says so after its spend; one where a row passed does not."""
 
-    def head(self, reader: str) -> str:
+    def head(self, *rows) -> str:
+        """The first line of the block of a check that says no to these rows."""
         scene, handle = tasked(self)
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": reader}})
+        missing(scene, *rows)
         out = done_turn(scene, handle)
+        self.assertEqual(scene.standing("", TASK).tension, "open" if rows else "fulfilled")
         return (out.get("reason") or out.get("systemMessage") or "").splitlines()[0]
 
     def test_a_check_that_passed_nothing_says_its_spend_bought_no_pass(self):
-        head = self.head("waver")
+        head = self.head(R, S)
         self.assertTrue(head.endswith(words.SEP + words.NOTHING_BOUGHT), head)
 
     def test_a_check_where_rows_passed_says_nothing_of_it(self):
-        head = self.head("rests")
-        self.assertNotIn(words.NOTHING_BOUGHT, head)
+        self.assertNotIn(words.NOTHING_BOUGHT, self.head())
+
+    def test_a_row_that_passed_beside_one_that_did_not_says_nothing_of_it(self):
+        self.assertNotIn(words.NOTHING_BOUGHT, self.head(S))  # the step did not pass, and yet a row of it did
 
 
 if __name__ == "__main__":

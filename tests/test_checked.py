@@ -7,7 +7,6 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import concurrent.futures
 import json
 import shlex
-import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -17,7 +16,7 @@ from scene import Scene, by_command, by_paths, entry, lay, told_pieces
 from test_footprint import Q, chain, work_on
 from test_pieces import UNTOUCHED, P, R, S
 
-from frameloop import claims, machine, reading, words, work
+from frameloop import claims, machine, steps, words, work
 from frameloop import piece as pieces
 
 
@@ -28,7 +27,7 @@ def row_id(scene, said, place=""):
 
 
 def handle_for(scene, said, place=""):
-    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+    return steps.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
 
 
 def plan_of(scene, said, place=""):
@@ -83,9 +82,7 @@ def writing(test, command, files, on=False):
     test.assertEqual(scene.approving(ident, "--ticked", "0")[0], 0)
     if on:
         machine.set_switch(scene.where, True)
-        scene.fakes(
-            claude={"result": "1. Notes are kept in the order they came."}, gadfly={"readers": {"reading-": "rests"}}
-        )
+        scene.fakes()
     handle = handle_for(scene, P)
     return scene, handle, "\n".join(work_on(scene, files, f"carries {handle}", f"done {handle}"))
 
@@ -93,9 +90,7 @@ def writing(test, command, files, on=False):
 def moved(scene) -> bool:
     """Whether a piece stands moved since its last done, at the chain's newest snapshot."""
     tree, held = claims.load(scene.project), chain(scene)
-    found = reading.pieces_now(
-        scene.project, scene.where, tree, held.snaps[-1].tree, [], set(), False, time.monotonic() + 60
-    )
+    found = steps.pieces_now(scene.project, scene.where, tree, held.snaps[-1].tree, [], set(), False)
     return any(each.moved for each in found.values())
 
 
@@ -177,7 +172,7 @@ class CheckedOnceTests(unittest.TestCase):
     def test_a_command_that_rewrites_what_the_piece_wrote_never_opens_it(self):
         # the agent ran the command itself while it carried the piece, so the file is the piece's own lines; the run at
         # done writes them again otherwise, as a command whose output holds a time or a process id does at every run
-        scene, handle, said = writing(self, "echo run $$ > out.txt", {"list.py": "x\n", "out.txt": "run 1\n"})
+        scene, handle, said = writing(self, "echo run $$ > out.dat", {"list.py": "x\n", "out.dat": "run 1\n"})
         self.assertIn(words.commands_wrote(1), said)  # told once, as the commands' own
         self.assertNotIn(words.STATE_OPEN_AGAIN, said)  # never open again at that done
         self.assertFalse(moved(scene))
@@ -186,14 +181,14 @@ class CheckedOnceTests(unittest.TestCase):
         self.assertFalse(moved(scene))  # nor at the next
 
     def test_a_change_the_agent_makes_to_what_a_command_wrote_still_opens_the_piece(self):
-        scene, handle, _ = writing(self, "echo run $$ > out.txt", {"list.py": "x\n", "out.txt": "run 1\n"})
+        scene, handle, _ = writing(self, "echo run $$ > out.dat", {"list.py": "x\n", "out.dat": "run 1\n"})
         self.assertFalse(moved(scene))  # the commands' write alone
-        later = "\n".join(work_on(scene, {"out.txt": "run by hand\n"}, f"carries {handle}"))
-        self.assertIn(words.piece_reopened(P, ["out.txt"]), later)  # the agent's own change, as before
+        later = "\n".join(work_on(scene, {"out.dat": "run by hand\n"}, f"carries {handle}"))
+        self.assertIn(words.piece_reopened(P, ["out.dat"]), later)  # the agent's own change, as before
         self.assertTrue(moved(scene))
 
     def test_a_command_run_again_beside_a_change_never_opens_its_piece(self):
-        scene, _, _ = writing(self, "echo run $$ > out.txt", {"list.py": "x\n", "out.txt": "run 1\n"})
+        scene, _, _ = writing(self, "echo run $$ > out.dat", {"list.py": "x\n", "out.dat": "run 1\n"})
         later = "\n".join(work_on(scene, {"list.py": "x\nbeside\n"}))  # beside its own line: its command runs again
         self.assertIn(words.commands_wrote(1), later)  # and writes again
         self.assertNotIn(words.STATE_OPEN_AGAIN, later)
@@ -209,12 +204,12 @@ class CheckedOnceTests(unittest.TestCase):
             entry("R", R),
             entry("C", "The list tests pass.", check=by_command("Run it.", "echo list ok > list-run.txt")),
             entry("S", S),
-            entry("D", "The out tests pass.", check=by_command("Run it.", "echo run $$ > out.txt")),
+            entry("D", "The out tests pass.", check=by_command("Run it.", "echo run $$ > out.dat")),
         ]
         ident = scene.propose(lay(items, [(P, ["R", "C"]), (Q, ["S", "D"])]))["id"]
         self.assertEqual(scene.approving(ident, "--ticked", "0,1")[0], 0)
         a, b = handle_for(scene, P), handle_for(scene, Q)
-        said = "\n".join(work_on(scene, {"list.py": "x\n", "out.txt": "run 1\n"}, f"carries {a}", f"done {a}"))
+        said = "\n".join(work_on(scene, {"list.py": "x\n", "out.dat": "run 1\n"}, f"carries {a}", f"done {a}"))
         self.assertIn(words.commands_wrote(1), said)  # a file of its own command's, none of its lines
         said = "\n".join(work_on(scene, {"empty.py": "y\n"}, f"carries {b}", f"done {b}"))
         self.assertIn(words.commands_wrote(1), said)  # the other piece's command rewrote what the first one wrote
@@ -239,7 +234,7 @@ class CheckedOnceTests(unittest.TestCase):
         self.assertIn(words.commands_wrote(1), said)
         self.assertNotIn(words.STATE_OPEN_AGAIN, said)
         self.assertFalse(moved(scene))
-        self.assertIn(f"«{R}»: {words.STATE_NOT_READ} · {words.NO_WORK}", said)  # its work all the commands'
+        self.assertIn(f"«{P}»: {words.STATE_NOT_REVIEWED} · {words.NO_WORK}", said)  # its work all the commands'
 
     def test_a_command_after_which_the_work_cannot_be_taken_keeps_the_turn_as_it_stood_before_it(self):
         # the command sets a clean filter the person never trusted, so no snapshot is taken after it
@@ -318,7 +313,7 @@ class CheckedOnceTests(unittest.TestCase):
         ident = scene.propose(lay(items, [(P, ["R"]), (Q, ["S"])]))["id"]
         code, said = scene.approving(ident, "--ticked", "0,1")
         self.assertEqual(code, 0, said)
-        named = reading.handles(claims.load(scene.project))
+        named = steps.handles(claims.load(scene.project))
         first = named[("", row_id(scene, P))]
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {first}")
         self.assertEqual(runs(scene), 0)  # a turn of a piece's work, with none done, runs no contract

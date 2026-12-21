@@ -14,7 +14,7 @@ from unittest import mock
 
 from scene import Scene
 
-from frameloop import claims, host, machine
+from frameloop import claims, host, machine, steps
 
 STEP = {"maker": "code", "lines": ["A worker makes this."]}
 
@@ -25,16 +25,15 @@ class Counts(NamedTuple):
     opened: int
     parsed: int
     processes: int
-    claude: int
-    gadfly: int
+    calls: int
 
 
 class Measure:
-    """Count the files a hook opens and parses, the processes it starts, and the stand-ins it calls while it runs.
+    """Count the files a hook opens and parses, the processes it starts, and the reviews it asks while it runs.
 
     A file is opened once for each successful ``host.open_read``; a path that is tried and absent is not opened. A
     file is parsed once for each ``claims.strict`` that starts. Processes are ``subprocess.Popen`` calls, and the
-    stand-ins are counted from the suite's own call log after the event. ``reads`` keeps every logical file read path,
+    reviews are counted from the suite's own call log after the event. ``reads`` keeps every logical file read path,
     including a missing one, so a test can say that a finished plan's file was not even looked for.
     """
 
@@ -44,12 +43,12 @@ class Measure:
         self.parsed = 0
         self.processes = 0
         self.reads: list[str] = []
-        self._before = (0, 0)
+        self._before = 0
         self._patches: list = []
         self._lock = threading.Lock()
 
     def __enter__(self):
-        self._before = len(self.scene.calls("claude")), len(self.scene.calls("gadfly"))
+        self._before = len(self.scene.calls())
         real_read, real_plain, real_strict, real_popen = (
             host.open_read,
             claims.plain_bytes,
@@ -94,9 +93,7 @@ class Measure:
         return False
 
     def counts(self) -> Counts:
-        claude = len(self.scene.calls("claude")) - self._before[0]
-        gadfly = len(self.scene.calls("gadfly")) - self._before[1]
-        return Counts(self.opened, self.parsed, self.processes, claude, gadfly)
+        return Counts(self.opened, self.parsed, self.processes, len(self.scene.calls()) - self._before)
 
 
 @contextmanager
@@ -216,27 +213,26 @@ def retired(scene: Scene, count: int) -> list[Path]:
 
 
 def history(scene: Scene, count: int) -> list[Path]:
-    """Keep one account and one readings file for each of ``count`` plans that left, and give their paths."""
-    accounts = scene.where / machine.ACCOUNTS
+    """Keep one review and one readings file for each of ``count`` plans that left, and give their paths."""
+    reviews = scene.where / machine.REVIEWS
     readings = scene.where / machine.READINGS_DIR
     paths = []
     for number in range(count):
         plan = f"left-{count}-{number:04d}"
         folder = machine.plan_folder(plan)
-        account = accounts / folder / "made-up.json"
-        account.parent.mkdir(parents=True, exist_ok=True)
-        account.write_text("{}\n", encoding="utf-8")
+        review = reviews / folder / "made-up.json"
+        review.parent.mkdir(parents=True, exist_ok=True)
+        review.write_text("{}\n", encoding="utf-8")
         reading = readings / f"{folder}.jsonl"
         reading.parent.mkdir(parents=True, exist_ok=True)
         reading.write_text("{}\n", encoding="utf-8")
-        paths += [account, reading]
+        paths += [review, reading]
     return paths
 
 
 def handle_of(scene: Scene, words: str) -> str:
     """The handle of the piece whose words these are."""
-    from frameloop import reading
 
     tree = claims.load(scene.project)
     row = next(each for each in tree.frames[""]["claims"] if each["words"] == words)
-    return reading.handles(tree)[("", claims.row_id("", row))]
+    return steps.handles(tree)[("", claims.row_id("", row))]

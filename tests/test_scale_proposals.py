@@ -48,7 +48,7 @@ class ProposalTests(unittest.TestCase):
                 (empty_counts.opened, empty_counts.parsed, empty_counts.processes),
                 (many_counts.opened, many_counts.parsed, many_counts.processes),
             )
-            self.assertEqual((many_counts.claude, many_counts.gadfly), (0, 0))
+            self.assertEqual(many_counts.calls, 0)
             self.assertEqual(empty_states, 0)
         at = {name: states for name, _, _, states, _ in many_runs}
         print(

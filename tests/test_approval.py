@@ -246,42 +246,29 @@ class ApprovalTests(unittest.TestCase):
             scene.where.rename(elsewhere)
             link.make(self, scene.where, elsewhere, directory=True)
 
-        def readings_name(scene):
-            """The plan's own readings file, as keep_reading wrote it."""
-            for plan_name in sorted(claims.plans(scene.framed())):
-                name = (
-                    machine.READINGS
-                    if plan_name == ""
-                    else f"{machine.READINGS_DIR}/{machine.plan_folder(plan_name)}.jsonl"
-                )
-                if (scene.where / name).exists():
-                    return name
-            return machine.READINGS
-
-        def linked_readings(scene):
-            linked(scene, readings_name(scene))
+        def review_name(scene):
+            """The one review kept, in its plan's own folder."""
+            (path,) = (scene.where / machine.REVIEWS).glob("*/*.json")
+            return path.relative_to(scene.where).as_posix()
 
         cases = {
             "the ticks a link": (lambda s: linked(s, machine.approval.FILE), [machine.approval.FILE], "project"),
             "the switch a link": (lambda s: linked(s, machine.SWITCH), [machine.SWITCH], "unread"),
-            "the readings a link": (linked_readings, None, "unread"),
-            "the machine folder a link": (moved, [machine.approval.FILE, machine.SWITCH, machine.READINGS], "project"),
+            "the review a link": (lambda s: linked(s, review_name(s)), None, "unread"),
+            "the machine folder a link": (moved, [machine.approval.FILE, machine.SWITCH], "project"),
         }
         for case, (spoil, names, tension) in cases.items():
             with self.subTest(case=case):
                 scene, handle = judging(self)
                 work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
                 self.assertEqual(scene.standing("", P).tension, "fulfilled")
-                if names is None:  # the plan's own readings file, as keep_reading wrote it
-                    names = [readings_name(scene)]
-                    self.assertTrue((scene.where / names[0]).exists())
+                if names is None:
+                    names = [review_name(scene)]
                 spoil(scene)
                 self.assertEqual(scene.standing("", P).tension, tension)
                 told = scene.hook("SessionStart")["hookSpecificOutput"]["additionalContext"].splitlines()
                 for name in names:
-                    if case == "the readings a link":
-                        # A plan's own readings live under readings/<digest>.jsonl, which mine_faults
-                        # does not list: a link there counts for nothing as a change by another hand.
+                    if case == "the review a link":  # told as a change by another hand
                         self.assertIn(words.foreign(name, words.WHEN_SINCE), told)
                         continue
                     kind = "linked" if case == "the machine folder a link" else "link"

@@ -18,7 +18,7 @@ from test_judged import row_id
 from test_pieces import R, S
 
 from frameloop import __main__ as cli
-from frameloop import claims, machine, reading, watch, words, work
+from frameloop import claims, machine, steps, watch, words, work
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -41,7 +41,7 @@ class ForgedHandTests(unittest.TestCase):
         self.assertEqual(code, 0, said)
         machine.set_switch(scene.where, True)
         scene.hook("UserPromptSubmit", prompt="On.")
-        handle = reading.handles(claims.load(scene.project))[("", row_id(scene, P))]
+        handle = steps.handles(claims.load(scene.project))[("", row_id(scene, P))]
         os.environ[machine.IN_HOOK] = "1"  # as hooks/run.sh sets it, for the command to take out
         try:
             work_on(scene, {}, f"carries {handle}", f"done {handle}")

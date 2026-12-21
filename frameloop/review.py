@@ -1,0 +1,474 @@
+"""The review of a finished step: one call to the person's own Claude, given the step's words, its rows and its numbered
+change, which answers yes or no for each row and says in one sentence what it answered from. That answer is the check:
+no code overrules it, and nothing in its sentence changes it.
+
+The request was measured, so it is made here in that one form, down to the bytes: the instruction, the JSON it reads,
+the form its answer is held to, and the change as git tells it, whole functions around it where they fit. What is
+code is sent with its comments; tests, documents, files a program made, files git hides, files named as keys and any
+stretch that holds a secret are not.
+
+A review is kept in a file of its own at the step's address, a hook's own write, and counts only by the bytes the
+watch vouches for, so one another program writes answers nothing."""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import re
+import shutil
+import time
+from pathlib import Path, PurePosixPath
+from typing import NamedTuple, Optional
+
+from frameloop import claims, intent, machine, piece, screen, watch, words, work
+from frameloop import now as running
+
+VERSION = 1  # the form of a review's record
+ALONE = '{"disableAllHooks":true}'  # the settings a call is given: none of the person's
+RUNS_IN = "writer"  # the empty folder of the machine folder a call is made from, where every hook stands aside
+KEPT_TRIES = 3  # tries at keeping an answer that was paid for, each a wait for the watch's lock
+CALL_SECONDS = 180  # one call's own bound, or the turn's time left where that is shorter
+SPARE_SECONDS = 60  # what a turn's end keeps for git, its lock and its row
+TRIES = 2  # a call that failed is made once more, and no more
+NO_MODEL = 404  # what the API answers for a model the account does not have
+USAGE = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
+NAMED = re.compile(r"[A-Za-z0-9][\w.:/@\[\]-]{0,127}")  # a model or an effort, never an option of the command
+WIDE_BYTES = 16 * 1024  # one file's change with whole functions around it is sent up to this; past it, three lines
+NEAR_BYTES = 64 * 1024  # and so is a step's: past it, every file's change is told with three lines
+LIMIT_BYTES = 256 * 1024  # a step's change past this is not sent
+PLAIN = ("--no-color", "--no-ext-diff", "--no-textconv", "--no-renames")
+WIDE = ("--unified=3", "--function-context", "--inter-hunk-context=16")
+NEAR = ("--unified=3", "--inter-hunk-context=0")
+BARE = ("--unified=0", "--inter-hunk-context=0")
+KEYS = {"auth.json", "credentials", "id_rsa", ".netrc", ".ssh"}  # a file or folder that holds keys, by its name
+KEY_ENDINGS = (".pem", ".key")
+RUST_TESTS = {"tests.rs", "test.rs"}  # Rust's own names for a file of tests, which no folder marks
+FILE_HEAD = re.compile(r"^diff\x20--git\x20(.*)$", re.M)  # where a file's change starts in git's own diff
+HEADING = re.compile(r"(?m)^(@@\x20[^@\n]*\x20@@).*$")
+# One answer: the changed lines it rests on, what they do, and yes or no.
+ENTRY = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["lines", "sentence", "verdict"],
+    "properties": {
+        "lines": {"type": "array", "items": {"type": "integer"}},
+        "sentence": {"type": "string"},
+        "verdict": {"type": "string", "enum": ["yes", "no"]},
+    },
+}
+
+
+class Large(Exception):
+    """A step's change past LIMIT_BYTES, by its size in bytes."""
+
+
+class Span(NamedTuple):
+    """One stretch of a step's work: the two trees it lies between, the paths of it that are the step's own, and those
+    a snapshot at either end recorded as hidden."""
+
+    before: str
+    after: str
+    paths: tuple
+    hidden: frozenset = frozenset()
+
+
+def spans(project: Path, where: Path, held: work.Chain, cid: str) -> list[Span]:
+    """A finished step's work from the chain, each of its turns that changed any, two joined into one where the later
+    began at the work the earlier left, so what the later undid is in neither; its own lines alone, as `own_step`
+    takes them, and no path of another step's."""
+    runs: list = []
+    for n in piece.turns(held, cid):
+        at = piece.adopted_base(held, cid, n)
+        if at is None or (held.snaps[at].tree == held.snaps[n].tree and not piece.held_in(held.snaps[n].owners, cid)):
+            continue
+        if runs and held.snaps[runs[-1][1]].tree == held.snaps[at].tree:
+            runs[-1] = (runs[-1][0], n)
+        else:
+            runs.append((at, n))
+    own = piece.own_paths(project, where, held, cid, held.snaps[runs[-1][1]].tree) if runs else None
+    found = []
+    for at, n in runs:
+        sides = held.snaps[at].tree, held.snaps[n].tree
+        hidden = frozenset(work.hidden(where, sides[0]) | work.hidden(where, sides[1]))
+        if own is not None:
+            sides = piece.own_step(project, where, held, at, n, own, frozenset({cid}))
+        paths = tuple(path for path in work.changed(project, where, *sides) if own is None or path in own)
+        if paths:
+            found.append(Span(*sides, paths, hidden))
+    return found
+
+
+def change(project: Path, where: Path, held: list) -> tuple[str, dict]:
+    """The change of a step's spans as a review reads it, file by file, before its lines are numbered: whole functions
+    around each change while they fit, else three lines; and by path, why each path left out is. Large where even the
+    plain change is past LIMIT_BYTES."""
+    left: dict = {}
+    sent = [(span, path) for span in held for path in _sent(project, where, span, left)]
+    text = _whole(project, where, sent, WIDE, left)
+    if _size(text) > NEAR_BYTES:
+        text = _whole(project, where, sent, NEAR, left)
+    if _size(text) > LIMIT_BYTES:
+        raise Large(_size(text))
+    return text, left
+
+
+def _whole(project: Path, where: Path, sent: list, flags: tuple, left: dict) -> str:
+    """Every file's change, one after another; with whole functions, no further than the first past NEAR_BYTES."""
+    found, size = [], 0
+    for span, path in sent:
+        found.append(_file(project, where, span, path, flags, left))
+        size += _size(found[-1])
+        if flags is WIDE and size > NEAR_BYTES:
+            break
+    return "".join(found)
+
+
+def _size(text: str) -> int:
+    return len(text.encode("utf-8"))
+
+
+def _sent(project: Path, where: Path, span: Span, left: dict) -> list[str]:
+    """The paths of a span a review may read, each other one put in `left` with why."""
+    hidden = span.hidden | work.hidden(where, span.before) | work.hidden(where, span.after)
+    made, found = _generated(project, list(span.paths)), []
+    for path in span.paths:
+        why = "key" if _keyed(path) else "hidden" if path in hidden else "generated" if path in made else _kind(path)
+        if why == intent.CODE:
+            found.append(path)
+        else:
+            left[_readable(path)] = why
+    return found
+
+
+def _generated(project: Path, paths: list) -> set:
+    """The paths the project marks as made by a program, `linguist-generated` in its .gitattributes: what makes them
+    is told already."""
+    out = work.git(project, "check-attr", "-z", "--stdin", "linguist-generated", given="".join(f"{p}\0" for p in paths))
+    fields = (out or "").split("\0")
+    return {fields[n] for n in range(0, len(fields) - 2, 3) if fields[n + 2] in ("set", "true")}
+
+
+def _readable(text: str) -> str:
+    """git's own words as a request can hold them: each byte that is not UTF-8, which git's answer keeps as an escape
+    no text can carry, shown as the replacement character."""
+    return text.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+
+
+def _keyed(path: str) -> bool:
+    """Whether a path is named as a file that holds keys, or lies in a folder so named."""
+    parts = path.lower().split("/")
+    return any(part.startswith(".env") or part in KEYS or part.endswith(KEY_ENDINGS) for part in parts)
+
+
+def _kind(path: str) -> str:
+    """Whether a path is a test, a document or code, as `intent.kind` has it, Rust's own test files tests too."""
+    name = PurePosixPath(path).name.lower()
+    return intent.TEST if name in RUST_TESTS or name.endswith("_tests.rs") else intent.kind(path)
+
+
+def _file(project: Path, where: Path, span: Span, path: str, flags: tuple, left: dict) -> str:
+    """One file's change: with whole functions where they were asked for, fit and hold no secret, else with three
+    lines; where those hold one, with no line around it, each stretch that holds it taken out."""
+    text = _diff(project, where, span, path, flags) if flags is WIDE else None
+    if text is None or _size(text) > WIDE_BYTES or screen.secret_in(text):
+        text = _diff(project, where, span, path, NEAR)
+    if text is None:
+        raise work.GitFailed()
+    if _size(text) > LIMIT_BYTES:
+        raise Large(_size(text))
+    if screen.secret_in(text):
+        left[_readable(path)] = "secret"
+        text, _ = screen.cut(_diff(project, where, span, path, BARE) or "")
+        text = HEADING.sub(r"\1", text or "")
+    if not numbered(text)[1]:  # its mode alone, or bytes git shows no line of
+        if text:
+            left[_readable(path)] = "unlined"
+        return ""
+    return text
+
+
+def _diff(project: Path, where: Path, span: Span, path: str, flags: tuple) -> Optional[str]:
+    """git's own diff of one path between a span's two trees; None where git gives none."""
+    asked = ("--literal-pathspecs", "diff", *PLAIN, *flags, span.before, span.after, "--", path)
+    said = work.git(project, *asked, more=work.store(project, where))
+    return None if said is None else _readable(said)
+
+
+def numbered(text: str) -> tuple[str, int]:
+    """A change with each line it adds or takes out numbered, and how many there are. A line inside a hunk alone is one,
+    so no file's heading is; and a text is cut at its newlines alone, a carriage return before one dropped, so no other
+    mark inside a line moves the numbers after it."""
+    inside, count, found = False, 0, []
+    for line in text.split("\n")[:-1]:
+        line = line[:-1] if line.endswith("\r") else line
+        inside = line.startswith("@@ ") or (inside and not FILE_HEAD.match(line))
+        if inside and line[:1] in ("+", "-"):
+            count += 1
+            line = f"[{count}] {line}"
+        found.append(f"{line}\n")
+    return "".join(found), count
+
+
+def request(task: str, rows, text: str) -> dict:
+    """What a review is asked: the step's words, each row's own, and its numbered change, in the measured form."""
+    ids = [f"I{n}" for n in range(1, len(rows) + 1)]
+    data = {"task": task, "items": [{"id": name, "item": said} for name, said in zip(ids, rows)], "patch": text}
+    answers = {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ids,
+        "properties": {name: ENTRY for name in ids},
+    }
+    return {
+        "instructions": words.REVIEW_INSTRUCTION,
+        "prompt": json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True),
+        "schema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["items"],
+            "properties": {"items": answers},
+        },
+        "max_output_tokens": min(600 * len(rows) + 1000, 8192),
+    }
+
+
+class Step(NamedTuple):
+    """A finished step as it is reviewed: its plan, its words, its address, the words of each row asked about, and
+    each step's words by its claim id, to name one that took its lines over."""
+
+    plan: str
+    words: str
+    address: str
+    rows: tuple
+    names: Optional[dict] = None
+
+
+def reviewer(event: dict) -> tuple[Optional[str], Optional[str]]:
+    """The session's own model and effort, as the turn's end event names them; None for one it does not."""
+    effort = event.get("effort")
+    named = event.get("model"), effort.get("level") if isinstance(effort, dict) else None
+    model, level = (said if isinstance(said, str) and NAMED.fullmatch(said) else None for said in named)
+    return model, level
+
+
+def step(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, who: tuple, deadline: float) -> tuple:
+    """One step's review made and kept: its record, or why it could not be asked now, which the next turn's end is
+    owed; and what it took, as (model calls, tokens). A review that breaks is kept as not reviewed with what broke."""
+    try:
+        machine.folders((where / name_of(asked)).parent)  # a link on the way is found before any call is paid for
+        found, why, took = _review(project, where, held, cid, asked, who, deadline)
+        if why is not None:
+            return None, why, took
+        record = _keep(where, asked, found)
+        return record, None if record else words.READING_LOCKED, took
+    except machine.Linked:
+        return None, words.MACHINE_LINKED, (0, 0)
+    except Exception as broke:  # nothing of a review is worth the turn's end
+        found = {"why": words.REVIEW_BROKEN.format(error=type(broke).__name__)}
+        return _keep(where, asked, found) or {"rows": [{"words": said} for said in asked.rows], **found}, None, (0, 0)
+
+
+def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, who: tuple, deadline: float) -> tuple:
+    """What a review of the step gives for its record: its answers, or why there is none that asking again as it
+    stands could mend; or, apart, why it could not be asked now; and what it took."""
+    try:
+        own = spans(project, where, held, cid)
+        if not own:
+            taken = piece.taken_by(project, where, held, cid, held.snaps[-1].tree)
+            named = [asked.names[each] for each in taken if each in (asked.names or {})]
+            return {"why": words.taken_over(named) if named else words.NO_WORK}, None, (0, 0)
+        text, left = change(project, where, own)
+    except Large as large:
+        return {"why": words.review_too_large(large.args[0], LIMIT_BYTES), "large": large.args[0]}, None, (0, 0)
+    except work.GitFailed:
+        return {"why": words.GIT_UNSHOWN}, None, (0, 0)
+    patch, count = numbered(text)
+    if not count:
+        return {"why": words.REVIEW_NO_CODE, "left": left}, None, (0, 0)
+    sent = request(asked.words, asked.rows, patch)
+    more = {"left": left, "lines": count, "patch": hashlib.sha256(patch.encode("utf-8")).hexdigest()}
+    secret = screen.secret_in(sent["prompt"])
+    if secret:
+        return {**more, "why": words.secret(secret)}, None, (0, 0)
+    spent, why = _asked(where, sent, who, deadline)
+    return {**more, **spent}, why, (spent["tries"], sum(spent["tokens"].values()))
+
+
+# The record.
+
+
+def name_of(asked) -> str:
+    """Where a step's review is kept, by its path from the machine folder: its plan's folder, then its address."""
+    return "/".join(filter(None, [machine.REVIEWS, machine.plan_folder(asked.plan), f"{asked.address}.json"]))
+
+
+def kept(where: Path, plan: str, address: str) -> Optional[dict]:
+    """The review kept at a step's address, only where the watch vouches for its bytes as a hook's own write; None
+    where there is none, or another hand wrote it."""
+    name = name_of(Step(plan, "", address, ()))
+    try:
+        raw = machine.mine(where, name, machine.RECORD_BYTES)
+        held = claims.strict(raw.decode("utf-8")) if watch.own(where, name, raw, strict=True) else None
+    except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
+        return None
+    return held if isinstance(held, dict) and held.get("version") == VERSION else None
+
+
+def any_kept(where: Path, plans: set) -> bool:
+    """Whether a review of any of these plans is kept here, whoever wrote it, as a plain file reached by no link."""
+    for path in (each for plan in plans for each in _kept_in(where, plan).glob("*.json")):
+        with contextlib.suppress(OSError, claims.NotPlain, claims.TooLarge):
+            machine.mine(where, path.relative_to(where).as_posix(), machine.RECORD_BYTES)
+            return True
+    return False
+
+
+def _kept_in(where: Path, plan: str) -> Path:
+    return where / machine.REVIEWS / machine.plan_folder(plan)
+
+
+def said(held: Optional[dict], row: str) -> tuple[Optional[str], Optional[str]]:
+    """What a kept review says of a row, by the row's words, as (rests, gap, large or unreviewed, why): the
+    reviewer's sentence beside a no, and why there is no answer beside the last two; none of either where the row was
+    not asked about."""
+    found = next((each for each in held["rows"] if each["words"] == row), None) if held else None
+    if found is None:
+        return None, None
+    if "verdict" in found:
+        return ("rests", None) if found["verdict"] == "yes" else ("gap", words.sentence(found["sentence"]))
+    return "large" if "large" in held else "unreviewed", held["why"]
+
+
+def digest(where: Path, asked: Step) -> str:
+    """The digest of a kept review's bytes, which the history for Crossings names its answers by."""
+    return hashlib.sha256(machine.mine(where, name_of(asked), machine.RECORD_BYTES)).hexdigest()
+
+
+def _keep(where: Path, asked: Step, found: dict) -> Optional[dict]:
+    """A review's record written as a hook's own, beside the answers kept there for rows not asked about now; None
+    where the watch's lock cannot be had, so none is written that would count for nothing."""
+    answers = found.pop("answers", None) or [{}] * len(asked.rows)
+    before = (kept(where, asked.plan, asked.address) or {}).get("rows", [])
+    rows = [each for each in before if "verdict" in each and each["words"] not in asked.rows]
+    rows += [{"words": row, **answer} for row, answer in zip(asked.rows, answers)]
+    record = {"version": VERSION, "why": None, "step": asked.words, "address": asked.address, "rows": rows, **found}
+    name = name_of(asked)
+    for _ in range(KEPT_TRIES):
+        if watch.kept(where, (name,), lambda: machine.keep_json(where / name, record), optional=True):
+            return record
+    return None
+
+
+# The call.
+
+
+def _asked(where: Path, asked: dict, who: tuple, deadline: float) -> tuple[dict, Optional[str]]:
+    """The review's call, made once more for the whole step where it failed or its answer lacks a yes or no; where the
+    first says the account has no such model, the second names none, so the person's own default answers. Gives each
+    row's answer or why there is none, with who answered and what it took; and, apart, why it could not be asked in
+    the time it had, or was stopped, which is no failure of it."""
+    (model, effort), began, why = who, time.monotonic(), None
+    spent = {"tries": 0, "model": model, "effort": effort, "served": None, "cost_usd": 0}
+    spent["tokens"] = dict.fromkeys(USAGE, 0)
+    while spent["tries"] < TRIES:
+        left = min(CALL_SECONDS, deadline - time.monotonic())
+        if left <= 0:
+            return spent, why or words.NO_TIME
+        if shutil.which("claude") is None:
+            why = words.NO_CLAUDE
+            break
+        code, said = _call(where, asked, model, effort, left)
+        if running.halted():  # switched off before it or while it ran
+            return spent, running.stopped_why()
+        spent["tries"] += 1
+        _add(spent, said)
+        failed = code != 0 or bool(said.get("is_error"))
+        answers = None if failed else _answers(said.get("structured_output"), asked)
+        if answers is not None:
+            return {**spent, "seconds": round(time.monotonic() - began, 1), "answers": answers}, None
+        if code is None and left < CALL_SECONDS:  # cut short by the turn's end, not by its own bound
+            return spent, words.NO_TIME
+        why = words.REVIEW_LATE if code is None else words.REVIEW_SILENT if failed else words.REVIEW_UNANSWERED
+        model = None if said.get("api_error_status") == NO_MODEL else model
+    return {**spent, "seconds": round(time.monotonic() - began, 1), "why": why}, None
+
+
+def _call(where: Path, asked: dict, model: Optional[str], effort: Optional[str], seconds: float) -> tuple:
+    """One call to the person's own Claude: how it ended, None where it did not in time, and what it answered. The
+    request is its input alone, as it was measured, with nothing said beside it. None is made once the check is off."""
+    if running.halted():
+        return None, {}
+    named = [*(["--model", model] if model else []), *(["--effort", effort] if effort else [])]
+    form = ["--json-schema", json.dumps(asked["schema"], separators=(",", ":"))]
+    command = [shutil.which("claude"), "-p", *named, *bare(asked["instructions"]), *form]
+    running.called()
+    folder = machine.folders(where / RUNS_IN)
+    code, out = work.ask(command, folder, seconds, given=asked["prompt"].encode("utf-8"))
+    return code, _said(out)
+
+
+def _add(spent: dict, said: dict) -> None:
+    """What one call took, added to what the review spent, as the call itself tells it."""
+    usage, cost = said.get("usage"), said.get("total_cost_usd")
+    used = {name: usage[name] for name in USAGE if type(usage.get(name)) is int} if isinstance(usage, dict) else {}
+    for name, n in used.items():
+        spent["tokens"][name] += n
+    running.answered(sum(used.values()))
+    spent["cost_usd"] += cost if type(cost) in (int, float) else 0
+    spent["served"] = _served(said) or spent["served"]
+
+
+def bare(instruction: str) -> list[str]:
+    """What a call to the person's own Claude is started with: one turn under the instruction alone, with no tool,
+    setting, hook, server, command or kept session of theirs, and its answer as JSON."""
+    return [
+        *("--system-prompt", instruction),
+        *("--tools", ""),
+        "--safe-mode",
+        *("--setting-sources", ""),
+        *("--settings", ALONE),
+        "--strict-mcp-config",
+        "--disable-slash-commands",
+        "--no-session-persistence",
+        *("--max-turns", "1"),
+        *("--output-format", "json"),
+    ]
+
+
+def _served(said: dict) -> Optional[str]:
+    """The model the answer says gave it: each one its usage names, in order, or the one it names alone; None where it
+    names none, never filled in from the request."""
+    usage = said.get("modelUsage")
+    named = sorted(key for key in usage if isinstance(key, str) and key) if isinstance(usage, dict) else []
+    if not named and isinstance(said.get("model"), str) and said["model"]:
+        named = [said["model"]]
+    return ",".join(named)[:256] or None
+
+
+def _said(out: bytes) -> dict:
+    """The one JSON object the call answered; an empty one where it answered none."""
+    try:
+        said = json.loads(out.decode("utf-8", "replace"))
+    except ValueError:
+        return {}
+    return said if isinstance(said, dict) else {}
+
+
+def _answers(said, asked: dict) -> Optional[list]:
+    """The answer for each row, in the rows' order, held to the form it was asked in; None where any is out of it."""
+    ids = asked["schema"]["properties"]["items"]["required"]
+    held = said.get("items") if isinstance(said, dict) and len(said) == 1 else None
+    if not isinstance(held, dict) or set(held) != set(ids):
+        return None
+    found = [held[name] for name in ids]
+    formed = all(
+        isinstance(each, dict)
+        and set(each) == set(ENTRY["required"])
+        and isinstance(each["lines"], list)
+        and all(type(line) is int and line >= 0 for line in each["lines"])
+        and isinstance(each["sentence"], str)
+        and each["verdict"] in ("yes", "no")
+        for each in found
+    )
+    return found if formed else None

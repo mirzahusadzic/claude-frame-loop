@@ -22,7 +22,6 @@ const legacyRowsOf = (o: Open): RowView[] => {
   const linesOf = (it: Item): string[] => [
     ...it.parts.flatMap(part => [
       `${LABELS.partLead}${shown(part.words)}`,
-      ...(part.checked && part.checked !== part.words ? [`${' '.repeat(cells(LABELS.partLead) + 2)}${LABELS.detailChecked}${shown(part.checked)}`] : []),
     ]),
     ...p.holds.filter(h => h.byCommand && h.piece === it.words).map(h => `${LABELS.partLead}${LABELS.detailCommand}${shown(h.words)} · ${shown(h.detail)}`),
   ]
@@ -179,8 +178,6 @@ const legacyPieceOf = (x: unknown, items: LegacyLedger, above: Set<string>) => {
     under: typeof l.step === 'number' ? legacyList(l.rests).map(legacyObj).map(r => legacyStr(r.id)) : [],
     parts: legacyList(l.parts).map(legacyObj).map(part => ({
       words: legacyStr(part.words), ask: legacyStr(part.ask), under: legacyRestingOn(part.rests, items, above),
-      read: ['seen', 'person'].includes(legacyStr(legacyObj(part.check).how)),
-      checked: legacyObj(part.check).how === 'seen' ? legacyStr(legacyObj(part.check).words) : '',
       kind: !legacyStr(part.ask) ? ('' as const)
         : legacyObj(part.check).how === 'person' ? ('question' as const)
           : items.get(legacyStr(part.id))?.opening === true ? ('open' as const)

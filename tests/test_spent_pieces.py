@@ -44,7 +44,7 @@ class SpentTests(unittest.TestCase):
         self.assertEqual(standing(scene, TASK), "rest")
         again = "\n".join(work_on(scene, {"list.py": "notes = list(notes)\n"}, f"carries {handle}", f"done {handle}"))
         self.assertNotIn(words.piece_unjudged(PIECE), again)  # declared done again: nothing is run or read
-        self.assertFalse([call for call in scene.calls("gadfly") if call["argv"][:1] == ["firm"]])
+        self.assertFalse([call for call in scene.calls() if call["argv"][:1] == ["firm"]])
 
     def test_a_plan_of_closed_tasks_retires(self):
         scene = Scene(self)

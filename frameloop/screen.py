@@ -90,8 +90,3 @@ def cut(diff: str) -> tuple[Optional[str], Optional[str]]:
     if late or (first and not left):
         return None, late or first
     return rest, first
-
-
-def withheld() -> dict:
-    """What Gadfly is to withhold from every call, read before the first: the same patterns."""
-    return {"always": {"patterns": [pattern for _, pattern in PATTERNS]}}

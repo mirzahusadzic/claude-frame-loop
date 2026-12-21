@@ -650,9 +650,9 @@ def _put_with(narrows, where: str, place: str) -> None:
 
 def check_step(step, where: str, said: str) -> None:
     """A claim's step is the pair: the maker's own lines for the claim, and the claim reversed with its lines. The
-    reversed words are made by code from the claim's alone (words.NOT_SO), never by a hand, so no reversal can be one
-    that any account denies. A step with no reversal, as every step was before the pair, is read as one with no
-    reversal kept."""
+    reversed words are made by code from the claim's alone (words.NOT_SO), never by a hand, so none can say
+    another thing than the claim denied. A step with no reversal, as every step was before the pair, is read as one
+    with no reversal kept."""
     keys_of(step, where, ("maker", "lines"), ("reversal",))
     one_line(step["maker"], f"{where}.maker")
     lines_of(step["lines"], f"{where}.lines")

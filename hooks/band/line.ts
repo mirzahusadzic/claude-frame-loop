@@ -14,7 +14,7 @@ export type Units = { seconds: string; minutes: string; both: string }
 // Files changed while a proposal waited in the picker and nothing of it was approved: the hooks' sentence for it,
 // how many files, and the proposals that waited.
 export type Unapproved = { said: string; files: number; proposals: string[] }
-// counts: open, fulfilled, rest, refused; `line` the last sentence the hooks wrote, for /frame-loop alone; `spent`
+// counts: open, fulfilled, rest, unreviewed; `line` the last sentence the hooks wrote, for /frame-loop alone; `spent`
 // what the checks of this session spent so far, tokens and model calls
 // `plan`, where the root is a plan: its counts are then the person's tasks
 export type Line = {
@@ -24,7 +24,7 @@ export type Line = {
   faults: string[] // each standing fault's line, in the one shape, for /frame-loop while it stands
   tasks: string[] // each open task of the person's, as the block lists it, for /frame-loop
 }
-const KEYS = ['open', 'fulfilled', 'rest'] as const
+const KEYS = ['open', 'fulfilled', 'rest', 'unreviewed'] as const
 // What needs the person's eye, each counted: pieces done that wait on the switch, rows a change opened, files nobody
 // asked for, and checks that did not hold.
 const FLAGS = ['off', 'opened', 'outside', 'unplanned', 'failing', 'leftout', 'unlike', 'unlinked'] as const
@@ -127,19 +127,23 @@ export const isQuiet = (l: Line) => l.now === null && !alertOf(l) && !restFlags(
 // the open ones are said where nothing else is. In a plan the counts are tasks, and the open ones always said: «1 of
 // 3 tasks passed · 2 open», or with none passed «2 tasks open». Where the person closed any, the total leads with
 // those settled, passed and closed together, then each part once: «8 of 8 tasks settled · 4 passed · 4 closed by
-// you», so no reader takes the closed for passed.
+// you», so no one takes the closed for passed. Those not reviewed come last, or alone where they are all.
 export const tensionText = (l: Line): string[] => {
-  const [open = 0, fulfilled = 0, rest = 0] = l.counts
+  const [open = 0, fulfilled = 0, rest = 0, unseen = 0] = l.counts
   const tasks = (k: number) => (l.plan ? ` ${k === 1 ? LABELS.tasks[0] : LABELS.tasks[1]}` : '')
+  const more = unseen ? [`${unseen} ${LABELS.counts.unreviewed}`] : []
+  if (unseen && unseen === total(l)) return [`${unseen} ${LABELS.of} ${unseen}${tasks(unseen)} ${LABELS.counts.unreviewed}`]
   if (rest) return [
     `${fulfilled + rest} ${LABELS.of} ${total(l)}${tasks(total(l))} ${LABELS.counts.settled}`,
     ...(fulfilled ? [`${fulfilled} ${LABELS.counts.fulfilled}`] : []),
     `${rest} ${LABELS.counts.rest}`,
     ...(open > 0 ? [`${open}${fulfilled ? '' : tasks(open)} ${LABELS.counts.open}`] : []),
+    ...more,
   ]
   return [
     ...(fulfilled ? [`${fulfilled} ${LABELS.of} ${total(l)}${tasks(total(l))} ${LABELS.counts.fulfilled}`] : []),
     ...(open > 0 && (l.plan || fulfilled === 0) ? [`${open}${fulfilled ? '' : tasks(open)} ${LABELS.counts.open}`] : []),
+    ...more,
   ]
 }
 // Each flag counted, but the switch, said once where work waits on it: the person reads tasks, never pieces.

@@ -120,9 +120,13 @@ class ProposeTests(unittest.TestCase):
                 {**built, "options": [{"words": "One", "cost": "None"}]},
                 (words.PROPOSAL_ITSELF, "keys", {**built, "options": [{"words": "One", "cost": "None"}]}, top),
             ),
-            "a split on a plan": (
+            "a split in parts, as an earlier release kept one": (
                 {**built, "split": {"parts": []}},
-                (words.PROPOSAL_ITSELF, "keys", {**built, "split": {"parts": []}}, top),
+                ("split", "line", {"parts": []}),
+            ),
+            "a split of a step its reason is not about": (
+                {**built, "split": "Another step."},
+                ("split", "line", "Another step."),
             ),
             "a reason with no claim": (
                 {**built, "reason": {"words": "It did not carry."}},
@@ -223,7 +227,7 @@ class ProposeTests(unittest.TestCase):
         self.assertIn("another operating system", tool)
         self.assertIn('the role "unknown", and the person takes it as a risk as they approve', tool)
         self.assertIn("failing while it is not so", _schema_description("check"))
-        self.assertIn("seen in the work", _schema_description("check"))
+        self.assertIn("seen by the review of the change", _schema_description("check"))
 
     def test_an_items_status_is_the_sessions_own_word_and_the_tool_works_out_its_own(self):
         self.assertIn("`status` is what you say of it now; frame-loop works out its own", _label("tool"))
@@ -235,7 +239,7 @@ class ProposeTests(unittest.TestCase):
         for form in (
             ["id", "words"],
             list(ledger.STEP_KEYS),
-            ["how", "words"],
+            ["how"],
             ["kind"],
         ):  # a short item: the rest filled
             with self.subTest(form=form):
@@ -245,7 +249,8 @@ class ProposeTests(unittest.TestCase):
         )  # an item's kind comes before its rests'
         self.assertEqual(re.findall(r"'(\w+)'", kinds), list(ledger.KINDS))
         tops = re.findall(r"^    (\w+): ", schema, re.M)
-        self.assertEqual(tops, [key for key in ledger.DRAFT_KEYS if key not in ("asked", "laid")])
+        drafted = [key for key in ledger.DRAFT_KEYS if key not in ("asked", "laid")]
+        self.assertEqual(tops, drafted)
         for field, allowed in (
             ("layer", ledger.LAYERS),
             ("role", ledger.ROLES),
@@ -272,13 +277,13 @@ class ProposeTests(unittest.TestCase):
             "`items`, each { id, words, rests, check }, with its `kind`",
             "`order`, the order of work, each step { words, carries }",
             "builds the proposal from the ledger",
-            "each step a piece, worked, checked and judged once as it is done",
+            "each step a piece, worked, checked and reviewed once as it is done",
             "a row of that piece or its command",
             "One claim a row",
             "becomes several items",
             "Each takes one of two roads",
             "using or running the software could see for themselves",
-            'is checked "seen", in the work',
+            'is checked "seen", by the review of the change',
             'checked by a "command" failing while it is not so',
             "how the software is made, what it is built from, a number inside it, a published test vector",
             'is checked by the "person"',
@@ -286,7 +291,7 @@ class ProposeTests(unittest.TestCase):
             '"untouched", with its `paths`, and no step carries it',
             "`opening` true, and stays open until it is opened",
             'the role "unknown", and the person takes it as a risk as they approve, and it keeps nothing open',
-            "stands above the pieces, and is read in its own words once the pieces resting on it pass",
+            "stands above the pieces, and passes once every piece resting on it has",
             "shown under each row resting on it and never read",
             '{ kind: "lines", path, from, to }',
             '{ kind: "item", id }',

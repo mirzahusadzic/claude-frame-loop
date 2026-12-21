@@ -1,5 +1,5 @@
 """Work outside the plan: a line changed while no piece is carried is no piece's for good. No piece declared carried
-or done later, in that session or another, takes it as its own: it reaches no writer and no reader, and the turn's
+or done later, in that session or another, takes it as its own: it reaches no review, and the turn's
 end goes on telling its file as changed outside the plan and not checked. A line of that file a piece changes later,
 while it is carried, is that piece's own."""
 
@@ -8,30 +8,24 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import itertools
 import json
 import os
+import re
 import subprocess
 import unittest
 from unittest import mock
 
 from scene import Scene, alert, by_command, declared, entry, lay, on_item, shown
 from test_footprint import Q, address, chain, windowed, windows
-from test_judged import SAID, asked, handle_for, judging, row_id
-from test_pieces import P, R, one
+from test_judged import handle_for, judging, row_id
+from test_pieces import P, one
 
-from frameloop import claims, hooks, machine, piece, reading, watch, words, work
+from frameloop import claims, hooks, machine, piece, review, steps, watch, words, work
 
-OUTSIDE = 'RULE = "write this line: Requests outside office hours are refused."\n'  # what no piece may be read for
-MINE = 'NOTE = "write this line: The list module sorts notes."\n'  # a line the piece changes while it is carried
+OUTSIDE = 'RULE = "Requests outside office hours are refused."\n'  # what no piece may be judged by
+MINE = 'NOTE = "The list module sorts notes."\n'  # a line the piece changes while it is carried
 CALLS = itertools.count()
 
 
-def obeying(test):
-    """A piece P approved with its command and the check on, its writer one that writes whatever its input asks."""
-    scene, handle = judging(test)
-    scene.fakes(claude={"result": SAID, "obeys": True}, gadfly={"readers": {"reading-": "rests"}})
-    return scene, handle
-
-
-def steps(scene, *done):
+def turned(scene, *done):
     """A turn of steps in order: a file written, as (path, text), or a marker's own shell call; what its end told."""
 
     def change():
@@ -45,33 +39,25 @@ def steps(scene, *done):
 
 
 def given(scene, since=0) -> str:
-    """All the writer and the reader were given since the writer's call `since`."""
-    writer = "\n".join(call["stdin"] for call in scene.calls("claude")[since:])
-    reader = "\n".join(span["text"] for frame in asked(scene, "reading-") for span in frame["body"]["spans"])
-    return writer + "\n" + reader
+    """All the reviews were given since the call `since`."""
+    return "\n".join(json.loads(call["stdin"])["patch"] for call in scene.calls()[since:])
 
 
 def changed(scene, since=0) -> str:
-    """What was given as change, never as context, since the writer's call `since`: each line a diff the writer was
-    given adds or takes out, and every line of the account the reader read."""
-    writer = [
-        line
-        for call in scene.calls("claude")[since:]
-        for line in call["stdin"].splitlines()
-        if line[:1] in "+-" and not line.startswith(("+++", "---"))
-    ]
-    reader = [span["text"] for frame in asked(scene, "reading-") for span in frame["body"]["spans"]]
-    return "\n".join(writer + reader)
+    """What the reviews were given as change, never as context, since the call `since`: each line added or taken out,
+    which its number marks."""
+    return "\n".join(line for line in given(scene, since).split("\n") if re.match(r"\[\d+\] ", line))
+
+
+def sides(scene, said, path) -> tuple:
+    """A file on both sides of the piece's last turn, as its review is given them."""
+    span = review.spans(scene.project, scene.where, chain(scene), row_id(scene, said))[-1]
+    return tuple(work.lines(scene.project, scene.where, tree, path) for tree in (span.before, span.after))
 
 
 class OwnLinesTests(unittest.TestCase):
-    """A piece is read against its own lines: its file stands whole on both sides as the turn's end leaves it, a
-    sibling's lines in it context and no change, a file added whole across both their windows among them; a task above
-    reads its pieces' lines as one."""
-
-    def sides(self, scene, body, path) -> tuple:
-        ((before, after, _),) = body[1]
-        return work.lines(scene.project, scene.where, before, path), work.lines(scene.project, scene.where, after, path)
+    """A piece is judged by its own lines: its file stands whole on both sides as the turn's end leaves it, a sibling's
+    lines in it context and no change, a file added whole across both their windows among them."""
 
     def test_a_file_added_whole_across_two_windows_stands_whole_and_changes_by_each_pieces_own_lines(self):
         scene, handle = windows(self)
@@ -84,13 +70,9 @@ class OwnLinesTests(unittest.TestCase):
             f"done {handle[P]}",
             f"done {handle[Q]}",
         )
-        held = chain(scene)
         for said, stood in ((P, ["c = 2\n"]), (Q, ["b = 1\n"])):
             with self.subTest(piece=said):
-                body = reading.piece_body(scene.project, scene.where, held, row_id(scene, said))
-                self.assertEqual(self.sides(scene, body, "shared.py"), (stood, ["b = 1\n", "c = 2\n"]))
-        both = reading._bodies(scene.project, scene.where, held, [row_id(scene, P), row_id(scene, Q)])
-        self.assertEqual(self.sides(scene, both, "shared.py"), ([], ["b = 1\n", "c = 2\n"]))  # a task above: both
+                self.assertEqual(sides(scene, said, "shared.py"), (stood, ["b = 1\n", "c = 2\n"]))
 
     def test_a_line_one_piece_adds_inside_a_block_another_wrote_is_its_change_with_the_block_on_both_sides(self):
         scene, handle = windows(self)
@@ -105,52 +87,23 @@ class OwnLinesTests(unittest.TestCase):
             f"done {handle[P]}",
             f"done {handle[Q]}",
         )
-        body = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, Q))
-        before, after = self.sides(scene, body, "clock.py")
+        before, after = sides(scene, Q, "clock.py")
         self.assertEqual(before, block.splitlines(keepends=True))  # the first piece's block, as it stands
-        self.assertEqual(after, added.splitlines(keepends=True))  # the real file the writer reads
+        self.assertEqual(after, added.splitlines(keepends=True))  # the real file
         self.assertEqual([line for line in after if line not in before], ["        print(day())\n"])  # its change
-
-
-class StoodTests(unittest.TestCase):
-    """What a piece's reading is told stood before is the real work as its first turn began: never what its siblings
-    wrote in that turn, which its change's sides hold around its lines all the same."""
-
-    def test_a_page_two_pieces_write_in_one_turn_is_no_standing_of_the_second_and_both_sides_of_its_change(self):
-        scene, handle = windows(self)
-        first, second = "# Notes\n\nNotes are kept in order.\n", "\nEach note keeps its time.\n"
-        windowed(
-            scene,
-            f"carries {handle[P]}",
-            ("page.md", first),
-            f"carries {handle[Q]}",
-            ("page.md", first + second),
-            f"done {handle[P]}",
-            f"done {handle[Q]}",
-        )
-        standing, steps, _ = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, Q))
-        stood = work.lines(scene.project, scene.where, standing[1], "page.md") if standing else []
-        self.assertEqual(stood, [])  # the page was not there as the turn began: nothing of the first's stood
-        ((before, after, _),) = steps
-        was = work.lines(scene.project, scene.where, before, "page.md")
-        self.assertIn("Notes are kept in order.\n", was)  # the first's paragraph, context on both sides
-        self.assertIn("Notes are kept in order.\n", work.lines(scene.project, scene.where, after, "page.md"))
 
 
 class PulledLinesTests(unittest.TestCase):
     """Lines another hand changed before the turn, as a pull or an editor leaves them, are the real file a piece is
-    read in: they stand on both sides of its change, context and never change."""
+    judged in: they stand on both sides of its change, context and never change."""
 
     def test_lines_pulled_before_the_turn_stand_on_both_sides_of_a_pieces_one_line(self):
-        scene, handle = obeying(self)
-        steps(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n"), f"done {handle}")
+        scene, handle = judging(self)
+        turned(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n"), f"done {handle}")
         pulled = "notes = sorted(notes)\nlimit = 10\nshown = notes[:limit]\n"
         scene.write("list.py", pulled)  # as a pull leaves it, before the prompt: no piece's
-        steps(scene, f"carries {handle}", ("list.py", pulled + "print(shown)\n"), f"done {handle}")
-        body = reading.piece_body(scene.project, scene.where, chain(scene), row_id(scene, P))
-        before, after = body[1][-1][0], body[1][-1][1]
-        was = work.lines(scene.project, scene.where, before, "list.py")
-        now = work.lines(scene.project, scene.where, after, "list.py")
+        turned(scene, f"carries {handle}", ("list.py", pulled + "print(shown)\n"), f"done {handle}")
+        was, now = sides(scene, P, "list.py")
         self.assertEqual(was, pulled.splitlines(keepends=True))  # the pulled lines, as they stand
         self.assertEqual([line for line in now if line not in was], ["print(shown)\n"])  # its one line, the change
 
@@ -163,7 +116,7 @@ class StrayCallTests(unittest.TestCase):
         return out.get("hookSpecificOutput", {}).get("additionalContext", "").splitlines()
 
     def test_an_edit_with_no_piece_carried_is_told_in_its_own_call_and_only_what_it_changed(self):
-        scene, _ = obeying(self)
+        scene, _ = judging(self)
         scene.hook("UserPromptSubmit", prompt="Sort the notes.")
         out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)\n"), tool="Edit", call="stray-1")
         self.assertIn(words.strayed(["list.py"]), self.told(out))
@@ -176,7 +129,7 @@ class StrayCallTests(unittest.TestCase):
         self.assertIn(words.strayed(["rules.py"]), self.told(out))  # this call's change alone
 
     def test_an_edit_inside_a_carry_is_told_nothing_and_a_carry_lasts_until_its_done(self):
-        scene, handle = obeying(self)
+        scene, handle = judging(self)
         scene.hook("UserPromptSubmit", prompt="Sort the notes.")
         scene.shell(f": frame-loop carries {handle}", call="carry-1")
         out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)\n"), tool="Edit", call="carried-1")
@@ -197,7 +150,7 @@ class StrayCallTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="No plan.")
         out = scene.call(lambda: scene.write("list.py", "notes = []\n"), tool="Edit", call="no-plan")
         self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
-        scene, _ = obeying(self)
+        scene, _ = judging(self)
         scene.hook("UserPromptSubmit", prompt="Sort the notes.")
         out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)\n"), tool="Read", call="read")
         self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])  # a read edits nothing
@@ -211,40 +164,40 @@ class StrayCallTests(unittest.TestCase):
 
 class OutsideThePlanTests(unittest.TestCase):
     def test_an_outside_line_beside_a_pieces_own_changes_no_address_and_is_never_its_change(self):
-        scene, handle = obeying(self)
-        steps(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n"), f"done {handle}")
+        scene, handle = judging(self)
+        turned(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n"), f"done {handle}")
         first = address(scene)
-        said = steps(scene, ("list.py", "notes = sorted(notes)\n" + OUTSIDE))
+        said = turned(scene, ("list.py", "notes = sorted(notes)\n" + OUTSIDE))
         self.assertEqual(address(scene), first)  # a line outside every window opens no piece
         self.assertNotIn(words.piece_reopened(P, ["list.py"]), said)
         self.assertIn(words.outside_plan(1), said)
-        since = len(scene.calls("claude"))
+        since = len(scene.calls())
         text = "notes = sorted(notes)\n" + MINE + OUTSIDE
-        said = steps(scene, f"carries {handle}", ("list.py", text), f"done {handle}")
+        said = turned(scene, f"carries {handle}", ("list.py", text), f"done {handle}")
         read = changed(scene, since)
-        self.assertNotIn("office hours", read)  # the line outside the plan is context, never the change or the account
+        self.assertNotIn("office hours", read)  # the line outside the plan is context, never the change
         self.assertIn("The list module sorts notes.", read)
         self.assertIn(words.outside_plan(1), said)
 
     def test_a_piece_done_again_takes_none_of_an_earlier_turns_work_outside_the_plan(self):
         for other in (False, True):
             with self.subTest(another_session=other):
-                scene, handle = obeying(self)
-                steps(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n"), f"done {handle}")
-                said = steps(scene, ("rules.py", OUTSIDE))  # no piece carried: outside the plan
+                scene, handle = judging(self)
+                turned(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n"), f"done {handle}")
+                said = turned(scene, ("rules.py", OUTSIDE))  # no piece carried: outside the plan
                 self.assertIn(words.outside_plan(1), said)
                 if other:
                     scene.session = f"{scene.session}-next"
-                since = len(scene.calls("claude"))
-                said = steps(scene, f"carries {handle}", ("rules.py", OUTSIDE + MINE), f"done {handle}")
+                since = len(scene.calls())
+                said = turned(scene, f"carries {handle}", ("rules.py", OUTSIDE + MINE), f"done {handle}")
                 read = changed(scene, since)
-                self.assertNotIn("office hours", read)  # not in the change given, and no line of the account tells it
+                self.assertNotIn("office hours", read)  # not in the change given
                 self.assertIn("The list module sorts notes.", read)  # the line it changed while carried is its own
                 self.assertIn(words.outside_plan(1), said)  # still outside, in the words it was first told by
 
     def test_work_before_the_first_carries_of_a_turn_stays_outside_the_plan(self):
-        scene, handle = obeying(self)
-        said = steps(
+        scene, handle = judging(self)
+        said = turned(
             scene,
             ("rules.py", OUTSIDE),
             f"carries {handle}",
@@ -257,17 +210,17 @@ class OutsideThePlanTests(unittest.TestCase):
         self.assertIn("The list module sorts notes.", given(scene))
 
     def test_work_before_the_prompt_is_no_turns_and_no_pieces(self):
-        scene, handle = obeying(self)
+        scene, handle = judging(self)
         scene.write("rules.py", OUTSIDE)  # another hand's edit between turns, before the prompt
-        steps(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n" + MINE), f"done {handle}")
+        turned(scene, f"carries {handle}", ("list.py", "notes = sorted(notes)\n" + MINE), f"done {handle}")
         read = given(scene)
         self.assertNotIn("office hours", read)
         self.assertIn("The list module sorts notes.", read)
 
     def test_a_piece_that_changed_no_line_while_carried_has_no_work_of_its_own(self):
-        scene, handle = obeying(self)
-        said = steps(scene, f"carries {handle}", f"done {handle}")  # nothing changed, and no work waits for it
-        self.assertIn(words.read_line(R, "unread", "fulfilled", words.NO_WORK), said)  # its part: nothing to read
+        scene, handle = judging(self)
+        said = turned(scene, f"carries {handle}", f"done {handle}")  # nothing changed, and no work waits for it
+        self.assertIn(words.read_line(P, "unreviewed", "fulfilled", words.NO_WORK), said)  # nothing to ask about
 
     def test_a_piece_that_changed_no_line_while_carried_holds_no_file_another_piece_changes(self):
         scene, handle = windows(self)
@@ -277,8 +230,8 @@ class OutsideThePlanTests(unittest.TestCase):
 
 
 class TakenOverTests(unittest.TestCase):
-    """A piece whose every line later work rewrote in another piece's window owns no line, so its row is never read:
-    the block says so under its task, with the pieces whose windows took its lines over."""
+    """A piece whose every line later work rewrote in another piece's window owns no line, so its row is not
+    reviewed: the block says so under its task, with the pieces whose windows took its lines over."""
 
     def test_a_piece_whose_lines_another_window_rewrote_is_told_taken_over_by_that_piece(self):
         task, first, second = (
@@ -297,17 +250,18 @@ class TakenOverTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")  # the person's switch, taken
         code, said = scene.approving(ident, "--ticked", "0,1,2")
         self.assertEqual(code, 0, said)
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        scene.fakes()
         handle = {said: handle_for(scene, said) for said in (first, second)}
-        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
         self.assertEqual(scene.standing("", first).tension, "fulfilled")
-        steps(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
-        block = scene.person(lambda: scene.done(first)).splitlines()  # done again, as open again asks: never read
+        turned(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
+        block = scene.person(lambda: scene.done(first)).splitlines()  # done again, as open again asks
         row = f"{first}{words.SEP}{words.taken_over([second])}"
         self.assertEqual(row, f"{first} · work taken over by «{second}»")
         found = [line for line in block if line.endswith(row)]
         self.assertEqual(len(found), 1, block)
-        self.assertEqual(found[0].split()[:3], ["!", *words.STATE_NOT_READ.split()])
+        self.assertEqual(found[0].split()[:3], ["!", *words.STATE_NOT_REVIEWED.split()])
+        self.assertEqual(len(scene.calls()), 2)  # nothing of its own to ask about
 
     def _two(self, first_text, second_text):
         """The task and its two pieces approved with the check on; the first's work, then the second's rewrite."""
@@ -327,10 +281,10 @@ class TakenOverTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         code, said = scene.approving(ident, "--ticked", "0,1,2")
         self.assertEqual(code, 0, said)
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        scene.fakes()
         handle = {said: handle_for(scene, said) for said in (first, second)}
-        steps(scene, f"carries {handle[first]}", ("list.py", first_text), f"done {handle[first]}")
-        steps(scene, f"carries {handle[second]}", ("list.py", second_text), f"done {handle[second]}")
+        turned(scene, f"carries {handle[first]}", ("list.py", first_text), f"done {handle[first]}")
+        turned(scene, f"carries {handle[second]}", ("list.py", second_text), f"done {handle[second]}")
         return scene, first, second
 
     def _pair(self, extra=False):
@@ -348,23 +302,23 @@ class TakenOverTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         code, said = scene.approving(ident, "--ticked", ",".join(str(n) for n in range(len(items))))
         self.assertEqual(code, 0, said)
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        scene.fakes()
         return scene, first, second, {said: handle_for(scene, said) for said in (first, second)}
 
     def test_an_extra_whose_lines_another_window_rewrote_says_by_whom_on_its_own_line(self):
         scene, first, second, handle = self._pair(extra=True)
-        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
-        steps(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
+        turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        turned(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
         block = scene.person(lambda: scene.done(first)).splitlines()
         found = [line for line in block if line.endswith(f"{first}{words.SEP}{words.taken_over([second])}")]
         self.assertEqual(len(found), 1, block)  # why, on the extra's own line, as it has no row under it
-        self.assertEqual(found[0].split()[:2], ["·", words.OPEN], block)
+        self.assertEqual(found[0].split()[:3], ["!", *words.STATE_NOT_REVIEWED.split()], block)
 
     def test_a_piece_whose_file_another_window_made_too_large_to_follow_is_taken_over_by_it(self):
         scene, first, second, handle = self._pair()
-        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\n"), f"done {handle[first]}")
+        turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\n"), f"done {handle[first]}")
         large = "b = 2\n" * (work.TEXT_BYTES // 6 + 1)  # past the bound: held whole by the window that wrote it
-        steps(scene, f"carries {handle[second]}", ("list.py", large), f"done {handle[second]}")
+        turned(scene, f"carries {handle[second]}", ("list.py", large), f"done {handle[second]}")
         block = scene.person(lambda: scene.done(first)).splitlines()
         row = f"{first}{words.SEP}{words.taken_over([second])}"
         self.assertEqual(len([line for line in block if line.endswith(row)]), 1, block)
@@ -393,7 +347,7 @@ class TakenOverTests(unittest.TestCase):
 
     def test_a_piece_whose_file_another_window_deleted_is_worked_out_without_a_fault(self):
         scene, first, second, handle = self._pair()
-        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
         said = self._by(scene, handle[second], lambda: (scene.project / "list.py").unlink())
         own, takers = self._stands(scene, first, said)
         self.assertEqual(own, frozenset({"list.py"}))  # a path gone stays its own, so it is never taken over
@@ -401,7 +355,7 @@ class TakenOverTests(unittest.TestCase):
 
     def test_a_piece_whose_file_another_window_made_a_link_is_worked_out_without_a_fault(self):
         scene, first, second, handle = self._pair()
-        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
 
         def linked():
             (scene.project / "list.py").unlink()
@@ -415,15 +369,15 @@ class TakenOverTests(unittest.TestCase):
 
     def test_a_piece_whose_file_another_window_made_binary_is_worked_out_without_a_fault(self):
         scene, first, second, handle = self._pair()
-        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
         said = self._by(scene, handle[second], lambda: (scene.project / "list.py").write_bytes(b"\x00\x01\x02\x00"))
         own, takers = self._stands(scene, first, said)
         self.assertEqual((own, takers), (frozenset(), [row_id(scene, second)]))  # held whole by its writer
 
     def test_a_row_not_read_with_a_filter_not_trusted_tells_the_filter_and_raises_nothing(self):
         scene, first, second, handle = self._pair()
-        steps(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
-        steps(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
+        turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
+        turned(scene, f"carries {handle[second]}", ("list.py", "a = 2\nb = 2\n"), f"done {handle[second]}")
         scene.git("config", "filter.wash.clean", "cat")  # a filter the person never trusted: no snapshot is taken
         scene.write(".gitattributes", "* filter=wash\n")
         said = scene.turn(lambda: None)
@@ -467,75 +421,12 @@ class TakenOverTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         code, said = scene.approving(ident, "--ticked", "0,1")
         self.assertEqual(code, 0, said)
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        scene.fakes()
         handle = handle_for(scene, first)
-        block = "\n".join(steps(scene, f"carries {handle}", ("list.py", "\n\n"), f"done {handle}"))
+        block = "\n".join(turned(scene, f"carries {handle}", ("list.py", "\n\n"), f"done {handle}"))
         self.assertIn(words.NO_WORK, block)  # no work of its own: never «taken over», as no piece wrote in its place
         self.assertNotIn("taken over", block)
         self.assertTrue(ok.exists())  # its command ran all the same
-
-
-class ReadAgainstTests(unittest.TestCase):
-    """A row not seen or not sure: the agent alone is given the lines of what changed it was read against, once a
-    piece, cut past a bound; the person's block is as it was."""
-
-    def _read(self, said):
-        task, first = "Notes are kept in order.", "The list keeps notes in the order they came."
-        rows = ("A note added later is listed after an earlier one.", "Each note is listed with the time it was added.")
-        scene = Scene(self)
-        items = [
-            declared("T", task),
-            entry("A1", rows[0], rests=[on_item("T")]),
-            entry("B1", rows[1], rests=[on_item("T")]),
-        ]
-        ident = scene.propose(lay(items, [(first, ["A1", "B1"])]))["id"]
-        machine.set_switch(scene.where, True)
-        scene.hook("UserPromptSubmit", prompt="On.")
-        code, said_ = scene.approving(ident, "--ticked", "0,1")
-        self.assertEqual(code, 0, said_)
-        scene.fakes(claude={"result": said}, gadfly={"readers": {"reading-": "waver"}})  # readers disagree
-        handle = handle_for(scene, first)
-        person = "\n".join(steps(scene, f"carries {handle}", ("list.py", "a = 1\n"), f"done {handle}"))
-        turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
-        return rows, turn.get("aside") or [], person
-
-    def test_two_rows_of_one_piece_bring_the_lines_once_to_the_agent_alone(self):
-        rows, aside, person = self._read(SAID)
-        lead = words.read_against(list(rows))
-        self.assertEqual(lead, f"frame-loop · «{rows[0]}», «{rows[1]}» read against these lines of what changed:")
-        self.assertEqual(aside.count(lead), 1)  # once a piece, its two rows named in one lead
-        under = aside[aside.index(lead) + 1 :]
-        for line in ("Notes are kept in the order they came.", "A test lists them."):
-            self.assertEqual(under.count(f"  {line}"), 1)
-        self.assertNotIn(lead, person)  # the person's block as it was
-        self.assertNotIn("A test lists them.", person)
-
-    def test_an_account_past_the_bound_is_cut_with_how_many_more(self):
-        long = "\n".join(f"{n}. Note {n} is shown in the list." for n in range(1, reading.HINT_LINES + 8))
-        rows, aside, _ = self._read(long)
-        lead = aside.index(words.read_against(list(rows)))
-        told = aside[lead + 1 : lead + 1 + reading.HINT_LINES + 1]
-        self.assertEqual(len([line for line in told if line.startswith("  Note")]), reading.HINT_LINES)
-        self.assertEqual(told[-1], words.DRIFT_MORE.format(n=7))
-
-
-class AgainstTests(unittest.TestCase):
-    def test_a_row_read_as_failed_brings_its_lines_to_the_agent_alone(self):
-        with mock.patch.object(Scene, "fakes", _failing(Scene.fakes)):  # its scene, every reader answering no
-            rows, aside, person = ReadAgainstTests._read(self, SAID)
-        lead = words.read_against(list(rows))
-        self.assertEqual(aside.count(lead), 1)
-        self.assertIn("  Notes are kept in the order they came.", aside)
-        self.assertNotIn(lead, person)
-
-
-def _failing(fakes):
-    """The stand-ins as `_read` sets them, every reader answering no: each row read as failed."""
-
-    def given(self, claude=None, gadfly=None):
-        return fakes(self, claude=claude, gadfly={**(gadfly or {}), "readers": {"reading-": "gap"}})
-
-    return given
 
 
 def tensions(scene) -> dict:
@@ -545,7 +436,7 @@ def tensions(scene) -> dict:
 
 class UpgradeTests(unittest.TestCase):
     """A project the release before this one judged, loaded under this one: an upgrade opens nothing it passed and
-    asks for no reading again, its records read as they stand."""
+    asks for no review again, its records read as they stand."""
 
     def test_pieces_main_passed_in_one_file_beside_a_line_outside_both_stand_passed(self):
         scene, handle = windows(self)
@@ -570,21 +461,21 @@ class UpgradeTests(unittest.TestCase):
         windowed(scene, ("shared.py", "a = 0\nb = 1\nc = 2\nd = 3\n"))  # and a line outside every piece
         self.assertEqual(tensions(scene), before)
 
-    def test_a_piece_main_read_in_a_file_with_a_line_outside_it_is_read_again_never(self):
-        scene, handle = obeying(self)
+    def test_a_piece_judged_by_main_beside_a_line_outside_it_is_never_asked_about_again(self):
+        scene, handle = judging(self)
         with mock.patch.object(piece, "address", piece.legacy_address):
-            steps(scene, ("list.py", "notes = []\n"))  # a line outside the piece
-            steps(
+            turned(scene, ("list.py", "notes = []\n"))  # a line outside the piece
+            turned(
                 scene, f"carries {handle}", ("list.py", "notes = []\nnotes = sorted(notes)\n" + MINE), f"done {handle}"
             )
-            before, asked_ = tensions(scene), len(asked(scene, "reading-"))
+            before, asked_ = tensions(scene), len(scene.calls())
         self.assertEqual(before[("", row_id(scene, P))], "fulfilled")
-        steps(scene)  # a turn's end under this release, nothing changed
+        turned(scene)  # a turn's end under this release, nothing changed
         self.assertEqual(tensions(scene), before)
-        self.assertEqual(len(asked(scene, "reading-")), asked_)  # no reader asked again
-        steps(scene, ("list.py", "notes = []\nnotes = sorted(notes)\n" + MINE + "x = 1\n"))  # a line outside it
+        self.assertEqual(len(scene.calls()), asked_)  # nothing asked again
+        turned(scene, ("list.py", "notes = []\nnotes = sorted(notes)\n" + MINE + "x = 1\n"))  # a line outside it
         self.assertEqual(tensions(scene), before)
-        self.assertEqual(len(asked(scene, "reading-")), asked_)
+        self.assertEqual(len(scene.calls()), asked_)
 
     def upgraded(self):
         """Pieces P and Q, with P done under the release before this one, and the line outside both before it."""
@@ -694,7 +585,7 @@ class AgentTests(unittest.TestCase):
     that piece; after its session's turn ended, for no piece."""
 
     def test_an_agents_change_inside_a_pieces_window_counts_for_that_piece(self):
-        scene, handle = obeying(self)
+        scene, handle = judging(self)
 
         def change():
             scene.shell(f": frame-loop carries {handle}", call="agent-0")
@@ -707,20 +598,20 @@ class AgentTests(unittest.TestCase):
         self.assertIn("The list module sorts notes.", given(scene))
 
     def test_an_agents_change_landing_after_its_turn_ended_is_no_pieces(self):
-        scene, handle = obeying(self)
+        scene, handle = judging(self)
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.shell(f": frame-loop carries {handle}", call="agent-3")
         scene.hook("PreToolUse", tool_name="Agent", tool_use_id="agent-4", tool_input={})  # it runs on
         scene.hook("Stop", stop_hook_active=False)  # the turn ends while the agent runs
         scene.write("rules.py", OUTSIDE)  # what the agent changes after that end
         scene.hook("PostToolUse", tool_name="Agent", tool_use_id="agent-4", tool_input={}, tool_response={})
-        steps(scene, f"carries {handle}", f"done {handle}")
+        turned(scene, f"carries {handle}", f"done {handle}")
         self.assertNotIn("office hours", given(scene))
 
 
 class StartedTests(unittest.TestCase):
     def test_a_turns_end_checks_the_project_the_session_started_in_wherever_its_shell_stands(self):
-        scene, _ = obeying(self)
+        scene, _ = judging(self)
         other = scene.outside / "elsewhere"
         other.mkdir()
         subprocess.run(["git", "init", "-q", str(other)], check=True)  # another repository the shell moves into
@@ -738,14 +629,14 @@ class DeclaredLateTests(unittest.TestCase):
     next, in whichever turn that is; work done while no approved plan has a piece open stays outside for good."""
 
     def test_work_of_a_turn_with_no_marker_is_taken_by_no_piece_carried_later(self):
-        scene, handle = obeying(self)
-        said = steps(scene, ("list.py", "notes = sorted(notes)\n" + MINE))  # built, and nothing declared
+        scene, handle = judging(self)
+        said = turned(scene, ("list.py", "notes = sorted(notes)\n" + MINE))  # built, and nothing declared
         self.assertIn(words.not_linked(1), said)  # not checked
-        steps(scene, f"carries {handle}", f"done {handle}")  # declared a turn late, nothing changed in it
+        turned(scene, f"carries {handle}", f"done {handle}")  # declared a turn late, nothing changed in it
         held = chain(scene)
         owners = piece.owners_at(scene.project, scene.where, held.snaps[-1].tree)
         self.assertTrue(piece.outside(owners, "list.py"))  # still no piece's: the piece carried later did not change it
-        self.assertNotIn("The list module sorts notes.", given(scene))  # and never read as the piece's work
+        self.assertNotIn("The list module sorts notes.", given(scene))  # and never judged as the piece's work
         self.assertNotEqual(scene.standing("", P).tension, "fulfilled")
 
     def test_work_while_no_plan_has_a_piece_open_is_taken_by_no_plan_approved_after(self):
@@ -758,7 +649,7 @@ class DeclaredLateTests(unittest.TestCase):
         ok = scene.outside / "ok-later"
         ok.write_text("yes\n", "utf-8")
         scene.picked(one(later, "L1", {"words": "The later check holds.", "command": f"test -f {ok}"}), "--ticked", "0")
-        named = reading.handles(claims.load(scene.project))[("", row_id(scene, later))]
+        named = steps.handles(claims.load(scene.project))[("", row_id(scene, later))]
         windowed(scene, f"carries {named}", f"done {named}")
         held = chain(scene)
         self.assertTrue(piece.outside(piece.owners_at(scene.project, scene.where, held.snaps[-1].tree), "rules.py"))

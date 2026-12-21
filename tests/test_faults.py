@@ -9,12 +9,13 @@ import os
 import unittest
 from unittest import mock
 
+from reviewed import asked
 from scene import C, D, Scene, alert, claim, entry, frame, lay, plan, shop, shown, texts
 from test_hooks import earlier
-from test_judged import asked, judging
+from test_judged import judging
 from test_pieces import P, approved
 
-from frameloop import claims, hooks, machine, reading, words
+from frameloop import claims, hooks, machine, steps, words
 
 
 def row_id(scene, said, place=""):
@@ -24,7 +25,7 @@ def row_id(scene, said, place=""):
 
 
 def handle_for(scene, said, place=""):
-    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+    return steps.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
 
 
 def plan_of(scene, said, place=""):
@@ -265,11 +266,11 @@ class RefusalTests(unittest.TestCase):
 class MidWorkPromptTests(unittest.TestCase):
     """A prompt event in the middle of a turn's work, as a background task's ending the host hands the session, or a
     line the person sends while the session works, moves nothing: a turn begins at its session's first prompt since
-    its last turn's end, so a piece declared done is read at the turn's end whatever arrived between."""
+    its last turn's end, so a piece declared done is reviewed at the turn's end whatever arrived between."""
 
-    def read_whole(self, scene, kept=0):
+    def reviewed_whole(self, scene, kept=0):
         said = scene.ended()
-        self.assertTrue(asked(scene, "reading-"), said)  # its parts read: its work is the turn's
+        self.assertTrue(asked(scene), said)  # its rows asked about: its work is the turn's
         if kept:  # work an earlier turn's end told outside the plan stays told, and this turn's is never added
             self.assertIn(words.not_linked(kept), said.splitlines())
         else:
@@ -283,7 +284,7 @@ class MidWorkPromptTests(unittest.TestCase):
         scene.write("list.py", "notes = sorted(notes)\n")  # all the work, and the piece done, first
         scene.shell(f": frame-loop done {handle}", call="done")
         scene.hook("UserPromptSubmit", prompt="<task-notification>tests passed</task-notification>")  # mid-work
-        self.read_whole(scene)
+        self.reviewed_whole(scene)
 
     def test_a_background_tasks_ending_after_an_earlier_turns_end(self):
         scene, handle = judging(self)
@@ -293,7 +294,7 @@ class MidWorkPromptTests(unittest.TestCase):
         scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop done {handle}", call="done")
         scene.hook("UserPromptSubmit", prompt="<task-notification>tests passed</task-notification>")  # mid-work
-        self.read_whole(scene, kept=1)  # the README the turn before changed with no piece carried: no piece's
+        self.reviewed_whole(scene, kept=1)  # the README the turn before changed with no piece carried: no piece's
 
     def test_a_line_the_person_sends_between_a_carries_and_a_done(self):
         scene, handle = judging(self)
@@ -302,7 +303,7 @@ class MidWorkPromptTests(unittest.TestCase):
         scene.write("list.py", "notes = sorted(notes)\n")
         scene.hook("UserPromptSubmit", prompt="And keep the old ones too.")  # the person, while the session works
         scene.shell(f": frame-loop done {handle}", call="done")
-        self.read_whole(scene)
+        self.reviewed_whole(scene)
 
 
 class StandAsideTests(unittest.TestCase):

@@ -1,5 +1,5 @@
 {
- "block": "frame-loop · none of 2 tasks passed\n  1 file’s changes weren’t linked to a task",
+ "block": "frame-loop · 2 tasks open\n  1 file’s changes weren’t linked to a task",
  "chain": [
   [
    "ed0814c9da0519159c8821e1faa7b97cc1d3aead",
@@ -136,7 +136,8 @@
   "tension": {
    "fulfilled": 0,
    "open": 2,
-   "rest": 0
+   "rest": 0,
+   "unreviewed": 0
   },
   "unapproved": null,
   "units": {
@@ -310,18 +311,17 @@
    false,
    true,
    false,
-   {
-    "outcome": "silent"
-   },
-   true,
+   null,
    [
     [
      "The help for the clock lists the --dash flag.",
-     "rests"
+     "rests",
+     null
     ],
     [
      "The usage lines at the top of the clock show the --dash flag.",
-     "silent"
+     null,
+     null
     ]
    ],
    [
@@ -339,7 +339,8 @@
     ]
    ],
    false,
-   []
+   [],
+   false
   ],
   " ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26": [
    true,
@@ -347,14 +348,15 @@
    false,
    false,
    null,
-   true,
    [
     [
      "The help for the clock lists the --shout flag.",
+     null,
      null
     ],
     [
      "The usage lines at the top of the clock show the --shout flag.",
+     null,
      null
     ]
    ],
@@ -373,20 +375,21 @@
     ]
    ],
    false,
-   []
+   [],
+   false
   ]
  },
  "standing": {
   " 1333237b8f2e0199a66bff808adf4200199361d7aad7be134d55758a0fddc532": [
-   "open",
-   true
+   "unread",
+   false
   ],
   " ffdee8ec7d90fe5eb78d6b283be49f2e37a0d8d4f24056b47418176289675d26": [
    "opened",
    false
   ]
  },
- "status": "frame-loop · plan · check on\nAt the root:\n- open: The clock can shout the time. · open again\n  handle: ffdee8\n- open · against its prediction (passed): The clock can print a dash.\n  handle: 133323\n- command, ticked by the person: --shout prints the time followed by an exclamation mark. (python3 -m unittest test_clock)\n- command, ticked by the person: Running the clock with --shout prints HH:MM! on one line. (python3 -m unittest test_clock)\n- command, ticked by the person: Every existing clock test still passes. (python3 -m unittest test_clock)\n- command, ticked by the person: --dash prints a single dash. (python3 -m unittest test_clock)\n- command, ticked by the person: Running the clock with --dash prints - alone on one line. (python3 -m unittest test_clock)\n- command, ticked by the person: Every other clock test still passes. (python3 -m unittest test_clock)",
+ "status": "frame-loop · plan · check on\nAt the root:\n- open: The clock can shout the time. · open again\n  handle: ffdee8\n- not read: The clock can print a dash.\n  handle: 133323\n- command, ticked by the person: --shout prints the time followed by an exclamation mark. (python3 -m unittest test_clock)\n- command, ticked by the person: Running the clock with --shout prints HH:MM! on one line. (python3 -m unittest test_clock)\n- command, ticked by the person: Every existing clock test still passes. (python3 -m unittest test_clock)\n- command, ticked by the person: --dash prints a single dash. (python3 -m unittest test_clock)\n- command, ticked by the person: Running the clock with --dash prints - alone on one line. (python3 -m unittest test_clock)\n- command, ticked by the person: Every other clock test still passes. (python3 -m unittest test_clock)",
  "work": {
   "blank": [],
   "changes": {

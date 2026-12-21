@@ -1,8 +1,8 @@
 #!/bin/sh
 # Branch coverage of frameloop/ under the whole suite, the hooks' own processes included, and
 # the floor in .coveragerc. Coverage lives in a venv of its own under tests/.work, with a
-# startup hook that only that venv's Python loads: the plugin itself needs nothing, and
-# Gadfly's interpreter, which the suite also runs, is left alone. Python 3.13 or later.
+# startup hook that only that venv's Python loads: the plugin itself needs nothing. Python
+# 3.13 or later.
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
 venv="$root/tests/.work/coverage-venv"

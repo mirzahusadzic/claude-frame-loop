@@ -1,4 +1,4 @@
-"""Up: each claim's tension from the person's ticks and how each piece stands; a row above the pieces due once what
+"""Up: each claim's tension from the person's ticks and how each piece stands; a row above the pieces passed once what
 rests on it passed; and equilibrium.
 
 Nothing here calls anything. Each answer is what the frame files, the ticks and the pieces show now, and nothing is
@@ -9,31 +9,34 @@ from __future__ import annotations
 
 from typing import NamedTuple, Optional
 
-from frameloop import approval, claims, ledger
+from frameloop import approval, claims, ledger, words
 
-CLOSED = ("fulfilled", "rest")
+# Where nothing is open: passed, closed by the person, or documents alone, which settle by their commands unread.
+CLOSED = ("fulfilled", "rest", "documents")
+# Where the work is asked nothing more: closed, or not reviewed, which a plan may finish with and is never ready with.
+SETTLED = (*CLOSED, "unreviewed")
 
 
 class Standing(NamedTuple):
-    tension: str  # open, unread, opened, fulfilled, rest, or project: not ticked by the person
-    mismatch: bool  # a reading that stands goes against the claim's prediction
+    tension: str  # open, unread, opened, fulfilled, unreviewed, rest, documents, or project: not the person's
+    mismatch: bool  # an answer that stands goes against the claim's prediction
 
 
 class Piece(NamedTuple):
-    """How a row of a piece stands now, as the chain and the kept readings show it: its piece declared done, its
+    """How a row of a piece stands now, as the chain and the kept reviews show it: its piece declared done, its
     piece's address moved since that done, every command of it held at the address now, a command of it failing at
-    its last run, the row's kept reading at the address now that stands, and whether the row was ever judged."""
+    its last run, and what was answered for the row at the address now, by its `outcome` and `why`."""
 
     done: bool
     moved: bool
     checked: bool
     failing: bool
-    reading: Optional[dict]
-    ever: bool
-    parts: tuple = ()  # each part it reads, as (words, its reading's outcome at the address now, or None)
+    answer: Optional[dict]
+    parts: tuple = ()  # each row its review answers for, as (words, what stands at the address now or None, why)
     held: tuple = ()  # each command of it, as (words, whether it held at the address now)
     across: bool = False  # opened across a contract of its plan that did not hold at its last run
-    closed: tuple = ()  # the words of each part the person closed as it stands: never read, settled for the row above
+    closed: tuple = ()  # the words of each row the person closed as it stands: never asked, settled for the task above
+    documents: bool = False  # done, not moved, and its own work documents alone: never reviewed (`piece.documents`)
 
 
 def standings(
@@ -44,10 +47,10 @@ def standings(
     failing: frozenset = frozenset(),
     pieces: Optional[dict] = None,
 ) -> dict:
-    """Each claim's standing by (place, claim id). With the reading off nothing is fulfilled. A row of a piece stands
-    with its piece (`pieces`), a row above the pieces by its own reading once it is due, and a row of no piece known
-    is unread. A place whose claims or holds are not the set the person ticked there opens every claim of theirs it
-    holds, and so does each place in `failing`, where a path rule did not hold at its last change, until it holds."""
+    """Each claim's standing by (place, claim id). With the check off nothing is fulfilled. A row of a piece stands
+    with its piece (`pieces`), a row above the pieces by the pieces under it, and a row of no piece known is unread. A
+    place whose claims or holds are not the set the person ticked there opens every claim of theirs it holds, and so
+    does each place in `failing`, where a path rule did not hold at its last change, until it holds."""
     shown: dict = {}
     sets = sets or {}
     reaches: dict = {}  # each frame's reach, built once however many rows above it holds
@@ -58,26 +61,32 @@ def standings(
         if not approval.claim_is_persons(ticks, place, frame, claim):
             return Standing("project", False)
         if claim["state"] != "open":
-            return Standing(claim["state"], False)
+            return Standing("unreviewed" if accepted(claim) else claim["state"], False)
         if claims.drift(frame, sets.get(place)) or place in failing:
             return Standing("open", False)
         if place not in reaches:
             reaches[place], closed[place] = ledger.reach(frame), tasks(frame)
         if claim["owner"] == "parts":
-            due_ = on and due(place, frame, claim, pieces or {}, reaches[place])
-            return above_standing((pieces or {}).get((place, cid)), due_, ledger.self_checked(frame, claim))
+            return Standing(above(place, frame, claim, pieces or {}, reaches[place]) if on else "open", False)
         row = piece_row(frame, claim)
         if row is not None and spent(frame, row, reaches[place], closed[place]):
             return Standing("rest", False)  # its every row above closed by the person: it opens no more
         if (place, cid) in (pieces or {}):
             return piece_standing(pieces[(place, cid)], claim, on)
-        return Standing("unread", False)  # no piece known: with the reading off, as no snapshot was made
+        return Standing("unread", False)  # no piece known: with the check off, as no snapshot was made
 
     for place in sorted(tree.frames):
         frame = tree.frames[place]
         for claim in sorted(frame["claims"], key=lambda each: each["owner"] == "parts"):  # a row above its pieces last
             shown[(place, claims.row_id(place, claim))] = standing(place, frame, claim)
     return shown
+
+
+def accepted(row: dict) -> bool:
+    """Whether the person took a step too large to review as it stands, which its ground says: closed by them, and
+    never told as passed, so what rests on it reads not reviewed."""
+    lead = words.ACCEPTED.split("{")[0]
+    return row["state"] == "rest" and row.get("whose") == "person" and str(row.get("ground")).startswith(lead)
 
 
 def _items(frame: dict, row: dict) -> list[tuple]:
@@ -92,16 +101,21 @@ def _items(frame: dict, row: dict) -> list[tuple]:
     return parts + held
 
 
-def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict) -> set:
-    """The ids of the rows above that a piece holds open, by its items: each that an item of it rests on, where
-    the piece is not done, moved since its done or failing a command, or that item did not pass there. A part read
-    passes where its reading rests, a command where it held; a part that needs opening passes nothing, and a risk the
-    person took holds nothing. A row above it rests on through no item of its own, it holds until every row of it
-    passed, as a piece whole. None where the person closed the piece, as a risk they took."""
+def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict, answered: tuple = ("rests",)) -> set:
+    """The ids of the rows above that a piece holds open, by its items: each that an item of it rests on, where the
+    piece is not done, moved since its done or failing a command, or that item did not pass there. A row its review
+    answers for passes where what stands for it is one of `answered`, a command where it held; a row that needs
+    opening passes nothing, and a risk the person took holds nothing, nor a row of a piece of documents alone. A row
+    above it rests on through no item of its own, it holds until every row of it passed, as a piece whole. None where
+    the person closed the piece, as a risk they took; all of them where they took it with no review, unless
+    `answered` counts one not reviewed."""
     if row["state"] == "rest":
-        return set()
+        if not accepted(row) or "unreviewed" in answered:
+            return set()
+        return _rests(row).union(*(reach.get(ident, set()) for ident, _, _ in _items(frame, row)))
     now = pieces.get((place, claims.row_id(place, row)))
-    outcome, held = (dict(now.parts), dict(now.held)) if now is not None else ({}, {})
+    outcome = {said: found for said, found, _ in now.parts} if now is not None else {}
+    held = dict(now.held) if now is not None else {}
     shut = set(now.closed) if now is not None else set()
     found, reached = set(), set()
     for ident, is_part, item in _items(frame, row):
@@ -112,12 +126,14 @@ def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict) -> se
             if item["role"] == "unknown":  # a risk the person took
                 continue
             ok = False  # it needs opening into rows that can be checked
+        elif is_part and now is not None and now.documents:  # documents alone: never read, settled by its commands
+            ok = True
         else:
-            ok = outcome.get(item["words"]) == "rests" if is_part else held.get(item["words"], False)
+            ok = outcome.get(item["words"]) in answered if is_part else held.get(item["words"], False)
         if now is None or not now.done or now.moved or now.across or now.failing or not ok:  # opened: all of it
             found |= reach.get(ident, set())
     whole = _rests(row) - reached
-    return found | (whole if whole and not _passed(place, frame, row, pieces) else set())
+    return found | (whole if whole and not _passed(place, frame, row, pieces, answered) else set())
 
 
 def tasks(frame: dict) -> dict:
@@ -162,8 +178,10 @@ def _rests(row: dict) -> set:
     return {ref.get("id") for ref in (row.get("ledger") or {}).get("rests") or []}
 
 
-def _passed(place: str, frame: dict, row: dict, pieces: dict) -> bool:
-    """Whether every row of a piece passed, its own and those put with it."""
+def _passed(place: str, frame: dict, row: dict, pieces: dict, answered: tuple) -> bool:
+    """Whether every row of a piece passed, its own and those put with it, or settled as documents alone, or as not
+    reviewed where that is one of `answered`."""
+    settled = ("fulfilled", "documents", *(["unreviewed"] if "unreviewed" in answered else []))
     rows = [
         row,
         *(
@@ -174,45 +192,41 @@ def _passed(place: str, frame: dict, row: dict, pieces: dict) -> bool:
     ]
     for each in rows:
         now = pieces.get((place, claims.row_id(place, each)))
-        if now is None or piece_standing(now, each, True).tension != "fulfilled":
+        if now is None or piece_standing(now, each, True).tension not in settled:
             return False
     return True
 
 
-def due(place: str, frame: dict, claim: dict, pieces: dict, reach: Optional[dict] = None) -> bool:
-    """A row above the pieces of a frame of pieces is due when one item of the work or more rests on it, at any
-    depth, and no piece holds it open (`holding`): each part or command resting on it passed, whatever else its
-    piece holds."""
+def above(place: str, frame: dict, claim: dict, pieces: dict, reach: Optional[dict] = None) -> str:
+    """How a row above the pieces of a frame stands, by the pieces under it alone, as no model is asked about it:
+    open until an item of the work or more rests on it, at any depth, and no piece holds it open (`holding`), each
+    row or command resting on it passed, whatever else its piece holds; then fulfilled, or documents where every
+    piece under it is documents alone. Where only rows no review could answer for hold it, it is unreviewed."""
     ident = (claim.get("ledger") or {}).get("id")
     reach = reach if reach is not None else ledger.reach(frame)  # built once by a caller that asks for many
-    rows = [each for each in frame["claims"] if each["owner"] == "work" and each["narrows"] is None]
     resting = [
         each
-        for each in rows
+        for each in frame["claims"]
+        if each["owner"] == "work" and each["narrows"] is None
         if ident in _rests(each) or any(ident in reach.get(at, set()) for at, _, _ in _items(frame, each))
     ]
-    return bool(resting) and not any(ident in holding(place, frame, each, pieces, reach) for each in resting)
-
-
-def above_standing(now: Optional[Piece], due: bool, own: bool = False) -> Standing:
-    """A row above the pieces: open until it is due, every piece resting on it passed; then fulfilled where its own
-    reading at its address now rests, open where that reading does not, and unread before it is read. No row above
-    passes by its pieces alone, but one with a check of its own (`own`, `ledger.self_checked`): due, its check and
-    all resting on it passed, it is fulfilled, and no reading of its words, before or since, counts."""
-    if not due:
-        return Standing("open", False)
-    if own:
-        return Standing("fulfilled", False)
-    if now is None or now.reading is None or now.reading["outcome"] == "unread":
-        return Standing("unread", False)
-    return Standing("fulfilled" if now.reading["outcome"] == "rests" else "open", False)
+    if not resting:
+        return "open"
+    if any(ident in holding(place, frame, each, pieces, reach) for each in resting):
+        given = ("rests", "unreviewed")
+        held = any(ident in holding(place, frame, each, pieces, reach, given) for each in resting)
+        return "open" if held else "unreviewed"
+    known = [pieces.get((place, claims.row_id(place, each))) for each in resting]
+    return "documents" if all(now is not None and now.documents for now in known) else "fulfilled"
 
 
 def piece_standing(now: Piece, claim: dict, on: bool) -> Standing:
-    """A row of a piece, read with its piece and never by itself: open where a command of its piece failed; opened
-    where its piece moved since it was done; fulfilled where its piece is done, checked and its reading at the
-    address now rests, open where that reading does not; unread otherwise, and always with the reading off but where
-    a change opened it."""
+    """A row of a piece, reviewed with its piece and never by itself: open where a command of its piece failed; opened
+    where its piece moved since it was done; documents where its piece is done, its own work documents alone and its
+    commands held, never reviewed and never passed; fulfilled where its piece is done, checked and every row of it
+    was answered yes at the address now, open where one was answered no or its change was too large to review, and
+    unreviewed where no review could be made; unread otherwise, and always with the check off but where a change
+    opened it."""
     if now.failing:
         return Standing("open", False)
     if now.moved:
@@ -220,13 +234,15 @@ def piece_standing(now: Piece, claim: dict, on: bool) -> Standing:
     rows = {part["words"] for part in (claim.get("ledger") or {}).get("parts") or []}
     if rows and rows <= set(now.closed) and not now.held:  # every row closed by the person, no command to hold it:
         return Standing("rest", False)  # closed by them, as a risk they took
-    if claim["step"] is None:  # a piece its commands alone show: it passes as they hold at its done, with no reading;
+    if now.documents and now.checked:  # no model reads a document: it settles by its commands, whatever the switch
+        return Standing("documents", False)
+    if claim["step"] is None:  # a piece its commands alone show: it passes as they hold at its done, with no review;
         # one with no command shows nothing, so it never passes so
         return Standing("fulfilled" if on and now.done and now.checked and now.held else "unread", False)
-    if not on or not now.done or not now.checked or now.reading is None or now.reading["outcome"] == "unread":
+    if not on or not now.done or not now.checked or now.answer is None or now.answer["outcome"] == "unread":
         return Standing("unread", False)
-    tension = "fulfilled" if now.reading["outcome"] == "rests" else "open"
-    return Standing(tension, tension != claim["predicts"])
+    tension = {"rests": "fulfilled", "unreviewed": "unreviewed"}.get(now.answer["outcome"], "open")
+    return Standing(tension, tension not in ("unreviewed", claim["predicts"]))
 
 
 def ready(

@@ -42,18 +42,10 @@ export const approveArgs = (o: Open): string[] => {
 
 // A proposal as `show` answers it, with the digest it was shown by, the switch of the check as it read it, and each
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
-// `reads`: for a plan, how many parts and tasks its check reads, and about how many reader calls, as `show` counts them
-export type Reads = { parts: number; tasks: number; calls: number }
 // `revision`: for a plan laid out again, the checks its plan held before, read as a proposal's are, and the tasks and
 // commands it adds, revises and carries, each as [tasks, commands]
-export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; reads?: Reads; revision?: Revision }
+export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
-export const readsOf = (x: unknown): Reads | undefined => {
-  if (x === null || typeof x !== 'object' || Array.isArray(x)) return undefined
-  const v = x as Record<string, unknown>
-  const reads = { parts: count(v.parts), tasks: count(v.tasks), calls: count(v.calls) }
-  return reads.parts || reads.tasks || reads.calls ? reads : undefined
-}
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
 export const revisionOf = (x: unknown): Revision | undefined => {
   if (x === null || typeof x !== 'object' || Array.isArray(x)) return undefined
@@ -69,7 +61,7 @@ export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
   return proposal && typeof out?.shown === 'string'
-    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: leavesOf(out.leaves), ...(readsOf(out.reads) ? { reads: readsOf(out.reads) } : {}),
+    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: leavesOf(out.leaves),
       ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }
@@ -303,8 +295,6 @@ const pieceOf = (x: unknown, items: Ledger, above: Set<string>, resolved: Map<st
     under: typeof l.step === 'number' ? list(l.rests).map(obj).map(r => str(r.id)) : [],
     parts: list(l.parts).map(obj).map(part => ({
       words: str(part.words), ask: str(part.ask), under: restingOn(part.rests, items, above, resolved),
-      read: ['seen', 'person'].includes(str(obj(part.check).how)), // as `reading.cost` counts a piece's parts
-      checked: obj(part.check).how === 'seen' ? str(obj(part.check).words) : '', // as `reading.part_claims` reads it
       kind: !str(part.ask) ? ('' as const)
         : obj(part.check).how === 'person' ? ('question' as const)
           : items.get(str(part.id))?.opening === true ? ('open' as const)
@@ -334,12 +324,13 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
   const resting = (x: unknown) => list(x).map(obj).filter(r => r.kind === 'item' && ids.has(str(r.id))).map(r => str(r.id))
   // what rests on each found item: any row, part, check or other found item of the plan
   const a = p.amend === null || typeof p.amend !== 'object' ? null : obj(p.amend)
-  const by = a ? ledger.get(str(a.by)) : undefined // the new command's item, which names the reading it replaces
+  const by = a ? ledger.get(str(a.by)) : undefined // the new command's item, which names the check it replaces
   const rested = new Set([...list(p.items).map(obj).flatMap(i => [...resting(obj(i.ledger).rests), ...list(obj(i.ledger).parts).flatMap(part => resting(obj(part).rests))]),
     ...list(p.holds).flatMap(h => resting(obj(obj(h).ledger).rests)), ...found.flatMap(f => resting(f.rests))])
   return {
     id, kind: str(p.kind), place: str(p.place), items: list(p.items).map(each => itemOf(each, ledger, above, resolved, resting)),
     ...(str(obj(p.ledger).asked) ? { asked: str(obj(p.ledger).asked) } : {}),
+    ...(typeof p.split === 'string' && p.split ? { split: p.split } : {}),
     ...(closesOf(p.closes).length ? { closes: closesOf(p.closes) } : {}),
     holds: list(p.holds).map(holdOf), reason: r && { words: str(r.words), about },
     found: found.map(f => ({
@@ -349,7 +340,7 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
     })),
     ...(a && by ? { amend: {
       target: str(a.target), base: str(a.base), replaces: str(a.replaces), piece: str(a.piece),
-      words: str(by.words), reads: str(obj(by.check).words), command: str(obj(by.check).command),
+      words: str(by.words), command: str(obj(by.check).command),
     } } : {}),
   }
 }

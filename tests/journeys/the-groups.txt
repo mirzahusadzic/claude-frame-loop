@@ -11,7 +11,6 @@ you see        frame-loop · pick · shop
                ❯ 1a  You said order; I take it as the time added. OK?                 │ Review
                You take on by approving
                  1b  Risk: Notes saved before this keep the order they had. OK?       │ Review
-               About 36 reader calls.
                  OK, build it
                y: yes · n: no · enter change · 1–4 groups · h: help · esc close
 
@@ -23,7 +22,6 @@ you see        frame-loop · pick · shop
                  1a  You said order; I take it as the time added. OK?                 │ Yes
                You take on by approving
                  1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes
-               About 36 reader calls.
                ❯ OK, build it
                o: build · enter build · 1–4 groups · h: help · esc close
 
@@ -34,7 +32,6 @@ you see        frame-loop · pick · shop
                  1a  You said order; I take it as the time added. OK?                 │ Yes
                You take on by approving
                  1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes
-               About 36 reader calls.
                ❯ OK, build it
                ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it
                in Decide, round again at either end
@@ -59,7 +56,6 @@ you press     3
 you see        frame-loop · pick · shop
                  1: Decide    2: Work 1  ❯ 3: Found 1    4: Checks 1
                ❯ The list is built in notes.py.                                       notes.py
-               About 36 reader calls.
                  OK, build it
                o: build · enter change · d: details · 1–4 groups · h: help · esc close
 
@@ -67,7 +63,6 @@ you press     4
 you see        frame-loop · pick · shop
                  1: Decide    2: Work 1    3: Found 1  ❯ 4: Checks 1
                ❯ The list tests pass.
-               About 36 reader calls.
                  OK, build it
                n: no · o: build · enter change · d: details · 1–4 groups · h: help · esc close
 
@@ -78,7 +73,6 @@ you see        frame-loop · pick · shop
                ───────────────────────────────────────────────────────────────────────┼───────
                ❯ 1  Notes are listed in the order they came.                          │
                       The list keeps the order notes came in.                         │
-               About 36 reader calls.
                  OK, build it
                n: no · o: build · enter change · 1–4 groups · h: help · esc close
 

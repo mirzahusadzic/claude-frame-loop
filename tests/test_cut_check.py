@@ -9,7 +9,7 @@ from unittest import mock
 
 from test_judged import P, tasked
 
-from frameloop import claims, hooks, machine, reading
+from frameloop import claims, hooks, machine, steps
 
 
 def dead_pid() -> int:
@@ -49,36 +49,36 @@ class CutTests(unittest.TestCase):
         machine.mark(scene.where, machine.BEHIND, cut, dead_pid())  # its band's child died with the session
         self.assertNotEqual(standing(scene), "fulfilled")
         later_turn(scene)
-        self.assertEqual(standing(scene), "fulfilled")  # its commands held and its rows were read
+        self.assertEqual(standing(scene), "fulfilled")  # its commands held and its step was reviewed
         self.assertFalse((scene.where / machine.BEHIND / f"{cut}.json").exists())
 
-    def test_a_check_cut_while_it_read_is_owed_to_another_sessions_turns_end(self):
+    def test_a_check_cut_while_it_reviewed_is_owed_to_another_sessions_turns_end(self):
         scene, handle = tasked(self)
         worked(scene, handle)
-        with mock.patch.object(hooks, "_reader_pid", return_value=dead_pid()):
-            with mock.patch.object(reading, "turn", side_effect=KeyboardInterrupt):
-                with self.assertRaises(KeyboardInterrupt):  # the session closed while it read
+        with mock.patch.object(hooks, "_own_pid", return_value=dead_pid()):
+            with mock.patch.object(steps, "turn", side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):  # the session closed while it reviewed
                     scene.hook("Stop", stop_hook_active=False)
         self.assertNotEqual(standing(scene), "fulfilled")
         later_turn(scene)
         self.assertEqual(standing(scene), "fulfilled")
 
-    def test_a_replayed_check_reads_nothing_while_the_later_sessions_prompt_waits(self):
+    def test_a_replayed_check_reviews_nothing_while_the_later_sessions_prompt_waits(self):
         scene, handle = tasked(self)
         worked(scene, handle)
         machine.mark(scene.where, machine.BEHIND, scene.session, dead_pid())
         waiting = []
-        real = reading.turn
+        real = steps.turn
 
-        def reads(*args, **kwargs):  # whether the later session's prompt still waits as a reading begins
+        def reviews(*args, **kwargs):  # whether the later session's prompt still waits as the reviews begin
             waiting.append(machine.marked(scene.where, machine.BEHIND, "later-session", hooks.STOP_SECONDS + 60))
             return real(*args, **kwargs)
 
-        with mock.patch.object(reading, "turn", side_effect=reads):
+        with mock.patch.object(steps, "turn", side_effect=reviews):
             later_turn(scene)
         self.assertTrue(waiting)
-        self.assertFalse(any(waiting))  # its prompt waits for commands and commits, never for a reader
-        self.assertEqual(standing(scene), "fulfilled")  # the cut work read by the later session's own check
+        self.assertFalse(any(waiting))  # its prompt waits for commands and commits, never for a review
+        self.assertEqual(standing(scene), "fulfilled")  # the cut work reviewed by the later session's own check
 
     def test_a_turns_end_still_reading_owes_nothing_to_another(self):
         rows = [
@@ -88,24 +88,24 @@ class CutTests(unittest.TestCase):
             {"event": "ended", "session": "d", "owed": [["", "z"]], "pid": dead_pid()},
             {"event": "turn", "session": "d", "owed": [], "ended": True},  # ended in full after all
         ]
-        self.assertEqual(reading.owed_of(rows), {("", "x")})
+        self.assertEqual(steps.owed_of(rows), {("", "x")})
         taken = [
             {"event": "ended", "session": "b", "owed": [["", "x"]], "pid": dead_pid()},
             {"event": "ended", "session": "e", "owed": [["", "x"]], "pid": machine.os.getpid(), "took": ["b"]},
             {"event": "turn", "session": "e", "owed": [], "ended": True},  # it read them, and owes nothing
         ]
-        self.assertEqual(reading.owed_of(taken), set())
+        self.assertEqual(steps.owed_of(taken), set())
 
 
 class LeftBehindTests(unittest.TestCase):
-    def test_a_check_cut_while_it_read_is_owed_to_its_own_session_alone(self):
+    def test_a_check_cut_while_it_reviewed_is_owed_to_its_own_session_alone(self):
         rows = [
             {"event": "turn", "session": "a", "owed": [["", "t"]]},
             {"event": "ended", "session": "a", "owed": [["", "x"]], "pid": dead_pid()},
             {"event": "ended", "session": "b", "owed": [["", "y"]], "pid": dead_pid()},
         ]
-        self.assertEqual(reading.owed_to(rows, "a"), {("", "t"), ("", "x")})
-        self.assertEqual(reading.owed_to(rows, "b"), {("", "y")})  # the last turn's end was another session's
+        self.assertEqual(steps.owed_to(rows, "a"), {("", "t"), ("", "x")})
+        self.assertEqual(steps.owed_to(rows, "b"), {("", "y")})  # the last turn's end was another session's
 
     def test_no_folder_of_marks_leaves_nothing_behind(self):
         scene, _ = tasked(self)

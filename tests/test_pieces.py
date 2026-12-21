@@ -28,7 +28,7 @@ from scene import (
     under,
 )
 
-from frameloop import approval, claims, hooks, ledger, machine, reading, words, work
+from frameloop import approval, claims, hooks, ledger, machine, steps, words, work
 from frameloop import piece as piece_
 from frameloop import proposal as writer
 
@@ -242,7 +242,7 @@ def row_id(scene, said, place=""):
 
 
 def handle_for(scene, said, place=""):
-    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+    return steps.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
 
 
 def fault(field, expect, value, names=()):
@@ -366,7 +366,7 @@ class PieceProposalTests(unittest.TestCase):
         machine.set_switch(scene.where, True)
         scene.hook("UserPromptSubmit", prompt="On.")
         self.assertNotIn("examined", scene.by_hand("show", ident)[1])  # nothing asked, and nothing kept beside it
-        self.assertEqual(scene.calls("gadfly"), [])  # neither the maker nor a reader was asked
+        self.assertEqual(scene.calls(), [])  # neither the maker nor a reader was asked
         code, said = scene.approving(ident, "--ticked", "0")  # the check on, and nothing waited for
         self.assertEqual(code, 0, said)
         held = claims.load(scene.project).frames[""]["claims"][0]
@@ -438,12 +438,6 @@ class PieceProposalTests(unittest.TestCase):
             bare(claims.load(scene.project).frames[""]["holds"]), [{**same, "piece": E}, {**again, "piece": P}]
         )
 
-    def test_the_band_counts_as_read_the_parts_a_pieces_done_reads(self):
-        source = (ROOT_FOLDER / "hooks" / "band" / "frameloop.ts").read_text("utf-8")
-        found = re.search(r"read: \[([^\]]*)\]\.includes\(str\(obj\(part\.check\)\.how\)\)", source)
-        self.assertIsNotNone(found)  # each piece's row counts the parts its check reads, as `reading.cost` does
-        self.assertEqual(re.findall(r"'(\w+)'", found.group(1)), list(ledger.READ))
-
     def test_the_bands_propose_tool_asks_for_a_ledger_and_no_piece_as_the_session_wrote_it(self):
         schema = LABELS.read_text("utf-8").split("export const SCHEMA", 1)[1]
         self.assertIsNone(re.search(r"\n    kind: \{", schema))  # no kind: a piece is built, never sent
@@ -451,7 +445,7 @@ class PieceProposalTests(unittest.TestCase):
         for phrase in (
             "the order of work",
             "in words of its own that no item and no other step has",  # never an item's words, as the form holds
-            "never an activity",  # a claim its work makes so, which the readers can hold true or not
+            "never an activity",  # a claim its work makes so, which a review can hold true or not
             "the ids of the items it carries",
             "every item to work, each once",
         ):
@@ -490,7 +484,7 @@ class DeclaredTests(unittest.TestCase):
             rows = [{"words": f"Notes keep order {k}.", "owner": "work", "narrows": None} for k in range(n)]
             Counted.asked = 0
             with mock.patch.object(claims, "claim_id", lambda place, said: Counted(made(place, said))):
-                found = reading.handles(claims.Tree(frames={"": {"claims": rows}}))
+                found = steps.handles(claims.Tree(frames={"": {"claims": rows}}))
             return found, Counted.asked
 
         found, small = compared(200)
@@ -504,7 +498,7 @@ class DeclaredTests(unittest.TestCase):
 
     def test_only_a_piece_has_a_handle_and_a_row_of_it_declares_the_piece(self):
         scene, handle = approved(self)
-        self.assertEqual(list(reading.handles(claims.load(scene.project))), [("", row_id(scene, P))])
+        self.assertEqual(list(steps.handles(claims.load(scene.project))), [("", row_id(scene, P))])
         for name in (handle, "added twice", "listed"):  # its handle, a part's words, the piece's own words
             with self.subTest(name=name):
                 out = scene.shell(f": frame-loop carries {name}", call=f"carries-{name}")

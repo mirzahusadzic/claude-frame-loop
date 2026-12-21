@@ -1,24 +1,24 @@
-"""A row of a step the readers split on, closed by the person as it stands: one press, no reading of it again, and
-the task above it read once the rest of the step has passed. The frame file stays as it was."""
+"""A row of a step answered no, closed by the person as it stands: one press, never asked about again, and the task
+above it passes once the rest of the step has. The frame file stays as it was."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
+from reviewed import asked
 from scene import Scene, declared, entry, lay, on_item
 from test_elsewhere import approve_all
-from test_judged import SAID, TASK, P, R, S, done_turn, plan_of, tasked
+from test_judged import TASK, P, R, S, done_turn, missing, tasked
 
 from frameloop import claims, hooks, machine, proposal, words
 
-REASON = {"words": "The lines it was read against already say it; the readers split on it alone.", "about": [S]}
+REASON = {"words": "The change already does it; the reviewer missed the line.", "about": [S]}
 
 
-def wavering(test):
-    """The task and its step P, done once, the readers splitting on S alone: R and the task read as resting."""
+def refused(test):
+    """The task and its step P, done once, the reviewer saying no to S alone."""
     scene, handle = tasked(test)
-    split = claims.claim_id("", S, plan_of(scene, P))
-    scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{split[:16]}": "waver"}})
+    missing(scene, S)
     done_turn(scene, handle)
     return scene, handle
 
@@ -43,53 +43,46 @@ def standing(scene, said):
 
 class CloseTests(unittest.TestCase):
     def test_a_reason_naming_a_row_of_a_step_offers_that_row_to_close_as_it_stands(self):
-        scene, _ = wavering(self)
-        self.assertNotEqual(standing(scene, P), "fulfilled")  # the split keeps the step from passing
+        scene, _ = refused(self)
+        self.assertNotEqual(standing(scene, P), "fulfilled")  # the no keeps the step from passing
         kept = scene.propose(lay([], [], title="Close the row", reason=REASON, asked=TASK))
         self.assertIsNotNone(kept["id"], kept)
         _, shown = scene.by_hand("show", kept["id"])
         held = shown["proposal"]
         self.assertEqual(held["kind"], proposal.CLOSE)
-        asked = [(item["words"], item["narrows"]["words"], item.get("ask")) for item in held["items"] if "ask" in item]
-        self.assertEqual(asked, [(S, P, words.CLOSE_ASK)])
+        rows = [(item["words"], item["narrows"]["words"], item.get("ask")) for item in held["items"] if "ask" in item]
+        self.assertEqual(rows, [(S, P, words.CLOSE_ASK)])
 
-    def test_a_closed_row_is_no_longer_read_and_the_step_stands_by_its_other_rows(self):
-        scene, handle = wavering(self)
+    def test_a_closed_row_is_asked_about_no_more_and_the_step_stands_by_its_other_rows(self):
+        scene, handle = refused(self)
         closed(scene)
         self.assertEqual(standing(scene, P), "fulfilled")
-        before = len(scene.calls("gadfly"))
-        done_turn(scene, handle)  # done again: nothing of the closed row is read
-        split = claims.claim_id("", S, plan_of(scene, P))[:16]
-        read = [call for call in scene.calls("gadfly")[before:] if split in call["frame"]["name"]]
-        self.assertEqual(read, [])
+        done_turn(scene, handle)  # changed and done again
+        self.assertEqual(asked(scene), [[R, S], [R]])
 
-    def test_a_step_with_every_row_closed_stands_by_its_command_and_nothing_is_read(self):
+    def test_a_step_with_every_row_closed_stands_by_its_command_and_nothing_is_asked(self):
         scene, handle = tasked(self)
-        plan = plan_of(scene, P)
-        split = {claims.claim_id("", said, plan)[:16] for said in (R, S)}
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "waver"}})
+        missing(scene, R, S)
         done_turn(scene, handle)
-        closed(scene, {"words": "The readers split on both rows; the lines already say them.", "about": [R, S]})
-        before = len(scene.calls("gadfly"))
-        done_turn(scene, handle)  # done again: no row of the step is left to read
-        read = [call for call in scene.calls("gadfly")[before:] if any(at in call["frame"]["name"] for at in split)]
-        self.assertEqual(read, [])
+        closed(scene, {"words": "The change already does both.", "about": [R, S]})
+        done_turn(scene, handle)  # changed and done again: no row of the step is left to ask about
+        self.assertEqual(len(asked(scene)), 1)
         self.assertEqual(standing(scene, P), "fulfilled")  # its command held
 
 
 class SettledTests(unittest.TestCase):
     def test_a_closed_row_counts_as_settled_for_the_task_above_it(self):
-        scene, handle = wavering(self)
+        scene, handle = refused(self)
         self.assertNotEqual(standing(scene, TASK), "fulfilled")
         closed(scene)
         out = done_turn(scene, handle)
         self.assertNotEqual(out.get("decision"), "block", out)
-        self.assertEqual(standing(scene, TASK), "fulfilled")  # read in its own words, and resting
+        self.assertEqual(standing(scene, TASK), "fulfilled")
 
 
 class ToldTests(unittest.TestCase):
     def test_the_approval_counts_a_closed_row_as_a_row_never_as_a_task_or_an_extra(self):
-        scene, _ = wavering(self)
+        scene, _ = refused(self)
         kept = scene.propose(lay([], [], title="Close the row", reason=REASON, asked=TASK))
         _, shown = scene.by_hand("show", kept["id"])
         ticked = ",".join(str(n) for n in range(len(shown["proposal"]["items"])))
@@ -140,7 +133,7 @@ class AllClosedTests(unittest.TestCase):
 
 class FileTests(unittest.TestCase):
     def test_closing_a_row_leaves_the_frame_file_as_it_was(self):
-        scene, _ = wavering(self)
+        scene, _ = refused(self)
         path = scene.project / claims.file_of("")
         before = path.read_bytes()
         closed(scene)

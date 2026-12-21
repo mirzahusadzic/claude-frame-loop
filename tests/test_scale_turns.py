@@ -65,7 +65,7 @@ class FootprintTests(unittest.TestCase):
         self.assertLessEqual(live.stat().st_size, machine.RECORD_BYTES)
         self.assertLessEqual(session.stat().st_size, 1 << 16)
         self.assertFalse((scene.where / machine.READINGS_DIR).exists())
-        self.assertFalse((scene.where / machine.ACCOUNTS).exists())
+        self.assertFalse((scene.where / machine.REVIEWS).exists())
         self.assertFalse((scene.where / "runs").exists())
 
         log_growth = log.stat().st_size - self._size(at_once, machine.LOG)

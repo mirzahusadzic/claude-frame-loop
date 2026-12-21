@@ -58,7 +58,7 @@ test('approve: its sentence when it wrote, the sentence it refused with, or its 
 })
 
 test('switch: its sentence, the sentence it refused with, or why it could not run', () => {
-  assert.equal(saidOf(ran({ switch: 'off', said: 'The reading is off here.' }), 'switch'), 'The reading is off here.')
+  assert.equal(saidOf(ran({ switch: 'off', said: 'The check is off here.' }), 'switch'), 'The check is off here.')
   assert.equal(saidOf(ran({ switch: 'off', said: 'A made-up refusal inside a hook.' }, 1), 'switch'), 'A made-up refusal inside a hook.')
   assert.equal(saidOf(ran('', 1, 'no module named frameloop'), 'switch'), 'frame-loop: switch · could not run · no module named frameloop')
 })
@@ -111,12 +111,6 @@ test('show answers the plan by its own digest and the switch of the check it rea
     { proposal: proposalOf(proposal, '1'), shown: digest, check: 'on', settled: [], leaves: [] })
   assert.equal(shownOf(ran({ proposal, shown: digest }), '1')?.check, 'off') // anything else: off
   assert.equal(shownOf(ran({ proposal }), '1'), null) // no digest: not shown
-})
-
-test('show keeps a reader plan whose calls are all tasks', () => {
-  const proposal = { kind: 'piece', place: '', title: 'T', items: [], holds: [] }
-  const reads = { parts: 0, tasks: 1, calls: 12 }
-  assert.deepEqual(shownOf(ran({ proposal, shown: 'a'.repeat(64), check: 'on', reads }), '1')?.reads, reads)
 })
 
 test('the digests the band keeps as a witness: read from a good answer alone, and held the same in any order', () => {

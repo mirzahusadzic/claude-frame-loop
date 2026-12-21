@@ -31,7 +31,7 @@ from pathlib import Path
 import launch
 from scene import Scene, by_command, entry, lay, shown
 
-from frameloop import claims, machine, reading, words, work
+from frameloop import claims, machine, steps, words, work
 
 RUN = Path(__file__).resolve().parent.parent / "hooks" / "run.sh"  # the hook as the host starts it
 
@@ -61,7 +61,7 @@ def row_id(scene, said, place=""):
 
 
 def handle_for(scene, said, place=""):
-    return reading.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
+    return steps.handles(claims.load(scene.project))[(place, row_id(scene, said, place))]
 
 
 class TwoSessionsEndTogetherTests(unittest.TestCase):

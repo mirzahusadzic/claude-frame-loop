@@ -1,0 +1,17 @@
+# A review that failed twice: the step is told as not reviewed with why, never as passed, and the turn is not held.
+# The plan of two tasks is approved before the first frame.
+# shows: BLOCK_ROW, BLOCK_WHY, SPENT_CALLS
+
+the session   declares both pieces done, with the check on
+
+you see       {spinner} frame-loop · running 1 command · {time}
+you see       {spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}
+you see       frame-loop · 1 of 2 tasks passed · 1 not reviewed · {time} · {spent}
+                ✓ passed        1  Notes are listed in the order they came.
+                ! not reviewed  2  Notes can be exported.
+                    ! not reviewed  Notes leave as files. · review gave no answer
+                ✓ held          commands 1 of 1
+                The list keeps the order notes came in. · {spent}
+                Notes leave as files. · {calls}
+the session   is sent nothing back
+at rest

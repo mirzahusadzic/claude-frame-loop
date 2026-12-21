@@ -9,7 +9,6 @@ you see        frame-loop · pick · shop
                To answer
                ❯ Your words: Nothing is ever deleted.                                 │ Review
                    ↳ No task is made of them. Leave them out?                         │
-               About {calls} reader calls.
                  OK, build it
                y: yes · n: no · enter change · 1–4 groups · h: help · esc close
 

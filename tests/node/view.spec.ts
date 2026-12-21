@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { cells } from '../../hooks/band/cells'
+import { shownOf } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 import { answersTold, paneKey, step } from '../../hooks/band/picker'
 import { closingOf, filesIn, fit, footerText, footPieces, groupRows, heightOf, isLeave, isRisk, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
@@ -317,9 +318,9 @@ test('nothing is told by colour alone: with every tone taken away, each state is
 })
 
 test('a plan laid out again for a mismatch says what brought it back', () => {
-  const again = { ...PLAN, reason: { words: 'A reading found the tags kept out of order.', about: 'add keeps every tag in order.' } }
-  assert.ok(drawn(opened(again)).includes(` ${LABELS.again}A reading found the tags kept out of order.`))
-  const long = 'A reading found the tags kept out of order on a note saved before the change and opened again after it.'
+  const again = { ...PLAN, reason: { words: 'A review found the tags kept out of order.', about: 'add keeps every tag in order.' } }
+  assert.ok(drawn(opened(again)).includes(` ${LABELS.again}A review found the tags kept out of order.`))
+  const long = 'A review found the tags kept out of order on a note saved before the change and opened again after it.'
   const lines = drawn(opened({ ...PLAN, reason: { words: long, about: 'add keeps every tag in order.' } }))
   const at = lines.findIndex(line => line.startsWith(` ${LABELS.again}`))
   const indent = ' '.repeat(` ${LABELS.again}`.length)
@@ -555,11 +556,10 @@ test('a proposal of pieces shows each task numbered, its pieces as rows under it
     ['c4', `3  ${LABELS.extra}The README names every command. ${LABELS.keepIt}`, 'Review'], // a piece resting on nothing asked
   ])
   assert.ok(rowsOf(o).every(r => r.notes.length === 0)) // one line a question: no second line repeating it
-  assert.deepEqual(rowsOf(o)[1]!.details, [ // each part in its words, and the check's words where they differ
+  assert.deepEqual(rowsOf(o)[1]!.details, [ // each part in its words, which its review is asked
     `${LABELS.partLead}Tags match case and all.`,
     `${LABELS.partLead}add keeps every tag in order.`,
-    `      ${LABELS.detailChecked}add lists the tags in the order they were given.`, // the words the check reads it in
-    `${LABELS.partLead}add prints the tags it kept.`, // read in its own: no second line
+    `${LABELS.partLead}add prints the tags it kept.`,
     `${LABELS.partLead}${LABELS.detailCommand}The tag tests pass. · python3 -m unittest test_tags`,
   ])
   assert.ok(!drawn(o).join('\n').includes('add keeps every tag in order.')) // a part asks nothing: folded under d
@@ -571,6 +571,14 @@ test('a proposal of pieces shows each task numbered, its pieces as rows under it
   assert.deepEqual(answersTold(answered), [LABELS.answeredYes, '  1a  Tags match exactly.', '  1b  add prints the tags it kept.', '  3   The README names every command.'])
   const opened_ = at(group(o, 'work'), { type: 'go', stop: 'w2' }, { type: 'details' })
   assert.ok(drawn(opened_).join('\n').includes('add keeps every tag in order.')) // d opens what is folded
+})
+
+test('a saved plan with pairs of facts opens, and shows none of them', () => {
+  const pointing = { version: 1, labels: { s1: 'add prints a b c for a b c.', c1: 'add prints c b a for a b c.' }, pairs: [{ support: 's1', contrary: 'c1' }] }
+  const raw = JSON.parse(JSON.stringify(PIECES_FILE))
+  raw.items[2].ledger.parts[1].pointing = pointing
+  const read = (file: any) => drawn(at(group(opened(file), 'work'), { type: 'go', stop: 'w2' }, { type: 'details' }), 100)
+  assert.deepEqual(read(raw), read(PIECES_FILE))
 })
 
 test('a plan laid out again shows answered each question the person said yes to in the plan they approved', () => {
@@ -649,27 +657,12 @@ test('a long question wraps under its own first word, after what the row says it
   assert.equal(lines[first + 1]!.search(/\S/), column) // the next line begins where its words began
 })
 
-test('with the check on, the picker says about how many reader calls the plan takes, above OK and wherever o builds it', () => {
-  const said = ' About 168 reader calls.'
-  const twelve = { ...opened(QUIET_FILE), reads: { parts: 12, tasks: 2, calls: 168 } }
-  const work = plain(screen(twelve, 100, 'notes')) // opened on Work, o builds it there: told before anything is spent
-  assert.equal(work[work.findIndex(line => line.includes(LABELS.ok)) - 1], said) // above OK, under the tasks
-  const decide = plain(screen({ ...twelve, group: 'decide' }, 100, 'notes'))
-  assert.equal(decide[decide.findIndex(line => line.includes(LABELS.ok)) - 1], said)
-  const asks = { ...opened(PIECES_FILE), reads: twelve.reads, group: 'work' as const } // o not offered yet: Decide alone says it
-  assert.ok(!plain(screen(asks, 100, 'notes')).some(line => line.includes(LABELS.reads.calls)))
-  const off = plain(screen({ ...twelve, check: 'off' }, 100, 'notes'))
-  assert.ok(!off.some(line => line.includes(LABELS.reads.calls))) // with the check off nothing is read, and nothing is told
-  const older = plain(screen(opened(QUIET_FILE), 100, 'notes')) // a picker kept from before the count
-  assert.ok(!older.some(line => line.includes(LABELS.reads.calls)))
-})
-
-test('a plan read through its tasks alone still says its reader calls', () => {
-  const said = ' About 12 reader calls.'
-  const tasks = { ...opened(QUIET_FILE), reads: { parts: 0, tasks: 1, calls: 12 } }
-  assert.ok(plain(screen(tasks, 100, 'notes')).includes(said))
-  assert.ok(plain(screen({ ...tasks, group: 'decide' }, 100, 'notes')).includes(said))
-  assert.ok(!plain(screen({ ...tasks, check: 'off' }, 100, 'notes')).includes(said))
+test('with the check on, the picker gives no count of calls, though an older answer to show held one', () => {
+  const held = { proposal: QUIET_FILE, shown: 'a'.repeat(64), check: 'on', reads: { parts: 12, tasks: 2, calls: 168 } }
+  const answer = shownOf({ exitCode: 0, stdout: JSON.stringify(held), stderr: '' }, 'p3')!
+  const o = run([{ type: 'proposed', id: 'p3', ...answer }]).state.open!
+  for (const group of ['decide', 'work', 'checks'] as const)
+    assert.ok(!plain(screen({ ...o, group }, 100, 'notes')).some(line => /\bcalls?\b|168/.test(line)))
 })
 
 test('a plan of two tasks and four pieces: each piece a line under the task it rests on, its parts counted, the questions after', () => {
@@ -745,7 +738,6 @@ test('Decide holds what to answer, then what they take on by approving, each hea
     '   3   Extra: The README names every command. Keep it?                │ Review',
     ` ${LABELS.decideTakes}`,
     '   1b  Risk: add keeps every tag in order. OK?                        │ Review', // the heading says the rest
-    ' About 48 reader calls.',
     '   OK, build it',
     '',
     ` y yes · n no · enter change · ${KEYS_TAIL}`,
@@ -967,7 +959,6 @@ test('a plan laid out again shows each row that would leave, one line a row', ()
     '   Left out: The time tests pass. OK?                                    │ Review',
     '   Left out: Each note shows the time it was added beside its title in   │ Review',
     '             the list. OK?                                               │',
-    ' About 12 reader calls.',
     '   OK, build it',
     '',
     ' y yes · n no · enter change · 1–3 groups · h help · esc close',
@@ -1007,7 +998,7 @@ test('a close asks an extra it names its own question, and tells it closed as an
 
 test('a close asks a piece of a task its own question, and never calls it an extra', () => {
   const asked = 'Keep this row as it stands, closed by you?'
-  const said = 'A live reader rejects a guide out of order.'
+  const said = 'A live run rejects a guide out of order.'
   const o = opened({ id: 'c4', kind: 'close', place: '', title: 'Close the paused piece', split: null, options: null, found: [], holds: [],
     reason: { words: 'Paused before it ran.', about: [said] },
     items: [{ words: said, of: said, narrows: null, owner: 'work', step: null, predicts: 'fulfilled', ask: asked,
@@ -1037,7 +1028,7 @@ test('a close of one row of a step shows that row by its own words, with the clo
     owner: 'work', step: null, predicts: 'fulfilled', ask: asked,
     ledger: { id: 'S', layer: 'implementation', role: 'implementation', provenance: 'proposed', status: 'proposed', rests: [] } }
   const o = opened({ id: 'c3', kind: 'close', place: '', title: 'Close the row', split: null, options: null, found: [], holds: [],
-    reason: { words: 'The readers did not agree on it alone.', about: ['An empty list prints nothing.'] }, items: [row] })
+    reason: { words: 'The review said no to it.', about: ['An empty list prints nothing.'] }, items: [row] })
   const review = rowsOf(o).filter(r => r.status === 'Review')
   assert.equal(review.length, 1)
   assert.ok(review[0]!.text.includes('An empty list prints nothing.'), review[0]!.text)

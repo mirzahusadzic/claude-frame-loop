@@ -27,7 +27,7 @@ from unittest import mock
 
 from scene import ROOT, Scene, by_command, declared, entry, lay, on_item
 
-from frameloop import claims, ledger, machine, proposal, reading, words
+from frameloop import claims, ledger, machine, proposal, steps, words
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from told import band as told_band  # noqa: E402  (scripts/ on the path first)
@@ -41,12 +41,15 @@ BEGAN = 1000  # when a run began, in seconds, as the record keeps it: the kit's 
 KINDS = ("you type", "you press", "the session", "you see", "at rest")
 # The picker's keys a journey presses, beside o, which approves: the digits show a group.
 KEYS_PRESSED = ("tab", "y", "enter", "h", "1", "2", "3", "4")
-# A time the hooks say, after the words that lead it in each sentence that says one.
+# A time the hooks say, after the words that lead it in each sentence that says one: the block's head, with how many
+# tasks were not reviewed where any was, and the line of the band.
 TOOK = re.compile(
     "("
     + "|".join(
-        re.escape(lead)
-        for lead in (words.BLOCK_TASKS_HEAD.split("{tasks}")[1] + words.SEP, words.TOOK_READING.split("{took}")[0])
+        (
+            re.escape(words.BLOCK_TASKS_HEAD.split("{tasks}")[1]) + r"(?: · \d+ not reviewed)?" + re.escape(words.SEP),
+            re.escape(words.TOOK_READING.split("{took}")[0]),
+        )
     )
     + r")(?:\d+ m \d+ s|\d+ m|\d+ s)"
 )
@@ -293,7 +296,6 @@ def _ran(code, stdout):
 # The journeys' made-up project and session, each by its storyboard's name.
 
 NOTES = HERE / "notes"  # the notes tool before and after its one change, which the bench builds its project from too
-SAID = "1. The list shows notes in the order they came.\n2. Running the export command writes one file for each note."
 
 
 def _row_id(tree, place, said):
@@ -340,7 +342,7 @@ def _first_plan(band):
 
     def work():
         tree = claims.load(scene.project)
-        handle = reading.handles(tree)[("", _row_id(tree, "", piece))]
+        handle = steps.handles(tree)[("", _row_id(tree, "", piece))]
         scene.shell(f": frame-loop carries {handle}", call="m1")
         scene.call(lambda: scene.write("notes.py", "notes = sorted(notes, key=added)\n"), tool="Write", call="w1")
         scene.shell(f": frame-loop done {handle}", call="m2")
@@ -366,7 +368,7 @@ PARTS = (
     ),
     ("The export writes one file per note.", "An export keeps a file that is already there."),
 )
-# A part the person reads in plain words, and the check reads in the words an account of the change would hold.
+# A row the person reads in plain words, its check worded as the finished change would tell it.
 CHECKED = {PARTS[0][2]: "README.md tells that the list keeps the order notes came in."}
 TWO_TASKS = """you type      /frame-loop on
 you type      Notes are listed in the order they came, and notes can be exported.
@@ -376,11 +378,10 @@ you press     o
 """
 
 
-def _two_tasks(band, missing=(), failing=False, readers=None):
-    """The storyboards' plan, laid out, proposed and approved before their first frame, with the check on; the parts
-    named in `missing` told missing by the stand-in reader, those in `readers` read by the stand-in named there, every
-    other part resting on the change. `failing`, the first piece's command fails, as the file it looks for is not
-    there."""
+def _two_tasks(band, missing=(), failing=False, reviews=()):
+    """The storyboards' plan, laid out, proposed and approved before their first frame, with the check on; the rows
+    named in `missing` answered no by the stand-in reviewer and every other yes, or its calls answered as `reviews`
+    says, in turn. `failing`, the first piece's command fails, as the file it looks for is not there."""
     scene = band.scene
     for name in ("notes.py", "README.md"):
         scene.write(name, (NOTES / "before" / name).read_text("utf-8"))
@@ -412,16 +413,20 @@ def _two_tasks(band, missing=(), failing=False, readers=None):
             ids.append("EV1")
         order.append((piece, ids))
     fields = _ledger(items, order, "Notes in order, and exported")
-    plan = _kept_plan(fields, "Notes are listed in the order they came, and notes can be exported.")
+    _kept_plan(fields, "Notes are listed in the order they came, and notes can be exported.")
 
     def done(pieces=PIECES):
-        tree, handles = claims.load(scene.project), reading.handles(claims.load(scene.project))
-        names = ["notes.py", "README.md"]
-        for n, piece in enumerate(pieces, 1):  # each piece writes its file while carried, the last every one left
+        tree, handles = claims.load(scene.project), steps.handles(claims.load(scene.project))
+        listed = (
+            (NOTES / "before" / "notes.py").read_text("utf-8").replace("notes.insert(0, text)", "notes.append(text)")
+        )
+        after = {name: (NOTES / "after" / name).read_text("utf-8") for name in ("notes.py", "README.md")}
+        stages = [{"notes.py": listed}, after]  # the list's order, then the export's code and its page
+        for n, piece in enumerate(pieces, 1):  # each piece writes its stage while carried, the last every one left
             handle = handles[("", _row_id(tree, "", piece))]
             scene.shell(f": frame-loop carries {handle}", call=f"c{n}")
-            for name in names[n - 1 :] if n == len(pieces) else names[n - 1 : n]:
-                text = (NOTES / "after" / name).read_text("utf-8")
+            files = stages[n - 1] if n < len(pieces) else {k: v for stage in stages[n - 1 :] for k, v in stage.items()}
+            for name, text in files.items():
                 scene.call(lambda name=name, text=text: scene.write(name, text), tool="Write", call=f"w-{name}")
             scene.shell(f": frame-loop done {handle}", call=f"d{n}")
 
@@ -448,10 +453,7 @@ def _two_tasks(band, missing=(), failing=False, readers=None):
 
     return {
         "setup": TWO_TASKS,
-        "readers": {
-            f"reading-{claims.claim_id('', part, plan)[:16]}": reader
-            for part, reader in [*((part, "gap") for part in missing), *(readers or {}).items()]
-        },
+        "claude": {"no": list(missing), **({"reviews": list(reviews)} if reviews else {})},
         "actions": {
             "lays the request out": lambda: band.propose({"title": fields["title"]}, "p1"),
             "proposes its plan": lambda: band.propose(fields, "p2"),
@@ -463,7 +465,7 @@ def _two_tasks(band, missing=(), failing=False, readers=None):
             ),
             "declares both pieces done, with the check on": done,
             "declares the first piece done": lambda: done(PIECES[:1]),
-            "is told the missing part once, in the same turn": Check(told_once),
+            "is told the missing row once, in the same turn": Check(told_once),
             "is sent nothing back": Check(nothing_back),
             "is sent the failed piece back once, in the same turn": Check(piece_back),
             "is told the check still failed": Check(still_failed),
@@ -586,7 +588,7 @@ def _finished_plan(band):
 
     def search():
         tree = claims.load(band.scene.project)
-        handle = reading.handles(tree)[("", _row_id(tree, "", piece))]
+        handle = steps.handles(tree)[("", _row_id(tree, "", piece))]
         band.scene.shell(f": frame-loop carries {handle}", call="search-1")
         band.scene.write("notes.py", "notes = []\nsearches = {}\n")
         band.scene.shell(f": frame-loop done {handle}", call="search-2")
@@ -611,8 +613,7 @@ JOURNEYS = {
     "some-passed": lambda band: _two_tasks(band, missing=(PARTS[1][0],)),
     "a-command-failed": lambda band: _two_tasks(band, failing=True),
     "work-not-declared": _two_tasks,
-    "a-reader-in-doubt": lambda band: _two_tasks(band, readers={PARTS[1][0]: "stuck", PARTS[1][1]: "unclear"}),
-    "a-task-in-its-own-words": lambda band: _two_tasks(band, readers={TASKS[0]: "gap"}),
+    "a-step-not-reviewed": lambda band: _two_tasks(band, reviews=("yes", {"exit": 1}, {"exit": 1})),
     "a-plan-finished": _finished_plan,
 }
 
@@ -630,8 +631,7 @@ def walk(test, name):
     scene.session = SESSION  # the session the band and the hooks share
     band = Band(scene)
     journey = JOURNEYS[name](band)
-    readers = {"reading-": "rests", **journey.get("readers", {})}
-    scene.fakes(claude={"result": SAID}, gadfly={"readers": readers})
+    scene.fakes(claude=journey.get("claude", {}))
     actions = journey["actions"]
     band.frame({"kind": "start", "text": ""})
     band.start()

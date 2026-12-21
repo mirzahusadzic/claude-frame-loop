@@ -14,7 +14,6 @@ you see        frame-loop · pick · shop
                ───────────────────────────────────────────────────────────────────────┼───────
                  1  Notes are listed in the order they came.                          │
                       The list keeps the order notes came in.                         │
-               About 24 reader calls.
                ❯ OK, build it
                o: build · enter build · 1–3 groups · h: help · esc close
 

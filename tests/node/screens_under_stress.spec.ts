@@ -125,7 +125,7 @@ test('picker widths 30 through 250 keep every drawn row inside the effective wid
       for (const line of lines) assert.ok(Number.isFinite(cells(line)), `${width} ${g}`);
       sc.lines.forEach((l, i) => {
         const text = lines[i]!;
-        if (['head', 'blank', 'row', 'note', 'detail', 'input', 'typed', 'table', 'reads', 'ok', 'writer', 'reason', 'heading', 'more'].includes(l.kind)) {
+        if (['head', 'blank', 'row', 'note', 'detail', 'input', 'typed', 'table', 'ok', 'writer', 'reason', 'heading', 'more'].includes(l.kind)) {
           assert.ok(cells(text) <= eff, `${width} ${g} ${l.kind} ${cells(text)}>${eff}: ${text}`);
         }
       });
@@ -302,7 +302,7 @@ test('twenty-five questions are each a stop answered in sequence until OK is off
 test('fifteen omitted rows are each Review grouped with the obligations', () => {
   const leaves = Array.from({ length: 15 }, (_, i) => `Omitted row number ${i} says notes carry the time.`);
   const o0 = opened(proposal('leaves15'));
-  const o: Open = { ...o0, leaves, reads: { parts: 1, tasks: 0, calls: 12 }, group: 'decide', cursor: 'l0' };
+  const o: Open = { ...o0, leaves, group: 'decide', cursor: 'l0' };
   const rows = withRows(o);
   const left = rows.filter((r) => (r as any).leave);
   assert.equal(left.length, 15, 'fifteen leaves');

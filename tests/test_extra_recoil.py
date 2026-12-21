@@ -10,7 +10,7 @@ from unittest import mock
 from scene import C, Scene, shop
 from test_judged import done_turn, tasked
 
-from frameloop import claims, hold, hooks, reading
+from frameloop import claims, hold, hooks, steps
 
 
 def extra(test, command: str = "false", on: bool = True):
@@ -18,7 +18,7 @@ def extra(test, command: str = "false", on: bool = True):
     handle."""
     scene = shop(Scene(test), holds=[{"words": "The build is clean.", "command": command, "piece": C}], on=on)
     key = ("", claims.row_id("", scene.row("", C)))
-    return scene, reading.handles(claims.load(scene.project))[key]
+    return scene, steps.handles(claims.load(scene.project))[key]
 
 
 def change(scene, handle: str) -> None:

@@ -11,13 +11,15 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+import older
+from reviewed import asked
 from scene import ROOT, Scene, by_command, claim, declared, entry, frame, lay, on_item, shown
 from test_footprint import work_on
-from test_judged import SAID, TASK, judging, relaid, tasked
-from test_pieces import P, S, piece
+from test_judged import TASK, handle_for, judging, missing, relaid, tasked
+from test_pieces import P, R, S, piece
 
 from frameloop import __main__ as command
-from frameloop import approval, claims, hold, hooks, ledger, machine, proposal, reading, watch, words, work
+from frameloop import approval, claims, hold, hooks, ledger, machine, proposal, steps, watch, words, work
 from frameloop import piece as pieces
 
 E = "Counts are kept for a year."
@@ -29,6 +31,7 @@ PA = "The list keeps the order notes came in."
 PB = "Notes leave as files."
 SECOND_TASK = "Every note keeps its tags."
 THIRD_TASK = "The list can be searched."
+SHOWN = ("proposal", "shown", "check", "settled", "leaves", "revision")  # all the picker is given of a plan
 
 
 def row(scene, said, place=""):
@@ -48,11 +51,11 @@ def old_id(scene, said, place=""):
 
 
 def handle(scene, said):
-    return reading.handles(claims.load(scene.project))[("", old_id(scene, said))]
+    return steps.handles(claims.load(scene.project))[("", old_id(scene, said))]
 
 
 def command_plan(title, step, ident="Y", item="The command passes."):
-    """A proposal of one command-only piece, which passes when its command does and needs no reader."""
+    """A proposal of one command-only piece, which passes when its command does and needs no review."""
     return lay([entry(ident, item, by_command("Run it.", "true"))], [(step, [ident])], title=title)
 
 
@@ -276,9 +279,7 @@ class FinishedPlanTests(unittest.TestCase):
         scene.write("README.md")
         scene.commit()
         scene.approve("")
-        machine.keep_reading(
-            scene.where, "claim", "step", "fulfilled", "tree", {}, "rests", [], "runs/x/runs", "a" * 64, plan="A"
-        )
+        older.reading(scene.where, "claim", "step", "tree", plan="A")
         before = set(scene.where.rglob("*"))
         approve(scene, command_plan("Count", PA, "A1", "The command passes."))
         names = lefted(scene)
@@ -301,14 +302,19 @@ class FinishedPlanTests(unittest.TestCase):
 
 
 class SameWordsTests(unittest.TestCase):
-    def test_a_new_plan_in_the_words_of_a_finished_plan_counts_its_reader_calls(self):
+    def test_a_new_plan_in_the_words_of_a_finished_plan_is_reviewed_afresh(self):
         scene, handle = judging(self)
         work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
-        kept = scene.propose(piece(), current=True)  # a new plan answers a request sent since the approval
+        self.assertEqual(asked(scene), [[R, S]])
+        draft = piece(rule=False)
+        draft["items"][2]["check"]["command"] = "true"
+        kept = scene.propose(draft, current=True)  # a new plan answers a request sent since the approval
         self.assertIsNotNone(kept["id"], kept)
-        code, shown = scene.by_hand("show", kept["id"])
-        self.assertEqual(code, 0, shown)
-        self.assertGreater(shown["reads"]["calls"], 0)
+        code, said = scene.approving(kept["id"], "--ticked", "0")
+        self.assertEqual(code, 0, said)
+        work_on(scene, {"list.py": "notes = sorted(notes, key=added)\n"}, f"carries {handle_for(scene, P)}")
+        work_on(scene, {}, f"done {handle_for(scene, P)}")
+        self.assertEqual(asked(scene), [[R, S]] * 2)  # the finished plan's pass is not this one's
 
     def test_a_new_task_in_the_words_of_a_closed_task_is_new(self):
         scene = Scene(self)
@@ -342,19 +348,7 @@ class SameWordsTests(unittest.TestCase):
         scene.write("README.md")
         scene.commit()
         scene.approve("")
-        machine.keep_reading(
-            scene.where,
-            row_id(scene, A),
-            "step-a",
-            "fulfilled",
-            "tree",
-            {},
-            "rests",
-            [],
-            "runs/a/runs",
-            "b" * 64,
-            plan="A",
-        )
+        older.reading(scene.where, row_id(scene, A), "step-a", "tree", plan="A")
         approve(scene, command_plan("Export", PB, "C1", F))
         draft = lay(
             [
@@ -454,9 +448,9 @@ class EventsReadFrameOnlyTests(unittest.TestCase):
                     json.dumps({"version": 2, "place": "", "plan": plan, "claims": [], "holds": [], "found": []}),
                     "utf-8",
                 )
-                account = scene.where / machine.ACCOUNTS / folded / "made-up.json"
-                account.parent.mkdir(parents=True, exist_ok=True)
-                account.write_text("{}\n", "utf-8")
+                kept = scene.where / machine.REVIEWS / folded / "made-up.json"
+                kept.parent.mkdir(parents=True, exist_ok=True)
+                kept.write_text("{}\n", "utf-8")
                 readings = scene.where / machine.READINGS_DIR / f"{folded}.jsonl"
                 readings.parent.mkdir(parents=True, exist_ok=True)
                 readings.write_text("{}\n", "utf-8")
@@ -464,7 +458,7 @@ class EventsReadFrameOnlyTests(unittest.TestCase):
                 run.parent.mkdir(parents=True, exist_ok=True)
                 run.write_text("{}\n", "utf-8")
                 projects.append(str(left))
-                plans += [str(account), str(readings)]
+                plans += [str(kept), str(readings)]
                 runs.append(str(run.parent))
             script = scene.outside / "opens.py"
             script.write_text(
@@ -596,11 +590,12 @@ class JoinedPlanTests(unittest.TestCase):
         parts = {part["words"] for item in held["items"] for part in (item.get("ledger") or {}).get("parts") or []}
         self.assertFalse(set(left) & ({item["words"] for item in held["items"]} | parts))  # never in it and out
 
-    def test_a_plan_laid_out_again_as_it_stands_reads_nothing_anew(self):
+    def test_what_the_picker_is_given_counts_no_call_to_a_model(self):
         other = "Every note keeps its tags."
         scene, _ = tasked(self, second=other)
         kept = scene.propose(relaid(scene, other, {"words": "Keep it as it is.", "about": other}))
-        self.assertEqual(scene.by_hand("show", kept["id"])[1]["reads"], {"parts": 0, "tasks": 0, "calls": 0})
+        code, shown = scene.by_hand("show", kept["id"])
+        self.assertEqual((code, sorted(shown)), (0, sorted(SHOWN)), shown)
 
     def closed_under_other_ids(self, scene):
         """The plan laid out again as it stands, its reason about the tags, under ids of the session's own making."""
@@ -689,7 +684,6 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         self.assertIsNotNone(kept["id"], kept)
         code, shown = scene.by_hand("show", kept["id"])
         self.assertEqual(code, 0, shown)
-        self.assertEqual(shown["reads"], {"parts": 0, "tasks": 0, "calls": 0})
         tasks = [item for item in shown["proposal"]["items"] if item["owner"] == "parts"]
         named = [about] if isinstance(about, str) else about
         self.assertEqual([item["words"] for item in tasks], named)
@@ -722,12 +716,11 @@ class ClosingReasonOnlyTests(unittest.TestCase):
 
     def test_a_close_approved_while_a_turns_check_runs_is_the_persons_in_that_turns_block(self):
         scene, handle = tasked(self, second=SECOND_TASK)
-        unseen = claims.claim_id("", S, claims.plan_of(scene.row("", P)))[:16]  # S, and so the second task, fails
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests", f"reading-{unseen}": "unclear"}})
+        missing(scene, S)  # and so the second task fails
         approved = []
-        real = reading.turn
+        real = steps.turn
 
-        def turn(*given, **more):  # the person answers in the picker while the turn's end reads
+        def turn(*given, **more):  # the person answers in the picker while the turn's end checks
             said = real(*given, **more)
             if not approved:  # the close the person approves in the picker, as the band sends it
                 kept = scene.propose(self.draft(SECOND_TASK))
@@ -740,7 +733,7 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         scene.shell(f": frame-loop carries {handle}", call="c")
         scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop done {handle}", call="d")
-        with mock.patch.object(reading, "turn", turn):
+        with mock.patch.object(steps, "turn", turn):
             block = shown(scene.hook("Stop", stop_hook_active=False))
         self.assertEqual([code for code, _ in approved], [0], approved)  # approved while the check ran
         self.assertTrue(block)
@@ -798,7 +791,6 @@ class ClosingReasonOnlyTests(unittest.TestCase):
         self.assertEqual(
             [(item["words"], item.get("ask")) for item in shown["proposal"]["items"]], [(step, words.CLOSE_ASK)]
         )
-        self.assertEqual(shown["reads"], {"parts": 0, "tasks": 0, "calls": 0})
         code, said = scene.approving(kept["id"], "--ticked", "0")
         self.assertEqual(code, 0, said)
         after = {each["words"]: each for each in scene.framed()["claims"]}
@@ -971,10 +963,8 @@ class FrameEdgeTests(unittest.TestCase):
     def test_a_machine_folder_with_only_plan_records_is_no_first_look(self):
         scene = Scene(self)
         machine.folders(scene.where / machine.READINGS_DIR)
-        machine.folders(scene.where / machine.ACCOUNTS)
         self.assertFalse(watch._records(scene.where))
-        folder = machine.folders(scene.where / machine.ACCOUNTS / machine.plan_folder("A"))
-        machine.write_whole(folder / "made-up.json", "{}\n")
+        machine.write_whole(scene.where / machine.READINGS_DIR / f"{machine.plan_folder('A')}.jsonl", "{}\n")
         self.assertTrue(watch._records(scene.where))
 
 

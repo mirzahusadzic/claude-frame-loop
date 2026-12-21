@@ -1,5 +1,5 @@
-"""The machine folder keeps the reading's files whole, and watches them: an examination the picker shows, changed
-during a call, is told as any file the tool decides by is."""
+"""The machine folder keeps the check's files whole, and watches them: a review another hand changed during a call is
+told as any file the tool decides by is."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -17,9 +17,9 @@ from frameloop import claims, machine, watch, words
 class KeptTests(unittest.TestCase):
     def test_a_json_file_is_kept_whole_and_read_back_and_a_torn_one_reads_as_none(self):
         scene = Scene(self)
-        path = scene.where / "accounts" / "a-b.json"
-        machine.keep_json(path, {"claims": ["Counts are kept."]})
-        self.assertEqual(machine.read_json(scene.where, path), {"claims": ["Counts are kept."]})
+        path = scene.where / machine.REVIEWS / "a-b.json"
+        machine.keep_json(path, {"rows": ["Counts are kept."]})
+        self.assertEqual(machine.read_json(scene.where, path), {"rows": ["Counts are kept."]})
         self.assertEqual(sorted(p.name for p in path.parent.iterdir()), ["a-b.json"])
         path.write_text("{", "utf-8")
         self.assertIsNone(machine.read_json(scene.where, path))
@@ -45,47 +45,29 @@ class WatchTests(unittest.TestCase):
 
     def test_own_follows_the_bytes_a_hooks_write_left_and_nothing_else(self):
         scene = Scene(self)
-        name = f"{machine.ACCOUNTS}/made-up.json"
+        name = f"{machine.REVIEWS}/made-up.json"
         machine.folders(scene.where)
-        machine.keep_json(scene.where / name, {"claims": ["Counted."]})
+        machine.keep_json(scene.where / name, {"rows": ["Counted."]})
         self.assertTrue(watch.own(scene.where, name))  # no watch kept here, as in a measure's own folder: as before
         scene.hook("SessionStart")
         self.assertFalse(watch.own(scene.where, name))  # watched from now on: no hook wrote these bytes
-        watch.kept(scene.where, (name,), lambda: machine.keep_json(scene.where / name, {"claims": ["Counted."]}))
+        watch.kept(scene.where, (name,), lambda: machine.keep_json(scene.where / name, {"rows": ["Counted."]}))
         self.assertTrue(watch.own(scene.where, name))
-        machine.keep_json(scene.where / name, {"claims": ["Changed."]})  # another hand, well formed
+        machine.keep_json(scene.where / name, {"rows": ["Changed."]})  # another hand, well formed
         self.assertFalse(watch.own(scene.where, name))
         machine.keep_json(scene.where / watch.WATCH, {})
         self.assertFalse(watch.own(scene.where, name))  # a broken watch vouches for nothing
 
-    def test_an_account_stays_the_hooks_own_past_the_chains_bound(self):
+    def test_a_review_stays_the_hooks_own_past_the_chains_bound(self):
         scene = Scene(self)
         scene.hook("SessionStart")
-        name = f"{machine.ACCOUNTS}/made-up.json"
-        watch.kept(scene.where, (name,), lambda: machine.keep_json(scene.where / name, {"claims": ["Counted."]}))
+        name = f"{machine.REVIEWS}/made-up.json"
+        watch.kept(scene.where, (name,), lambda: machine.keep_json(scene.where / name, {"rows": ["Counted."]}))
         for _ in range(watch.KEEP + 4):  # every entry that recorded the write is trimmed away
             watch.kept(scene.where, ())
         held = json.loads((scene.where / watch.WATCH).read_text("utf-8"))
         self.assertLessEqual(len(held["chain"]), watch.KEEP)
-        self.assertTrue(watch.own(scene.where, name))  # so no writer is paid to write it again
-
-    def test_an_upgrade_takes_the_accounts_an_older_watch_left_and_writes_none_again(self):
-        scene = Scene(self)
-        scene.hook("SessionStart")
-        kept_, moved = f"{machine.ACCOUNTS}/kept.json", f"{machine.ACCOUNTS}/moved.json"
-        for name in (kept_, moved):
-            write = lambda name=name: machine.keep_json(scene.where / name, {"claims": [name]})  # noqa: E731
-            watch.kept(scene.where, (name,), write)
-        held = json.loads((scene.where / watch.WATCH).read_text("utf-8"))
-        held.pop(watch.CONTENT)  # as an older release kept it, with no bytes recorded
-        machine.write_whole(scene.where / watch.WATCH, json.dumps(held, sort_keys=True) + "\n")
-        self.assertTrue(watch.own(scene.where, kept_))  # read as it was before the upgrade
-        machine.keep_json(scene.where / moved, {"claims": ["Another hand."]})  # changed since the watch last saw it
-        other = f"{machine.ACCOUNTS}/other.json"
-        watch.kept(scene.where, (other,), lambda: machine.keep_json(scene.where / other, {"claims": ["New."]}))
-        self.assertTrue(watch.own(scene.where, kept_))  # adopted as the older watch left it
-        self.assertFalse(watch.own(scene.where, moved))  # another hand's since then is no hook's
-        self.assertTrue(watch.own(scene.where, other))
+        self.assertTrue(watch.own(scene.where, name))  # so no review is asked again
 
     def test_the_request_boundary_is_the_newest_hand_that_sets_a_place_and_a_row_after_it_is_later(self):
         scene = Scene(self)
@@ -99,9 +81,9 @@ class WatchTests(unittest.TestCase):
         self.assertFalse(watch.after({"watch": {"n": 0}}, 0))
         self.assertFalse(watch.after({}, 0))
 
-    def test_an_account_another_hand_changes_during_a_call_is_told_as_another_hands(self):
+    def test_a_review_another_hand_changes_during_a_call_is_told_as_another_hands(self):
         scene = shop(Scene(self))
-        name = f"{machine.ACCOUNTS}/made-up.json"
+        name = f"{machine.REVIEWS}/made-up.json"
         machine.keep_json(scene.where / name, {"kept": True})
         self.assertEqual(scene.call(lambda: None), {})
         out = scene.call(lambda: (scene.where / name).write_text("{}\n", "utf-8"))
@@ -111,7 +93,7 @@ class WatchTests(unittest.TestCase):
 
     def test_a_hooks_own_write_is_recorded_and_another_hands_before_it_is_still_told(self):
         scene = shop(Scene(self))
-        name = f"{machine.ACCOUNTS}/made-up.json"
+        name = f"{machine.REVIEWS}/made-up.json"
         self.assertEqual(scene.call(lambda: None), {})
         own = scene.call(lambda: watch.kept(scene.where, (name,), lambda: machine.keep_json(scene.where / name, {})))
         self.assertEqual(own, {})

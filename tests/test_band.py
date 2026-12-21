@@ -27,7 +27,7 @@ class BandTests(unittest.TestCase):
     def test_each_hook_event_writes_the_bands_line_and_only_a_turns_end_its_sentence(self):
         scene = shop(Scene(self), holds=passing(C))
         scene.turn(lambda: scene.done(C))
-        tension = {"open": 1, "fulfilled": 1, "rest": 0}  # C done and passed, D not done: open
+        tension = {"open": 1, "fulfilled": 1, "rest": 0, "unreviewed": 0}  # C done and passed, D not done: open
         ended = line(scene)["line"]  # the last turn's own line, which the events after it leave as it was
         self.assertTrue(ended)
         steps = [
@@ -47,13 +47,13 @@ class BandTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Made up.")
         scene.write("web/page.py", "changed\n")
         told = scene.ended()
-        self.assertEqual(line(scene)["line"], told.split("\n")[0])  # the turn's own line; the readings' follow it
+        self.assertEqual(line(scene)["line"], told.split("\n")[0])  # the turn's own line; each row's follows it
         self.assertEqual(unmade(told), [])
 
-    def test_a_turns_end_with_readings_puts_its_own_line_alone_on_the_bands_line(self):
+    def test_a_turns_end_with_a_review_puts_its_own_line_alone_on_the_bands_line(self):
         scene, handle = judging(self)
         told = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
-        self.assertGreater(len(told), 1)  # the turn's line, and a line for each reading after it
+        self.assertGreater(len(told), 1)  # the turn's line, and a line for each row after it
         own = [piece for piece in told[0].split(words.SEP) if piece != words.READY]  # never the word ready
         self.assertEqual(line(scene)["line"], words.SEP.join(own))
         self.assertTrue(told[0].startswith(words.TURN.format(places="the root")))
@@ -118,17 +118,14 @@ class CountTests(unittest.TestCase):
         return first
 
     def test_the_turns_count_says_what_it_is_of_adds_up_and_never_takes_the_bands_form(self):
-        for on, reader in ((True, "rests"), (True, "gap"), (False, "rests")):
-            with self.subTest(on=on, reader=reader):
+        for on, said in ((True, "yes"), (True, "no"), (False, "yes")):
+            with self.subTest(on=on, said=said):
                 scene, handle = judging(self)
                 machine.set_switch(scene.where, on)
-                scene.fakes(
-                    claude={"result": "1. Each client's requests are counted."},
-                    gadfly={"readers": {"reading-": reader}},
-                )
+                scene.fakes(claude={"reviews": [said]})
                 markers = (f"carries {handle}", f"done {handle}")
                 first = self.pieces("\n".join(work_on(scene, {"list.py": "notes = sorted(notes)\n"}, *markers)))
-                tension = {"rests": "fulfilled", "gap": "open"}[reader] if on else "open"
+                tension = {"yes": "fulfilled", "no": "open"}[said] if on else "open"
                 self.assertIn(words.counted({tension: 1}), first)
                 self.assertEqual(words.not_read("off", 1) in first, not on)
 

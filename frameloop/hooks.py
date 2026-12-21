@@ -1,7 +1,7 @@
 """One function a hook event, each a few lines over the modules beside it, and the band's line written after each.
 
 A hook that fails says one sentence and lets the session go on. No hook writes the person's ticks or the switch. In
-the tool's own machine folders, where the writer runs, every hook stands aside.
+the tool's own machine folders, where a review runs, every hook stands aside.
 """
 
 from __future__ import annotations
@@ -30,15 +30,14 @@ class _Later:
         return getattr(importlib.import_module(f"frameloop.{self._name}"), attr)
 
 
-hold, ledger, piece, reading, recoil = (_Later(name) for name in ("hold", "ledger", "piece", "reading", "recoil"))
+hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piece", "recoil"))
+review, steps = _Later("review"), _Later("steps")
 running = _Later("now")  # `now` is a snapshot's tree id here
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
-STOP_SECONDS = 540  # what holds and the reading may take at a turn's end, inside the Stop hook's 600 seconds
-SEE_SECONDS = 20  # what reading kept evidence again may take as the frame is seen, inside a session start's 30
+STOP_SECONDS = 540  # what holds and the reviews may take at a turn's end, inside the Stop hook's 600 seconds
 MARKER = re.compile(r"[\x20\t]*:[\x20\t]+frame-loop[\x20\t]+(carries|done)[\x20\t]+(\S.*?)[\x20\t\n]*")
-KEPT_MISSES = ("gap", "doubt", "silent")  # what a kept reading may stand at, read before and not passed
 SHELL = re.compile(r"[;&|<>`]|\$\(")  # what makes the shell run more than the marker, or read or write a file
 MARKED = re.compile(r":[\x20\t]+frame-loop[\x20\t]+(?:carries|done)\b")  # what looks like one, anywhere
 EDITS = frozenset({"Bash", "Edit", "Write", "MultiEdit", "NotebookEdit"})  # the calls that may change the work
@@ -48,10 +47,10 @@ EDITS = frozenset({"Bash", "Edit", "Write", "MultiEdit", "NotebookEdit"})  # the
 ALLOWED = re.compile(r":\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*\n?")
 START_CHARS = 20_000  # what a session's start tells of the frame at most; the person's status tells it whole
 HOST_PROJECT = "CLAUDE_PROJECT_DIR"  # the session's folder as the host gives every hook: no shell's cd moves it
-TENSION = ("open", "fulfilled", "rest")  # the band's counts: open holds unread and unticked claims too
+TENSION = ("open", "fulfilled", "rest", "unreviewed")  # the band's counts: open holds unread and unticked ones too
 # What the band counts beside them: pieces waiting on the switch, rows opened, files outside the plan, commands and
 # rules that did not hold, frame files left out, and files not as approved; the last three stand until mended.
-AMENDED = re.compile(r"\.amend\d+$")  # the id an amend gives the command that takes a reading's place
+AMENDED = re.compile(r"\.amend\d+$")  # the id an amend gives the command that takes a check's place
 FLAGS = ("off", "opened", "outside", "unplanned", "failing", "leftout", "unlike", "unlinked")
 AS_WAS = object()  # an event with nothing for the band to show: its line or alert stays as it was
 
@@ -283,10 +282,7 @@ def told(seen: Seen, whole: bool = False) -> str:
     planned = bool(seen.tree.frames or seen.tree.faults)
     first = words.head(seen.on) if planned else words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF)
     lines = [first, *seen.noted, *seen.tree.faults.values()]
-    _, unread = reading.chosen()
-    if seen.on and unread is not None:  # no reader chosen: no reading is made, and none kept counts
-        lines.append(unread)
-    handles = reading.handles(seen.tree)
+    handles = steps.handles(seen.tree)
     for place in sorted(seen.tree.frames):
         lines += _place_told(seen, place, handles)
     for place in sorted(set(seen.sets) - set(seen.tree.frames)):  # a place the person ticked whose file is gone
@@ -350,8 +346,8 @@ def prompt(event: dict, project: Path) -> tuple:
     out = _context("UserPromptSubmit", words.landed(told_since)) if told_since else {}
     out = _told_too(out, "UserPromptSubmit", [*lines, *late])
     seen = see(project, now, _trust(closed or looked, where))
-    started = reading.start(where, seen.tree, seen.ticks, commit)
-    named = {cid: handle for (_, cid), handle in reading.handles(seen.tree).items()}
+    started = steps.start(where, seen.tree, seen.ticks, commit)
+    named = {cid: handle for (_, cid), handle in steps.handles(seen.tree).items()}
     owned = {
         claims.row_id(place, each): each["words"]
         for place, frame in seen.tree.frames.items()
@@ -395,7 +391,6 @@ def after(event: dict, project: Path) -> tuple:
         marked = [_marker(project, where, session, found.group(1), found.group(2))]
         window = _window(project, where, session, found.group(1), marked[0])
         watch.kept(where, (), rows=({"event": "marker", "call": _call(event), "said": marked, **window},))
-        marked += _done_reads(project, where, session) if found.group(1) == "done" and window else []
     elif MARKED.search(command):
         marked = [words.MARKER_NOT_ALONE]
     strayed = [] if found else _strayed(event, project, where, session)
@@ -460,8 +455,8 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
 
 def stop(event: dict, project: Path) -> tuple:
     """A turn's end. Run behind the prompt by the band, it owns its session's mark while it touches the work, and
-    takes it out as the work is committed, before any reading, so a prompt that waits goes on then and never waits
-    for a reader; run by the host where no band runs, there is no mark."""
+    takes it out as the work is committed, before any review, so a prompt that waits goes on then and never waits
+    for a review; run by the host where no band runs, there is no mark."""
     where, session = machine.folder(project), _session(event)
     behind = machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60)
     if behind:
@@ -470,7 +465,7 @@ def stop(event: dict, project: Path) -> tuple:
             _replay(project, where, cut)
 
     def release() -> None:
-        """The work is committed: a prompt that waits goes on, as no reading touches the work."""
+        """The work is committed: a prompt that waits goes on, as no review touches the work."""
         if behind:
             machine.unmark(where, machine.BEHIND, session)
 
@@ -501,8 +496,8 @@ def _replay(project: Path, where: Path, session: str) -> None:
         machine.unmark(where, machine.STOP, session)
 
 
-def _reader_pid() -> int:
-    """The process that reads at this turn's end, kept with the rows it is about to read."""
+def _own_pid() -> int:
+    """The process that reviews at this turn's end, kept with the rows it is about to ask about."""
     return os.getpid()
 
 
@@ -530,10 +525,9 @@ def _wait_behind(where: Path, session: str) -> None:
 
 def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -> tuple:
     """For the work changed since the last turn's end: what holds; the commands of each piece declared done, and
-    with the reading on each of its parts read once, and each task above the pieces due; what no claim's place holds;
-    and the tension of the claims the change bears on, in one line, with a line after it for every reading, a pass
-    too. All of it within STOP_SECONDS from the hook's start. With `owe`, it reads nothing and owes what it would
-    read to the turn's end after it."""
+    with the check on one review of each; what no claim's place holds; and the tension of the claims the change bears
+    on, in one line, with a line after it for each row reviewed, a pass too. All of it within STOP_SECONDS from the
+    hook's start. With `owe`, it reviews nothing and owes what it would to the turn's end after it."""
     where, session = machine.folder(project), _session(event)
     deadline = time.monotonic() + STOP_SECONDS  # from the hook's start, so the snapshot's time counts too
     started = time.time()  # the band tells each run of this turn's end from here, one clock for the person
@@ -546,7 +540,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     forged = False  # another hand's off stopped it: what it stopped is owed
     block, person = {"rows": []}, None  # what the person reads of the check, where it ran
     done_checks: list = []  # the commands a done piece ran in this turn's end, none where it ended before them
-    took = running.Spent(0, 0, 0, None)  # what the reading spent: nothing where it did not run
+    took = running.Spent(0, 0, 0)  # what the reviews spent: nothing where none ran
     unapproved = AS_WAS  # work done while the band's picker holds a proposal, none of it approved
     acted = False  # the turn changed the work, declared a piece or missed a row owed to it: only such a turn holds open
     aways: list = []  # the lines for work no piece was declared for, where any
@@ -569,13 +563,13 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             changed = work.changed(project, where, base, now)
         hidden = work.hidden_changed(where, base or "", now, changed)
         trust = _trust(looked, where)
-        seen = see(project, now, trust, deadline)
+        seen = see(project, now, trust)
         rows = _recorded(where)
         unplanned = _outside_kept(seen, rows)  # until this turn's own change says more
         unlinked = _unlinked_kept(rows, unplanned)  # each kept with the line it was first told by
         task_open = bool(_open_tasks(seen))  # as the work stood before this turn's end read it
-        mine = reading.declared(rows, session) or _carried_before(rows, session)  # this turn's, or one left standing
-        finished = reading.declared(rows, session, "done")
+        mine = steps.declared(rows, session) or _carried_before(rows, session)  # this turn's, or one left standing
+        finished = steps.declared(rows, session, "done")
         began = getattr(_began(held, session), "commit", None)
         if held.snaps and held.snaps[0].lost and held.snaps[0].commit == began and gone is None:
             gone = "lost-prompt"  # the chain was begun again as this turn began: the work before it is not found
@@ -683,11 +677,12 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 left,
             )
         held = work.chain(project, where)
-        # the work is committed: logged as where this turn's end began, then the person's prompt waits for no reading,
+        judge = piece.to_read(project, where, held, judge)  # a piece of documents alone is never read, nor owed
+        # the work is committed: logged as where this turn's end began, then the person's prompt waits for no review,
         # and what the next turn logs while this one reads is that turn's own (`machine.turn_start`)
-        taken = [cut for cut, _ in reading.cut(rows)]  # a cut turn's end's rows, read now with this one's
+        taken = [cut for cut, _ in steps.cut(rows)]  # a cut turn's end's rows, read now with this one's
         about_to = (
-            sorted(_rows_of(seen.tree, judge) | reading.owed_of(rows)) if seen.tree.frames and seen.on else []
+            sorted(_rows_of(seen.tree, judge) | steps.owed_of(rows)) if seen.tree.frames and seen.on else []
         )  # what it is about to read, and whose process reads it: owed to a later turn's end where that process dies
         # with its session before its own row is written
         watch.kept(
@@ -698,36 +693,24 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                     "event": "ended",
                     "session": session,
                     "tree": now,
-                    **({"owed": [list(key) for key in about_to], "pid": _reader_pid()} if about_to else {}),
+                    **({"owed": [list(key) for key in about_to], "pid": _own_pid()} if about_to else {}),
                     **({"took": taken} if taken else {}),
                 },
             ),
         )
         ended = True
         release()
-        reading.start(where, seen.tree, seen.ticks, commit)
+        steps.start(where, seen.tree, seen.ticks, commit)
         if seen.tree.frames and seen.on and not owe:  # the band is told what runs while it runs, the spend once
-            said_, about = _reads(seen, where, judge)
-            with running.running(where, session, said_, deadline, started, about) as run:
-                if about:  # shown from its start, never only once its first program runs: no gap after the commands
+            with running.running(where, session, words.NOW_TURN, deadline, started) as run:
+                if judge or owed_pieces(seen.tree, where):  # shown from its start, with no gap after the commands
                     run.write(force=True)
-                read, unread, block = reading.turn(
-                    project,
-                    where,
-                    seen.tree,
-                    seen.ticks,
-                    now,
-                    held,
-                    session,
-                    deadline,
-                    rows,
-                    judge=judge,
-                    opened=_opened(seen.tree, _lasts_after(seen, done_checks, _done_words(seen, finished)), seen.sets),
+                read, unread, block = steps.turn(
+                    project, where, seen.tree, seen.ticks, held, event, session, deadline, rows, judge
                 )
             read = [*read, *unjudged]
-            aside = [*aside, *(block.get("hints") or [])]  # what a row not passed was read against, the agent's alone
             took = run.spent()
-            spend = [words.took_reading(took)] if took.called else []
+            spend = [words.took_reading(took)] if took.calls else []
             # a check that could not run is a failure: told with its reason, and owed to the next turn's end
             failed = sorted((key, why) for key, (_, why) in unread.items() if words.failed_check(why))
             owed, failure = [list(key) for key, _ in failed], failed[0][1] if failed else None
@@ -736,17 +719,17 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         else:
             read, spend, unread = (
                 [
-                    words.carries_idle(said)
-                    for (place, _), said in sorted(mine.items())
-                    if isinstance(said, str) and not any(claims.inside(path, place) for path in changed)
+                    said
+                    for place, said in steps.idles(held, mine)
+                    if not any(claims.inside(path, place) for path in changed)
                 ],
                 [],
                 {},
             )
-            if owe and about_to:  # a check replayed while another's prompt waits: that turn's end reads it after
+            if owe and about_to:  # a check replayed while another's prompt waits: that turn's end reviews it after
                 owed = [list(key) for key in about_to]
             elif seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
-                owed = [list(key) for key in sorted(reading.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
+                owed = [list(key) for key in sorted(steps.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
         unapproved = _unapproved(seen, session, changed, now)
         ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it
         # only what this turn did sends back what stays open: its own change, a piece it declared done, or a row owed
@@ -761,7 +744,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             _keep_lasts(seen, checks, _done_words(seen, finished))
             # the tension again, with what held and what was read, and each write of the person's own hand made while
             # it ran, as an approval in the picker: taken for what is told now, as the next prompt takes it for runs
-            seen = see(project, now, watch.trust(where), deadline)
+            seen = see(project, now, watch.trust(where))
             reopened, overlaps = piece.moved(project, where, seen.tree, held, changed)  # open again, and overlaps
             shared = [words.pieces_overlap(owners, paths) for owners, paths in overlaps]
             moved = [*(words.piece_reopened(said, paths) for said, paths in reopened), *shared]
@@ -803,7 +786,9 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 heading = _pieces_block(seen, took, [], [], [], None, False, set())[0]
                 if touched or holds or failure or held_open:  # it checked something: the tasks it touched
                     parts_ = block.get("parts")
-                    person, ways = _pieces_block(seen, took, block["rows"], holds, reopened, parts_, held_open, touched)
+                    person, ways = _pieces_block(
+                        seen, took, block["rows"], holds, reopened, parts_, held_open, touched, block.get("shares", ())
+                    )
                     aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
                     waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work while one waited, first
                     person = words.alerted(person, [*waited, *whole, *written, *rowed])  # faults last
@@ -833,7 +818,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             if done_checks:  # a piece declared done with no change: its commands ran all the same
                 _keep_lasts(seen, done_checks, _done_words(seen, finished))
             ran = frozenset(check[4] for check in done_checks)
-            seen = see(project, now, watch.trust(where), deadline) if read or done_checks else seen
+            seen = see(project, now, watch.trust(where)) if read or done_checks else seen
             routine, faults = words.held(done_checks), [*words.check_faults(done_checks), *_open_faults(seen, ran)]
             standing, fresh = _open_faults(seen), _fresh(faults, told_before)
             written = [words.commands_wrote(len(wrote))] if wrote else []  # the commands' own, once
@@ -853,7 +838,9 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 if touched or done_checks or failure or held_open:  # it checked something
                     held_ = _held_rows(seen, done_checks)
                     parts_ = block.get("parts")
-                    person, ways = _pieces_block(seen, took, block["rows"], held_, [], parts_, held_open, touched)
+                    person, ways = _pieces_block(
+                        seen, took, block["rows"], held_, [], parts_, held_open, touched, block.get("shares", ())
+                    )
                     aside = [*aside, *ways]
                     aways = _aways(unplanned or [], unlinked)  # still outside the plan, each in its first words
                     person = words.alerted(person, [*aways, *written, *rowed])  # faults, last
@@ -872,7 +859,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
 
         def row(late: list[str]) -> dict:  # `aside`: told to this session at its next prompt, never to the person
             held = not person_stopped() and _holds_open(seen, block, done_checks, acted, where, session, event)
-            kept = owed if owed is not None else [list(key) for key in sorted(reading.owed_of(_recorded(where)))]
+            kept = owed if owed is not None else [list(key) for key in sorted(steps.owed_of(_recorded(where)))]
             waited = (
                 {"proposals": unapproved["proposals"], "paths": unapproved["paths"]}
                 if isinstance(unapproved, dict)
@@ -896,7 +883,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     # The person reads the check as a small block, a line a row; the session is told the full sentences at its next
     # prompt, from the turn's row, a channel the person never sees.
     text = text_of(late)
-    # The band's line is one line: the turn's own, not the readings'; and never the word ready, which it shows by the
+    # The band's line is one line: the turn's own, not a row's; and never the word ready, which it shows by the
     # counts alone.
     line = words.SEP.join(piece for piece in said.split("\n", 1)[0].split(words.SEP) if piece != words.READY)
     unchecked = words.check_failed(sum(1 for _, why in failed if why == failure), failure) if failure else None
@@ -1025,13 +1012,11 @@ def _anchor(looked: Optional[watch.Looked]) -> Optional[dict]:
     return None if looked is None else looked.anchor
 
 
-def see(
-    project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] = None, deadline: Optional[float] = None
-) -> Seen:
-    """The frame, the ticks and the switch, and each claim's standing; the work is snapshot only when the reading
-    is on, or when a reading is kept, since with the reading off a kept one tells what a change opened since. What
-    counts as the person's is what approved.json and the switch hold and the watch took from their own hand both, so
-    a tick or a switch another hand wrote is none. Only a kept reading whose evidence stands counts."""
+def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] = None) -> Seen:
+    """The frame, the ticks and the switch, and each claim's standing; the work is snapshot only when the check is on,
+    or when an answer of it is kept, since with the check off a kept one tells what a change opened since. What counts
+    as the person's is what approved.json and the switch hold and the watch took from their own hand both, so a tick
+    or a switch another hand wrote is none."""
     where, tree = machine.folder(project), claims.load(project)
     (filed, kept, unticked), (on, unswitched) = approval.read(where), machine.switch_read(where)
     trust = trust if trust is not None else watch.trust(where)
@@ -1052,8 +1037,8 @@ def see(
     )
     noted += tuple(words.mine_not_plain(name, kind) for name, kind in machine.mine_faults(where))
     plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
-    if on or machine.readings(where, plans):  # off, a kept reading is still held to the work, to tell what a change
-        # opened
+    if on or review.any_kept(where, plans) or machine.readings(where, plans):  # off, a step answered before is still
+        # held to the work, to tell what a change opened
         now = now or work.snapshot(project, where)
     ticked = {
         key for place, _, thing, key in hold.applying(tree, sets) if approval.hold_is_persons(ticks, place, thing)
@@ -1072,12 +1057,11 @@ def see(
     failing = frozenset(each["place"] for key, each in lasts.items() if key not in commands and key not in pacts)
     pieced = {}
     if now is not None:
-        until = deadline if deadline is not None else time.monotonic() + SEE_SECONDS
         down, crossed = _opened(tree, lasts, sets)
         kept = machine.readings(where, plans)
-        pieced = reading.pieces_now(project, where, tree, now, kept, down, on, until, crossed, frozenset(ticks))
+        pieced = steps.pieces_now(project, where, tree, now, kept, down, on, crossed, frozenset(ticks))
     else:  # nothing read and nothing kept: only what the person closed stands without the work
-        pieced = reading.closed_alone(tree, frozenset(ticks))
+        pieced = steps.closed_alone(tree, frozenset(ticks))
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
     return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart)
 
@@ -1098,22 +1082,11 @@ def _apart(tree: claims.Tree, ticks: set, sets: dict) -> tuple[claims.Tree, tupl
     return claims.Tree(frames={**tree.frames, "": claims.without(tree.frames[""], apart)}, faults=tree.faults), apart
 
 
-def _done_reads(project: Path, where: Path, session: str) -> list[str]:
-    """What the check of a piece just declared done will read, told with the marker before the check runs: about how
-    many reader calls, by `reading.cost`; nothing with the check off, or where it reads nothing."""
-    rows = [row for row in _recorded(where) if row.get("event") == "done" and row.get("session") == session]
-    root = claims.load(project).frames.get("")
-    if not rows or root is None or not machine.reading_on(where):
-        return []
-    _, _, calls = reading.cost(root["claims"], {str(rows[-1].get("words"))}, root.get("holds", []))
-    return [words.done_reads(calls)] if calls else []
-
-
 def _marker(project: Path, where: Path, session: str, verb: str, name: str) -> str:
     """What a marker of the tool's own does: a declaration of what the work carries, or of a piece done."""
     if verb == "done":
-        return reading.done(project, where, session, name)
-    return reading.declare(project, where, session, name)
+        return steps.done(project, where, session, name)
+    return steps.declare(project, where, session, name)
 
 
 def _window(project: Path, where: Path, session: str, verb: str, said: str) -> dict:
@@ -1139,22 +1112,10 @@ def _window(project: Path, where: Path, session: str, verb: str, said: str) -> d
     return {"session": session, "verb": verb, "place": named.get("place"), "claim": named.get("claim"), "tree": tree}
 
 
-def _reads(seen: Seen, where: Path, judge) -> tuple[str, int]:
-    """What a turn's end tells the band it runs, and about how many reader calls it takes: that it reads the pieces
-    done in the turn and those owed, with their calls; else that it checks the turn's work. Every frame read is the
-    root's plan (`claims` refuses any other place), so a turn's end with a frame is always in a plan."""
-    pieces = {
-        said for (place, cid), each in piece.of(seen.tree).items() for said in [each["words"]] if (place, cid) in judge
-    }
-    pieces |= set(owed_pieces(seen.tree, where))
-    parts, _, calls = reading.cost(seen.tree.frames[""]["claims"], pieces, seen.tree.frames[""]["holds"])
-    return (words.NOW_READING, calls) if parts else (words.NOW_TURN, 0)
-
-
 def owed_pieces(tree: claims.Tree, where: Path) -> list[str]:
-    """The pieces the last turn's end owes a reading, done with the check off or not read for a failure, by their
-    words, in the plan's order."""
-    owed = reading.owed_of(_recorded(where))
+    """The steps the last turn's end owes a review, done with the check off or not asked in time, by their words, in
+    the plan's order."""
+    owed = steps.owed_of(_recorded(where))
     return [
         each["words"]
         for (place, _), each in piece.of(tree).items()
@@ -1174,16 +1135,14 @@ def _tasks(seen: Seen) -> tuple[list, dict]:
 
 
 def _amend_ways(seen: Seen, parts: Optional[dict]) -> list[str]:
-    """For the session alone: each check of a piece read in the work now that did not pass, with the handle `amend`
-    takes to check it by a command instead."""
-    handles = {
-        (row["words"], part["words"]): handle for handle, (row, part) in reading.check_handles(seen.tree).items()
-    }
+    """For the session alone: each row the review said no to now, with the handle `amend` takes to check it by a
+    command instead."""
+    handles = {(row["words"], part["words"]): handle for handle, (row, part) in steps.check_handles(seen.tree).items()}
     return [
         words.amend_way(said, handles[(piece_, said)])
         for piece_, read in (parts or {}).items()
         for said, outcome, _ in read
-        if outcome in reading.HINTED and (piece_, said) in handles
+        if outcome == "gap" and (piece_, said) in handles
     ]
 
 
@@ -1194,7 +1153,7 @@ def _amended(seen: Seen) -> list[str]:
     root = seen.tree.frames.get("")
     if root is None:
         return []
-    named = {cid: handle for (_, cid), handle in reading.handles(seen.tree).items()}
+    named = {cid: handle for (_, cid), handle in steps.handles(seen.tree).items()}
     amended = {hold.get("piece") for hold in root["holds"] if AMENDED.search((hold.get("ledger") or {}).get("id", ""))}
     found = []
     for row in root["claims"]:
@@ -1213,7 +1172,8 @@ def _row_key(seen: Seen, said: str) -> tuple:
 
 def finished(seen: Seen) -> set:
     """Each plan the person finished: the root frame names at least one numbered row of it (`piece.numbered`),
-    and every numbered row of it stands fulfilled or rest in `seen.shown`. A plan with no numbered row never counts.
+    and every numbered row of it stands fulfilled, rest, documents or not reviewed in `seen.shown`, as no more is asked
+    of the work there. A plan with no numbered row never counts.
     With the check off nothing stands fulfilled, so a plan counts as finished, for retiring alone, where every piece of
     it stands closed by the person or done with its commands held at its address now (`_done_off`): nothing of it is
     said to pass, and, retired, it is never read."""
@@ -1246,7 +1206,7 @@ def finished(seen: Seen) -> set:
         for plan, owned in rows.items()
         if owned
         and plan not in failed
-        and all(seen.shown[("", claims.row_id("", claim))].tension in ("fulfilled", "rest") for claim in owned)
+        and all(seen.shown[("", claims.row_id("", claim))].tension in recoil.SETTLED for claim in owned)
     }
     left = set(rows) - standing - failed
     if seen.on or not left:
@@ -1254,10 +1214,22 @@ def finished(seen: Seen) -> set:
     return standing | (_done_off(seen) & left)
 
 
+def too_large(seen: Seen) -> set:
+    """The words of each step held open as its change is past what a review reads, as its files stand now: what the
+    person may have split into smaller steps, or accept without a review."""
+    found = set()
+    for claim in (seen.tree.frames.get("") or {"claims": []})["claims"]:
+        now = seen.pieces.get(("", claims.row_id("", claim)))
+        held = now is not None and now.done and not now.moved and now.answer is not None
+        if held and now.answer["outcome"] == "large" and claim["state"] == "open" and claim["narrows"] is None:
+            found.add(claim["words"])
+    return found
+
+
 def _done_off(seen: Seen) -> set:
     """With the check off, each plan every piece of which stands closed by the person, or declared done, not moved
     since, its commands held at its address now and none failing nor opened across a contract, as the chain gives it
-    with no reading. None where the work cannot be snapshot, as with Git filters untrusted."""
+    with no review. None where the work cannot be snapshot, as with Git filters untrusted."""
     if not piece.of(seen.tree):
         return set()
     try:
@@ -1265,44 +1237,55 @@ def _done_off(seen: Seen) -> set:
     except (work.Filters, work.GitFailed, work.GitMissing):
         return set()
     down, crossed = _opened(seen.tree, seen.lasts, seen.sets)
-    pieces = reading.pieces_now(
-        seen.project, seen.where, seen.tree, now, [], down, False, time.monotonic() + SEE_SECONDS, crossed
-    )
+    pieces = steps.pieces_now(seen.project, seen.where, seen.tree, now, [], down, False, crossed)
     plans: dict = {}
     for (place, _), each in piece.of(seen.tree).items():
         key = (place, claims.row_id(place, each["rows"][0]))
         got = pieces.get(key)
         done = got is not None and got.done and not got.moved and got.checked and not got.failing and not got.across
-        closed = getattr(seen.shown.get(key), "tension", None) == "rest"
+        closed = getattr(seen.shown.get(key), "tension", None) in ("rest", "unreviewed")  # by the person, or accepted
         plans.setdefault(claims.plan_of(each["rows"][0]), []).append(done or closed)
     return {plan for plan, all_done in plans.items() if all_done and all(all_done)}
 
 
 def _piece_state(seen: Seen, said: str, judged: dict, reopened: dict) -> Optional[tuple]:
-    """How a piece stands for the person's block, as (outcome, why or none), or none where it passed: open again
-    where its files changed since its done, failed where a check of it did not hold, as this turn's reading of it
-    found, not done, or as its last reading found."""
+    """How a step stands for the person's block, as (outcome, why or none), or none where it passed: open again
+    where its files changed since its done, failed where a check of it did not hold, not done, or as this turn's end
+    left it in `judged`, else as its kept review answered."""
     key = _row_key(seen, said)
-    if seen.shown[key].tension in ("fulfilled", "rest"):  # passed, or closed by the person as a risk they took
+    if seen.shown[key].tension in recoil.CLOSED:  # passed, closed by the person, or documents alone: nothing to say
         return None
+    claim = next(each for each in seen.tree.frames[""]["claims"] if each["words"] == said)
+    if recoil.accepted(claim):  # taken by the person as it stood, whatever its files became since
+        return "unreviewed", words.ACCEPTED_WHY
     now = seen.pieces.get(key)
     if now is not None and now.across:  # opened by a contract that did not hold, from the other side
-        return "failed", words.BLOCK_ACROSS
+        return "failed", None
     if said in reopened:
-        return "reopened", words.BLOCK_REOPENED.format(files=words.listed(reopened[said]))
+        return "reopened", None
     if now is not None and now.failing:
-        return "failed", words.BLOCK_PIECE_FAILED
+        return "failed", None
     if now is not None and now.moved:
-        return "reopened", words.BLOCK_MOVED
-    if said in judged:
-        outcome, told = judged[said]
-        return outcome, words.block_why(outcome, told) or None
-    if now is None or not now.done:
+        return "reopened", None
+    if said not in judged and (now is None or not now.done):
         return "undone", None
-    outcome = (now.reading or {}).get("outcome")
-    return (
-        (outcome, words.block_why(outcome, None) or None) if outcome in ("gap", "doubt", "silent") else ("unread", None)
-    )
+    outcome, why = judged.get(said, ("unread", None))
+    if said not in judged and now.checked and now.answer is not None:
+        outcome, why = now.answer["outcome"], now.answer["why"]
+    if outcome == "rests":  # it passed, and what keeps it open is said on its own line, as a path rule that failed
+        return None
+    return outcome, why or (_taken(seen, said) if outcome == "unread" else None)
+
+
+def _step_rows(seen: Seen, said: str, state: tuple, read: dict) -> list[tuple]:
+    """What a step that did not pass shows under its tasks, as (outcome, the row's words or none for the step itself,
+    the text): where its review said no, each row of it not passed with the reviewer's sentence; else the step
+    alone, with why where it was not reviewed."""
+    if state[0] != "gap":
+        return [(state[0], None, words.SEP.join(filter(None, [said, state[1]])))]
+    now = seen.pieces.get(_row_key(seen, said))
+    parts = read.get(said) or (now.parts if now is not None else ())
+    return [(got, row, words.SEP.join(filter(None, [row, why]))) for row, got, why in parts if got != "rests"]
 
 
 def _pieces_block(
@@ -1314,13 +1297,14 @@ def _pieces_block(
     parts: Optional[dict] = None,
     held_open: bool = False,
     touched: Optional[set] = None,
+    shares: list = (),
 ) -> tuple[str, list[str]]:
     """The person's block at a turn's end in a root of pieces, one line a task of theirs: its state, and under it each
-    row that did not hold, a part read now that did not pass, or a piece open again, failed, not done or not passing
-    by its last reading; then the checks, those of the pieces read where no check ran in the turn. With `touched`,
-    the tasks listed are those it names, and where the turn is held open each it sends back; the head counts all.
-    Beside it, for the session alone, the way to close each task the block tells the person to ask Claude to fix or
-    close."""
+    row the review said no to with its sentence, or a step open again, failed, not done or not reviewed; then the
+    checks, those of the steps reviewed where no check ran in the turn, and what each review took by `shares`. With
+    `touched`, the tasks listed are those it names, and where the turn is held open each it sends back; the head
+    counts all. Beside it, for the session alone, the way to close each task the block tells the person to ask Claude
+    to fix or close."""
     if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
         holds = [
             (said_, "held" if ok else "failed", None, (), False)
@@ -1329,7 +1313,7 @@ def _pieces_block(
         ]
     found = _task_rows(seen, rows, reopened, parts)
     sent = (  # where the turn is held open, each task the worker is sent back to settle
-        {n for n, _, _, state, _, under in found if state in ("failed", "doubt") or (state == "open" and under)}
+        {n for n, _, _, state, _, under in found if state == "failed" or (state == "open" and under)}
         if held_open
         else set()
     )
@@ -1337,14 +1321,24 @@ def _pieces_block(
     settled = [  # where the person reads the way on, the session's: a close by reason alone, of a task or an extra
         words.close_way(said, words.TASK_STATES[state])
         for n, _, said, state, detail, _ in found
-        if ((state in ("failed", "doubt") and not held_open) or detail == words.BLOCK_NO_PIECE)
-        and (listed is None or n in listed)
+        if ((state == "failed" and not held_open) or detail == words.BLOCK_NO_PIECE) and (listed is None or n in listed)
     ]
     settled += _amend_ways(seen, parts)
     read = bool(parts or rows)
-    unbought = bool(took.called and rows) and not any(outcome == "rests" for _, outcome, _ in rows)  # spent for none
+    # spent for none: no step reviewed passed, and no row of one either, as a step takes its worst row's
+    passed = any(outcome == "rests" for _, outcome, _ in rows)
+    passed = passed or any(got == "rests" for each in (parts or {}).values() for _, got, _ in each)
+    unbought = bool(took.calls and rows) and not passed
     block = words.pieces_block(
-        took, found, holds, read=read, held_open=held_open, listed=listed, off=not seen.on, unbought=unbought
+        took,
+        found,
+        holds,
+        read=read,
+        held_open=held_open,
+        listed=listed,
+        off=not seen.on,
+        unbought=unbought,
+        shares=shares,
     )
     return block, settled
 
@@ -1368,15 +1362,9 @@ def _touched(seen: Seen, keys, rows: list, reopened: list, parts: Optional[dict]
     return numbers | {n for said, held in keeps.items() if said in pieces for n in held}
 
 
-def _part_row(part: str, why: Optional[str]) -> str:
-    """A part's row under its task: its words, and where the reader answered it otherwise when asked again, that the
-    readers did not agree, since the person would not otherwise tell a wavering reader from work that is missing."""
-    return f"{part}{words.SEP}{why}" if why == words.BLOCK_DOUBT_UNSETTLED else part
-
-
 def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional[dict] = None) -> list:
     """Each task of the person's in a root of pieces as the block tells it, as (number, whether an extra, its words,
-    its state, a detail or none, the rows under it that did not hold): by this turn's `rows` read and pieces
+    its state, a detail or none, the rows under it that did not hold): by this turn's `rows` reviewed and pieces
     `reopened`, else by what is kept, so the status and /frame-loop say what the block says."""
     tasks, keeps = _tasks(seen)
     if not tasks:
@@ -1391,77 +1379,43 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
     for said, numbers in keeps.items():
         labels = {part["words"]: part for part in (claims_[said].get("ledger") or {}).get("parts") or []}
         state = _piece_state(seen, said, judged, moved)
-        taken = _taken(seen, said) if state and state[0] == "unread" else None  # its row, with why: no part is read
-        got = None if taken else parts.get(said)
-        kept = _kept_parts(seen, said) if state and not got and state[0] in KEPT_OUTCOMES else []
-        for part, outcome, why in got or kept:  # a part that did not pass: under the tasks it rests on alone
-            on = {number[i] for i in reach.get(labels.get(part, {}).get("id"), set()) if i in number} or numbers
-            for n in on if outcome != "rests" else ():
-                under.setdefault(n, []).append((outcome, _part_row(part, why)))
-        for n in numbers if state and not got and not kept else ():  # undone, open again or failing: every task
-            under.setdefault(n, []).append((state[0], f"{said}{words.SEP}{taken}" if taken else said))
+        for outcome, row, text in _step_rows(seen, said, state, parts) if state else ():
+            # a row the review said no to stands under the tasks it rests on alone, a step under every task it serves
+            on = {number[i] for i in reach.get(labels.get(row, {}).get("id"), set()) if i in number} or numbers
+            for n in on:
+                under.setdefault(n, []).append((outcome, text))
     found = []
     for n, extra_, said in tasks:
-        tension = seen.shown[_row_key(seen, said)].tension
+        tension, detail = seen.shown[_row_key(seen, said)].tension, None
         mine = shown_ = under.get(n, [])
-        taken = None
-        if extra_:  # a piece the person kept as extra: its parts under it, its own state on its line alone
+        if extra_:  # a piece the person kept as extra: its rows under it, its own state on its line alone
             state = _piece_state(seen, said, judged, moved)
-            taken = _taken(seen, said) if state and state[0] == "unread" else None  # why, on its line: no part read
-            got = [] if taken else parts.get(said) or []
-            shown_ = [(outcome, _part_row(part, why)) for part, outcome, why in got if outcome != "rests"]
-            mine = shown_ or ([(state[0], said)] if state and not got else [])
-            shown_ = shown_ or [row for row in mine if row[0] == "undone"]  # carried, not done: said under it
-        now = seen.pieces.get(_row_key(seen, said))
-        kept = None if said in judged else ((now.reading if now else None) or {}).get("outcome")
-        judged_ = {**judged, **({said: (kept, reading.kept_why(now.reading if now else None))} if kept else {})}
-        state, detail = _task_state(seen, tension, said, judged_, mine, n in carried or extra_, extra_)
-        if extra_ and state == "open" and any(got == "reopened" for got, _ in mine):  # on its own line, as it has none
-            detail = words.STATE_OPEN_AGAIN
-        if taken and state == "open":  # an extra whose lines later work took over: why, on its own line
-            detail = taken
-        found.append((n, extra_, said, state, detail, shown_))
+            told = _step_rows(seen, said, state, parts) if state else []
+            mine = [(got, text) for got, _, text in told]
+            shown_ = [(got, text) for got, row, text in told if row is not None or got == "undone"]
+            detail = words.STATE_OPEN_AGAIN if state and state[0] == "reopened" else state[1] if state else None
+        state, way = _task_state(seen, tension, mine, n in carried or extra_)
+        detail = detail if state in ("open", "unreviewed") else None
+        found.append((n, extra_, said, state, way or detail, shown_))
     return found
 
 
-KEPT_OUTCOMES = ("gap", "doubt", "silent")  # a piece's state that is its kept reading's, as its parts found
-
-
-def _kept_parts(seen: Seen, said: str) -> list:
-    """The parts of a piece not read now that its kept reading at its address found did not pass, as (part, outcome,
-    why), so the block holds open only the tasks each reaches, as the band does (`recoil.holding`)."""
-    now = seen.pieces.get(_row_key(seen, said))
-    return [(part, outcome, None) for part, outcome in (now.parts if now is not None else ()) if outcome != "rests"]
-
-
-def _task_state(
-    seen: Seen, tension: str, said: str, judged: dict, under: list, carried: bool, extra: bool = False
-) -> tuple:
-    """How a task of the person's stands at a turn's end, as (state, detail or none): closed by them; failed where the
-    work under it was found missing or a command failed, or its own words were missing; doubt, told open, where a row
-    under it or its own words were not seen or not sure, the rows or the cause saying why, never a verdict on its
-    words; passed; skipped with the check off; open, read at the next turn's end, where it is due and not read yet;
-    else open, and where nothing of the work rests on it, open with the person's way on."""
-    own, told = judged.get(said, ("rests", None))
-    why = words.block_why(own, told) or words.OUTCOME_WHYS.get(own)  # where its own words did not pass, why
-    if tension == "rest":
-        return "rest", None
-    if any(got in ("gap", "failed") for got, _ in under):  # the work found missing, or a command failed
+def _task_state(seen: Seen, tension: str, under: list, carried: bool) -> tuple:
+    """How a task of the person's stands at a turn's end, as (state, detail or none): closed by them; documents, where
+    its every step is documents alone, never reviewed nor passed; failed where the review said no to a row under it
+    or a command failed; passed; skipped with the check off; not reviewed where nothing but steps no review could
+    answer for hold it; else open, the rows under it saying why, and where nothing of the work rests on it, open with
+    the person's way on."""
+    if tension in ("rest", "documents"):
+        return tension, None
+    if any(got in ("gap", "failed") for got, _ in under):
         return "failed", None
-    if own == "gap":  # every row under it held, and its own words were missing: why, after them
-        return "failed", why
-    if any(got in ("silent", "doubt") for got, _ in under):  # not seen or not sure: open, its rows say why
-        return "doubt", None
-    if own in ("silent", "doubt"):  # its own words not seen or not sure: open, and the cause after them
-        return "doubt", why or words.BLOCK_STATES[own]
     if tension == "fulfilled":
         return "rests", None
     if not seen.on:
         return "off", words.BLOCK_SKIPPED
-    if own == "unread" and told:  # its own words could not be read now: why, and the way on
-        return "open", why
-    if tension == "unread" and not extra:  # due, every piece under it passed: read at the next turn's end
-        return "open", words.BLOCK_DUE
+    if tension == "unreviewed":
+        return "unreviewed", None
     return "open", None if carried else words.BLOCK_NO_PIECE  # from an older frame or one made by hand
 
 
@@ -1479,13 +1433,13 @@ def _holds_open(
 
 
 def _owed_miss(rows: list, session: str, block: dict, seen: Optional[Seen]) -> bool:
-    """Whether this turn's end read now a row of the root owed to this session, and that row failed, was not seen or
-    not sure: the turn's own act, though it changed nothing, as the check that could not run before has run now. A
-    row owed to another session, or a miss kept from an earlier reading, is none, so one miss holds one turn."""
+    """Whether this turn's end reviewed now a step of the root owed to this session, and the answer sends it back: the
+    turn's own act, though it changed nothing, as the review that could not be asked before has been now. A step owed
+    to another session, or a no kept from an earlier review, is none, so one no holds one turn."""
     if seen is None or not seen.on or not block["rows"]:
         return False
-    owed = reading.owed_to(rows, session)
-    missed = {said for said, found, _ in block["rows"] if found in reading.HINTED}
+    owed = steps.owed_to(rows, session)
+    missed = {said for said, found, _ in block["rows"] if found in steps.MISSED}
     return any(
         each["words"] in missed and ("", claims.row_id("", each)) in owed
         for each in seen.tree.frames.get("", {}).get("claims", [])
@@ -1510,12 +1464,12 @@ def _goes_on(rows: list, session: str) -> bool:
 
 def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) -> bool:
     """Whether a turn's end in a root of pieces holds the turn open, for the worker to settle what its block lists: a
-    part of a piece judged now that did not pass, a task read now whose own words did not, a piece opened again,
-    failed or unchecked where it holds a task open, an extra the person kept whose own command failed in this turn, a
-    task whose kept reading did not pass, or a contract that did not hold. A piece carried and not yet declared done
-    holds nothing: a piece spans turns, and a turn may end to wait. With the check off, nothing a reader said holds it
-    open: only a piece, an extra or a contract whose command did not hold in this turn, by the keys in `failed`. A
-    mismatch under tasks the person closed alone holds nothing."""
+    row of a step reviewed now that did not pass, a step opened again, failed, unchecked or not passed at its last
+    review where it holds a task open, an extra the person kept whose own command failed in this turn, or a contract
+    that did not hold. A step not reviewed holds nothing, nor does one carried and not yet declared done: a step spans
+    turns, and a turn may end to wait. With the check off, nothing a review said holds it open: only a step, an extra
+    or a contract whose command did not hold in this turn, by the keys in `failed`. A no under tasks the person closed
+    alone holds nothing."""
     if seen is None or not _pieced(seen):
         return False
     frame = seen.tree.frames[""]
@@ -1525,16 +1479,14 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
     }
     for said, outcome, _ in block["rows"]:
         row = rows.get(said)
-        if row is None or outcome in ("rests", "unread") or row["state"] != "open":
+        if row is None or outcome not in steps.MISSED or row["state"] != "open":
             continue
-        if row["owner"] == "parts":  # a task read in its own words, everything resting on it passed
-            return True
         labels = {part["words"]: part for part in (row.get("ledger") or {}).get("parts") or []}
         for part, got, _ in (block.get("parts") or {}).get(said, []):
             above = [
                 tasks[ident] for ident in sorted(reach.get(labels.get(part, {}).get("id"), set())) if ident in tasks
             ]
-            if got not in ("rests", "unread") and not (above and all(each["state"] != "open" for each in above)):
+            if got in steps.MISSED and not (above and all(each["state"] != "open" for each in above)):
                 return True
     told = {said for said, *_ in block["rows"]}
     failing = {hold.get("piece") for hold in frame["holds"] if claims.hold_tick("", hold) in failed}
@@ -1550,14 +1502,9 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         unchecked = state and state[0] == "unread" and now is not None and now.done and not now.checked
         held = recoil.holding("", frame, row, seen.pieces, reach)
         above = [ident for ident in sorted(held) if ident in tasks and tasks[ident]["state"] == "open"]
-        left = state and (state[0] in ("failed", "reopened", *KEPT_MISSES) or unchecked)
+        left = state and (state[0] in ("failed", "reopened", *steps.MISSED) or unchecked)
         extra_failed = state and state[0] == "failed" and row["words"] in extras
         if (extra_failed or (left and above)) and row["predicts"] != "open":
-            return True
-    for row in tasks.values():  # a task whose own reading, kept at its address and not read now, did not pass
-        now = seen.pieces.get(("", claims.row_id("", row)))
-        outcome = ((now.reading if now else None) or {}).get("outcome")
-        if seen.on and row["words"] not in told and row["state"] == "open" and outcome in KEPT_MISSES:
             return True
     for place, thing, _ in hold.pacts(seen.tree, seen.sets):  # a contract that did not hold: the pieces across it open
         sides = _crossed(seen.lasts.get(claims.hold_tick(place, thing), {}))
@@ -1649,7 +1596,7 @@ def _outside_row(paths: list, unlinked: list, pieces: list) -> dict:
 
 
 def _carried_before(rows: list, session: str) -> dict:
-    """The piece an earlier turn of the session left carried, with no done since, as `reading.declared` gives a
+    """The piece an earlier turn of the session left carried, with no done since, as `steps.declared` gives a
     turn's own: a carry lasts until its done or the next carry. Nothing where none stands."""
     last = machine.turn_start(rows, session)
     claim = piece.carried_on(rows[: last + 1], session)
@@ -1720,8 +1667,8 @@ def _done_words(seen: Seen, finished: dict) -> frozenset:
 
 def _opened(tree: claims.Tree, lasts: dict, sets: Optional[dict] = None) -> tuple[frozenset, frozenset]:
     """The pieces held open by what did not hold, as the last results keep them: each whose own command failed, and
-    each a plan's contract opened across it, with those across it apart. The turn's end's reading of tasks takes the
-    same, so a task is never due while a contract under it does not hold."""
+    each a plan's contract opened across it, with those across it apart. The turn's end takes the same for the
+    tasks, so none passes while a contract under it does not hold."""
     commands = {
         claims.hold_tick(key[0], each_hold): key
         for key, each in piece.of(tree, sets).items()
@@ -1798,7 +1745,7 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
     # the way on; one due and not yet read keeps its own line, which says so
     found = _task_rows(seen) if place == "" else []
     tasks = {said: (state, detail) for _, _, said, state, detail, _ in found if state != "open" or detail}
-    owed = reading.owed_of(_recorded(seen.where)) if seen.on else set()
+    owed = steps.owed_of(_recorded(seen.where)) if seen.on else set()
     for claim in frame["claims"]:
         key = (place, claims.row_id(place, claim))
         standing = seen.shown[key]
@@ -1810,8 +1757,10 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
             lines.append(words.task_told(claim["words"], *tasks[claim["words"]], against))
         else:
             said = words.claim(standing.tension, claim["words"], claim["predicts"], standing.mismatch, claim)
-            why = _status_why(seen, key, owed) if standing.tension == "unread" else None
+            why = _status_why(seen, key, owed)
             lines.append(words.SEP.join([said, why]) if why else said)
+            parts = getattr(seen.pieces.get(key), "parts", ()) if standing.tension == "open" else ()
+            lines += [words.read_line(row, got, "fulfilled", told_) for row, got, told_ in parts if got == "gap"]
         lines += [words.handle(handles[key])] if key in handles else []
     if unticked:
         lines.append(words.projects_here(unticked, claims.file_of(place)))
@@ -1822,13 +1771,19 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
 
 
 def _status_why(seen: Seen, key: tuple, owed: set) -> Optional[str]:
-    """Why a row the status tells as not read is not, so no row stands without a state or a reason: its piece not
-    done, its reading owed to the next turn's end, or later work that took its lines over. The check off is said in
-    the status's head."""
-    why = _why_unread(seen, key, {})
+    """Why a row the status tells as not read or not reviewed is not, so no row stands without a state or a reason:
+    its step not done, its review owed to the next turn's end, later work that took its lines over, or why no review
+    could answer for it. The check off is said in the status's head; any other row needs no reason."""
+    if seen.shown[key].tension == "unreviewed":
+        now = seen.pieces.get(key)
+        claim = next(each for each in seen.tree.frames[key[0]]["claims"] if claims.row_id(key[0], each) == key[1])
+        if recoil.accepted(claim):
+            return words.ACCEPTED_WHY
+        return now.answer["why"] if now is not None and now.answer is not None else None
+    why = _why_unread(seen, key, {}) if seen.shown[key].tension == "unread" else None
     if why == "undone":
         return words.NOT_READ_STATES["undone"]
-    if key in owed:
+    if key in owed and seen.shown[key].tension == "unread":
         return words.BLOCK_DUE
     return why if why not in (None, "off", words.NO_WORK) else None
 
@@ -1875,9 +1830,9 @@ def _turn_faults(seen: Seen, checks: list, gone: Optional[str] = None, hidden=()
 
 
 def _why_unread(seen: Seen, key: tuple, unread: dict) -> Optional[str]:
-    """Why a claim of the person's was not read, where it was not: the reading off, opened by a change since its last
-    done, not ticked, its piece not done, or the reason this turn's reading of it gave; None where it was read, or
-    nothing more is known than that no reading of it stands."""
+    """Why a claim of the person's was not read, where it was not: the check off, opened by a change since its last
+    done, not ticked, its piece not done, or the reason this turn's end gave; None where it was answered, or nothing
+    more is known than that no answer for it stands."""
     tension = seen.shown[key].tension
     if tension == "opened":
         return "opened"
@@ -1892,8 +1847,6 @@ def _why_unread(seen: Seen, key: tuple, unread: dict) -> Optional[str]:
     place, cid = key
     claim = next(each for each in seen.tree.frames[place]["claims"] if claims.row_id(place, each) == cid)
     why = unread[key][1] if key in unread else None
-    if claim["owner"] == "parts":
-        return why or "undone"  # a task above its pieces: read once due, at a piece's done
     if why in (None, words.NO_WORK) and claim["step"] is not None:  # its lines rewritten in other pieces' windows
         return _taken_over(seen, place, claim) or why
     return why  # a piece its commands alone show has no step by design, and never wants one
@@ -1930,7 +1883,8 @@ def _turn_told(
     counts, whys = {key: 0 for key in TENSION}, _whys(seen, ways, unread)
     for key in ways:
         tension = seen.shown[key].tension
-        counts[tension if tension in counts else "open"] += 1
+        if tension != "documents":  # documents alone: counted neither passed nor open
+            counts[tension if tension in counts else "open"] += 1
     uncovered = _outside(seen, changed, seen.snap or work.snapshot(seen.project, seen.where))
     ready = (
         not uncovered and recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing) and not _holes(seen)
@@ -2151,12 +2105,13 @@ def as_it_stands(project: Path) -> Optional[dict]:
 
 
 def _open_tasks(seen: Seen) -> list:
-    """The person's tasks that neither passed nor were closed by them, as the picker numbers them, each as the block
-    tells it, for /frame-loop to list: [number, words, state, why or null, whether an extra]."""
+    """The person's tasks that neither passed nor were closed by them, nor settled as documents alone, as the picker
+    numbers them, each as the block tells it, for /frame-loop to list: [number, words, state, why or null, whether an
+    extra]."""
     return [
         [n, said, state, detail, extra_]
         for n, extra_, said, state, detail, _ in _task_rows(seen)
-        if state not in ("rests", "rest")
+        if state not in ("rests", "rest", "documents")
     ]
 
 
@@ -2171,14 +2126,17 @@ def _said(project: Path, session: str) -> str:
 
 def _parts(seen: Seen) -> Optional[dict]:
     """The plan's parts for the band, where its root is a frame of pieces: how many of all the parts its pieces read
-    passed at the address now, of how many, and how many pieces have not passed, those waiting on the switch apart."""
+    passed at the address now, of how many, and how many pieces have not passed, those waiting on the switch apart.
+    A piece of documents alone is never read, so it counts in none of them."""
     if not _pieced(seen):
         return None
     passed = total = open_ = 0
     for key in piece.of(seen.tree):
+        if seen.shown[key].tension == "documents":
+            continue
         parts = getattr(seen.pieces.get(key), "parts", ())
-        passed, total = passed + sum(1 for _, outcome in parts if outcome == "rests"), total + len(parts)
-        if seen.shown[key].tension not in ("fulfilled", "rest") and not _waiting(seen, key):
+        passed, total = passed + sum(1 for _, outcome, _ in parts if outcome == "rests"), total + len(parts)
+        if seen.shown[key].tension not in recoil.SETTLED and not _waiting(seen, key):
             open_ += 1
     return {"passed": passed, "total": total, "pieces": open_}
 
@@ -2232,11 +2190,13 @@ def _band_anyway(event, said: str) -> None:
 
 def _tension(seen: Seen) -> dict:
     """The tree's tension over the person's own rows: in a root of pieces, the rows above and each extra piece, as
-    the picker numbered them, since the other pieces are the session's and their rows above tell them."""
+    the picker numbered them, since the other pieces are the session's and their rows above tell them. A row of
+    documents alone is counted neither passed nor open."""
     counts = dict.fromkeys(TENSION, 0)
     for key in _counted(seen):
         standing = seen.shown[key]
-        counts[standing.tension if standing.tension in counts else "open"] += 1
+        if standing.tension != "documents":
+            counts[standing.tension if standing.tension in counts else "open"] += 1
     return counts
 
 

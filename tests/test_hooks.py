@@ -18,13 +18,13 @@ from unittest import mock
 import hold_lock
 import launch
 import link
+import older
 from scene import FILES, C, D, Scene, claim, frame, passing, plan, planned, shop, shown, texts, told_pieces, unmade
-from test_footprint import work_on
-from test_judged import SAID, judging
+from test_judged import judging
 from test_pieces import P
 
 from frameloop import __main__ as command
-from frameloop import claims, hooks, host, machine, now, reading, watch, words, work
+from frameloop import claims, hooks, host, machine, now, watch, words, work
 
 RUN = Path(__file__).resolve().parent.parent / "hooks" / "run.sh"
 HEARD: list = []  # what the audit hook below heard while a test listened
@@ -167,8 +167,8 @@ class PromptTests(unittest.TestCase):
 
 
 def kept(scene):
-    """A reading's row kept through the reading's own writer, as a hook keeps one; whether it counts is no matter."""
-    machine.keep_reading(scene.where, "c" * 64, "s" * 64, "fulfilled", None, {}, "rests", [], "runs/x/runs", "0" * 64)
+    """A reading's row kept as a hook of an older release kept one; whether it counts is no matter."""
+    older.reading(scene.where, "c" * 64, "s" * 64)
 
 
 def tick_all(scene):
@@ -195,7 +195,12 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(out["systemMessage"], words.hand_in_call(machine.approval.FILE, during))
         kept(scene)  # the reading's own writer, a hook's write the watch records
         self.assertEqual(scene.call(lambda: None), {})
-        out = scene.call(lambda: (scene.where / machine.READINGS).open("a").write("{}\n"))
+
+        def another():
+            with (scene.where / machine.READINGS).open("a") as held:
+                held.write("{}\n")
+
+        out = scene.call(another)
         self.assertEqual(texts(out), [words.foreign(machine.READINGS, during)])  # the session's alone
 
         def written():
@@ -249,53 +254,19 @@ class WatchTests(unittest.TestCase):
 
 
 class SaidTests(unittest.TestCase):
-    """One sentence for each thing that happened: what a router did, when a file changed, whether the frame rests."""
+    """One sentence for each thing that happened: when a file changed, whether the frame rests."""
 
-    def test_a_router_that_does_not_answer_at_all_passes_nothing_and_leaves_the_reading_owed(self):
-        cases = {  # each with the bound on a Gadfly run, and why the reading was not made
-            "no connection": (
-                {"readers": {"reading-": "fail"}, "opening": "no connection to the router"},
-                reading.GADFLY_SECONDS,
-                words.gadfly_failed(1),
-            ),
-            "no reply in time": ({"readers": {"reading-": "rests"}, "sleep": 4}, 2, words.GADFLY_LATE),
-        }
-        for case, (gadfly, bound, why) in cases.items():
-            with self.subTest(case=case):
-                scene, handle = judging(self)
-                scene.fakes(claude={"result": SAID}, gadfly=gadfly)
-                with mock.patch.object(reading, "GADFLY_SECONDS", bound), mock.patch.object(reading, "AGAIN_AFTER", 0):
-                    work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
-                self.assertNotEqual(scene.standing("", P).tension, "fulfilled")  # nothing passes unread
-                self.assertEqual([row for row in machine.readings(scene.where) if row.get("outcome") == "rests"], [])
-                turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
-                self.assertTrue(turn.get("owed"), turn)  # owed: read at the next turn's end
-                said = "\n".join([turn.get("said", ""), *(turn.get("aside") or [])])
-                self.assertIn(why, said)  # Gadfly was asked, and this is why nothing came of it
-                self.assertNotIn(words.NO_TIME, said)
-
-    def test_a_turns_end_whose_snapshot_fails_keeps_no_reading_and_tells_nothing_passed(self):
+    def test_a_turns_end_whose_snapshot_fails_keeps_no_review_and_tells_nothing_passed(self):
         scene, handle = judging(self)
         scene.hook("UserPromptSubmit", prompt="Go.")
         scene.shell(f": frame-loop carries {handle}", call="s-0")
         scene.write("list.py", "notes = sorted(notes)\n")
         scene.shell(f": frame-loop done {handle}", call="s-1")
-        before = machine.readings(scene.where)
         with mock.patch.object(work, "snapshot", side_effect=work.GitFailed("snapshot refused")):
             out = scene.hook("Stop", stop_hook_active=False)
-        self.assertEqual(machine.readings(scene.where), before)  # no reading made for that turn's end
+        self.assertEqual(scene.calls(), [])  # no review made for that turn's end
         self.assertNotIn(words.FULFILLED, json.dumps(out))  # no row or task told as passed
         self.assertNotEqual(scene.standing("", P).tension, "fulfilled")
-
-    def test_a_router_that_refused_every_call_twice_is_told_as_that(self):
-        scene, handle = judging(self)
-        scene.fakes(
-            claude={"result": SAID},
-            gadfly={"readers": {"reading-": "fail"}, "opening": "the router answered 429 (busy)"},
-        )
-        with mock.patch.object(reading, "AGAIN_AFTER", 0):
-            lines = work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
-        scene.told_unread(lines, P, words.ROUTER_REFUSED)
 
     def test_a_change_during_a_call_is_told_beside_one_made_before_it(self):
         scene = Scene(self)
@@ -1236,7 +1207,7 @@ class WordsTests(unittest.TestCase):
     def test_every_sentence_the_command_line_and_the_bands_line_say_was_made_by_words(self):
         scene = shop(Scene(self), on=False)
         said = [scene.propose("{")["said"], *scene.propose("{")["faults"]]
-        said += [scene.propose({**planned(), "split": {"parts": []}})["faults"][0]]
+        said += [scene.propose({**planned(), "parted": {"parts": []}})["faults"][0]]
         said += earlier(Scene(self)).propose(plan())["faults"]  # a plan goes over no frame of a release before 0.3
         fresh = Scene(self)
         kept = fresh.propose(plan())

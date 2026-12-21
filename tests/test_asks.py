@@ -1,6 +1,6 @@
 """An ask of the person's that a step carries: a task above its piece in their own words, as an ask laid out above the
-steps is, so the picker and the block never call its piece an extra; and settled by its own check, never read again
-in its words. The ledgers of tests/ledgers are six a session laid out for a made-up clock, each ask carried by a
+steps is, so the picker and the block never call its piece an extra; and settled by its own check
+alone. The ledgers of tests/ledgers are six a session laid out for a made-up clock, each ask carried by a
 step."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
@@ -17,7 +17,6 @@ from test_footprint import work_on
 from frameloop import claims, hooks, ledger, machine
 
 LEDGERS = sorted((Path(__file__).resolve().parent / "ledgers").glob("asks-carried-*.json"))
-SAID = "1. The clock prints the time as whole seconds."
 
 
 def ask(ident, said, check):
@@ -45,7 +44,7 @@ class BuiltTests(unittest.TestCase):
 
 
 class SettledTests(unittest.TestCase):
-    def test_an_ask_with_a_command_passes_by_it_and_is_never_read_in_its_words(self):
+    def test_an_ask_with_a_command_passes_by_it_with_no_call(self):
         scene = Scene(self)
         scene.write("README.md", "A clock.\n")
         ok = shlex.quote(str(scene.outside / "pass"))
@@ -56,16 +55,16 @@ class SettledTests(unittest.TestCase):
         self.assertEqual(code, 0, answer)
         machine.set_switch(scene.where, True)
         scene.hook("UserPromptSubmit", prompt="On.")
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "gap"}})  # a reading would fail it
+        scene.fakes(claude={"reviews": ["no"]})  # a review would fail it
         handle = handle_for(scene, step)
         work_on(scene, {"clock.py": "print(0)\n"}, f"carries {handle}", f"done {handle}")
         seen = hooks.see(scene.project)
         task = next(row for row in claims.load(scene.project).frames[""]["claims"] if row["words"] == said)
         self.assertEqual(task["owner"], "parts")
         self.assertEqual(seen.shown[("", claims.row_id("", task))].tension, "fulfilled")  # by its command alone
-        self.assertEqual(machine.readings(scene.where, claims.plans(claims.load(scene.project).frames[""])), [])
+        self.assertEqual(scene.calls(), [])
 
-    def test_a_task_read_before_and_laid_out_again_with_a_command_passes_by_it_and_holds_no_turn(self):
+    def test_a_task_laid_out_again_with_a_command_of_its_own_passes_by_it_and_holds_no_turn(self):
         scene = Scene(self)
         scene.write("README.md", "A clock.\n")
         ok = shlex.quote(str(scene.outside / "pass"))
@@ -77,12 +76,9 @@ class SettledTests(unittest.TestCase):
         self.assertEqual(code, 0, answer)
         machine.set_switch(scene.where, True)
         scene.hook("UserPromptSubmit", prompt="On.")
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "silent"}})  # its words not seen
+        scene.fakes()
         handle = handle_for(scene, step)
         work_on(scene, {"test_clock.py": "assert True\n"}, f"carries {handle}", f"done {handle}")
-        task = next(row for row in claims.load(scene.project).frames[""]["claims"] if row["words"] == said)
-        key = ("", claims.row_id("", task))
-        self.assertEqual(hooks.see(scene.project).shown[key].tension, "open")  # read in its words, and not seen
 
         why = {"words": "No account tells a test.", "about": said}
         again = [ask("UP2", said, by_command("Run its test.", f"test -f {ok}")), runs]
@@ -97,20 +93,9 @@ class SettledTests(unittest.TestCase):
         out = scene.hook("Stop", stop_hook_active=False)  # no file changed: the piece declared done again alone
 
         task = next(row for row in claims.load(scene.project).frames[""]["claims"] if row["words"] == said)
-        self.assertTrue(ledger.self_checked(claims.load(scene.project).frames[""], task))
         self.assertEqual(hooks.see(scene.project).shown[("", claims.row_id("", task))].tension, "fulfilled")
         self.assertNotEqual(out.get("decision"), "block", out)  # no turn held for a task its command settled
         self.assertNotIn("failed", json.dumps(out, ensure_ascii=False), out)
-
-    def test_the_picker_prices_no_reading_for_a_task_its_own_command_settles(self):
-        scene = Scene(self)
-        scene.write("README.md", "A clock.\n")
-        ok = shlex.quote(str(scene.outside / "pass"))
-        said, step = "The clock prints the time as whole seconds with --epoch.", "The clock learns --epoch."
-        kept = scene.propose(lay([ask("UP1", said, by_command("Run its test.", f"test -f {ok}"))], [(step, ["UP1"])]))
-        code, shown = scene.by_hand("show", kept["id"])
-        self.assertEqual(code, 0, shown)
-        self.assertEqual(shown["reads"], {"parts": 0, "tasks": 0, "calls": 0})  # never read in its words: no call
 
 
 if __name__ == "__main__":

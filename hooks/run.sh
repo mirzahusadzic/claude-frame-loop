@@ -17,7 +17,6 @@ normal() {
 here=$(cd "$(dirname "$(normal "$0")")/.." && pwd) || exit 0
 # The hook's mark, which its children inherit: the person's own hand refuses to write ticks or the switch under it.
 export FRAME_LOOP_IN_HOOK=1
-# The person's choice of reader goes to Python by name; that name, and no other setting, chooses it.
 recent() {
   "$1" -I -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null
 }
@@ -45,7 +44,6 @@ if [ -z "$python" ] && [ "$windows" = 1 ]; then
   fi
 fi
 if [ -n "$python" ]; then
-  exec env FRAME_LOOP_READER="${FRAME_LOOP_READER-}" \
-    "$python" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from frameloop.hooks import main; main()' "$here"
+  exec "$python" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from frameloop.hooks import main; main()' "$here"
 fi
 exit 0

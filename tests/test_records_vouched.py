@@ -1,12 +1,11 @@
 """A record supplies what it holds only where the watch kept the bytes a hook's own write left: another hand's
-reading, last results or chain head count for nothing, and a session file another hand wrote redirects no event."""
+last results or chain head count for nothing, and a session file another hand wrote redirects no event."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
 import os
 import subprocess
-import time
 import unittest
 from unittest import mock
 
@@ -15,7 +14,7 @@ from test_footprint import work_on
 from test_judged import judging
 from test_pieces import P
 
-from frameloop import claims, hooks, ledger, machine, reading, watch, words, work
+from frameloop import claims, hooks, machine, steps, watch, words, work
 from frameloop import piece as pieces
 
 
@@ -28,77 +27,6 @@ def one_piece(test, holds=()):
     scene.approve("")
     machine.set_switch(scene.where, True)
     return scene
-
-
-class VouchedReadingTests(unittest.TestCase):
-    def test_a_foreign_reading_does_not_pass_a_done_piece(self):
-        scene, handle = judging(self)
-        machine.set_switch(scene.where, False)
-        work_on(scene, {"list.py": "notes = sorted(notes)\n"}, f"carries {handle}", f"done {handle}")
-
-        tree, seen, held = claims.load(scene.project), hooks.see(scene.project), work.chain(scene.project, scene.where)
-        now = work.snapshot(scene.project, scene.where)
-        row = next(each for each in tree.frames[""]["claims"] if each["words"] == P)
-        cid = claims.claim_id("", P, claims.plan_of(row))
-        found = pieces.of(tree)[("", claims.row_id("", row))]
-        address = pieces.address_now(
-            scene.project, scene.where, held, now, "", found, pieces.footprint(scene.project, scene.where, held, cid)
-        )
-        standing, steps, own = reading.piece_body(scene.project, scene.where, held, cid)
-        last = steps[-1][1] if steps else standing[1] if standing else None
-        parts = reading.part_claims(row, ledger.settled(tree.frames[""]))
-        name = f"{machine.READINGS_DIR}/{machine.plan_folder(claims.plan_of(row))}.jsonl"
-        for part in parts:
-            made, _, _, kept = reading.read(
-                scene.project,
-                scene.where,
-                "",
-                part,
-                steps,
-                last,
-                {"piece": address},
-                time.monotonic() + 60,
-                standing,
-                reading.asked_at(tree, seen.ticks, ""),
-                own,
-            )
-            self.assertEqual((made, kept is not None), ("rests", True))
-            machine._append(
-                scene.where / name,
-                {
-                    "claim": claims.row_id("", part),
-                    "step": claims.step_digest(part),
-                    "predicts": part["predicts"],
-                    "tree": last,
-                    "sides": {"piece": address},
-                    "outcome": "rests",
-                    "trials": [],
-                    "runs": kept["runs"],
-                    "records": kept["records"],
-                },
-            )
-
-        machine.set_switch(scene.where, True)
-        out = scene.hook("UserPromptSubmit", prompt="Next.")
-        self.assertNotEqual(scene.standing("", P).tension, "fulfilled")
-        self.assertNotIn("", hooks.finished(hooks.see(scene.project)))
-        self.assertIn(words.foreign(name, words.WHEN_SINCE), "\n".join(texts(out)))
-
-    def test_a_later_hook_reading_does_not_take_a_foreign_row_with_it(self):
-        scene = Scene(self)
-        watch.look(scene.where, scene.project, "SessionStart", scene.session)
-        machine.note_session(scene.session, scene.project)
-
-        def kept(claim: str) -> None:
-            machine.keep_reading(scene.where, claim, "step", "fulfilled", None, {}, "rests", [], "runs/a", "0" * 64)
-
-        kept("the hook's first")
-        machine._append(scene.where / machine.READINGS, {"claim": "another hand's"})
-        kept("the hook's second")
-        claims_ = [row["claim"] for row in machine.readings(scene.where)]
-        self.assertIn("the hook's first", claims_)
-        self.assertIn("the hook's second", claims_)
-        self.assertNotIn("another hand's", claims_)
 
 
 class VouchedLastsTests(unittest.TestCase):
@@ -281,7 +209,7 @@ class OwnRecordsTests(unittest.TestCase):
 
 
 class ReadOnlyTests(unittest.TestCase):
-    def test_the_record_readers_never_take_the_watch_lock_to_write(self):
+    def test_what_reads_the_records_never_takes_the_watch_lock_to_write(self):
         scene = Scene(self)
         machine.write_whole(scene.where / machine.LAST, "{}\n")
         watch.look(scene.where, scene.project, "SessionStart", scene.session)
@@ -315,7 +243,7 @@ class VouchedSessionTests(unittest.TestCase):
         other = scene.outside / "other"
         other.mkdir()
         subprocess.run(["git", "init", "-q", str(other)], check=True)  # another repository the shell moves into
-        (handle,) = reading.handles(claims.load(scene.project)).values()
+        (handle,) = steps.handles(claims.load(scene.project)).values()
         marker = {"tool_name": "Bash", "tool_input": {"command": f": frame-loop carries {handle}"}}
         with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(scene.project)}):  # as the host gives every hook
             scene.hook("SessionStart")

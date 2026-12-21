@@ -6,12 +6,12 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import random
 import string
-import time
 import unittest
 
-from scene import Scene
+from test_footprint import work_on
+from test_judged import judging
 
-from frameloop import account, screen, words, work
+from frameloop import screen, words
 
 BODY = "a1B2c3D4e5F6g7H8i9J0" + "k1L2m3N4o5P6q7R8s9T0"
 KEY = "AKIA" + "ABCDEFGHIJKLMNOP"
@@ -31,7 +31,6 @@ NEW_FORMS = (
     ("api_key", HEX, "assigned-key"),
     ("api_key", SYMBOL_LADEN, "assigned-key"),
 )
-SAID = "1. Each client's requests are counted.\n2. A test checks the count.\nNo number here."
 
 
 class KindTests(unittest.TestCase):
@@ -137,9 +136,6 @@ class CutTests(unittest.TestCase):
         self.assertEqual(screen.cut(diff), (diff, None))
         self.assertEqual(screen.cut("no diff at all"), ("no diff at all", None))
 
-    def test_gadfly_withholds_the_same_patterns(self):
-        self.assertEqual(screen.withheld(), {"always": {"patterns": [p for _, p in screen.PATTERNS]}})
-
 
 class EdgeTests(unittest.TestCase):
     """The screen at its edges, as it stands: it goes by known forms, and the trust page names each one it does not
@@ -206,27 +202,22 @@ class NewFormTests(unittest.TestCase):
                 self.assertIn("+new = 2", sent)
 
 
-class WriterInputTests(unittest.TestCase):
-    def test_each_new_form_never_reaches_the_writer(self):
-        for name, value, _ in NEW_FORMS:
-            with self.subTest(name=name, value=value[:12]):
-                scene = Scene(self)
-                scene.fakes(claude={"result": SAID})
-                lines = [f"VALUE_{n} = {n}\n" for n in range(40)]
-                scene.write("settings.py", "".join(lines))
-                before = work.trees(scene.project, scene.where, work.snapshot(scene.project, scene.where), [""])[""]
-                lines[1] = f"{name} = '{value}'\n"
-                lines[35] = "SAFE = 2\n"
-                scene.write("settings.py", "".join(lines))
-                after = work.trees(scene.project, scene.where, work.snapshot(scene.project, scene.where), [""])[""]
-                held, why = account.make(
-                    scene.project, scene.where, before, after, time.monotonic() + 60, (), "settings.py"
-                )
-                self.assertIsNone(why)
-                self.assertIsNotNone(held)
-                given = "\n".join(call["stdin"] for call in scene.calls("claude"))
-                self.assertNotIn(value, given)
-                self.assertIn("+SAFE = 2", given)
+class SentTests(unittest.TestCase):
+    def test_no_new_form_reaches_the_review_and_the_change_beside_each_does(self):
+        lines = [f"VALUE_{n} = {n}\n" for n in range(40)]
+        files = {f"settings_{n}.py": (f"{name} = '{value}'\n", n) for n, (name, value, _) in enumerate(NEW_FORMS)}
+        scene, handle = judging(self, stood={path: "".join(lines) for path in files})
+        changed = {
+            path: "".join([lines[0], held, *lines[2:35], f"SAFE_{n} = 2\n", *lines[36:]])
+            for path, (held, n) in files.items()
+        }
+        work_on(scene, changed, f"carries {handle}", f"done {handle}")
+        (call,) = scene.calls()
+        for n, (_, value, kind) in enumerate(NEW_FORMS):
+            with self.subTest(value=value[:12]):
+                self.assertNotIn(value, call["stdin"])
+                self.assertIn(f"SAFE_{n} = 2", call["stdin"])
+                self.assertIn(words.SECRETS.get(kind, kind), words.SECRETS.values())
 
 
 if __name__ == "__main__":

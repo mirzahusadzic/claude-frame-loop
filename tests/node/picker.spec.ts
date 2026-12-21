@@ -415,14 +415,6 @@ test('in Work the last yes stays on its row, as OK is drawn in Decide alone; o b
     ['decide', 'ok', true, 'approve'])
 })
 
-test('a plan shown again with no reader calls drops the count it had: no spend that no longer stands is said', () => {
-  const reads = { parts: 2, tasks: 1, calls: 40 }
-  const counted = run([proposed(PLAN), { type: 'reshown', id: '4', proposal: read(PLAN), shown: 'shown-4', check: 'on', reads }]).state
-  assert.deepEqual(counted.open?.reads, { parts: 2, tasks: 1, calls: 40 })
-  const again = run([{ type: 'reshown', id: '4', proposal: read(PLAN), shown: 'shown-4b', check: 'on' }], counted).state
-  assert.equal(again.open?.reads, undefined) // `show` answers every count: none given is none to read
-})
-
 // While a tool call or a check's command is out the person's hand may not write: OK waits for it, drawn dim with why,
 // and no refusal is drawn, as Astra met it in the other harness.
 const answeredAll = run([{ type: 'yes' }, { type: 'yes' }, { type: 'yes' }], ready).state
@@ -459,14 +451,14 @@ test('OK acts again once the call ends', () => {
   assert.ok(sc.foot.keys.some(key => key.key === 'o'))
 })
 
-test('an amend is one row in Decide: its command and the reading it replaces under it, OK once it is answered', () => {
+test('an amend is one row in Decide: its command under it, OK once it is answered', () => {
   const o = run([proposed(AMEND_FILE)]).state.open!
   assert.deepEqual(groupsOf(o), ['decide']) // nothing else of the plan changes, so nothing else is shown
   const rows = groupRows(o, 'decide')
   assert.equal(rows.length, 1)
   assert.equal(rows[0]!.status, 'Review')
   assert.ok(rows[0]!.text.startsWith(LABELS.amendRow), rows[0]!.text)
-  assert.deepEqual(rows[0]!.notes, [`${LABELS.detailCommand}grep -Fxq 'tags in order' notes.md`, `${LABELS.detailChecked}add lists the tags in the order they were given.`])
+  assert.deepEqual(rows[0]!.notes, [`${LABELS.detailCommand}grep -Fxq 'tags in order' notes.md`])
   assert.equal(o.cursor, 'amend')
   const yes = run([{ type: 'yes' }], run([proposed(AMEND_FILE)]).state)
   assert.ok(stopsOf(yes.state.open!).includes('ok'))
@@ -547,3 +539,30 @@ test('a plan past the two open asks to close each, n keeping one open, a yes mak
   assert.deepEqual(args.slice(-2), ['--closes', b]) // only the plan said yes to
 })
 
+
+test('a split of a step too large to review asks as one row under what the person takes on, and no sends it back', () => {
+  const said = 'Notes keep their order as they come.'
+  const row = LABELS.splitStep.replace('{words}', said)
+  const { state } = run([proposed({ ...PLAN, split: said })])
+  assert.deepEqual(rowsOf(state.open!).filter(r => r.split).map(r => [r.text, r.status]), [[row, 'Review']])
+  const drawn = plain(screen(state.open!, 78, 'notes', '', false, true)).join('\n')
+  assert.ok(drawn.indexOf(LABELS.decideTakes) < drawn.indexOf('Split «'), drawn)
+  assert.ok(drawn.includes(LABELS.decideTakes), drawn)
+  assert.deepEqual(run([{ type: 'approve' }], state).effects, []) // nothing built before it is answered
+  const no = run([{ type: 'go', stop: 's0' }, { type: 'no' }], state).state
+  assert.ok(declineText(no.open!).includes('Split «Notes keep their order'))
+  assert.deepEqual(rowsOf(run([proposed(PLAN)]).state.open!).filter(r => r.split), [])
+})
+
+test('a step accepted without a review is told as not reviewed, never as closed', () => {
+  const close = (ask: string) => ({
+    id: '9', kind: 'close', place: '', holds: [], reason: { words: 'It is a lockfile.', about: 'Names are kept.' },
+    items: [{ words: 'Names are kept.', owner: 'work', of: 'Every name is kept.', narrows: null, ask, ledger: { rests: [], parts: [] } }],
+  })
+  const told = (ask: string) => {
+    const { state } = run([proposed(close(ask))])
+    return answersTold(run([{ type: 'yes' }], state).state.open!).at(-1)
+  }
+  assert.ok(told('Accept this step as it stands, without a review?')?.endsWith(`Names are kept. · ${LABELS.counts.unreviewed}`))
+  assert.ok(told('Keep this row as it stands, closed by you?')?.endsWith(`Names are kept. · ${LABELS.counts.rest}`))
+})

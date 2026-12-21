@@ -257,17 +257,6 @@ class PagesTests(unittest.TestCase):
         self.assertIn("nothing ran the software", readme)
         self.assertIn("ran here and ended well", readme)
 
-    def test_the_pages_quote_the_reversal_the_code_sends_and_name_only_scripts_that_are_there(self):
-        from frameloop import reading
-
-        ((plain, turned),) = reading.reversed_of().items()
-        check = (DOCS / "checking.md").read_text("utf-8")
-        self.assertIn(f'"{plain}" becomes "{turned}"', check.replace("\n", " "))
-        for page in held():
-            for script in re.findall(r"python3 (scripts/[\w.-]+\.py)", page.read_text("utf-8")):
-                with self.subTest(page=relative(page), script=script):
-                    self.assertTrue((ROOT / script).is_file())
-
     def test_a_line_of_the_tool_a_page_quotes_is_one_the_tool_says(self):
         """Each «frame-loop: …» a page for people quotes is a sentence of `docs/told.md`, with what the tool fills in
         given or left as an ellipsis, so a page never shows a line the tool no longer says."""
@@ -400,11 +389,6 @@ class PagesTests(unittest.TestCase):
         part = setup.split("#### What a check costs", 1)[1].split("\n#### ", 1)[0]
         self.assertIn("count against your sign-in", part)  # the writer, through the person's own claude
         self.assertIn("bills the key the router holds", part)  # the reader, through the router
-
-    def test_the_setup_page_says_a_change_of_reader_waits_for_claude_code_to_start_again(self):
-        setup = (DOCS / "setup.md").read_text("utf-8").replace("\n  ", " ")
-        self.assertIn("start Claude Code again after you change it", setup)  # hooks/run.sh passes what it inherited
-        self.assertIn('FRAME_LOOP_READER="${FRAME_LOOP_READER-}"', (ROOT / "hooks" / "run.sh").read_text("utf-8"))
 
     def test_the_readme_says_which_page_tells_which_step_and_claims_no_map(self):
         readme = (ROOT / "README.md").read_text("utf-8")

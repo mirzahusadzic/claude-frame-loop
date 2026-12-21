@@ -1,9 +1,8 @@
 """The records of one real project: its frame and machine folder at the public main, the work done after it, and the
 plans real sessions sent under this branch. The tests load each state where the tool expects it, then use the public
-command line and hooks. No writer or reader is asked: the stand-ins in tests/bin answer, and the calls are read back.
+command line and hooks. No review is asked: the stand-in in tests/bin answers, and the calls are read back.
 
-`main-left/status.txt` and `band.txt` were made once from commit 456ce2b; each `line.json` is this tree's answer for
-the band to draw. The `now` goldens are this tree's alone, and a person has not read them.
+Each `status.txt` and `line.json` is this tree's answer for the state beside it, and a person has not read them all.
 """
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
@@ -32,15 +31,6 @@ SESSION = "11111111-1111-4111-8111-111111111111"
 
 def json_of(path: Path):
     return json.loads(path.read_text("utf-8"))
-
-
-def reader_calls(path: Path) -> list[dict]:
-    """Each call the stand-ins kept that asks a reader, or the person's own writer, to say anything."""
-    try:
-        rows = [json.loads(line) for line in path.read_text("utf-8").splitlines() if line]
-    except OSError:
-        return []
-    return [row for row in rows if row.get("program") == "claude" or row.get("argv", [""])[0] in ("firm", "run")]
 
 
 class Installed:
@@ -76,7 +66,7 @@ class Installed:
             machine.approve(self.where, sorted(word.ticks), word.sets)
             machine.set_switch(self.where, True)
         self.calls = self.outside / "calls.jsonl"
-        fakes = mock.patch.dict(os.environ, {"FAKE_LOG": str(self.calls), "FAKE_CLAUDE": "", "FAKE_GADFLY": ""})
+        fakes = mock.patch.dict(os.environ, {"FAKE_LOG": str(self.calls), "FAKE_CLAUDE": ""})
         fakes.start()
         self.test.addCleanup(fakes.stop)
 
@@ -102,9 +92,9 @@ class Installed:
         self.test.assertEqual(done.returncode, 0, done.stderr[-400:])
         return json.loads(done.stdout)
 
-    def prompt(self, said: str) -> None:
+    def prompt(self, said: str) -> str:
         event = {"hook_event_name": "UserPromptSubmit", "cwd": str(self.project), "session_id": SESSION, "prompt": said}
-        hooks.respond(json.dumps(event))
+        return hooks.respond(json.dumps(event))
 
     def turn(self) -> str:
         event = {"hook_event_name": "Stop", "cwd": str(self.project), "session_id": SESSION, "stop_hook_active": False}
@@ -173,7 +163,8 @@ def unlike(status: str) -> list[str]:
 class UpgradeTests(unittest.TestCase):
     """A machine folder and frame the public main made on the host, its own watch with no bytes of the hooks' writes
     recorded, under this release: whichever comes first, a hook's write or the band's look, every tick and the switch
-    stand, every command stays ticked, nothing reads as not ticked, and no reader is asked."""
+    stand, every command stays ticked, nothing reads as not ticked, no review is asked,
+    and nothing is said of the files only the older check kept."""
 
     def of_main(self) -> Installed:
         project = Installed(self, "made-by-main")
@@ -204,7 +195,7 @@ class UpgradeTests(unittest.TestCase):
         ]
         self.assertEqual(len(ticked), 6)  # the six commands main's person ticked, ticked still
         self.assertIsNone(project.line()["alert"])  # no other hand told, by the upgrade alone
-        self.assertEqual(reader_calls(project.calls), [])
+        self.assertFalse(project.calls.exists())
 
     def looks(self, project, word):
         done = project.hand("look", given=json.dumps(word))
@@ -212,7 +203,12 @@ class UpgradeTests(unittest.TestCase):
 
     def test_a_hooks_write_first_keeps_every_tick_of_main(self):
         project, ticks, word = self.of_main()
-        project.prompt("Go on with the clock.")  # a hook's look, and its own writes
+        left = [project.where / name for name in ("accounts", "runs", "readings.jsonl", "withhold.json")]
+        self.assertTrue(all(path.exists() for path in left))  # what the older check kept, which nothing writes now
+        told = project.prompt("Go on with the clock.")  # a hook's look, and its own writes
+        for path in left:
+            self.assertNotIn(path.name, told)  # neither gone nor changed, and nothing to say of it
+            self.assertTrue(path.exists())
         self.stands(project, ticks)
         self.looks(project, word)
         project.prompt("And the next thing.")
@@ -231,13 +227,13 @@ class StateTests(unittest.TestCase):
         project = Installed(self, "main-left")
         status = project.status()
         self.assertEqual(status, (RECORDS / "main-left" / "status.txt").read_text("utf-8").rstrip("\n"))
-        self.assertEqual(reader_calls(project.calls), [])  # no writer and no reader is called
+        self.assertFalse(project.calls.exists())  # no review is asked
 
     def test_main_left_line_data_is_kept_for_the_band(self):
         project = Installed(self, "main-left")
         line = project.line()
         self.assertEqual(line, json_of(RECORDS / "main-left" / "line.json"))
-        self.assertEqual(reader_calls(project.calls), [])  # no writer and no reader is called
+        self.assertFalse(project.calls.exists())  # no review is asked
 
     def test_a_comment_at_the_end_of_clock_keeps_the_counts_and_opens_no_piece(self):
         project = Installed(self, "main-left")
@@ -253,14 +249,14 @@ class StateTests(unittest.TestCase):
         before_moved = {key for key, each in before.pieces.items() if each.moved}
         after_moved = {key for key, each in after.pieces.items() if each.moved}
         self.assertEqual(after_moved, before_moved, told)
-        self.assertEqual(reader_calls(project.calls), [])
+        self.assertFalse(project.calls.exists())
 
     def test_now_status_and_line_are_kept_for_a_person_to_read(self):
         project = Installed(self, "now")
         status, line = project.status(), project.line()
         self.assertEqual(status, (RECORDS / "now" / "status.txt").read_text("utf-8").rstrip("\n"))
         self.assertEqual(line, json_of(RECORDS / "now" / "line.json"))
-        self.assertEqual(reader_calls(project.calls), [])
+        self.assertFalse(project.calls.exists())
 
 
 class PlanTests(unittest.TestCase):

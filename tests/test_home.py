@@ -232,10 +232,13 @@ class HomeTests(unittest.TestCase):
         with self.assertRaises(pinned_home.Reached):
             subprocess.run(["true"], env={"PATH": os.environ["PATH"]})
 
-    def test_a_writer_or_a_gadfly_that_is_no_stand_in_fails_the_test(self):
-        for name in pinned_home.STOOD_IN:
+    def test_a_claude_that_is_no_stand_in_and_any_gadfly_fail_the_test(self):
+        self.assertEqual(Path(shutil.which("claude")).parent, pinned_home.FAKES)
+        self.assertEqual([path.stem for path in pinned_home.FAKES.glob("gadfly*")], [])  # nothing starts one now
+        with self.assertRaises(pinned_home.Reached):
+            subprocess.run(["gadfly", "--version"])  # found on the path or not
+        for name in pinned_home.STOPPED:
             with self.subTest(program=name):
-                self.assertEqual(Path(shutil.which(name)).parent, pinned_home.FAKES)
                 # A made-up folder: even a guard that let the step through would start nothing.
                 with self.assertRaises(pinned_home.Reached):
                     subprocess.run([f"/a-made-up-folder-that-is-not-there/{name}", "--version"])
@@ -296,15 +299,6 @@ class HomeTests(unittest.TestCase):
 
     def test_a_folder_name_that_is_no_path_is_not_inside_the_machine_folders(self):
         self.assertFalse(machine.inside("\0"))
-
-    def test_a_reading_with_no_outcome_or_prediction_is_refused(self):
-        scene = Scene(self)
-        with self.assertRaises(ValueError) as refused:
-            machine.keep_reading(scene.where, "cid", "step", "fulfilled", None, {}, "made-up", [], "runs/1", "0" * 64)
-        self.assertEqual(str(refused.exception), "made-up")
-        with self.assertRaises(ValueError) as refused:
-            machine.keep_reading(scene.where, "cid", "step", "invented", None, {}, "rests", [], "runs/1", "0" * 64)
-        self.assertEqual(str(refused.exception), "invented")
 
     def test_last_results_that_are_no_mapping_hold_nothing(self):
         scene = Scene(self)

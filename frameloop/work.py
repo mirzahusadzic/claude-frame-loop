@@ -140,12 +140,10 @@ def _spawn(
     env: Optional[dict] = None,
     given: Optional[bytes] = None,
     stoppable: bool = False,
-    errors: Optional[list] = None,
 ) -> tuple[Optional[int], bytes]:
     """Runs git in a process group of its own and keeps its output. One still running at its time is stopped with
     all it started, and has no exit code, and so is a `stoppable` one inside a run the person switched off; git
-    that cannot be started at all raises GitMissing. Its error output is dropped, or, given `errors`, its lines are
-    added there where it ended."""
+    that cannot be started at all raises GitMissing. Its error output is dropped."""
     try:
         command = host.program(command)
         child = subprocess.Popen(
@@ -154,7 +152,7 @@ def _spawn(
             env=env,
             stdin=subprocess.DEVNULL if given is None else subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL if errors is None else subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
             **host.group(),
         )
     except OSError as error:
@@ -167,34 +165,23 @@ def _spawn(
 
     try:
         with now.ticking(halt if stoppable else None):  # inside a run, the band is told how it goes meanwhile
-            out, err = child.communicate(given, timeout=seconds)
+            out, _ = child.communicate(given, timeout=seconds)
     except subprocess.TimeoutExpired:
         _stop(child.pid)
         child.wait()
         child.stdout.close()
-        if child.stderr is not None:
-            child.stderr.close()
         return None, b""
-    if errors is not None:
-        errors += (err or b"").decode("utf-8", "replace").splitlines()
     return (None, b"") if halted else (child.returncode, out)
 
 
-def ask(
-    command: list,
-    cwd: Path,
-    seconds: float,
-    given: Optional[bytes] = None,
-    stoppable: bool = True,
-    errors: Optional[list] = None,
-) -> tuple[Optional[int], bytes]:
-    """A program the reading asks (the writer, Gadfly), run as git is and its output kept: no exit code where it did
-    not finish in time or could not be started. Inside a run the person switched off, a `stoppable` one, a call to
-    a model, is never started, and one under way is stopped: no exit code either, and `now.halted` says why."""
-    if stoppable and now.halted():
+def ask(command: list, cwd: Path, seconds: float, given: Optional[bytes] = None) -> tuple[Optional[int], bytes]:
+    """A call to a model, run as git is and its output kept: no exit code where it did not finish in time or could not
+    be started. Inside a run the person switched off, none is started, and one under way is stopped: no exit code
+    either, and `now.halted` says why."""
+    if now.halted():
         return None, b""
     try:
-        return _spawn(command, cwd, seconds, None, given, stoppable, errors)
+        return _spawn(command, cwd, seconds, None, given, stoppable=True)
     except GitMissing:
         return None, b""
 
@@ -882,7 +869,7 @@ def _empty_tree(project: Path, objects: dict) -> str:
 def trees(project: Path, where: Path, tree: str, places: list[str]) -> dict[str, Optional[str]]:
     """The id of each place in a snapshot, whatever the place is there: a folder by its tree id, and a file or a
     submodule by its mode and object id, so a rewrite, a change of mode or a submodule moved on changes it. A place
-    that holds no work, or is a link, whose work lies elsewhere, has None, and no reading of it stands."""
+    that holds no work, or is a link, whose work lies elsewhere, has None, and no review of it stands."""
     found: dict[str, Optional[str]] = {place: None for place in places}
     if "" in found:
         found[""] = tree

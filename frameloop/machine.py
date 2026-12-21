@@ -48,8 +48,7 @@ SNAPSHOTS = "snapshots"  # the newest commit of the chain of the hooks' snapshot
 INDEX = "index"  # the tool's own git index between snapshots, read only where the watch vouches for its bytes
 STARTS = "starts.json"  # the commit of the chain at which each of the person's claims was first found ticked
 PROPOSALS, LIVE, SESSIONS = "proposals", "live", "sessions"
-ACCOUNTS = "accounts"  # the writer's accounts, by their trees and rules; only the current rules are read
-STOOD = "stood.json"  # the outcome Gadfly read again from a kept reading's records, by those records and its version
+REVIEWS = "reviews"  # each finished step's review, by the step's address, a plan's own under its digest
 HISTORY = "recoil-v1.json"  # the newest outcomes for Crossings, by ids and labels: another shape takes another name
 ADDRESSES = "addresses.json"  # each done's address by the release before and this one, by the inputs that made them
 SESSION_PROJECTS = 8  # the projects a session's record keeps, latest last
@@ -75,7 +74,6 @@ WINDOWS_NAMES = {
 _RESTRICTED: set[str] = set()  # machine folders this process has already kept to the Windows account
 _PROJECTS: dict[Path, Path] = {}  # each machine folder this process has been told the project of
 _ADOPTED: dict[Path, dict[str, str]] = {}  # records an older watch left, by their state, until a hook writes them
-_OWN_BYTES: dict[tuple[Path, str], str] = {}  # the readings a hook last read or wrote whole, while its process lives
 
 
 def home() -> Path:
@@ -117,7 +115,7 @@ def held_by(project: Path) -> bool:
 
 
 def inside(cwd: str) -> bool:
-    """Whether a folder lies in the tool's own machine folders, where the writer runs and no hook has anything to do."""
+    """Whether a folder lies in the tool's own machine folders, where a review runs and no hook has anything to do."""
     try:
         here, machines = Path(cwd).resolve(), home().joinpath(*MACHINE).resolve()
     except (OSError, ValueError):
@@ -192,7 +190,7 @@ def copies(where: Path) -> dict:
 
 
 def reading_on(where: Path) -> bool:
-    """The switch: the reading is on only where the person said so; absent or unclear, it is off."""
+    """The switch: the check is on only where the person said so; absent or unclear, it is off."""
     return switch_read(where)[0]
 
 
@@ -263,62 +261,6 @@ def mine_faults(where: Path) -> list[tuple[str, str]]:
     return found
 
 
-def keep_reading(
-    where: Path,
-    claim: str,
-    step: str,
-    predicts: str,
-    tree: Optional[str],
-    sides: dict,
-    outcome: str,
-    trials: list,
-    runs: str,
-    records: str,
-    plan: str = "",
-) -> None:
-    """Keeps one reading: the claim's digest, its step's and the prediction it was made against, the tree id it read
-    and its sides, a piece's address or a task's, the outcome, the trials in short, and its evidence: the folder of
-    its runs and the digest of their records. The reading calls it; a row counts only as reading.stands holds it.
-    With a plan, the row is appended to that plan's own readings/<digest>.jsonl; the joined plan keeps the flat
-    readings.jsonl."""
-    if outcome not in OUTCOMES:
-        raise ValueError(outcome)
-    if predicts not in claims.PREDICTS:
-        raise ValueError(predicts)
-    from frameloop import watch
-
-    row = {
-        "claim": claim,
-        "step": step,
-        "predicts": predicts,
-        "tree": tree,
-        "sides": sides,
-        "outcome": outcome,
-        "trials": trials,
-        "runs": runs,
-        "records": records,
-    }
-    name = READINGS if plan == "" else f"{READINGS_DIR}/{plan_folder(plan)}.jsonl"
-    text = json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n"
-
-    def write() -> None:
-        try:
-            raw = mine(where, name, RECORD_BYTES)
-        except FileNotFoundError:
-            raw = None
-        if raw is not None and vouched(where, name, raw):
-            _append(where / name, row)
-            with suppress(UnicodeDecodeError):
-                _OWN_BYTES[(where, name)] = raw.decode("utf-8") + text
-        else:
-            base = _OWN_BYTES.get((where, name), "") if raw is not None else ""
-            whole = base + text  # none foreign kept, and the rows this hook read before it stay
-            write_whole(where / name, whole)
-            _OWN_BYTES[(where, name)] = whole
-
-    watch.kept(where, (name,), write)  # a hook's own write, recorded
-
-
 def vouched(where: Path, name: str, raw: bytes, fresh: bool = False) -> bool:
     """Whether a record's bytes are those a hook's own write left. A watch from before this record's bytes were kept
     takes a record it saw unchanged as the hooks' own, without a write in a read; a broken watch or bytes another
@@ -338,7 +280,7 @@ def vouched(where: Path, name: str, raw: bytes, fresh: bool = False) -> bool:
 
 def _vouched_record(name: str) -> bool:
     """A record read only where the watch keeps its bytes: once the watch keeps one, it is past the upgrade. The other
-    records whose bytes it keeps, an account, the index or the addresses, were kept so before and tell nothing."""
+    records whose bytes it keeps, a review, the index or the addresses, tell nothing of it."""
     return name in (READINGS, LAST, SNAPSHOTS) or name.startswith((f"{READINGS_DIR}/", f"../{SESSIONS}/"))
 
 
@@ -396,16 +338,14 @@ def _vouched_rows(where: Path, name: str) -> list[dict]:
         raw = mine(where, name, RECORD_BYTES)
         if not vouched(where, name, raw):
             return []
-        text = raw.decode("utf-8")
-        _OWN_BYTES[(where, name)] = text
-        return [row for row in map(_row, text.split("\n")) if row is not None]
+        return [row for row in map(_row, raw.decode("utf-8").split("\n")) if row is not None]
     except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
         return []
 
 
 def readings(where: Path, plans=None) -> list[dict]:
-    """The kept readings in their form; whether one counts is reading.stands's to say. With no plans given, the
-    joined plan's flat readings alone; with plans, the flat ones where "" is among them and each named plan's own
+    """The readings an older release kept, in their form; whether one counts is `steps`'s to say. With no plans given,
+    the joined plan's flat readings alone; with plans, the flat ones where "" is among them and each named plan's own
     readings/<digest>.jsonl."""
     if plans is None:
         return [row for row in _vouched_rows(where, READINGS) if is_reading(row)]
@@ -634,7 +574,7 @@ def set_now(where: Path, session: str, now: Optional[dict], spent: Optional[dict
 
     try:
         return watch.kept(where, (path.relative_to(where).as_posix(),), write, optional=True)
-    except OSError:  # a link on the way, as machine.Linked: the band's line is never worth a failed reading
+    except OSError:  # a link on the way, as machine.Linked: the band's line is never worth a failed check
         return False
 
 
@@ -840,19 +780,20 @@ def plain_name(session: str) -> Optional[str]:
     return session
 
 
-# The files of its folders the watch keeps: each proposal by its id, each account, and each session's line.
+# The files of its folders the watch keeps: each proposal by its id, each review, the joined plan's flat and another
+# plan's under its digest, each plan's own readings an older release kept, and each session's line.
 WATCHED_NAMES = re.compile(
-    rf"{PROPOSALS}/\d+\.json|(?:{ACCOUNTS}|{LIVE})/[^/]+\.json"
-    rf"|{READINGS_DIR}/[0-9a-f]{{16}}\.jsonl|{ACCOUNTS}/[0-9a-f]{{16}}/[^/]+\.json"
+    rf"{PROPOSALS}/\d+\.json|(?:{REVIEWS}|{LIVE})/[^/]+\.json"
+    rf"|{READINGS_DIR}/[0-9a-f]{{16}}\.jsonl|{REVIEWS}/[0-9a-f]{{16}}/[^/]+\.json"
 )
 
 
 def watched(name: str, plans=None) -> bool:
     """Whether the watch keeps a file of the machine folder, by its path from it, as _hashes finds them: the flat
-    records, and each plan's own readings/<digest>.jsonl and accounts/<digest>/*.json. With plans given, a plan's own
+    records, and each plan's own readings/<digest>.jsonl and reviews/<digest>/*.json. With plans given, a plan's own
     record is kept only while that plan is in the frame; the flat records are kept as the joined plan's."""
     joined = plans is None or "" in plans
-    if not joined and (name == READINGS or re.fullmatch(rf"{ACCOUNTS}/[^/]+\.json", name) is not None):
+    if not joined and (name == READINGS or re.fullmatch(rf"{REVIEWS}/[^/]+\.json", name) is not None):
         return False
     if name in WATCHED:
         return True
@@ -868,20 +809,19 @@ def _plan_digest(name: str) -> Optional[str]:
     parts = name.split("/")
     if len(parts) == 2 and parts[0] == READINGS_DIR and re.fullmatch(r"[0-9a-f]{16}\.jsonl", parts[1]) is not None:
         return parts[1][:16]
-    if len(parts) == 3 and parts[0] == ACCOUNTS and re.fullmatch(r"[0-9a-f]{16}", parts[1]) is not None:
+    if len(parts) == 3 and parts[0] == REVIEWS and re.fullmatch(r"[0-9a-f]{16}", parts[1]) is not None:
         return parts[1]
     return None
 
 
 def _hashes(where: Path, project: Path, plans=None) -> dict[str, str]:
     """The state of each file the watch keeps, by its path: the ticks, the switch, filter trust, the readings, the
-    log, the last results, the snapshots and the starts (WATCHED); every proposal, account and live file; each
-    finished plan's own readings and accounts; and every frame file of the project. No run folder, nor withhold.json
-    or writer/, is among them. With plans given, only those plans' own records beside the flat ones; with none
-    given, every own record on disk."""
+    log, the last results, the snapshots and the starts (WATCHED); every proposal, review and live file; each other
+    plan's own readings and reviews; and every frame file of the project. With plans given, only those plans' own
+    records beside the flat ones; with none given, every own record on disk."""
     joined = plans is None or "" in plans
     found = {name: _digest(where / name) for name in WATCHED if name != READINGS or joined}
-    folders = (PROPOSALS, LIVE, *((ACCOUNTS,) if joined else ()))
+    folders = (PROPOSALS, LIVE, *((REVIEWS,) if joined else ()))
     for folder in folders:
         held = sorted((where / folder).glob("*.json"))
         found.update({f"{folder}/{path.name}": _digest(path) for path in held if watched(f"{folder}/{path.name}")})
@@ -896,17 +836,12 @@ def _hashes(where: Path, project: Path, plans=None) -> dict[str, str]:
         name = f"{READINGS_DIR}/{path.name}"
         if watched(name, plans):
             found[name] = _digest(path)
-    accounts_dir = where / ACCOUNTS
-    folders = (
-        sorted(wanted or ()) if wanted is not None else sorted(accounts_dir.glob("*")) if accounts_dir.is_dir() else ()
-    )
-    for folder in folders:
-        sub = accounts_dir / folder
+    own = where / REVIEWS
+    for folder in sorted(wanted) if wanted is not None else sorted(own.glob("*")) if own.is_dir() else ():
+        sub = own / folder
         if sub.is_symlink() or not sub.is_dir() or re.fullmatch(r"[0-9a-f]{16}", sub.name) is None:
             continue
-        for path in sorted(sub.glob("*.json")):
-            name = f"{ACCOUNTS}/{sub.name}/{path.name}"
-            found[name] = _digest(path)
+        found.update({f"{REVIEWS}/{sub.name}/{path.name}": _digest(path) for path in sorted(sub.glob("*.json"))})
     found.update({path.relative_to(project).as_posix(): _digest(path) for path in claims.frame_files(project)})
     return {name: held for name, held in found.items() if held is not None}
 
@@ -1031,7 +966,7 @@ def _restrict(path: Path, private: bool, owner: Path) -> None:
         _RESTRICTED.add(key)
 
 
-READING_LOCK = "reading.lock"  # held while a turn's end makes accounts and readings, so two never make one twice
+READING_LOCK = "reading.lock"  # held while a turn's end reviews its steps, so two never ask one twice
 MARK_LOCK = "mark.lock"  # held while a snapshot is committed and the chain's head written, so none is left out
 COMMANDS_LOCK = "commands.lock"  # held while a turn's end runs commands and commits its turn, so none runs twice
 
@@ -1180,7 +1115,7 @@ def _row(line: str) -> Optional[dict]:
 
 
 def is_reading(row) -> bool:
-    """A reading in its form, with its evidence, the first part of the one rule reading.stands holds a row to: a row
+    """A reading an older release kept, in its form with its evidence, which `steps` takes a pass from: a row
     with no runs and no digest of their records never counts."""
     return isinstance(row, dict) and (
         isinstance(row.get("claim"), str)

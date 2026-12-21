@@ -5,7 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
-from test_judged import SAID, TASK, P, done_turn, relaid, tasked
+from test_judged import TASK, P, done_turn, relaid, tasked
 
 from frameloop import claims, hooks
 
@@ -22,7 +22,7 @@ def standing(scene, said):
 class MendedTests(unittest.TestCase):
     def test_a_mended_check_runs_at_the_next_turns_end_with_no_done_declared_again(self):
         scene, handle = tasked(self, passes=False, second=SECOND)  # its command fails: the file is never made
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        scene.fakes()
         done_turn(scene, handle)
         self.assertNotEqual(standing(scene, P), "fulfilled")
         kept = scene.propose(relaid(scene, SECOND, REASON, check="true"))  # the command mended, nothing else
@@ -37,7 +37,7 @@ class MendedTests(unittest.TestCase):
 
     def test_a_held_check_of_a_step_done_before_is_not_run_again(self):
         scene, handle = tasked(self, second=SECOND)
-        scene.fakes(claude={"result": SAID}, gadfly={"readers": {"reading-": "rests"}})
+        scene.fakes()
         done_turn(scene, handle)
         before = len(scene.calls())
         scene.hook("UserPromptSubmit", prompt="Go on.")

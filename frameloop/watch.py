@@ -45,9 +45,9 @@ KEPT = "kept"  # the event of an entry that records a hook's own write in the mi
 # The tool of a call out that is a check's command a hook runs: it runs as the person, so the person's own hand
 # writes nothing while it runs, whatever the environment it was started with now says; refused as inside a hook.
 COMMAND = "command"
-# The bytes each hook write of an account left, by its path from the machine folder, kept apart from the entries as the
-# rows are, so no bound of the chain ages an account out of being the hooks' own. Absent from a watch an older release
-# kept, until its first hook write adopts the accounts as it last left them.
+# The bytes each hook write of a review left, by its path from the machine folder, kept apart from the entries as the
+# rows are, so no bound of the chain ages a review out of being the hooks' own. Absent from a watch an older release
+# kept, until its first hook write.
 CONTENT = "content"
 WHENS = ("since", "before", "during")
 _EVENT = contextvars.ContextVar("frame_loop_watch_event", default=None)  # each event's watch, by folder
@@ -344,7 +344,7 @@ _NOTHING = {approval.FILE: approval.text_of((), {}), machine.SWITCH: machine.SWI
 
 def _same(name: str, copy: Optional[str], text: Optional[str]) -> bool:
     """Whether a copy says the word: the text itself, or, where the band keeps nothing, no file or one that says
-    nothing ticked or the reading off."""
+    nothing ticked or the check off."""
     return copy == text if text is not None else copy in (None, _NOTHING[name])
 
 
@@ -378,8 +378,7 @@ def kept(where: Path, names: tuple, write=None, rows: tuple = (), optional: bool
                 machine.log(where, row)
             if how != "ok":
                 return True
-            if CONTENT not in held:  # kept by an older release: its records as it last left them are the hooks' own
-                held[CONTENT] = _adopted(where, held)
+            held.setdefault(CONTENT, {})  # a watch an older release kept holds none
             for name in watched:
                 if held["files"].get(name) == was[name]:
                     held["files"].pop(name, None)
@@ -548,26 +547,16 @@ def switched_since(where: Path, at) -> bool:
 
 
 def _bytes_kept(name: str) -> bool:
-    """Whether the watch keeps the bytes a hook's write of this record left: an account, what Gadfly read again, the
-    addresses, the index, a reading, holds.json, the chain's head, a session file and the history for Crossings."""
-    return (
-        name == machine.HISTORY
-        or name.startswith(f"{machine.ACCOUNTS}/")
-        or name in (machine.STOOD, machine.ADDRESSES, machine.INDEX, machine.READINGS, machine.LAST, machine.SNAPSHOTS)
-        or name.startswith(f"{machine.READINGS_DIR}/")
-        or name.startswith(f"../{machine.SESSIONS}/")
-    )
-
-
-def _adopted(where: Path, held: dict) -> dict:
-    """The bytes of each account a watch of an older release kept, as it last left them, taken once as the hooks' own,
-    so an upgrade writes no account again."""
-    found = {}
-    for name, state in held["files"].items():
-        if name.startswith(f"{machine.ACCOUNTS}/") and machine._digest(where / name) == state:
-            written = _content(where, name)
-            found.update({name: written} if written is not None else {})
-    return found
+    """Whether the watch keeps the bytes a hook's write of this record left: a review, the addresses, the index, a
+    reading of an older release, holds.json, the chain's head, a session file and the history for Crossings."""
+    return name in (
+        machine.HISTORY,
+        machine.ADDRESSES,
+        machine.INDEX,
+        machine.READINGS,
+        machine.LAST,
+        machine.SNAPSHOTS,
+    ) or name.startswith((f"{machine.REVIEWS}/", f"{machine.READINGS_DIR}/", f"../{machine.SESSIONS}/"))
 
 
 def _content(where: Path, name: str) -> Optional[str]:
@@ -669,7 +658,7 @@ def _records(where: Path) -> bool:
     """Whether the machine folder holds any record the tool keeps beside its watch, as no first look finds it."""
     if any(os.path.lexists(where / name) for name in machine.WATCHED):
         return True
-    for folder in (machine.READINGS_DIR, machine.ACCOUNTS):
+    for folder in (machine.READINGS_DIR, machine.REVIEWS):
         try:
             with os.scandir(where / folder) as held:
                 if any(not entry.is_symlink() for entry in held):
@@ -869,7 +858,7 @@ def _changed(held: dict, now: dict, when: str, tool: str, plans=None) -> list[Ch
         if digest is not None and wanted is not None and digest not in wanted:
             continue  # a plan no longer in the frame is no longer kept: silent
         if not machine.watched(name, plans) and FRAME_FILE.fullmatch(name) is None:
-            continue  # a file no longer kept, as an older release's watch recorded it, such as an examination's
+            continue  # a file no longer kept, as an older release's watch recorded it, such as an account's
         if name.startswith(f"{machine.PROPOSALS}/"):
             kind = "proposal"  # propose's own write is recorded, so one changed is another hand's
         elif not machine.watched(name, plans):
@@ -883,7 +872,7 @@ def _changed(held: dict, now: dict, when: str, tool: str, plans=None) -> list[Ch
             if mine and writer.get("look"):
                 continue  # put back by the band's look, which tells it itself
             if mine and name not in OWN and not writer["during"]:
-                continue  # a record the tool's own writer kept between calls, as a reading is
+                continue  # a record the tool's own writer kept between calls, as a review is
             kind = "foreign" if not mine else "hand-in-call" if writer["during"] else "hand"
         found.append(Change(name, kind, when, tool))
     return found

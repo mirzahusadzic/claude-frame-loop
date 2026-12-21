@@ -29,7 +29,7 @@ export type Tone = 'accent' | 'dim' | 'bold'
 export type Seg = { text: string; tone?: Tone; cursor?: true }
 export type LineKind =
   | 'head' | 'unapproved' | 'reason' | 'blank' | 'table' | 'row' | 'note' | 'detail'
-  | 'input' | 'typed' | 'reads' | 'ok' | 'writer' | 'more' | 'groups' | 'heading'
+  | 'input' | 'typed' | 'ok' | 'writer' | 'more' | 'groups' | 'heading'
 // A key of the last line: those with a hotkey the shell draws as the host's Buttons, the rest as text.
 export type Key = { key: string; means: string; hotkey?: string }
 
@@ -42,6 +42,7 @@ export type Status = '' | 'Review' | 'Yes' | 'No'
 export type RowView = {
   id: string; text: string; status: Status; notes: string[]; details: string[]; hang?: number; before?: boolean; risk?: true; leave?: true; files?: string[]
   close?: string // the plan a close row would close as it stands
+  split?: true // the row that asks to split a step too large to review
 }
 
 const isOn = (o: Open) => o.check === 'on'
@@ -53,7 +54,7 @@ export const quotes = (asked: string, words: string): boolean => !!plainOf(words
 export const declinedOf = (o: Open): string[] => o.declined ?? []
 
 // A proposal of pieces as the person reads it: each task they asked for, numbered; under it, each piece of the work
-// that rests on it, in the order of work, with the count of its parts and its parts and commands under its details,
+// that rests on it, in the order of work, with its parts and commands under its details,
 // then each question a part of its pieces puts to them, an extra among them, on one line each, numbered after its
 // task; then each piece that rests on nothing they asked for, as extra, with its own;
 // and one row for every check. Every row says what it is first. Nothing here was checked before approval, so a row
@@ -67,22 +68,18 @@ export const rowsOf = (o: Open): RowView[] => {
     const lead = cells(/^\s*(?:\d+[a-z]?\s+)?/.exec(text)?.[0] ?? '') // a row's number, or a piece's indent
     return { id, text, status, notes, details, hang: label >= 0 && label < 24 ? label + 2 : Math.max(2, lead), ...(before ? { before } : {}) }
   }
-  // an amend: one row, the row checked by a command in place of a reading, with the command and the reading's words
+  // an amend: one row, the row checked by a command in place of the review, with the command and the check's words
   // under it, the command first, so a changed command is another answer (`answerKey`) and asks yes again
   if (p.amend) {
-    const notes = [`${LABELS.detailCommand}${shown(p.amend.command)}`, `${LABELS.detailChecked}${shown(p.amend.reads)}`]
+    const notes = [`${LABELS.detailCommand}${shown(p.amend.command)}`]
     return [row('amend', `${LABELS.amendRow}${withAsk(shown(p.amend.words), LABELS.isOk)}`, notes, [], true)]
   }
   const pieces: { it: Item; n: number }[] = []
   const tasks: { it: Item; n: number }[] = []
   p.items.forEach((it, n) => (it.owner === 'parts' ? tasks : pieces).push({ it, n }))
-  // each part in its words, never the ledger's labels; and under it the words the check reads it in, where they are
-  // not its own
+  // each part in its words, which are what its review is asked, never the ledger's labels
   const linesOf = (it: Item): string[] => [
-    ...it.parts.flatMap(part => [
-      `${LABELS.partLead}${shown(part.words)}`,
-      ...(part.checked && part.checked !== part.words ? [`${' '.repeat(cells(LABELS.partLead) + 2)}${LABELS.detailChecked}${shown(part.checked)}`] : []),
-    ]),
+    ...it.parts.map(part => `${LABELS.partLead}${shown(part.words)}`),
     ...p.holds.filter(h => h.byCommand && h.piece === it.words).map(h => `${LABELS.partLead}${LABELS.detailCommand}${shown(h.words)} · ${shown(h.detail)}`),
   ]
   // one line a question, its kind first: the session's own question, or the part and what is asked of it
@@ -164,6 +161,8 @@ export const rowsOf = (o: Open): RowView[] => {
   p.found.forEach((f, i) => {
     if (f.declared && !f.rested) rows.push(row(`y${i}`, `${LABELS.yourWords}${shown(f.words)}`, [LABELS.noTask], []))
   })
+  // a step too large to review, split into the smaller ones laid out here
+  if (p.split) rows.push({ ...row('s0', LABELS.splitStep.replace('{words}', shown(p.split)), [], [], true), split: true as const })
   // each omitted row, as `show` read it: one row to leave out, answered yes like any question the person takes on
   ;(o.leaves ?? []).forEach((said, i) => {
     rows.push({ ...row(`l${i}`, `${LABELS.leftOut}${withAsk(shown(said), LABELS.isOk)}`, [], [], true), leave: true as const })
@@ -201,8 +200,9 @@ export const groupOf = (o: Open): Group => (o.group && o.group !== 'decide' && g
 export const isRisk = (r: RowView) => !!r.risk
 // An omitted row, which they answer yes as any question, drawn after every risk under the same heading.
 export const isLeave = (r: RowView) => !!r.leave
-// What the person takes on by approving, under its own heading in Decide: a risk, a row left out, a plan closed
-const takes = (r: RowView) => isRisk(r) || isLeave(r) || !!r.close
+// What the person takes on by approving, under its own heading in Decide: a step split, a risk, a row left out, a
+// plan closed
+const takes = (r: RowView) => !!r.split || isRisk(r) || isLeave(r) || !!r.close
 // The rows marked no that go back as the person's change: a close marked no keeps its plan open, and sends nothing
 export const sentBack = (o: Open): string[] => declinedOf(o).filter(id => !/^x\d+$/.test(id))
 // The plans a yes closes as they stand, in the order offered
@@ -219,7 +219,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   if (p.amend && g !== 'decide') return [] // an amend is its one row in Decide: nothing else of the plan changes
   if (g === 'decide') {
     const asks = rowsOf(o).filter(r => r.status !== '')
-    return [...asks.filter(r => !takes(r)), ...asks.filter(isRisk), ...asks.filter(isLeave), ...asks.filter(r => !!r.close)]
+    return [...asks.filter(r => !takes(r)), ...asks.filter(r => !!r.split), ...asks.filter(isRisk), ...asks.filter(isLeave), ...asks.filter(r => !!r.close)]
   }
   if (g === 'work') return rowsOf(o).filter(r => /^[cw]\d+$/.test(r.id))
   const plain = (id: string, text: string, details: string[] = []): RowView => ({ id, text, status: '', notes: [], details, hang: 2 })
@@ -280,8 +280,6 @@ export const openCursor = (o: Open): string => (isOffered(o) ? 'ok' : firstCurso
 
 // The picker is never wider than this, at the left of its pane, so a row's status word stays next to its words.
 export const MAX_WIDTH = 110
-// What a plan's check will spend, said above OK: «About 84 reader calls.»
-export const readsText = (calls: number) => `${LABELS.reads.about} ${calls} ${LABELS.reads.calls}.`
 // Wide punctuation that closes what comes before it, which no line begins with.
 const CLOSES = '、。，．：；！？）」』】〕〉》'
 // A wide character a line may break beside, as Chinese and Japanese break between any two; Korean breaks at its
@@ -534,10 +532,6 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     }
     input(r.id)
   }
-  // with the check on, what approving it will read, as `show` counted it, told before anything is spent: in Decide,
-  // and in every group where o builds it; then OK, where it stands
-  const reads = isOn(o) && o.reads && (o.reads.parts || o.reads.tasks || o.reads.calls) && (shownGroup === 'decide' || isOffered(o))
-  if (reads) lines.push({ kind: 'reads', segs: [{ text: ` ${readsText(o.reads!.calls)}` }] })
   if (okShown(o)) {
     const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : sentBack(o).length ? LABELS.okDecline : LABELS.ok
     lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: okText, ...(o.waits && !o.writing ? { tone: 'dim' as const } : {}) }], ...on('ok') })

@@ -15,7 +15,7 @@ from unittest import mock
 
 from test_judged import RISKY, P, done_turn, handle_for, tasked
 
-from frameloop import claims, hold, hooks, ledger, machine, reading, words
+from frameloop import claims, hold, hooks, ledger, machine, steps, words
 
 RUN = Path(__file__).resolve().parent.parent / "hooks" / "run.sh"  # a hook as the host starts it, its own process
 RAN = "The list tests pass."  # P's command, as the block names it
@@ -148,43 +148,43 @@ class BehindTests(unittest.TestCase):
     def marks(self):
         return machine.marked(self.scene.where, machine.BEHIND, self.scene.session, hooks.STOP_SECONDS + 60)
 
-    def test_the_mark_stands_while_the_commands_run_and_is_gone_before_any_reader_is_asked(self):
+    def test_the_mark_stands_while_the_commands_run_and_is_gone_before_any_review_is_asked(self):
         self.scene, handle = tasked(self)
         self.behind(handle)
-        seen, real_done, real_turn = {}, hold.done, reading.turn
+        seen, real_done, real_turn = {}, hold.done, steps.turn
 
         def done(*a, **k):
             seen["commands"] = self.marks()
             return real_done(*a, **k)
 
         def turn(*a, **k):
-            seen["reading"] = self.marks()
+            seen["reviews"] = self.marks()
             return real_turn(*a, **k)
 
-        with mock.patch.object(hold, "done", done), mock.patch.object(reading, "turn", turn):
+        with mock.patch.object(hold, "done", done), mock.patch.object(steps, "turn", turn):
             self.scene.hook("Stop", stop_hook_active=False)  # the band's child
-        self.assertEqual(seen, {"commands": True, "reading": False})
+        self.assertEqual(seen, {"commands": True, "reviews": False})
         self.assertFalse(self.marks())
 
-    def test_a_prompt_sent_while_the_check_reads_goes_on_at_once_in_its_own_process(self):
+    def test_a_prompt_sent_while_the_check_reviews_goes_on_at_once_in_its_own_process(self):
         self.scene, handle = tasked(self)
         self.behind(handle)
-        answered, real_turn = {}, reading.turn
+        answered, real_turn = {}, steps.turn
 
         def turn(*a, **k):
             answered["prompt"] = apart(self.scene, "UserPromptSubmit", prompt="Next one.")  # raises past SECONDS
             return real_turn(*a, **k)
 
-        with mock.patch.object(reading, "turn", turn):
+        with mock.patch.object(steps, "turn", turn):
             self.scene.hook("Stop", stop_hook_active=False)
         self.assertIn("prompt", answered)
 
-    def test_what_the_next_turn_says_and_changes_while_the_last_one_reads_is_its_own(self):
+    def test_what_the_next_turn_says_and_changes_while_the_last_one_is_reviewed_is_its_own(self):
         self.scene, handle = tasked(self)
         self.behind(handle)
-        scene, real_turn = self.scene, reading.turn
+        scene, real_turn = self.scene, steps.turn
 
-        def turn(*a, **k):  # the session's next turn begins while this one reads: its prompt, its carry, its edit
+        def turn(*a, **k):  # the session's next turn begins while this one is reviewed: its prompt, its carry, its edit
             apart(scene, "UserPromptSubmit", prompt="Next one.")
             call = {"command": f": frame-loop carries {handle}"}
             apart(scene, "PreToolUse", tool_name="Bash", tool_use_id="n-1", tool_input=call)
@@ -192,10 +192,10 @@ class BehindTests(unittest.TestCase):
             scene.write("list.py", "notes = sorted(notes)  # the next turn's\n")
             return real_turn(*a, **k)
 
-        with mock.patch.object(reading, "turn", turn):
+        with mock.patch.object(steps, "turn", turn):
             scene.hook("Stop", stop_hook_active=False)
         rows = machine.logged(scene.where)
-        self.assertEqual(list(reading.declared(rows, scene.session).values()), [P])  # the late row hid none of it
+        self.assertEqual(list(steps.declared(rows, scene.session).values()), [P])  # the late row hid none of it
         told = scene.ended()  # the next turn's end: its edit is the carried piece's, never outside the plan
         self.assertFalse(any(line in told for line in (words.outside_plan(1), words.not_linked(1))))
         self.assertNotIn("no piece carried", told)
@@ -210,20 +210,20 @@ class BehindTests(unittest.TestCase):
         self.assertTrue(ends[1]["ended"])  # no turn starts at the late row
         self.assertEqual(machine.turn_start(rows, self.scene.session), rows.index(ends[0]))
 
-    def test_the_persons_off_while_the_check_reads_stops_it_as_theirs_and_owes_nothing(self):
+    def test_the_persons_off_while_the_check_reviews_stops_it_as_theirs_and_owes_nothing(self):
         self.scene, handle = tasked(self)
         self.behind(handle)
-        scene, real_turn = self.scene, reading.turn
+        scene, real_turn = self.scene, steps.turn
 
         def turn(*a, **k):
             code, off = scene.by_hand("switch", "off")  # the band asks stop first: no mark, as nothing touches work
             assert code == 0, off
             return real_turn(*a, **k)
 
-        with mock.patch.object(reading, "turn", turn):
+        with mock.patch.object(steps, "turn", turn):
             scene.hook("Stop", stop_hook_active=False)
         turn_row = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
-        self.assertIn(words.STOPPED, turn_row["said"])
+        self.assertIn(words.read_line(P, "unread", "fulfilled", words.STOPPED), turn_row["aside"])
         self.assertNotIn("owed", turn_row)  # the person's own off: nothing is owed to the next turn's end
 
 
@@ -302,7 +302,8 @@ class GoesOnTests(unittest.TestCase):
 
 
 class TestsAloneTests(unittest.TestCase):
-    """A change to a done piece's tests alone: it stands where its done left it, its commands run again, none read."""
+    """A change to a done piece's tests alone: it stands where its done left it, its commands run
+    again, and no review is made."""
 
     def setUp(self):
         self.scene, self.handle = tasked(self)
@@ -316,10 +317,10 @@ class TestsAloneTests(unittest.TestCase):
         self.assertEqual(standing(scene, P), "fulfilled")
         self.before = len(scene.calls())
 
-    def test_a_change_to_its_tests_alone_reads_nothing_and_holds_nothing(self):
+    def test_a_change_to_its_tests_alone_asks_nothing_and_holds_nothing(self):
         out = said_in(self.scene, self.handle, lambda: self.scene.write("tests/test_list.py", "assert [] == []\n"))
         self.assertFalse(held(out), out)
-        self.assertEqual(self.scene.calls()[self.before :], [])  # no writer, no reader
+        self.assertEqual(self.scene.calls()[self.before :], [])
         self.assertEqual(standing(self.scene, P), "fulfilled")
         self.assertFalse(held(said_in(self.scene, None, prompt="And then?")))  # nor any turn after it
 
@@ -328,7 +329,7 @@ class TestsAloneTests(unittest.TestCase):
         out = said_in(self.scene, self.handle, lambda: self.scene.write("tests/test_list.py", "assert [] == [1]\n"))
         self.assertIn(f"{RAN} · exit 1", out.get("reason", ""))  # run again at its done's address, and failed
         self.assertNotEqual(standing(self.scene, P), "fulfilled")
-        self.assertEqual([call for call in self.scene.calls()[self.before :] if call["program"] == "gadfly"], [])
+        self.assertEqual(self.scene.calls()[self.before :], [])
 
     def test_a_new_test_file_under_its_carry_runs_its_commands_in_that_turn(self):
         (self.scene.outside / "pass").unlink()

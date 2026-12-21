@@ -11,7 +11,7 @@ from scene import Scene, alert, shown, texts
 from test_judged import TASK, tasked
 from test_pieces import one
 
-from frameloop import claims, machine, reading, words
+from frameloop import claims, machine, steps, words
 
 WAY_ON = re.compile(
     r"(?:^|[.!?;:]\s+)(?:ask|choose|declare|name|propose|run|send|use)\b",
@@ -24,7 +24,7 @@ def handle_for(scene, said: str) -> str:
     """The handle of a piece at the root, by its words."""
     tree = claims.load(scene.project)
     row = next(each for each in tree.frames[""]["claims"] if each["words"] == said)
-    return reading.handles(tree)[("", claims.row_id("", row))]
+    return steps.handles(tree)[("", claims.row_id("", row))]
 
 
 def turn_end(scene) -> str:
@@ -72,8 +72,8 @@ class NeverTests(unittest.TestCase):
                     words.UNDECLARED_HOW,
                     "\n".join(texts(scene.hook("UserPromptSubmit", prompt="What next?"))),
                 )
-        self.assertEqual(scene.calls("claude"), [])
-        self.assertEqual(scene.calls("gadfly"), [])
+        self.assertEqual(scene.calls(), [])
+        self.assertEqual(scene.calls(), [])
 
 
 class BadTests(unittest.TestCase):

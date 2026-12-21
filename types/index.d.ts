@@ -3,9 +3,8 @@
 // built by code from the session's ledger, or a close of tasks already in the frame.
 // A part of a piece, with its question: `under`, the row above its question belongs under; `kind`: what it asks, a
 // question of the session's, an extra, that it stays open, or a risk the person takes; '' where it asks nothing.
-// `read`: whether the check reads it at its piece's done, seen in the work or settled by the person. `checked`: for a part seen in
-// the work, its check's words, which the reader is given in place of `words`; '' for any other.
-export type Part = { words: string; ask: string; under: string; kind: '' | 'question' | 'extra' | 'open' | 'risk'; read: boolean; checked: string }
+// `read`: whether the review of its piece is asked it, as a part seen in the work or settled by the person.
+export type Part = { words: string; ask: string; under: string; kind: '' | 'question' | 'extra' | 'open' | 'risk' }
 // A row: a task of the person's above the pieces, owned by `parts`, or a piece. `ask` is the session's own question
 // to the person, where the row says more, less or other than their words; `lid` the row's item id; `under` the ids a
 // piece's own row rests on, and `parts` its parts.
@@ -33,8 +32,10 @@ export type Proposal = {
   asked?: string
   // a plan past the two a frame holds open: each open plan it may close as it stands to make room, by its first task
   closes?: { plan: string; words: string }[]
-  // an amend: the row it checks by a command, the words the reading it replaces read, and the command
-  amend?: { target: string; base: string; replaces: string; piece: string; words: string; reads: string; command: string }
+  // the step too large to review that this plan's smaller steps take the place of, by its words
+  split?: string
+  // an amend: the row it checks by a command, and the command
+  amend?: { target: string; base: string; replaces: string; piece: string; words: string; command: string }
 }
 
 // The one open proposal, as the picker in its pane holds it, and the ids stored while it was open, which wait their
@@ -61,8 +62,6 @@ export type Open = {
   settled: string[]
   // the omitted rows, as `show` read them, each drawn in Decide under what the person takes on
   leaves: string[]
-  // for a plan, how many parts and tasks its check reads, and about how many reader calls; none from an older band
-  reads?: { parts: number; tasks: number; calls: number }
   // for a plan laid out again, the checks its plan held before and what it adds, revises and carries; none for a new plan
   revision?: Revision
   cursor: string

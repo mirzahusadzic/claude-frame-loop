@@ -1,6 +1,6 @@
-"""The history for Crossings: each reading made now and kept leaves one row of ids and labels in the machine folder,
+"""The history for Crossings: each row a review answers now leaves one row of ids and labels in the machine folder,
 the newest 128, in the shape Crossings reads; one another hand wrote is never taken on, and one that cannot be written
-leaves every reading as it was. Each test sets recoil to keep it, as the person would."""
+leaves every verdict as it was. Each test sets recoil to keep it, as the person would."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -13,9 +13,9 @@ from pathlib import Path
 from unittest import mock
 
 from scene import shown
-from test_judged import TASK, done_turn, row_id, tasked
+from test_judged import TASK, P, R, S, done_turn, plan_of, tasked
 
-from frameloop import history, machine, reading, watch
+from frameloop import claims, history, machine, watch
 
 FIXED = Path("/srv/notes")  # a project path no machine holds, so its folder's name is the same everywhere
 FIXTURE = Path(__file__).resolve().parent / "recoil-v1" / "notes-b9c5ef133aecc073" / "recoil-v1.json"
@@ -27,25 +27,18 @@ def digest(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def made(n: int, observed: str = "rests", task: bool = False, trials=("baseline yes", "repeat yes")) -> dict:
-    """The row a reading of the n-th run makes, as the history writes it."""
-    source = f"{n:032x}"
-    kept = {"runs": f"runs/{source}/runs", "records": digest(f"records {n}")}
-    return history.row(digest(f"claim {n}"), "fulfilled", observed, task, [*trials, "category x", "firm True"], kept)
+def added(scene, n: int, outcome: str = "rests") -> dict:
+    """The row a review's answer to a made-up row of the work leaves, once the history remembered it."""
+    history.remember(scene.where, "a-plan", {f"Row {n}.": outcome}, digest(f"review {n}"))
+    return history.row(claims.claim_id("", f"Row {n}.", "a-plan"), outcome, digest(f"review {n}"))
 
 
 def held(where: Path) -> dict:
     return json.loads((where / history.NAME).read_text("utf-8"))
 
 
-def readings(where: Path) -> list:
-    """Every reading kept in the machine folder, the joined plan's and each plan's own."""
-    files = [where / machine.READINGS, *sorted((where / machine.READINGS_DIR).glob("*.jsonl"))]
-    return [json.loads(line) for path in files if path.is_file() for line in path.read_text("utf-8").splitlines()]
-
-
 def turned(test) -> tuple:
-    """TASK's piece done and every reading resting: the scene, and what the person was shown."""
+    """TASK's piece done and every row answered yes: the scene, and what the person was shown."""
     scene, handle = tasked(test)
     return scene, shown(done_turn(scene, handle))
 
@@ -75,27 +68,20 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(set(each), KEYS)
             for key, size in HEX.items():
                 self.assertRegex(each[key], rf"^[0-9a-f]{{{size}}}$")
-            self.assertIn(each["kind"], ("task", "part"))
-            self.assertIn(each["predicted"], ("fulfilled", "open"))
-            self.assertIn(each["observed"], ("rests", "gap", "silent", "doubt"))
-            for key in ("baseline", "repeat"):
-                self.assertIn(each[key], ("yes", "no", "unclear", None))
+            told = {key: each[key] for key in KEYS - set(HEX)}
+            asked_once = {"kind": "part", "predicted": "fulfilled", "repeat": None}
+            self.assertEqual(told, {**asked_once, "observed": "rests", "baseline": "yes"})
         kept, how = watch._read(scene.where)
         self.assertEqual(how, "ok")
         self.assertEqual(kept[watch.CONTENT]["recoil-v1.json"], hashlib.sha256(raw).hexdigest())
 
-    def test_a_level_no_frame_asks_is_kept_as_null(self):
-        self.assertEqual(history.LEVELS, tuple(reading.LABELS))
-        odd = made(4, trials=("baseline split", "repeat no"))
-        self.assertEqual((odd["baseline"], odd["repeat"]), (None, "no"))
-
-    def test_the_fixture_is_what_the_writer_makes(self):
+    def test_the_fixture_is_what_the_writer_makes_of_its_rows(self):
         where = machine.folder(FIXED)
         self.assertEqual(where.name, FIXTURE.parent.name)
         self.assertEqual(where.parent, machine.home().joinpath(".frame", "loop", "claude"))
         machine.folders(where)
-        task = made(2, "gap", task=True, trials=("baseline no", "repeat unclear"))
-        rows = [made(1), task, made(3, "doubt", trials=())]  # a part, a task, and one whose trials gave no levels
+        rows = json.loads(FIXTURE.read_text("utf-8"))["rows"]  # as every release wrote them
+        self.assertEqual({frozenset(each) for each in rows}, {frozenset(history.row("a", "rests", "b"))})
         history.store(where, rows)
         self.assertEqual((where / history.NAME).read_bytes(), FIXTURE.read_bytes())
 
@@ -104,58 +90,45 @@ class HistoryTests(unittest.TestCase):
         switch = FIXTURE.parent / machine.SWITCH
         self.assertEqual(switch.read_bytes(), machine.SWITCH_TEXT[True].encode("utf-8"))
 
-    def test_each_check_read_now_adds_one_row(self):
+    def test_each_row_answered_now_adds_one(self):
         scene, _ = turned(self)
-        kept = readings(scene.where)
         rows = held(scene.where)["rows"]
-        self.assertEqual(len(rows), len(kept))
-        self.assertEqual(sorted(each["source"] for each in rows), sorted(Path(r["runs"]).parent.name for r in kept))
-        self.assertEqual(sorted(each["claim"] for each in rows), sorted(r["claim"] for r in kept))
-        task = row_id(scene, TASK)
-        self.assertEqual([each["kind"] for each in rows if each["claim"] == task], ["task"])
-        self.assertTrue(all(each["kind"] == "part" for each in rows if each["claim"] != task))
+        asked = [claims.claim_id("", row, plan_of(scene, P)) for row in (R, S)]
+        self.assertEqual([each["claim"] for each in rows], asked)
+        self.assertEqual(len({each["records"] for each in rows}), 1)  # one review answered both
         scene.hook("UserPromptSubmit", prompt="Thanks.")
-        scene.hook("Stop", stop_hook_active=False)  # nothing read: nothing added
+        scene.hook("Stop", stop_hook_active=False)  # nothing asked: nothing added
         self.assertEqual(held(scene.where)["rows"], rows)
 
     def test_the_history_keeps_the_newest_128_rows(self):
         scene, _ = turned(self)
-        for n in range(100, 100 + history.ROWS + 2):
-            history.remember(scene.where, made(n))
-        rows = held(scene.where)["rows"]
-        self.assertEqual(rows, [made(n) for n in range(102, 100 + history.ROWS + 2)])
-        again = made(150, "gap")  # a run read again takes its own row's place, as the newest
-        history.remember(scene.where, again)
-        rows = held(scene.where)["rows"]
-        self.assertEqual(len(rows), history.ROWS)
-        self.assertEqual(rows[-1], again)
-        self.assertEqual([each["source"] for each in rows].count(again["source"]), 1)
+        rows = [added(scene, n) for n in range(history.ROWS + 2)]
+        self.assertEqual(held(scene.where)["rows"], rows[2:])
+        again = added(scene, 50, "gap")  # a review answered again takes its own row's place, as the newest
+        kept = held(scene.where)["rows"]
+        self.assertEqual((len(kept), kept[-1]), (history.ROWS, again))
+        self.assertEqual([each["source"] for each in kept].count(again["source"]), 1)
 
     def test_a_history_another_hand_wrote_is_never_adopted(self):
         scene, _ = turned(self)
         path = scene.where / history.NAME
-        foreign = json.dumps({"version": 1, "project": scene.where.name, "rows": [made(7)]}).encode("utf-8")
+        foreign = json.dumps({"version": 1, "project": scene.where.name, "rows": []}).encode("utf-8")
         path.write_bytes(foreign)
-        history.remember(scene.where, made(8))
+        added(scene, 8)
         self.assertEqual(path.read_bytes(), foreign)
         scene.hook("UserPromptSubmit", prompt="Go.")
         self.assertEqual(path.read_bytes(), foreign)
 
-    def test_a_history_that_is_a_link_or_has_no_run_folder_is_never_written(self):
+    def test_a_history_that_is_a_link_is_never_written(self):
         scene, _ = turned(self)
         path = scene.where / history.NAME
         target = scene.outside / "elsewhere.json"
         target.write_text("{}", "utf-8")
         path.unlink()
         path.symlink_to(target)
-        history.remember(scene.where, made(9))
+        added(scene, 9)
         self.assertEqual(target.read_text("utf-8"), "{}")  # no write through a link
         self.assertTrue(path.is_symlink())
-        path.unlink()
-        astray = {"runs": "runs/x/runs", "records": ""}
-        self.assertIsNone(history.row("c" * 64, "fulfilled", "rests", False, [], astray))
-        history.remember(scene.where, None)  # a run in no folder of its own adds nothing
-        self.assertFalse(path.exists())
 
     def test_a_history_that_cannot_be_kept_leaves_the_result_as_it_was(self):
         reference, person = turned(self)
@@ -170,10 +143,8 @@ class HistoryTests(unittest.TestCase):
             scene, said = turned(self)
         self.assertFalse((scene.where / history.NAME).exists())
         self.assertEqual(untimed(said), untimed(person))
-        self.assertEqual(  # each scene's plan has an id of its own, so its rows' ids differ: their outcomes do not
-            sorted(r["outcome"] for r in readings(scene.where)), sorted(r["outcome"] for r in readings(reference.where))
-        )
-        self.assertTrue(readings(scene.where))
+        for each in (scene, reference):
+            self.assertEqual(each.standing("", TASK).tension, "fulfilled")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,491 @@
+"""The person's rows as the work leaves them: each step's handle, what the session declares, how each row of a step
+stands now, what a turn's end owes, and the review of each finished step.
+
+A step is judged once, at the turn's end that declares it done, where its commands held: one review of its change
+answers yes or no for each of its rows (`review.step`), and that answer is the row's. A row an older release's check
+passed stays passed where its reading was kept at the step's address now. What could not be asked in time is owed to
+the next turn's end. A task above the steps is asked nothing: it stands by the steps under it (`recoil`).
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import NamedTuple, Optional
+
+from frameloop import approval, claims, history, host, ledger, machine, piece, recoil, review, watch, words, work
+from frameloop import now as running
+
+MISSED = ("gap", "large")  # what the work must still settle: a row the review said no to, a change past its limit
+
+
+def handles(tree: claims.Tree) -> dict:
+    """A short handle for each claim its work owns, by (place, claim id): the fewest hex digits of its id, at least
+    six, that no other claim's id begins with. In a frame of pieces only a piece has one, since its rows are declared
+    and read with it."""
+    ids = {(place, claims.row_id(place, each)) for place, frame in tree.frames.items() for each in frame["claims"]}
+    short = _shortest({cid for _, cid in ids})
+    found = {(place, cid): short[cid] for place, cid in ids}
+    owned = {
+        (place, claims.row_id(place, each))
+        for place, frame in tree.frames.items()
+        for each in frame["claims"]
+        if each["owner"] == "work" and each["narrows"] is None
+    }
+    return {key: handle for key, handle in found.items() if key in owned}
+
+
+def check_handles(tree: claims.Tree) -> dict:
+    """A short handle for each check of a piece's row read in the work, as `amend` takes it: by its handle, (its
+    piece's row, the check), made as a piece's handle is, from the check's own id, its place, words and plan, so it is
+    bound to that plan and that check alone. The fewest hex digits, at least six, no other row's or check's id begins
+    with."""
+    checks = [
+        (row, part, claims.claim_id("", part["words"], claims.plan_of(row)))
+        for row in (tree.frames.get("") or {"claims": []})["claims"]
+        for part in (row.get("ledger") or {}).get("parts") or []
+        if (part.get("check") or {}).get("how") == "seen"
+    ]
+    rows = {claims.row_id(place, each) for place, frame in tree.frames.items() for each in frame["claims"]}
+    short = _shortest(rows | {cid for _, _, cid in checks})
+    return {short[cid]: (row, part) for row, part, cid in checks}
+
+
+def _shortest(ids: set) -> dict:
+    """Each id by its fewest hex digits, at least six, that no other id begins with: an id's longest prefix any other
+    shares is one its neighbours in order share."""
+    order, shared = sorted(ids), {}
+    for left, right in zip(order, order[1:]):
+        common = len(os.path.commonprefix([left, right]))
+        shared[left], shared[right] = max(shared.get(left, 0), common), max(shared.get(right, 0), common)
+    return {cid: cid[: max(6, shared.get(cid, 0) + 1)] for cid in order}
+
+
+def start(where: Path, tree: claims.Tree, ticks: set, commit: str) -> list:
+    """Each of the person's claims its work owns that has no start yet starts at this commit of the chain, where the
+    hooks first find it ticked; kept as the hooks' own write. Gives the ids of the claims started, so the prompt that
+    first finds a piece ticked tells its handle."""
+    held = machine.starts(where)
+    new = {
+        claims.row_id(place, each): commit
+        for place, frame in tree.frames.items()
+        for each in frame["claims"]
+        if each["owner"] == "work"
+        and claims.row_id(place, each) not in held
+        and approval.claim_is_persons(ticks, place, frame, each)
+    }
+    if new:
+        watch.kept(where, (machine.STARTS,), lambda: machine.keep_json(where / machine.STARTS, {**held, **new}))
+    return sorted(new)
+
+
+def declared(rows: list, session: str, event: str = "carries") -> dict:
+    """What this session declared its work in this turn carries, or with "done" the pieces it declared done: the
+    claims named since its last turn's end, by (place, claim id), with their words. A declaration is the session's
+    and the turn's: no other session's turn takes it."""
+    last = machine.turn_start(rows, session)
+    return {
+        (row.get("place"), row.get("claim")): row.get("words")
+        for row in rows[last + 1 :]
+        if row.get("event") == event and row.get("session") == session
+    }
+
+
+def idles(held: work.Chain, carried: dict) -> list[tuple]:
+    """The line of each step a turn carried and that took no work in it, by its place, for a place the turn left as it
+    was: work set aside and landed again reads as before, and is that step's now."""
+    said = sorted((key, each) for key, each in carried.items() if isinstance(each, str))
+    return [(place, words.carries_idle(each)) for (place, cid), each in said if not piece.took(held, cid)]
+
+
+def part_claims(row: dict, meanings: Optional[dict] = None) -> list[dict]:
+    """The rows of a step its review answers for, each a claim of its own by the words the person reads. Its step's
+    lines are its check's words and each meaning the person settled that it rests on, by `meanings`
+    (`ledger.settled`), as every release made them: a reading an older one kept is known by their digest."""
+    found = []
+    for part in (row.get("ledger") or {}).get("parts") or []:
+        check = part.get("check") or {}
+        if check.get("how") not in ledger.READ:
+            continue
+        said = check["words"] if check["how"] == "seen" else part["words"]
+        found.append(
+            {
+                "words": part["words"],
+                "of": row["of"],
+                "narrows": None,
+                "owner": "work",
+                "step": ledger.made_step(said, [said, *(meanings or {}).get(part.get("id"), [])]),
+                "predicts": "fulfilled",
+                "state": "open",
+                "plan": claims.plan_of(row),
+            }
+        )
+    return found
+
+
+class Said(NamedTuple):
+    """What stands for a row of a step at its address: rests, gap, large or unreviewed, and why, a no's own sentence;
+    none of either where nothing was answered there."""
+
+    outcome: Optional[str] = None
+    why: Optional[str] = None
+
+
+WORST = (None, "unread", "gap", "large", "unreviewed")
+
+
+def worst(found: list) -> Said:
+    """A step's answer from its rows': the first of WORST that any of them has; else it rests."""
+    for outcome in WORST:
+        for each in found:
+            if each.outcome == outcome:
+                return each
+    return Said("rests")
+
+
+def answered(where: Path, kept: list, place: str, claim: dict, parts: list, address: Optional[str]) -> dict:
+    """What stands for each row of a step at its address, by the row's words: the pass an older release's check gave
+    it there, among the readings `kept`, or what the step's review said; nothing where no address is asked of."""
+    if address is None:
+        return {part["words"]: Said() for part in parts}
+    held = review.kept(where, claims.plan_of(claim), address)
+    return {
+        part["words"]: Said("rests")
+        if _passed_before(kept, place, part, address)
+        else Said(*review.said(held, part["words"]))
+        for part in parts
+    }
+
+
+def _passed_before(kept: list, place: str, part: dict, address: str) -> bool:
+    """Whether the newest reading an older release kept of this row, at this address and against this step, passed."""
+    own, step = claims.row_id(place, part), claims.step_digest(part)
+    here = [
+        row["outcome"]
+        for row in kept
+        if row["claim"] == own
+        and row["sides"] == {"piece": address}
+        and (row["step"], row["predicts"]) == (step, part["predicts"])
+    ]
+    return here[-1:] == ["rests"]
+
+
+def closed_alone(tree: claims.Tree, ticks: frozenset) -> dict:
+    """Where no snapshot is made, as with the check off and nothing kept: each row of a piece with no command whose
+    every part the person closed, as `pieces_now` gives it, which stands closed by them however the work stands."""
+    found = {}
+    for (place, _), each in piece.of(tree).items():
+        if each["holds"]:  # a command still holds it: its standing needs the work
+            continue
+        for claim in each["rows"]:
+            rows_of = [part["words"] for part in (claim.get("ledger") or {}).get("parts") or []]
+            shut = tuple(said for said in rows_of if claims.part_tick(place, claim, said) in ticks)
+            if rows_of and len(shut) == len(rows_of):
+                found[(place, claims.row_id(place, claim))] = recoil.Piece(False, False, True, False, None, closed=shut)
+    return found
+
+
+def pieces_now(
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    now: str,
+    kept: list,
+    failing: set,
+    on: bool = True,
+    across: set = frozenset(),
+    ticks: frozenset = frozenset(),
+) -> dict:
+    """By (place, row claim id), how each row of each step stands now, for recoil: its last done in the chain, its
+    address now at the snapshot `now` against that done's, its commands held there, `failing` naming the steps a
+    command of which did not hold at its last run, and with the check `on` what was answered for its rows at that
+    address, `kept` the readings an older release left. A step done and not moved whose own work is documents alone is
+    told so."""
+    found, pieced = {}, piece.of(tree)
+    if not pieced:
+        return found
+    held = work.chain(project, where)
+    passed, meanings = piece.kept(held), ledger.settled(tree.frames[""])
+    with watch.event():  # the watch read once for every record
+        for (place, cid), each in sorted(pieced.items()):
+            prints = piece.footprint(project, where, held, cid)
+            address = piece.address_now(project, where, held, now, place, each, prints)
+            done = piece.last_done(held, cid)
+            there = done is not None and done[1] == address
+            documents = there and piece.documents(project, where, held, cid, prints)
+            wanted = [piece.checked_at(place, hold, address) for hold in each["holds"]]
+            for claim in each["rows"]:
+                every = part_claims(claim, meanings)
+                rows_of = [part["words"] for part in (claim.get("ledger") or {}).get("parts") or []]
+                # each row the person closed, one that needs opening too, as none of those is asked about
+                shut = tuple(said for said in rows_of if claims.part_tick(place, claim, said) in ticks)
+                parts = [part for part in every if part["words"] not in shut]
+                said = answered(where, kept, place, claim, parts, address if on else None)
+                whole = worst(list(said.values()))
+                found[(place, claims.row_id(place, claim))] = recoil.Piece(
+                    done is not None,
+                    done is not None and done[1] != address,
+                    all(at in passed for at in wanted),
+                    (place, cid) in failing,
+                    whole._asdict() if every and whole.outcome is not None else None,  # all closed: it rests
+                    tuple((row, *stands) for row, stands in said.items()),
+                    tuple((hold["words"], at in passed) for hold, at in zip(each["holds"], wanted)),
+                    (place, cid) in across,
+                    shut,
+                    documents,
+                )
+    return found
+
+
+def owed_of(rows: list) -> set:
+    """The claims the last turn's end, of any session, could not read and so owes, as its row keeps them; and those a
+    turn's end was about to read as its process died with its session, before its own row was written, until a turn
+    's end that took them, or its own session's, ends."""
+    found = set()
+    for row in reversed(rows):
+        if row.get("event") == "turn":
+            found = _keys(row.get("owed"))
+            break
+    for _, owed in cut(rows):
+        found |= owed
+    return found
+
+
+def owed_to(rows: list, session: str) -> set:
+    """What `owed_of` gives that is this session's own: what the last turn's end owes where it was this session's,
+    and what a turn's end of this session was about to read as its process died."""
+    last = next((row for row in reversed(rows) if row.get("event") == "turn"), {})
+    found = _keys(last.get("owed")) if last.get("session") == session else set()
+    for cut_session, owed in cut(rows):
+        if cut_session == session:
+            found |= owed
+    return found
+
+
+def cut(rows: list) -> list[tuple]:
+    """Each turn's end about to read whose process died before its own row was written, as (its session, the rows
+    it was about to read): none a later turn's end of that session ended, or a later one named as taken."""
+    found = []
+    for n, row in enumerate(rows):
+        pid = row.get("pid")
+        if row.get("event") != "ended" or not row.get("owed") or type(pid) is not int or pid <= 0 or host.alive(pid):
+            continue
+        session, later = row.get("session"), rows[n + 1 :]
+        if any(each.get("event") == "turn" and each.get("session") == session for each in later):
+            continue
+        if any(each.get("event") == "ended" and session in (each.get("took") or ()) for each in later):
+            continue
+        found.append((session, _keys(row.get("owed"))))
+    return found
+
+
+def _keys(held) -> set:
+    """The (place, claim id) pairs a row keeps, any other value left out."""
+    if not isinstance(held, list):
+        return set()
+    return {
+        (each[0], each[1])
+        for each in held
+        if isinstance(each, list) and len(each) == 2 and all(isinstance(part, str) for part in each)
+    }
+
+
+def persons(tree: claims.Tree, ticks: set, asked: set) -> list:
+    """Each claim asked that a turn's end reads: the person's own, open, owned by its work, at a place there now."""
+    found = []
+    for place, cid in sorted(asked):
+        frame = tree.frames.get(place)
+        claim = next((each for each in frame["claims"] if claims.row_id(place, each) == cid), None) if frame else None
+        if (
+            claim is not None
+            and claim["owner"] == "work"
+            and claim["state"] == "open"
+            and approval.claim_is_persons(ticks, place, frame, claim)
+        ):
+            found.append((place, cid, claim))
+    return found
+
+
+def turn(
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    ticks: set,
+    held: work.Chain,
+    event: dict,
+    session: str,
+    deadline: float,
+    rows: list,
+    judge: dict,
+) -> tuple[list, dict, dict]:
+    """The reviews at a turn's end, under a lock of their own, so two turn ends at once review a step once: the second
+    finds what the first kept. Gives the lines for the session; by (place, claim id) each row not read, with its line
+    and why; and what the person's block is made of: each step's row as (words, outcome, why) under `rows`, its own
+    rows the same by its words under `parts`, and what each review took under `shares`. A step whose review could not
+    be asked at the last turn's end is owed, and reviewed now where it is still as it was done; one this turn's end
+    cannot ask either, as when another holds the lock, stays owed with why."""
+    owed = owed_of(rows)
+    try:
+        with machine.waited(where, machine.READING_LOCK, deadline - review.SPARE_SECONDS, running.waiting):
+            running.resumed()  # what the run does, as it began, where it waited for the lock
+            with watch.event():
+                return _turn(project, where, tree, ticks, held, event, session, deadline, rows, owed, judge)
+    except machine.Locked:
+        asked = set(owed) | {(place, claims.row_id(place, each)) for place, each, *_ in _to_judge(tree, ticks, judge)}
+        unread, block = _none_read(persons(tree, ticks, asked), words.READING_LOCKED)
+        return [], unread, {"rows": block}
+
+
+def due(project: Path, where: Path, tree: claims.Tree, held: work.Chain, owed: set, judge: dict) -> dict:
+    """The steps a turn's end reviews, by (place, claim id) with their addresses: each done in the turn whose commands
+    held, and each owed one still as it was done; none of documents alone, as no model reads a document."""
+    return piece.to_read(project, where, held, {**piece.owed(project, where, tree, held, owed), **judge})
+
+
+def _turn(
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    ticks: set,
+    held: work.Chain,
+    event: dict,
+    session: str,
+    deadline: float,
+    rows: list,
+    owed: set,
+    judge: dict,
+) -> tuple[list, dict, dict]:
+    began = held.index(held.snaps[-1].began) if held.snaps else None
+    in_turn = {place for place in tree.frames if began is not None and work.changes(project, where, held, began, place)}
+    steps: dict = {}
+    for place, claim, address, cid in _to_judge(tree, ticks, due(project, where, tree, held, owed, judge)):
+        steps.setdefault((place, cid, address), []).append(claim)
+    lines, unread, block, parted, shares = [], {}, [], {}, []
+    for n, ((place, cid, address), mine) in enumerate(steps.items(), 1):
+        running.doing(words.now_review(n, len(steps)))
+        until = deadline - review.SPARE_SECONDS
+        said, took = _judged(project, where, tree, ticks, held, place, cid, address, mine, event, until)
+        step = piece.of(tree)[(place, cid)]["words"]
+        shares += [(step, *took)] if took[0] else []
+        for claim in mine:
+            if not part_claims(claim):  # each row of it needs opening first: nothing of it was asked about, nor passed
+                continue
+            parts = [(row, *stands) for row, stands in said[claim["words"]].items()]
+            whole = worst([Said(*each[1:]) for each in parts]) if parts else Said("rests")  # each row closed: it rests
+            no = whole.outcome == "gap"  # the sentence is its row's, told once, there
+            line = words.read_line(claim["words"], whole.outcome, claim["predicts"], None if no else whole.why)
+            lines += [line, *(words.read_line(w, got, "fulfilled", why) for w, got, why in parts if got == "gap")]
+            block.append((claim["words"], *whole))
+            parted[claim["words"]] = parts
+            if whole.outcome == "unread":  # it could not be asked: owed, reviewed at the next turn's end
+                unread[(place, claims.row_id(place, claim))] = (line, whole.why)
+    idle = [
+        each for place, each in idles(held, declared(rows, session)) if place in tree.frames and place not in in_turn
+    ]
+    return [*lines, *idle], unread, {"rows": block, "parts": parted, "shares": shares}
+
+
+def _judged(
+    project: Path,
+    where: Path,
+    tree: claims.Tree,
+    ticks: set,
+    held: work.Chain,
+    place: str,
+    cid: str,
+    address: str,
+    mine: list,
+    event: dict,
+    deadline: float,
+) -> tuple[dict, tuple]:
+    """One finished step judged: by each of its claims' words, what stands for each row of it at the step's address,
+    and what asking took, as (model calls, tokens). Only the rows with no yes or no there are asked about, all in one
+    review, and none where none lacks one, nor where the step's change was past what a review reads: as it stands it
+    would be again."""
+    plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
+    kept, meanings, said = machine.readings(where, plans), ledger.settled(tree.frames[""]), {}
+    for claim in mine:
+        parts = [p for p in part_claims(claim, meanings) if claims.part_tick(place, claim, p["words"]) not in ticks]
+        said[claim["words"]] = answered(where, kept, place, claim, parts, address)
+    wanted = [row for rows_ in said.values() for row, each in rows_.items() if each.outcome not in ("rests", *MISSED)]
+    if not wanted:
+        return said, (0, 0)
+    names = {key[1]: each["words"] for key, each in piece.of(tree).items() if key[0] == place}
+    step = review.Step(claims.plan_of(mine[0]), names[cid], address, tuple(wanted), names)
+    record, why, took = review.step(project, where, held, cid, step, review.reviewer(event), deadline)
+    found = {row: Said(*review.said(record, row)) if record else Said("unread", why) for row in wanted}
+    given = {row: each.outcome for row, each in found.items() if each.outcome in ("rests", "gap")}
+    if given:
+        history.remember(where, step.plan, given, review.digest(where, step))
+    return {key: {row: found.get(row, each) for row, each in rows_.items()} for key, rows_ in said.items()}, took
+
+
+def _none_read(found: list, why: str) -> tuple[dict, list]:
+    """Each claim found, none of them read for one reason: by (place, claim id) its line and why, and its rows for
+    the person's block."""
+    unread = {
+        (place, cid): (words.read_line(claim["words"], "unread", claim["predicts"], why), why)
+        for place, cid, claim in found
+    }
+    return unread, [(claim["words"], "unread", why) for _, _, claim in found]
+
+
+def _to_judge(tree: claims.Tree, ticks: set, judge: dict) -> list:
+    """Each open row of the person's of each piece to judge now, its own row first, as (place, row, the piece's
+    address, the piece's claim id)."""
+    found, held = [], piece.of(tree)
+    for (place, cid), address in sorted(judge.items()):
+        for claim in held[(place, cid)]["rows"] if (place, cid) in held else []:
+            mine = approval.claim_is_persons(ticks, place, tree.frames[place], claim)
+            if claim["state"] == "open" and claim["step"] is not None and mine:  # its commands alone show it: unread
+                found.append((place, claim, address, cid))
+    return found
+
+
+def _named(tree: claims.Tree, name: str) -> tuple[list, dict]:
+    """What a declaration names: the claims its work owns by handle, or by enough of their words, case aside, that
+    they are in no other claim's, each taken as the piece it is read with in a frame of pieces; and the words of each
+    such claim by (place, claim id)."""
+    named = {each: key for key, each in handles(tree).items()}
+    owned, pieces, said_of = {}, {}, []
+    for place, frame in tree.frames.items():
+        for each in frame["claims"]:
+            if each["owner"] == "work":
+                key = (place, claims.row_id(place, each))
+                owned[key] = each["words"]
+                piece_words = claims.piece_of(frame, each) or each["words"]
+                pieces[key] = (place, claims.claim_id(place, piece_words, claims.plan_of(each)))
+                said_of += [(each["words"], key)]
+                said_of += [(part["words"], key) for part in (each.get("ledger") or {}).get("parts", [])]
+    found = [named[name]] if name in named else [key for said, key in said_of if name.casefold() in said.casefold()]
+    return sorted({pieces[key] for key in found}), owned
+
+
+def declare(project: Path, where: Path, session: str, name: str) -> str:
+    """The session's word that its work in this turn carries a claim its work owns, named by its handle, or by enough
+    of its words, case aside, that they are in no other claim's: kept for the turn's end. A row of a piece declares
+    its piece."""
+    found, owned = _named(claims.load(project), name)
+    if len(found) > 1:
+        return words.carries_ambiguous(name, sorted(owned[key] for key in found))
+    if not found:
+        return words.carries_unknown(name, project.name)
+    ((place, cid),) = found
+    said = owned[(place, cid)]
+    watch.kept(where, (), rows=({"event": "carries", "session": session, "place": place, "claim": cid, "words": said},))
+    return words.carries_noted(place, said)
+
+
+def done(project: Path, where: Path, session: str, name: str) -> str:
+    """The session's word that a piece's work is done, the piece named as a declaration names it: kept for the
+    turn's end, which commits it with the turn into the chain. Only a piece is done."""
+    tree = claims.load(project)
+    found, owned = _named(tree, name)
+    if len(found) > 1:
+        return words.carries_ambiguous(name, sorted(owned[key] for key in found))
+    if not found:
+        return words.carries_unknown(name, project.name)
+    ((place, cid),) = found
+    said = owned[(place, cid)]
+    watch.kept(where, (), rows=({"event": "done", "session": session, "place": place, "claim": cid, "words": said},))
+    return words.done_noted(said)

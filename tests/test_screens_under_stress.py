@@ -17,7 +17,7 @@ from pathlib import Path
 import launch
 from scene import Scene, claim, frame
 
-from frameloop import cells, claims, hooks, machine, now, reading, words
+from frameloop import cells, claims, hooks, machine, now, words
 from frameloop import piece as piece_mod
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,7 +54,7 @@ def touch(scene):
 def every(scene):
     """The block a turn's end draws where it touched every task, so each is listed: the turn's end's own writer, so
     the layout held at scale is the one the person reads."""
-    return hooks._pieces_block(hooks.see(scene.project), now.Spent(0, 0, 0, None), [], [], [])[0]
+    return hooks._pieces_block(hooks.see(scene.project), now.Spent(0, 0, 0), [], [], [])[0]
 
 
 def numbered(rows):
@@ -205,15 +205,9 @@ class ScaledScreensTests(unittest.TestCase):
         tree = claims.load(scene.project)
         raw = (scene.project / claims.file_of("")).read_bytes()
         self.assertLessEqual(len(raw), claims.FRAME_BYTES)
-        piece = next(
-            each
-            for each in tree.frames[""]["claims"]
-            if each["owner"] == "work" and len(each["ledger"].get("parts", ())) == 20
-        )
-        self.assertEqual(len(piece["ledger"]["parts"]), 20)
-        parts, tasks, _ = reading.cost(tree.frames[""]["claims"], {piece["words"]})
-        self.assertEqual((parts, tasks), (20, 1))  # 20 parts read, resting on one task; cost reads nothing
-        self.assertEqual(scene.calls("gadfly"), [])  # no model was called
+        parts = [len(each["ledger"].get("parts", ())) for each in tree.frames[""]["claims"] if each["owner"] == "work"]
+        self.assertIn(20, parts)
+        self.assertEqual(scene.calls(), [])  # no model was called
         status = hand(scene, "status")
         holds = [line for line in status.splitlines() if line.startswith(words.HOLD_COMMAND.split("{whose}")[0])]
         self.assertEqual(len(holds), 40)  # 40 held commands are 40 rows in the status

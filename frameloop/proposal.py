@@ -34,6 +34,7 @@ PROPOSAL_BYTES = 1 << 20  # a proposal is read up to this, and none past it
 AMEND = "amend"  # what an amend of one check keeps beside the plan it rebuilds: whose it is and what it rests on
 CLOSES = "closes"  # a new plan past the open ones a frame holds: each open plan it may close as it stands, to make room
 AMEND_KEYS = ("target", "replaces", "by", "piece", "base")
+SPLIT = "split"  # a plan laid out again to split one step too large to review: that step's words, and it alone leaves
 
 
 class Refused(Exception):
@@ -387,7 +388,7 @@ def _written(
         (
             n,
             item["owner"] != "parts" and item["narrows"] is None and item["words"] in kept_alone,
-            item["words"],
+            words.not_reviewed(item["words"]) if item[ASK] == words.ACCEPT_ASK else item["words"],
             item["narrows"] is not None,
         )
         for n, item in enumerate(proposal["items"], 1)
@@ -721,7 +722,8 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
             for c in rows
             if c["state"] == "rest" and c.get("whose") == "person" and c.get("ground") != words.RISK_TAKEN
         }
-        omitted = _omitted(frame, proposal, plan)
+        split = proposal.get(SPLIT)
+        omitted = _omitted(frame, proposal, plan) if split is None else split_off(frame, split, plan)
         if claims.plans(omitted):
             leaving[plan] = _joined(leaving.get(plan), omitted)
         _displace(frame, proposal, plan)
@@ -765,9 +767,26 @@ def leaving(project: Path, proposal: dict) -> list[str]:
     tree = claims.load(project)
     if place not in tree.frames:
         return []
-    _, left = _composed(tree, proposal, list(proposal["items"]), plan, set())
+    frames, left = _composed(tree, proposal, list(proposal["items"]), plan, set())
     frame = left.get(plan) or {"claims": [], "holds": []}
+    if SPLIT in proposal:  # the split itself is asked as one row: its step's rows and commands no new step holds
+        after = claims.only(frames[place], plan)
+        kept = {*_parts(after), *(each["words"] for each in after["holds"])}
+        return [each for each in [*_parts(frame), *(hold["words"] for hold in frame["holds"])] if each not in kept]
     return [each["words"] for each in [*frame["claims"], *frame["holds"]]]
+
+
+def splits(frame: Optional[dict], draft: dict, large: set) -> Optional[str]:
+    """The step a draft splits, by its words: the one row its reason is about, held as its change is past what a review
+    reads, where the draft lays out new steps and not that one, each task of the frame it names in the words it has.
+    None for any other draft, which is laid out as before."""
+    about = abouts(draft["reason"])
+    if frame is None or len(about) != 1 or about[0] not in large:
+        return None
+    tasks = {(each.get(LEDGER) or {}).get("id"): each["words"] for each in _tasks(frame, extras=False).values()}
+    reworded = any(tasks.get(item["id"], item["words"]) != item["words"] for item in draft["items"])
+    again = any(step["words"] == about[0] for step in draft["order"])
+    return None if reworded or again else about[0]
 
 
 def revision(project: Path, proposal: dict) -> Optional[dict]:
@@ -1001,6 +1020,20 @@ def _omitted(frame: dict, proposal: dict, plan: str) -> dict:
     return left
 
 
+def split_off(frame: dict, said: str, plan: str) -> dict:
+    """Take out the one step a plan splits, its row and its commands, and give them as the file kept beside the frame:
+    every other step, of the same task too, stays as it stands."""
+    old = claims.only(frame, plan)
+
+    def its_own(thing: dict) -> bool:
+        return claims.plan_of(thing) == plan and said in (thing.get("piece"), thing["words"])
+
+    left = {key: [each for each in old[key] if its_own(each)] for key in ("claims", "holds")}
+    frame["claims"] = [each for each in frame["claims"] if not its_own(each)]
+    frame["holds"] = [each for each in frame["holds"] if not its_own(each)]
+    return {**old, **left, claims.FOUND: []}
+
+
 def _resting(frame: dict, reached: dict, again: set, linked: bool = False):
     """Whether a row, check or item found of a plan rests on a task laid out again, `again` by their words: by the
     tasks each of its items reaches (`ledger.reach`), a piece by its parts and what it rests on, a check of a piece by
@@ -1064,9 +1097,10 @@ def close_faults(draft: dict, frame: Optional[dict]) -> list[str]:
     return [words.reason_unknown(each, "") for each in about if each not in known]
 
 
-def closing(frame: dict, title: str, reason: dict) -> dict:
+def closing(frame: dict, title: str, reason: dict, large=frozenset()) -> dict:
     """A proposal built from the frame as it stands: each task the reason names, every row and found item resting on
-    it, and its checks. Each task asks the person one closing question; approving changes nothing but those tasks."""
+    it, and its checks. Each task asks the person one closing question, a step of `large`, held as its change is past
+    what a review reads, whether to accept it without one; approving changes nothing but those tasks."""
     named = list(dict.fromkeys(abouts(reason)))
     tasks, parts, pieces = _tasks(frame), _parts(frame), _pieces(frame)
     under = _resting(frame, ledger.reach(frame), set(named), linked=True)  # an extra rests on no task it closes
@@ -1080,7 +1114,8 @@ def closing(frame: dict, title: str, reason: dict) -> dict:
         row = pieces.get(hold.get("piece"))
         return row is not None and row["words"] in named and claims.plan_of(row) == claims.plan_of(hold)
 
-    items = [{**asked(each), "ask": words.CLOSE_ASK} for each in named]  # the reason stands once, above
+    ask = {each: words.ACCEPT_ASK if each in pieces and each in large else words.CLOSE_ASK for each in named}
+    items = [{**asked(each), ASK: ask[each]} for each in named]  # the reason stands once, above
     items += [
         _bare(each)
         for each in frame["claims"]
@@ -1171,18 +1206,24 @@ def _closed_frame(frame: dict, proposal: dict) -> dict:
             return _bare(held[item["words"]]) == shown
         return item["words"] in parts and _part_row(*parts[item["words"]]) == shown
 
+    def ground(said: str) -> str:
+        return (words.ACCEPTED if said in taken else words.RECOIL_DISMISSED).format(words=why)
+
     if not all(stands(item) for item in proposal["items"]):
         raise Refused(words.UNWRITTEN)
     if any(each not in frame["holds"] for each in proposal["holds"]) or any(
         each not in frame.get(claims.FOUND, []) for each in proposal.get("found", [])
     ):
         raise Refused(words.UNWRITTEN)
-    ground = words.RECOIL_DISMISSED.format(words=words.unseparated(proposal["reason"]["words"]))
+    why = words.unseparated(proposal["reason"]["words"])
     named = set(abouts(proposal["reason"]))
+    taken = {item["words"] for item in proposal["items"] if item.get(ASK) == words.ACCEPT_ASK}  # without a review
     return {
         **frame,
         "claims": [
-            {**claim, "state": "rest", "ground": ground, "whose": "person"} if claim["words"] in named else claim
+            {**claim, "state": "rest", "ground": ground(claim["words"]), "whose": "person"}
+            if claim["words"] in named
+            else claim
             for claim in frame["claims"]
         ],
     }
@@ -1192,10 +1233,10 @@ def _displace(frame: dict, proposal: dict, plan: str) -> None:
     """A plan proposed again with a reason, a reframe, set down into its root: each row, piece, check and item found
     there whose id the plan names again gives way to it, a piece by any part of it, with the rows put with it and its
     checks. So the reframed plan takes the place of what it lays out again, and the rest of the root stays: what it
-    keeps as approved (`ledger.kept_work`) gives way to nothing, as no id of it is the plan's to name again."""
+    keeps as approved (`ledger.kept_by`) gives way to nothing, as no id of it is the plan's to name again."""
     ids = ledger.ids({"claims": proposal["items"], "holds": proposal["holds"], "found": proposal["found"]})
     own = claims.only(frame, plan)
-    ids -= ledger.kept_work(own, ledger.laid_tasks(own, proposal))
+    ids -= ledger.kept_by(own, proposal)
 
     def named(claim: dict) -> bool:
         labels = claim.get("ledger") or {}
@@ -1222,7 +1263,7 @@ def _displace(frame: dict, proposal: dict, plan: str) -> None:
 
 
 def _moved(frame: dict, proposal: dict, plan: str) -> Optional[dict]:
-    """A row the plan laid out again lays out in the words of a row of work it keeps (`ledger.kept_work`) is that row:
+    """A row the plan laid out again lays out in the words of a row of work it keeps (`ledger.kept_by`) is that row:
     it stands once, under the plan's task, so the step it came from loses it and keeps every other row and command,
     its step's lines less the words gone. A step left with no row and no command leaves, given as the file kept beside
     the frame, so the picker asks to leave it out; none where nothing moved. The joined plan of a frame an earlier
@@ -1230,7 +1271,7 @@ def _moved(frame: dict, proposal: dict, plan: str) -> Optional[dict]:
     if plan == "":
         return None
     own = claims.only(frame, plan)
-    kept = ledger.kept_work(own, ledger.laid_tasks(own, proposal))
+    kept = ledger.kept_by(own, proposal)
     said = {part["words"] for item in proposal["items"] for part in (item.get(LEDGER) or {}).get("parts") or []}
     commanded = {hold.get("piece") for hold in own["holds"]}
     rows, gone = [], []
@@ -1286,7 +1327,7 @@ def _form(proposal) -> None:
     taking = isinstance(proposal, dict) and proposal.get("kind") == TAKE
     more = PIECE_KEYS if built else ((claims.FOUND,) if closing or taking else ())
     claims.keys_of(
-        proposal, words.PROPOSAL_ITSELF, KEYS + more, ("id", "plan", AMEND, CLOSES) if built else ("id", "plan")
+        proposal, words.PROPOSAL_ITSELF, KEYS + more, ("id", "plan", AMEND, CLOSES, SPLIT) if built else ("id", "plan")
     )
     claims.need(proposal["kind"] in KINDS, "kind", "kind", proposal["kind"])
     claims.need(claims.is_place(proposal["place"]), "place", "place", proposal["place"])
@@ -1325,6 +1366,11 @@ def _form(proposal) -> None:
         for key in AMEND_KEYS:
             claims.one_line(proposal[AMEND][key], f"{AMEND}.{key}")
         claims.need("plan" in proposal, "plan", "line", proposal.get("plan"))
+    if SPLIT in proposal:  # the one step its reason is about, which its new steps take the place of
+        claims.one_line(proposal[SPLIT], SPLIT)
+        claims.need(
+            "plan" in proposal and abouts(proposal["reason"]) == [proposal[SPLIT]], SPLIT, "line", proposal[SPLIT]
+        )
     if CLOSES in proposal:  # a new plan's offer to close open ones as they stand, each by its plan and first task
         claims.need(isinstance(proposal[CLOSES], list) and proposal[CLOSES], CLOSES, "list", proposal[CLOSES])
         claims.need(proposal["reason"] is None and "plan" not in proposal, CLOSES, "new-plan", proposal[CLOSES])
@@ -1343,7 +1389,9 @@ def _close_form(proposal: dict) -> None:
     ]
     claims.need([item["words"] for item in tasks] == named, "items", "claims", [item["words"] for item in tasks])
     for item in tasks:
-        claims.need(item.get(ASK) == words.CLOSE_ASK, f"items.{item['words']}.{ASK}", "line", item.get(ASK))
+        claims.need(
+            item.get(ASK) in (words.CLOSE_ASK, words.ACCEPT_ASK), f"items.{item['words']}.{ASK}", "line", item.get(ASK)
+        )
     _found_form(proposal)
 
 
@@ -1383,5 +1431,6 @@ def _piece(proposal: dict) -> None:
     session writes one, and none is kept that a ledger in its form did not make."""
     ledger.form(proposal["ledger"])
     built = ledger.build(proposal["ledger"], proposal["title"], proposal["reason"])
-    for key in ("items", "holds", "found"):
+    claims.need(proposal["items"] == built["items"], "items", "built", proposal["items"])
+    for key in ("holds", "found"):
         claims.need(proposal[key] == built[key], key, "built", proposal[key])

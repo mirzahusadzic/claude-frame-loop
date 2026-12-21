@@ -32,6 +32,28 @@ def _lines_of(tags, cid: str) -> bool:
     return isinstance(tags, list) and cid in tags
 
 
+def held_in(owners, cid: str) -> set:
+    """The paths where owners give the piece a line, or a file held whole its own window last changed: as they are
+    read, an owner a line, or as the chain keeps them, in runs."""
+    found = set()
+    for path, tags in owners.items() if isinstance(owners, dict) else owners or ():
+        if isinstance(tags, work.Whole):
+            mine = tags.by == cid
+        else:
+            mine = tags != work.UNREAD and any(
+                cid in (tag if isinstance(tag, (list, tuple)) else (tag,)) for tag in tags
+            )
+        if mine:
+            found.add(path)
+    return found
+
+
+def took(held: work.Chain, cid: str) -> bool:
+    """Whether the newest turn's end gives the piece a path it had no line of before that turn."""
+    kept = [snap.owners for snap in held.snaps if snap.kind == "turn" and snap.owners is not None][-2:]
+    return bool(kept) and bool(held_in(kept[-1], cid) - (held_in(kept[0], cid) if len(kept) > 1 else set()))
+
+
 def of(tree: claims.Tree, sets: Optional[dict] = None) -> dict:
     """Each piece of the tree's frames of pieces, by (place, its claim id): its words, its rows with its own first,
     and the commands that name it. With `sets`, a command the person ticked and another hand took out is kept too."""
@@ -83,10 +105,12 @@ def turn_paths(project: Path, where: Path, held: work.Chain, began: Optional[str
 
 
 def footprint(project: Path, where: Path, held: work.Chain, cid: str, more: list = ()) -> list[str]:
-    """The piece's footprint: every path its turns changed, with `more`, each once, sorted."""
+    """The piece's footprint: every path its turns changed, or left it a line of, with `more`, each once, sorted. Work
+    set aside and landed again in its window reads as it did before the turn, so no change alone shows it."""
     found = set(more)
     for n in turns(held, cid):
         at = adopted_base(held, cid, n)
+        found |= held_in(held.snaps[n].owners, cid)
         found |= set(work.changed(project, where, held.snaps[at].tree, held.snaps[n].tree)) if at is not None else set()
     return sorted(found)
 
@@ -159,7 +183,7 @@ def address_now(
     """The piece's address at a snapshot, to hold against what its last done kept: that done's address while the
     piece's own lines stand as that done's own turn kept them, by this release's rule, where that done kept the address
     the release before this one made; or as a turn's commands left them since that done (`left_by_commands`). So an
-    upgrade opens no piece and asks for no reading again, nor does a line outside every piece, nor what a check's
+    upgrade opens no piece and asks for no review again, nor does a line outside every piece, nor what a check's
     command writes. Else its address now."""
     found = address(project, where, tree, place, piece, paths, owners)
     done = last_done(held, claims.claim_id(place, piece["words"], claims.plan_of(piece["rows"][0])))
@@ -286,7 +310,7 @@ def _translated(project: Path, where: Path, snap, place: str, piece: dict, paths
 
 
 def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> Optional[frozenset]:
-    """The paths a reading of the piece takes as its own, as the owners at `tree` have them: each path where it owns a
+    """The paths a review of the piece takes as its own, as the owners at `tree` have them: each path where it owns a
     line, and each path of its footprint whose lines no owner follows; none where it owns no line, as its turns
     changed no line while it was carried. None only where no turn's end kept owners, so all of its turns' work is its
     own, as a chain of a release before owners has it."""
@@ -296,6 +320,22 @@ def own_paths(project: Path, where: Path, held: work.Chain, cid: str, tree: str)
     owned = {path for path, tags in owners.items() if _lines_of(tags, cid)}
     found = owned | set(_own(owners, cid, footprint(project, where, held, cid)))
     return frozenset(path for path in found if not _blank_only(project, where, tree, owners.get(path), cid, path))
+
+
+def documents(project: Path, where: Path, held: work.Chain, cid: str, prints: Optional[list] = None) -> bool:
+    """Whether the own work of a piece declared done is documents alone (intent.DOC): its own paths as its last turn
+    left them, or its footprint, `prints` where given, where no owners are kept or it owns no line, as a commit alone
+    changes none. No review is sent a document, so such a piece is never reviewed: it stands by its commands alone, and
+    never as passed."""
+    own = own_paths(project, where, held, cid, held.snaps[turns(held, cid)[-1]].tree)
+    paths = own or (footprint(project, where, held, cid) if prints is None else prints)
+    return bool(paths) and all(intent.kind(path) == intent.DOC for path in paths)
+
+
+def to_read(project: Path, where: Path, held: work.Chain, judge: dict) -> dict:
+    """Of the pieces to judge, by (place, claim id) with their addresses, those whose own work a review can read: a
+    piece of documents alone is never reviewed, nor owed one."""
+    return {key: at for key, at in judge.items() if not documents(project, where, held, key[1])}
 
 
 def _blank_only(project: Path, where: Path, tree: str, tags, cid: str, path: str) -> bool:
@@ -368,12 +408,12 @@ def _whole(owners: Optional[dict], cid: str, paths: list) -> list:
 def own_step(
     project: Path, where: Path, held: work.Chain, at: int, n: int, own: frozenset, mine: frozenset
 ) -> tuple[str, str]:
-    """The change of the turn from snapshot `at` to its end, snapshot n, as a reading of the pieces `mine` takes it:
+    """The change of the turn from snapshot `at` to its end, snapshot n, as a review of the pieces `mine` takes it:
     their own paths alone, each file as the turn's end leaves it, and only their own stretches as they stood on the
     side before. Every other line, a sibling's or one changed while no piece was carried, as a pull or another hand
-    leaves it, stands on both sides as it is at the end, context and never change, so the writer reads the real file
-    and tells of their lines alone, a file added whole across several windows among them. A path whose lines are not
-    followed is the change's whole. Where the turn's end kept no owners, the turn's whole change."""
+    leaves it, stands on both sides as it is at the end, context and never change, so the review reads the real
+    file and their lines alone as its change, a file added whole across several windows among them. A path whose
+    lines are not followed is the change's whole. Where the turn's end kept no owners, the turn's whole change."""
     before, after = held.snaps[at].tree, held.snaps[n].tree
     if held.snaps[n].owners is None:
         return before, after
@@ -410,13 +450,17 @@ def _tags(owners: dict, path: str, text) -> list:
 
 
 def _mine(old: list, olds: list, new: list, news: list, mine: frozenset) -> tuple[list, list]:
-    """A file's lines before and after a change, as the reading of the pieces `mine` takes them: after, the file as the
+    """A file's lines before and after a change, as the review of the pieces `mine` takes them: after, the file as the
     change leaves it; before, the same file with only their own stretches as they stood. Every other line stands on
     both sides as it is after, context and never change; a line the change took out is theirs to have taken where it
-    was theirs or no window's, and stands nowhere else."""
+    was theirs or no window's, and stands nowhere else. A line that reads the same and is theirs now, where another
+    window or none had last changed it, was set aside and landed again as theirs, so it stands after alone."""
     before: list = []
     for kind, i1, i2, j1, j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
-        if kind == "equal" or (kind != "delete" and not any(tag in mine for tag in news[j1:j2])):
+        if kind == "equal":
+            passed = [tag in mine and was is not None and was not in mine for was, tag in zip(olds[i1:i2], news[j1:j2])]
+            before += [line for line, landed in zip(new[j1:j2], passed) if not landed]
+        elif kind != "delete" and not any(tag in mine for tag in news[j1:j2]):
             before += new[j1:j2]
         elif kind == "delete":
             before += [line for line, tag in zip(old[i1:i2], olds[i1:i2]) if tag is None or tag in mine]
@@ -462,10 +506,9 @@ def done_addresses(
     footprint with this turn's own paths, and its own lines as `owners` has them, kept with the turn in the chain."""
     found = of(tree)
     mine = turn_paths(project, where, held, began, now, len(held.snaps))
+    prints = {cid: footprint(project, where, held, cid, [*mine, *held_in(owners, cid)]) for _, cid in finished}
     return {
-        cid: address(
-            project, where, now, place, found[(place, cid)], footprint(project, where, held, cid, mine), owners
-        )
+        cid: address(project, where, now, place, found[(place, cid)], prints[cid], owners)
         for place, cid in finished
         if (place, cid) in found
     }
@@ -508,10 +551,10 @@ def tested_only(
     changed=(),
     sets: Optional[dict] = None,
 ) -> dict:
-    """Each piece done in an earlier turn whose address moved since that done through test files alone, by claim id:
-    its done's address and its address now, the turn's `changed` paths in its footprint where the turn `carried` it.
-    No reading ever saw a test, as the writer tells none, so the piece stands where its done left it and asks no
-    reading again; its commands run again, as a test is what they run."""
+    """Each piece done in an earlier turn whose address moved since that done through tests or documents alone, by
+    claim id: its done's address and its address now, the turn's `changed` paths in its footprint where the turn
+    `carried` it. No review is sent a test or a document, so the piece stands where its done left it and
+    asks no review again; its commands run again, as a test is what they run."""
     found = {}
     for (place, cid), each in sorted(of(tree, sets).items()):
         done = last_done(held, cid)
@@ -524,7 +567,7 @@ def tested_only(
         if at == done[1]:
             continue
         moved = set(work.changed(project, where, held.snaps[done[0]].tree, now)) & set(prints)
-        if moved and all(intent.kind(path) == intent.TEST for path in moved):
+        if moved and all(intent.kind(path) in (intent.TEST, intent.DOC) for path in moved):
             found[cid] = (done[1], at)
     return found
 
@@ -799,14 +842,14 @@ def mended(project: Path, where: Path, tree: claims.Tree, held: work.Chain, now:
 
 
 def owed(project: Path, where: Path, tree: claims.Tree, held: work.Chain, keys: set) -> dict:
-    """Of the rows a turn's end owes a reading, those of a piece still as it was done: each such piece by (place,
+    """Of the rows a turn's end owes a review, those of a piece still as it was done: each such piece by (place,
     claim id) with its address, where its last done's address is its address now and every command of it held
-    there. Its rows are judged now, as at that done."""
-    passed, judge = kept(held), {}
+    there. Its rows are judged now, as at that done; one the person closed since is owed nothing."""
+    passed, judge, built = kept(held), {}, {}
     for (place, cid), each in sorted(of(tree).items()):
         rows = {(place, claims.row_id(place, claim)) for claim in each["rows"]}
         done = last_done(held, cid)
-        if done is None or not rows & set(keys):
+        if done is None or not rows & set(keys) or closed(tree, place, each, built):
             continue
         now = address_now(project, where, held, held.snaps[-1].tree, place, each, footprint(project, where, held, cid))
         wanted = [checked_at(place, hold, now) for hold in each["holds"]]
