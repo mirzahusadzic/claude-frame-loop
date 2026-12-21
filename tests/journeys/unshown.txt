@@ -265,6 +265,7 @@ one question with yes for an answer, ending on «?» · unassigned
 an item reference to a declared commitment · unassigned
 a declared commitment rests on no proposed work · unassigned
 a step's number, from 1 · unassigned
+the pairs of facts as the release before kept them · unassigned
 true only where it cannot be checked in one go · unassigned
 "command", "seen", "person" or "untouched" · unassigned
 a command only where it is checked by a command · unassigned

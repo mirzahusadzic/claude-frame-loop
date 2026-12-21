@@ -1,0 +1,150 @@
+{
+ "claims": [
+  {
+   "ledger": {
+    "id": "T1",
+    "layer": "user_posture",
+    "provenance": "declared",
+    "rests": [],
+    "role": "commitment",
+    "status": "established"
+   },
+   "narrows": null,
+   "of": "Notes stay in order.",
+   "owner": "parts",
+   "plan": "97ab2b2091614699",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "Notes stay in order."
+  },
+  {
+   "ledger": {
+    "parts": [
+     {
+      "check": {
+       "how": "seen",
+       "words": "A new note goes after the last one."
+      },
+      "id": "R1",
+      "layer": "implementation",
+      "pointing": {
+       "labels": {
+        "42e6124e9ed0": "The second note stands above the first.",
+        "47c36c0d13d4": "The list ends with the newest note.",
+        "8fb1080a58c0": "The list begins with the newest note.",
+        "a5187cc9eeff": "The second note stands below the first.",
+        "da138220f1ce": "Two notes came one after the other."
+       },
+       "pairs": [
+        {
+         "contrary": "8fb1080a58c0",
+         "support": "47c36c0d13d4"
+        },
+        {
+         "contrary": "42e6124e9ed0",
+         "premise": "da138220f1ce",
+         "support": "a5187cc9eeff"
+        }
+       ],
+       "version": 1
+      },
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "A new note goes after the last one."
+     },
+     {
+      "check": {
+       "how": "seen",
+       "words": "Every note is listed once."
+      },
+      "id": "R2",
+      "layer": "implementation",
+      "pointing": {
+       "labels": {
+        "1adabcd0588b": "A note added once is shown once.",
+        "48d4e9df843e": "A note added once is shown twice."
+       },
+       "pairs": [
+        {
+         "contrary": "48d4e9df843e",
+         "support": "1adabcd0588b"
+        }
+       ],
+       "version": 1
+      },
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "Every note is listed once."
+     }
+    ],
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "step": 1
+   },
+   "narrows": null,
+   "of": "Notes stay in order.",
+   "owner": "work",
+   "plan": "97ab2b2091614699",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": {
+    "lines": [
+     "A new note goes after the last one.",
+     "Every note is listed once."
+    ],
+    "maker": "ledger",
+    "reversal": {
+     "lines": [
+      "It is not so that A new note goes after the last one.",
+      "It is not so that Every note is listed once."
+     ],
+     "words": "It is not so that Notes keep their order as they come."
+    }
+   },
+   "words": "Notes keep their order as they come."
+  }
+ ],
+ "found": [],
+ "holds": [
+  {
+   "command": "exit 0",
+   "ledger": {
+    "id": "C1",
+    "layer": "implementation",
+    "provenance": "proposed",
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "role": "implementation",
+    "status": "proposed"
+   },
+   "piece": "Notes keep their order as they come.",
+   "plan": "97ab2b2091614699",
+   "words": "The tests of the order pass."
+  }
+ ],
+ "place": "",
+ "version": 2
+}

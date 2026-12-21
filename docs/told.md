@@ -478,6 +478,7 @@ one question with yes for an answer, ending on «?»
 an item reference to a declared commitment
 a declared commitment rests on no proposed work
 a step's number, from 1
+the pairs of facts as the release before kept them
 true only where it cannot be checked in one go
 "command", "seen", "person" or "untouched"
 a command only where it is checked by a command

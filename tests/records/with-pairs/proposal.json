@@ -1,0 +1,251 @@
+{
+ "kind": "piece",
+ "place": "",
+ "title": "Notes",
+ "items": [
+  {
+   "words": "Notes stay in order.",
+   "of": "Notes stay in order.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "T1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "Notes keep their order as they come.",
+   "of": "Notes stay in order.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "A new note goes after the last one.",
+     "Every note is listed once."
+    ],
+    "reversal": {
+     "words": "It is not so that Notes keep their order as they come.",
+     "lines": [
+      "It is not so that A new note goes after the last one.",
+      "It is not so that Every note is listed once."
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "parts": [
+     {
+      "id": "R1",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "T1"
+       }
+      ],
+      "words": "A new note goes after the last one.",
+      "check": {
+       "how": "seen",
+       "words": "A new note goes after the last one."
+      },
+      "pointing": {
+       "version": 1,
+       "labels": {
+        "47c36c0d13d4": "The list ends with the newest note.",
+        "8fb1080a58c0": "The list begins with the newest note.",
+        "a5187cc9eeff": "The second note stands below the first.",
+        "42e6124e9ed0": "The second note stands above the first.",
+        "da138220f1ce": "Two notes came one after the other."
+       },
+       "pairs": [
+        {
+         "support": "47c36c0d13d4",
+         "contrary": "8fb1080a58c0"
+        },
+        {
+         "support": "a5187cc9eeff",
+         "contrary": "42e6124e9ed0",
+         "premise": "da138220f1ce"
+        }
+       ]
+      }
+     },
+     {
+      "id": "R2",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "T1"
+       }
+      ],
+      "words": "Every note is listed once.",
+      "check": {
+       "how": "seen",
+       "words": "Every note is listed once."
+      },
+      "pointing": {
+       "version": 1,
+       "labels": {
+        "1adabcd0588b": "A note added once is shown once.",
+        "48d4e9df843e": "A note added once is shown twice."
+       },
+       "pairs": [
+        {
+         "support": "1adabcd0588b",
+         "contrary": "48d4e9df843e"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "holds": [
+  {
+   "words": "The tests of the order pass.",
+   "command": "exit 0",
+   "piece": "Notes keep their order as they come.",
+   "ledger": {
+    "id": "C1",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ]
+   }
+  }
+ ],
+ "reason": null,
+ "found": [],
+ "ledger": {
+  "asked": "Notes stay in order.",
+  "laid": "f1ec35d04d23e6d356773ab99a2b6634faa65a113d8d3d7fb7d17f3765d255e9",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes stay in order.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "R1",
+    "words": "A new note goes after the last one.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen",
+     "words": "A new note goes after the last one."
+    },
+    "opening": false
+   },
+   {
+    "id": "R2",
+    "words": "Every note is listed once.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen",
+     "words": "Every note is listed once."
+    },
+    "opening": false
+   },
+   {
+    "id": "C1",
+    "words": "The tests of the order pass.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "words": "Run them.",
+     "command": "exit 0"
+    },
+    "opening": false
+   }
+  ],
+  "order": [
+   {
+    "words": "Notes keep their order as they come.",
+    "carries": [
+     "R1",
+     "R2",
+     "C1"
+    ]
+   }
+  ],
+  "observations": [
+   {
+    "target": "R1",
+    "support": "The list ends with the newest note.",
+    "contrary": "The list begins with the newest note."
+   },
+   {
+    "target": "R1",
+    "support": "The second note stands below the first.",
+    "contrary": "The second note stands above the first.",
+    "premise": "Two notes came one after the other."
+   },
+   {
+    "target": "R2",
+    "support": "A note added once is shown once.",
+    "contrary": "A note added once is shown twice."
+   }
+  ]
+ },
+ "id": "1"
+}

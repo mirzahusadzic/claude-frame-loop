@@ -1428,9 +1428,12 @@ def _holds(holds, where: str) -> None:
 
 def _piece(proposal: dict) -> None:
     """A proposal of pieces is what its ledger builds, every row, check and item found, and nothing else; so no
-    session writes one, and none is kept that a ledger in its form did not make."""
+    session writes one, and none is kept that a ledger in its form did not make. The pairs of facts a release before
+    saved with its parts are no part of the comparison."""
     ledger.form(proposal["ledger"])
     built = ledger.build(proposal["ledger"], proposal["title"], proposal["reason"])
-    claims.need(proposal["items"] == built["items"], "items", "built", proposal["items"])
+    claims.need(
+        [ledger.unpaired(item) for item in proposal["items"]] == built["items"], "items", "built", proposal["items"]
+    )
     for key in ("holds", "found"):
         claims.need(proposal[key] == built[key], key, "built", proposal[key])

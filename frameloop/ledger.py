@@ -23,6 +23,7 @@ first commitment the person declared that it rests on; a proposed item resting o
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections import deque
 from pathlib import Path
@@ -50,6 +51,9 @@ CONTRACT_KEYS = ("provider", "dependents")  # a contract's: the step whose work 
 
 KEYS = ("asked", "laid", "items", "order")  # the ledger as a proposal keeps it
 DRAFT_KEYS = ("title", "items", "order", "reason", "asked", "laid")  # as the band writes the session's answer
+PAIRS = ("observations",)  # the pairs of facts a release before took beside a ledger's items: left out, never read
+PAIR_SET = "pointing"  # where a part of a plan it saved keeps its own, which stay in the frame and are read by nothing
+PAIRS_MOST = 4
 ITEM_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check", "opening")
 # A short answer's item may give its kind alone: a task where it names none. The tool fills in the labels of its kind,
 # no rests, no check and no opening where the item gives none (`expanded`), so the form reads the ledger in full.
@@ -129,7 +133,7 @@ def form_faults(ledger, where: str = "ledger") -> list:
     and no item resting on itself at any depth. A fault of the whole, its keys, request or list of items, is told
     alone, and so are an item's, as what comes after reads every item whole."""
     try:
-        claims.keys_of(ledger, where, KEYS)
+        claims.keys_of(ledger, where, KEYS, PAIRS)
         asked = ledger["asked"]
         claims.need(claims.is_text(asked) and asked.strip() != "", f"{where}.asked", "asked", asked)
         claims.need(ledger["laid"] == laid_of(asked), f"{where}.laid", "laid", ledger["laid"])
@@ -274,7 +278,9 @@ def piece_labels(value, where: str) -> None:
     claims.need(isinstance(value.get("parts", []), list), f"{where}.parts", "list", value.get("parts"))
     for n, part in enumerate(value.get("parts", [])):
         at = f"{where}.parts[{n}]"
-        claims.keys_of(part, at, PART_KEYS, ("ask",))
+        claims.keys_of(part, at, PART_KEYS, ("ask", PAIR_SET))
+        if PAIR_SET in part:
+            claims.need(_paired(part[PAIR_SET]), f"{at}.{PAIR_SET}", "pair-set", part[PAIR_SET])
         _id(part["id"], f"{at}.id")
         claims.one_line(part["words"], f"{at}.words")
         _labels(part, at)
@@ -285,6 +291,31 @@ def piece_labels(value, where: str) -> None:
             claims.one_line(check["words"], f"{at}.check.words")
         if "ask" in part:
             claims.one_line(part["ask"], f"{at}.ask")
+
+
+def _paired(held) -> bool:
+    """Whether the pairs of facts a saved part keeps are as the release before wrote them, so a frame that release
+    left out is left out still: version 1, each fact under the first twelve hex of its SHA-256, and one to four pairs
+    of a support and its contrary, with a premise where it has one, each a fact of its own, one pair with none."""
+    if not isinstance(held, dict) or set(held) != {"version", "labels", "pairs"} or held["version"] != 1:
+        return False
+    facts, pairs = held["labels"], held["pairs"]
+    if not isinstance(facts, dict) or not isinstance(pairs, list) or not 0 < len(pairs) <= PAIRS_MOST:
+        return False
+    for label, fact in facts.items():
+        if not isinstance(fact, str) or hashlib.sha256(fact.encode("utf-8")).hexdigest()[:12] != label:
+            return False
+    whole = {"support", "contrary"}
+    for pair in pairs:
+        if (
+            not isinstance(pair, dict)
+            or set(pair) - {"premise"} != whole
+            or any(not isinstance(each, str) or each not in facts for each in pair.values())
+        ):
+            return False
+        if len(set(pair.values())) != len(pair):
+            return False
+    return any("premise" not in pair for pair in pairs)
 
 
 def _check(item: dict, where: str) -> None:
@@ -851,7 +882,7 @@ def shown_words(ledger: dict) -> list[str]:
 def draft_faults(draft) -> list[str]:
     """What is not in a draft's form, the band's ledger draft: its keys, then every fault of the ledger's own."""
     try:
-        claims.keys_of(draft, words.PROPOSAL_ITSELF, DRAFT_KEYS)
+        claims.keys_of(draft, words.PROPOSAL_ITSELF, DRAFT_KEYS, PAIRS)  # pairs sent all the same refuse nothing
         if draft["reason"] is not None:  # held to its form before the build reads it
             claims.keys_of(draft["reason"], "reason", ("words", "about"), ("kept",))
             claims.reason_line(draft["reason"]["words"], "reason.words")
@@ -865,6 +896,15 @@ def draft_faults(draft) -> list[str]:
 def _held(draft: dict) -> dict:
     """The ledger a draft holds: its request, prompt, items and order."""
     return {key: draft[key] for key in KEYS if key in draft}
+
+
+def unpaired(row: dict) -> dict:
+    """A saved row without the pairs of facts its parts keep, as a plan is built now."""
+    held = row.get("ledger") or {}
+    if not any(PAIR_SET in part for part in held.get("parts") or []):
+        return row
+    parts = [{key: said for key, said in part.items() if key != PAIR_SET} for part in held["parts"]]
+    return {**row, "ledger": {**held, "parts": parts}}
 
 
 def _named(frame: dict) -> dict:

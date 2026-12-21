@@ -686,6 +686,7 @@ EXPECTED = {
     "ref-commitment": "an item reference to a declared commitment",
     "ref-served": "a declared commitment rests on no proposed work",
     "step-number": "a step's number, from 1",
+    "pair-set": "the pairs of facts as the release before kept them",
     "opening": "true only where it cannot be checked in one go",
     "how": '"command", "seen", "person" or "untouched"',
     "check-command": "a command only where it is checked by a command",
