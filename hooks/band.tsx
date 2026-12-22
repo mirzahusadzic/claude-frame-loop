@@ -616,7 +616,6 @@ export const register: Register = on => {
   // The tool call keeps the proposal and opens the picker with it in its pane, its rows shown at once.
   on('tool.call', { tool: TOOL }, async ($, e) => {
     if (!(await where($))) return { deny: whyNot }
-    if (checking) return { deny: faultLine('propose', LABELS.checkRuns) } // nothing new while a check runs
     const given = e as unknown as Record<string, unknown>
     const fields = Object.fromEntries(FIELDS.filter(k => k in given).map(k => [k, given[k]]))
     const session = await $.session.id()
@@ -645,7 +644,6 @@ export const register: Register = on => {
   // and opened in the picker as one row, as a proposal is; the plan's own request is the command line's to find.
   on('tool.call', { tool: AMEND }, async ($, e) => {
     if (!(await where($))) return { deny: whyNot }
-    if (checking) return { deny: faultLine('amend', LABELS.checkRuns) } // nothing new while a check runs
     const given = e as unknown as Record<string, unknown>
     const fields = Object.fromEntries(AMEND_FIELDS.filter(k => k in given).map(k => [k, given[k]]))
     const session = await $.session.id()

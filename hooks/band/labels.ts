@@ -204,8 +204,6 @@ export const LABELS = {
   withdrawn: 'withdrawn · nothing written',
   withdrawRefused: 'refused · no change of the person’s stands to proposal',
   withdrawKept: 'kept',
-  // A proposal sent while a turn's end's check runs behind the prompt: nothing new is taken until it ends.
-  checkRuns: 'refused · the last turn’s check runs → propose again once it ends',
   // Beside the prompt that lays a ledger out, where the band laid it under the request its plan was approved under.
   laidUnderApproved:
     'This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries ' +

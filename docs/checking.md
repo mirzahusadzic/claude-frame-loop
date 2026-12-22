@@ -345,8 +345,8 @@ Where a piece gets no answer, what happened decides what it reads and when it is
   after them, unless its first run left something running. Where the second run is cut short too, its longer time is
   the one told.
 - **It never holds your prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how
-  far it is. A message you send meanwhile waits only while your commands run, never for a review, and a new proposal
-  waits for the whole check.
+  far it is. A message you send meanwhile waits only while your commands run, never for a review, and a new plan opens in
+  the picker at once.
 - **A session closed while a check runs.** The check is cut, and each review it had finished is kept. The next turn's
   end in the project makes the rest.
 - **What reaches the agent.** Where the check finds work left, the agent is told with your next message, or, where you

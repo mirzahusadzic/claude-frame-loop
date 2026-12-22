@@ -111,7 +111,7 @@ class WaitingTests(unittest.TestCase):
         seen = hooks.see(self.scene.project)
         now = work.snapshot(self.scene.project, self.scene.where)
         with mock.patch.object(hooks.work, "changed", side_effect=work.GitFailed()):
-            found = hooks._unapproved(seen, self.scene.session, ["jot.py"], now)
+            found = hooks._unapproved(seen, self.scene.session, ["jot.py"], now, [ident])
         self.assertEqual(found["files"], 1)
 
     def test_files_changed_while_a_proposal_waits_are_a_failure_on_the_turns_line_and_the_bands_alert(self):

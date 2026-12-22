@@ -118,6 +118,11 @@ const world = async ($: any, on: any, given: Given = {}) => {
       seen.files[`${FOLDER}/proposals/${id}.json`] = JSON.stringify({ id, ...(seen.next ?? { kind: 'piece', place: '', holds: [], ...fields }) })
       return ok({ id, path: `${FOLDER}/proposals/${id}.json`, faults: [], said: `Stored as ${id}.` })
     }
+    if (verb === 'amend') { // an amend kept as the plan it rebuilds
+      const path = `${FOLDER}/proposals/a1.json`
+      seen.files[path] = JSON.stringify({ id: 'a1', ...AMEND })
+      return ok({ id: 'a1', path, faults: [], said: 'Stored as a1.' })
+    }
     if (verb === 'line') { // the line as the hooks wrote it, where the watch recorded that write: a forged one is none
       const text = seen.files[`${FOLDER}/live/${args[0]}.json`]
       if (text === undefined && given.fresh) return ok({ flags: {}, faults: [], tasks: [], ...given.fresh })
@@ -1742,12 +1747,31 @@ test('a turn ends at once: every hook beneath runs, ours told to answer, and the
   const sent = JSON.parse(seen.spawned.at(-1)?.input ?? '{}')
   expect(sent).toEqual(expect.objectContaining({ hook_event_name: 'Stop', session_id: 's1' }))
   expect(sent.frame_loop_behind).toBeUndefined() // the check itself, in full
-  expect(await propose()).toEqual({ deny: `frame-loop: propose · ${LABELS.checkRuns}` }) // nothing new while it runs
   gate.open()
   await pause(30)
   expect(seen.logs).toEqual([]) // never a line a call, each a row of the host's with the name before it
   expect((await placed($, seen.rows[0] ?? '')).lines).toEqual(block.split('\n'))
 })
+
+for (const [name, tool, sent] of [
+  ['a plan', TOOL, QUIET],
+  ['an amend', 'mcp__frame-loop__amend', { target: 'abc123', reason: 'A line check shows it.', check: { how: 'command', command: 'true' } }],
+] as const) {
+  test(`${name} sent while the last turn's check runs opens in the picker at once`, async ($, on) => {
+    const gate = gated()
+    const { seen } = await world($, on, { behind: async () => (await gate.opened, { systemMessage: SKETCH.join('\n') }) })
+    await $.classic.Stop(STOP as any)
+    await pause(30)
+    expect((await $.tool.call({ tool, ...sent } as any)).deny).toBeUndefined()
+    const { ui, lines } = await pane($)
+    expect(lines.join('\n')).toContain(tool === TOOL ? 'add saves the note it is given' : LABELS.amendRow)
+    await ui.unmount()
+    expect(seen.rows).toEqual([]) // the check still runs
+    gate.open()
+    await pause(30)
+    expect((await placed($, seen.rows[0] ?? '')).lines).toEqual(SKETCH) // and its block is told once it ends
+  })
+}
 
 test('a turn\'s end block is one row in the transcript: its lines one under another, the name once, a task a line', async ($, on) => {
   // as the person saw it before: every line its own row, «frame-loop:» before it and an empty line after it

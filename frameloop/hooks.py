@@ -565,6 +565,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         trust = _trust(looked, where)
         seen = see(project, now, trust)
         rows = _recorded(where)
+        waited = watch.waiting(where, session) or []  # what the picker held as this turn ended: a later plan is none's
         unplanned = _outside_kept(seen, rows)  # until this turn's own change says more
         unlinked = _unlinked_kept(rows, unplanned)  # each kept with the line it was first told by
         task_open = bool(_open_tasks(seen))  # as the work stood before this turn's end read it
@@ -732,7 +733,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 owed = [list(key) for key in about_to]
             elif seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
                 owed = [list(key) for key in sorted(steps.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
-        unapproved = _unapproved(seen, session, changed, now)
+        unapproved = _unapproved(seen, session, changed, now, waited)
         ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it
         # only what this turn did sends back what stays open: its own change, a piece it declared done, or a row owed
         # to it that it read now and that did not pass; a carry is no act, said now or left standing, or every turn
@@ -913,15 +914,17 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     return (*held, shown)
 
 
-def _unapproved(seen: Seen, session: str, changed: list[str], now: str):
+def _unapproved(seen: Seen, session: str, changed: list[str], now: str, waited: list):
     """Files changed while the band's picker holds a proposal and nothing of it is approved, as its look before this
     turn's end named them: those of this turn that changed after the earliest of those proposals was kept, or all of
     this turn's where the work was not noted then, but any with nothing in it; and those an earlier turn's end of
     this session counted while one of the same proposals waited. With its sentence, the count, the proposals, and
-    `new` where this turn changed any. None where the picker holds none; AS_WAS where no band names what it holds."""
+    `new` where this turn changed any. None where the picker holds none that waited as the turn ended (`waited`),
+    since one proposed while its check ran is no concern of it; AS_WAS where no band names what it holds."""
     waits = watch.waiting(seen.where, session)
     if waits is None:
         return AS_WAS
+    waits = [ident for ident in waits if ident in waited]
     if not waits:
         return None
     rows = _recorded(seen.where)

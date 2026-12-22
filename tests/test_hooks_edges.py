@@ -79,7 +79,7 @@ class UnapprovedTests(unittest.TestCase):
         now = work.snapshot(scene.project, scene.where)
         with mock.patch.object(hooks.watch, "waiting", return_value=["1"]):
             with mock.patch.object(hooks.work, "blank", side_effect=work.GitFailed()):
-                found = hooks._unapproved(seen, scene.session, changed, now)
+                found = hooks._unapproved(seen, scene.session, changed, now, ["1"])
         self.assertEqual(found["paths"], changed)
         self.assertTrue(found["new"])
 

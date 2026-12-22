@@ -5,7 +5,8 @@ It keeps each call it is given (its arguments, its folder, what came on its inpu
 FAKE_LOG names, and answers a review as the scenario FAKE_CLAUDE names says, a JSON file. `reviews` answers a call in
 turn, counted from the calls FAKE_LOG already holds, the last one every call after it: a yes or a no is said of every
 row, and an object is the call's whole answer, its `exit` the code it ends with. `no` lists the words of rows answered
-no where a call says yes, and `sleep` is how long each call takes. With no scenario it says yes to every row.
+no where a call says yes, `sleep` is how long each call takes, and `wait` a file each call waits for, a minute at most.
+With no scenario it says yes to every row.
 """
 
 import json
@@ -61,6 +62,9 @@ def main():
                 made = sum(1 for line in file.read().split("\n")[:-1] if line.strip())  # whole lines
         logged(json.dumps({"argv": sys.argv[1:], "cwd": os.getcwd(), "stdin": given, "pid": os.getpid()}) + "\n")
     time.sleep(scenario.get("sleep", 0))
+    until = time.monotonic() + 60
+    while scenario.get("wait") and not os.path.exists(scenario["wait"]) and time.monotonic() < until:
+        time.sleep(0.02)
     return answered(scenario, given, made)
 
 
