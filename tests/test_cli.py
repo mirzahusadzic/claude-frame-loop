@@ -424,7 +424,8 @@ class CheckTests(unittest.TestCase):
         held = scene.propose(plan())["id"]
         code, shown = scene.by_hand("show", held)
         raw = (scene.where / "proposals" / f"{held}.json").read_bytes()
-        given = ["beside", "check", "leaves", "proposal", "revision", "settled", "shown"]  # and no count of calls to a model
+        # and no count of calls to a model
+        given = ["beside", "check", "filters", "leaves", "proposal", "revision", "settled", "shown"]
         self.assertEqual((code, sorted(shown)), (0, given))
         self.assertEqual((shown["shown"], shown["check"]), (hashlib.sha256(raw).hexdigest(), "on"))
         self.assertEqual(scene.by_hand("examine", held, "--session", scene.session), (2, words.usage()))

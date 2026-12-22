@@ -70,6 +70,7 @@ export const LABELS = {
   // a plan past the two a frame holds open: one question, the open plans under d
   thirdPlan: 'Two plans are open already. Add this as a third?',
   onePlanMore: '{n} plans are open already. Add this one too?',
+  gitFilters: 'Nothing is checked unless Git filters run here, as you. Let them run?', // a no is an answer: it builds
   // a plan laid out again to split a step held as too large to review: its smaller steps take that step's place
   splitStep: 'Split «{words}» into smaller steps, as it is too large to review?',
   // how the question ends that accepts a step without a review (`words.ACCEPT_ASK`), so a yes is told as not reviewed

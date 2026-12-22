@@ -139,3 +139,41 @@ test('work with no check is asked about under its own words, and a yes and a no 
   assert.deepEqual(rowsOf(opened(plan({}))).filter(r => r.status === 'Review'), []) // a row to be read, and nothing asked
   assert.equal(rowsOf({ ...o, settled: [`${words}\n${ask}`] }).find(r => r.read)?.before, true) // said yes to before
 })
+
+const FILTERS = ['filter.lfs.clean git-lfs clean -- %f', 'filter.lfs.process git-lfs filter-process']
+const filtered = (over: Partial<Open> = {}): Open => ({ ...opened(PLAN), filters: FILTERS, group: 'decide', cursor: 'g0', ...over })
+
+test('Git filters are asked about in one question, what each runs under d, and a yes lets them run', () => {
+  const o = filtered()
+  assert.deepEqual(asksOf(o), [LABELS.gitFilters])
+  assert.ok(!drawn(o).some(line => line.includes('git-lfs')))
+  const whole = drawn({ ...o, details: 'g0' })
+  for (const each of FILTERS) assert.ok(whole.some(line => line.includes(each)), each)
+  assert.equal(isOffered(o), false)
+  const yes = at(o, { type: 'yes' })
+  assert.deepEqual([isOffered(yes), yes.cursor, approveArgs(yes).slice(-2)], [true, 'ok', ['--filters', JSON.stringify(FILTERS)]]) // to these, and no other
+  assert.deepEqual(answersTold(yes), []) // done by the approval, whose own sentence says so: nothing left for the agent to do
+  assert.ok(!approveArgs(opened(PLAN)).includes('--filters')) // nothing asked, nothing sent
+})
+
+test('a no to Git filters is an answer: the plan is built, they do not run, and nothing goes back', () => {
+  const no = at(filtered(), { type: 'no' })
+  assert.deepEqual([isOffered(no), no.cursor, rowsOf(no).find(r => r.filters)!.status], [true, 'ok', 'No'])
+  assert.ok(drawn(no).some(line => line.includes(LABELS.ok))) // never «send back the rows marked no»
+  const [sent] = step({ open: no, waiting: [], told: [], ever: true, closing: '' }, { type: 'approve' }).effects
+  assert.equal(sent!.kind, 'approve')
+  assert.deepEqual((sent as { args: string[] }).args.slice(-2), ['--filters', 'off'])
+  assert.deepEqual(answersTold(no), []) // no yes to tell
+  const both = at(no, { type: 'group', to: 'work' }, { type: 'no' }) // beside a no to a row, that row alone goes back
+  assert.equal(declineText(both), `${LABELS.noTo}\n«Notes are listed in the order they came.»`)
+  const changed = at(at(filtered(), { type: 'yes' }), { type: 'go', stop: 'g0' }, { type: 'no' }) // a yes taken back
+  assert.deepEqual(approveArgs(changed).slice(-2), ['--filters', 'off'])
+})
+
+test('the Git filters to ask about are read from `show`, and one more of them asks again', () => {
+  const ran = (out: object) => ({ exitCode: 0, stdout: JSON.stringify(out), stderr: '' })
+  assert.deepEqual(shownOf(ran({ proposal: PLAN, shown: opened(PLAN).shown, check: 'on', filters: FILTERS }), 'p7')?.filters, FILTERS)
+  const yes = at(filtered(), { type: 'yes' })
+  const now = (filters: string[]) => at(yes, { type: 'reshown', id: yes.id, proposal: yes.proposal, shown: yes.shown, check: yes.check, filters })
+  assert.deepEqual([now(FILTERS).answered, now([...FILTERS, 'filter.x.clean cat']).answered, asksOf(now([]))], [['g0'], [], []])
+})

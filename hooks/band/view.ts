@@ -43,6 +43,7 @@ export type RowView = {
   id: string; text: string; status: Status; notes: string[]; details: string[]; hang?: number; before?: boolean; risk?: true; files?: string[]
   leave?: string[] // the rows a plan leaves out, all of them behind its one question
   beside?: string[] // the plans open already, behind the one question that adds this plan to them
+  filters?: string[] // the Git filters behind the one question whether they may run: a no answers it, and builds
   split?: true // the row that asks to split a step too large to review
   read?: true // work with no check, asked whether reading the change is enough for it
   later?: string // what the person asked for that nothing here is planned for, left for later at their yes
@@ -58,6 +59,8 @@ export const quotes = (asked: string, words: string): boolean => !!plainOf(words
 const theirs = (p: Proposal, f: Found) => f.declared && (p.asked === undefined || quotes(p.asked, f.words))
 // The rows the person said no to, with n: none in a state from before n was a key.
 export const declinedOf = (o: Open): string[] => o.declined ?? []
+// Those OK sends back as their change: every no but the one to Git filters, which is their answer and builds the plan.
+export const noesOf = (o: Open): string[] => declinedOf(o).filter(id => id !== 'g0')
 
 // A proposal of pieces as the person reads it: each task they asked for, numbered; under it, each piece of the work
 // that rests on it, in the order of work, with its parts and commands under its details,
@@ -186,6 +189,9 @@ export const rowsOf = (o: Open): RowView[] => {
     const text = beside.length > 2 ? LABELS.onePlanMore.replace('{n}', String(beside.length)) : LABELS.thirdPlan
     rows.push({ ...row('b0', text, [], beside, true), beside })
   }
+  // Git filters the person never answered for: whether they may run, each with what it runs under d
+  const filters = (o.filters ?? []).map(shown)
+  if (filters.length) rows.push({ ...row('g0', LABELS.gitFilters, [], filters, true), filters })
   return rows
 }
 // What a contract joins: its provider, then the pieces that use it.
@@ -203,8 +209,8 @@ const beforeOf = (o: Open, h: Hold): string[] => {
   return gone ? [`${LABELS.revision.replaces}${checkText(gone)}`] : []
 }
 // A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged; for the
-// rows left out and the plans open already, every one of them.
-export const answerKey = (r: RowView) => [r.text, ...(r.leave ?? r.beside ?? [r.notes[0] ?? ''])].join('\n')
+// rows left out, the plans open already and the Git filters, every one of them.
+export const answerKey = (r: RowView) => [r.text, ...(r.leave ?? r.beside ?? r.filters ?? [r.notes[0] ?? ''])].join('\n')
 // The rows under review this proposal answers yes by what a proposal it took the place of answered, and each question
 // the person already said yes to in the plan they approved.
 export const carried = (o: Open): string[] =>
@@ -221,8 +227,8 @@ export const isRisk = (r: RowView) => !!r.risk
 // The rows left out, which they answer yes as any question, drawn after every risk under the same heading.
 export const isLeave = (r: RowView) => !!r.leave
 // What the person takes on by approving, under its own heading in Decide: a step split, a risk, the rows left out, one
-// plan more
-const takes = (r: RowView) => !!r.split || isRisk(r) || isLeave(r) || !!r.beside
+// plan more, Git filters run as them
+const takes = (r: RowView) => !!r.split || isRisk(r) || isLeave(r) || !!r.beside || !!r.filters
 // The group a proposal opens on: Decide where there is anything to answer, Work where there is not, so no plan is
 // approved without a task seen.
 export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => r.status === 'Review') ? 'decide' : 'work')
@@ -233,7 +239,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   if (p.amend && g !== 'decide') return [] // an amend is its one row in Decide: nothing else of the plan changes
   if (g === 'decide') {
     const asks = rowsOf(o).filter(r => r.status !== '')
-    return [...asks.filter(r => !takes(r)), ...asks.filter(r => !!r.split), ...asks.filter(isRisk), ...asks.filter(isLeave), ...asks.filter(r => !!r.beside)]
+    return [...asks.filter(r => !takes(r)), ...asks.filter(r => !!r.split), ...asks.filter(isRisk), ...asks.filter(isLeave), ...asks.filter(r => !!r.beside || !!r.filters)]
   }
   if (g === 'work') return rowsOf(o).filter(r => /^[cw]\d+$/.test(r.id))
   const plain = (id: string, text: string, details: string[] = []): RowView => ({ id, text, status: '', notes: [], details, hang: 2 })
@@ -280,7 +286,7 @@ export const INPUT = 'input'
 export const stopsOf = (o: Open): string[] => [...groupRows(o).map(r => r.id), ...(okShown(o) ? ['ok'] : [])]
 export const toReview = (o: Open) => rowsOf(o).filter(r => r.status === 'Review')
 // OK is offered once nothing is left to review.
-export const isOffered = (o: Open) => !o.writing && (toReview(o).length === 0 || declinedOf(o).length > 0) // or sends the noes
+export const isOffered = (o: Open) => !o.writing && (toReview(o).length === 0 || noesOf(o).length > 0) // or sends the noes
 // OK stands in Decide, and under the rows of every group once nothing is left to answer, so enter builds from there.
 export const okShown = (o: Open) => groupOf(o) === 'decide' || isOffered(o)
 // Where the cursor opens in the group shown: on its first row under review, else on its first row, else on OK.
@@ -547,7 +553,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     input(r.id)
   }
   if (okShown(o)) {
-    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : declinedOf(o).length ? LABELS.okDecline : LABELS.ok
+    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : noesOf(o).length ? LABELS.okDecline : LABELS.ok
     lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: okText, ...(o.waits && !o.writing ? { tone: 'dim' as const } : {}) }], ...on('ok') })
   }
   const early = o.early && !o.writing ? toReview(o).length : 0 // OK pressed early: what is left, until none is

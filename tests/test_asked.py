@@ -5,12 +5,13 @@ nothing."""
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import shlex
 import unittest
 
 from scene import Scene, declared, entry, lay, on_item
 from test_plans import PA, PB, A, B, D, F, approve, command_plan, finished_frame
 
-from frameloop import claims, hooks, ledger, piece, steps, words
+from frameloop import claims, hooks, ledger, machine, piece, steps, words
 
 THIRD = "Notes can be found by a word."
 FOURTH = "Notes can be printed."
@@ -258,6 +259,146 @@ class NoCheckTests(unittest.TestCase):
         self.assertEqual([each["words"] for each in steps.part_claims(step)], [SORTS, SHOWN])
         again = scene.propose(self.plan(None, {"words": "Sort it by name.", "about": PA}))
         self.assertIn([SORTS, words.READ_ASK], scene.by_hand("show", again["id"])[1]["settled"])
+
+
+class FilterTests(unittest.TestCase):
+    """Git filters nobody trusted: the person's message is kept, the plan opens, and the picker asks once whether they
+    may run. Only the person's own press trusts them, and at a no the plan is written and no snapshot runs them."""
+
+    def filtered(self, scene: Scene):
+        """A clean filter that copies each trace file it cleans beside the project, so the copy shows it ran."""
+        marker = scene.outside / "clean-ran.txt"
+        scene.git("config", "filter.trace.clean", f"tee {shlex.quote(str(marker))}")
+        scene.write(".gitattributes", "*.trace filter=trace\n")
+        scene.write("kept.trace", "as it was\n")
+        scene.commit("A filter for trace files")
+        marker.unlink(missing_ok=True)
+        return marker
+
+    def asked(self, scene: Scene, ident: str) -> list:
+        code, said = scene.by_hand("show", ident)
+        self.assertEqual(code, 0, said)
+        return said["filters"]
+
+    def yes(self, scene: Scene, ident: str) -> str:
+        """A yes as the band sends it: the very commands the picker showed."""
+        return json.dumps(self.asked(scene, ident))
+
+    def test_the_message_is_kept_and_the_plan_opens_asking_once(self):
+        scene = Scene(self)
+        marker = self.filtered(scene)
+        told = scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        self.assertEqual(told["systemMessage"], words.FILTERS_UNTRUSTED)
+        self.assertEqual(len(hooks.prompts(scene.where)), 1)  # the request a plan is laid out for
+        said = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        self.assertIsNotNone(said["id"], said)
+        self.assertEqual(self.asked(scene, said["id"]), [f"filter.trace.clean tee {marker}"])
+        self.assertFalse(marker.exists())  # asking runs nothing
+
+    def test_at_a_yes_the_filters_run_and_are_not_asked_about_again(self):
+        scene = Scene(self)
+        marker = self.filtered(scene)
+        scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        said = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        code, answer = scene.approving(said["id"], "--ticked", "0", "--filters", self.yes(scene, said["id"]))
+        self.assertEqual(answer["said"].splitlines()[-1], words.FILTERS_TRUSTED)  # done, not asked
+        self.assertEqual(code, 0, answer)
+        self.assertTrue(machine.filters_on(scene.where))
+        scene.declare("", PA)
+        scene.write("notes.trace", "first\n")
+        scene.done(PA)
+        self.assertNotIn(words.FILTERS_UNTRUSTED, scene.ended())
+        self.assertEqual(marker.read_text("utf-8"), "first\n")
+        again = scene.propose(command_plan("Export", PB, "B1", F))
+        self.assertEqual(self.asked(scene, again["id"]), [])
+
+    def test_at_a_no_the_plan_is_written_and_no_snapshot_runs_them(self):
+        scene = Scene(self)
+        marker = self.filtered(scene)
+        machine.set_switch(scene.where, True)  # the check on, so an approval looks at the work
+        scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        said = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        code, answer = scene.approving(said["id"], "--ticked", "0", "--filters", "off")
+        self.assertEqual(code, 0, answer)
+        self.assertEqual(len(claims.plans(scene.framed())), 1)
+        scene.person(lambda: scene.write("notes.trace", "first\n"))
+        self.assertFalse(marker.exists())
+        self.assertFalse(machine.filters_on(scene.where))
+        again = scene.propose(command_plan("Export", PB, "B1", F))  # over an open plan, its work never looked at
+        self.assertIsNotNone(again["id"], again)
+        self.assertEqual(self.asked(scene, again["id"]), [])  # answered: asked once
+
+    def test_only_the_persons_own_press_trusts_them(self):
+        scene = Scene(self)
+        self.filtered(scene)
+        scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        said = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        yes = self.yes(scene, said["id"])
+        code, _ = scene.approving(said["id"], "--ticked", "0", "--filters", yes, marked=True)  # as a hook's child
+        self.assertEqual((code, machine.filters_on(scene.where)), (1, False))
+        code, answer = scene.approving(said["id"], "--ticked", "0")  # a press that answers nothing of them
+        self.assertEqual((code, machine.filters_on(scene.where)), (0, False), answer)
+        again = scene.propose(command_plan("Export", PB, "B1", F))
+        for said in ("on\n", "off\n"):  # another hand's word, a yes or a no: no answer of theirs
+            (scene.where / machine.FILTERS).write_text(said, "utf-8")
+            self.assertEqual(len(self.asked(scene, again["id"])), 1, said)
+
+    def test_a_yes_trusts_only_the_commands_it_was_shown(self):
+        scene = Scene(self)
+        self.filtered(scene)
+        scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        said = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        yes = self.yes(scene, said["id"])
+        code, _ = scene.by_hand("approve", said["id"], "--ticked", "0", "--shown", "0" * 64, "--filters", yes)
+        self.assertEqual((code, machine.filters_on(scene.where)), (1, False))  # another plan than the one shown
+        other = scene.outside / "other.txt"
+        scene.git("config", "filter.trace.clean", f"tee {shlex.quote(str(other))}")  # changed since it was shown
+        code, answer = scene.approving(said["id"], "--ticked", "0", "--filters", yes)
+        self.assertEqual((code, answer["written"], machine.filters_on(scene.where)), (1, [], False), answer)
+        self.assertNotEqual(scene.approving(said["id"], "--ticked", "0", "--filters", "null")[0], 0)  # no answer at all
+        scene.write("notes.trace", "first\n")
+        scene.hook("UserPromptSubmit", prompt="Go on.")
+        self.assertFalse(other.exists())
+        self.assertEqual(self.asked(scene, said["id"]), [f"filter.trace.clean tee {other}"])  # asked of it as it is now
+
+    def test_after_a_no_a_new_session_is_told_with_the_check_off_too(self):
+        scene = Scene(self)
+        self.filtered(scene)
+        scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        said = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        self.assertEqual(scene.approving(said["id"], "--ticked", "0", "--filters", "off")[0], 0)
+        scene.session = "a-new-one"  # whose band line counts the frame anew, and a count takes a snapshot too
+        self.assertEqual(scene.by_hand("line", scene.session), (0, {"line": None}))  # none to give before its prompt
+        told = scene.hook("UserPromptSubmit", prompt="Go on.")
+        self.assertIn(words.FILTERS_UNTRUSTED, told["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(machine.live(scene.where, scene.session)["alert"], words.FILTERS_UNTRUSTED)
+
+    def test_after_a_no_the_person_is_told_only_where_a_step_was_declared_done(self):
+        scene = Scene(self)
+        self.filtered(scene)
+        machine.set_switch(scene.where, True)
+        scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        said = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
+        code, answer = scene.approving(said["id"], "--ticked", "0", "--filters", "off")
+        self.assertEqual((code, words.FILTERS_TRUSTED in answer["said"]), (0, False))
+
+        def untold(name: str, **more) -> dict:
+            told = scene.hook(name, **more) or {}
+            self.assertNotIn(words.FILTERS_UNTRUSTED, told.get("systemMessage", ""), name)
+            self.assertEqual(machine.live(scene.where, scene.session)["alert"], words.FILTERS_UNTRUSTED)  # on the band
+            return told
+
+        told = untold("UserPromptSubmit", prompt="Go on.")
+        self.assertIn(words.FILTERS_UNTRUSTED, told["hookSpecificOutput"]["additionalContext"])  # the session, as ever
+        scene.write("notes.py", "first = 1\n")
+        untold("Stop", stop_hook_active=False)
+        untold("UserPromptSubmit", prompt="Finish it.")
+        scene.declare("", PA)
+        scene.write("notes.py", "second = 2\n")
+        scene.done(PA)
+        self.assertEqual(scene.hook("Stop", stop_hook_active=False), {"systemMessage": words.FILTERS_UNTRUSTED})
+        untold("UserPromptSubmit", prompt="And now?")
+        untold("Stop", stop_hook_active=False)  # said at that turn's end alone
 
 
 if __name__ == "__main__":

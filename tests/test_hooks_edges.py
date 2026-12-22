@@ -132,6 +132,7 @@ class BandAnywayTests(unittest.TestCase):
         with mock.patch.object(hooks, "_band") as band:
             hooks._band_anyway({"cwd": str(scene.outside), "session_id": "s"}, "said")
         band.assert_not_called()
+        self.assertFalse(hooks._known({"cwd": str(scene.outside), "session_id": "s"}))  # and what failed is told
 
 
 if __name__ == "__main__":

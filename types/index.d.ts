@@ -62,6 +62,8 @@ export type Open = {
   leaves: string[]
   // the plans open already, by their first tasks, where this one would be past the two a frame holds with nothing asked
   beside?: string[]
+  // each Git filter that waits for the person's yes, by its name and what it runs, asked once
+  filters?: string[]
   // for a plan laid out again, the checks its plan held before and what it adds, revises and carries; none for a new plan
   revision?: Revision
   cursor: string

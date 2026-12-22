@@ -77,19 +77,17 @@ class CliEdgeTests(unittest.TestCase):
             )
         self.assertFalse(machine.filters_on(scene.where))
 
-    def test_propose_refuses_when_a_filter_is_not_trusted(self):
+    def test_propose_keeps_a_plan_where_a_filter_is_not_trusted(self):
         scene = Scene(self)
         draft = scene.outside / "draft.json"
         draft.write_text(json.dumps(plan()), "utf-8")
-        scene.sent(plan()["asked"])  # the person's request, so the refusal is the filters'
+        scene.sent(plan()["asked"])  # the person's request, which the plan is laid out for
         with (
             mock.patch.object(command, "_project", return_value=(scene.project, None)),
             mock.patch.object(work, "snapshot", side_effect=work.Filters()),
         ):
-            self.assertEqual(
-                _called(command.propose, draft),
-                (1, {"id": None, "path": None, "faults": [], "said": words.FILTERS_UNTRUSTED}),
-            )
+            code, said = _called(command.propose, draft)
+        self.assertEqual((code, said["id"], said["said"]), (0, "1", words.proposed("1")))  # the picker asks of them
 
     def test_a_ledger_past_the_frames_bound_is_sent_back_before_any_work_on_its_form(self):
         scene = Scene(self)

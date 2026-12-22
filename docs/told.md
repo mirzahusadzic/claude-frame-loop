@@ -642,6 +642,7 @@ Left out:
 {n} rows you approved.
 Two plans are open already. Add this as a third?
 {n} plans are open already. Add this one too?
+Nothing is checked unless Git filters run here, as you. Let them run?
 Split «{words}» into smaller steps, as it is too large to review?
 without a review?
 lines pasted

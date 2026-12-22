@@ -34,17 +34,18 @@ export const argvOf = (root: string, verb: string, args: readonly string[] = [],
 
 // approve <id> --ticked 0,1,2: the plan approved whole, every item, as shown.
 // The person's approval as `approve` takes it: every row ticked, the bytes shown, and how many open plans they said yes
-// to add this one beside
+// to add this one beside, and where it asked of Git filters, the very ones they let run, or `off`
 export const approveArgs = (o: Open): string[] =>
   [o.id, '--ticked', o.proposal.items.map((_, i) => String(i)).join(','), '--shown', o.shown,
-    ...(o.beside?.length && o.answered.includes('b0') ? ['--beside', String(o.beside.length)] : [])]
+    ...(o.beside?.length && o.answered.includes('b0') ? ['--beside', String(o.beside.length)] : []),
+    ...(o.filters?.length ? ['--filters', o.declined?.includes('g0') ? 'off' : JSON.stringify(o.filters)] : [])]
 
 // A proposal as `show` answers it, with the digest it was shown by, the switch of the check as it read it, and each
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
 // `revision`: for a plan laid out again, the checks its plan held before, read as a proposal's are, and the tasks and
 // commands it adds, revises and carries, each as [tasks, commands]; `beside`: the plans open already that it would be
-// added to, each by its first task, where they are asked about it
-export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; revision?: Revision }
+// added to, each by its first task, where they are asked about it; `filters`: each Git filter they never answered for
+export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
 export const revisionOf = (x: unknown): Revision | undefined => {
@@ -61,7 +62,7 @@ export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
   return proposal && typeof out?.shown === 'string'
-    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside),
+    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside), filters: wordsOf(out.filters),
       ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }

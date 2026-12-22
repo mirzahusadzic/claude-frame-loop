@@ -215,12 +215,29 @@ def filters_on(where: Path) -> bool:
     return filters_written(where) and watch.trust(where).filters
 
 
+def filters_answered(where: Path) -> bool:
+    """Whether the person already said if Git filters may run here, so no plan asks again: their yes or their no."""
+    return filters_refused(where) or filters_on(where)
+
+
+def filters_refused(where: Path) -> bool:
+    """Whether the person said that Git filters may not run here: only where the file holds the no their own hand
+    wrote, so one another hand wrote silences nothing."""
+    from frameloop import watch
+
+    return _filters_text(where) == "off" and watch.own(where, FILTERS, strict=True)
+
+
 def filters_written(where: Path) -> bool:
     """The filter trust as its file says, whoever wrote it: absent or unclear, off."""
+    return _filters_text(where) == "on"
+
+
+def _filters_text(where: Path) -> str:
     try:
-        return mine(where, FILTERS, 64).decode("utf-8").strip() == "on"
+        return mine(where, FILTERS, 64).decode("utf-8").strip()
     except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
-        return False
+        return ""
 
 
 def mine(where: Path, name: str, limit: int) -> bytes:

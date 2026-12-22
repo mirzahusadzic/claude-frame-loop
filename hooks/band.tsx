@@ -289,9 +289,10 @@ const dispatch = async ($: $, event: Event): Promise<string[]> => {
   await paneNow($).catch(() => undefined)
   return notes
 }
-// Whether the frame moved under a proposal shown: it leaves out other rows now, or stands beside other open plans.
-const moved = (got: { leaves: string[]; beside: string[] }, o: Open) =>
-  got.leaves.join('\n') !== o.leaves.join('\n') || got.beside.join('\n') !== (o.beside ?? []).join('\n')
+// Whether the frame moved under a proposal shown: it leaves out other rows now, stands beside other open plans, or
+// has other Git filters to ask about.
+const moved = (got: { leaves: string[]; beside: string[]; filters: string[] }, o: Open) =>
+  got.leaves.join('\n') !== o.leaves.join('\n') || got.beside.join('\n') !== (o.beside ?? []).join('\n') || got.filters.join('\n') !== (o.filters ?? []).join('\n')
 // The switch is not part of the proposal's digest. Read it with the proposal when the person asks to reopen, or after
 // their own switch, so the picker says whether the check is off; `drawn`, shown again all the same, where the header
 // changes with `onNext` alone.
@@ -325,7 +326,10 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
     if (told.length) await dispatch($, { type: 'told' })
     if (entered(await $.prompt.submit({ text: [fx.text, ...told].join('\n') }))) await taken($) // its hook takes the switch
   }
-  if (fx.kind === 'decline') await sendDeclined($, fx.text)
+  if (fx.kind === 'decline') {
+    if (fx.unfiltered) await run($, 'filters', ['off'])
+    await sendDeclined($, fx.text)
+  }
   if (fx.kind === 'approve') {
     const held = (await read($, picker)).open
     const ran = await inTurn(async () => {

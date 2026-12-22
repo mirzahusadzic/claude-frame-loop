@@ -212,7 +212,7 @@ def _expanded(project: Path, draft, root: Optional[dict]):
     the approval would retire read, as their ids are free to take; else nothing of the state is read for it."""
     if root is None or not ledger.clashes(draft, root):
         return ledger.expanded(draft, root)
-    return ledger.expanded(draft, claims.without(root, set(hooks.finished(hooks.see(project)))))
+    return ledger.expanded(draft, claims.without(root, set(hooks.finished(hooks.see_anyway(project)))))
 
 
 def _built(project: Path, draft: dict, more: Optional[dict] = None, told=()) -> int:
@@ -248,7 +248,7 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=()) -> 
             return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
         target = _about_plan(root, about) if about is not None else None
         scope = claims.only(root, target) if root is not None and target is not None else root
-        seen = hooks.see(project)
+        seen = hooks.see_anyway(project)
         split = proposal.splits(scope, draft, hooks.too_large(seen))  # a step too large to review: it alone gives way
         if split is not None:  # its rows and its tasks by the ids the frame has, so what stays is told apart
             draft = ledger.adopted(scope, draft)
@@ -484,7 +484,7 @@ def _close_laid(project: Path, draft: dict, root: Optional[dict], told: list) ->
     has passed is left as it is, and the answer says so; where every task named has passed, nothing is kept."""
     found, passed = proposal.close_faults(draft, root), []
     if not found:
-        seen = hooks.see(project)
+        seen = hooks.see_anyway(project)
         named = proposal.abouts(draft["reason"])
         passed = [said for said in named if _passed(seen, said)]
         if len(passed) == len(named):
@@ -521,9 +521,7 @@ def _kept(project: Path, held: dict, told: str = "") -> int:
     where = machine.folder(project)
     try:  # the work as it stands, so that its wait counts only what changes after
         tree = work.snapshot(project, where)
-    except work.Filters:
-        return _answer({"id": None, "path": None, "faults": [], "said": words.FILTERS_UNTRUSTED}, 1)
-    except (work.GitFailed, OSError):  # kept all the same, and its wait counts every change
+    except (work.Filters, work.GitFailed, OSError):  # kept all the same, and its wait counts every change
         tree = None
     try:
         name, path = proposal.keep(where, held)
@@ -564,11 +562,13 @@ def _plan_at(held: dict, plan: Optional[str]) -> dict:
     return held if plan is None else {**held, "plan": plan}
 
 
-def approve(ref: str, ticked: list[int], seen: Optional[str], beside: int = 0) -> int:
+def approve(ref: str, ticked: list[int], seen: Optional[str], beside: int = 0, trusted: Optional[list] = None) -> int:
     """The person's pick written and ticked, where the proposal is what the picker showed it by, `seen`; with no
     such digest, nothing is written, since what the person saw is not known. `beside`, how many open plans they said
-    yes to add one more to: with more open now nothing is written, and the picker asks. Its sentence is the plan in
-    the person's voice; its pieces' handles go to the session."""
+    yes to add one more to: with more open now nothing is written, and the picker asks. `trusted`, the Git
+    filters they let run here, none at their no, where it asked: their word is kept first, so the plan is written over
+    the work as it then can be seen. Its sentence is the plan in the person's voice; its pieces' handles go to the
+    session."""
     project, refused = _project()
     refused = _refused(refused, "approve")
     out = _out(project, "approve") if refused is None else None
@@ -578,10 +578,12 @@ def approve(ref: str, ticked: list[int], seen: Optional[str], beside: int = 0) -
         where = machine.folder(project)
 
         def finished_now():
-            seen_now = hooks.see(project)
+            seen_now = hooks.see_anyway(project)
             return hooks.finished(seen_now), seen_now.tree.frames.get("")
 
         try:
+            if trusted is not None:
+                _answer_filters(project, where, ref, seen, trusted)
             done = proposal.tick(
                 project,
                 where,
@@ -612,6 +614,7 @@ def approve(ref: str, ticked: list[int], seen: Optional[str], beside: int = 0) -
             said = f"{said}\n{words.kept_aside(done.aside)}" if done.aside else said  # told where the old one went
             # another hand's change in the frame since the person last ticked it, named as the approval takes it in
             said = f"{said}\n{words.unlike(claims.file_of(''), list(done.unlike))}" if done.unlike else said
+            said = f"{said}\n{words.filters(True)}" if trusted else said  # done here, with nothing for the agent to do
             return _answer(
                 {
                     "written": [str(path) for path in done.written],
@@ -629,8 +632,9 @@ def show(ref: str) -> int:
     """A kept proposal as the picker shows it: the proposal; `shown`, the digest of its bytes as they were read here,
     which the band sends back with the person's pick; the switch the picker goes by; and `settled`, the questions of a
     plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; `revision`, for a plan
-    laid out again, the checks it held before and what it adds, revises and carries; and `beside`, for a new plan past
-    the open ones, each plan open now by its first task."""
+    laid out again, the checks it held before and what it adds, revises and carries; `beside`, for a new plan past
+    the open ones, each plan open now by its first task; and `filters`, each Git filter command the person has not
+    answered for."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
@@ -645,6 +649,7 @@ def show(ref: str) -> int:
             "leaves": proposal.leaving(project, held[0]),
             "revision": proposal.revision(project, held[0]),
             "beside": _open_now(project, held[0]),
+            "filters": _filters_to_ask(project, where, held[0]),
         },
         0,
     )
@@ -655,8 +660,31 @@ def _open_now(project: Path, held: dict) -> list[str]:
     root = claims.load(project).frames.get("")
     if root is None or len(claims.plans(root)) < proposal.OPEN_PLANS:
         return []
-    seen = hooks.see(project)
+    seen = hooks.see_anyway(project)
     return proposal.open_beside(project, held, hooks.finished(seen), seen.apart)
+
+
+def _filters_to_ask(project: Path, where: Path, held: dict) -> list[str]:
+    """Each Git filter command that waits for the person's yes, by its name and what it runs, asked with a plan of work
+    and once; none where they answered."""
+    if held.get("kind") != "piece" or proposal.AMEND in held or machine.filters_answered(where):
+        return []
+    try:
+        return work.filter_commands(project)
+    except work.GitFailed:
+        return []
+
+
+def _answer_filters(project: Path, where: Path, ref: str, seen: Optional[str], trusted: list) -> None:
+    """The person's answer on Git filters, kept only where the proposal is the one they were shown, as the writer
+    holds the plan to it, and a yes only for the very commands they were shown: with others configured since, nothing
+    is trusted or written, and the picker asks again."""
+    held = proposal.read(where, ref)
+    if held is None or proposal.shown(held[1]) != seen:
+        return  # the writer says why
+    if trusted and work.filter_commands(project) != trusted:
+        raise proposal.Refused(words.changed_since_shown(ref))
+    machine.set_filters(where, bool(trusted), strict=True)
 
 
 def check_on(where: Path) -> bool:
@@ -891,16 +919,20 @@ def _waits(rest: list[str]) -> Optional[tuple]:
 
 
 def _picked(rest: list[str]) -> Optional[tuple]:
-    """--ticked, --shown and --beside, each at most once and in any order; None where they are not so."""
-    given = dict(zip(rest[::2], rest[1::2]))
-    if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= {"--ticked", "--shown", "--beside"}:
+    """--ticked, --shown, --beside and --filters, each at most once and in any order; None where they are not so. The
+    filters are `off`, the person's no, or the list of the commands they said yes to, as JSON."""
+    given, known = dict(zip(rest[::2], rest[1::2])), {"--ticked", "--shown", "--beside", "--filters"}
+    if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= known:
         return None
     try:
         ticked = [int(n) for n in given.get("--ticked", "").split(",") if n.strip()]
-        beside = int(given.get("--beside", 0))
+        beside, said = int(given.get("--beside", 0)), given.get("--filters")
+        filters = None if said is None else [] if said == "off" else json.loads(said)
     except ValueError:
         return None
-    return ticked, given.get("--shown"), beside
+    if said not in (None, "off") and not (isinstance(filters, list) and filters):
+        return None  # a yes to nothing is neither
+    return ticked, given.get("--shown"), beside, filters
 
 
 # The prompt and its digest, given beside the faults of a whole answer sent with no prompt seen for its request, so the

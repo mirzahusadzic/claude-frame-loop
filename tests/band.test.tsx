@@ -52,6 +52,7 @@ type Given = {
   faults?: string[]; approve?: () => Ran | Promise<Ran>; files?: Record<string, string>; stored?: Record<string, unknown>; now?: number
   check?: 'on' | 'off'; drop?: boolean; narrow?: boolean
   beside?: string[] // the plans open already, as `show` reads them now: an approval said yes to fewer is refused
+  filters?: string[] // the Git filters nobody answered for, as `show` reads them now: a yes to others is refused
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
   refusing?: string // `propose` refuses with this sentence
   aside?: string // `where` refuses with this sentence, as outside a git repository
@@ -135,14 +136,17 @@ const world = async ($: any, on: any, given: Given = {}) => {
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
-      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [] })
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [] })
     }
     if (verb === 'approve') {
       if ((given.beside?.length ?? 0) > (args.includes('--beside') ? Number(args.at(-1)) : 0)) return ok({ written: [], approved: 0, said: 'The frame is full.' }, 1)
+      const yes = args.includes('--filters') ? args[args.indexOf('--filters') + 1] : 'off'
+      if (yes !== 'off' && yes !== JSON.stringify(given.filters)) return ok({ written: [], approved: 0, said: 'The proposal changed after it was shown.' }, 1)
       if (given.approve) return { value: await given.approve() }
       seen.copies = { ...seen.copies, 'approved.json': `ticks-${seen.ran.length}` } // the writer wrote them
       return ok({ written: ['.frame/frame.json'], approved: 2, said: 'I approved 2 rows.', word: seen.copies })
     }
+    if (verb === 'filters') return ok({ filters: args[0], said: 'Git filters are not trusted.' })
     if (verb === 'stop') return ok({ stopping: true }) // the person's off, asked of the check behind the prompt
     if (verb === 'switch') {
       seen.check = args[0] === 'on' ? 'on' : 'off'
@@ -550,6 +554,47 @@ test('an OK refused as more plans stand open now asks whether to add this one, a
   expect(seen.ran.filter((argv: string[]) => argv.includes('approve')).map((argv: string[]) => argv.slice(-2)[0])).toEqual(['--shown', '--beside'])
   expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
   await back.ui.unmount()
+})
+
+// «Your yes is to the very commands it shows.»
+test('a yes to Git filters that changed since is refused, and the picker asks of them as they are now', async ($, on) => {
+  const given: Given = { filters: ['filter.a.clean one'] }
+  const { seen, propose, clock } = await world($, on, given)
+  await propose(QUIET)
+  const press = async (...keys: string[]) => {
+    for (const key of keys) {
+      const { ui } = await pane($)
+      await ui.press({ key })
+      await clock.settle()
+      await ui.unmount()
+    }
+  }
+  await press('key-y')
+  given.filters = ['filter.a.clean two'] // set to run something else while the picker stood open
+  await press('ok')
+  const { ui, lines } = await pane($)
+  expect(lines.some((l: string) => l.includes(LABELS.gitFilters.slice(0, 25)) && l.includes(LABELS.review))).toBe(true)
+  expect(lines.join('\n')).toContain('The proposal changed after it was shown.') // why it asks once more
+  await ui.unmount()
+  await press('key-y', 'ok')
+  expect(seen.ran.filter((argv: string[]) => argv.includes('approve')).map((argv: string[]) => argv.at(-1))).toEqual(
+    [JSON.stringify(['filter.a.clean one']), JSON.stringify(['filter.a.clean two'])])
+  expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
+})
+
+// «You are asked once»: a no beside a no to a row is kept too, though the plan goes back.
+test('a no to Git filters beside a no to a row is kept as their answer while the row goes back', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { filters: ['filter.a.clean one'] })
+  await propose(QUIET)
+  for (const key of ['key-n', 'group-work', 'key-n', 'ok']) {
+    const { ui } = await pane($)
+    await ui.press({ key })
+    await clock.settle()
+    await ui.unmount()
+  }
+  expect(seen.ran.some((argv: string[]) => argv.includes('approve'))).toBe(false)
+  expect(seen.ran.filter((argv: string[]) => argv.includes('filters')).map((argv: string[]) => argv.slice(-2))).toEqual([['filters', 'off']])
+  expect(seen.submitted.length).toBe(1)
 })
 
 // «A plan that asks you nothing opens with the cursor on OK, under your tasks. One Enter builds. Moving up to a row and

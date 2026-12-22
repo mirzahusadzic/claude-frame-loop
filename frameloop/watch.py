@@ -263,6 +263,8 @@ def hand(where: Path, write, project: Optional[Path] = None, strict: bool = Fals
         stand = {
             name: machine._digest(where / name if machine.watched(name) else project / name) for name in done.wrote
         }
+        if done.filters is not None:  # the answer's own bytes, so a no another hand writes is none of theirs
+            held.setdefault(CONTENT, {})[machine.FILTERS] = _content(where, machine.FILTERS)
         entry = {
             "by": "hand",
             "wrote": stand,

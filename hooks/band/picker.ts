@@ -10,10 +10,10 @@
 import type { Group, Open, Picker, Proposal } from '../../types'
 import { approveArgs } from './frameloop'
 import { LABELS } from './labels'
-import { answerKey, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isOffered, openCursor, rowsOf, stopsOf, toReview } from './view'
+import { answerKey, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isOffered, noesOf, openCursor, rowsOf, stopsOf, toReview } from './view'
 import type { RowView } from './view'
 
-type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; beside?: string[]; revision?: Open['revision'] }
+type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; beside?: string[]; filters?: string[]; revision?: Open['revision'] }
 export type Event =
   | ({ type: 'proposed' } & Shown) // stored, read back
   | { type: 'lost'; id: string } // a waiting proposal that could not be read back
@@ -51,7 +51,8 @@ export type Effect =
   | { kind: 'approve'; id: string; args: string[] }
   | { kind: 'load'; id: string }
   | { kind: 'submit'; text: string }
-  | { kind: 'decline'; text: string } // OK with rows marked no: they go back as the person's change, nothing built
+  | { kind: 'decline'; text: string; unfiltered?: true } // OK with rows marked no: they go back as the person's change, nothing
+  // built; `unfiltered`, a no to Git filters beside them, which is kept as their answer
   | { kind: 'focus'; key?: string } // the pane's ring onto the cursor's stop, or onto the element keyed `key`
   | { kind: 'regain' } // the pane opened again over its close, so it takes the keys back
   | { kind: 'replaced'; id: string; by: string }
@@ -79,7 +80,7 @@ const same = (a: { kind: string; place: string }, b: { kind: string; place: stri
 const opened = (e: Shown, previous?: Open): Open => {
   const kept = previous && !previous.proposal.amend && !e.proposal.amend ? keptOf(previous) : []
   const o: Open = {
-    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.beside?.length ? { beside: e.beside } : {}), ...(e.revision ? { revision: e.revision } : {}), cursor: '', answered: [], kept,
+    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.beside?.length ? { beside: e.beside } : {}), ...(e.filters?.length ? { filters: e.filters } : {}), ...(e.revision ? { revision: e.revision } : {}), cursor: '', answered: [], kept,
     changing: '', typed: '', changed: '', details: '', help: false, aside: false, writing: false, failed: '',
   }
   const answered = previous && previous.answered.includes('amend') && sameAmend(previous.proposal, o.proposal)
@@ -145,7 +146,7 @@ export const step = (s: Picker, e: Event): Step => {
     case 'reshown': {
       if (e.id !== o.id || o.writing) return same_ // under the writer nothing changes: the write tells what it found
       // `show` answers what the plan revises, so none given is none: what was shown before is dropped, never kept stale
-      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, beside: e.beside ?? o.beside, revision: e.revision }
+      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, beside: e.beside ?? o.beside, filters: e.filters ?? o.filters, revision: e.revision }
       if (e.shown !== o.shown || ((o.proposal.amend || e.proposal.amend) && !sameAmend(o.proposal, e.proposal))) {
         const fresh = { ...next, kept: next.proposal.amend || o.proposal.amend ? [] : next.kept, answered: [], changing: '', typed: '', details: '' }
         const answered = keptAnswers(fresh)
@@ -205,6 +206,14 @@ export const step = (s: Picker, e: Event): Step => {
   const rows = rowsOf(o)
   const row = rows.find(r => r.id === o.cursor) ?? groupRows(o).find(r => r.id === o.cursor) // a check's row too
   const ring: Effect[] = [{ kind: 'focus' }]
+  // a row answered: the cursor to the next under review after it in the group's own order, else to OK in Decide, else
+  // it stays
+  const onward = (answer: Partial<Open>, from: string): Step => {
+    const next = { ...o, ...answer, changing: '', typed: '' }
+    const later = stopsOf(next).slice(stopsOf(next).indexOf(from) + 1)
+    const review = new Set(toReview(next).map(r => r.id))
+    return set({ ...answer, changing: '', typed: '', cursor: later.find(id => review.has(id)) ?? (later.includes('ok') ? 'ok' : from), details: '' }, ring)
+  }
   switch (e.type) {
     case 'move': { // round again at either end, so no move takes the keyboard out of the picker
       const at = Math.max(0, stops.indexOf(o.cursor))
@@ -217,12 +226,7 @@ export const step = (s: Picker, e: Event): Step => {
     case 'yes': {
       if (row?.status === 'No') return set({ declined: declinedOf(o).filter(id => id !== row.id) }, ring) // the no taken back
       if (row?.status !== 'Review') return same_
-      const answered = { ...o, answered: [...o.answered, row.id], changing: '', typed: '' }
-      // the next row under review after it in the group's own order, else OK in Decide, else the row answered
-      const later = stopsOf(answered).slice(stopsOf(answered).indexOf(row.id) + 1)
-      const review = new Set(rowsOf(answered).filter(r => r.status === 'Review').map(r => r.id))
-      const cursor = later.find(id => review.has(id)) ?? (later.includes('ok') ? 'ok' : row.id)
-      return set({ answered: answered.answered, changing: '', typed: '', cursor, details: '' }, ring)
+      return onward({ answered: [...o.answered, row.id] }, row.id)
     }
     case 'press': { // on a row: its line opens under it, with the keyboard in it
       const at = e.stop && stops.includes(e.stop) ? e.stop : o.cursor
@@ -240,14 +244,17 @@ export const step = (s: Picker, e: Event): Step => {
       return stops.includes(o.cursor) && o.cursor !== 'ok' ? set({ details: o.details === o.cursor ? '' : o.cursor }, ring) : same_
     case 'help':
       return set({ help: !o.help }, ring)
-    case 'no': // n: no to the row under the cursor, any but what was found; OK then sends the noes back
-      return row && groupOf(o) !== 'found' && row.status !== 'No' ? set({ declined: [...declinedOf(o), row.id] }, ring) : same_
+    case 'no': { // n: no to the row under the cursor, any but what was found; OK then sends the noes back
+      if (!row || groupOf(o) === 'found' || row.status === 'No') return same_
+      const declined = [...declinedOf(o), row.id]
+      return row.filters ? onward({ declined }, row.id) : set({ declined }, ring) // a no to Git filters is an answer too
+    }
     case 'approve':
       // from any group: Decide is shown, its OK saying the plan is being written, and any refusal under it; never
       // while their change line holds words, which they have not sent
       if (o.changing && o.typed.trim()) return same_
       if (o.waits) return same_ // a call is out: OK waits, drawn dim with why, and acts once it comes back
-      if (declinedOf(o).length) return { state: s, effects: [{ kind: 'decline', text: declineText(o) }] } // nothing built
+      if (noesOf(o).length) return { state: s, effects: [{ kind: 'decline', text: declineText(o), ...(o.filters?.length && declinedOf(o).includes('g0') ? { unfiltered: true as const } : {}) }] } // nothing built
       return isOffered(o) ? { state: { ...s, open: { ...o, writing: true, failed: '', group: 'decide', cursor: 'ok', details: '', changing: '', typed: '' } }, effects: [{ kind: 'approve', id: o.id, args: approveArgs(o) }] } : early(o)
   }
   return same_
@@ -263,10 +270,11 @@ export const paneKey = (s: Picker, key: string): Event | null => {
 }
 
 // What the session is told beside the person's approval, in their voice: each question they said yes to, under its
-// number in the picker, without the picker's own words around it, as their plan numbers their rows.
+// number in the picker, without the picker's own words around it, as their plan numbers their rows. A yes to Git
+// filters is not among them: the approval carries it out, and its own sentence says so.
 export const answersTold = (o: Open): string[] => {
   const told = o.proposal.kind === 'close' ? numberedClosed : numberedYes // a close asks each task the same question
-  const yes = rowsOf(o).filter(r => o.answered.includes(r.id)).flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [told(r)]))
+  const yes = rowsOf(o).filter(r => r.status === 'Yes' && !r.filters).flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [told(r)]))
   return yes.length ? [LABELS.answeredYes, ...yes] : []
 }
 // A task the person closed as it stands: its own words, and that it is closed by them, as the picker numbered it; a
@@ -313,7 +321,7 @@ export const pickerTold = (s: Picker): string[] =>
 // with it. A line they send at the host's prompt is a change to the whole, `whole`.
 // The change OK sends where rows are marked no: the lead, then each row they said no to, quoted, in their order.
 export const declineText = (o: Open): string =>
-  [LABELS.noTo, ...[...rowsOf(o), ...groupRows(o, 'checks')].filter(r => r.status === 'No')
+  [LABELS.noTo, ...[...rowsOf(o), ...groupRows(o, 'checks')].filter(r => r.status === 'No' && !r.filters)
     .flatMap(r => (r.leave ? r.leave.map(each => `${LABELS.leftOut}${each}`) : [r.later || r.read ? whole(r) : bare(r)])).map(each => `«${each}»`)].join('\n')
 export const changeTold = (o: Open, whole = false): string[] => {
   const row = whole ? undefined : groupRows(o).find(r => r.id === o.changing)

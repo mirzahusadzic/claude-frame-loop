@@ -285,7 +285,7 @@ These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/propo
 - **Only what was shown.** `approve` reads the proposal once under the watch's lock, writes nothing unless its digest is the one `--shown` names, and holds the lock until the ticks are recorded.
 - **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault. Before any write, the journal records each file's state and text after, and the watch seals it; the next approval or event finishes it under the lock, or drops it if another hand moved it, and removes only the journal.
 - **A frame changed meanwhile.** Before writing, it reads the frame again, sets the plan anew on what is there up to `proposal.AGAIN` times, and writes nothing (`words.UNWRITTEN`) if a finished plan changed meanwhile or a frame was left out.
-- **OK refused over what moved.** After any refused OK the band asks `show` again. Where the rows left out or the open plans are others now, the picker asks about them as they are (`band.tsx`'s `moved`).
+- **OK refused over what moved.** After any refused OK the band asks `show` again. Where the rows left out, the open plans or the Git filters are others now, the picker asks about them as they are (`band.tsx`'s `moved`).
 - **A command gives way** only to one of the same words and the same piece, and never to another of its own proposal (`proposal._put_holds`). One whose place no command of the new plan takes leaves, and is asked (`proposal._prior`).
 - **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A member gone or come opens the place, and a ticked hold gone from its file still runs.
 - **Its sentence** is `words.plan_approved`, in the person's voice, counting the finished plans it retired, and the answer's `retired` (`words.retired`) ends the band's closing line; each piece's handle goes to the session alone.
@@ -476,7 +476,7 @@ These keep [the markers](docs/working.md#n11) of `carries` and `done`, and [work
 
 #### The snapshot and the chain
 
-These keep [the checks never write into the repository](docs/trust.md#n33) and [filters run only where trusted](docs/trust.md#n34): the tool never commits, and writes nothing into the person's `.git`.
+These keep [the checks never write into the repository](docs/trust.md#n33): the tool never commits, and writes nothing into the person's `.git`.
 
 - **The person's index.** `git status` rewrites the index, so the snapshot works on the tool's own index in the machine folder. It keeps that index between events and reads it again only where the watch vouches for its bytes, else it starts from a copy of the person's; untracked and hidden paths are still found against the person's current index.
 - **Never another repository.** Every git child runs without what the shell exported to point git elsewhere (`work.ELSEWHERE`), the person's own git settings kept.
@@ -486,8 +486,18 @@ These keep [the checks never write into the repository](docs/trust.md#n33) and [
 - **Past the chain.** Work further back than `work.CHAIN_COMMITS`, or a head no commit here answers to, is not followed, and is told after the turn's line (`words.BASE_LOST`).
 - **No log row adds work,** nor any bound of the watch's entries; the base of a turn's end is the chain's.
 - **One reader an event.** Each object lookup goes to one long-lived `git cat-file --batch` or `--batch-check`, and each answer of object ids alone is kept until the next event's `work.root` (`work.git`, `work._pure`, `work.forget`). A reader that ends or is stuck past `work.GIT_SECONDS`, a submodule, and a path git would rewrite leave the question to git itself (`work._served`).
+#### Git filters
+
+These keep [filters run only where trusted](docs/trust.md#n34): a filter is a command of git's that runs as the person at each snapshot, and only their own word lets it.
+
 - **Filter commands.** Git takes a filter's command from its local, global and system configuration, not from the versioned `.gitattributes` alone (`work.FILTER_CONFIG`), so a filter runs as the person.
 - **Filter trust:** a snapshot refuses before `git add` where a clean or process filter is configured, a global one too, and trust is not the person's: `filters` says `on` and the watch took it from their hand (`machine.filters_on`, `watch.Trust.filters`). The alert `words.FILTERS_UNTRUSTED` gives `hooks/hand.sh filters on` with the `installPath` of `claude plugin list --json`.
+- **Filters nobody answered for** cost no message and no plan. The prompt's row is kept with no snapshot (`hooks.prompt`), and a plan is built over the frame with the work not looked at (`hooks.see_anyway`).
+- **Asked once.** The picker asks with the next plan, each command under `d` (`__main__._filters_to_ask`), and `approve` writes the answer by the person's own hand before the plan (`--filters`). A no is an answer, so OK builds with it (`view.noesOf`), and it is kept as `off`, so no later plan asks (`machine.filters_answered`).
+- **What a yes covers.** It carries the very commands the picker showed, and with others configured since nothing is trusted or written (`__main__._answer_filters`). The approval's `said` then ends on `words.FILTERS_TRUSTED`, never on the question, which would read as work left to the agent.
+- **A no beside another no.** Where OK sends a row marked no as a change, nothing is approved, so the band writes the no to filters first (`unfiltered`, `filters off`).
+- **Whose no.** Only an `off` whose bytes the person's own hand left counts (`machine.filters_refused`), so one another hand wrote is asked about again.
+- **Told after a no.** The session is told at each prompt, and the band keeps the alert. The person's message says it only at a turn's end where a step was declared done, as silence there would read as a pass (`hooks._known`).
 
 #### The head of the chain
 
@@ -574,8 +584,8 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `where` | `{"folder", "rules"}`, the machine folder's path and the rules a ledger is held to (`words.lay_rules`); outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered. |
 | `amend <file>` | A check's handle, a reason and a command. The plan rebuilt around that one change and kept as `proposals/<id>.json`, answered as `propose` answers; the same amend sent again answers the proposal it made. |
 | `propose <draft>` | A ledger. A title alone, unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept, with `rules` and `laid` beside the faults of one sent unlaid. |
-| `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "revision", "beside"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), what it revises (`proposal.revision`), and the open plans it would join, which the picker asks about. |
-| `approve <id or path> --ticked <n,…> --shown <digests> [--beside <n>]` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`; refused while a call is out or the lock held, it adds `busy`, and the picker's OK waits. |
+| `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "revision", "beside", "filters"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), what it revises (`proposal.revision`), and what the picker asks beside its rows: the open plans it would join and the Git filters nobody answered for. |
+| `approve <id or path> --ticked <n,…> --shown <digests> [--beside <n>] [--filters off\|<commands>]` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`; refused while a call is out or the lock held, it adds `busy`, and the picker's OK waits. A yes to filters is the JSON list of the commands shown. |
 | `switch on\|off`, `filters on\|off` | `{"switch", "said", "word"}` and `{"filters", "said"}`. |
 | `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`; with nothing, `{"copies", "digests"}`, writing nothing. |
 | `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts", "faults", "tasks", "check", "waits"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither, and `check`, the person's own switch at once, is said only where there is no row (`__main__._check_said`). |

@@ -86,10 +86,26 @@ def respond(text: str) -> str:
     except work.Filters:
         out = {"systemMessage": words.FILTERS_UNTRUSTED}
         _band_anyway(event, out["systemMessage"])
+        out = {} if _known(event) else out
     except Exception as error:  # a hook that fails must not break the person's session
         out = {"systemMessage": words.failed(type(error).__name__)}
         _band_anyway(event, out["systemMessage"])
     return json.dumps(out) if out else ""
+
+
+def _known(event: dict) -> bool:
+    """Whether an event that Git filters stopped before any snapshot says nothing of it to the person: they said
+    themselves that none may run, and the band keeps it. A turn's end in which a step was declared done still says it,
+    since silence there would read as a pass."""
+    try:
+        where = machine.folder(work.root(str(event.get("cwd") or "")))
+        if event.get("hook_event_name") != "Stop":
+            return machine.filters_refused(where)
+        own = [row.get("event") for row in _recorded(where) if row.get("session") == _session(event)]
+        turn = own[len(own) - own[::-1].index("prompt") :] if "prompt" in own else own  # what its last prompt began
+        return machine.filters_refused(where) and "done" not in turn
+    except Exception:  # the hook has already failed once and must still answer
+        return False
 
 
 def answer(event: dict) -> dict:
@@ -335,16 +351,23 @@ def prompt(event: dict, project: Path) -> tuple:
         else []
     )
     told_since = [said for said in told_since if isinstance(said, str) and said]
-    now = work.snapshot(project, where)
-    commit = _mark(project, where, now, "prompt", session)  # where this session's turn begins, in the chain
+    try:
+        now = work.snapshot(project, where)
+        commit = _mark(project, where, now, "prompt", session)  # where this session's turn begins, in the chain
+        begins = {"tree": now, "commit": commit}
+    except work.Filters:  # the message is kept all the same, for the plan that asks whether they may run
+        refused = machine.filters_refused(where)  # by the person, who knows: the session alone is told, and the band
+        begins, lines = None, [(Aside if refused else str)(words.FILTERS_UNTRUSTED), *lines]
     closed, late = _close(
         where,
         project,
         event,
-        lambda late: {"event": "prompt", "session": session, "tree": now, "commit": commit, **_asked(event)},
+        lambda late: {"event": "prompt", "session": session, **(begins or {}), **_asked(event)},
     )
     out = _context("UserPromptSubmit", words.landed(told_since)) if told_since else {}
     out = _told_too(out, "UserPromptSubmit", [*lines, *late])
+    if begins is None:
+        return out, AS_WAS, None, _anchor(closed or looked), words.FILTERS_UNTRUSTED
     seen = see(project, now, _trust(closed or looked, where))
     started = steps.start(where, seen.tree, seen.ticks, commit)
     named = {cid: handle for (_, cid), handle in steps.handles(seen.tree).items()}
@@ -1017,7 +1040,16 @@ def _anchor(looked: Optional[watch.Looked]) -> Optional[dict]:
     return None if looked is None else looked.anchor
 
 
-def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] = None) -> Seen:
+def see_anyway(project: Path) -> Seen:
+    """`see`, or, where Git filters wait for the person's trust, the same with the work not looked at: no filter runs,
+    nothing of the work counts as passed, and no plan is refused for it."""
+    try:
+        return see(project)
+    except work.Filters:
+        return see(project, snapped=False)
+
+
+def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] = None, snapped: bool = True) -> Seen:
     """The frame, the ticks and the switch, and each claim's standing; the work is snapshot only when the check is on,
     or when an answer of it is kept, since with the check off a kept one tells what a change opened since. What counts
     as the person's is what approved.json and the switch hold and the watch took from their own hand both, so a tick
@@ -1042,8 +1074,8 @@ def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] =
     )
     noted += tuple(words.mine_not_plain(name, kind) for name, kind in machine.mine_faults(where))
     plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
-    if on or review.any_kept(where, plans) or machine.readings(where, plans):  # off, a step answered before is still
-        # held to the work, to tell what a change opened
+    if snapped and (on or review.any_kept(where, plans) or machine.readings(where, plans)):  # off, a step answered
+        # before is still held to the work, to tell what a change opened
         now = now or work.snapshot(project, where)
     ticked = {
         key for place, _, thing, key in hold.applying(tree, sets) if approval.hold_is_persons(ticks, place, thing)
@@ -2045,12 +2077,13 @@ def _band(
         was, waits = held.get("unapproved"), watch.waiting(where, session) or []
         unapproved = was if isinstance(was, dict) and set(was.get("proposals") or []) & set(waits) else None
     if seen is None:
+        flags = held.get("flags") if isinstance(held.get("flags"), dict) else {}
         if not isinstance(held.get("tension"), dict):
             with contextlib.suppress(work.Filters):  # stopped before any snapshot: the line still says why
                 seen = see(project)
+                flags = _flags(seen)  # which looks at the work too, where `see` with the check off does not
         was = held.get("tension") if isinstance(held.get("tension"), dict) else dict.fromkeys(TENSION, 0)
         tension = was if seen is None else _tension(seen)
-        flags = (held.get("flags") if isinstance(held.get("flags"), dict) else {}) if seen is None else _flags(seen)
     else:
         tension, flags = _tension(seen), _flags(seen)
     if seen is None:
@@ -2104,12 +2137,13 @@ def as_it_stands(project: Path) -> Optional[dict]:
     It writes nothing."""
     try:
         seen = see(project)
+        flags = _flags(seen)  # which looks at the work too, where `see` with the check off does not
     except work.Filters:
         return None
     return {
         "line": "",
         "tension": _tension(seen),
-        "flags": _flags(seen),
+        "flags": flags,
         "faults": _open_faults(seen),
         "tasks": _open_tasks(seen),
         "parts": _parts(seen),

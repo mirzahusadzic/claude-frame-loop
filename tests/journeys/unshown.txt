@@ -371,6 +371,7 @@ Left out:  · view.spec.ts › what was found sits under the row resting on it, 
 {n} rows you approved. · unassigned
 Two plans are open already. Add this as a third? · unassigned
 {n} plans are open already. Add this one too? · unassigned
+Nothing is checked unless Git filters run here, as you. Let them run? · unassigned
 Split «{words}» into smaller steps, as it is too large to review? · picker.spec.ts › a split of a step too large to review asks as one row under what the person takes on, and no sends it back
 without a review? · picker.spec.ts › a step accepted without a review is told as not reviewed, never as closed
 lines pasted · band.test.tsx › a paste of forty lines is one line of the request, its first with its size
