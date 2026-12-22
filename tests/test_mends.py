@@ -214,7 +214,7 @@ class WordTests(MendTests):
 
         out = self.mended(unknown, (Q, "risk", {}))
         built = ledger.proposal_of(ledger.expanded(out, None))
-        self.assertIn(words.LEDGER_UNKNOWN, [part.get("ask") for part in built["items"][1]["ledger"]["parts"]])
+        self.assertIn(ledger.RISK, [part.get("ask") for part in built["items"][1]["ledger"]["parts"]])
 
     def test_fields_the_form_does_not_know_are_dropped(self):
         def more(held):
@@ -370,7 +370,7 @@ class LinkTests(MendTests):
 
         out = self.mended(round_, (C, "loop", {"id": "S1"}))
         self.assertEqual(self.row(out, C)["rests"], [on_item("T1")])
-        self.assertNotIn(words.LEDGER_EXTRA, json.dumps(ledger.proposal_of(out), ensure_ascii=False))
+        self.assertNotIn(ledger.EXTRA, json.dumps(ledger.proposal_of(out), ensure_ascii=False))
 
     def test_a_row_in_two_steps_stays_in_the_later_one(self):
         def two(held):
@@ -734,7 +734,7 @@ class ReasonTests(MendTests):
         scene = self.approved()
         held, told = self.again(scene, [], step=Q)
         self.assertEqual(told, [words.mended(T, "stays")])
-        self.assertEqual([(item["words"], item["ask"]) for item in held["items"]], [(Q, words.LEDGER_EXTRA)])
+        self.assertEqual([(item["words"], item["ask"]) for item in held["items"]], [(Q, ledger.EXTRA)])
         tree = claims.load(scene.project)
         after, _ = proposal._composed(tree, held, held["items"], held["plan"], set())  # as the approval would write it
         before = tree.frames[""]["claims"]

@@ -310,10 +310,7 @@ not in this plan, stays as approved · unassigned
 PLAN_EXTRA · test_pieces.DeclaredTests
 APPROVE_REFUSED · test_faults.RefusalTests
 HAND_REFUSED · test_faults.RefusalTests
-LEDGER_OPENING · test_ledger.BuildTests
-LEDGER_UNKNOWN · test_ledger.BuildTests
 RISK_TAKEN · test_judged.OneTurnTests
-LEDGER_EXTRA · test_ledger.BuildTests
 RECOIL_DISMISS · test_judged.OneTurnTests
 CLOSE_ASK · test_plans.ClosingReasonOnlyTests
 ACCEPT_ASK · test_unreviewed.LargeTests
@@ -321,18 +318,15 @@ ACCEPTED_WHY · test_unreviewed.LargeTests
 ACCEPTED · test_unreviewed.LargeTests
 RECOIL_DISMISSED · test_judged.OneTurnTests
 FILTERS_TRUSTED · unassigned
-FILTERS_UNTRUSTED_NOW · unassigned
 ON · unassigned
 USAGE · test_hooks.SaysWhatItDoesTests
 WORD_SET_ASIDE · test_word.WordTests
 frame full with {open} · test_plans.FinishedPlanTests
-a piece is approved whole · test_pieces.PieceProposalTests
+a plan is approved whole · unassigned
 no proposal {id} · test_proposal.ProposeTests
-nothing ticked · test_faults.RefusalTests
 a folder linked or not writable · test_cli_edges.CliEdgeTests
 no digests shown · test_proposal.ShownTests
 proposal {id} changed after shown · shown again · test_proposal.ShownTests
-no such item {ticked} · test_proposal.WriterTests
 would be left out · {fault} · test_proposal.BoundTests
 its plan changed after the amend · test_amend.AmendTests
 inside a hook · test_faults.RefusalTests

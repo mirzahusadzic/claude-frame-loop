@@ -70,6 +70,7 @@ FOUND_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests")
 FOUND_MAYBE = ("plan",)  # a found item's plan; absent for the joined plan
 PIECE_KEYS = ("step", "rests")  # what a piece's own row keeps: its step's number, the commitments it rests on
 PART_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check")  # and each of its parts
+OPENS, RISK, EXTRA = "opening", "risk", "extra"  # what a row asks where the picker words the question itself
 MAKER = "ledger"  # the maker's name a piece's step keeps: code, from the ledger, never a model
 # A row's words are what the person reads in the picker, so the form refuses one too long to read there. How it is
 # worded else is theirs to judge in the picker. Words that stand whole in their request are their own, and are spared.
@@ -761,7 +762,7 @@ def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
                 "owner": "work",
                 "step": _step(step["words"], [part for part in parts if part not in risks]),
                 "predicts": "open" if opens else "fulfilled",
-                **({} if reach[k] else {"ask": words.LEDGER_EXTRA}),
+                **({} if reach[k] else {"ask": EXTRA}),
                 "ledger": {"step": k + 1, "rests": [{"kind": "item", "id": root} for root in reach[k]], "parts": parts},
             }
         )
@@ -806,11 +807,11 @@ def _ask(item: dict, roots: list, piece_asked: bool) -> Optional[str]:
     if item["check"] is not None and item["check"]["how"] == "person":
         return item["check"]["words"]
     if item["opening"]:
-        return words.LEDGER_OPENING
+        return OPENS
     if item["role"] == "unknown":
-        return words.LEDGER_UNKNOWN
+        return RISK
     if item["provenance"] == "proposed" and not roots and piece_asked:
-        return words.LEDGER_EXTRA
+        return EXTRA
     return None
 
 

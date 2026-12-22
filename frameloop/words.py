@@ -491,9 +491,9 @@ REVIEW_BROKEN = _said("review", "failed", "{error}")
 # The names built from the lists' words (`_said`): no sentence of their own, as the page tells the lists.
 COMPOSED = frozenset(
     {
-        *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "NOTHING_TICKED", "UNWRITTEN", "NOT_SHOWN"),
+        *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "UNWRITTEN", "NOT_SHOWN"),
         "AMEND_STALE",
-        *("CHANGED_SINCE_SHOWN", "NO_ITEM", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED"),
+        *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED"),
         *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_UNRUN", "MARKER_NOT_ALONE"),
         *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
         *("NOT_CARRIED", "UNDECLARED_HOW"),
@@ -782,10 +782,7 @@ PLAN_COUNTS = (
 )
 OPEN_PLANS = ("1 open plan", "{n} open plans")
 # The questions the build of a ledger puts to the person, each as a row's own.
-LEDGER_OPENING = "It cannot be checked in one go, so it stays open until it is opened into rows that can. OK?"
-LEDGER_UNKNOWN = "Nothing here can settle this, so it is closed by you, as a risk you take. OK?"
 RISK_TAKEN = "taken as a risk at approval, since nothing here could settle it"  # the ground of a piece so closed
-LEDGER_EXTRA = "Nothing you asked for rests under this row, so it is extra. Keep it?"
 # A plan proposed again with a task kept in its own words and the reason about it: the person may dismiss the mismatch.
 RECOIL_DISMISS = "The check found: {words}. Keep this row as it stands, closed by you?"
 # A task the person asked to close by the reason alone: nothing was found by a check, and the reason stands above.
@@ -801,25 +798,21 @@ RECOIL_DISMISSED = "dismissed at approval, {words}"  # the ground of a task so c
 APPROVE_REFUSED = "frame-loop: approve · nothing written · {why}"
 APPROVE_WHY = {
     "full": "frame full with {open}",
-    "whole": "a piece is approved whole",
+    "whole": "a plan is approved whole",
     "none": "no proposal {id}",
-    "unticked": "nothing ticked",
     "unwritten": "a folder linked or not writable",
     "unshown": "no digests shown",
     "changed": "proposal {id} changed after shown · shown again",
-    "no-item": "no such item {ticked}",
     "left-out": "would be left out · {fault}",
     "amended": "its plan changed after the amend",
 }
 FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])
 PIECE_WHOLE = APPROVE_REFUSED.format(why=APPROVE_WHY["whole"])
 NO_PROPOSAL = APPROVE_REFUSED.format(why=APPROVE_WHY["none"])
-NOTHING_TICKED = APPROVE_REFUSED.format(why=APPROVE_WHY["unticked"])
 UNWRITTEN = APPROVE_REFUSED.format(why=APPROVE_WHY["unwritten"])
 AMEND_STALE = APPROVE_REFUSED.format(why=APPROVE_WHY["amended"])
 NOT_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["unshown"])
 CHANGED_SINCE_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["changed"])
-NO_ITEM = APPROVE_REFUSED.format(why=APPROVE_WHY["no-item"])
 NOT_TAKEN = APPROVE_REFUSED.format(why=APPROVE_WHY["left-out"])
 # The person's own hand, refused where it may not write, the verb as the thing and why a name of HAND_WHY.
 HAND_REFUSED = "frame-loop: {verb} · refused · {why}"
@@ -830,7 +823,6 @@ HAND_LOCKED = HAND_REFUSED.format(verb="{verb}", why=HAND_WHY["lock"])
 SWITCHED = "frame-loop: check on"
 SWITCHED_OFF = "frame-loop: check off · commands still run"
 FILTERS_TRUSTED = "frame-loop: Git filters · trusted · snapshots run them"
-FILTERS_UNTRUSTED_NOW = "frame-loop: Git filters · not trusted · snapshots do not run them"
 ON = "on"
 OFF = "off"
 # The command line's usage, one line naming every verb, printed where it is given words it does not take; who may call
@@ -846,8 +838,8 @@ WORD_SET_ASIDE = "frame-loop: approvals and switch · kept by an earlier release
 # The band's look: the person's word as the band keeps it in the host's own store, held to what this machine holds.
 RESTORED = "frame-loop: {things} · put back"
 FAULTS += (RESTORED, WORD_SET_ASIDE)
-FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, NOTHING_TICKED, UNWRITTEN, NOT_SHOWN)
-FAULTS += (CHANGED_SINCE_SHOWN, NO_ITEM, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED)
+FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, UNWRITTEN, NOT_SHOWN)
+FAULTS += (CHANGED_SINCE_SHOWN, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED)
 FAULTS += (AMEND_STALE,)
 FAULTS += (NOT_TAKEN,)
 
@@ -1085,10 +1077,7 @@ TOLD = (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
         (PLAN_APPROVED, PLAN_ROW, PLAN_EXTRA, APPROVE_REFUSED, HAND_REFUSED)
         + (
-            LEDGER_OPENING,
-            LEDGER_UNKNOWN,
             RISK_TAKEN,
-            LEDGER_EXTRA,
             RECOIL_DISMISS,
             CLOSE_ASK,
             ACCEPT_ASK,
@@ -1098,7 +1087,6 @@ TOLD = (
             SWITCHED,
             SWITCHED_OFF,
             FILTERS_TRUSTED,
-            FILTERS_UNTRUSTED_NOW,
             ON,
             OFF,
         )
@@ -2033,10 +2021,6 @@ def no_proposal(name: str) -> str:
     return NO_PROPOSAL.format(id=name)
 
 
-def no_item(ticked: str) -> str:
-    return NO_ITEM.format(ticked=ticked)
-
-
 def not_taken(fault_said: str) -> str:
     """What the writer would make left out, its own fault after the refusal's, not said twice as frame-loop's."""
     return NOT_TAKEN.format(fault=fault_said.removeprefix(FAULT.split("{")[0]))
@@ -2077,7 +2061,7 @@ def switched(on: bool) -> str:
 
 
 def filters(on: bool) -> str:
-    return FILTERS_TRUSTED if on else FILTERS_UNTRUSTED_NOW
+    return FILTERS_TRUSTED if on else FILTERS_UNTRUSTED
 
 
 # The band's own fold of the person's request (hooks/band/frameloop.ts, labels `pastedLines` and `earlierLeftOut`),

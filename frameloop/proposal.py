@@ -206,7 +206,7 @@ def settled(project: Path, where: Path, held: dict) -> list[list[str]]:
             check = part.get("check") or {}
             asked = check.get("words") if check.get("how") == "person" else None
             if asked is None and part.get("role") == "unknown" and claim["predicts"] == "fulfilled":
-                asked = words.LEDGER_UNKNOWN  # a risk they took
+                asked = ledger.RISK  # a risk they took
             pair = [part["words"], asked]
             if asked is not None and part["words"] not in about and pair not in pairs:
                 pairs.append(pair)
@@ -898,10 +898,6 @@ def _picked(proposal: dict, ticked: list[int]) -> list[dict]:
     """The items the person picked: every one, since a piece is worked, checked and judged as one, and so is ticked
     whole."""
     items = proposal["items"]
-    if not ticked:
-        raise Refused(words.NOTHING_TICKED)
-    if any(not 0 <= n < len(items) for n in ticked):
-        raise Refused(words.no_item(",".join(map(str, ticked))))
     if sorted(ticked) != list(range(len(items))):  # each item once: a list that names one twice is no whole
         raise Refused(words.PIECE_WHOLE)
     return list(items)

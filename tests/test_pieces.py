@@ -309,7 +309,7 @@ class PieceProposalTests(unittest.TestCase):
         )
         built = next(each for each in ledger.proposal_of(held)["items"] if each["words"] == P)
         self.assertEqual(
-            {part["words"]: part.get("ask") for part in built["ledger"]["parts"]}, {R: None, extra: words.LEDGER_EXTRA}
+            {part["words"]: part.get("ask") for part in built["ledger"]["parts"]}, {R: None, extra: ledger.EXTRA}
         )
         self.assertEqual(len(scene.picked(held, "--ticked", "0,1")["written"]), 1)
         path = scene.project / ROOT

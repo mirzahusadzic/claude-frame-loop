@@ -31,7 +31,7 @@ PA = "The list keeps the order notes came in."
 PB = "Notes leave as files."
 SECOND_TASK = "Every note keeps its tags."
 THIRD_TASK = "The list can be searched."
-ASK = words.LEDGER_EXTRA  # what the picker asks of work no task needs
+ASK = ledger.EXTRA  # what the picker asks of work no task needs
 SHOWN = ("proposal", "shown", "check", "settled", "leaves", "revision")  # all the picker is given of a plan
 
 

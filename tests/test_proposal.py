@@ -484,8 +484,8 @@ class WriterTests(unittest.TestCase):
         )
         twice = words.plan_left_out(".frame/frame.json", words.LEDGER_ID_TWICE.format(id="Y"))  # no file to mend
         cases = {
-            "nothing ticked": (("--ticked", ""), words.NOTHING_TICKED),
-            "a tick naming no item": (("--ticked", "0,7"), words.no_item("0,7")),
+            "nothing ticked": (("--ticked", ""), words.PIECE_WHOLE),
+            "a tick naming no item": (("--ticked", "0,7"), words.PIECE_WHOLE),
             "a row whose id the root gave to another since it was kept": (("--ticked", "0"), twice),
         }
         for case, (given, said) in cases.items():
@@ -516,11 +516,11 @@ class AskTests(unittest.TestCase):
     def test_a_row_may_ask_the_person_one_line_and_the_frame_file_never_holds_it(self):
         scene = Scene(self)
         held = planned()
-        self.assertEqual(held["items"][0]["ask"], words.LEDGER_EXTRA)  # it rests on nothing the person asked for
+        self.assertEqual(held["items"][0]["ask"], ledger.EXTRA)  # it rests on nothing the person asked for
         said = scene.propose(plan())
         self.assertEqual(
             json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))["items"][0]["ask"],
-            words.LEDGER_EXTRA,
+            ledger.EXTRA,
         )
         broken = scene.propose({**held, "items": [{**held["items"][0], "ask": "two\nlines"}]})
         self.assertEqual(len(broken["faults"]), 1)

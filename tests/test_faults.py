@@ -254,7 +254,7 @@ class RefusalTests(unittest.TestCase):
         scene = Scene(self)
         kept = scene.propose(plan())
         said = scene.approving(kept["id"], "--ticked", "")[1]["said"]
-        self.assertEqual(said, "frame-loop: approve · nothing written · nothing ticked")
+        self.assertEqual(said, "frame-loop: approve · nothing written · a plan is approved whole")
 
     def test_the_persons_own_hand_is_refused_inside_a_hook(self):
         scene = shop(Scene(self), on=False)

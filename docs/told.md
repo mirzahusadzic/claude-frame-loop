@@ -535,10 +535,7 @@ I approved the plan: {counted}.
   {n}  Extra: {words}
 frame-loop: approve · nothing written · {why}
 frame-loop: {verb} · refused · {why}
-It cannot be checked in one go, so it stays open until it is opened into rows that can. OK?
-Nothing here can settle this, so it is closed by you, as a risk you take. OK?
 taken as a risk at approval, since nothing here could settle it
-Nothing you asked for rests under this row, so it is extra. Keep it?
 The check found: {words}. Keep this row as it stands, closed by you?
 Keep this row as it stands, closed by you?
 Accept this step as it stands, without a review?
@@ -548,7 +545,6 @@ dismissed at approval, {words}
 frame-loop: check on
 frame-loop: check off · commands still run
 frame-loop: Git filters · trusted · snapshots run them
-frame-loop: Git filters · not trusted · snapshots do not run them
 on
 off
 usage: hooks/hand.sh propose <file> [--again] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off | filters on|off | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
@@ -559,13 +555,11 @@ frame-loop: approvals and switch · kept by an earlier release · start afresh �
 
 ````text
 frame full with {open}
-a piece is approved whole
+a plan is approved whole
 no proposal {id}
-nothing ticked
 a folder linked or not writable
 no digests shown
 proposal {id} changed after shown · shown again
-no such item {ticked}
 would be left out · {fault}
 its plan changed after the amend
 ````

@@ -238,7 +238,7 @@ class HandTests(unittest.TestCase):
         scene.sent(ASKED)  # the person's request, as they sent it
         self.assertEqual(by_launcher("propose", str(held))[0], 0)
         nothing = by_launcher("approve", "1", "--ticked", "")  # as the band sends it with nothing ticked
-        self.assertEqual(nothing, (1, {"written": [], "approved": 0, "said": words.NOTHING_TICKED}))
+        self.assertEqual(nothing, (1, {"written": [], "approved": 0, "said": words.PIECE_WHOLE}))
         self.assertEqual((approval.approved(scene.where), (scene.project / ".frame").exists()), (set(), False))
         self.assertEqual(
             by_launcher("approve", "1", "--ticked", "0")[1]["approved"], len(approval.approved(scene.where))

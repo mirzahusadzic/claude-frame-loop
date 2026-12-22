@@ -659,7 +659,7 @@ class BuildTests(unittest.TestCase):
                 ("parts", None, "fulfilled", None),  # the list tests rest on it
                 ("work", None, "fulfilled", None),
                 ("work", None, "open", None),  # a part needs opening, another is an unknown
-                ("work", None, "fulfilled", words.LEDGER_EXTRA),  # nothing declared under it
+                ("work", None, "fulfilled", ledger.EXTRA),  # nothing declared under it
             ],
         )
         self.assertEqual([rows[said]["of"] for said in (STEP1, STEP2, STEP3)], [UP1, UP1, STEP3])
@@ -669,7 +669,7 @@ class BuildTests(unittest.TestCase):
             parts,
             {
                 STEP1: [("UP3", "You said order; I take it as the time added. OK?"), ("IM1", None)],
-                STEP2: [("UN1", words.LEDGER_UNKNOWN), ("CQ1", words.LEDGER_OPENING)],
+                STEP2: [("UN1", ledger.RISK), ("CQ1", ledger.OPENS)],
                 STEP3: [("XT1", None)],  # the piece is asked as extra whole, its part not again
             },
         )
@@ -772,7 +772,7 @@ class WrittenTests(unittest.TestCase):
         risky, _ = written(self, lay(full()["items"], steps))  # UN1 a risk alone in its piece, CQ1 opening another
         drafted = lay(full()["items"], steps, reason={"words": "The readers did not agree.", "about": UP2})
         again = risky.by_hand("show", risky.propose(drafted)["id"])[1]["settled"]
-        self.assertEqual(again, [asked, [UN1, words.LEDGER_UNKNOWN]])  # the risk taken, and the question
+        self.assertEqual(again, [asked, [UN1, ledger.RISK]])  # the risk taken, and the question
 
     def test_a_piece_and_its_rows_have_handles_and_a_row_above_them_none(self):
         scene, held = written(self)
