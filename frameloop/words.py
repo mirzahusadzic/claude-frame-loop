@@ -393,6 +393,9 @@ BLOCK_CLOSED = "{n} closed by you"  # in the head's count, the tasks the person 
 BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held open, in every state
 BLOCK_NO_PIECE = "no piece"  # beside a task no piece rests on
 BLOCK_DUE = "next turn's end"  # beside a row whose review is owed, and a task skipped as the check is switched on
+# Beside a row of a piece done that waits for its next done: the person's off stopped its review, or an earlier
+# release's check failed it, whose misses are read no more.
+NO_REVIEW_KEPT = "no review kept"
 # The same task as the session is told it, at its next prompt: the way on, and the close by the reason alone.
 CLOSE_WAY = "frame-loop: «{words}» · {state}"
 # A check read in the work that did not pass, with the handle `amend` takes to check it by a command instead.
@@ -401,6 +404,7 @@ AMEND_WAY = "frame-loop: «{words}» · to check it by a command, amend target {
 # two markers, the propose road and the close as it stands. Never again at a stop.
 NEXT_ACTS_HEAD = "frame-loop · next acts"
 NEXT_ACT = "  {state} → {act}"
+NOT_CARRIED = "no piece carried"  # its row of the table is found by this state, never by its place
 NEXT_ACTS = (
     ("a request for work with no approved plan for it", "propose before any edit"),
     (
@@ -414,7 +418,8 @@ NEXT_ACTS = (
         "command failed, exit <code>",
         "run the command yourself; then fix the work, or propose the plan again where the command is at fault",
     ),
-    ("no piece carried", "carry the piece before the edit"),
+    (NOT_CARRIED, "carry the piece before the edit"),
+    (f"not read, {NO_REVIEW_KEPT}", "declare the piece done again"),
     ("not read, next turn's end", "nothing: it is reviewed at the next turn's end"),
     ("not reviewed, <why>", "nothing: it never passed, and holds nothing; its next done asks again"),
     (
@@ -454,7 +459,7 @@ CARRIES_IDLE = FAULT.format(thing="«{words}»", reason="carried · nothing chan
 OUTSIDE_PLAN = "frame-loop · {n} {files} changed outside a task"
 NOT_LINKED = "frame-loop · {n} {files} changes weren’t linked to a task"
 FILE_ONE, FILE_MANY = "file", "files"
-UNDECLARED_HOW = "frame-loop ·" + NEXT_ACT.format(state=NEXT_ACTS[5][0], act=NEXT_ACTS[5][1])[1:]  # the table's row
+UNDECLARED_HOW = "frame-loop ·" + NEXT_ACT.format(state=NOT_CARRIED, act=dict(NEXT_ACTS)[NOT_CARRIED])[1:]
 # A piece declared done whose files a later change touched, or whose checks did not all hold, in the block's words;
 # and the files two pieces or more changed.
 PIECE_LINE = "frame-loop: piece «{words}» · {state} · {why}"
@@ -491,7 +496,7 @@ COMPOSED = frozenset(
         *("CHANGED_SINCE_SHOWN", "NO_ITEM", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED"),
         *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_UNRUN", "MARKER_NOT_ALONE"),
         *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
-        "UNDECLARED_HOW",
+        *("NOT_CARRIED", "UNDECLARED_HOW"),
         "NO_TIME",
         "NO_WORK",
         "TAKEN_OVER",
@@ -967,6 +972,7 @@ TOLD = (
             BLOCK_GOES_ON,
             BLOCK_NO_PIECE,
             BLOCK_DUE,
+            NO_REVIEW_KEPT,
         )
         + (
             BLOCK_CHECKS,
@@ -1931,7 +1937,7 @@ def shell_elsewhere(folder: str, project: str) -> str:
 def strayed(paths: list[str]) -> str:
     """A call's own change while no piece was carried, as that call's result tells it, for the session alone: how many
     files, the precise reason, as its next act names it, and which."""
-    return SEP.join([outside_plan(len(paths)), NEXT_ACTS[5][0], listed(paths)])
+    return SEP.join([outside_plan(len(paths)), NOT_CARRIED, listed(paths)])
 
 
 def piece_unjudged(said: str) -> str:

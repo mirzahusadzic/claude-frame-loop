@@ -1,0 +1,4 @@
+{"input": "claim", "trial": "baseline", "observation": "no", "share": 1.0}
+{"input": "claim", "trial": "repeat", "observation": "no", "share": 1.0}
+{"input": "claim", "trial": "ablation", "observation": "no", "share": 1.0}
+{"input": "claim", "trial": "input-inversion", "observation": "no", "share": 1.0}

@@ -1,0 +1,319 @@
+{
+ "kind": "piece",
+ "place": "",
+ "title": "Notes",
+ "items": [
+  {
+   "words": "Notes stay in order.",
+   "of": "Notes stay in order.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "T1",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "Notes are found by a word.",
+   "of": "Notes are found by a word.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "T2",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "Notes can be named.",
+   "of": "Notes can be named.",
+   "narrows": null,
+   "owner": "parts",
+   "step": null,
+   "predicts": "fulfilled",
+   "ledger": {
+    "id": "T3",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": []
+   }
+  },
+  {
+   "words": "Notes keep their order as they come.",
+   "of": "Notes stay in order.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "A new note goes after the last one."
+    ],
+    "reversal": {
+     "words": "It is not so that Notes keep their order as they come.",
+     "lines": [
+      "It is not so that A new note goes after the last one."
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 1,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "parts": [
+     {
+      "id": "R1",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "T1"
+       }
+      ],
+      "words": "A new note goes after the last one.",
+      "check": {
+       "how": "seen",
+       "words": "A new note goes after the last one."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "words": "A search gives each note that holds a word.",
+   "of": "Notes are found by a word.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "A word gives the notes that hold it."
+    ],
+    "reversal": {
+     "words": "It is not so that A search gives each note that holds a word.",
+     "lines": [
+      "It is not so that A word gives the notes that hold it."
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 2,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T2"
+     }
+    ],
+    "parts": [
+     {
+      "id": "R2",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "T2"
+       }
+      ],
+      "words": "A word gives the notes that hold it.",
+      "check": {
+       "how": "seen",
+       "words": "A word gives the notes that hold it."
+      }
+     }
+    ]
+   }
+  },
+  {
+   "words": "A note is given a name as it comes.",
+   "of": "Notes can be named.",
+   "narrows": null,
+   "owner": "work",
+   "step": {
+    "maker": "ledger",
+    "lines": [
+     "A new note is named."
+    ],
+    "reversal": {
+     "words": "It is not so that A note is given a name as it comes.",
+     "lines": [
+      "It is not so that A new note is named."
+     ]
+    }
+   },
+   "predicts": "fulfilled",
+   "ledger": {
+    "step": 3,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T3"
+     }
+    ],
+    "parts": [
+     {
+      "id": "R3",
+      "layer": "implementation",
+      "role": "implementation",
+      "provenance": "proposed",
+      "status": "proposed",
+      "rests": [
+       {
+        "kind": "item",
+        "id": "T3"
+       }
+      ],
+      "words": "A new note is named.",
+      "check": {
+       "how": "seen",
+       "words": "A new note is named."
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "holds": [],
+ "reason": null,
+ "found": [],
+ "ledger": {
+  "asked": "Keep the notes in the order they came, and check it all. Notes stay in order. Notes are found by a word. Notes can be named.",
+  "laid": "62380b80e20f88d8c3bc4e23918d1bfa18141641d8be5c3582efcf5f6fc540f0",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes stay in order.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "R1",
+    "words": "A new note goes after the last one.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen",
+     "words": "A new note goes after the last one."
+    },
+    "opening": false
+   },
+   {
+    "id": "T2",
+    "words": "Notes are found by a word.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "R2",
+    "words": "A word gives the notes that hold it.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T2"
+     }
+    ],
+    "check": {
+     "how": "seen",
+     "words": "A word gives the notes that hold it."
+    },
+    "opening": false
+   },
+   {
+    "id": "T3",
+    "words": "Notes can be named.",
+    "layer": "user_posture",
+    "role": "commitment",
+    "provenance": "declared",
+    "status": "established",
+    "rests": [],
+    "check": null,
+    "opening": false
+   },
+   {
+    "id": "R3",
+    "words": "A new note is named.",
+    "layer": "implementation",
+    "role": "implementation",
+    "provenance": "proposed",
+    "status": "proposed",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T3"
+     }
+    ],
+    "check": {
+     "how": "seen",
+     "words": "A new note is named."
+    },
+    "opening": false
+   }
+  ],
+  "order": [
+   {
+    "words": "Notes keep their order as they come.",
+    "carries": [
+     "R1"
+    ]
+   },
+   {
+    "words": "A search gives each note that holds a word.",
+    "carries": [
+     "R2"
+    ]
+   },
+   {
+    "words": "A note is given a name as it comes.",
+    "carries": [
+     "R3"
+    ]
+   }
+  ]
+ },
+ "id": "1"
+}

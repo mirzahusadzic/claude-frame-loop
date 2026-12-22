@@ -193,7 +193,8 @@ What a row or a task can read, and when:
 - **About this row and this work.** It counts only where it answered for this row, in this plan, over this piece's work
   as it now stands.
 - **A pass from before an upgrade.** A row that passed under an earlier release's check stays passed while its piece's
-  work stands as it was done. A row that had not passed is reviewed at its piece's next done.
+  work stands as it was done. A row that had not passed is told with «no review kept», and is reviewed at its piece's
+  next done.
 - <a id="n21"></a>**A task passes once every piece under it has passed.** It takes no call of its own, since you approved
   those pieces as what the task needs, and it falls with any of them. Where some of them were not reviewed, it reads
   "not reviewed", never passed.
@@ -283,7 +284,7 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 | Later pieces rewrote every line it changed | not reviewed | once its lines are made again and it is declared done |
 | The turn ran out of time, another turn's end held the check, or the session closed on it | not read | at the next turn's end |
 | It was done with the check off | not read | at the first turn's end with the check on |
-| You switched the check off while it ran | not read | at its next done |
+| You switched the check off while it ran | not read, «no review kept» | at its next done |
 | Its code change is over 256 KB | open | never as it is |
 
 - <a id="n24"></a>**A check that could not run is owed to the next turn's end.** The turn says

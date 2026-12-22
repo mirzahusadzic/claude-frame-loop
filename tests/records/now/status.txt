@@ -39,7 +39,7 @@ At the root:
 - passed: The test suite covers the new day flag.
   handle: 3a4f5b
 - open: The clock has a --doy flag that prints the day of the year as a number.
-- not read: The clock reports how far into the year today is when asked with --doy.
+- not read: The clock reports how far into the year today is when asked with --doy. · no review kept
   handle: 78a892
 - passed: The test suite fails if the day-of-year answer goes wrong.
   handle: af4395

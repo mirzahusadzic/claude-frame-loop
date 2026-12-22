@@ -1,0 +1,88 @@
+{
+ "name": "reading-6ff866c2edae2046-59b36680d505198e98b48fdfcbdffc28",
+ "relation": "the claim is stated by the lines of the account",
+ "locus": "a claim of the person's, and the lines it is held against",
+ "role": "a reader without reasoning, holding a claim against the lines of an account, in one turn",
+ "grain": "one claim at one place of the project",
+ "purpose": "tell whether a claim rests on the lines it is held against, by fixed trials",
+ "trajectory": "the claim, the lines, the reader's answer",
+ "crossing": "the claim's tension in the frame, and the person's tick",
+ "promise": "a claim rests only on what its lines say, never on the agent's word",
+ "baseline": "the lines as they stand; nothing changed",
+ "body": {
+  "spans": [
+   {
+    "id": "a1-1",
+    "kind": "account",
+    "text": "The line changes how notes are kept.",
+    "source": {
+     "sha256": "edc96ca21c61e94752ab9c5737584de69a2c6268a4a80b45fc1687e417d2f748",
+     "from": "ec53d52b6586e88f6593e55258b86704d665ca1c..f472dfc4d0c80b2babb1293e387ce4c6c1b78c14"
+    }
+   },
+   {
+    "id": "a1-2",
+    "kind": "account",
+    "text": "A test lists them.",
+    "source": {
+     "sha256": "695b23dc1ff61b7fe5da3aecd936a221ccf9dca98762fe42413ec62d8f1e3013",
+     "from": "ec53d52b6586e88f6593e55258b86704d665ca1c..f472dfc4d0c80b2babb1293e387ce4c6c1b78c14"
+    }
+   },
+   {
+    "id": "a1f",
+    "kind": "files",
+    "text": "Files of the change in the root: added keep.py.",
+    "source": {
+     "sha256": "05d10d93ad5d5d3fe986f8799aa95a443a0e2636837874b2ee1e692956b038be",
+     "from": "ec53d52b6586e88f6593e55258b86704d665ca1c..f472dfc4d0c80b2babb1293e387ce4c6c1b78c14"
+    }
+   }
+  ]
+ },
+ "anchors": [
+  "a1-1",
+  "a1-2"
+ ],
+ "inputs": [
+  {
+   "id": "claim",
+   "text": "Claim: the work fulfils this requirement: A new note goes after the last one."
+  }
+ ],
+ "observe": {
+  "labels": [
+   "yes",
+   "no",
+   "unclear"
+  ],
+  "instruction": "You are given the account of a change, a line for each thing it made the software do, with the files each change touched; then a claim. Read only the account. Answer yes if its lines state what the claim says, no if they state something that contradicts it, and unclear if they do not settle it. A thing the account leaves out makes the answer unclear. Do not use what you know or guess of any software or project. Answer with the label alone."
+ },
+ "interventions": {
+  "repeat": true,
+  "ablation": true,
+  "inputInversion": {
+   "the work fulfils this requirement": "no line of the account tells this requirement"
+  }
+ },
+ "allowed": {
+  "ablation": [
+   "no",
+   "unclear"
+  ],
+  "inputInversion": [
+   "no"
+  ]
+ },
+ "standing": {
+  "quorum": 3,
+  "agree": 2,
+  "most": 2
+ },
+ "carriage": "listed",
+ "battery": {
+  "kind": "unified",
+  "model": "openrouter/openai/gpt-6-luna",
+  "reasoning": "none"
+ }
+}

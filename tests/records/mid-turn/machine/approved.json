@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "ticked": [
+  "25809691c91278a8b65649f44c6afa5abd0f7bfd5ab76fef49ab48f93575df47",
+  "262446853ac9028daf01509adf8958d9e3bf6ae8a99441114e0936a5697d9c87",
+  "5cf860ae04c07b0d7f4f9f8335674566bc2a99be9620fca97b9e12798189f933",
+  "8af4df06272a296d5bb6def7bd67f8e830eba73447b48980153ef6f12098ea4c",
+  "8f9d0c1bb66e76753488d36213e0133075c86f110680cd06bcafa1ee36e9ab40",
+  "e0b5cbff108427523fd36e4f8bb7298e4379b3dd9db091674dfcfa7eb036bdc1"
+ ],
+ "sets": {
+  "": {
+   "claims": [
+    "Notes stay in order.",
+    "Notes are found by a word.",
+    "Notes can be named.",
+    "Notes keep their order as they come.",
+    "A search gives each note that holds a word.",
+    "A note is given a name as it comes."
+   ],
+   "holds": []
+  }
+ }
+}

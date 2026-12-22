@@ -39,6 +39,7 @@ NEXT_ACT · test_hooks.StartTests
   not done → declare the piece done · test_hooks.StartTests
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault · test_hooks.StartTests
   no piece carried → carry the piece before the edit · test_hooks.StartTests
+  not read, no review kept → declare the piece done again · test_old_miss.OldMissTests
   not read, next turn's end → nothing: it is reviewed at the next turn's end · unassigned
   not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again · unassigned
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review · unassigned
@@ -133,6 +134,7 @@ BLOCK_CLOSED · test_judged.OneTurnTests
 REVIEW_TOO_LARGE · test_unreviewed.LargeTests
 BLOCK_NO_PIECE · test_judged.OneTurnTests
 BLOCK_DUE · test_records.StateTests
+NO_REVIEW_KEPT · test_old_miss.OldMissTests
 BLOCK_PIECE_FAILED · test_rest.PieceStateTests
 SAID · unassigned
 DATA · unassigned

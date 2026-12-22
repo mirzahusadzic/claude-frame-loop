@@ -1,0 +1,36 @@
+{
+ "version": 2,
+ "before": "f472dfc4d0c80b2babb1293e387ce4c6c1b78c14",
+ "after": "2838261263ddb1c2ae400ad46f01d51519db9c9f",
+ "rules": "209a27660a29e37c25df23fe48212c8b380bce79f67e2e014329067f5b11f66f",
+ "claims": [
+  "The line changes how notes are kept.",
+  "A test lists them."
+ ],
+ "pages": [
+  null,
+  null
+ ],
+ "scope": [
+  [
+   "find.py"
+  ],
+  null
+ ],
+ "files": {
+  "added": [
+   "find.py"
+  ]
+ },
+ "cut": null,
+ "model": "claude-opus-5-5",
+ "calls": 1,
+ "dropped": [],
+ "sent": [],
+ "stripped": {
+  "exact": [
+   "find.py"
+  ]
+ },
+ "untold": []
+}

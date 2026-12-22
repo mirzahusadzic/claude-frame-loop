@@ -95,6 +95,7 @@ frame-loop · next acts
   not done → declare the piece done
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
   no piece carried → carry the piece before the edit
+  not read, no review kept → declare the piece done again
   not read, next turn's end → nothing: it is reviewed at the next turn's end
   not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
@@ -270,6 +271,7 @@ check off
 Claude goes on with these.
 no piece
 next turn's end
+no review kept
 commands {n} of {m}
 not done
 command failed

@@ -170,6 +170,8 @@ class SwitchedOffTests(unittest.TestCase):
         self.assertNotIn("owed", turn)  # nothing owed for it
         self.assertIn(words.read_line(P, "unread", "fulfilled", words.STOPPED), turn["aside"])
         self.assertNotIn(words.STOPPED, told.split("\n")[0])
+        scene.by_hand("switch", "on")  # on again, no turn's end reviews it: the status says none is kept
+        self.assertIn(f"{P}{words.SEP}{words.NO_REVIEW_KEPT}", scene.by_hand("status")[1])
 
     def test_an_off_another_hand_writes_stops_the_run_too_but_is_named_theirs_and_leaves_its_rows_owed(self):
         scene, handle = judging(self)

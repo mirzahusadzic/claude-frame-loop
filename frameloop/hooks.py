@@ -1777,19 +1777,24 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
 
 def _status_why(seen: Seen, key: tuple, owed: set) -> Optional[str]:
     """Why a row the status tells as not read or not reviewed is not, so no row stands without a state or a reason:
-    its step not done, its review owed to the next turn's end, later work that took its lines over, or why no review
-    could answer for it. The check off is said in the status's head; any other row needs no reason."""
-    if seen.shown[key].tension == "unreviewed":
-        now = seen.pieces.get(key)
-        claim = next(each for each in seen.tree.frames[key[0]]["claims"] if claims.row_id(key[0], each) == key[1])
+    its step not done, its review owed to the next turn's end, later work that took its lines over, no review kept
+    for a step done, which waits for its next done, or why no review could answer for it. The check off is said in the
+    status's head; any other row needs no reason."""
+    tension, now = seen.shown[key].tension, seen.pieces.get(key)
+    claim = next(each for each in seen.tree.frames[key[0]]["claims"] if claims.row_id(key[0], each) == key[1])
+    if tension == "unreviewed":
         if recoil.accepted(claim):
             return words.ACCEPTED_WHY
         return now.answer["why"] if now is not None and now.answer is not None else None
-    why = _why_unread(seen, key, {}) if seen.shown[key].tension == "unread" else None
+    if tension != "unread":
+        return None
+    why = _why_unread(seen, key, {})
     if why == "undone":
         return words.NOT_READ_STATES["undone"]
-    if key in owed and seen.shown[key].tension == "unread":
+    if key in owed:
         return words.BLOCK_DUE
+    if why is None and now is not None and claim["step"] is not None:
+        return words.NO_REVIEW_KEPT
     return why if why not in (None, "off", words.NO_WORK) else None
 
 
