@@ -944,7 +944,7 @@ test('Found cuts a path in wide characters to its column in cells, at a slash, a
   }
 })
 
-test('a plan laid out again shows each row that would leave, one line a row', () => {
+test('a plan laid out again shows each row that would leave under one question', () => {
   const labels = (id: string) => ({ id, layer: 'implementation', role: 'implementation', provenance: 'proposed', status: 'proposed', rests: [] })
   const left = [
     'Notes carry the time they were added.',
@@ -967,13 +967,14 @@ test('a plan laid out again shows each row that would leave, one line a row', ()
   const o = { ...opened(raw), leaves: left, reads: { parts: 1, tasks: 0, calls: 12 }, group: 'decide' as const, cursor: 'l0' }
   assert.deepEqual(plain(paneScreen(o, 81, 30, 'shop', '', false, true)), [
     ' frame-loop · pick · shop',
-    ' ❯ 1: Decide 3    2: Work 2    3: Checks 1',
+    ' ❯ 1: Decide 1    2: Work 2    3: Checks 1',
     ' Asked again because: The order comes from the file, not the clock.',
     ' You take on by approving',
-    ' ❯ Left out: Notes carry the time they were added. OK?                   │ Review',
-    '   Left out: The time tests pass. OK?                                    │ Review',
-    '   Left out: Each note shows the time it was added beside its title in   │ Review',
-    '             the list. OK?                                               │',
+    ' ❯ Left out: 3 rows you approved. OK?                                    │ Review',
+    '     ↳ Notes carry the time they were added.                             │',
+    '     ↳ The time tests pass.                                              │',
+    '     ↳ Each note shows the time it was added beside its title in the     │',
+    '       list.                                                             │',
     '   OK, build it',
     '',
     ' y yes · n no · enter change · 1–3 groups · h help · esc close',

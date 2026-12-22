@@ -637,6 +637,7 @@ Found:
 Your words: 
 No task is made of them. Leave them out?
 Left out: 
+{n} rows you approved.
 Close the plan of «{words}» as it stands, to make room?
 Split «{words}» into smaller steps, as it is too large to review?
 without a review?

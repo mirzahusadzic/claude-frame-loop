@@ -152,8 +152,14 @@ export const step = (s: Picker, e: Event): Step => {
         const group = firstGroup({ ...fresh, answered })
         return set({ ...fresh, answered, group, cursor: openCursor({ ...fresh, answered, group }) }, [{ kind: 'focus' }])
       }
-      const kept = stopsOf(next).includes(o.changing) ? next : { ...next, changing: '', typed: '' }
-      return set({ ...kept, cursor: cursorIn(kept, o.cursor) })
+      // the same plan over a frame that moved: a yes stands only on the row as it was answered, and a row that asks now
+      // and did not then takes the cursor, so no OK stands over a question unseen
+      const was = new Map(rowsOf(o).map(r => [r.id, answerKey(r)])), now = rowsOf(next)
+      const answered = o.answered.filter(id => now.some(r => r.id === id && answerKey(r) === was.get(id)))
+      const held = { ...next, answered, ...(stopsOf(next).includes(o.changing) ? {} : { changing: '', typed: '' }) }
+      const asks = toReview(held).find(r => !toReview(o).some(before => before.id === r.id))
+      if (asks) return set({ ...held, group: 'decide', cursor: asks.id, details: '', changing: '', typed: '' }, [{ kind: 'focus' }])
+      return set({ ...held, cursor: cursorIn(held, o.cursor) })
     }
     case 'written':
       if (e.id !== o.id) return same_
@@ -260,7 +266,7 @@ export const paneKey = (s: Picker, key: string): Event | null => {
 // number in the picker, without the picker's own words around it, as their plan numbers their rows.
 export const answersTold = (o: Open): string[] => {
   const told = o.proposal.kind === 'close' ? numberedClosed : numberedYes // a close asks each task the same question
-  const yes = rowsOf(o).filter(r => o.answered.includes(r.id)).map(told)
+  const yes = rowsOf(o).filter(r => o.answered.includes(r.id)).flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [told(r)]))
   return yes.length ? [LABELS.answeredYes, ...yes] : []
 }
 // A task the person closed as it stands: its own words, and that it is closed by them, as the picker numbered it; a
@@ -274,7 +280,6 @@ const ASKED_LEAD = [LABELS.extra, LABELS.staysOpen]
 const ASKED_END = [LABELS.isOk, LABELS.keepIt]
 const numberedYes = (r: RowView): string => {
   if (r.text.startsWith(LABELS.yourWords)) return `      ${LABELS.leftOut}${r.text.slice(LABELS.yourWords.length)}` // their words, left out
-  if (r.text.startsWith(LABELS.leftOut)) return `      ${r.text.endsWith(` ${LABELS.isOk}`) ? r.text.slice(0, -LABELS.isOk.length - 1) : r.text}` // an omitted row, left out
   const [, number, text] = NUMBERED.exec(r.text) ?? ['', '', r.text]
   let said = (r.notes[0] ?? text).trim()
   const lead = ASKED_LEAD.find(l => said.startsWith(l))
@@ -305,7 +310,8 @@ export const pickerTold = (s: Picker): string[] =>
 // with it. A line they send at the host's prompt is a change to the whole, `whole`.
 // The change OK sends where rows are marked no: the lead, then each row they said no to, quoted, in their order.
 export const declineText = (o: Open): string =>
-  [LABELS.noTo, ...[...rowsOf(o), ...groupRows(o, 'checks')].filter(r => r.status === 'No' && !r.close).map(r => `«${r.text.replace(/^\s*\d+[a-z]?\s+/, '').trim()}»`)].join('\n')
+  [LABELS.noTo, ...[...rowsOf(o), ...groupRows(o, 'checks')].filter(r => r.status === 'No' && !r.close)
+    .flatMap(r => (r.leave ? r.leave.map(each => `${LABELS.leftOut}${each}`) : [r.text.replace(/^\s*\d+[a-z]?\s+/, '').trim()])).map(each => `«${each}»`)].join('\n')
 export const changeTold = (o: Open, whole = false): string[] => {
   const row = whole ? undefined : groupRows(o).find(r => r.id === o.changing)
   const to = row ? `${o.id}, ${LABELS.row} “${row.text}”` : o.id

@@ -366,6 +366,7 @@ OK? · view.spec.ts › an unknown part asks to be taken as a risk you take, and
 Found:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
 Your words:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
 Left out:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
+{n} rows you approved. · unassigned
 Close the plan of «{words}» as it stands, to make room? · picker.spec.ts › a plan past the two open asks to close each, n keeping one open, a yes making room, and OK sends the closes
 Split «{words}» into smaller steps, as it is too large to review? · picker.spec.ts › a split of a step too large to review asks as one row under what the person takes on, and no sends it back
 without a review? · picker.spec.ts › a step accepted without a review is told as not reviewed, never as closed

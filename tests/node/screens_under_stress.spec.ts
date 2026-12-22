@@ -299,26 +299,21 @@ test('twenty-five questions are each a stop answered in sequence until OK is off
   }
 });
 
-test('fifteen omitted rows are each Review grouped with the obligations', () => {
+test('fifteen omitted rows are one Review grouped with the obligations', () => {
   const leaves = Array.from({ length: 15 }, (_, i) => `Omitted row number ${i} says notes carry the time.`);
   const o0 = opened(proposal('leaves15'));
   const o: Open = { ...o0, leaves, group: 'decide', cursor: 'l0' };
   const rows = withRows(o);
   const left = rows.filter((r) => (r as any).leave);
-  assert.equal(left.length, 15, 'fifteen leaves');
+  assert.equal(left.length, 1, 'one question');
+  assert.deepEqual((left[0] as any).leave, leaves, 'for all fifteen');
   for (const r of left) assert.equal(r.status, 'Review', `${r.id} must answer`);
-  assert.equal(new Set(left.map((r) => r.id)).size, 15, 'no duplicate leave id');
-  assert.equal(new Set(leaves).size, 15, 'no duplicate leave words');
   const decide = groupRows(o, 'decide');
   for (const r of left) assert.ok(decide.some((d) => d.id === r.id), `${r.id} grouped in Decide`);
   const asked = decide.filter((r) => !((r as any).leave) && r.status === 'Review');
   assert.ok(asked.length > 0, 'obligations stay with leaves');
-  assert.equal(decide.filter((r) => (r as any).leave).length, 15, 'count equals fifteen');
-  let cur = o;
-  for (let i = 0; i < 15; i++) {
-    assert.ok(stopsOf(cur).includes(cur.cursor), `${cur.cursor} reachable`);
-    cur = run([{ type: 'go', stop: `l${i}` }, { type: 'yes' }], { open: cur, waiting: [], told: [], ever: true, closing: '' }).state.open!;
-  }
+  assert.ok(stopsOf(o).includes(o.cursor), `${o.cursor} reachable`);
+  const cur = run([{ type: 'go', stop: 'l0' }, { type: 'yes' }], { open: o, waiting: [], told: [], ever: true, closing: '' }).state.open!;
   assert.equal(withRows(cur).filter((r) => r.status === 'Review').length, groupRows(cur, 'decide').filter((r) => r.status === 'Review').length, 'counts match rows');
   assertWidths(visible(o, 78), effective(78), 'leaves78');
   const sc = screen(o, 78, 'notes', '', false, true);

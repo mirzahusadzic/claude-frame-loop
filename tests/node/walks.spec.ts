@@ -73,9 +73,7 @@ const legacyRowsOf = (o: Open): RowView[] => {
   p.found.forEach((f, i) => {
     if (f.declared && !f.rested) rows.push(row(`y${i}`, `${LABELS.yourWords}${shown(f.words)}`, [LABELS.noTask], []))
   })
-  ;(o.leaves ?? []).forEach((said, i) => {
-    rows.push({ ...row(`l${i}`, `${LABELS.leftOut}${withAsk(shown(said), LABELS.isOk)}`, [], [], true), leave: true as const })
-  })
+  for (const said of o.leaves ?? []) rows.push({ ...row('l0', `${LABELS.leftOut}${withAsk(shown(said), LABELS.isOk)}`, [], [], true), leave: [said] })
   return rows
 }
 

@@ -67,6 +67,7 @@ export const LABELS = {
   yourWords: 'Your words: ',
   noTask: 'No task is made of them. Leave them out?',
   leftOut: 'Left out: ',
+  leftOutRows: '{n} rows you approved.', // several, asked in one question
   // a plan past the two a frame holds open: one row for each open plan, n keeping that plan open
   closePlan: 'Close the plan of «{words}» as it stands, to make room?',
   // a plan laid out again to split a step held as too large to review: its smaller steps take that step's place

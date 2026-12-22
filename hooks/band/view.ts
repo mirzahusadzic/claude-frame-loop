@@ -40,11 +40,13 @@ export type Status = '' | 'Review' | 'Yes' | 'No'
 // `risk`: an unknown the person takes on by approving, answered yes as any question. `files`: in Found, the files an
 // item rests on, drawn at the right.
 export type RowView = {
-  id: string; text: string; status: Status; notes: string[]; details: string[]; hang?: number; before?: boolean; risk?: true; leave?: true; files?: string[]
+  id: string; text: string; status: Status; notes: string[]; details: string[]; hang?: number; before?: boolean; risk?: true; files?: string[]
+  leave?: string[] // the rows a plan leaves out, all of them behind its one question
   close?: string // the plan a close row would close as it stands
   split?: true // the row that asks to split a step too large to review
 }
 
+const LEAVES = 4 // the rows left out that stand under their question; past them, how many more
 const isOn = (o: Open) => o.check === 'on'
 // Whether a task's words stand whole in the person's request, compared as typed: in any case, spaces run together,
 // with no stop at the end, as the ledger spares their own words (`ledger._plain`).
@@ -163,10 +165,15 @@ export const rowsOf = (o: Open): RowView[] => {
   })
   // a step too large to review, split into the smaller ones laid out here
   if (p.split) rows.push({ ...row('s0', LABELS.splitStep.replace('{words}', shown(p.split)), [], [], true), split: true as const })
-  // each omitted row, as `show` read it: one row to leave out, answered yes like any question the person takes on
-  ;(o.leaves ?? []).forEach((said, i) => {
-    rows.push({ ...row(`l${i}`, `${LABELS.leftOut}${withAsk(shown(said), LABELS.isOk)}`, [], [], true), leave: true as const })
-  })
+  // the rows it leaves out, as `show` read them: one question for them all, answered yes like any the person takes on,
+  // the first of them under it with how many more, which d shows under those
+  const leave = (o.leaves ?? []).map(shown)
+  if (leave.length) {
+    const more = leave.length - LEAVES
+    const text = leave.length > 1 ? LABELS.leftOutRows.replace('{n}', String(leave.length)) : leave[0]!
+    const notes = leave.length > 1 ? [...leave.slice(0, LEAVES), ...(more > 0 ? [`${LABELS.cutMore}${more}`] : [])] : []
+    rows.push({ ...row('l0', `${LABELS.leftOut}${withAsk(text, LABELS.isOk)}`, notes, leave.slice(LEAVES), true), leave })
+  }
   // a plan past the two a frame holds open: each open plan it may close, yes closing it, no keeping it open
   ;(p.closes ?? []).forEach((c, i) => {
     rows.push({ ...row(`x${i}`, LABELS.closePlan.replace('{words}', shown(c.words)), [], [], true), close: c.plan })
@@ -187,8 +194,9 @@ const beforeOf = (o: Open, h: Hold): string[] => {
   const gone = old.filter(b => !now.some(like(b)))[now.filter(b => !old.some(like(b))).indexOf(h)]
   return gone ? [`${LABELS.revision.replaces}${checkText(gone)}`] : []
 }
-// A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged.
-export const answerKey = (r: RowView) => `${r.text}\n${r.notes[0] ?? ''}`
+// A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged; for the
+// rows left out, every one of them.
+export const answerKey = (r: RowView) => [r.text, ...(r.leave ?? [r.notes[0] ?? ''])].join('\n')
 // The rows under review this proposal answers yes by what a proposal it took the place of answered, and each question
 // the person already said yes to in the plan they approved.
 export const carried = (o: Open): string[] =>
@@ -202,7 +210,7 @@ export const GROUPS: readonly Group[] = ['decide', 'work', 'found', 'checks']
 export const groupOf = (o: Open): Group => (o.group && o.group !== 'decide' && groupRows(o, o.group).length ? o.group : 'decide')
 // A risk the person takes, which they answer yes as any question, drawn under «You take on by approving».
 export const isRisk = (r: RowView) => !!r.risk
-// An omitted row, which they answer yes as any question, drawn after every risk under the same heading.
+// The rows left out, which they answer yes as any question, drawn after every risk under the same heading.
 export const isLeave = (r: RowView) => !!r.leave
 // What the person takes on by approving, under its own heading in Decide: a step split, a risk, a row left out, a
 // plan closed
