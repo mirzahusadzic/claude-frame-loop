@@ -279,7 +279,7 @@ const NUMBERED = /^\s*(\d+[a-z]?)\s+([\s\S]*)$/
 const ASKED_LEAD = [LABELS.extra, LABELS.staysOpen]
 const ASKED_END = [LABELS.isOk, LABELS.keepIt]
 const numberedYes = (r: RowView): string => {
-  if (r.text.startsWith(LABELS.yourWords)) return `      ${LABELS.leftOut}${r.text.slice(LABELS.yourWords.length)}` // their words, left out
+  if (r.later) return `      ${LABELS.leftOut}${r.later}` // nothing planned for it, left for later
   const [, number, text] = NUMBERED.exec(r.text) ?? ['', '', r.text]
   let said = (r.notes[0] ?? text).trim()
   const lead = ASKED_LEAD.find(l => said.startsWith(l))
@@ -311,7 +311,7 @@ export const pickerTold = (s: Picker): string[] =>
 // The change OK sends where rows are marked no: the lead, then each row they said no to, quoted, in their order.
 export const declineText = (o: Open): string =>
   [LABELS.noTo, ...[...rowsOf(o), ...groupRows(o, 'checks')].filter(r => r.status === 'No')
-    .flatMap(r => (r.leave ? r.leave.map(each => `${LABELS.leftOut}${each}`) : [r.text.replace(/^\s*\d+[a-z]?\s+/, '').trim()])).map(each => `«${each}»`)].join('\n')
+    .flatMap(r => (r.leave ? r.leave.map(each => `${LABELS.leftOut}${each}`) : r.later ? [`${r.later} ${LABELS.noTask}`] : [r.text.replace(/^\s*\d+[a-z]?\s+/, '').trim()])).map(each => `«${each}»`)].join('\n')
 export const changeTold = (o: Open, whole = false): string[] => {
   const row = whole ? undefined : groupRows(o).find(r => r.id === o.changing)
   const to = row ? `${o.id}, ${LABELS.row} “${row.text}”` : o.id

@@ -473,11 +473,6 @@ class FormTests(unittest.TestCase):
                 fault("ledger.order[1].carries[0]", "carried-once", "R"),
             ),
             "work no step carries": ([r, cmd], [(STEP1, ["R"])], fault("ledger.items[1]", "uncarried", "C")),
-            "a task no work rests on": (  # it would stay open for good, so the session lays it out again
-                [r, declared("D", UP2), {**cmd, "rests": [on_item("D")]}, declared("E", UP1)],
-                [(STEP1, ["R", "C"])],
-                fault("ledger.items[3]", "uncarried", "E"),
-            ),
             "a step whose words are no text": ([r], [(5, ["R"])], fault("ledger.order[0].words", "line", 5)),
             "items resting on each other": (
                 [{**r, "rests": [on_item("C")]}, {**cmd, "rests": [on_item("R")]}],
@@ -513,17 +508,13 @@ class FormTests(unittest.TestCase):
         long = "The list shows every note in the order it was added, " + "and keeps it so " * 3 + "for good."
         items = [
             declared("UP1", UP1),
-            declared("UP2", UP2),
             entry("R", long, rests=[on_item("UP1")]),
             entry("C", "The list tests pass.", by_command("Run them.", "exit 0"), [on_item("UP1")]),
         ]
-        said = scene.propose(lay(items, [(STEP1, ["R", "C"])]))  # a row too long to read, and a task with no work
+        said = scene.propose(lay(items, [(long, ["R", "C"])]))  # a row and a step too long to read
         self.assertEqual(
             said["faults"],
-            [
-                fault("ledger.items[2].words", "row-long", long),
-                fault("ledger.items[1]", "uncarried", "UP2"),
-            ],
+            [fault("ledger.items[1].words", "row-long", long), fault("ledger.order[0].words", "row-long", long)],
         )
         self.assertEqual(said["id"], None)
 

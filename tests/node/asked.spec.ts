@@ -103,3 +103,24 @@ test('the plans open beside it are read from `show`', () => {
   assert.deepEqual(shownOf(ran({ proposal: PLAN, shown, check: 'on', beside: OPEN }), 'p7')?.beside, OPEN)
   assert.deepEqual(shownOf(ran({ proposal: PLAN, shown, check: 'on' }), proposal.id)?.beside, [])
 })
+
+test('what no work is planned for is asked about once: a yes leaves it for later, a no asks for its work', () => {
+  const later = { ...labels('UP2'), provenance: 'declared', role: 'interpretation', words: 'Every note keeps its tags.' }
+  const plan = (asked?: string) => ({ ...PLAN, found: [later], ledger: { items: [], ...(asked === undefined ? {} : { asked }) } })
+  const asks = (o: Open) => rowsOf(o).filter(r => r.later).map(r => [r.text, r.notes[0], r.status])
+  const ask = 'Nothing here is planned for it. Leave it for later?'
+  const own = opened(plan('Notes are listed in the order they came. Tags too.')) // the session's own words for what they asked
+  assert.deepEqual(asks(own), [['Every note keeps its tags.', ask, 'Review']])
+  assert.deepEqual(asks(opened(plan('Every note keeps its tags.'))), [['Your words: Every note keeps its tags.', ask, 'Review']])
+  assert.equal(isOffered(own), false)
+  const row = rowsOf(own).find(r => r.later)!.id
+  const yes = at(own, { type: 'go', stop: row }, { type: 'yes' })
+  assert.ok(answersTold(yes).includes(`      ${LABELS.leftOut}Every note keeps its tags.`), answersTold(yes).join('\n'))
+  const no = at(own, { type: 'go', stop: row }, { type: 'no' })
+  assert.equal(declineText(no), `${LABELS.noTo}\n«Every note keeps its tags. ${ask}»`) // never read as a no to the task
+  const seen = { ...labels('F1'), role: 'evidence', words: 'Tags are in tags.json.', rests: [{ kind: 'item', id: 'UP2' }] }
+  const under = (rests: string[]) => opened({ ...PLAN, found: [later, seen], items: [PLAN.items[0]!,
+    { ...PLAN.items[1]!, ledger: { ...(PLAN.items[1]!.ledger as object), rests: rests.map(id => ({ kind: 'item', id })) } }] })
+  assert.equal(asks(under(['UP1'])).length, 1) // a thing found about it is no work
+  assert.equal(asks(under(['UP1', 'F1'])).length, 0) // work that rests on it through what was found is
+})

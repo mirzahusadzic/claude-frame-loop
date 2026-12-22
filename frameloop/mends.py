@@ -49,13 +49,14 @@ def mended(project: Path, draft: dict, held: Optional[dict] = None) -> tuple[dic
         return {**out, "items": [bare.get(n, row) for n, row in enumerate(out["items"])]}, []
     rows, commands = map(list, zip(*(_row(project, each, told) for each in rows))) if rows else ([], [])
     rows, names = _idents(rows, told)
-    rows = _with_tasks(rows, _finder(rows, names), draft.get("reason"), held, told)
+    find = _finder(rows, names)
+    rows = _with_tasks(_as_served(rows, out.get("order"), find, held), find, draft.get("reason"), held, told)
     find = _finder(rows, {**{row["id"]: [row["id"]] for row in rows}, **names})
     rows = [_rests(project, row, find, told) for row in rows]
     rows = _unlooped(_turned(rows, told), told)
     rows, beside = _beside(rows, commands, told)
     out = _title({**out, "items": rows}, rows, told)
-    return _steps(out, find, beside, told), told
+    return _only_listed(_steps(out, find, beside, told), held, told), told
 
 
 def near(said) -> str:
@@ -135,6 +136,30 @@ MARKS = re.compile(r"^(?:\d+[a-z]?[.):]?\s+)?(?:Extra:\s*)?")  # as the picker d
 CALLED = re.compile(r"^(?:task|row|extra|step)\s+|^#", re.IGNORECASE)  # before a number, a handle or an id
 
 
+def _as_served(rows: list, order, find, held: Optional[dict]) -> list:
+    """The rows, those of a step of the plan brought back resting on the tasks that step served as the person approved
+    it, where none of them rests on any row: its task was left off, and nothing says that the step serves it no more."""
+    served: dict = {}
+    for task in held["claims"] if held else []:
+        if task["owner"] == "parts" and task["narrows"] is None:
+            for said in ledger.above_parts(held, task):
+                served.setdefault(near(said), []).append(task["words"])
+
+    def bare(row: dict) -> bool:
+        links = _listed(row.get("rests"))
+        return all(isinstance(ref, dict) and ref.get("kind") in ("lines", "external") for ref in links)
+
+    under: dict = {}
+    for step in _listed(order):
+        tasks = served.get(near(step.get("words")), []) if isinstance(step, dict) else []
+        carried = {ident for each in _listed(step.get("carries")) for ident in find(each)} if tasks else set()
+        if all(bare(row) for row in rows if row["id"] in carried):
+            under.update({ident: tasks for ident in carried})
+    return [
+        {**row, "rests": [*_listed(row.get("rests")), *under[row["id"]]]} if row["id"] in under else row for row in rows
+    ]
+
+
 def _with_tasks(rows: list, find, reason, held: Optional[dict], told: list) -> list:
     """The rows, and after them each task of the plan brought back that a row still rests on and none of them is, as
     the person approved it. A task the reason names that nothing here rests on stays in the frame as it is, and that is
@@ -156,6 +181,26 @@ def _with_tasks(rows: list, find, reason, held: Optional[dict], told: list) -> l
         elif said in about:
             told.append(words.mended(said, "stays"))
     return [*rows, *out]
+
+
+def _only_listed(draft: dict, held: Optional[dict], told: list) -> dict:
+    """A draft without each task of the plan brought back that it only lists, nothing in it resting on the task: its
+    work stands as approved, or the person left it for later. Laid out again it would lose that work, or be asked
+    again. A draft with no work lists what it closes."""
+    rows = draft["items"]
+    if not held or not any(ledger.works(ledger.set_out(row)) for row in rows):
+        return draft
+    tasks = [claim for claim in held["claims"] if claim["owner"] == "parts" and claim["narrows"] is None]
+    known = {near(task["words"]) for task in tasks if ledger.above_parts(held, task)}
+    known |= {near(each["words"]) for each in held.get(claims.FOUND) or [] if each["provenance"] == "declared"}
+    on = {ident for row in rows for ident in _on(row)}
+    lists = [
+        row
+        for row in rows
+        if near(row["words"]) in known and row["id"] not in on and not ledger.works(ledger.set_out(row))
+    ]
+    told += [words.mended(row["words"], "stays") for row in lists]
+    return {**draft, "items": [row for row in rows if row not in lists]}
 
 
 def _listed(sent) -> list:

@@ -5669,7 +5669,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ No task is made of them. Leave them out?                         │\n   OK, build it\n y: yes · n: no · enter change · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ Nothing here is planned for it. Leave it for later?              │\n   OK, build it\n y: yes · n: no · enter change · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {
@@ -6396,7 +6396,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ No task is made of them. Leave them out?                         │\n   OK, build it\n y: yes · n: no · enter change · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ Nothing here is planned for it. Leave it for later?              │\n   OK, build it\n y: yes · n: no · enter change · 1–4 groups · h: help · esc close"
      }
     ],
     "step": {

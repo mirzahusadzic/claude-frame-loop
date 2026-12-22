@@ -719,6 +719,21 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
     return {place: frame}, leaving
 
 
+def unserved(project: Path, proposal: dict, finished=frozenset()) -> list[tuple[str, str]]:
+    """Each task, by its id and words, that approving the plan would leave open in it with no work under it, one the
+    plan lays out or one of its own whose work it moves elsewhere: nothing could ever pass it."""
+    tree, plan = claims.load(project), proposal.get("plan", "0" * 16)
+    if proposal["place"] in tree.faults:
+        return []
+    frames, _ = _composed(tree, proposal, list(proposal["items"]), plan, set(finished))
+    frame = claims.only(frames[proposal["place"]], plan)
+    return [
+        (task[LEDGER]["id"], said)
+        for said, task in _tasks(frame, extras=False).items()
+        if task["state"] == "open" and "id" in (task.get(LEDGER) or {}) and not ledger.above_parts(frame, task)
+    ]
+
+
 def left_out(project: Path, proposal: dict, finished=frozenset()) -> list[str]:
     """Where approving the whole plan would leave the frame file it writes out, the fault of its form that says why,
     so the picker never offers what the writer would refuse; else none. A frame left out as it stands is told so too,
@@ -751,7 +766,7 @@ def leaving(project: Path, proposal: dict) -> list[str]:
     frames, left = _composed(tree, proposal, list(proposal["items"]), plan, set())
     frame, after = left.get(plan) or {"claims": [], "holds": []}, claims.only(frames[place], plan)
     rows, checks = _parts(after), {each["words"] for each in after["holds"]}
-    stays = {*rows, *checks, *(each["words"] for each in after["claims"])}
+    stays = {*rows, *checks, *(each["words"] for each in after["claims"]), *ledger.put_off(proposal).values()}
 
     def told(hold: dict) -> str:
         runs = hold.get("command") or ", ".join(hold.get("untouched") or [])
@@ -875,9 +890,17 @@ def _joined(left: Optional[dict], more: dict) -> dict:
 
 
 def _put_found(frame: dict, proposal: dict, plan: str) -> None:
-    """The items a ledger found, put beside the rows of a frame of pieces: one already there by its id gives way."""
+    """The items a ledger found, put beside the rows of a frame of pieces: one already there by its id gives way, and
+    so does a task left for later once the plan lays it out as a task again."""
     ids = {each["id"] for each in proposal["found"]}
-    held = [each for each in frame.get(claims.FOUND, []) if claims.plan_of(each) != plan or each["id"] not in ids]
+    tasks = set(_tasks(claims.only(frame, plan), extras=False))
+    held = [
+        each
+        for each in frame.get(claims.FOUND, [])
+        if claims.plan_of(each) != plan
+        or each["id"] not in ids
+        and not (each["provenance"] == "declared" and each["words"] in tasks)
+    ]
     found = [{**each, **({"plan": plan} if plan else {})} for each in proposal["found"]]
     frame[claims.FOUND] = held + found
 

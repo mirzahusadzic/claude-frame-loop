@@ -548,10 +548,6 @@ def _order(ledger: dict, where: str, found: list) -> None:
             "uncarried",
             item["id"],
         )
-    rested = {ident for each in carried for ident in rested_on(by_id, each)}
-    for n, item in enumerate(items):  # a task the person declared that no work rests on would stay open for good
-        idle = declared(item) and not worked(item) and item["check"] is None
-        _told(found, claims.need, not idle or item["id"] in rested, f"{where}.items[{n}]", "uncarried", item["id"])
     steps = step_words(order)
     for n, item in enumerate(items):  # a contract names steps of the order: one that provides, and others using it
         check = item["check"] or {}
@@ -652,6 +648,33 @@ def lines_in(project: Path, path: str) -> int:
 
 
 # The build.
+
+
+LATER = ("user_posture", "interpretation", "declared", "established")  # the labels of a task left for later
+
+
+def later(draft: dict, tasks: list) -> dict:
+    """A draft with each of `tasks`, by its id and words, among what was found, as the person's own words: no work of
+    the plan serves it, so the picker asks whether to leave it for later, and as no task it holds no plan open."""
+    labels, gone = dict(zip(LABELS[1:5], LATER)), dict(tasks)
+    put_off = [set_out({"id": ident, "words": said, **labels}) for ident, said in tasks]
+    return {**draft, "items": [item for item in draft["items"] if gone.get(item["id"]) != item["words"]] + put_off}
+
+
+def put_off(built: dict) -> dict:
+    """What a built plan leaves for later, as the picker asks: by id, the words of each thing the person said that is
+    no task and on which no task or work of the plan rests, through what else was found too: a thing found about it is
+    no work for it."""
+    rests = {item["id"]: [ref.get("id") for ref in item["rests"]] for item in built["ledger"]["items"]}
+    found = {each["id"] for each in built["found"]}
+    on, walk = set(), [at for ident, under in rests.items() if ident not in found for at in under]
+    while walk:  # each item once, so the walk grows with the plan
+        at = walk.pop()
+        if at not in on:
+            on.add(at)
+            walk += rests.get(at, [])
+    said = [each for each in built["found"] if each["provenance"] == "declared"]
+    return {each["id"]: each["words"] for each in said if each["id"] not in on}
 
 
 def above_ask(item: dict, carried: set) -> bool:
@@ -1049,9 +1072,11 @@ def kept_by(frame: dict, built: dict) -> set:
     """In the frame of a plan laid out again, the ids of what it keeps as the person approved it: the work under no task
     it lays out again (`kept_work`); or where it only splits a step, the frame given without that step, every row and
     check there is, of the same tasks too."""
+    named, asked = _named(frame), put_off(built)
+    later = {ident for ident, held in named.items() if asked.get(ident) == held[1]}  # a task left for later
     if built.get("split") is not None:
-        return {ident for ident, named in _named(frame).items() if named[0] != "found"}
-    return kept_work(frame, laid_tasks(frame, built))
+        return {ident for ident, held in named.items() if held[0] != "found"} - later
+    return kept_work(frame, laid_tasks(frame, built) | later)
 
 
 def laid_tasks(frame: dict, built: dict) -> set:

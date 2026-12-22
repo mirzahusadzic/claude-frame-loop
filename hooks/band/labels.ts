@@ -64,7 +64,7 @@ export const LABELS = {
   cutLeft: '…', // before a path cut from the left, so the name of its file stays
   cutMore: '+', // before how many more files a column holds than it shows
   yourWords: 'Your words: ',
-  noTask: 'No task is made of them. Leave them out?',
+  noTask: 'Nothing here is planned for it. Leave it for later?',
   leftOut: 'Left out: ',
   leftOutRows: '{n} rows you approved.', // several, asked in one question
   // a plan past the two a frame holds open: one question, the open plans under d

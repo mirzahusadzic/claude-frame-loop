@@ -1,14 +1,15 @@
-"""What the picker asks where a plan was once sent back: whether to add a third open plan. It is the person's own
-answer, and a no writes nothing."""
+"""What the picker asks where a plan was once sent back: a third open plan, a task no work serves, work with no check,
+Git filters nobody trusted, and a changed check whose plan has moved. Each is the person's own answer, and a no writes
+nothing."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import unittest
 
-from scene import Scene
+from scene import Scene, declared, entry, lay, on_item
 from test_plans import PA, PB, A, B, D, F, approve, command_plan, finished_frame
 
-from frameloop import claims, words
+from frameloop import claims, hooks, ledger, piece, words
 
 THIRD = "Notes can be found by a word."
 FOURTH = "Notes can be printed."
@@ -91,6 +92,129 @@ SORTS, TAGGED, SHOWN = (
     "The list shows each tag.",
 )
 SORTED, KEPT = "Notes are sorted.", "Tags are kept."  # the steps
+
+
+class LaterTests(unittest.TestCase):
+    """A task no work of a plan serves is asked of the person, and left for later at their yes: kept among what was
+    found as their words, so it holds no plan open, until work is laid out under it."""
+
+    def plan(self, items, order, reason=None) -> dict:
+        return lay(items, order, reason=reason, asked=f"{PA} {PB}")
+
+    def two_tasks(self) -> Scene:
+        """A plan approved with a step under each of two tasks."""
+        scene = Scene(self)
+        rows = [declared("T1", PA), declared("T2", PB), entry("S1", SORTS, rests=[on_item("T1")])]
+        rows.append(entry("G1", TAGGED, rests=[on_item("T2")]))
+        approve(scene, self.plan(rows, [(SORTED, ["S1"]), (KEPT, ["G1"])]), "0,1,2,3")
+        return scene
+
+    def shown(self, scene: Scene, said: dict) -> dict:
+        self.assertIsNotNone(said["id"], said)
+        return scene.by_hand("show", said["id"])[1]
+
+    def approved(self, scene: Scene, said: dict) -> dict:
+        """The frame once every row of a plan is approved: its tasks, and what of it the person left for later."""
+        rows = ",".join(str(n) for n in range(len(self.shown(scene, said)["proposal"]["items"])))
+        code, answer = scene.approving(said["id"], "--ticked", rows)
+        self.assertEqual(code, 0, answer)
+        frame = scene.framed()
+        tasks = [each["words"] for each in frame["claims"] if each["owner"] == "parts"]
+        return {"tasks": tasks, "later": [each["words"] for each in self.later(frame)], "frame": frame}
+
+    def later(self, held: dict) -> list:
+        return [each for each in held["found"] if each["provenance"] == "declared"]
+
+    def test_a_task_no_work_serves_is_asked_and_left_for_later(self):
+        scene = Scene(self)
+        rows = [declared("T1", PA), declared("T2", PB), entry("S1", SORTS, rests=[on_item("T1")])]
+        said = scene.propose(self.plan(rows, [(SORTED, ["S1"])]))
+        self.assertEqual(said["said"].split("\n")[1:], [words.mended(PB, "unserved")])
+        held = self.shown(scene, said)["proposal"]
+        self.assertEqual([each["words"] for each in held["items"]], [PA, SORTED])
+        self.assertEqual([(each["id"], each["words"]) for each in self.later(held)], [("T2", PB)])
+        after = self.approved(scene, said)
+        self.assertEqual((after["tasks"], after["later"]), ([PA], [PB]))
+
+    def test_a_task_a_step_was_moved_from_is_asked_too(self):
+        scene = self.two_tasks()
+        reason = {"words": "Sorting is for the tags.", "about": SORTED}
+        for about in (SORTED, PA):  # the step named, or the task it is taken from
+            with self.subTest(about=about):
+                rows = [declared("T2", PB), entry("S1", SORTS, rests=[on_item("T2")])]
+                rows.append(entry("G1", TAGGED, rests=[on_item("T2")]))
+                sent = self.plan(rows, [(SORTED, ["S1"]), (KEPT, ["G1"])], {**reason, "about": about})
+                said = scene.propose(sent)
+                shown = self.shown(scene, said)
+                self.assertEqual([each["words"] for each in self.later(shown["proposal"])], [PA])
+                self.assertEqual(shown["leaves"], [])  # asked once, as a task for later, never as a row left out too
+                self.assertIn(words.mended(PA, "unserved"), said["said"].split("\n"))
+        after = self.approved(scene, said)
+        self.assertEqual((after["tasks"], after["later"]), ([PB], [PA]))
+        self.assertEqual(len(claims.plans(after["frame"])), 1)
+
+    def test_a_thing_found_about_a_task_serves_it_with_no_work(self):
+        seen = entry(
+            "F1", "Tags are in a file.", None, [on_item("T2")], "evidence", "source_supported", "observed", "evidence"
+        )
+        rows = [declared("T1", PA), declared("T2", PB), entry("S1", SORTS, rests=[on_item("T1")]), seen]
+        fresh = Scene(self)
+        said = fresh.propose(self.plan(rows, [(SORTED, ["S1"])]))
+        self.assertEqual(ledger.put_off(self.shown(fresh, said)["proposal"]), {"T2": PB})
+        scene = self.two_tasks()  # and where the work it had is moved to another task
+        rows = [declared("T1", PA), rows[2], entry("G1", TAGGED, rests=[on_item("T1")]), seen]
+        sent = self.plan(rows, [(SORTED, ["S1"]), (KEPT, ["G1"])], {"words": "Tags are for the list.", "about": PA})
+        after = self.approved(scene, scene.propose(sent))
+        self.assertEqual((after["tasks"], after["later"]), ([PA], [PB]))  # never both, open with no work for good
+
+    def test_a_task_listed_with_its_work_unnamed_keeps_that_work(self):
+        scene = self.two_tasks()
+        rows = [declared("T1", PA), declared("T2", PB), entry("G2", SHOWN, rests=[on_item("T2")])]
+        said = scene.propose(self.plan(rows, [(KEPT, ["G2"])], {"words": "Tags are to be seen.", "about": PB}))
+        self.assertIn(words.mended(PA, "stays"), said["said"].split("\n"))
+        shown = self.shown(scene, said)
+        self.assertEqual((self.later(shown["proposal"]), shown["leaves"]), ([], [TAGGED]))
+        after = self.approved(scene, said)
+        self.assertEqual(sorted(after["tasks"]), sorted([PA, PB]))
+        self.assertIn(SORTED, [each["words"] for each in after["frame"]["claims"]])
+
+    def test_an_approved_task_called_a_thing_found_stays_a_task(self):
+        scene = self.two_tasks()
+        row = entry("G2", SHOWN, rests=[on_item("T2")])
+        for source in ("declared", "source_supported"):
+            with self.subTest(source=source):
+                thing = {**declared("T1", PA), "role": "evidence", "provenance": source, "status": "observed"}
+                sent = self.plan([thing, declared("T2", PB), row], [(KEPT, ["G2"])], {"words": "Seen.", "about": PB})
+                said = scene.propose(sent)
+                shown = self.shown(scene, said)
+                self.assertEqual((shown["proposal"]["found"], shown["leaves"]), ([], [TAGGED]))
+                self.assertIn(words.mended(PA, "stays"), said["said"].split("\n"))
+        self.assertIn(PA, self.approved(scene, said)["tasks"])
+
+    def test_work_laid_out_under_a_task_left_for_later_takes_it_up(self):
+        scene = Scene(self)
+        rows = [declared("T1", PA), declared("T2", PB), entry("S1", SORTS, rests=[on_item("T1")])]
+        self.approved(scene, scene.propose(self.plan(rows, [(SORTED, ["S1"])])))
+        reason = {"words": "Tags are wanted now.", "about": PA}
+        listed = scene.propose(self.plan(rows, [(SORTED, ["S1"])], reason))
+        self.assertEqual(self.later(self.shown(scene, listed)["proposal"]), [])  # listed again: never asked twice
+        rows = [*rows, entry("G1", TAGGED, rests=[on_item("T9")])]
+        rows[1] = declared("T9", PB)  # under a name of its own
+        after = self.approved(scene, scene.propose(self.plan(rows, [(SORTED, ["S1"]), (KEPT, ["G1"])], reason)))
+        self.assertEqual((sorted(after["tasks"]), after["later"]), (sorted([PA, PB]), []))
+
+    def test_a_task_left_for_later_holds_no_plan_open(self):
+        scene = Scene(self)
+        rows = [declared("T1", PA), declared("T2", PB), entry("S1", SORTS, rests=[on_item("T1")])]
+        self.approved(scene, scene.propose(self.plan(rows, [(SORTED, ["S1"])])))
+        self.assertEqual([said for _, _, said in piece.numbered(claims.load(scene.project))[0]], [PA])
+        close = scene.propose({"title": "Close", "reason": {"words": "No longer wanted.", "about": PA}})
+        code, answer = scene.approving(
+            close["id"], "--ticked", ",".join(str(n) for n in range(len(self.shown(scene, close)["proposal"]["items"])))
+        )
+        self.assertEqual(code, 0, answer)
+        plan = claims.plan_of(scene.framed()["claims"][0])
+        self.assertEqual(hooks.finished(hooks.see(scene.project)), {plan})
 
 
 if __name__ == "__main__":

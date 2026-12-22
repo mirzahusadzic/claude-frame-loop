@@ -233,10 +233,6 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=()) -> 
         return _take_laid(project, draft, root, taken, told)
     if _close_draft(draft, root):  # the frame already holds every row the named tasks need
         return _close_laid(project, draft, root, told)
-    loose = _loosened(draft, root)
-    if loose:  # a step taken from under its task, or the task closed: which of them is the agent's to say
-        why = words.reason_alone(", ".join(loose), "")
-        return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
     if _past_bound(draft):  # what would go into the frame is past what a frame is read up to: no form work on it
         why = words.ledger_left_out(words.TOO_LARGE.format(n=claims.FRAME_BYTES))
         return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
@@ -277,6 +273,11 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=()) -> 
         finished = hooks.finished(seen)
         gone = set(finished) - {target}
         live = claims.without(scope, gone) if scope is not None else None
+        bare = proposal.unserved(project, held, finished) if not more else []
+        if bare:  # a task no work would serve: asked whether to leave it for later, never kept open for good
+            draft = ledger.later(draft, bare)
+            held = {**held, **ledger.proposal_of({**draft, "reason": held["reason"]})}
+            told += [words.mended(said, "unserved") for _, said in bare]
         held = {**held, **(more or {})}
         found = proposal.faults(held) or _reason(project, held) or ledger.taken(live, held)
         # never offered where the writer would refuse it, with the finished plans the approval would retire
@@ -455,25 +456,6 @@ def _close_draft(draft: dict, root: Optional[dict]) -> bool:
         and len(set(named)) == len(named)
         and set(named) == set(about)
     )
-
-
-def _loosened(draft: dict, root: Optional[dict]) -> list[str]:
-    """Each task a reason names that the items leave out while a step approved under it is laid out again: the task
-    would be left with no work and nothing said. One whose steps the draft leaves alone stays as it was approved."""
-    reason, items, order = draft.get("reason"), draft.get("items"), draft.get("order")
-    if not isinstance(reason, dict) or not isinstance(items, list) or not isinstance(order, list):
-        return []
-    tasks = proposal._tasks(root or {"claims": []}, extras=False)
-    laid = [item.get(key) for item in items if isinstance(item, dict) for key in ("words", "id")]
-    again = [step.get("words") for step in order if isinstance(step, dict)]
-    return [
-        each
-        for each in proposal.abouts(reason)
-        if each in tasks
-        and each not in laid
-        and (tasks[each].get("ledger") or {}).get("id") not in laid
-        and any(said in again for said in ledger.above_parts(root, tasks[each]))
-    ]
 
 
 def _waiting_plan(project: Path, draft: dict, root: Optional[dict]) -> Optional[str]:

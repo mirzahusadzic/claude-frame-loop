@@ -2,7 +2,7 @@
 // row, each stop's lines as one Button of the host's, which its ring walks; where the whole is taller than the pane's
 // body, `fit` keeps the header and the last line and windows the rest around the cursor. Every state is told by words
 // and glyphs alone; a tone only repeats them (`plain` is the screen with every tone taken away).
-import type { Found, Group, Hold, Item, Open } from '../../types'
+import type { Found, Group, Hold, Item, Open, Proposal } from '../../types'
 import { cells, cellsOf, chars, padTo, tailIn } from './cells'
 import { LABELS } from './labels'
 
@@ -44,6 +44,7 @@ export type RowView = {
   leave?: string[] // the rows a plan leaves out, all of them behind its one question
   beside?: string[] // the plans open already, behind the one question that adds this plan to them
   split?: true // the row that asks to split a step too large to review
+  later?: string // what the person asked for that nothing here is planned for, left for later at their yes
 }
 
 const LEAVES = 4 // the rows left out that stand under their question; past them, how many more
@@ -52,6 +53,8 @@ const isOn = (o: Open) => o.check === 'on'
 // with no stop at the end, as the ledger spares their own words (`ledger._plain`).
 const plainOf = (x: string) => x.toLowerCase().split(/\s+/).filter(Boolean).join(' ').replace(/\.$/, '')
 export const quotes = (asked: string, words: string): boolean => !!plainOf(words) && plainOf(asked).includes(plainOf(words))
+// Whether a thing found is the person's own words: said by them, and whole in their request where the plan keeps it.
+const theirs = (p: Proposal, f: Found) => f.declared && (p.asked === undefined || quotes(p.asked, f.words))
 // The rows the person said no to, with n: none in a state from before n was a key.
 export const declinedOf = (o: Open): string[] => o.declined ?? []
 
@@ -154,14 +157,14 @@ export const rowsOf = (o: Open): RowView[] => {
   // task, nothing resting on it, a row each, asking whether to leave it out. Found holds every one, and Checks every
   // check
   const byId = new Map(p.found.map(f => [f.lid, f]))
-  const lineOf = (f: Found) => `${f.declared ? LABELS.yourWords : LABELS.found}${shown(f.words)}`
+  const lineOf = (f: Found) => `${theirs(p, f) ? LABELS.yourWords : LABELS.found}${shown(f.words)}`
   for (const r of rows) {
     const it = /^[cw](\d+)$/.exec(r.id) ? p.items[Number(r.id.slice(1))] : undefined
     const on = (it?.on ?? []).map(id => byId.get(id)).filter((f): f is Found => !!f)
     if (on.length) r.details = [...r.details, ...on.map(lineOf)] // under d: Found holds each
   }
   p.found.forEach((f, i) => {
-    if (f.declared && !f.rested) rows.push(row(`y${i}`, `${LABELS.yourWords}${shown(f.words)}`, [LABELS.noTask], []))
+    if (f.declared && !f.rested) rows.push({ ...row(`y${i}`, `${theirs(p, f) ? LABELS.yourWords : ''}${shown(f.words)}`, [LABELS.noTask], []), later: shown(f.words) })
   })
   // a step too large to review, split into the smaller ones laid out here
   if (p.split) rows.push({ ...row('s0', LABELS.splitStep.replace('{words}', shown(p.split)), [], [], true), split: true as const })
@@ -233,7 +236,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   const plain = (id: string, text: string, details: string[] = []): RowView => ({ id, text, status: '', notes: [], details, hang: 2 })
   if (g === 'found') { // no kind word, as the group says it, but for what the person said; the files under d whole
     return p.found.map((f, i) => ({
-      ...plain(`f${i}`, `${f.declared ? LABELS.yourWords : ''}${shown(f.words)}`, f.paths.map(shown)),
+      ...plain(`f${i}`, `${theirs(p, f) ? LABELS.yourWords : ''}${shown(f.words)}`, f.paths.map(shown)),
       ...(f.paths.length ? { files: f.paths.map(shown) } : {}),
     }))
   }

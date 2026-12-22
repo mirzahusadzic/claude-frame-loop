@@ -12,7 +12,7 @@ export type Part = { words: string; ask: string; under: string; kind: '' | 'ques
 export type Item = { words: string; owner: string; ask: string; lid: string; under: string[]; parts: Part[]; on: string[];
   narrows?: boolean } // `narrows`: a row of a step a close names, never a piece of its own
 // An item the session found, with no check: kept beside the rows and never read. `declared` where the person said it;
-// `rested` where any item of the plan rests on it.
+// `rested` where a row or a check of the plan rests on it, itself or through what else was found.
 export type Found = { lid: string; words: string; declared: boolean; rested: boolean; paths: string[] }
 // A check: `byCommand` where a command checks it, its detail that command; else its detail the paths a change must not
 // touch. `piece`, the piece a command checks; `joins`, for a contract, its provider and dependents.

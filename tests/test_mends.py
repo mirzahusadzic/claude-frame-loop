@@ -22,6 +22,7 @@ S = "The list shows the oldest note first."
 C = "The order tests pass."
 P = "The list is kept in order."
 Q = "The page shows the list."
+NEW = "The list shows each note once."
 
 
 def draft(change=None) -> dict:
@@ -724,7 +725,7 @@ class ReasonTests(MendTests):
 
     def again(self, scene, rests, about=T, step=P) -> tuple:
         """The plan brought back about its task, which it does not list, its one row resting on `rests`."""
-        rows = [entry("S1", "The list shows each note once.", rests=rests)]
+        rows = [entry("S1", NEW, rests=rests)]
         reason = {"words": self.WHY, "about": about}
         said = scene.propose(lay(rows, [(step, ["S1"])], reason=reason))
         return self.kept(scene, said), said["said"].split("\n")[1:]
@@ -753,15 +754,20 @@ class ReasonTests(MendTests):
         before = tree.frames[""]["claims"]
         self.assertEqual([claim for claim in after[""]["claims"] if claim["words"] != Q], before)
 
-    def test_a_step_taken_from_under_its_task_still_goes_back(self):
-        """The task closed, or its step laid out again under it: only the agent knows which was meant."""
-        sent = lay([entry("S1", S)], [(P, ["S1"])], reason={"words": self.WHY, "about": T})
-        self.assertEqual(command._loosened(sent, self.frame(draft())), [T])
-        for each in (sent["items"][0], sent["order"][0]):  # words that are no text are the form's to name
+    def test_a_step_laid_out_again_without_its_task_stands_under_it_as_approved(self):
+        for rests in ([], [{"kind": "external", "words": "What the person said."}]):
+            with self.subTest(rests=rests):
+                held, told = self.again(self.approved(), rests)
+                self.assertEqual([(item["words"], item.get("ask")) for item in held["items"]], [(T, None), (P, None)])
+                self.assertEqual(held["ledger"]["items"][0]["rests"], [*rests, on_item("T1")])
+                self.assertEqual(told, [words.mended(T, "kept"), words.mended(NEW, "rests", link="T1")])
+        rows = [declared("T2", Q), entry("S1", S, rests=[on_item("T2")])]  # moved under another task: as it says
+        sent = lay(rows, [(P, ["S1"])], reason={"words": self.WHY, "about": T})
+        out, _ = mends.mended(self.project, sent, self.frame(draft()))
+        self.assertEqual([row["rests"] for row in out["items"]], [[], [on_item("T2")]])
+        for each in (sent["items"][1], sent["order"][0]):  # words that are no text are the form's to name
             each["words"] = [each["words"]]
-            self.assertIn(command._loosened(sent, self.frame(draft())), ([T], []))
-        sent["order"][0]["words"] = Q
-        self.assertEqual(command._loosened(sent, self.frame(draft())), [])
+            mends.mended(self.project, sent, self.frame(draft()))
 
     def test_a_task_with_a_check_of_its_own_is_added_with_it(self):
         for check in ({"how": "seen", "words": T}, by_command(T, "true")):

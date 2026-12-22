@@ -313,11 +313,14 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
   const found = list(p.found).map(obj)
   const ids = new Set(found.map(each => str(each.id)))
   const resting = (x: unknown) => list(x).map(obj).filter(r => r.kind === 'item' && ids.has(str(r.id))).map(r => str(r.id))
-  // what rests on each found item: any row, part, check or other found item of the plan
+  // each found item a row, part or check of the plan rests on, through what else was found too: a thing found about it
+  // is no work for it (`ledger.put_off`)
   const a = p.amend === null || typeof p.amend !== 'object' ? null : obj(p.amend)
   const by = a ? ledger.get(str(a.by)) : undefined // the new command's item, which names the check it replaces
   const rested = new Set([...list(p.items).map(obj).flatMap(i => [...resting(obj(i.ledger).rests), ...list(obj(i.ledger).parts).flatMap(part => resting(obj(part).rests))]),
-    ...list(p.holds).flatMap(h => resting(obj(obj(h).ledger).rests)), ...found.flatMap(f => resting(f.rests))])
+    ...list(p.holds).flatMap(h => resting(obj(obj(h).ledger).rests))])
+  const under = new Map(found.map(f => [str(f.id), resting(f.rests)]))
+  for (const at of rested) for (const each of under.get(at) ?? []) rested.add(each) // a set walks what is added to it too
   return {
     id, kind: str(p.kind), place: str(p.place), items: list(p.items).map(each => itemOf(each, ledger, above, resolved, resting)),
     // the person's request, '' where no message of theirs stands: no row is then their words, and each task asks them

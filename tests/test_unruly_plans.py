@@ -97,7 +97,7 @@ class RelaidTests(unittest.TestCase):
         self.assertEqual(things_of(held, other_plan), before)
         self.assertEqual(claims.load(scene.project).faults, {})
 
-    def test_with_the_task_left_off_the_pieces_are_sent_back_with_the_way_to_close_it(self):
+    def test_with_the_task_left_off_the_piece_stands_under_it_as_approved(self):
         scene = two_plans(self)
         before = (scene.project / FRAME).read_bytes()
         again = lay(
@@ -106,13 +106,12 @@ class RelaidTests(unittest.TestCase):
             reason={"words": "The task needs no new words.", "about": TASK},
         )
         said = scene.propose(again)
-        self.assertIsNone(said["id"], said)
-        self.assertEqual(said["said"], words.NOT_PROPOSED)
-        self.assertTrue(
-            any("with none, the words of tasks, pieces, extras or a step's rows" in fault for fault in said["faults"]),
-            said,
-        )
-        self.assertEqual((scene.project / FRAME).read_bytes(), before)  # neither task nor the other plan moved
+        self.assertIsNotNone(said["id"], said)
+        _, shown = launcher(scene, "show", said["id"])
+        rows = shown["proposal"]["items"]
+        self.assertEqual([(each["words"], each.get("ask")) for each in rows], [(TASK, None), (PIECE, None)])
+        self.assertEqual((shown["proposal"]["found"], shown["leaves"]), ([], []))
+        self.assertEqual((scene.project / FRAME).read_bytes(), before)  # nothing of either plan moved yet
 
     def test_every_other_task_put_in_is_refused_and_the_frame_is_unchanged(self):
         scene = two_plans(self)

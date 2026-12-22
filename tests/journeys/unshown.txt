@@ -274,7 +274,7 @@ words of its own, or of an item it carries · unassigned
 a list of one id or more · unassigned
 an item checked by command, seen or person, one needing opening, or an unknown · unassigned
 carried by one step · unassigned
-carried by a step, or resting under an item a step carries · unassigned
+carried by a step · unassigned
 an item that does not rest on itself · unassigned
 the rows and checks its ledger builds · unassigned
 NO_NAME_STEP · unassigned
@@ -307,6 +307,7 @@ now names its steps by their words, {steps} · unassigned
 named in full by the reason, not by «{name}» · unassigned
 added as approved, a row of this plan rests on it · unassigned
 not in this plan, stays as approved · unassigned
+no work serves it, asked of the person whether to leave it for later · unassigned
 PLAN_EXTRA · test_pieces.DeclaredTests
 APPROVE_REFUSED · test_faults.RefusalTests
 HAND_REFUSED · test_faults.RefusalTests

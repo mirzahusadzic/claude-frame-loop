@@ -700,7 +700,7 @@ EXPECTED = {
     "carries": "a list of one id or more",
     "carry-worked": "an item checked by command, seen or person, one needing opening, or an unknown",
     "carried-once": "carried by one step",
-    "uncarried": "carried by a step, or resting under an item a step carries",
+    "uncarried": "carried by a step",
     "cycle": "an item that does not rest on itself",
     "built": "the rows and checks its ledger builds",
 }
@@ -758,6 +758,7 @@ MENDS = {
     "meant": "named in full by the reason, not by «{name}»",
     "kept": "added as approved, a row of this plan rests on it",
     "stays": "not in this plan, stays as approved",
+    "unserved": "no work serves it, asked of the person whether to leave it for later",
 }
 LEDGER_ID_TAKEN = "{id} · id taken by «{words}»"
 # A proposal's faults as whole lines: a field and what it got against its form, a key twice, each reason of its own.
@@ -1653,13 +1654,6 @@ def reason_unknown(about: str, at_place: str) -> str:
 
 def close_passed(said: str) -> str:
     return CLOSE_PASSED.format(words=inert(said))
-
-
-def reason_alone(about: str, at_place: str) -> str:
-    """A task's pieces without its own words: a reason alone closes it from the frame."""
-    return proposal_fault(
-        REASON_UNKNOWN.format(about=inert(f"the task's pieces alone, not {about}"), place=place(at_place))
-    )
 
 
 def reason_two(about: str, rows: list) -> str:

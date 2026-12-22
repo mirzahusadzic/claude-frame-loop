@@ -487,7 +487,7 @@ words of its own, or of an item it carries
 a list of one id or more
 an item checked by command, seen or person, one needing opening, or an unknown
 carried by one step
-carried by a step, or resting under an item a step carries
+carried by a step
 an item that does not rest on itself
 the rows and checks its ledger builds
 ````
@@ -525,6 +525,7 @@ now names its steps by their words, {steps}
 named in full by the reason, not by «{name}»
 added as approved, a row of this plan rests on it
 not in this plan, stays as approved
+no work serves it, asked of the person whether to leave it for later
 ````
 
 ### The writer, the switch and filter trust: the person's own hand, which the band calls
@@ -634,7 +635,7 @@ Keep it?
 OK?
 Found: 
 Your words: 
-No task is made of them. Leave them out?
+Nothing here is planned for it. Leave it for later?
 Left out: 
 {n} rows you approved.
 Two plans are open already. Add this as a third?
