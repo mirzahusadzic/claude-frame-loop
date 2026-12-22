@@ -42,7 +42,7 @@ export type Status = '' | 'Review' | 'Yes' | 'No'
 export type RowView = {
   id: string; text: string; status: Status; notes: string[]; details: string[]; hang?: number; before?: boolean; risk?: true; files?: string[]
   leave?: string[] // the rows a plan leaves out, all of them behind its one question
-  close?: string // the plan a close row would close as it stands
+  beside?: string[] // the plans open already, behind the one question that adds this plan to them
   split?: true // the row that asks to split a step too large to review
 }
 
@@ -174,10 +174,12 @@ export const rowsOf = (o: Open): RowView[] => {
     const notes = leave.length > 1 ? [...leave.slice(0, LEAVES), ...(more > 0 ? [`${LABELS.cutMore}${more}`] : [])] : []
     rows.push({ ...row('l0', `${LABELS.leftOut}${withAsk(text, LABELS.isOk)}`, notes, leave.slice(LEAVES), true), leave })
   }
-  // a plan past the two a frame holds open: each open plan it may close, yes closing it, no keeping it open
-  ;(p.closes ?? []).forEach((c, i) => {
-    rows.push({ ...row(`x${i}`, LABELS.closePlan.replace('{words}', shown(c.words)), [], [], true), close: c.plan })
-  })
+  // a plan past the two a frame holds open: one question whether to add it, the open plans under d
+  const beside = (o.beside ?? []).map(shown)
+  if (beside.length) {
+    const text = beside.length > 2 ? LABELS.onePlanMore.replace('{n}', String(beside.length)) : LABELS.thirdPlan
+    rows.push({ ...row('b0', text, [], beside, true), beside })
+  }
   return rows
 }
 // What a contract joins: its provider, then the pieces that use it.
@@ -195,8 +197,8 @@ const beforeOf = (o: Open, h: Hold): string[] => {
   return gone ? [`${LABELS.revision.replaces}${checkText(gone)}`] : []
 }
 // A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged; for the
-// rows left out, every one of them.
-export const answerKey = (r: RowView) => [r.text, ...(r.leave ?? [r.notes[0] ?? ''])].join('\n')
+// rows left out and the plans open already, every one of them.
+export const answerKey = (r: RowView) => [r.text, ...(r.leave ?? r.beside ?? [r.notes[0] ?? ''])].join('\n')
 // The rows under review this proposal answers yes by what a proposal it took the place of answered, and each question
 // the person already said yes to in the plan they approved.
 export const carried = (o: Open): string[] =>
@@ -212,15 +214,9 @@ export const groupOf = (o: Open): Group => (o.group && o.group !== 'decide' && g
 export const isRisk = (r: RowView) => !!r.risk
 // The rows left out, which they answer yes as any question, drawn after every risk under the same heading.
 export const isLeave = (r: RowView) => !!r.leave
-// What the person takes on by approving, under its own heading in Decide: a step split, a risk, a row left out, a
-// plan closed
-const takes = (r: RowView) => !!r.split || isRisk(r) || isLeave(r) || !!r.close
-// The rows marked no that go back as the person's change: a close marked no keeps its plan open, and sends nothing
-export const sentBack = (o: Open): string[] => declinedOf(o).filter(id => !/^x\d+$/.test(id))
-// The plans a yes closes as they stand, in the order offered
-export const closing = (o: Open): string[] => (o.proposal.closes ?? []).filter((_, i) => o.answered.includes(`x${i}`)).map(c => c.plan)
-// Room for the plan: none was asked for, or one close was said yes to
-export const roomMade = (o: Open) => !(o.proposal.closes ?? []).length || closing(o).length > 0
+// What the person takes on by approving, under its own heading in Decide: a step split, a risk, the rows left out, one
+// plan more
+const takes = (r: RowView) => !!r.split || isRisk(r) || isLeave(r) || !!r.beside
 // The group a proposal opens on: Decide where there is anything to answer, Work where there is not, so no plan is
 // approved without a task seen.
 export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => r.status === 'Review') ? 'decide' : 'work')
@@ -231,7 +227,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   if (p.amend && g !== 'decide') return [] // an amend is its one row in Decide: nothing else of the plan changes
   if (g === 'decide') {
     const asks = rowsOf(o).filter(r => r.status !== '')
-    return [...asks.filter(r => !takes(r)), ...asks.filter(r => !!r.split), ...asks.filter(isRisk), ...asks.filter(isLeave), ...asks.filter(r => !!r.close)]
+    return [...asks.filter(r => !takes(r)), ...asks.filter(r => !!r.split), ...asks.filter(isRisk), ...asks.filter(isLeave), ...asks.filter(r => !!r.beside)]
   }
   if (g === 'work') return rowsOf(o).filter(r => /^[cw]\d+$/.test(r.id))
   const plain = (id: string, text: string, details: string[] = []): RowView => ({ id, text, status: '', notes: [], details, hang: 2 })
@@ -278,7 +274,7 @@ export const INPUT = 'input'
 export const stopsOf = (o: Open): string[] => [...groupRows(o).map(r => r.id), ...(okShown(o) ? ['ok'] : [])]
 export const toReview = (o: Open) => rowsOf(o).filter(r => r.status === 'Review')
 // OK is offered once nothing is left to review.
-export const isOffered = (o: Open) => !o.writing && ((toReview(o).length === 0 && roomMade(o)) || sentBack(o).length > 0) // or sends the noes
+export const isOffered = (o: Open) => !o.writing && (toReview(o).length === 0 || declinedOf(o).length > 0) // or sends the noes
 // OK stands in Decide, and under the rows of every group once nothing is left to answer, so enter builds from there.
 export const okShown = (o: Open) => groupOf(o) === 'decide' || isOffered(o)
 // Where the cursor opens in the group shown: on its first row under review, else on its first row, else on OK.
@@ -545,12 +541,11 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     input(r.id)
   }
   if (okShown(o)) {
-    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : sentBack(o).length ? LABELS.okDecline : LABELS.ok
+    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : declinedOf(o).length ? LABELS.okDecline : LABELS.ok
     lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: okText, ...(o.waits && !o.writing ? { tone: 'dim' as const } : {}) }], ...on('ok') })
   }
   const early = o.early && !o.writing ? toReview(o).length : 0 // OK pressed early: what is left, until none is
   if (okShown(o) && early) lines.push({ kind: 'writer', segs: [{ text: ` ${LABELS.okLeft.replace('{n}', String(early))}` }] })
-  else if (okShown(o) && o.early && !o.writing && !roomMade(o)) lines.push({ kind: 'writer', segs: [{ text: ` ${LABELS.okRoom}` }] })
   if (o.failed) for (const piece of wrap(shown(o.failed), w - 2)) lines.push({ kind: 'writer', segs: [{ text: ` ${piece}` }] }) // its own head
   lines.push({ kind: 'blank', segs: [{ text: '' }] })
   // every row but the cursor's is a shade quieter

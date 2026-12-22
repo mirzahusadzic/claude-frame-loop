@@ -278,14 +278,12 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=()) -> 
         gone = set(finished) - {target}
         live = claims.without(scope, gone) if scope is not None else None
         held = {**held, **(more or {})}
-        offered = proposal.closes_offered(project, held, finished, seen.apart)
-        held = {**held, proposal.CLOSES: offered} if offered else held  # past the open plans: a close makes room
         found = proposal.faults(held) or _reason(project, held) or ledger.taken(live, held)
         # never offered where the writer would refuse it, with the finished plans the approval would retire
         found = (
             found
             or ledger.words_once(claims.without(root, gone) if root is not None else None, held)  # by the item's name
-            or proposal.left_out(project, held, finished, seen.apart)
+            or proposal.left_out(project, held, finished)
         )
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
@@ -512,7 +510,7 @@ def _close_laid(project: Path, draft: dict, root: Optional[dict], told: list) ->
         reason = {**draft["reason"], "about": [said for said in named if said not in passed]}
         frame = root or {"claims": [], "holds": [], claims.FOUND: []}
         held = proposal.closing(frame, draft["title"], reason, hooks.too_large(seen))
-        found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(seen), seen.apart)
+        found = proposal.faults(held) or proposal.left_out(project, held, hooks.finished(seen))
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
     return _kept(project, held, "\n".join(filter(None, [*told, _told_passed(passed)])))
@@ -584,10 +582,11 @@ def _plan_at(held: dict, plan: Optional[str]) -> dict:
     return held if plan is None else {**held, "plan": plan}
 
 
-def approve(ref: str, ticked: list[int], seen: Optional[str], closes=()) -> int:
+def approve(ref: str, ticked: list[int], seen: Optional[str], beside: int = 0) -> int:
     """The person's pick written and ticked, where the proposal is what the picker showed it by, `seen`; with no
-    such digest, nothing is written, since what the person saw is not known. Its sentence is the
-    plan in the person's voice; its pieces' handles go to the session."""
+    such digest, nothing is written, since what the person saw is not known. `beside`, how many open plans they said
+    yes to add one more to: with more open now nothing is written, and the picker asks. Its sentence is the plan in
+    the person's voice; its pieces' handles go to the session."""
     project, refused = _project()
     refused = _refused(refused, "approve")
     out = _out(project, "approve") if refused is None else None
@@ -609,7 +608,7 @@ def approve(ref: str, ticked: list[int], seen: Optional[str], closes=()) -> int:
                 seen,
                 strict=True,
                 finished_now=finished_now,
-                closes=closes,
+                beside=beside,
             )
         except proposal.Refused as refusal:
             refused = refusal.args[0]
@@ -647,8 +646,9 @@ def approve(ref: str, ticked: list[int], seen: Optional[str], closes=()) -> int:
 def show(ref: str) -> int:
     """A kept proposal as the picker shows it: the proposal; `shown`, the digest of its bytes as they were read here,
     which the band sends back with the person's pick; the switch the picker goes by; and `settled`, the questions of a
-    plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; and `revision`, for a
-    plan laid out again, the checks it held before and what it adds, revises and carries."""
+    plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; `revision`, for a plan
+    laid out again, the checks it held before and what it adds, revises and carries; and `beside`, for a new plan past
+    the open ones, each plan open now by its first task."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
@@ -662,9 +662,19 @@ def show(ref: str) -> int:
             "settled": proposal.settled(project, where, held[0]),
             "leaves": proposal.leaving(project, held[0]),
             "revision": proposal.revision(project, held[0]),
+            "beside": _open_now(project, held[0]),
         },
         0,
     )
+
+
+def _open_now(project: Path, held: dict) -> list[str]:
+    """The plans open beside a new one, read as the approval would read them, only where the frame holds enough."""
+    root = claims.load(project).frames.get("")
+    if root is None or len(claims.plans(root)) < proposal.OPEN_PLANS:
+        return []
+    seen = hooks.see(project)
+    return proposal.open_beside(project, held, hooks.finished(seen), seen.apart)
 
 
 def check_on(where: Path) -> bool:
@@ -899,15 +909,16 @@ def _waits(rest: list[str]) -> Optional[tuple]:
 
 
 def _picked(rest: list[str]) -> Optional[tuple]:
-    """--ticked, --shown and --closes, each at most once and in any order; None where they are not so."""
+    """--ticked, --shown and --beside, each at most once and in any order; None where they are not so."""
     given = dict(zip(rest[::2], rest[1::2]))
-    if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= {"--ticked", "--shown", "--closes"}:
+    if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= {"--ticked", "--shown", "--beside"}:
         return None
     try:
         ticked = [int(n) for n in given.get("--ticked", "").split(",") if n.strip()]
+        beside = int(given.get("--beside", 0))
     except ValueError:
         return None
-    return ticked, given.get("--shown"), [plan for plan in given.get("--closes", "").split(",") if plan.strip()]
+    return ticked, given.get("--shown"), beside
 
 
 # The prompt and its digest, given beside the faults of a whole answer sent with no prompt seen for its request, so the

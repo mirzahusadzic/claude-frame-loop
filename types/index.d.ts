@@ -30,8 +30,6 @@ export type Proposal = {
   found: Found[]
   // the request the plan answers, by which a task the session worded asks and one quoting the person stands
   asked?: string
-  // a plan past the two a frame holds open: each open plan it may close as it stands to make room, by its first task
-  closes?: { plan: string; words: string }[]
   // the step too large to review that this plan's smaller steps take the place of, by its words
   split?: string
   // an amend: the row it checks by a command, and the command
@@ -62,6 +60,8 @@ export type Open = {
   settled: string[]
   // the omitted rows, as `show` read them, each drawn in Decide under what the person takes on
   leaves: string[]
+  // the plans open already, by their first tasks, where this one would be past the two a frame holds with nothing asked
+  beside?: string[]
   // for a plan laid out again, the checks its plan held before and what it adds, revises and carries; none for a new plan
   revision?: Revision
   cursor: string

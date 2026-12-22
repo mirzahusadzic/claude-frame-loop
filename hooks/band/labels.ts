@@ -48,7 +48,6 @@ export const LABELS = {
     'answer it; it opens again unchanged · asked to drop it → withdraw it',
   writing: 'writing…',
   okLeft: 'Left to answer before OK: {n}', // under OK pressed while rows are still to answer, until none is
-  okRoom: 'Say yes to closing one plan before OK', // under OK pressed while every close was answered no
   okWaits: 'OK waits while a command runs',
   // A proposal of pieces as the person reads it: what they asked for, each with its pieces under its details; the
   // questions and the extras under the row they belong to; and every check on one row.
@@ -68,8 +67,9 @@ export const LABELS = {
   noTask: 'No task is made of them. Leave them out?',
   leftOut: 'Left out: ',
   leftOutRows: '{n} rows you approved.', // several, asked in one question
-  // a plan past the two a frame holds open: one row for each open plan, n keeping that plan open
-  closePlan: 'Close the plan of «{words}» as it stands, to make room?',
+  // a plan past the two a frame holds open: one question, the open plans under d
+  thirdPlan: 'Two plans are open already. Add this as a third?',
+  onePlanMore: '{n} plans are open already. Add this one too?',
   // a plan laid out again to split a step held as too large to review: its smaller steps take that step's place
   splitStep: 'Split «{words}» into smaller steps, as it is too large to review?',
   // how the question ends that accepts a step without a review (`words.ACCEPT_ASK`), so a yes is told as not reviewed

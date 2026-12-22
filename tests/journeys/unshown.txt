@@ -355,7 +355,6 @@ row · band.test.tsx › enter on a row opens one line under it with the keyboar
 frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 writing… · view.spec.ts › OK says the plan is being written while the writer runs, and a part that needs opening says it stays open
 Left to answer before OK: {n} · view.spec.ts › an early OK tells the rows left to answer, and the line goes once none is
-Say yes to closing one plan before OK · picker.spec.ts › a plan past the two open asks to close each, n keeping one open, a yes making room, and OK sends the closes
 OK waits while a command runs · band.test.tsx › OK pressed while a call is out waits, drawn dim with why, and a press once it can approves
 Extra:  · view.spec.ts › a proposal of pieces shows each task numbered, its pieces as rows under it with their parts counted, then its questions
 Stays open:  · view.spec.ts › OK says the plan is being written while the writer runs, and a part that needs opening says it stays open
@@ -367,7 +366,8 @@ Found:  · view.spec.ts › what was found sits under the row resting on it, Fou
 Your words:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
 Left out:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
 {n} rows you approved. · unassigned
-Close the plan of «{words}» as it stands, to make room? · picker.spec.ts › a plan past the two open asks to close each, n keeping one open, a yes making room, and OK sends the closes
+Two plans are open already. Add this as a third? · unassigned
+{n} plans are open already. Add this one too? · unassigned
 Split «{words}» into smaller steps, as it is too large to review? · picker.spec.ts › a split of a step too large to review asks as one row under what the person takes on, and no sends it back
 without a review? · picker.spec.ts › a step accepted without a review is told as not reviewed, never as closed
 lines pasted · band.test.tsx › a paste of forty lines is one line of the request, its first with its size

@@ -1,7 +1,8 @@
-// The one question the picker asks for every row a plan leaves out: what it shows, what a yes and a no tell, and what
-// an answer is kept by.
+// What the picker asks where a plan was once sent back, and the one question it asks for every row a plan leaves out:
+// what each shows, what a yes and a no tell, and what an answer is kept by.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { approveArgs, shownOf } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 import { answersTold, declineText, step } from '../../hooks/band/picker'
 import { answerKey, carried, isOffered, paneScreen, plain, rowsOf } from '../../hooks/band/view'
@@ -56,4 +57,49 @@ test('a yes to the rows left out is kept only where the same rows are left out a
   const kept = rowsOf(leaving(SEVEN)).filter(r => r.leave).map(answerKey)
   assert.deepEqual(carried(leaving(SEVEN, { kept })), ['l0'])
   assert.deepEqual(carried(leaving([...SEVEN.slice(0, 6), 'Another row goes.'], { kept })), []) // as many, the first the same
+})
+
+const OPEN = ['Every note keeps its tags.', 'Notes can be exported.']
+const third = (beside: string[], over: Partial<Open> = {}): Open => ({ ...opened(PLAN), beside, group: 'decide', cursor: 'b0', ...over })
+const asksOf = (o: Open) => rowsOf(o).filter(r => r.status === 'Review').map(r => r.text)
+const again = (o: Open, beside: string[]) => at(o, { type: 'reshown', id: o.id, proposal: o.proposal, shown: o.shown, check: o.check, beside })
+
+test('a plan past two open ones is one question, the open plans under d, and a yes sends how many it is added beside', () => {
+  const o = third(OPEN)
+  assert.deepEqual(asksOf(o), ['Two plans are open already. Add this as a third?'])
+  assert.ok(!drawn(o).some(line => line.includes(OPEN[0]!)))
+  const whole = drawn({ ...o, details: 'b0' })
+  for (const each of OPEN) assert.ok(whole.some(line => line.includes(each)), each)
+  assert.ok(whole.findIndex(line => line.includes(LABELS.decideTakes)) < whole.findIndex(line => line.includes('Two plans are open')))
+  assert.equal(isOffered(o), false)
+  const yes = at(o, { type: 'yes' })
+  assert.equal(isOffered(yes), true)
+  assert.deepEqual(approveArgs(yes).slice(-2), ['--beside', '2'])
+  assert.ok(!approveArgs(opened(PLAN)).includes('--beside')) // nothing asked, nothing sent
+  assert.deepEqual(asksOf(third([...OPEN, 'Notes can be searched.'])), ['3 plans are open already. Add this one too?'])
+})
+
+test('a no to adding a third plan builds nothing and goes back to the session as any no does', () => {
+  const no = at(third(OPEN), { type: 'no' })
+  const sent = step({ open: no, waiting: [], told: [], ever: true, closing: '' }, { type: 'approve' }).effects
+  assert.deepEqual(sent, [{ kind: 'decline', text: [LABELS.noTo, '«Two plans are open already. Add this as a third?»'].join('\n') }])
+})
+
+test('a plan shown again with one more open drops the yes and stands on the question; as many open keep it', () => {
+  const yes = at(third(OPEN), { type: 'yes' })
+  assert.deepEqual([again(yes, OPEN).answered, again(yes, OPEN).cursor], [['b0'], yes.cursor])
+  const more = again(yes, [...OPEN, 'Notes can be searched.'])
+  assert.deepEqual([more.answered, more.cursor, more.group], [[], 'b0', 'decide'])
+  const late = again(at(opened(PLAN), { type: 'group', to: 'work' }), OPEN) // two opened while it stood in the picker
+  assert.deepEqual([asksOf(late).length, late.cursor, late.group], [1, 'b0', 'decide'])
+  const other = at({ ...leaving(SEVEN), answered: ['l0'] }, // so too the rows it would leave out now
+    { type: 'reshown', id: 'p7', proposal: leaving([]).proposal, shown: leaving([]).shown, check: 'on', leaves: SEVEN.slice(0, 3) })
+  assert.deepEqual(other.answered, [])
+})
+
+test('the plans open beside it are read from `show`', () => {
+  const ran = (out: object, exitCode = 0) => ({ exitCode, stdout: JSON.stringify(out), stderr: '' })
+  const { proposal, shown } = opened(PLAN)
+  assert.deepEqual(shownOf(ran({ proposal: PLAN, shown, check: 'on', beside: OPEN }), 'p7')?.beside, OPEN)
+  assert.deepEqual(shownOf(ran({ proposal: PLAN, shown, check: 'on' }), proposal.id)?.beside, [])
 })

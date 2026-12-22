@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { argvOf, digestsOf, droppedOf, failure, leavesOf, lockedOf, pathOf, proposalOf, proposedOf, restoredOf, revisionOf, saidOf, sameDigests, shownNow, shownOf, whereOf, writtenOf } from '../../hooks/band/frameloop'
+import { argvOf, digestsOf, droppedOf, failure, wordsOf, lockedOf, pathOf, proposalOf, proposedOf, restoredOf, revisionOf, saidOf, sameDigests, shownNow, shownOf, whereOf, writtenOf } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 
 const ran = (stdout: unknown, exitCode = 0, stderr = '') => ({ exitCode, stdout: typeof stdout === 'string' ? stdout : JSON.stringify(stdout), stderr })
@@ -100,7 +100,7 @@ test('show answers the plan by its own digest and the switch of the check it rea
   const digest = await shownNow(JSON.stringify(proposal))
   assert.ok(/^[0-9a-f]{64}$/.test(digest), digest) // as the Python side's sha256 of the bytes: no examination beside it
   assert.deepEqual(shownOf(ran({ proposal, shown: digest, check: 'on', settled: [] }), '1'),
-    { proposal: proposalOf(proposal, '1'), shown: digest, check: 'on', settled: [], leaves: [] })
+    { proposal: proposalOf(proposal, '1'), shown: digest, check: 'on', settled: [], leaves: [], beside: [] })
   assert.equal(shownOf(ran({ proposal, shown: digest }), '1')?.check, 'off') // anything else: off
   assert.equal(shownOf(ran({ proposal }), '1'), null) // no digest: not shown
 })
@@ -133,8 +133,8 @@ test('a look the lock refused is known as such, and no other refusal is', () => 
 })
 
 test('show leaves read omitted rows as the picker draws them, nothing where none left', async () => {
-  assert.deepEqual(leavesOf(['add keeps every tag in order.', 7, null]), ['add keeps every tag in order.'])
-  assert.deepEqual(leavesOf(undefined), [])
+  assert.deepEqual(wordsOf(['add keeps every tag in order.', 7, null]), ['add keeps every tag in order.'])
+  assert.deepEqual(wordsOf(undefined), [])
   const proposal = { kind: 'piece', place: '', title: 'T', items: [{ words: 'W' }], holds: [], split: null, options: null, reason: null }
   const digest = await shownNow(JSON.stringify(proposal))
   assert.deepEqual(shownOf(ran({ proposal, shown: digest, check: 'on', settled: [], leaves: ['Left out.'] }), '1')?.leaves, ['Left out.'])

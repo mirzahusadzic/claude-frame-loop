@@ -289,12 +289,15 @@ const dispatch = async ($: $, event: Event): Promise<string[]> => {
   await paneNow($).catch(() => undefined)
   return notes
 }
+// Whether the frame moved under a proposal shown: it leaves out other rows now, or stands beside other open plans.
+const moved = (got: { leaves: string[]; beside: string[] }, o: Open) =>
+  got.leaves.join('\n') !== o.leaves.join('\n') || got.beside.join('\n') !== (o.beside ?? []).join('\n')
 // The switch is not part of the proposal's digest. Read it with the proposal when the person asks to reopen, or after
 // their own switch, so the picker says whether the check is off; `drawn`, shown again all the same, where the header
 // changes with `onNext` alone.
 const refresh = async ($: $, o: Open, drawn = false) => {
   const got = await show($, o.id)
-  if (got && (drawn || got.shown !== o.shown || got.check !== o.check)) await dispatch($, { type: 'reshown', id: o.id, ...got })
+  if (got && (drawn || got.shown !== o.shown || got.check !== o.check || moved(got, o))) await dispatch($, { type: 'reshown', id: o.id, ...got })
 }
 // A proposal `propose` or `amend` kept, opened in the picker at once: the call's result says where it stands, or why it
 // could not be placed.
@@ -331,6 +334,12 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
       return wrote
     })
     const done = writtenOf(fx.id, ran)
+    const now = done.type === 'unwritten' && held ? await show($, fx.id) : null
+    if (done.type === 'unwritten' && held && now && moved(now, held)) { // refused over what moved since: it asks of it now
+      const one = now.beside.join('\n') !== (held.beside ?? []).join('\n') // one plan more, whose question says why itself
+      await dispatch($, one ? { ...done, text: '' } : done)
+      return dispatch($, { type: 'reshown', id: fx.id, ...now })
+    }
     if (done.type === 'waits') void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'busy', on: false })).catch(() => undefined)
     if (done.type === 'written') { // the plan finished: their next line starts afresh, and the request it was laid out
       await update($, fresh, () => true) // under is kept to bring it back, none where no message of theirs asked for it

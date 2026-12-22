@@ -33,18 +33,18 @@ export const argvOf = (root: string, verb: string, args: readonly string[] = [],
   [...(windows ? ['bash'] : []), pathOf(root, 'hooks', 'hand.sh'), verb, ...args]
 
 // approve <id> --ticked 0,1,2: the plan approved whole, every item, as shown.
-// The person's approval as `approve` takes it: every row ticked, the bytes shown, and each open plan they said yes to
-// closing as it stands, to make room for this one
-export const approveArgs = (o: Open): string[] => {
-  const closes = (o.proposal.closes ?? []).filter((_, i) => o.answered.includes(`x${i}`)).map(c => c.plan)
-  return [o.id, '--ticked', o.proposal.items.map((_, i) => String(i)).join(','), '--shown', o.shown, ...(closes.length ? ['--closes', closes.join(',')] : [])]
-}
+// The person's approval as `approve` takes it: every row ticked, the bytes shown, and how many open plans they said yes
+// to add this one beside
+export const approveArgs = (o: Open): string[] =>
+  [o.id, '--ticked', o.proposal.items.map((_, i) => String(i)).join(','), '--shown', o.shown,
+    ...(o.beside?.length && o.answered.includes('b0') ? ['--beside', String(o.beside.length)] : [])]
 
 // A proposal as `show` answers it, with the digest it was shown by, the switch of the check as it read it, and each
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
 // `revision`: for a plan laid out again, the checks its plan held before, read as a proposal's are, and the tasks and
-// commands it adds, revises and carries, each as [tasks, commands]
-export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; revision?: Revision }
+// commands it adds, revises and carries, each as [tasks, commands]; `beside`: the plans open already that it would be
+// added to, each by its first task, where they are asked about it
+export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
 export const revisionOf = (x: unknown): Revision | undefined => {
@@ -56,12 +56,12 @@ export const revisionOf = (x: unknown): Revision | undefined => {
 export const settledOf = (x: unknown): string[] =>
   list(x).filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2 && pair.every(each => typeof each === 'string'))
     .map(([words, question]) => `${words}\n${question}`)
-export const leavesOf = (x: unknown): string[] => list(x).filter((each): each is string => typeof each === 'string')
+export const wordsOf = (x: unknown): string[] => list(x).filter((each): each is string => typeof each === 'string')
 export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
   return proposal && typeof out?.shown === 'string'
-    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: leavesOf(out.leaves),
+    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside),
       ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }
@@ -279,9 +279,6 @@ const restingOn = (rests: unknown, items: Ledger, above: Set<string>, resolved: 
 }
 // What a row of a plan is in the build: its item's id, the ids a piece's own row rests on, its parts, each with the row
 // above its question belongs under.
-// The open plans a plan past the two may close, each by its plan and the words of its first task
-const closesOf = (x: unknown): { plan: string; words: string }[] =>
-  list(x).map(obj).map(c => ({ plan: str(c.plan), words: str(c.words) })).filter(c => c.plan && c.words)
 const pieceOf = (x: unknown, items: Ledger, above: Set<string>, resolved: Map<string, string>) => {
   const l = obj(obj(x).ledger)
   return {
@@ -326,7 +323,6 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
     // the person's request, '' where no message of theirs stands: no row is then their words, and each task asks them
     ...(typeof obj(p.ledger).asked === 'string' ? { asked: str(obj(p.ledger).asked) } : {}),
     ...(typeof p.split === 'string' && p.split ? { split: p.split } : {}),
-    ...(closesOf(p.closes).length ? { closes: closesOf(p.closes) } : {}),
     holds: list(p.holds).map(holdOf), reason: r && { words: str(r.words), about },
     found: found.map(f => ({
       lid: str(f.id), words: str(f.words), declared: f.provenance === 'declared', rested: rested.has(str(f.id)),

@@ -4,14 +4,13 @@ still close or lay out again what it holds, but never grows."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
-import json
 import unittest
 from types import SimpleNamespace
 
 from scene import Scene, by_command, claim, declared, entry, frame, lay, on_item
-from test_plans import PA, PB, A, B, D, F, approve, closed_task, command_plan, finished_frame
+from test_plans import PB, A, B, D, F, approve, closed_task, command_plan, finished_frame
 
-from frameloop import claims, hold, hooks, machine, proposal, words
+from frameloop import claims, hold, hooks, proposal, words
 
 THIRD = "Notes can be found by a word."
 PAUSED_TASK = "The guide keeps its agreed order."
@@ -46,29 +45,6 @@ def approved_whole(scene, draft, **more):
 
 
 class PlanLimitTests(unittest.TestCase):
-    def test_a_third_open_plan_is_refused_at_approval(self):
-        scene = Scene(self)
-        approve(scene, command_plan("Count", PA, "A1", "The command passes."))
-        second = scene.propose(command_plan("Export", PB, "B1", F))
-        third = scene.propose(command_plan("Search", THIRD, "C1", D))  # kept while one plan is open
-        self.assertIsNotNone(third["id"], third)
-        code, said = scene.approving(second["id"], "--ticked", "0")
-        self.assertEqual(code, 0, said)
-        before = (scene.project / claims.file_of("")).read_bytes()
-        code, said = scene.approving(third["id"], "--ticked", "0")
-        self.assertEqual(code, 1, said)
-        self.assertEqual(said["said"], words.frame_full(2))
-        self.assertEqual((scene.project / claims.file_of("")).read_bytes(), before)  # nothing written
-
-    def test_a_third_open_plan_is_offered_with_a_close_of_each_open_one(self):
-        scene = Scene(self)
-        approve(scene, command_plan("Count", PA, "A1", "The command passes."))
-        approve(scene, command_plan("Export", PB, "B1", F))
-        third = scene.propose(command_plan("Search", THIRD, "C1", D))
-        self.assertIsNotNone(third["id"], third)  # in the picker, a close asked of each open plan
-        code, said = scene.approving(third["id"], "--ticked", "0")
-        self.assertEqual((code, said["said"]), (1, words.frame_full(2)))  # no close said yes to: no room
-
     def test_a_finished_plan_retiring_frees_its_place(self):
         scene = Scene(self)
         scene.frame(finished_frame(A))  # plan A, every task closed: finished
@@ -83,25 +59,16 @@ class PlanLimitTests(unittest.TestCase):
         self.assertEqual(len(claims.plans(scene.framed())), 2)
         self.assertNotIn("A", claims.plans(scene.framed()))
 
-    def test_a_frame_past_the_limit_closes_but_never_grows(self):
+    def test_a_frame_past_the_limit_closes_with_nothing_asked_and_grows_only_at_a_yes(self):
         older = frame(
             "", [claim(said, owner="parts", step=None, plan=plan) for said, plan in ((A, "A"), (B, "B"), (F, "C"))]
         )
         tree = claims.Tree(frames={"": older}, faults={})
-        self.assertIsNone(proposal._full(tree, "", older))  # laid out again as it stands: three, as before
+        self.assertEqual(proposal._beside(tree, "", older), [])  # laid out again as it stands: three, as before
         closed = frame("", [claim(A, owner="parts", step=None, plan="A"), claim(B, owner="parts", step=None, plan="B")])
-        self.assertIsNone(proposal._full(tree, "", closed))  # one plan closed: fewer, never refused
+        self.assertEqual(proposal._beside(tree, "", closed), [])  # one plan closed: fewer, never asked
         grown = frame("", [*older["claims"], claim(D, owner="parts", step=None, plan="D")])
-        self.assertEqual(proposal._full(tree, "", grown), 3)  # a new plan beside three: refused
-        scene = Scene(self)
-        scene.frame(older)
-        scene.write("README.md")
-        scene.commit()
-        scene.approve("")
-        fourth = scene.propose(command_plan("Search", THIRD, "C1", D))
-        self.assertIsNotNone(fourth["id"], fourth)  # offered, with a close of each of the three
-        offered = json.loads((scene.where / machine.PROPOSALS / f"{fourth['id']}.json").read_text("utf-8"))["closes"]
-        self.assertEqual([each["plan"] for each in offered], ["A", "B", "C"])
+        self.assertEqual(proposal._beside(tree, "", grown), ["A", "B", "C"])  # a new plan beside three: asked
 
 
 class PausedPieceTests(unittest.TestCase):
@@ -110,7 +77,7 @@ class PausedPieceTests(unittest.TestCase):
         approved_whole(scene, paused_plan(), current=True)
         approve(scene, command_plan("Export", PB, "B1", F))
         offered = scene.propose(command_plan("Search", THIRD, "C1", D))
-        self.assertIsNotNone(offered["id"], offered)  # full, two plans open: offered with a close of each
+        self.assertIsNotNone(offered["id"], offered)  # full, two plans open: kept, and asked of the person
         shown, answer = approved_whole(
             scene, lay([], [], title="Close the paused plan", reason=PAUSED, asked=PAUSED_TASK)
         )

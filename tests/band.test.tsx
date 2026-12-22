@@ -51,6 +51,7 @@ type Ran = { exitCode: number; stdout: string; stderr: string }
 type Given = {
   faults?: string[]; approve?: () => Ran | Promise<Ran>; files?: Record<string, string>; stored?: Record<string, unknown>; now?: number
   check?: 'on' | 'off'; drop?: boolean; narrow?: boolean
+  beside?: string[] // the plans open already, as `show` reads them now: an approval said yes to fewer is refused
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
   refusing?: string // `propose` refuses with this sentence
   aside?: string // `where` refuses with this sentence, as outside a git repository
@@ -134,9 +135,10 @@ const world = async ($: any, on: any, given: Given = {}) => {
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
-      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check })
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [] })
     }
     if (verb === 'approve') {
+      if ((given.beside?.length ?? 0) > (args.includes('--beside') ? Number(args.at(-1)) : 0)) return ok({ written: [], approved: 0, said: 'The frame is full.' }, 1)
       if (given.approve) return { value: await given.approve() }
       seen.copies = { ...seen.copies, 'approved.json': `ticks-${seen.ran.length}` } // the writer wrote them
       return ok({ written: ['.frame/frame.json'], approved: 2, said: 'I approved 2 rows.', word: seen.copies })
@@ -523,6 +525,31 @@ test('y answers the row under review and counts down, the cursor going on; enter
   await ui.press({ key: 'ok' }) // enter on OK
   expect(verbs(seen).at(-1)).toBe('approve')
   await ui.unmount()
+})
+
+// «A third open plan is added at your yes», also where the second was approved elsewhere while this one stood open.
+test('an OK refused as more plans stand open now asks whether to add this one, and the yes builds it', async ($, on) => {
+  const given: Given = {}
+  const { seen, propose, clock } = await world($, on, given)
+  await propose(QUIET)
+  given.beside = ['Every note keeps its tags.', 'Notes can be exported.'] // approved in another session meanwhile
+  const first = await pane($)
+  await first.ui.press({ key: 'ok' })
+  await clock.settle()
+  await first.ui.unmount()
+  const asked = await pane($)
+  expect(asked.lines.some((l: string) => l.includes(LABELS.thirdPlan))).toBe(true)
+  expect(asked.lines.join('\n')).not.toContain('The frame is full') // the question stands in the refusal's place
+  expect((await asked.ui.find({ key: 'b0' }))?.props.autoFocus).toBe(true)
+  await asked.ui.press({ key: 'key-y' })
+  await clock.settle()
+  await asked.ui.unmount()
+  const back = await pane($)
+  await back.ui.press({ key: 'ok' })
+  await clock.settle()
+  expect(seen.ran.filter((argv: string[]) => argv.includes('approve')).map((argv: string[]) => argv.slice(-2)[0])).toEqual(['--shown', '--beside'])
+  expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
+  await back.ui.unmount()
 })
 
 // «A plan that asks you nothing opens with the cursor on OK, under your tasks. One Enter builds. Moving up to a row and

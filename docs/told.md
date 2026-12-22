@@ -625,7 +625,6 @@ nothing approved
 frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it
 writing…
 Left to answer before OK: {n}
-Say yes to closing one plan before OK
 OK waits while a command runs
 Extra: 
 Stays open: 
@@ -638,7 +637,8 @@ Your words:
 No task is made of them. Leave them out?
 Left out: 
 {n} rows you approved.
-Close the plan of «{words}» as it stands, to make room?
+Two plans are open already. Add this as a third?
+{n} plans are open already. Add this one too?
 Split «{words}» into smaller steps, as it is too large to review?
 without a review?
 lines pasted
