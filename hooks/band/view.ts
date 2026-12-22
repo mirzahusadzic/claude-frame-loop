@@ -44,6 +44,7 @@ export type RowView = {
   leave?: string[] // the rows a plan leaves out, all of them behind its one question
   beside?: string[] // the plans open already, behind the one question that adds this plan to them
   split?: true // the row that asks to split a step too large to review
+  read?: true // work with no check, asked whether reading the change is enough for it
   later?: string // what the person asked for that nothing here is planned for, left for later at their yes
 }
 
@@ -88,8 +89,9 @@ export const rowsOf = (o: Open): RowView[] => {
     ...p.holds.filter(h => h.byCommand && h.piece === it.words).map(h => `${LABELS.partLead}${LABELS.detailCommand}${shown(h.words)} · ${shown(h.detail)}`),
   ]
   // one line a question, its kind first: the session's own question, or the part and what is asked of it
-  const said = (part: Item['parts'][number]): string =>
+  const said = (part: Item['parts'][number], extra = false): string =>
     part.kind === 'question' ? shown(part.ask)
+      : part.kind === 'read' ? `${extra ? LABELS.extra : ''}${shown(part.words)}` // its question stands under it
       : part.kind === 'open' ? `${LABELS.staysOpen}${withAsk(shown(part.words), LABELS.isOk)}`
         : part.kind === 'risk' ? `${LABELS.riskRow}${withAsk(shown(part.words), LABELS.isOk)}`
         : `${LABELS.extra}${withAsk(shown(part.words), LABELS.keepIt)}`
@@ -120,9 +122,10 @@ export const rowsOf = (o: Open): RowView[] => {
   let k = 0
   const under = (number: number, mine: typeof questions) =>
     mine.map((q, i) => ({
-      ...row(`c${q.n}p${q.j}`, `   ${number}${letter(i)}  ${said(q.part)}`, [], [], true,
-        (q.part.kind === 'question' || q.part.kind === 'risk') && (o.settled ?? []).includes(`${q.part.words}\n${q.part.ask}`)),
+      ...row(`c${q.n}p${q.j}`, `   ${number}${letter(i)}  ${said(q.part, !q.part.under && p.items[q.n]!.under.length > 0)}`, q.part.kind === 'read' ? [shown(q.part.ask)] : [], [], true,
+        ['question', 'read', 'risk'].includes(q.part.kind) && (o.settled ?? []).includes(`${q.part.words}\n${q.part.ask}`)),
       ...(q.part.kind === 'risk' ? { risk: true as const } : {}),
+      ...(q.part.kind === 'read' ? { read: true as const } : {}),
     }))
   // each piece a row of its own under the first task it rests on, in the order of work, its words indented under the
   // task's, its parts and commands under its details; a piece that rests on several tasks is drawn once

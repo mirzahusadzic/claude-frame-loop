@@ -4,7 +4,7 @@
 // A part of a piece, with its question: `under`, the row above its question belongs under; `kind`: what it asks, a
 // question of the session's, an extra, that it stays open, or a risk the person takes; '' where it asks nothing.
 // `read`: whether the review of its piece is asked it, as a part seen in the work or settled by the person.
-export type Part = { words: string; ask: string; under: string; kind: '' | 'question' | 'extra' | 'open' | 'risk' }
+export type Part = { words: string; ask: string; under: string; kind: '' | 'question' | 'read' | 'extra' | 'open' | 'risk' }
 // A row: a task of the person's above the pieces, owned by `parts`, or a piece. `ask` is the session's own question
 // to the person, where the row says more, less or other than their words; `lid` the row's item id; `under` the ids a
 // piece's own row rests on, and `parts` its parts.

@@ -203,7 +203,8 @@ def settled(project: Path, where: Path, held: dict) -> list[list[str]]:
             continue
         for part in (claim.get("ledger") or {}).get("parts") or []:
             check = part.get("check") or {}
-            asked = check.get("words") if check.get("how") == "person" else None
+            asked = check.get("words")
+            asked = asked if check.get("how") == "person" or asked == words.READ_ASK else None
             if asked is None and part.get("role") == "unknown" and claim["predicts"] == "fulfilled":
                 asked = ledger.RISK  # a risk they took
             pair = [part["words"], asked]

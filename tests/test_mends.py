@@ -799,9 +799,7 @@ class KeptTests(MendTests):
             "paths that are no list": {"how": "untouched", "words": C, "paths": True},
             "a contract with no steps": fits,
             "a contract with words no step has": {**fits, "provider": P, "dependents": ["The page is quick."]},
-            "a kind nothing it holds shows": {"how": "review", "words": C},
             "a check that is no check": 7,
-            "work with no check": None,
         }.items():
             with self.subTest(name):
                 out, _ = mends.mended(self.project, draft(lambda d: d["items"][2].update(check=check)))  # noqa: B023

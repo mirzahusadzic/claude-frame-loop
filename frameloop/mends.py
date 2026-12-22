@@ -1,9 +1,9 @@
 """What a draft of a plan is mended of before its form is read, so that a small mistake never sends a plan back.
 
 A mend changes the form alone: an id, a link, a label, a field, which step a row stands in. What changes what counts
-as evidence is never guessed: a command is not written, joined or cut, a row with no check keeps none, and a reason
-that fits two tasks goes back. Each mend is told in one line, the row and what it is now (`words.mended`), and a sound
-draft comes back as it was sent. Nothing here runs once the person approved.
+as evidence is never guessed: a command is not written, joined or cut, work with no check is asked of the person, and
+a reason that fits two tasks goes back. Each mend is told in one line, the row and what it is now (`words.mended`), and
+a sound draft comes back as it was sent. Nothing here runs once the person approved.
 """
 
 from __future__ import annotations
@@ -264,7 +264,7 @@ def _row(project: Path, sent: dict, told: list) -> tuple[dict, Optional[str]]:
     if not isinstance(row.get("opening", False), bool):
         row["opening"] = str(row["opening"]).strip().lower() == "true"
     row, beside = _check(project, row, told)
-    return _labels(row, told), beside
+    return _unchecked(_labels(row, told), told), beside
 
 
 def _check(project: Path, row: dict, told: list) -> tuple[dict, Optional[str]]:
@@ -294,6 +294,18 @@ def _check(project: Path, row: dict, told: list) -> tuple[dict, Optional[str]]:
         told.append(words.mended(said, "one-go"))
         row = {**row, "opening": False}
     return {**row, "check": check}, beside
+
+
+def _unchecked(row: dict, told: list) -> dict:
+    """Work that says in no way how it is checked, or by a kind nothing it holds shows, read in the change where the
+    person says that is enough: which check it needs is theirs to say, never guessed here."""
+    full = ledger.set_out(row)
+    check = full["check"]
+    said = check is not None and not (isinstance(check, dict) and _how(check) is None)
+    if said or full["provenance"] != "proposed" or full["opening"] or full["role"] == "unknown":
+        return row
+    told.append(words.mended(row["words"], "unchecked"))
+    return {**row, "check": {"how": "seen", "words": words.READ_ASK}}
 
 
 def _how(check: dict) -> Optional[str]:

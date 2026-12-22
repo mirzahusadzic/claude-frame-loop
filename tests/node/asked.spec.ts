@@ -124,3 +124,18 @@ test('what no work is planned for is asked about once: a yes leaves it for later
   assert.equal(asks(under(['UP1'])).length, 1) // a thing found about it is no work
   assert.equal(asks(under(['UP1', 'F1'])).length, 0) // work that rests on it through what was found is
 })
+
+test('work with no check is asked about under its own words, and a yes and a no tell the row with the question', () => {
+  const ask = 'Is reading the change enough for this row?'
+  const words = 'The list shows each tag.'
+  const part = (over: object) => ({ ...labels('S1'), words, rests: [{ kind: 'item', id: 'UP1' }], check: { how: 'seen', words: ask }, ...over })
+  const plan = (over: object) => ({ ...PLAN, items: [PLAN.items[0]!, { ...PLAN.items[1]!, ledger: { ...(PLAN.items[1]!.ledger as object), parts: [part(over)] } }] })
+  const o = opened(plan({ ask }))
+  assert.deepEqual(rowsOf(o).filter(r => r.status === 'Review').map(r => [r.text.trim(), r.notes]), [[`1a  ${words}`, [ask]]])
+  const at0 = { type: 'go' as const, stop: rowsOf(o).find(r => r.status === 'Review')!.id }
+  assert.deepEqual(answersTold(at(o, at0, { type: 'yes' })), [LABELS.answeredYes, `  1a  ${words} ${ask}`])
+  assert.equal(declineText(at(o, at0, { type: 'no' })), `${LABELS.noTo}\n«${words} ${ask}»`)
+  assert.equal(rowsOf(opened(plan({ ask, rests: [] }))).find(r => r.read)?.text.trim(), `1a  ${LABELS.extra}${words}`) // serves nothing asked for
+  assert.deepEqual(rowsOf(opened(plan({}))).filter(r => r.status === 'Review'), []) // a row to be read, and nothing asked
+  assert.equal(rowsOf({ ...o, settled: [`${words}\n${ask}`] }).find(r => r.read)?.before, true) // said yes to before
+})

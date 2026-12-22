@@ -288,6 +288,7 @@ const pieceOf = (x: unknown, items: Ledger, above: Set<string>, resolved: Map<st
       words: str(part.words), ask: str(part.ask), under: restingOn(part.rests, items, above, resolved),
       kind: !str(part.ask) ? ('' as const)
         : obj(part.check).how === 'person' ? ('question' as const)
+          : obj(part.check).words === part.ask ? ('read' as const) // whether reading the change is enough for it
           : items.get(str(part.id))?.opening === true ? ('open' as const)
             : part.role === 'unknown' ? ('risk' as const) : ('extra' as const),
     })),

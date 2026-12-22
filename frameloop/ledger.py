@@ -824,11 +824,14 @@ def build(ledger: dict, title: str, reason: Optional[dict]) -> dict:
 
 
 def _ask(item: dict, roots: list, piece_asked: bool) -> Optional[str]:
-    """What a part asks the person, where it asks: its question, where the person is its check; that it stays open,
+    """What a part asks the person, where it asks: its question, where the person is its check; whether reading the
+    change is enough, where the agent said in no way how it is checked (`mends._unchecked`); that it stays open,
     where it needs opening or is an unknown; that it is extra, where it is proposed and rests on nothing they asked
     for, in a piece that does (a piece that rests on nothing is asked as extra whole)."""
     if item["check"] is not None and item["check"]["how"] == "person":
         return item["check"]["words"]
+    if item["check"] is not None and item["check"].get("words") == words.READ_ASK:
+        return words.READ_ASK
     if item["opening"]:
         return OPENS
     if item["role"] == "unknown":

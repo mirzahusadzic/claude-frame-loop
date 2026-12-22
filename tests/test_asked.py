@@ -4,12 +4,13 @@ nothing."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import json
 import unittest
 
 from scene import Scene, declared, entry, lay, on_item
 from test_plans import PA, PB, A, B, D, F, approve, command_plan, finished_frame
 
-from frameloop import claims, hooks, ledger, piece, words
+from frameloop import claims, hooks, ledger, piece, steps, words
 
 THIRD = "Notes can be found by a word."
 FOURTH = "Notes can be printed."
@@ -215,6 +216,48 @@ class LaterTests(unittest.TestCase):
         self.assertEqual(code, 0, answer)
         plan = claims.plan_of(scene.framed()["claims"][0])
         self.assertEqual(hooks.finished(hooks.see(scene.project)), {plan})
+
+
+class NoCheckTests(unittest.TestCase):
+    """Work that says in no way how it is checked opens in the picker, and the person says whether reading the change
+    is enough for it: at their yes its review reads the row as any other."""
+
+    def plan(self, check, reason=None, **more) -> dict:
+        row = {**entry("S1", SORTS, check, [on_item("T1")]), **more}
+        rows = [declared("T1", PA), row, entry("S2", SHOWN, rests=[on_item("T1")])]
+        return lay(rows, [(SORTED, ["S1", "S2"])], reason=reason)
+
+    def parts(self, scene: Scene, said: dict) -> list:
+        self.assertIsNotNone(said["id"], said)
+        items = scene.by_hand("show", said["id"])[1]["proposal"]["items"]
+        return [(part["words"], part["check"]["how"], part.get("ask")) for part in items[1]["ledger"]["parts"]]
+
+    def test_work_with_no_check_is_kept_and_asks_the_person(self):
+        asked = [(SORTS, "seen", words.READ_ASK), (SHOWN, "seen", None)]
+        for check in (None, {}, "", {"how": None, "words": ""}, {"how": "review", "words": "Someone reads it."}):
+            with self.subTest(check=check):
+                scene = Scene(self)
+                said = scene.propose(self.plan(check))
+                self.assertEqual(self.parts(scene, said), asked)
+                self.assertEqual(said["said"].split("\n")[1:], [words.mended(SORTS, "unchecked")])
+
+    def test_what_needs_no_check_and_what_lacks_half_of_one_are_as_before(self):
+        scene = Scene(self)
+        for more in ({"opening": True}, {"role": "unknown"}):
+            with self.subTest(more):
+                said = scene.propose(self.plan(None, **more))
+                self.assertNotIn(words.READ_ASK, json.dumps(scene.by_hand("show", said["id"])[1], ensure_ascii=False))
+        said = scene.propose(self.plan({"how": "command", "words": "Run it."}))  # which command, only the agent knows
+        self.assertEqual((said["id"], len(said["faults"])), (None, 1))
+
+    def test_at_a_yes_the_review_reads_it_and_it_is_not_asked_again(self):
+        scene = Scene(self)
+        said = scene.propose(self.plan(None))
+        self.assertEqual(scene.approving(said["id"], "--ticked", "0,1")[0], 0)
+        step = next(each for each in scene.framed()["claims"] if each["owner"] == "work")
+        self.assertEqual([each["words"] for each in steps.part_claims(step)], [SORTS, SHOWN])
+        again = scene.propose(self.plan(None, {"words": "Sort it by name.", "about": PA}))
+        self.assertIn([SORTS, words.READ_ASK], scene.by_hand("show", again["id"])[1]["settled"])
 
 
 if __name__ == "__main__":

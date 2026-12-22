@@ -734,6 +734,7 @@ MENDS = {
     "fields": "read without {names}, unknown to the form",
     "labels": "its labels are now {labels}",
     "risk": "nothing checks it, now a risk the person takes",
+    "unchecked": "no check named, the person is asked whether reading the change is enough",
     "check-words": "its check now has the row's own words",
     "how": "its check is now of the kind {how}",
     "unused": "its check is read without {names}, of no use to it",
@@ -783,6 +784,7 @@ PLAN_COUNTS = (
 )
 OPEN_PLANS = ("1 open plan", "{n} open plans")
 # The questions the build of a ledger puts to the person, each as a row's own.
+READ_ASK = "Is reading the change enough for this row?"  # of work that says in no way how it is checked
 RISK_TAKEN = "taken as a risk at approval, since nothing here could settle it"  # the ground of a piece so closed
 # A plan proposed again with a task kept in its own words and the reason about it: the person may dismiss the mismatch.
 RECOIL_DISMISS = "The check found: {words}. Keep this row as it stands, closed by you?"
@@ -1078,6 +1080,7 @@ TOLD = (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
         (PLAN_APPROVED, PLAN_ROW, PLAN_EXTRA, APPROVE_REFUSED, HAND_REFUSED)
         + (
+            READ_ASK,
             RISK_TAKEN,
             RECOIL_DISMISS,
             CLOSE_ASK,

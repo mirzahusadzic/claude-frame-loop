@@ -283,6 +283,7 @@ now on one line · unassigned
 read without {names}, unknown to the form · unassigned
 its labels are now {labels} · unassigned
 nothing checks it, now a risk the person takes · unassigned
+no check named, the person is asked whether reading the change is enough · unassigned
 its check now has the row's own words · unassigned
 its check is now of the kind {how} · unassigned
 its check is read without {names}, of no use to it · unassigned
@@ -311,6 +312,7 @@ no work serves it, asked of the person whether to leave it for later · unassign
 PLAN_EXTRA · test_pieces.DeclaredTests
 APPROVE_REFUSED · test_faults.RefusalTests
 HAND_REFUSED · test_faults.RefusalTests
+READ_ASK · unassigned
 RISK_TAKEN · test_judged.OneTurnTests
 RECOIL_DISMISS · test_judged.OneTurnTests
 CLOSE_ASK · test_plans.ClosingReasonOnlyTests

@@ -501,6 +501,7 @@ now on one line
 read without {names}, unknown to the form
 its labels are now {labels}
 nothing checks it, now a risk the person takes
+no check named, the person is asked whether reading the change is enough
 its check now has the row's own words
 its check is now of the kind {how}
 its check is read without {names}, of no use to it
@@ -536,6 +537,7 @@ I approved the plan: {counted}.
   {n}  Extra: {words}
 frame-loop: approve · nothing written · {why}
 frame-loop: {verb} · refused · {why}
+Is reading the change enough for this row?
 taken as a risk at approval, since nothing here could settle it
 The check found: {words}. Keep this row as it stands, closed by you?
 Keep this row as it stands, closed by you?

@@ -521,9 +521,9 @@ class FormTests(unittest.TestCase):
     def test_a_ledger_too_far_from_its_form_to_read_on_names_the_fault_that_stops_it(self):
         scene = Scene(self)
         self.assertEqual(scene.propose(lay([], [(STEP1, ["R"])]))["faults"], [fault("ledger.items", "claims", [])])
-        check = {"how": "test", "words": "Run it."}  # it holds nothing that tells its kind, so no later rule is read
+        check = {"how": "command", "words": "Run it."}  # it holds no command, so no later rule is read
         draft = lay([entry("R", IM1 + " " + "And so on." * 9, check)], [(STEP1, ["R"])])
-        self.assertEqual(scene.propose(draft)["faults"], [fault("ledger.items[0].check.how", "how", "test")])
+        self.assertEqual(scene.propose(draft)["faults"], [fault("ledger.items[0].check", "check-command", check)])
 
     def test_the_answer_with_the_prompt_says_each_rule_the_form_is_checked_by(self):
         for rule in (
