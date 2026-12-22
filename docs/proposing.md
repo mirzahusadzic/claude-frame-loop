@@ -61,7 +61,7 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   leaving other plans as they stand (see [when the check finds a mismatch](#when-the-check-finds-a-mismatch)). Rows it
   no longer lays out under a task it lays out again are kept with what left, and the picker shows each to leave out. A
   task it does not lay out stays as it is with the work that serves it alone, and a frame from before 0.3 loses only
-  what the new plan names.
+  what the new plan names, each row and check that goes shown too.
 - **A command left out.** One in words the plan still uses, as its task's, is shown with what it ran, so it never reads as
   if the task went.
 - **A row moved in its own words.** A row of such work laid out again in the same words moves under the task the new
@@ -131,7 +131,7 @@ opens, and the agent is told each mend in a line: the row, and what it is now.
 - **What is mended.** An id, a link, a label or a field in the wrong form, words over two lines, and the order of the
   steps. A check is read by what it holds, so one with a command is a command.
 - **Nothing is lost without a word.** A row in no step gets a step of its own, and a command set beside a reviewed row
-  becomes a check of its own.
+  becomes a check of its own. A row you approved whose words are gone is asked of you, as «Left out: … OK?».
 - **A reason finds its row.** The agent may name the row by words that differ in form alone, or by its number, handle or
   id. A name that fits two rows goes back, naming both.
 - **A plan brought back without its task.** A task the new rows still rest on is added as you approved it. One that

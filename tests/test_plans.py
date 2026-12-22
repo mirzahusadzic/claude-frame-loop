@@ -572,7 +572,7 @@ class JoinedPlanTests(unittest.TestCase):
         self.assertIsNotNone(kept["id"], kept)
         return proposal.read(scene.where, kept["id"])[0]
 
-    def test_a_joined_frame_laid_out_again_offers_nothing_as_left_out(self):
+    def test_a_joined_frame_laid_out_again_offers_the_row_and_the_check_it_drops(self):
         scene, _ = tasked(self, second="Every note keeps its tags.")
         path = scene.project / claims.file_of("")
         held = json.loads(path.read_text("utf-8"))
@@ -580,7 +580,8 @@ class JoinedPlanTests(unittest.TestCase):
             held[key] = [{k: v for k, v in each.items() if k != "plan"} for each in held.get(key, [])]
         path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
         scene.approve("")
-        self.assertEqual(proposal.leaving(scene.project, self.only_the_tags(scene)), [])  # it names, and loses no more
+        left = proposal.leaving(scene.project, self.only_the_tags(scene))
+        self.assertEqual(left, [R, "The list tests pass."])  # both approved, and in no step it lays out
 
     def test_a_plan_laid_out_again_offers_only_what_it_drops_under_a_task_it_lays_out(self):
         scene, _ = tasked(self, second="Every note keeps its tags.")

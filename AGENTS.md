@@ -617,7 +617,7 @@ How a plan is laid out in the pane, row by row, and what its rows ask.
 - **What was found** stands in Found alone, and under `d` of each row that rests on it (`frameloop.proposalOf`). A declared item nothing rests on asks as `Your words: …`.
 - **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work and the rows elsewhere, with no naught (`view.groupCount`), and the closing line the tasks (`view.tasksOf`).
 - **Answers kept.** A proposal that takes another's place keeps each `Yes` whose row's words and question stand, without the picker's number in its key (`picker.keptKey`).
-- **A plan laid out again.** Each row it would leave out stands in Decide under what the person takes on, answered yes like a risk, a check whose words stay shown with what it ran (`view.rowsOf`, `proposal.leaving`). The header counts what it adds, revises and carries, and Checks marks a check the plan held in the same words Kept or with the one it replaces (`proposal.revision`, `view.beforeOf`).
+- **A plan laid out again.** Each row whose words it leaves out, its id another row's now or not, asks yes in Decide under what the person takes on, a check whose words stay with what it ran (`view.rowsOf`, `proposal.leaving`). The header counts what it adds, revises and carries, and Checks marks a check the plan held in the same words Kept or with the one it replaces (`proposal.revision`, `view.beforeOf`).
 - **One line under a row.** Enter opens one `Input` (`Open.changing`): an empty Enter on a row under review answers yes, words go through the band's own submit, and esc or the ring moved off sends nothing.
 
 #### The picker's queue and its close

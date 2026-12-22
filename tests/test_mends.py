@@ -568,6 +568,43 @@ class LostTests(MendTests):
         self.assertEqual(rows, [S, Q])
         self.assertEqual([hold["command"] for hold in held["holds"]], ["test -s notes.py", "true"])
 
+    def test_an_approved_row_a_step_no_longer_has_is_asked_about(self):
+        scene = Scene(self)
+
+        def more(held):
+            held["items"].append(entry("S2", Q, rests=[on_item("T1")]))
+            held["order"][0]["carries"].append("S2")
+
+        scene.picked(draft(more), "--ticked", "0,1")
+        reason = {"words": "The list shows the newest note first.", "about": S}
+        again = scene.propose({**draft(), "reason": reason})
+        self.assertEqual(scene.by_hand("show", again["id"])[1]["leaves"], [Q])
+
+        for said, left in (("The page shows the whole list.", [Q]), (Q.upper(), [])):  # its id is no word of it going
+
+            def reworded(held):
+                more(held)
+                held["items"][-1]["words"] = said  # noqa: B023
+
+            again = scene.propose({**draft(reworded), "reason": reason})
+            self.assertEqual(scene.by_hand("show", again["id"])[1]["leaves"], left)
+
+    def test_a_row_whose_id_another_row_takes_is_asked_about(self):
+        scene, third = Scene(self), "Each note shows its date."
+
+        def rows(*said):
+            def change(held):
+                held["items"] += [entry(f"S{n}", each, rests=[on_item("T1")]) for n, each in enumerate(said, 2)]
+                held["order"][0]["carries"] += [f"S{n}" for n in range(2, len(said) + 2)]
+
+            return change
+
+        scene.picked(draft(rows(Q, third)), "--ticked", "0,1")
+        reason = {"words": "The list shows the newest note first.", "about": S}
+        for said, left in ((third, [Q]), ("The list has a heading.", [Q, third])):  # its rows numbered anew from S2
+            again = scene.propose({**draft(rows(said)), "reason": reason})
+            self.assertEqual(scene.by_hand("show", again["id"])[1]["leaves"], left)
+
 
 class ReasonTests(MendTests):
     """A reason finds the one row it means, and the plan it brings back keeps the task its rows rest on."""

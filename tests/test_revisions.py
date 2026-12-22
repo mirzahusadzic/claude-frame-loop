@@ -254,7 +254,7 @@ class RevisionTests(unittest.TestCase):
         held = self.kept(self.scene.propose(lay(again, [(P, ["S1", "S2", "K"])], reason=reason)))
         ids = {item["words"]: item["id"] for item in held["ledger"]["items"]}
         self.assertEqual(ids["The sort tests pass."], "K.3")  # K.2 is this plan's own, never taken in passing
-        self.assertEqual(self.shown(held)["leaves"], ["The list tests pass."])  # the check it drops, offered to leave
+        self.assertEqual(self.shown(held)["leaves"], [ORDER, "The list tests pass."])  # the words that go, asked
 
     def moved(self, ident) -> dict:
         """The viewer's plan laid out again about its order row, with the viewer step's row in SHARED's words carried
