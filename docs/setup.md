@@ -99,8 +99,8 @@ The plugin's `hooks/hand.sh` is frame-loop's command line, and you can run it yo
 list --json` gives the plugin's folder as its `installPath`.
 
 - **`hooks/hand.sh status`** prints the frame whole: each row the frame holds now with its state, and each check. What is retired to `.frame/retired/` is not listed.
-- **`hooks/hand.sh filters on` or `off`** trusts or refuses the project's Git filters (see
-  [trust](trust.md#n34)).
+- **`hooks/hand.sh filters on` or `off`** trusts or refuses the project's Git filters, as your answer in the picker
+  does (see [trust](trust.md#n34)).
   Once trusted, Git filters still run at each snapshot, even with the check off.
 - **`hooks/hand.sh where`** names the project's machine folder.
 - **Approving and switching are the picker's and `/frame-loop`'s.** `hooks/hand.sh approve` and `switch`, which the

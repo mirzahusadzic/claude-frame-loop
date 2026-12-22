@@ -18,8 +18,8 @@ asked for, what it only assumed, and what it cannot know yet.
 - <a id="n4"></a>**Tasks written for you.** Each thing you asked for is a task, written by the agent in its own words as
   a plain row of what the software then does, and kept apart from what it read into your request. You approve each row
   in the picker, and nothing the agent marks as its own becomes a task of yours.
-- **Your words that became no task are shown.** A sentence the agent marked as yours that became no task is a row of
-  its own, «Your words: …», asking whether to leave it out.
+- **What nothing is planned for is asked of you.** Something you asked for that no work here serves is a row of its
+  own, asking whether to leave it for later (see [the questions](#questions-about-the-plan-itself)).
 - <a id="n3"></a>**Each row says one thing.** The agent is asked to split a row that says several things. One that
   still says several is kept, never sent back, and you can change it or mark it no.
 
@@ -50,16 +50,15 @@ the plan that wrote it, and only what the frame holds now is listed or read.
 - **An approval cut short.** The frame is written last. If it cannot be written, approve again.
 - **A full frame.** Where a new plan would make the frame larger than frame-loop reads, the approval is refused with
   how many plans are still open. Finish one, or close its tasks, and approve again.
-- **Two plans at most.** At most two plans stay open at once. A third comes with a question for each open plan, «Close
-  the plan of … as it stands, to make room?»: n keeps that plan open, and OK builds once you say yes to one. A frame
-  that held more before can still close them or lay them out again, and a plan whose pieces wait on commands too.
+- **More than two plans.** A plan past two open ones opens with one question, whether to add it, and the open plans
+  stand under `d`. Where a plan opened while it waited, or its own plan left, OK asks you before it builds.
 - **A new plan starts fresh.** A plan approved after one left does not take up its rows by their words: the same words
   laid out again are a new row, reviewed again.
 - **A task's words stand once while its plan stays.** A task or a piece whose words another plan in the frame already
   holds is sent back to the agent, since a reason names it by them. Parts and commands may repeat.
 - **Laid out again, its own rows alone.** A plan proposed again with a reason replaces only the rows of its own plan,
   leaving other plans as they stand (see [when the check finds a mismatch](#when-the-check-finds-a-mismatch)). Rows it
-  no longer lays out under a task it lays out again are kept with what left, and the picker shows each to leave out. A
+  no longer lays out under a task it lays out again are kept with what left, and the picker asks once for all of them. A
   task it does not lay out stays as it is with the work that serves it alone, and a frame from before 0.3 loses only
   what the new plan names, each row and check that goes shown too.
 - **A command left out.** One in words the plan still uses, as its task's, is shown with what it ran, so it never reads as
@@ -117,7 +116,7 @@ its parts and its commands, under the tasks they serve.
 | **Extra** | A piece, or a part of one, that rests on nothing you asked for, with "Keep it?". |
 | **Stays open** | A part that cannot be checked in one go. A task resting on it stays open until a plan proposed again lays the part out as rows that can each be checked. |
 | **Risk** | Something nothing here can settle, which you take on by approving. |
-| **Your words** | Something you said that became no task, asking whether to leave it out. |
+| **Your words** | Something you asked for, in the words you sent, that nothing here is planned for. |
 | **Found** | What the agent only found in the project, with the files it names. It is never checked. |
 | **Check** | A piece's command, a rule that paths stay untouched held against every change, or a contract joining a step to those that use its work. |
 
@@ -131,14 +130,13 @@ opens, and the agent is told each mend in a line: the row, and what it is now.
 - **What is mended.** An id, a link, a label or a field in the wrong form, words over two lines, and the order of the
   steps. A check is read by what it holds, so one with a command is a command.
 - **Nothing is lost without a word.** A row in no step gets a step of its own, and a command set beside a reviewed row
-  becomes a check of its own. A row you approved whose words are gone is asked of you, as «Left out: … OK?».
+  becomes a check of its own. Rows you approved whose words are gone are asked of you, in one question.
 - **A reason finds its row.** The agent may name the row by words that differ in form alone, or by its number, handle or
   id. A name that fits two rows goes back, naming both.
-- **A plan brought back without its task.** A task the new rows still rest on is added as you approved it. One that
-  nothing rests on stays as it is.
+- **A plan brought back without its task.** A task the new rows still rest on is added as you approved it, and so is
+  the task of a step laid out again alone. One that nothing rests on stays as it is.
 - **What still goes back.** What would count as a pass is never guessed: a command check with no command or one over two
-  lines, a path rule with no path of the project, a contract naming no step, work with no check. A row too long to read
-  goes back too.
+  lines, a path rule with no path of the project, a contract naming no step. A row too long to read goes back too.
 - **Never after your OK.** You approve the plan as the picker shows it, and nothing in it is mended from then on.
 
 ---
@@ -217,6 +215,23 @@ The keys, while the pane holds the keyboard:
 | `h` | Lists the keys. |
 | `esc` | Closes a typed line, the help or a row's details first; from the list, closes the picker for now with nothing approved, and `/frame-loop` reopens it as you left it. |
 
+#### Questions about the plan itself
+
+A plan with something missing, or something in its way, opens all the same, and the picker asks you about it. A no goes
+back to the agent with OK, as any row you mark No does, but for the last: a no to Git filters is an answer, and builds.
+
+| It asks | At your yes |
+| --- | --- |
+| «Nothing here is planned for it. Leave it for later?» | The plan goes without it, and keeps it in Found. |
+| «Is reading the change enough for this row?» | The review reads the row. The agent had named no check for it. |
+| «Left out: 7 rows you approved. OK?» | They leave the plan. The first four stand under the question, and all of them under `d`. |
+| «Two plans are open already. Add this as a third?» | The plan is added beside them. |
+| «Nothing is checked unless Git filters run here, as you. Let them run?» | They run at each snapshot of this project from then on. What each runs stands under `d` (see [trust](trust.md#n34)). |
+
+Git filters are asked about once in a project. Your yes covers the commands you were shown, so where one changed before
+OK, nothing is trusted and the picker asks again. After a no nothing is checked there until you trust them by hand, and a
+turn's end says so where the agent declared a step done.
+
 #### Approving it
 
 - <a id="n5"></a>**You answer every question, and approve the plan whole.** OK, build it is offered only once no row is
@@ -277,13 +292,15 @@ the check found, and the row or part it is about. The picker shows the reason ab
   it. Neither its commands nor a review run, the agent is told no more of it, and what they last gave keeps no plan from
   finishing.
 - **Items are still a reframe.** A ledger with items and a reason is a reframe as before. A step laid out again
-  without the task it stands under goes back, since that may also mean to close the task.
+  without its task stands under it as you approved it.
 - **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a
   risk as you approve the plan.
 - **A review given way to a command.** Where a command can show a row the review answers for, the agent sends `amend`
   with that check's handle, a reason and the command, and frame-loop rebuilds the plan around that one change. The
   picker asks it as one row in Decide, the command and the check it replaces under it, and once you approve it the row's
   step needs its done again.
+- **Where its plan changed meanwhile.** OK then writes nothing: the change is built again on the plan as it stands, and
+  the picker asks you anew.
 - <a id="n9"></a>**A mismatch is settled by you, never waved through by the agent.** The agent can fix the work, or bring
   the plan back to you to reframe or dismiss, and only your approval closes a task the work did not bear out. A task
   closed by you is counted as closed by you, never as passed.

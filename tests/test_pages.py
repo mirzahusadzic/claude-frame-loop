@@ -478,7 +478,7 @@ class PagesTests(unittest.TestCase):
         rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
         check = (DOCS / "checking.md").read_text("utf-8").replace("\n  ", " ")
         self.assertIn("nothing the agent marks as its own becomes a task of yours", rows)  # provenance is its label
-        self.assertIn("A sentence the agent marked as yours that became no task", rows)
+        self.assertIn("Something you asked for that no work here serves is a row of its own", rows)
         self.assertIn("is told to do so only where you asked to drop it", rows)  # the code checks a change stands
         self.assertNotIn("Nothing you said is dropped quietly", rows)
         self.assertNotIn("No model writes a row", check)  # the agent's own items give a row its words
