@@ -11,8 +11,8 @@ then does any work count toward it.
 You ask for work in your own words. Before the agent plans anything, frame-loop has it take the request apart: what you
 asked for, what it only assumed, and what it cannot know yet.
 
-- <a id="n1"></a>**Your request is taken apart before any plan.** A plan is built only from your request as it
-  stands, and where the agent saw no request of yours, it asks you first.
+- <a id="n1"></a>**Your request is taken apart before any plan.** A plan is laid out under your request as it stands.
+  Where no new message of yours asks for one, it opens all the same, and the picker asks you each of its tasks.
 - <a id="n2"></a>**You see a plan built by code.** frame-loop builds it from what the agent laid out, with no model in
   between, and refuses a plan the agent worded itself. So what you approve is what will be checked.
 - <a id="n4"></a>**Tasks written for you.** Each thing you asked for is a task, written by the agent in its own words as
@@ -79,8 +79,10 @@ frame-loop keeps your words as you sent them, as the request any plan must answe
 | Too much to keep | A request that would make the kept proposal larger than its read limit is sent back, never kept where the picker cannot open it. |
 | A plan brought back | It is laid out under the request it was approved under, never a line you typed since. |
 
-A plan is kept only where each line of its request is a message you sent. The agent's tool gathers them as the table
-says, and an agent that goes around that tool can send fewer of them, or another order ([trust](trust.md#your-word)).
+A line of a request counts as yours only where you sent it, and for a new plan only since you last approved one. With
+none that counts, the picker asks you each task, since none of them quotes you. The agent's tool gathers the lines as
+the table says, and an agent that goes around that tool can send fewer of them, or another order
+([trust](trust.md#your-word)).
 
 #### How to read a row
 

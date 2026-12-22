@@ -8,7 +8,7 @@ from unittest import mock
 
 from scene import Scene, claim, frame, plan, shop
 
-from frameloop import approval, claims, hooks, ledger, machine, watch, words
+from frameloop import approval, claims, hooks, ledger, machine, proposal, watch, words
 
 
 class BrokenAnchorTests(unittest.TestCase):
@@ -87,11 +87,9 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(watch.request_boundary(scene.where), boundary)
         self.assertEqual(hooks.prompts(scene.where, current=True), {ledger.asked_digest(new["asked"])})
 
-        refused = scene.propose(old)
-        self.assertIsNone(refused["id"])
-        self.assertEqual(refused["said"], words.no_request(scene.project.name))
-        kept = scene.propose(new)
-        self.assertIsNotNone(kept["id"])
+        for held_, request in ((old, ""), (new, new["asked"])):
+            kept = scene.propose(held_)
+            self.assertEqual(proposal.read(scene.where, kept["id"])[0]["ledger"]["asked"], request)
 
     def test_a_public_main_watch_without_a_boundary_still_loads(self):
         scene = shop(Scene(self))

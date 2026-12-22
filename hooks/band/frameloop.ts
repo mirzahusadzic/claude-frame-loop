@@ -97,10 +97,9 @@ export const whereOf = (ran: Ran): string => {
 }
 
 // `lay` where nothing was kept and the answer is the prompt that lays the person's request out, with its digest.
-// `refused` where the command ran and said why it keeps nothing: its sentence alone, as any refusal is an answer, and
-// `afresh` where no message of the person's held the request, so their next line is taken as the request.
+// `refused` where the command ran and said why it keeps nothing: its sentence alone, as any refusal is an answer.
 export type Proposed =
-  | { kind: 'faults' | 'failed' | 'refused'; text: string; afresh?: true; rules?: string; laid?: string }
+  | { kind: 'faults' | 'failed' | 'refused'; text: string; rules?: string; laid?: string }
   | { kind: 'stored'; id: string; said: string }
   | { kind: 'lay'; lay: string; laid: string; said: string }
 export const proposedOf = (ran: Ran): Proposed => {
@@ -116,7 +115,7 @@ export const proposedOf = (ran: Ran): Proposed => {
   }
   if (out && ran.exitCode === 0 && typeof out.id === 'string' && out.id) return { kind: 'stored', id: out.id, said: str(out.said) }
   if (out && ran.exitCode !== 0 && typeof out.said === 'string' && out.said.trim()) {
-    return { kind: 'refused', text: out.said, ...(out.afresh === true ? { afresh: true as const } : {}) }
+    return { kind: 'refused', text: out.said }
   }
   return { kind: 'failed', text: failure(ran) }
 }
@@ -324,7 +323,8 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
     ...list(p.holds).flatMap(h => resting(obj(obj(h).ledger).rests)), ...found.flatMap(f => resting(f.rests))])
   return {
     id, kind: str(p.kind), place: str(p.place), items: list(p.items).map(each => itemOf(each, ledger, above, resolved, resting)),
-    ...(str(obj(p.ledger).asked) ? { asked: str(obj(p.ledger).asked) } : {}),
+    // the person's request, '' where no message of theirs stands: no row is then their words, and each task asks them
+    ...(typeof obj(p.ledger).asked === 'string' ? { asked: str(obj(p.ledger).asked) } : {}),
     ...(typeof p.split === 'string' && p.split ? { split: p.split } : {}),
     ...(closesOf(p.closes).length ? { closes: closesOf(p.closes) } : {}),
     holds: list(p.holds).map(holdOf), reason: r && { words: str(r.words), about },

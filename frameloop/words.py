@@ -214,7 +214,8 @@ LAY_ANSWER = (
     "- Last, ask of each item checked seen which lines of the change would show it. One that no line could show is "
     "checked another way, or asked."
 )
-LAY_NO_REQUEST = "frame-loop: propose · not kept · no request seen in {project} · next prompt is read as the request"
+# In the request's place in that prompt, and under the sentence of a plan kept, where no message of the person's stands.
+NO_REQUEST = "frame-loop: propose · no new message asks for this plan · the picker asks the person each task"
 HANDLE = "  handle: {handle}"
 
 # A claim's tension, and whose a thing is.
@@ -555,7 +556,7 @@ FAULTS += (CARRIES_IDLE,)
 # a commit among them, runs there, while the project is the folder the plan and its checks are kept for.
 SHELL_ELSEWHERE = "frame-loop: shell · in {folder}, outside the project {project}"
 FAULTS += (SHELL_ELSEWHERE,)
-FAULTS += (LAY_NO_REQUEST,)
+FAULTS += (NO_REQUEST,)
 
 # As a prompt is sent: what turn ends told since the session's last prompt, each line after this one.
 LANDED = "frame-loop · last turn's end:"
@@ -867,7 +868,7 @@ TOLD = (
             MORE_LINES,
             LAY_OUT,
             LAY_ANSWER,
-            LAY_NO_REQUEST,
+            NO_REQUEST,
             HANDLE,
         ),
     ),
@@ -1639,12 +1640,6 @@ def rest_dropped(said: str, ident: str) -> str:
     return REST_DROPPED.format(words=inert(said), id=inert(ident))
 
 
-def no_request(project: str) -> str:
-    """No message of the person's holds the request, in the project by its folder's name; the band takes their next
-    line as the request, as the answer's `afresh` asks."""
-    return LAY_NO_REQUEST.format(project=inert(project))
-
-
 def lay_rules() -> str:
     """The rules a ledger is held to, as the propose tool's description carries them so a session reads them before
     its first call: the answer to a title alone less its first paragraph, which speaks of that call."""
@@ -1652,8 +1647,9 @@ def lay_rules() -> str:
 
 
 def lay_out(asked: str) -> str:
-    """The prompt that lays a request out, word for word, the person's request in place of its first line."""
-    return LAY_OUT.format(asked=asked)
+    """The prompt that lays a request out, word for word, the person's request in place of its first line, or that no
+    message asks for it."""
+    return LAY_OUT.format(asked=asked or NO_REQUEST)
 
 
 def ledger_no_file(ident: str, path: str) -> str:

@@ -129,13 +129,7 @@ def approved_of(where: Path, root: dict, plan: str) -> Optional[dict]:
     held = ledger.held_as(
         {key: [_bare_of(each) for each in mine.get(key) or []] for key in ("claims", "holds", claims.FOUND)}
     )
-    folder = where / machine.PROPOSALS
-    names = (
-        sorted((int(match.group(1)) for match in map(NAMED.fullmatch, machine.names(folder)) if match), reverse=True)
-        if folder.is_dir()
-        else []
-    )
-    for number in names:
+    for number in _numbers(where):
         found = read(where, str(number))
         if found is None or found[0].get("kind") != "piece":
             continue
@@ -147,17 +141,32 @@ def approved_of(where: Path, root: dict, plan: str) -> Optional[dict]:
     return None
 
 
+def _numbers(where: Path) -> list[int]:
+    """The number of each proposal kept, the newest first."""
+    folder = where / machine.PROPOSALS
+    kept = machine.names(folder) if folder.is_dir() else []
+    return sorted((int(match.group(1)) for match in map(NAMED.fullmatch, kept) if match), reverse=True)
+
+
+def request_of(where: Path, plan: str) -> Optional[str]:
+    """The request a plan was first approved under, from the proposal whose very bytes gave the plan its id. None where
+    that proposal is no longer kept, as for a plan approved elsewhere."""
+    for number in _numbers(where):
+        found = read(where, str(number))
+        if found is not None and shown(found[1])[:16] == plan:
+            asked = (found[0].get(LEDGER) or {}).get("asked")
+            return asked if isinstance(asked, str) else None
+    return None
+
+
 OFFERED = 8  # the newest proposals a reason may name a row of, as the person's no in the picker names one
 
 
 def offered_words(where: Path) -> set:
     """The words of every row and step of the newest proposals of pieces kept, `OFFERED` of them, approved or not: what
     the picker may have shown the person, and they said no to."""
-    folder = where / machine.PROPOSALS
-    kept = machine.names(folder) if folder.is_dir() else []
-    names = sorted((int(m.group(1)) for m in map(NAMED.fullmatch, kept) if m), reverse=True)
     found: set = set()
-    for number in names[:OFFERED]:
+    for number in _numbers(where)[:OFFERED]:
         held = read(where, str(number))
         laid = (held[0].get(LEDGER) or {}) if held is not None and held[0].get("kind") == "piece" else {}
         found |= {each.get("words") for each in [*(laid.get("items") or []), *(laid.get("order") or [])]}

@@ -136,25 +136,19 @@ def propose(file: Path) -> int:
 
 
 def _laid(project: Path, draft: dict) -> int:
-    """A ledger the session sent through the band. Where no message the person sent holds the request, it is refused
-    before anything else, so no request is laid out that a later call would refuse. Where the band gave no prompt for
-    it, or one other than the prompt as it stands, the prompt is the answer, and nothing is kept: so no proposal is
-    built from an answer to no prompt. Else the ledger is held to its form and to the files it names, and the
-    proposal it builds is kept as any proposal is, with the ledger in it. A draft with no reason is one no mismatch
-    brought, as a reason of null says."""
+    """A ledger the session sent through the band, its request less every line no message of the person's holds or an
+    approval has finished; with none left the plan is laid out all the same, and the picker asks each of its tasks. A
+    plan brought back with a reason is laid out under the request it was approved under (`_asked_before`).
+    Where the band gave no prompt for it, or one other than the prompt as it stands, the prompt is the answer to a
+    title alone, and nothing is kept. Else the ledger is held to its form and to the files it names, and the proposal
+    it builds is kept as any proposal is, with the ledger in it. A draft with no reason is one no mismatch brought, as
+    a reason of null says."""
     draft = _fresh(project, draft if "reason" in draft else {**draft, "reason": None})
-    asked = draft.get("asked")
     current = draft.get("reason") is None  # a new plan answers the request since the last approval
-    if (
-        not claims.is_text(asked)
-        or asked.strip() == ""
-        or not ledger.sent(asked, hooks.prompts(machine.folder(project), current=current))
-    ):
-        # kept only for a request the person sent, as a long row is spared the length rule only as their own words;
-        # told before the lay and the form, so the session lays out and mends nothing for a request no message holds
-        return _answer(
-            {"id": None, "path": None, "faults": [], "afresh": True, "said": words.no_request(project.name)}, 1
-        )
+    asked = None if current else _asked_before(project, draft["reason"])
+    if asked is None:
+        asked = ledger.standing(draft.get("asked"), hooks.prompts(machine.folder(project), current=current))
+    draft = {**draft, "asked": asked}
     if draft.get("laid") != ledger.laid_of(asked):
         lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
         if not (draft.get("items") or draft.get("reason") is not None):  # a title alone asks for the prompt: its answer
@@ -166,6 +160,20 @@ def _laid(project: Path, draft: dict) -> int:
         finally:
             _RULES.clear()
     return _built(project, draft)
+
+
+def _asked_before(project: Path, reason) -> Optional[str]:
+    """The request the plan a reason is about was approved under, which stands for that plan brought back whatever was
+    approved since. None where the reason names no one plan, its proposal is no longer kept, or no row of it stands as
+    the person ticked it, as the watch took their ticks: another hand can write a proposal, and give a row its id."""
+    about = reason.get("about") if isinstance(reason, dict) else None
+    where, root = machine.folder(project), claims.load(project).frames.get("")
+    plan = _about_plan(root, about)
+    if not plan:
+        return None
+    ticks = approval.read(where).ticks & watch.trust(where).ticks
+    ticked = any(approval.claim_is_persons(ticks, "", root, row) for row in claims.only(root, plan)["claims"])
+    return proposal.request_of(where, plan) if ticked else None
 
 
 def _fresh(project: Path, draft: dict) -> dict:
@@ -260,7 +268,9 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None) -> int:
     kept = _kept_already(machine.folder(project), held) if more else None
     if kept is not None:  # the same amend sent again: the proposal it made, never a second
         return _answer({"id": kept[0], "path": str(kept[1]), "faults": [], "said": words.proposed(kept[0])}, 0)
-    return _kept(project, held, "\n".join(words.rest_dropped(said, ident) for said, ident in mended))
+    told = [words.rest_dropped(said, ident) for said, ident in mended]
+    told += [words.NO_REQUEST] if not more and not draft["asked"] else []  # an amend is asked as one row of its own
+    return _kept(project, held, "\n".join(told))
 
 
 AMEND_FIELDS = ("target", "reason", "check")  # all an amend sends: no title, words, id or ledger

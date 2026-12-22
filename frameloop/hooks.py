@@ -2062,16 +2062,16 @@ def _band(
 
 def _asked(event: dict) -> dict:
     """The digest of the person's message as the band keeps it in their request, so a ledger answers only a request
-    they sent (`ledger.sent`); nothing where the prompt is not text."""
+    they sent (`ledger.standing`); nothing where the prompt is not text."""
     said = event.get("prompt")
     return {"asked": ledger.asked_digest(ledger.folded(said))} if isinstance(said, str) and said.strip() else {}
 
 
 def prompts(where: Path, current: bool = True) -> set:
     """The digests of the messages the person sent, as the prompt hook kept them in rows the watch recorded. With
-    `current`, only those after the newest approval where any later message stands: a new plan then answers the request
-    that stands, not one finished. Before their next message, the approved request may still be laid out. A plan brought
-    back with a reason asks for every message, since it answers the request it was approved under."""
+    `current`, only those after the newest approval: a new plan answers the request that stands, never one an approval
+    finished. A plan brought back with a reason asks for every message, since it answers the request it was approved
+    under."""
     boundary = watch.request_boundary(where) if current else None
     rows = [row for row in _recorded(where) if row.get("event") == "prompt" and isinstance(row.get("asked"), str)]
     held, how = watch._read(where)
@@ -2086,7 +2086,7 @@ def prompts(where: Path, current: bool = True) -> set:
         oldest = watch._numbers(held)[0] if held["chain"] else 0
         return {row["asked"] for row in rows if watch.after(row, oldest)}
     if boundary is not None:
-        rows = [row for row in rows if watch.after(row, boundary)] or rows
+        rows = [row for row in rows if watch.after(row, boundary)]
     return {row["asked"] for row in rows}
 
 

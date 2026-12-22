@@ -80,7 +80,7 @@ LINES_BYTES = 1 << 24  # a file a reference names is read up to this to count it
 
 # The person's request as the band keeps it (hooks/band/frameloop.ts): a line for each message of theirs, each folded
 # as the band folds it, with how many earlier lines were left out said first. The prompt hook keeps the digest of each
-# message so folded, and a ledger answers only a request whose every line is one of them.
+# message so folded, and only the lines that are one of them count as the person's words.
 PASTE_LINES = 10  # the band's PASTE_LINES: a message of more lines is a paste, kept as its first line and a count
 
 
@@ -95,12 +95,14 @@ def asked_digest(line: str) -> str:
     return claims.digest("asked", line)
 
 
-def sent(asked: str, kept: set) -> bool:
-    """Whether a ledger's request is one the person sent: each of its lines, past the band's line of those left out,
-    a message whose folded digest the prompt hook kept."""
-    lines = [line for line in asked.split("\n") if line.strip()]
-    lines = lines[1:] if lines and words.left_out_note(lines[0]) else lines
-    return bool(lines) and all(asked_digest(line.strip()) in kept for line in lines)  # folded lines are trimmed
+def standing(asked, kept: set) -> str:
+    """What of a ledger's request the person sent and no approval has finished: each of its lines that is a message
+    whose folded digest is in `kept`, and the band's line of those it left out only where every line stands. Empty
+    where none does: the plan opens all the same, and no row of it counts as the person's words."""
+    lines = [line for line in asked.split("\n") if line.strip()] if claims.is_text(asked) else []
+    sent = lines[1:] if lines and words.left_out_note(lines[0]) else lines
+    held = [line for line in sent if asked_digest(line.strip()) in kept]  # folded lines are trimmed
+    return asked if held and len(held) == len(sent) else "\n".join(held)
 
 
 def laid_of(asked: str) -> str:
@@ -128,7 +130,7 @@ def form_faults(ledger, where: str = "ledger") -> list:
     try:
         claims.keys_of(ledger, where, KEYS, PAIRS)
         asked = ledger["asked"]
-        claims.need(claims.is_text(asked) and asked.strip() != "", f"{where}.asked", "asked", asked)
+        claims.need(claims.is_text(asked), f"{where}.asked", "asked", asked)  # empty where no message asks for it
         claims.need(ledger["laid"] == laid_of(asked), f"{where}.laid", "laid", ledger["laid"])
         items = ledger["items"]
         claims.need(isinstance(items, list) and len(items) > 0, f"{where}.items", "claims", items)

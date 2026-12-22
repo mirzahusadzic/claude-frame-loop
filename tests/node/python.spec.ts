@@ -38,7 +38,6 @@ test('propose: faults go back as the answer; a stored one by its id; a refusal b
   assert.deepEqual(proposedOf(ran({ faults: [] }, 0)), { kind: 'failed', text: '{"faults":[]}' })
   assert.deepEqual(proposedOf(ran('', 3)), { kind: 'failed', text: `${LABELS.exitCode} 3` })
   assert.deepEqual(proposedOf(ran({ id: null, path: null, faults: [], said: 'A made-up refusal.' }, 1)), { kind: 'refused', text: 'A made-up refusal.' })
-  assert.deepEqual(proposedOf(ran({ id: null, path: null, faults: [], afresh: true, said: 'No request.' }, 1)), { kind: 'refused', text: 'No request.', afresh: true })
 })
 
 test('approve: its sentence when it wrote, the sentence it refused with, or its words when it failed', () => {

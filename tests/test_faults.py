@@ -445,7 +445,7 @@ class ProposeTests(unittest.TestCase):
             ["frame-loop: propose · `title` · words on one line, with no line break, control or separator · got 7"],
         )
 
-    def test_a_proposal_that_is_not_json_and_one_with_no_request_seen(self):
+    def test_a_proposal_that_is_not_json_and_one_no_message_asks_for(self):
         scene = Scene(self)
         self.assertEqual(
             scene.propose("{")["faults"], [f"frame-loop: propose · {scene.outside / 'proposal.json'} · not JSON"]
@@ -454,8 +454,8 @@ class ProposeTests(unittest.TestCase):
             {**lay([entry("R", "The list keeps the order.")], [("The list is kept.", ["R"])]), "asked": ""}
         )
         self.assertEqual(
-            said["said"],
-            "frame-loop: propose · not kept · no request seen in shop · next prompt is read as the request",
+            said["said"].split("\n")[1:],
+            ["frame-loop: propose · no new message asks for this plan · the picker asks the person each task"],
         )
 
 

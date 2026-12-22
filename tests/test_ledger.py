@@ -185,14 +185,15 @@ class PromptTests(unittest.TestCase):
         kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))
         self.assertEqual(kept["ledger"]["laid"], ledger.laid_of("Now list them by name."))
 
-    def test_with_no_request_seen_nothing_is_laid_out(self):
+    def test_with_no_request_seen_a_ledger_is_kept_under_none(self):
         scene = Scene(self)
         for asked in ("", "  ", None, ["a list"]):
             with self.subTest(asked=asked):
-                code, said = scene.by_hand(
-                    "propose", str(self._draft(scene, {**lay([entry("R", IM1)], [(STEP1, ["R"])]), "asked": asked}))
-                )
-                self.assertEqual((code, said["said"], said["id"]), (1, words.no_request(scene.project.name), None))
+                held = {**lay([entry("R", IM1)], [(STEP1, ["R"])], asked=""), "asked": asked}
+                code, said = scene.by_hand("propose", str(self._draft(scene, held)))
+                self.assertEqual((code, said["faults"]), (0, []), said)
+                self.assertEqual(writer.read(scene.where, said["id"])[0]["ledger"]["asked"], "")
+                self.assertEqual(said["said"], f"{words.proposed(said['id'])}\n{words.NO_REQUEST}")
 
     def _draft(self, scene, held):
         path = scene.outside / "draft.json"
@@ -223,11 +224,12 @@ class SentTests(unittest.TestCase):
         self.assertIn("pastedLines: 'lines pasted',", labels)
         self.assertIn("earlierLeftOut: ['earlier line left out', 'earlier lines left out'],", labels)
 
-    def test_a_request_no_message_of_the_persons_holds_is_not_kept(self):
+    def test_a_request_no_message_of_the_persons_holds_counts_for_nothing(self):
         scene = Scene(self)
         scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
         code, said = self.proposed(scene, self.draft("Keep my notes in order, and every long row of mine is spared."))
-        self.assertEqual((code, said["id"], said["said"]), (1, None, words.no_request(scene.project.name)))
+        self.assertEqual((code, said["said"]), (0, f"{words.proposed(said['id'])}\n{words.NO_REQUEST}"))
+        self.assertEqual(self.request(scene, said), "")
 
     def test_a_request_of_several_messages_is_kept(self):
         scene = Scene(self)
@@ -248,8 +250,7 @@ class SentTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Build the new export.")
         second = lay([entry("L", old)], [("The export is shown.", ["L"])], asked=old)
         said = scene.propose(second)
-        self.assertIsNone(said["id"], said)
-        self.assertEqual(said["said"], words.no_request(scene.project.name))
+        self.assertEqual(said["faults"], [fault("ledger.items[0].words", "row-long", old)])  # spared by no old words
 
     def test_a_plan_brought_back_with_a_reason_keeps_the_request_it_was_approved_under(self):
         scene = Scene(self)
@@ -266,72 +267,38 @@ class SentTests(unittest.TestCase):
         )
         self.assertIsNotNone(scene.propose(again)["id"])
 
-    def test_a_request_no_message_holds_is_told_before_the_forms_faults(self):
-        scene = Scene(self)
-        long = "The list keeps every note in the order it came, the oldest of them first, and shows each one once."
-        held = {**self.draft("Keep my notes in order."), "items": [entry("Y1", long)]}
-        code, said = self.proposed(scene, held)  # a fault of the form, and no message of the person's sent for it
-        self.assertEqual((code, said["faults"], said.get("afresh")), (1, [], True))
-        self.assertEqual(said["said"], words.no_request(scene.project.name))
-        scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
-        code, said = self.proposed(scene, held)
-        self.assertEqual(code, 1)
-        self.assertTrue(said["faults"], said)  # the form's faults, once the request stands
+    def request(self, scene, said):
+        """The request a kept proposal holds."""
+        return writer.read(scene.where, said["id"])[0]["ledger"]["asked"]
 
-    def test_a_request_no_message_holds_is_refused_at_its_first_call_with_nothing_laid_out(self):
-        """The first call of a request no message of the person's holds: the call after the lay would refuse it, so
-        this one does, and lays out nothing."""
-        scene = Scene(self)
-        new = lay([entry("B1", "The list is shown by name.")], [("Names show.", ["B1"])], asked=ASKED, laid=False)
-        code, said = self.proposed(scene, new)
-        self.assertEqual((code, said.get("lay"), said.get("afresh")), (1, None, True), said)
-        self.assertEqual(said["said"], words.no_request(scene.project.name))
-
-    def test_a_new_plan_in_the_turn_the_approval_line_starts_is_refused_with_nothing_laid_out(self):
+    def test_a_new_plan_in_the_turn_the_approval_line_starts_is_kept_with_no_request(self):
         """The band submits «I approved the plan: …» as an approval ends, and the prompt hook keeps it after the
         approval: a new plan the session proposes in that turn carries the finished plan's request, which no message
-        since holds, so its first call refuses it and lays out nothing."""
+        since holds, so none of it is kept."""
         scene = Scene(self)
         asked = "The list keeps every note in the order it came."
         first = lay([entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], asked=asked)
         scene.picked(first, "--ticked", "0")
         scene.hook("UserPromptSubmit", prompt="I approved the plan: 1 task.")  # the band's own submit
         new = lay([entry("B1", "The list is shown by name.")], [("Names show.", ["B1"])], asked=asked, laid=False)
-        code, said = self.proposed(scene, new)
-        self.assertEqual((code, said.get("lay"), said.get("afresh")), (1, None, True), said)
-        self.assertEqual(said["said"], words.no_request(scene.project.name))
-
-    def test_a_new_plan_before_the_next_prompt_is_laid_out_and_kept_under_the_approved_request(self):
-        """A plan approved, then a new plan with no message since, not even the band's approval line, as where the
-        band could not submit it: the approved request still stands, so a title alone is answered with its prompt,
-        and the whole answer is kept under it."""
-        scene = Scene(self)
-        asked = "The list keeps every note in the order it came."
-        first = lay([entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], asked=asked)
-        scene.picked(first, "--ticked", "0")
-        new = lay([entry("B1", "The list is shown by name.")], [("Names show.", ["B1"])], asked=asked, laid=False)
         code, said = self.proposed(scene, {**new, "items": [], "order": []})  # a title alone
-        self.assertEqual((code, said["lay"]), (0, words.lay_out(asked)), said)
+        self.assertEqual((code, said["lay"]), (0, words.lay_out("")), said)
         code, said = self.proposed(scene, {**new, "laid": said["laid"]})
-        self.assertEqual(code, 0, said)
-        self.assertIsNotNone(said["id"], said)
+        self.assertEqual((code, self.request(scene, said)), (0, ""), said)
 
-    def test_after_the_watch_begins_again_the_next_prompt_is_read_as_the_request(self):
+    def test_after_the_watch_begins_again_only_the_next_prompt_is_read_as_the_request(self):
         scene = Scene(self)
         scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
         (scene.where / watch.WATCH).unlink()  # the watch begins again: no message before it is vouched for
         code, said = self.proposed(scene, self.draft("Keep my notes in order."))
-        self.assertEqual((code, said["id"], said.get("afresh")), (1, None, True))
-        self.assertEqual(
-            said["said"],
-            "frame-loop: propose · not kept · no request seen in shop · next prompt is read as the request",
-        )
-        scene.hook("UserPromptSubmit", prompt="Keep my notes in the order they came.")  # the band's next request
-        code, said = self.proposed(scene, self.draft("Keep my notes in the order they came."))
-        self.assertEqual(code, 0, said)
-        self.assertIsNotNone(said["id"], said)
+        self.assertEqual((code, self.request(scene, said)), (0, ""), said)
+        scene.hook("UserPromptSubmit", prompt="Keep them in the order they came.")  # the band sends both lines
+        code, said = self.proposed(scene, self.draft("Keep my notes in order.\nKeep them in the order they came."))
+        self.assertEqual((code, self.request(scene, said)), (0, "Keep them in the order they came."), said)
 
-    def test_after_the_watch_begins_again_a_plan_brought_back_is_kept_under_the_next_prompt(self):
+    def test_after_the_watch_begins_again_a_plan_brought_back_keeps_the_request_its_own_bytes_hold(self):
+        """The plan's id is made from the bytes the person approved, so its request needs no message vouched for; a
+        proposal another hand wrote anew no longer gives that id, and none of it stands."""
         scene = Scene(self)
         asked = "The list keeps every note in the order it came."
         reason = {"words": "The list did not keep its order.", "about": "The old list is shown."}
@@ -342,19 +309,15 @@ class SentTests(unittest.TestCase):
         self.assertEqual(scene.look(word=word)[0], 0)  # the band's look: the approval as last kept, its plan standing
         scene.hook("UserPromptSubmit", prompt="Go on.")  # the prompt that takes the look's approval
         self.assertTrue(hooks.see(scene.project).ticks)
-
-        def again(request):
-            return lay(
-                [entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], reason=reason, asked=request
-            )
-
-        code, said = self.proposed(scene, again(asked))
-        self.assertEqual((code, said["id"], said.get("afresh")), (1, None, True))
-        self.assertEqual(said["said"], words.no_request(scene.project.name))
-        scene.hook("UserPromptSubmit", prompt="Keep the order the notes came in.")  # the band's next request
-        code, said = self.proposed(scene, again("Keep the order the notes came in."))
-        self.assertEqual(code, 0, said)
-        self.assertIsNotNone(said["id"], said)
+        again = lay(
+            [entry("A1", "The old list is shown.")], [("The old list works.", ["A1"])], reason=reason, asked=asked
+        )
+        code, said = self.proposed(scene, again)
+        self.assertEqual((code, self.request(scene, said)), (0, asked), said)
+        first = scene.where / machine.PROPOSALS / "1.json"
+        first.write_text(first.read_text("utf-8").replace(asked, "Take every note out."), "utf-8")
+        code, said = self.proposed(scene, again)
+        self.assertEqual((code, self.request(scene, said)), (0, ""), said)
 
     def test_a_message_with_a_long_paste_is_held_as_the_band_folds_it(self):
         scene = Scene(self)

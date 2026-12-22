@@ -35,12 +35,11 @@ const picker = atom({ plugin: 'frame-loop', key: 'picker' } as const, EMPTY, { s
 const live = atom({ plugin: 'frame-loop', key: 'live' } as const, '')
 const asked = atom({ plugin: 'frame-loop', key: 'asked' } as const, '')
 // Whether the plan the request answered has finished, approved or withdrawn: the request stands for the session to
-// propose that plan again with a reason, and the person's next line starts the next request afresh. It is set too
-// where `propose` found no message of theirs holding the request, as after the watch began again.
+// propose that plan again with a reason, and the person's next line starts the next request afresh.
 const fresh = atom({ plugin: 'frame-loop', key: 'fresh' } as const, false)
 // The request the last plan approved was laid out under: a plan the session proposes again with a reason, as the turn's
-// end sends a mismatch back, is laid out under it again, never under lines typed since. None once `propose` found no
-// message of theirs holding it: their next line is then the request.
+// end sends a mismatch back, is laid out under it again, never under lines typed since. Empty where no message of
+// theirs asked for that plan.
 const approvedAsked = atom({ plugin: 'frame-loop', key: 'approvedAsked' } as const, '')
 // The prompt the band gave for the person's request: by session and that request, the digest `propose` answered it
 // with. Sent with each ledger for the same request, so a ledger is built only where the prompt was given; a change of
@@ -333,10 +332,11 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
     })
     const done = writtenOf(fx.id, ran)
     if (done.type === 'waits') void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'busy', on: false })).catch(() => undefined)
-    if (done.type === 'written') { // the plan finished: their next line starts afresh, and it is kept to bring it back
-      await update($, fresh, () => true)
-      const under = requestOf(await read($, asked))
+    if (done.type === 'written') { // the plan finished: their next line starts afresh, and the request it was laid out
+      await update($, fresh, () => true) // under is kept to bring it back, none where no message of theirs asked for it
+      const under = held?.proposal.asked ?? requestOf(await read($, asked))
       await update($, approvedAsked, () => under)
+      await update($, asked, () => under)
     }
     const retired = retiredOf(ran) // the finished plans this approval retired, said at the line's end
     const closing = held ? `${closingOf(held, project)}${retired ? ` · ${retired}` : ''}` : ''
@@ -636,10 +636,6 @@ export const register: Register = on => {
       const prompt = got.laid
       await update($, laid, () => ({ session, asked: request, laid: prompt }))
       return { deny: `${got.text}\n\n${got.rules}${back ? `\n${LABELS.laidUnderApproved}` : ''}` }
-    }
-    if (got.kind === 'refused' && got.afresh) { // no message of theirs held the request: their next line is the request,
-      await update($, fresh, () => true) // a plan brought back with a reason's too
-      await update($, approvedAsked, () => '')
     }
     if (got.kind !== 'stored') return { deny: got.kind === 'failed' ? faultLine('propose', `${LABELS.cannotRun}: ${got.text}`) : got.text }
     return placed($, 'propose', got)

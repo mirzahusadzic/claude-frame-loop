@@ -30,7 +30,7 @@ UNCOVERED_HERE · unassigned
 MORE_LINES · test_hooks.StartBoundTests
 LAY_OUT · unassigned
 LAY_ANSWER · test_ledger.FormTests
-LAY_NO_REQUEST · test_faults.ProposeTests
+NO_REQUEST · unassigned
 HANDLE · unassigned
 NEXT_ACT · test_hooks.StartTests
   a request for work with no approved plan for it → propose before any edit · test_hooks.StartTests

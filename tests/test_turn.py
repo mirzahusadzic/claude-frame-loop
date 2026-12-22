@@ -67,7 +67,7 @@ class HandleTests(unittest.TestCase):
         scene.pressed("switch", "on")
         scene.hook("SessionStart")
         scene.picked(piece(), "--ticked", "0")  # approved mid-session
-        scene.picked(one(E), "--ticked", "0")
+        scene.approving(scene.propose(one(E))["id"], "--ticked", "0")  # and another, with no message between
         told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt="I approved them.")))
         for said in (P, E):  # and each handle at the next prompt
             self.assertIn(words.HANDLE_LINE.format(handle=handle_of(scene, said), words=said), told.splitlines())

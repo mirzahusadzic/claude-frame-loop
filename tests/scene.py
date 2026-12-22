@@ -366,7 +366,7 @@ class Scene:
         ledger_ = held.get(proposal.LEDGER) if isinstance(held, dict) and held.get("kind") == "piece" else held
         if isinstance(ledger_, dict) and "kind" not in ledger_ and isinstance(ledger_.get("asked"), str):
             asked = ledger_["asked"]
-            again = current and not ledger.sent(asked, hooks.prompts(self.where))
+            again = current and ledger.standing(asked, hooks.prompts(self.where)) != asked
             self.sent(asked, again=again)
         file = self.outside / "proposal.json"
         file.write_text(held if isinstance(held, str) else json.dumps(held), "utf-8")

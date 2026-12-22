@@ -165,15 +165,17 @@ class TitleTests(unittest.TestCase):
         self.assertNotIn("reason", faults)  # an absent reason is read as null, never a key missing
         self.assertFalse((scene.where / machine.PROPOSALS).exists())
 
-    def test_a_ledger_without_the_prompts_request_is_not_kept_and_says_to_ask_first(self):
+    def test_a_ledger_under_a_request_no_message_holds_is_kept_under_none_and_says_so(self):
         scene = Scene(self)
         scene.write("README.md", "Notes.\n")
         scene.commit()
         held = scene.outside / "ledger.json"
         held.write_text(json.dumps(plan()), "utf-8")
         code, said = launcher(scene, "propose", str(held))
-        self.assertEqual((code, said["id"], said["said"]), (1, None, words.no_request(scene.project.name)))
-        self.assertFalse((scene.where / machine.PROPOSALS).exists())
+        self.assertEqual((code, said["faults"]), (0, []), said)
+        self.assertEqual(said["said"], f"{words.proposed(said['id'])}\n{words.NO_REQUEST}")
+        kept = json.loads((scene.where / machine.PROPOSALS / f"{said['id']}.json").read_text("utf-8"))
+        self.assertEqual(kept["ledger"]["asked"], "")
 
 
 if __name__ == "__main__":
