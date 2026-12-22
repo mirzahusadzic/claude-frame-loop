@@ -287,18 +287,12 @@ const numberedClosed = (r: RowView): string => {
 const bare = (r: RowView): string => r.text.replace(/^\s*\d+[a-z]?\s+/, '').trim()
 const whole = (r: RowView): string => `${bare(r)} ${r.notes[0]}`
 const NUMBERED = /^\s*(\d+[a-z]?)\s+([\s\S]*)$/
-const ASKED_LEAD = [LABELS.extra, LABELS.staysOpen]
-const ASKED_END = [LABELS.isOk, LABELS.keepIt]
 const numberedYes = (r: RowView): string => {
   if (r.later) return `      ${LABELS.leftOut}${r.later}` // nothing planned for it, left for later
   const [, number, text] = NUMBERED.exec(r.text) ?? ['', '', r.text]
-  let said = (r.read ? whole(r) : r.notes[0] ?? text).trim()
-  const lead = ASKED_LEAD.find(l => said.startsWith(l))
-  if (lead) said = said.slice(lead.length)
-  if (r.risk && said.startsWith(LABELS.riskRow)) said = `${LABELS.risk}${said.slice(LABELS.riskRow.length)}` // in their voice, with no heading
-  const end = ASKED_END.find(e => said.endsWith(` ${e}`))
-  if (end) said = said.slice(0, -end.length - 1)
-  return `  ${number.padEnd(4)}${said}`
+  // work with no check with its question, a row by its question where it has one, and a risk in their voice
+  const said = r.read ? `${r.own} ${r.notes[0]}` : r.notes[0] ?? `${r.risk ? LABELS.risk : ''}${r.own ?? text}`
+  return `  ${number.padEnd(4)}${said.trim()}`
 }
 
 // The picker as it stands, in one line: the proposal it holds, whether it is set aside or closed while the session
@@ -322,7 +316,7 @@ export const pickerTold = (s: Picker): string[] =>
 // The change OK sends where rows are marked no: the lead, then each row they said no to, quoted, in their order.
 export const declineText = (o: Open): string =>
   [LABELS.noTo, ...[...rowsOf(o), ...groupRows(o, 'checks')].filter(r => r.status === 'No' && !r.filters)
-    .flatMap(r => (r.leave ? r.leave.map(each => `${LABELS.leftOut}${each}`) : [r.later || r.read ? whole(r) : bare(r)])).map(each => `«${each}»`)].join('\n')
+    .flatMap(r => (r.leave ? r.leave.map(each => `${LABELS.leftOut}${each}`) : [r.later || r.read ? whole(r) : r.own ?? bare(r)])).map(each => `«${each}»`)].join('\n')
 export const changeTold = (o: Open, whole = false): string[] => {
   const row = whole ? undefined : groupRows(o).find(r => r.id === o.changing)
   const to = row ? `${o.id}, ${LABELS.row} “${row.text}”` : o.id

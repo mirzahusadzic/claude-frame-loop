@@ -582,8 +582,8 @@ test('a proposal of pieces shows each task numbered, its pieces as rows under it
   const answered = at(o, { type: 'go', stop: 'c2p0' }, { type: 'yes' }, { type: 'go', stop: 'c2p2' }, { type: 'yes' }, { type: 'go', stop: 'c4' }, { type: 'yes' })
   assert.equal(isOffered(answered), true)
   assert.deepEqual(rowsOf(answered).filter(r => r.status === 'Yes').map(r => r.id), ['c2p0', 'c2p2', 'c4'])
-  // told in the person's voice under the numbers the picker gave, without its own words around each question
-  assert.deepEqual(answersTold(answered), [LABELS.answeredYes, '  1a  Tags match exactly.', '  1b  add prints the tags it kept.', '  3   The README names every command.'])
+  // told in the person's voice under the numbers the picker gave, a question whole, a row without the picker's words
+  assert.deepEqual(answersTold(answered), [LABELS.answeredYes, '  1a  Tags match exactly. OK?', '  1b  add prints the tags it kept.', '  3   The README names every command.'])
   const opened_ = at(group(o, 'work'), { type: 'go', stop: 'w2' }, { type: 'details' })
   assert.ok(drawn(opened_).join('\n').includes('add keeps every tag in order.')) // d opens what is folded
 })

@@ -517,6 +517,18 @@ test('o is a key whenever the picker holds the keys: early it builds nothing, of
   assert.equal(paneKey(EMPTY, 'o'), null) // no picker, no key
 })
 
+test('a row goes back in its own words at a yes and at a no, with none the picker puts around it', () => {
+  const row = (id: string, words: string, more = {}) => ({ ...PLAN.items[0]!, words, ledger: { ...PLAN.items[0]!.ledger, id }, ...more })
+  const file = { ...PLAN, ledger: { asked: 'Something else.' }, items: [row('U1', 'Tags match exactly.'), row('U2', 'Say when it is OK?'),
+    { ...PLAN.items.at(-1)!, words: 'The README names every command.' }] }
+  const { state } = run([proposed(file)])
+  const sent = (id: string) => declineText(run([{ type: 'go', stop: id }, { type: 'no' }], state).state.open!).split('\n').at(-1)
+  assert.deepEqual(rowsOf(state.open!).map(r => r.text.trim()), ['1  Tags match exactly. OK?', '2  Say when it is OK?', '3  Extra: The README names every command. Keep it?'])
+  assert.deepEqual(rowsOf(state.open!).map(r => sent(r.id)), ['«Tags match exactly.»', '«Say when it is OK?»', '«The README names every command.»'])
+  const yes = rowsOf(state.open!).flatMap(r => [{ type: 'go' as const, stop: r.id }, { type: 'yes' as const }])
+  assert.deepEqual(answersTold(run(yes, state).state.open!).slice(1), ['  1   Tags match exactly.', '  2   Say when it is OK?', '  3   The README names every command.'])
+})
+
 test('a split of a step too large to review asks as one row under what the person takes on, and no sends it back', () => {
   const said = 'Notes keep their order as they come.'
   const row = LABELS.splitStep.replace('{words}', said)

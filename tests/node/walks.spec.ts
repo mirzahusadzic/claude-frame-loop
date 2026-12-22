@@ -42,6 +42,7 @@ const legacyRowsOf = (o: Open): RowView[] => {
       ...row(`c${q.n}p${q.j}`, `   ${number}${letter(i)}  ${said(q.part)}`, [], [], true,
         (q.part.kind === 'question' || q.part.kind === 'risk') && (o.settled ?? []).includes(`${q.part.words}\n${q.part.ask}`)),
       ...(q.part.kind === 'risk' ? { risk: true as const } : {}),
+      ...(q.part.kind === 'question' ? {} : { own: shown(q.part.words) }),
     }))
   const drawn = new Set<number>()
   p.items.forEach((it, n) => {
@@ -49,7 +50,7 @@ const legacyRowsOf = (o: Open): RowView[] => {
     k += 1
     const mine = pieces.filter(e => e.it.under.includes(it.lid) && !drawn.has(e.n))
     const notes = it.ask ? [shown(it.ask)] : []
-    rows.push(row(`c${n}`, `${k}  ${shown(it.words)}`, notes, []))
+    rows.push({ ...row(`c${n}`, `${k}  ${shown(it.words)}`, notes, []), own: shown(it.words) })
     for (const e of mine) {
       drawn.add(e.n)
       rows.push(row(`w${e.n}`, `     ${shown(e.it.words)}`, [], linesOf(e.it)))
@@ -60,7 +61,7 @@ const legacyRowsOf = (o: Open): RowView[] => {
     k += 1
     const closing = p.kind === 'close' && e.it.ask ? [shown(e.it.ask)] : []
     const text = `${k}  ${LABELS.extra}${shown(e.it.words)}${closing.length ? '' : ` ${LABELS.keepIt}`}`
-    rows.push(row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length))
+    rows.push({ ...row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length), own: shown(e.it.words) })
     rows.push(...under(k, questions.filter(q => !q.to && q.n === e.n)))
   }
   const byId = new Map(p.found.map(f => [f.lid, f]))

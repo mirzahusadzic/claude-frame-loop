@@ -47,6 +47,7 @@ export type RowView = {
   split?: true // the row that asks to split a step too large to review
   read?: true // work with no check, asked whether reading the change is enough for it
   later?: string // what the person asked for that nothing here is planned for, left for later at their yes
+  own?: string // its own words, where the picker puts words of its own around them: what a yes or a no to it tells
 }
 
 const LEAVES = 4 // the rows left out that stand under their question; past them, how many more
@@ -129,6 +130,7 @@ export const rowsOf = (o: Open): RowView[] => {
         ['question', 'read', 'risk'].includes(q.part.kind) && (o.settled ?? []).includes(`${q.part.words}\n${q.part.ask}`)),
       ...(q.part.kind === 'risk' ? { risk: true as const } : {}),
       ...(q.part.kind === 'read' ? { read: true as const } : {}),
+      ...(q.part.kind === 'question' ? {} : { own: shown(q.part.words) }),
     }))
   // each piece a row of its own under the first task it rests on, in the order of work, its words indented under the
   // task's, its parts and commands under its details; a piece that rests on several tasks is drawn once
@@ -141,7 +143,7 @@ export const rowsOf = (o: Open): RowView[] => {
     // a task in the session's own words asks the person, «… OK?»; one that quotes their request stands as theirs, and so
     // does every task of a proposal that carries no request to hold it to, as one saved before the request was kept
     const asks = p.kind === 'piece' && !notes.length && p.asked !== undefined && !quotes(p.asked, it.words)
-    rows.push(row(`c${n}`, `${k}  ${asks ? withAsk(shown(it.words), LABELS.isOk) : shown(it.words)}`, notes, [], asks))
+    rows.push({ ...row(`c${n}`, `${k}  ${asks ? withAsk(shown(it.words), LABELS.isOk) : shown(it.words)}`, notes, [], asks), own: shown(it.words) })
     for (const e of mine) {
       drawn.add(e.n)
       rows.push(row(`w${e.n}`, `     ${shown(e.it.words)}`, [], linesOf(e.it)))
@@ -156,7 +158,7 @@ export const rowsOf = (o: Open): RowView[] => {
     const mark = e.it.narrows || (p.kind === 'close' && e.it.under.length) ? '' : LABELS.extra
     const kept = p.kind === 'take' // taken on as it stands: an extra the other tool kept is asked nothing again
     const text = `${k}  ${mark}${shown(e.it.words)}${closing.length || kept ? '' : ` ${LABELS.keepIt}`}`
-    rows.push(row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length && !kept))
+    rows.push({ ...row(`c${e.n}`, text, closing, linesOf(e.it), !closing.length && !kept), own: shown(e.it.words) })
     rows.push(...under(k, questionsByPiece.get(e.n) ?? []))
   }
   // what the session found: under the details of each row resting on it; and what the person said that became no
