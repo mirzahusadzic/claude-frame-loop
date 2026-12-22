@@ -57,8 +57,8 @@ class ShortAnswerTests(unittest.TestCase):
         draft = command_plan("Count", PA, "A1", "The command passes.")
         draft["items"][0]["opening"] = True
         said = scene.propose(dict(draft, laid=None))
-        self.assertTrue(any("opening" in fault for fault in said["faults"]), said)  # refused, and the rule beside it
-        self.assertIn(rule, said["rules"])
+        self.assertEqual(said["faults"], [])  # the rule kept for it, and told
+        self.assertIn(words.mended(draft["items"][0]["words"], "one-go"), said["said"].split("\n"))
 
     def test_a_short_answer_is_set_out_in_full(self):
         scene = Scene(self)
@@ -149,7 +149,7 @@ class ShortAnswerTests(unittest.TestCase):
         ]
         said = scene.propose(lay(items, [(PA, ["W1"])]), current=True)
         self.assertIsNotNone(said["id"], said)  # kept on its first send
-        self.assertIn(words.rest_dropped(task, "W1"), said["said"])  # and the session told what was mended
+        self.assertIn(words.mended(task, "served", id="W1"), said["said"])  # and the session told what was mended
         held = json.loads(Path(said["path"]).read_text("utf-8"))
         self.assertEqual(next(i for i in held["ledger"]["items"] if i["id"] == "T1")["rests"], [])
 

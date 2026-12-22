@@ -419,7 +419,7 @@ class ProposeTests(unittest.TestCase):
     """F17: a proposal sent back. The session alone reads it, as the propose tool's answer: a head that it was not
     kept, then each fault a line, the field and what it got against its form."""
 
-    def test_a_ledger_out_of_its_form_resting_on_lines_the_project_does_not_hold(self):
+    def test_a_ledger_out_of_its_form_and_one_resting_on_lines_the_project_does_not_hold(self):
         scene = Scene(self)
         scene.write("notes.py", "one\ntwo\nthree")
         rests = [
@@ -429,21 +429,14 @@ class ProposeTests(unittest.TestCase):
         said = scene.propose(
             lay([entry("R", "The list keeps the order.", rests=rests)], [("The list is kept.", ["R"])])
         )
-        self.assertEqual(said["said"], "frame-loop: propose · not kept")
-        self.assertEqual(
-            said["faults"],
-            [
-                "frame-loop: propose · R · rests on notes.py · line 3 past its end",
-                "frame-loop: propose · R · rests on gone.py · not a file of the project",
-            ],
-        )
+        self.assertEqual(said["faults"], [])  # kept, and each told as it is now
+        for link in ("notes.py:1-3", "gone.py"):
+            told = f"frame-loop: propose · mended «The list keeps the order.» · now rests on {link}"
+            self.assertIn(told, said["said"].split("\n"))
         said = scene.propose(
             {**lay([entry("R", "The list keeps the order.")], [("The list is kept.", ["R"])]), "title": 7}
         )
-        self.assertEqual(
-            said["faults"],
-            ["frame-loop: propose · `title` · words on one line, with no line break, control or separator · got 7"],
-        )
+        self.assertIn("frame-loop: propose · mended «The list keeps the order.» · now the title", said["said"])
 
     def test_a_proposal_that_is_not_json_and_one_no_message_asks_for(self):
         scene = Scene(self)

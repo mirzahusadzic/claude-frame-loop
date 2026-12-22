@@ -123,6 +123,24 @@ its parts and its commands, under the tasks they serve.
 
 `d` on a row shows a piece's parts and commands, and what found thing the row rests on.
 
+#### What is mended and what goes back
+
+A small mistake in how the agent laid a plan out does not send it back. The form is put right by code before the picker
+opens, and the agent is told each mend in a line: the row, and what it is now.
+
+- **What is mended.** An id, a link, a label or a field in the wrong form, words over two lines, and the order of the
+  steps. A check is read by what it holds, so one with a command is a command.
+- **Nothing is lost without a word.** A row in no step gets a step of its own, and a command set beside a reviewed row
+  becomes a check of its own.
+- **A reason finds its row.** The agent may name the row by words that differ in form alone, or by its number, handle or
+  id. A name that fits two rows goes back, naming both.
+- **A plan brought back without its task.** A task the new rows still rest on is added as you approved it. One that
+  nothing rests on stays as it is.
+- **What still goes back.** What would count as a pass is never guessed: a command check with no command or one over two
+  lines, a path rule with no path of the project, a contract naming no step, work with no check. A row too long to read
+  goes back too.
+- **Never after your OK.** You approve the plan as the picker shows it, and nothing in it is mended from then on.
+
 ---
 
 ### Two roads
@@ -258,8 +276,8 @@ the check found, and the row or part it is about. The picker shows the reason ab
 - **Work under closed tasks.** Once you close every task a piece serves, the piece stays closed too, and no edit opens
   it. Neither its commands nor a review run, the agent is told no more of it, and what they last gave keeps no plan from
   finishing.
-- **Items are still a reframe.** A ledger with items and a reason is a reframe as before. Pieces without their named
-  task go back with the fault that asks for the reason alone.
+- **Items are still a reframe.** A ledger with items and a reason is a reframe as before. A step laid out again
+  without the task it stands under goes back, since that may also mean to close the task.
 - **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a
   risk as you approve the plan.
 - **A review given way to a command.** Where a command can show a row the review answers for, the agent sends `amend`

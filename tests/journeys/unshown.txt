@@ -208,12 +208,12 @@ THOUSANDS · test_now.SpentTests
 MILLIONS · test_now.SpentTests
 PROPOSAL_FAULT · test_faults.ProposeTests
 REASON_UNKNOWN · unassigned
+REASON_TWO · unassigned
 CLOSE_PASSED · test_plans.ClosingReasonOnlyTests
 NOT_PROPOSED · test_faults.ProposeTests
-REST_DROPPED · test_short_answers.ShortAnswerTests
-LEDGER_NO_FILE · test_faults.ProposeTests
-LEDGER_PAST_END · test_faults.ProposeTests
+MENDED · unassigned
 LEDGER_ID_TAKEN · unassigned
+WHOLE_STEP · unassigned
 AMEND_TARGET · test_amend.AmendTests
 AMEND_UNBOUND · test_amend.AmendTests
 PROPOSAL_ITSELF · test_ledger.FormTests
@@ -275,9 +275,38 @@ a list of one id or more · unassigned
 an item checked by command, seen or person, one needing opening, or an unknown · unassigned
 carried by one step · unassigned
 carried by a step, or resting under an item a step carries · unassigned
-carried no earlier than the items it rests on · unassigned
 an item that does not rest on itself · unassigned
 the rows and checks its ledger builds · unassigned
+NO_NAME_STEP · unassigned
+now the title · unassigned
+now on one line · unassigned
+read without {names}, unknown to the form · unassigned
+its labels are now {labels} · unassigned
+nothing checks it, now a risk the person takes · unassigned
+its check now has the row's own words · unassigned
+its check is now of the kind {how} · unassigned
+its check is read without {names}, of no use to it · unassigned
+checked in one go, no longer to be opened · unassigned
+its path is now {path} · unassigned
+its id is now {id} · unassigned
+now rests on {link} · unassigned
+no longer rests on {id}, a name nothing here has · unassigned
+no longer rests on itself · unassigned
+no longer rests on {id}, only {id} on it · unassigned
+{id} now rests on it, not the other way round · unassigned
+its command is now a check of its own · unassigned
+now the one step, with all the work · unassigned
+now a step of its own at the end, in none before · unassigned
+now carried by «{step}», by none before · unassigned
+now the words of a step that had none of its own · unassigned
+no longer carries {id}, no work of this plan · unassigned
+now carried by the later of its steps, «{step}» · unassigned
+left out, a step with no work · unassigned
+its steps now stand in the order their rows rest · unassigned
+now names its steps by their words, {steps} · unassigned
+named in full by the reason, not by «{name}» · unassigned
+added as approved, a row of this plan rests on it · unassigned
+not in this plan, stays as approved · unassigned
 PLAN_EXTRA · test_pieces.DeclaredTests
 APPROVE_REFUSED · test_faults.RefusalTests
 HAND_REFUSED · test_faults.RefusalTests

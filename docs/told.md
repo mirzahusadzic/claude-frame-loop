@@ -415,13 +415,13 @@ m
 ````text
 frame-loop: propose · {reason}
 `reason.about` · with items, the words of rows of one plan at {place}; with none, the words of tasks, pieces, extras or a step's rows, closed as they stand · got «{about}»
+`reason.about` · one row by its own words · «{about}» fits {rows}
 frame-loop · proposal {id}: kept
 frame-loop: «{words}» · passed · not closed
 frame-loop: propose · not kept
-frame-loop: propose · «{words}» rested on {id}, work that serves it · that rest dropped
-{id} · rests on {path} · not a file of the project
-{id} · rests on {path} · line {n} past its end
+frame-loop: propose · mended «{words}» · {now}
 {id} · id taken by «{words}»
+All the work in this plan is done.
 `target` · no check here, read in the work of an open row of a plan approved here, has it
 `target` · the proposal its plan was approved from is no longer kept · propose the plan again
 ````
@@ -488,9 +488,43 @@ a list of one id or more
 an item checked by command, seen or person, one needing opening, or an unknown
 carried by one step
 carried by a step, or resting under an item a step carries
-carried no earlier than the items it rests on
 an item that does not rest on itself
 the rows and checks its ledger builds
+````
+
+### Names: what a mend made of a row
+
+````text
+step {n}
+now the title
+now on one line
+read without {names}, unknown to the form
+its labels are now {labels}
+nothing checks it, now a risk the person takes
+its check now has the row's own words
+its check is now of the kind {how}
+its check is read without {names}, of no use to it
+checked in one go, no longer to be opened
+its path is now {path}
+its id is now {id}
+now rests on {link}
+no longer rests on {id}, a name nothing here has
+no longer rests on itself
+no longer rests on {id}, only {id} on it
+{id} now rests on it, not the other way round
+its command is now a check of its own
+now the one step, with all the work
+now a step of its own at the end, in none before
+now carried by «{step}», by none before
+now the words of a step that had none of its own
+no longer carries {id}, no work of this plan
+now carried by the later of its steps, «{step}»
+left out, a step with no work
+its steps now stand in the order their rows rest
+now names its steps by their words, {steps}
+named in full by the reason, not by «{name}»
+added as approved, a row of this plan rests on it
+not in this plan, stays as approved
 ````
 
 ### The writer, the switch and filter trust: the person's own hand, which the band calls

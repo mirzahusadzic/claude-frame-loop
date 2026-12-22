@@ -31,6 +31,7 @@ PA = "The list keeps the order notes came in."
 PB = "Notes leave as files."
 SECOND_TASK = "Every note keeps its tags."
 THIRD_TASK = "The list can be searched."
+ASK = words.LEDGER_EXTRA  # what the picker asks of work no task needs
 SHOWN = ("proposal", "shown", "check", "settled", "leaves", "revision")  # all the picker is given of a plan
 
 
@@ -912,22 +913,17 @@ class ClosingReasonOnlyTests(unittest.TestCase):
                 self.assertEqual((code, said["said"]), (1, words.UNWRITTEN))
                 self.assertEqual(json.loads(path.read_text("utf-8")), held)
 
-    def test_pieces_with_the_named_task_left_out_are_sent_back(self):
+    def test_pieces_with_the_named_task_left_out_leave_it_as_approved(self):
         scene = self.scene_for([TASK])
-        folder = scene.where / machine.PROPOSALS
-        before = len(list(folder.iterdir())) if folder.exists() else 0
         draft = lay(
             [entry("R2", S)],
             [("The list shows its notes.", ["R2"])],
             reason=self.reason(TASK),
         )
         said = scene.propose(draft)
-        self.assertIsNone(said["id"])
-        self.assertTrue(
-            any("with none, the words of tasks, pieces, extras or a step's rows" in fault for fault in said["faults"]),
-            said,
-        )
-        self.assertEqual(len(list(folder.iterdir())) if folder.exists() else 0, before)
+        self.assertIn(words.mended(TASK, "stays"), said["said"].split("\n"))
+        held = proposal.read(scene.where, said["id"])[0]
+        self.assertEqual([(item["words"], item["ask"]) for item in held["items"]], [("The list shows its notes.", ASK)])
 
 
 class FrameEdgeTests(unittest.TestCase):

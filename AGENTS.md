@@ -226,19 +226,31 @@ The session never writes a plan: `propose` builds it by code from the ledger the
 
 - **A ledger** is a draft with no `kind`: `title`, `items`, `order` and `reason`, an absent one read as null (`__main__._laid`), with the band's `asked` and `laid`. A plan is in its form only where its ledger builds it (`proposal._piece`).
 - **Laid out at once.** A title alone, unlaid, gets the prompt `words.LAY_OUT`, and a whole answer is built at once, its faults coming back with that prompt (`__main__._RULES`). Neither waits for a new message, and where none stands the plan's `asked` is empty, `words.NO_REQUEST` stands in the request's place and under the kept plan's sentence, and every task asks the person.
-- **Its form.** One answer names every fault (`ledger.form_faults`), its line references held to the project as it stands. The rules go beside the brief, in `words.LAY_ANSWER`, since the brief stays the person's.
-- **The way `rests` points.** Work rests on the commitment it serves, so a declared commitment's rest on a proposed item is dropped before the form reads it, and the session told (`ledger.served`, `words.REST_DROPPED`).
+- **Its form.** One answer names every fault of what the mends left (`ledger.form_faults`). The rules go beside the brief, in `words.LAY_ANSWER`, since the brief stays the person's.
 - **No task without work.** A declared commitment with no check that no item a step carries rests on, at any depth, is a fault (`uncarried`, as an item to work no step carries), since nothing could ever pass it.
 - **Tasks the agent words.** A declared commitment is the session's own plain row of what the person asked, held to `ledger._readable` like any row (`words.LAY_ANSWER`). In the picker it asks the person «… OK?» unless its words stand whole in their request (`view.quotes`), so only their own words stand unasked.
 - **Words a person reads.** An item's and a step's words, and a question's, hold at most `ledger.ROW_CHARS` characters, and a question ends on its question mark (`ledger._readable`). Words that stand whole in the person's request are spared, and `tests/test_row_words.py` holds the wordings no longer refused.
 - **What the prompt asks.** `words.LAY_OUT` and `words.LAY_ANSWER` ask for a step as one claim, an item seen as one thing the code change shows, and an open choice as a question. They ask for a row as one plain sentence, with no path, id or word of the tool's own, and code holds none of it.
 - **The request that stands.** `ledger.standing` keeps of a new plan's `asked` only the messages `hooks.prompts` gives, those recorded after the newest approval by the boundary the watch keeps (`watch.request_boundary`). So a finished request never becomes the next plan's mandate, and only a plan brought back with a reason may answer the request it was approved under.
 
+#### What a draft is mended of
+
+These keep [what is mended and what goes back](docs/proposing.md#what-is-mended-and-what-goes-back): a mistake in form costs no turn, and what counts as evidence is never guessed.
+
+- **Before the form reads it.** `mends.mended` takes the draft once in `__main__._built`, then `ledger.expanded` and the form read what it gives. A sound draft comes back as it was sent, a second look at a mended one finds nothing, and nothing runs once the person approved (`tests/test_mends.py`).
+- **Told, each in one line.** `words.mended` names the row and what it is now, one of `words.MENDS`, under the kept plan's sentence. A mend added with no line of its own is a change nobody sees.
+- **Rows and links.** An id is made again wherever it is named (`mends._idents`), and a link is read by the row, file or words it names (`mends._links`). A task sent resting on work is turned, the work resting on it (`mends._turned`), and a loop loses the link that closes it (`mends._unlooped`).
+- **Steps.** Each row to work stands in one step, in the later of two (`mends._carried`), or in one of its own at the end (`mends._taken_in`), and steps stand in the order their rows rest (`mends._ordered`).
+- **Checks.** One is read by what it holds (`mends._how`). A command beside a reviewed row is work of its own (`mends._beside`), and a command is never written, joined or cut.
+- **What a reason is about.** `mends.reasoned` finds the row its name fits before the request of its plan is looked for, and one that fits two goes back (`words.reason_two`).
+- **A task left out.** One of the plan brought back that a row rests on is added from the frame with its own check (`mends._with_tasks`), and one nothing rests on stays. A step laid out again without the task it stands under goes back, as only the session knows whether it means to close it (`__main__._loosened`, `words.reason_alone`).
+- **An amend** has its check and its reason mended alone (`mends.amended`), as its plan was in its form when the person approved it.
+
 #### What propose holds a plan to
 
 Beyond its form, a plan is held to the frame it goes into, by whichever road it comes.
 
-- **A task closed as it stands.** A reason alone names tasks or extras in `about`, with no items, and `proposal.closing` builds their close from the frame, each asking `words.CLOSE_ASK` alone, as the reason stands once above. Its approval writes only each named task's state, ground and whose (`proposal._closed_frame`), so nothing under it moves or owes a review; pieces without the task are refused by `words.reason_alone`.
+- **A task closed as it stands.** A reason alone names tasks or extras in `about`, with no items, and `proposal.closing` builds their close from the frame, each asking `words.CLOSE_ASK` alone, as the reason stands once above. Its approval writes only each named task's state, ground and whose (`proposal._closed_frame`), so nothing under it moves or owes a review.
 - **A plan taken on as it stands.** A reason alone naming rows of one plan the approval record names nowhere builds a take-on (`proposal.taking`, `__main__._waiting_plan`): every row, check and item found of that plan, asking nothing. Its approval writes the frame as it stood and ticks the plan whole (`proposal._ticks`), retiring nothing.
 - **A row of a piece closed.** A reason alone may name a part of a piece's row by its words, asked as a row of its own (`proposal._parts`). Its approval leaves the frame as it was and ticks the part on the machine (`claims.part_tick`), so it is never read again, its piece stands by its other parts, and the task above counts it settled (`recoil.holding`).
 - **What a close takes.** A task or an extra the person kept, by its words; one that passed is left as it is, and the answer says so (`words.CLOSE_PASSED`), and where every row named passed, nothing is kept. An extra not named is no part of a close (`proposal._resting` with `linked`).
@@ -676,6 +688,7 @@ Which file holds what, and the names to look for.
 | `frameloop/host.py` | The system's forms: the home, held folders, no-follow reads, locks, processes, shells, whole replacement, Windows ACLs. |
 | `frameloop/claims.py` | The frame file read and checked; ids, digests and ticks; the tree by place. |
 | `frameloop/ledger.py` | The ledger: its prompt, its form, the plan built from it, and what a task reaches. |
+| `frameloop/mends.py` | What a draft is mended of before its form is read, and the row a reason means. |
 | `frameloop/proposal.py` | Proposals checked, kept and found; the writer of the frame file and its ticks. |
 | `frameloop/approval.py` | Reads what the person ticked; never writes it. |
 | `frameloop/work.py` | The root, the snapshot and its store, the chain, a change's paths, a line's owners, the programs run, and the event's batch reader with the answers it keeps. |

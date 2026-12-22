@@ -124,9 +124,9 @@ def form_faults(ledger, where: str = "ledger") -> list:
     """Every fault of a ledger's form, each a claims.Unformed, in the order of its fields, so one mending mends them
     all: each item's labels, its references to a file, an item or something outside, and how it is checked, every
     proposed item saying how; each step's, every item to work carried by one step, every declared commitment with no
-    check under work so carried, no step before what it rests on; and no item resting on itself at any depth. A fault
-    of the whole, its keys, request or list of items, is told alone, and so are an item's, as what comes after reads
-    every item whole."""
+    check under work so carried; and no item resting on itself at any depth. A fault of the whole, its keys, request or
+    list of items, is told alone, and so are an item's, as what comes after reads every item whole. Steps stand in
+    whatever order they came, as `mends` has set them right where one order is."""
     try:
         claims.keys_of(ledger, where, KEYS, PAIRS)
         asked = ledger["asked"]
@@ -138,7 +138,7 @@ def form_faults(ledger, where: str = "ledger") -> list:
         return [unformed]
     found: list = []
     for n in range(len(items)):
-        _told(found, _item, items, n, f"{where}.items[{n}]")
+        _told(found, in_form, items, n, f"{where}.items[{n}]")
     if found:
         return found
     ids = [item["id"] for item in items]
@@ -183,7 +183,7 @@ def _told(found: list, check, *args) -> None:
         found.append(unformed)
 
 
-def _item(items: list, n: int, at: str) -> None:
+def in_form(items: list, n: int, at: str) -> None:
     """An item in its form: its keys, an id of its own, one line of words, its labels and how it is checked."""
     item = items[n]
     claims.keys_of(item, at, ITEM_KEYS, (REPLACES,))
@@ -326,7 +326,8 @@ def _check(item: dict, where: str) -> None:
         run = check["how"] in ("command", "contract")
         claims.need(("command" in check) == run, f"{where}.check", "check-command", check)
         claims.need(("paths" in check) == (check["how"] == "untouched"), f"{where}.check", "check-paths", check)
-        for n, pattern in enumerate(check.get("paths") or []):  # each from the top of the project, or it meets nothing
+        paths = check["paths"] if isinstance(check.get("paths"), list) else []  # else `lines_of`, below, names it
+        for n, pattern in enumerate(paths):  # each from the top of the project, or it meets nothing
             claims.need(claims.rooted(str(pattern)), f"{where}.check.paths[{n}]", "ref-path", pattern)
         joins = all(key in check for key in CONTRACT_KEYS)
         claims.need(joins == (check["how"] == "contract"), f"{where}.check", "check-contract", check)
@@ -351,38 +352,19 @@ def expanded(draft, frame: Optional[dict]):
     is, for the form to name what is wrong."""
     if not isinstance(draft, dict) or not isinstance(draft.get("items"), list) or not draft["items"]:
         return draft
-    items = [_set_out(item) for item in draft["items"]]
+    items = [set_out(item) for item in draft["items"]]
     out = {**draft, "items": items}
     whole = all(isinstance(item, dict) and set(ITEM_KEYS) <= set(item) for item in items)
-    if draft.get("order") is None and whole and claims.is_text(draft.get("title")):
-        carried = [item["id"] for item in items if isinstance(item["check"], (dict, type(None))) and _works(item)]
-        said = draft["title"].strip().rstrip(".") + "."
-        out["order"] = [{"words": said, "carries": carried}] if carried else []
+    if draft.get("order") is None and claims.is_text(draft.get("title")):  # with an item in no form, it is named first
+        carried = [item["id"] for item in items if works(item)] if whole else []
+        out["order"] = [{"words": title_step(draft["title"]), "carries": carried}] if carried else []
     renamed = _renamed(items, _others(frame, draft), set(_named(frame)) if frame is not None else set())
     return _named_anew(out, renamed) if renamed else out
 
 
-def served(draft):
-    """A draft whose declared commitments rest on no proposed work, each such rest dropped, as work rests on what it
-    serves and never the other way (`ref-served`); with the words of each commitment so mended and the id it rested
-    on. A draft out of shape is left as it is, for the form to name what is wrong."""
-    items = draft.get("items") if isinstance(draft, dict) else None
-    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
-        return draft, []
-    proposed = {item.get("id") for item in items if item.get("provenance") == "proposed"}
-    dropped, out = [], []
-    for item in items:
-        rests = item.get("rests")
-        if item.get("provenance") == "declared" and isinstance(rests, list):
-            gone = [
-                ref
-                for ref in rests
-                if isinstance(ref, dict) and ref.get("kind") == "item" and ref.get("id") in proposed - {item.get("id")}
-            ]
-            dropped += [(item.get("words"), ref["id"]) for ref in gone]
-            item = {**item, "rests": [ref for ref in rests if ref not in gone]} if gone else item
-        out.append(item)
-    return ({**draft, "items": out}, dropped) if dropped else (draft, [])
+def title_step(title: str) -> str:
+    """The words of the one step of a short answer: its title, as a sentence."""
+    return title.strip().rstrip(".") + "."
 
 
 def clashes(draft, frame: Optional[dict]) -> bool:
@@ -391,10 +373,10 @@ def clashes(draft, frame: Optional[dict]) -> bool:
     if not isinstance(items, list):
         return False
     others = _others(frame, draft)
-    return any(isinstance(item, dict) and item.get("id") in others for item in items)
+    return any(isinstance(item, dict) and isinstance(item.get("id"), str) and item["id"] in others for item in items)
 
 
-def _set_out(item):
+def set_out(item):
     """An item of a short answer with what its kind leaves out filled in; one of another kind, or out of shape, as it
     is."""
     if not isinstance(item, dict):
@@ -412,7 +394,8 @@ def _set_out(item):
     return {**given, **{key: value for key, value in {**filled, "opening": False}.items() if key not in given}}
 
 
-def _works(item: dict) -> bool:
+def works(item: dict) -> bool:
+    """Whether an item is work a step carries, one out of its form none."""
     try:
         return worked(item)
     except (KeyError, TypeError):
@@ -468,7 +451,7 @@ def abouts(about) -> list[str]:
 def _renamed(items: list, others: set, every: frozenset = frozenset()) -> dict:
     """Each id of the items another plan holds, and the id it takes in its place: the first `<id>.<n>` that no plan of
     the frame, `every` by its ids, and no item gives to anything."""
-    mine = {item.get("id") for item in items if isinstance(item, dict)}
+    mine = {item["id"] for item in items if isinstance(item, dict) and isinstance(item.get("id"), str)}
     renamed: dict = {}
     for item in items:
         ident = item.get("id") if isinstance(item, dict) else None
@@ -520,7 +503,7 @@ def worked(item: dict) -> bool:
 
 def _order(ledger: dict, where: str, found: list) -> None:
     """The order of work in its form, each fault kept in `found`: each step's keys and words, words of its own, what
-    it carries, each item to work carried once, and no step before the steps of what its item rests on."""
+    it carries, and each item to work carried once."""
     order, items = ledger["order"], ledger["items"]
     by_id = {item["id"]: item for item in items}
     if not isinstance(order, list) or len(order) == 0:
@@ -538,7 +521,7 @@ def _order(ledger: dict, where: str, found: list) -> None:
         if isinstance(step["words"], str):
             _readable(found, step["words"], f"{where}.order[{k}].words", ledger["asked"])
     # every step in the words of an earlier step, a task or an item it does not carry, named at once
-    taken = [k for k, step in enumerate(order) if step["words"] in _words(order[:k]) or _others_words(step, items)]
+    taken = [k for k, step in enumerate(order) if step["words"] in step_words(order[:k]) or others_words(step, items)]
     if taken:
         named = [order[k]["words"] for k in taken]
         at = ", ".join(f"{where}.order[{k}].words" for k in taken)
@@ -564,16 +547,11 @@ def _order(ledger: dict, where: str, found: list) -> None:
             "uncarried",
             item["id"],
         )
-    rested = {ident for each in carried for ident in _under(by_id, each)}
+    rested = {ident for each in carried for ident in rested_on(by_id, each)}
     for n, item in enumerate(items):  # a task the person declared that no work rests on would stay open for good
         idle = declared(item) and not worked(item) and item["check"] is None
         _told(found, claims.need, not idle or item["id"] in rested, f"{where}.items[{n}]", "uncarried", item["id"])
-    for item in items:
-        for ref in item["rests"]:
-            late = ref["kind"] == "item" and item["id"] in carried and carried.get(ref["id"], -1) > carried[item["id"]]
-            at = f"{where}.order[{carried.get(item['id'], 0)}].carries"
-            _told(found, claims.need, not late, at, "before", item["id"])
-    steps = _words(order)
+    steps = step_words(order)
     for n, item in enumerate(items):  # a contract names steps of the order: one that provides, and others using it
         check = item["check"] or {}
         if check.get("how") == "contract":
@@ -582,7 +560,7 @@ def _order(ledger: dict, where: str, found: list) -> None:
             _told(found, claims.need, joins, f"{where}.items[{n}].check", "contract-steps", named)
 
 
-def _others_words(step: dict, items: list) -> bool:
+def others_words(step: dict, items: list) -> bool:
     """Whether a step is in the words of a task, which the plan holds beside it, or of an item it does not carry, as
     a declaration by those words would name two steps."""
     mine = step["carries"] if isinstance(step["carries"], list) else []
@@ -590,7 +568,7 @@ def _others_words(step: dict, items: list) -> bool:
     return any("task" in _kinds(item) or item["id"] not in mine for item in same)
 
 
-def _words(steps: list) -> list:
+def step_words(steps: list) -> list:
     return [step["words"] for step in steps]
 
 
@@ -662,23 +640,14 @@ def _acyclic_walk(items: list, where: str) -> None:
                 queue += [ref["id"] for ref in by_id[ident]["rests"] if ref["kind"] == "item"]
 
 
-def lines_faults(project: Path, ledger: dict) -> list[str]:
-    """Each reference to a file's lines that the project as it stands does not hold: no plain file at its path,
-    reached through no link, or fewer lines than it names. Each said once, in the order of the items."""
-    found = []
-    for item in ledger["items"]:
-        for ref in item["rests"]:
-            if ref["kind"] != "lines":
-                continue
-            try:
-                held = claims.plain_bytes(project, project / ref["path"], LINES_BYTES)
-            except (OSError, claims.NotPlain, claims.TooLarge):
-                found.append(words.ledger_no_file(item["id"], ref["path"]))
-                continue
-            count = held.count(b"\n") + (1 if held and not held.endswith(b"\n") else 0)
-            if ref["to"] > count:
-                found.append(words.ledger_past_end(item["id"], ref["path"], count))
-    return list(dict.fromkeys(found))
+def lines_in(project: Path, path: str) -> int:
+    """How many lines a file of the project has, as a reference to them counts; none where no plain file is at its
+    path, reached through no link."""
+    try:
+        held = claims.plain_bytes(project, project / path, LINES_BYTES)
+    except (OSError, claims.NotPlain, claims.TooLarge):
+        return 0
+    return held.count(b"\n") + (1 if held and not held.endswith(b"\n") else 0)
 
 
 # The build.
@@ -1141,7 +1110,7 @@ def _items(frame: dict) -> dict:
     return by_id
 
 
-def _under(by_id: dict, ident: str) -> list:
+def rested_on(by_id: dict, ident: str) -> list:
     """The ids an item rests on at any depth, nearest first, itself left out. A reference to an id the frame does
     not hold leads nowhere."""
     found, seen, queue = (
@@ -1166,7 +1135,9 @@ def settled(frame: dict) -> dict:
     by_id = _items(frame)
     return {
         ident: [
-            by_id[at]["words"] for at in _under(by_id, ident) if (by_id[at].get("check") or {}).get("how") == "person"
+            by_id[at]["words"]
+            for at in rested_on(by_id, ident)
+            if (by_id[at].get("check") or {}).get("how") == "person"
         ]
         for ident in by_id
     }

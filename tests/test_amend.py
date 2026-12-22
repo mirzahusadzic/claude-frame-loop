@@ -99,10 +99,23 @@ class AmendTests(unittest.TestCase):
         self.assertEqual(proposals(scene), before)
         code, said = amending(scene, reason="", command="")  # each field its own fault, the target found
         self.assertEqual((code, len(said["faults"])), (1, 2), said)
-        code, said = amending(scene, reason="Two\nlines.", check={"how": "seen", "command": "true"})
-        expected = [words.EXPECTED["reason-line"], words.EXPECTED["amend-how"]]
+        code, said = amending(scene, reason="", check={"how": "seen", "command": "true\nfalse"})
+        expected = [words.EXPECTED["reason-line"], words.EXPECTED["line"]]  # a command over two lines is never joined
         self.assertEqual((code, len(said["faults"])), (1, 2), said)
         self.assertTrue(all(any(rule in fault for fault in said["faults"]) for rule in expected), said)
+
+    def test_an_amend_that_holds_a_command_is_read_as_a_command(self):
+        scene, _ = tasked(self)
+        told = [words.mended(R, "line"), words.mended(R, "how", how="command")]
+        told.append(words.mended(R, "unused", names="words"))
+        for _ in range(2):  # and told so again as the proposal it made is given back
+            code, said = amending(
+                scene, reason="Two\nlines.", check={"how": "seen", "words": "Run it.", "command": "true"}
+            )
+            self.assertEqual((code, said["said"].split("\n")), (0, [words.proposed(said["id"]), *told]), said)
+        self.assertEqual(kept(scene, said["id"])["reason"]["words"], "Two lines.")
+        code, said = amending(scene, check={"how": "seen", "words": "Run it."})  # with no command it goes back
+        self.assertEqual((code, said["id"]), (1, None), said)
 
     def test_an_amend_file_that_cannot_be_read_or_lies_outside_a_repository_is_refused(self):
         scene, _ = tasked(self)

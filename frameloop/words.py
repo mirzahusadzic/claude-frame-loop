@@ -701,7 +701,6 @@ EXPECTED = {
     "carry-worked": "an item checked by command, seen or person, one needing opening, or an unknown",
     "carried-once": "carried by one step",
     "uncarried": "carried by a step, or resting under an item a step carries",
-    "before": "carried no earlier than the items it rests on",
     "cycle": "an item that does not rest on itself",
     "built": "the rows and checks its ledger builds",
 }
@@ -715,6 +714,7 @@ REASON_UNKNOWN = (
     "`reason.about` · with items, the words of rows of one plan at {place}; with none, the words of tasks, pieces, "
     "extras or a step's rows, closed as they stand · got «{about}»"
 )
+REASON_TWO = "`reason.about` · one row by its own words · «{about}» fits {rows}"
 PROPOSED = "frame-loop · proposal {id}: kept"
 CLOSE_PASSED = "frame-loop: «{words}» · passed · not closed"  # a task a close names
 NOT_PROPOSED = "frame-loop: propose · not kept"
@@ -722,16 +722,47 @@ FAULTS += (NOT_PROPOSED,)
 # `amend`: one check of an approved plan, read in the work, kept as a proposal checking it by a command instead.
 AMEND_TARGET = "`target` · no check here, read in the work of an open row of a plan approved here, has it"
 AMEND_UNBOUND = "`target` · the proposal its plan was approved from is no longer kept · propose the plan again"
-# A task that rested on the work that serves it, kept with that rest dropped: told under the plan's sentence.
-REST_DROPPED = "frame-loop: propose · «{words}» rested on {id}, work that serves it · that rest dropped"
-FAULTS += (REST_DROPPED,)
-LEDGER_NO_FILE = "{id} · rests on {path} · not a file of the project"
-LEDGER_PAST_END = "{id} · rests on {path} · line {n} past its end"
+# What a draft was mended of before its form was read (`mends`), told the session under the plan's sentence: the row,
+# and what it is now, one of MENDS.
+MENDED = "frame-loop: propose · mended «{words}» · {now}"
+FAULTS += (MENDED,)
+NO_NAME_STEP = "step {n}"  # a step a mend tells of that has no words of its own
+WHOLE_STEP = "All the work in this plan is done."  # one step's words, where the title and every row's are taken
+MENDS = {
+    "title": "now the title",
+    "line": "now on one line",
+    "fields": "read without {names}, unknown to the form",
+    "labels": "its labels are now {labels}",
+    "risk": "nothing checks it, now a risk the person takes",
+    "check-words": "its check now has the row's own words",
+    "how": "its check is now of the kind {how}",
+    "unused": "its check is read without {names}, of no use to it",
+    "one-go": "checked in one go, no longer to be opened",
+    "path": "its path is now {path}",
+    "id": "its id is now {id}",
+    "rests": "now rests on {link}",
+    "nothing": "no longer rests on {id}, a name nothing here has",
+    "itself": "no longer rests on itself",
+    "loop": "no longer rests on {id}, only {id} on it",
+    "served": "{id} now rests on it, not the other way round",
+    "beside": "its command is now a check of its own",
+    "whole": "now the one step, with all the work",
+    "alone": "now a step of its own at the end, in none before",
+    "last": "now carried by «{step}», by none before",
+    "called": "now the words of a step that had none of its own",
+    "dropped": "no longer carries {id}, no work of this plan",
+    "later": "now carried by the later of its steps, «{step}»",
+    "empty": "left out, a step with no work",
+    "order": "its steps now stand in the order their rows rest",
+    "steps": "now names its steps by their words, {steps}",
+    "meant": "named in full by the reason, not by «{name}»",
+    "kept": "added as approved, a row of this plan rests on it",
+    "stays": "not in this plan, stays as approved",
+}
 LEDGER_ID_TAKEN = "{id} · id taken by «{words}»"
 # A proposal's faults as whole lines: a field and what it got against its form, a key twice, each reason of its own.
 FAULTS += tuple(
-    PROPOSAL_FAULT.format(reason=reason)
-    for reason in (UNFORMED, TWICE, REASON_UNKNOWN, LEDGER_NO_FILE, LEDGER_PAST_END, LEDGER_ID_TAKEN)
+    PROPOSAL_FAULT.format(reason=reason) for reason in (UNFORMED, TWICE, REASON_UNKNOWN, REASON_TWO, LEDGER_ID_TAKEN)
 )
 # A plan that would leave its frame out once set into it, said as the frame's own fault would say it.
 FAULTS += tuple(PROPOSAL_FAULT.format(reason=reason) for reason in (PUT_WITH_NONE, CHECK_WITH_NONE, LEDGER_REF_NONE))
@@ -1034,13 +1065,13 @@ TOLD = (
         (PROPOSAL_FAULT,)
         + (
             REASON_UNKNOWN,
+            REASON_TWO,
             PROPOSED,
             CLOSE_PASSED,
             NOT_PROPOSED,
-            REST_DROPPED,
-            LEDGER_NO_FILE,
-            LEDGER_PAST_END,
+            MENDED,
             LEDGER_ID_TAKEN,
+            WHOLE_STEP,
             AMEND_TARGET,
             AMEND_UNBOUND,
         ),
@@ -1049,6 +1080,7 @@ TOLD = (
         "Names: the rules a proposal's field keeps",
         (PROPOSAL_ITSELF, KEYS_EXACTLY, KEYS_MAYBE, GOT_KEYS, GOT_EMPTY, GOT_CUT, *EXPECTED.values()),
     ),
+    ("Names: what a mend made of a row", (NO_NAME_STEP, *MENDS.values())),
     (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
         (PLAN_APPROVED, PLAN_ROW, PLAN_EXTRA, APPROVE_REFUSED, HAND_REFUSED)
@@ -1642,8 +1674,15 @@ def reason_alone(about: str, at_place: str) -> str:
     )
 
 
-def rest_dropped(said: str, ident: str) -> str:
-    return REST_DROPPED.format(words=inert(said), id=inert(ident))
+def reason_two(about: str, rows: list) -> str:
+    """A name a reason gives that fits more than one row, with the rows it fits."""
+    fits = listed([f"«{inert(each)}»" for each in rows])
+    return proposal_fault(REASON_TWO.format(about=inert(about), rows=fits))
+
+
+def mended(said: str, what: str, **slots: str) -> str:
+    """One mend of a draft, told by the row's words and what it is now, `what` a key of MENDS."""
+    return MENDED.format(words=inert(said), now=MENDS[what].format(**{key: inert(each) for key, each in slots.items()}))
 
 
 def lay_rules() -> str:
@@ -1656,10 +1695,6 @@ def lay_out(asked: str) -> str:
     """The prompt that lays a request out, word for word, the person's request in place of its first line, or that no
     message asks for it."""
     return LAY_OUT.format(asked=asked or NO_REQUEST)
-
-
-def ledger_no_file(ident: str, path: str) -> str:
-    return proposal_fault(LEDGER_NO_FILE.format(id=inert(ident), path=inert(path)))
 
 
 def ledger_id_taken(ident: str, said: str) -> str:
@@ -1675,10 +1710,6 @@ def ledger_left_out(why: str) -> str:
 def plan_left_out(file: str, why: str) -> str:
     """The approval refused for the plan's own sake: never a file to mend, the plan to be asked for again."""
     return NOT_TAKEN.format(fault=f"{inert(file)}: {why}")
-
-
-def ledger_past_end(ident: str, path: str, n: int) -> str:
-    return proposal_fault(LEDGER_PAST_END.format(id=inert(ident), path=inert(path), n=n))
 
 
 def proposed(name: str) -> str:

@@ -351,6 +351,7 @@ class FormTests(unittest.TestCase):
         self.assertIsNone(claims.path_pattern(None))
 
     def test_each_way_a_ledger_is_out_of_its_form_is_named(self):
+        """The form itself, as it reads a ledger no mend has touched: what is still wrong is named."""
         r = entry("R", IM1)
         cmd = entry("C", IM2, by_command("Run them.", "exit 0"))
         found = entry("E", EV1, None, role="evidence", provenance="source_supported", status="observed")
@@ -477,11 +478,6 @@ class FormTests(unittest.TestCase):
                 [(STEP1, ["R", "C"])],
                 fault("ledger.items[3]", "uncarried", "E"),
             ),
-            "a step before what it rests on": (
-                [{**r, "rests": [on_item("C")]}, cmd],
-                [(STEP1, ["R"]), (STEP2, ["C"])],
-                fault("ledger.order[0].carries", "before", "R"),
-            ),
             "a step whose words are no text": ([r], [(5, ["R"])], fault("ledger.order[0].words", "line", 5)),
             "items resting on each other": (
                 [{**r, "rests": [on_item("C")]}, {**cmd, "rests": [on_item("R")]}],
@@ -491,9 +487,7 @@ class FormTests(unittest.TestCase):
         }
         for case, (items, order, said) in cases.items():
             with self.subTest(case=case):
-                scene = Scene(self)
-                answer = scene.propose(lay(items, order))
-                self.assertEqual((answer["id"], answer["faults"]), (None, [said]))
+                self.assertEqual(ledger.draft_faults(ledger.expanded(lay(items, order), None)), [said])
 
     def test_a_draft_with_a_field_more_or_less_is_kept_nowhere(self):
         held = lay([entry("R", IM1)], [(STEP1, ["R"])])
@@ -501,33 +495,34 @@ class FormTests(unittest.TestCase):
         said = Scene(self).propose(less)
         self.assertEqual(said["faults"], [fault(words.PROPOSAL_ITSELF, "keys", less, (ledger.DRAFT_KEYS, ()))])
 
-    def test_a_reference_to_lines_the_project_does_not_hold_is_kept_nowhere(self):
+    def test_a_reference_to_lines_the_project_does_not_hold_is_kept_as_it_can_be_and_told(self):
         scene = Scene(self)
         scene.write("notes.py", "one\ntwo\nthree")
         lines = [{"kind": "lines", "path": "notes.py", "from": 1, "to": 3}]
         self.assertEqual(scene.propose(lay([entry("R", IM1, rests=lines)], [(STEP1, ["R"])]))["faults"], [])
         past = [{**lines[0], "to": 4}, {"kind": "lines", "path": "gone.py", "from": 1, "to": 1}]
         said = scene.propose(lay([entry("R", IM1, rests=past)], [(STEP1, ["R"])]))
-        self.assertEqual(
-            said["faults"], [words.ledger_past_end("R", "notes.py", 3), words.ledger_no_file("R", "gone.py")]
-        )
+        self.assertEqual(said["faults"], [])
+        rests = writer.read(scene.where, said["id"])[0]["ledger"]["items"][0]["rests"]
+        self.assertEqual(rests, [*lines, {"kind": "external", "words": "gone.py"}])  # cut at the end of the file
+        for link in ("notes.py:1-3", "gone.py"):
+            self.assertIn(words.mended(IM1, "rests", link=link), said["said"].split("\n"))
 
     def test_one_answer_names_every_fault(self):
         scene = Scene(self)
-        unknown = entry("U", "Whether a store from an older version exists.", None, role="unknown", opening=True)
-        unknown = {**unknown, "provenance": "unverified", "status": "unknown", "layer": "uncertainty"}
+        long = "The list shows every note in the order it was added, " + "and keeps it so " * 3 + "for good."
         items = [
             declared("UP1", UP1),
-            entry("R", IM1, rests=[on_item("UP1")]),
-            entry("C", "The list, sort and add tests pass.", by_command("Run them.", "exit 0")),
-            unknown,
+            declared("UP2", UP2),
+            entry("R", long, rests=[on_item("UP1")]),
+            entry("C", "The list tests pass.", by_command("Run them.", "exit 0"), [on_item("UP1")]),
         ]
-        said = scene.propose(lay(items, [(UP1, ["R", "C"])]))  # a step in its task's words, and U carried by none
+        said = scene.propose(lay(items, [(STEP1, ["R", "C"])]))  # a row too long to read, and a task with no work
         self.assertEqual(
             said["faults"],
             [
-                fault("ledger.order[0].words", "step-words", UP1),
-                fault("ledger.items[3]", "uncarried", "U"),
+                fault("ledger.items[2].words", "row-long", long),
+                fault("ledger.items[1]", "uncarried", "UP2"),
             ],
         )
         self.assertEqual(said["id"], None)
@@ -535,12 +530,9 @@ class FormTests(unittest.TestCase):
     def test_a_ledger_too_far_from_its_form_to_read_on_names_the_fault_that_stops_it(self):
         scene = Scene(self)
         self.assertEqual(scene.propose(lay([], [(STEP1, ["R"])]))["faults"], [fault("ledger.items", "claims", [])])
-        draft = lay([entry("R", IM1)], [(STEP1, ["R"]), (STEP2, ["R"])])
-        step = {"words": STEP1}  # it carries nothing at all, so nothing after it is read
-        draft["order"][0] = step
-        self.assertEqual(
-            scene.propose(draft)["faults"], [fault("ledger.order[0]", "keys", step, (ledger.STEP_KEYS, ()))]
-        )
+        check = {"how": "test", "words": "Run it."}  # it holds nothing that tells its kind, so no later rule is read
+        draft = lay([entry("R", IM1 + " " + "And so on." * 9, check)], [(STEP1, ["R"])])
+        self.assertEqual(scene.propose(draft)["faults"], [fault("ledger.items[0].check.how", "how", "test")])
 
     def test_the_answer_with_the_prompt_says_each_rule_the_form_is_checked_by(self):
         for rule in (
@@ -570,9 +562,8 @@ class FormTests(unittest.TestCase):
 
     def test_a_carry_that_is_no_id_and_a_reason_out_of_its_form_are_named_as_faults(self):
         scene = Scene(self)
-        said = scene.propose(lay([entry("R", IM1)], [(STEP1, [["not an id"]])]))
-        self.assertIsNone(said["id"])
-        self.assertIn(fault("ledger.order[0].carries[0]", "carry-worked", ["not an id"]), said["faults"])
+        said = ledger.draft_faults(lay([entry("R", IM1)], [(STEP1, [["not an id"]])]))
+        self.assertIn(fault("ledger.order[0].carries[0]", "carry-worked", ["not an id"]), said)
         for reason in ("not an object", {"words": "No.", "about": ["not", "a line"]}):  # a draft's, as the band sends
             with self.subTest(reason=reason):
                 draft = {**lay([declared("D", UP1), entry("R", IM1, rests=[on_item("D")])], [(STEP1, ["R"])])}
