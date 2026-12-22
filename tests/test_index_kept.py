@@ -5,6 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import hashlib
 import os
 import subprocess
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -209,6 +210,20 @@ class KeptIndexTests(unittest.TestCase):
         self.assertEqual(person.read_bytes(), before)  # the person's index is never the one dropped from
         self.assertEqual((scene.project / "cache" / "old.txt").read_text(), "new\n")  # and no file goes with it
         self.assertEqual((scene.project / ".ruff_cache" / "0.17.4" / "entry").read_text(), "rewritten\n")
+
+    def test_a_snapshot_made_under_the_watchs_lock_never_waits_for_it(self):
+        scene = Scene(self)
+        scene.write("left.py", "left\n")
+        scene.commit()
+        watch.look(scene.where, scene.project, "UserPromptSubmit", scene.session)
+        first = self.kept(scene)
+        with machine._locked(scene.where), mock.patch.object(machine, "time", wraps=time) as clock:
+            scene.write("left.py", "rght\n")
+            second = self.kept(scene)
+        clock.sleep.assert_not_called()  # an approval holds the lock as it reads which plans are finished
+        self.assertNotEqual(first, second)
+        self.assertEqual(second, self.fresh(scene))  # whole, its index let go
+        self.assert_vouched(scene)
 
     def test_the_kept_index_is_moved_whole_on_windows(self):
         scene = Scene(self)

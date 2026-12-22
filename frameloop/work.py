@@ -683,7 +683,10 @@ def _reuse_index(where: Path, real: Path, mine: Path) -> bool:
 
 
 def _keep_index(where: Path, mine: Path) -> None:
-    """Moves the index this snapshot built into `where` as the watch's own record, with one rename under its lock."""
+    """Moves the index this snapshot built into `where` as the watch's own record, with one rename under its lock. One
+    built while this process holds that lock, as at an approval, is let go: the lock would be waited for in vain."""
+    if machine.holding():
+        return
     try:
         machine.mine(where, machine.WATCH, watch.WATCH_BYTES)
     except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
