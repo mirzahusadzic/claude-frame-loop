@@ -541,55 +541,6 @@ class AskTests(unittest.TestCase):
         self.assertIn("such as the meaning you took of a word of theirs", _label("tool"))
 
 
-class SeveralTests(unittest.TestCase):
-    """A row whose words may say several things, found by patterns alone: named beside the faults of a plan sent back
-    for its form, and never the cause of a send back on its own. No model is asked."""
-
-    CAUGHT = {
-        "The store is SQLite; it is written by the tool's own code.": ["semicolon"],
-        "Two commands: add saves a note.": ["colon-clause"],
-        "The store is a SQLite file, written by the tool's own code and checked by the round-trip tests.": [
-            "comma-and"
-        ],
-        "Notes are listed, numbered from 1, and kept between runs.": ["comma-and"],
-        "The tool runs on (macOS); and keeps notes: one file holds every note, and more.": [
-            "semicolon",
-            "colon-clause",
-            "comma-and",
-        ],
-    }
-    KEPT = (
-        "The tool encrypts each note with a fresh salt or IV.",
-        "The tool runs on every system (macOS, Linux and Windows).",
-        "The list option prints each saved note and its number.",
-        "Usage: notes add.",
-        "It reads the file at 10:30 each day.",
-        'The tool says "saved; done" after each note.',
-        "The help names <add, list and remove> as its commands.",
-        "Every note is kept «as typed: word for word» by the store.",
-        "The output (a list (numbered, then sorted and shown)) is plain.",
-        "See http://localhost:8000/notes for every note.",
-    )
-
-    def test_each_pattern_by_its_name_catches_the_rows_it_should_and_no_other(self):
-        for said, names in self.CAUGHT.items():
-            with self.subTest(said=said):
-                self.assertEqual(proposal_.several(said), names)
-        for said in self.KEPT:
-            with self.subTest(said=said):
-                self.assertEqual(proposal_.several(said), [])
-        self.assertEqual(list(proposal_.SEVERAL), ["semicolon", "colon-clause", "comma-and"])
-
-    def test_a_row_that_may_say_several_things_is_named_by_its_rule(self):
-        self.assertEqual(words.several_row("a, b and c"), "frame-loop: propose · «a, b and c» · one claim a row")
-
-    def test_a_row_out_of_form_is_told_by_its_fault_first(self):
-        scene = Scene(self)
-        said = scene.propose({**bare(planned("One; two.")), "kind": "plan"})
-        self.assertNotIn("several", said)
-        self.assertEqual(said["said"], words.NOT_PROPOSED)
-
-
 class BoundTests(unittest.TestCase):
     def test_a_frame_another_approval_changed_meanwhile_is_read_again_and_both_are_kept(self):
         def plans(scene):  # the plan the person approves, and two others another hand approves meanwhile

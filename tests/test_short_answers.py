@@ -158,7 +158,6 @@ class ShortAnswerTests(unittest.TestCase):
         row = "The list sorts, filters and pages the notes."
         said = scene.propose(command_plan("Count", PA, "A1", row), current=True)
         self.assertIsNotNone(said["id"], said)  # no second send asked for
-        self.assertNotIn("several", said)
 
     def test_a_task_one_command_shows_is_kept_at_once(self):
         scene = Scene(self)
@@ -176,7 +175,7 @@ class ShortAnswerTests(unittest.TestCase):
         self.assertIn(f"at most {ledger.ROW_CHARS} characters", said)
         self.assertIn("one plain sentence", said)
         self.assertIn("never a path, a flag or an id", said)
-        for word in ledger.OWN_WORDS:
+        for word in ("layer", "role", "provenance", "ledger", "item", "piece", "part", "claim", "account"):
             self.assertIn(word, said)
         self.assertIn("standing whole in their request", said)  # the words spared
         self.assertEqual(described("words", after="order: {"), "held to the same rules as the words of an item")

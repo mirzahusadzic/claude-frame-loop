@@ -48,15 +48,6 @@ class ProposeAnswerTests(unittest.TestCase):
         self.assertIsNotNone(kept["id"], kept)  # kept as a new plan, never «missing keys reason»
         self.assertEqual(kept["faults"], [])
 
-    def test_the_own_word_refusal_names_the_word(self):
-        scene = Scene(self)
-        said = "A check reads only the lines the worker committed for its piece in each window it was carried."
-        kept = scene.propose(command_plan("Count", said[:80].rsplit(" ", 1)[0] + ".", "A1", "The command passes."))
-        self.assertIsNone(kept["id"], kept)
-        own = [each for each in kept["faults"] if "this ledger's own words" in each]
-        self.assertEqual(len(own), 1, kept["faults"])
-        self.assertIn("none of this ledger's own words, as «piece» · got", own[0])  # named whole, though the row is cut
-
     def test_a_title_call_alone_gets_the_prompt_with_no_why(self):
         scene = Scene(self)
         said = scene.propose(lay([], [], laid=False))

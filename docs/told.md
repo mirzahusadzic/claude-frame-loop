@@ -416,7 +416,6 @@ frame-loop: propose · {reason}
 frame-loop · proposal {id}: kept
 frame-loop: «{words}» · passed · not closed
 frame-loop: propose · not kept
-frame-loop: propose · «{words}» · one claim a row
 frame-loop: propose · «{words}» rested on {id}, work that serves it · that rest dropped
 {id} · rests on {path} · not a file of the project
 {id} · rests on {path} · line {n} past its end
@@ -469,12 +468,8 @@ lines with path, from and to; item with id; or external with words
 a file's path from the root
 two line numbers from 1, in order
 the id of another item
-no item's id, as UP1, in the words
 at most 80 characters
-one sentence
-no path at the start
-none of this ledger's own words, as «{word}»
-one question with yes for an answer, ending on «?»
+a question with yes for an answer, ending on «?»
 an item reference to a declared commitment
 a declared commitment rests on no proposed work
 a step's number, from 1

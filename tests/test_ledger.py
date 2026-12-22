@@ -268,7 +268,8 @@ class SentTests(unittest.TestCase):
 
     def test_a_request_no_message_holds_is_told_before_the_forms_faults(self):
         scene = Scene(self)
-        held = {**self.draft("Keep my notes in order."), "items": [entry("Y1", "src/list.py keeps the order.")]}
+        long = "The list keeps every note in the order it came, the oldest of them first, and shows each one once."
+        held = {**self.draft("Keep my notes in order."), "items": [entry("Y1", long)]}
         code, said = self.proposed(scene, held)  # a fault of the form, and no message of the person's sent for it
         self.assertEqual((code, said["faults"], said.get("afresh")), (1, [], True))
         self.assertEqual(said["said"], words.no_request(scene.project.name))
@@ -514,16 +515,6 @@ class FormTests(unittest.TestCase):
                 [(STEP1, ["R"]), (STEP2, ["C"])],
                 fault("ledger.order[0].carries", "before", "R"),
             ),
-            "words that name another item by its id": (
-                [{**r, "id": "R1"}, {**cmd, "words": "The tests of R1 pass."}],
-                [(STEP1, ["R1", "C"])],
-                fault("ledger.items[1].words", "words-alone", "The tests of R1 pass."),
-            ),
-            "a step that names an item by its id": (
-                [{**r, "id": "R1"}],
-                [("The list keeps the order of (R1).", ["R1"])],
-                fault("ledger.order[0].words", "words-alone", "The list keeps the order of (R1)."),
-            ),
             "a step whose words are no text": ([r], [(5, ["R"])], fault("ledger.order[0].words", "line", 5)),
             "items resting on each other": (
                 [{**r, "rests": [on_item("C")]}, {**cmd, "rests": [on_item("R")]}],
@@ -554,7 +545,7 @@ class FormTests(unittest.TestCase):
             said["faults"], [words.ledger_past_end("R", "notes.py", 3), words.ledger_no_file("R", "gone.py")]
         )
 
-    def test_one_answer_names_every_fault_and_each_row_that_may_say_several_things(self):
+    def test_one_answer_names_every_fault(self):
         scene = Scene(self)
         unknown = entry("U", "Whether a store from an older version exists.", None, role="unknown", opening=True)
         unknown = {**unknown, "provenance": "unverified", "status": "unknown", "layer": "uncertainty"}
@@ -570,7 +561,6 @@ class FormTests(unittest.TestCase):
             [
                 fault("ledger.order[0].words", "step-words", UP1),
                 fault("ledger.items[3]", "uncarried", "U"),
-                words.several_row("The list, sort and add tests pass."),
             ],
         )
         self.assertEqual(said["id"], None)
@@ -651,64 +641,41 @@ def unreadable(items, order, asked=ASKED):
 
 
 class ReadableTests(unittest.TestCase):
-    """A row's words are what the person reads in the picker, so the form sends back words a person cannot read."""
+    """A row's words are what the person reads in the picker, so the form sends back words too long to read there, and
+    a question that asks nothing. How they are worded else is for the person to judge (tests/test_row_words.py)."""
 
-    def test_words_a_person_cannot_read_come_back_each_by_its_rule(self):
+    def test_words_too_long_for_the_picker_come_back_in_an_item_and_in_a_step(self):
         long = "The list shows every note in the order it came, the oldest first, with the time it was added."
-        cases = {
-            "longer than 80 characters": (long, "row-long"),
-            "more than one sentence": ("The list is sorted. Old notes come first.", "row-sentences"),
-            "opening with a file": ("notes.py sorts the list by when notes came.", "row-path"),
-            "opening with a folder": ("`src/list` keeps the order notes came in.", "row-path"),
-            "this ledger's own words": ("Each part of the list keeps its order.", "row-own-words"),
-            "and in the plural": ("The list shows its items in order.", "row-own-words"),
-        }
-        for name, (said, expect) in cases.items():
-            with self.subTest(name):
-                self.assertEqual(unreadable([entry("R", said)], [(STEP1, ["R"])]), [("ledger.items[0].words", expect)])
-                self.assertEqual(unreadable([entry("R", IM1)], [(said, ["R"])]), [("ledger.order[0].words", expect)])
+        self.assertEqual(unreadable([entry("R", long)], [(STEP1, ["R"])]), [("ledger.items[0].words", "row-long")])
+        self.assertEqual(unreadable([entry("R", IM1)], [(long, ["R"])]), [("ledger.order[0].words", "row-long")])
 
-    def test_one_row_may_break_several_rules_and_each_is_named(self):
-        said = "notes.py sorts the list. Each item of it keeps the order notes came in, the oldest one first."
-        where = "ledger.items[0].words"
-        self.assertEqual(
-            unreadable([entry("R", said)], [(STEP1, ["R"])]),
-            [(where, "row-sentences"), (where, "row-path"), (where, "row-long"), (where, "row-own-words")],
-        )
-
-    def test_a_question_asks_one_thing_and_ends_on_its_question_mark(self):
+    def test_a_question_ends_on_its_question_mark_and_may_ask_two_things(self):
         for said, faults in {
             "You said order. I take it as the time added. OK?": [],
             "You said order; I take it as the time added.": ["row-question"],
-            "Is it the time added? Or the title?": ["row-question"],
-            "Does each part of the list keep its order?": ["row-own-words"],
+            "Is it the time added? Or the title?": [],
+            "Is it the time added? Or the title.": ["row-question"],
         }.items():
             with self.subTest(said=said):
                 asks = entry("Q", UP3, {"how": "person", "words": said}, role="interpretation")
                 got = unreadable([asks], [(STEP1, ["Q"])])
                 self.assertEqual(got, [("ledger.items[0].check.words", expect) for expect in faults])
 
-    def test_the_persons_own_words_are_spared(self):
+    def test_the_persons_own_words_are_spared_the_limit_only_where_they_stand_whole(self):
         asked = "Keep each item of my notes in the order it came, the oldest first, with the time it was added."
         theirs = "Each item of my notes stays in the order it came, the oldest first, with its time."
-        mine = "The list prints each item in the order it came."
-        whole = "Keep each item of my notes in the order it came, the oldest first, with the time it was added"
+        whole = asked.rstrip(".")
         self.assertGreater(len(theirs), ledger.ROW_CHARS)
-        self.assertEqual(unreadable([entry("R", mine)], [(STEP1, ["R"])], asked), [])  # a word they used
-        self.assertEqual(unreadable([declared("UP1", whole + "."), entry("R", mine)], [(STEP1, ["R"])], asked), [])
+        self.assertEqual(unreadable([declared("UP1", whole + "."), entry("R", IM1)], [(STEP1, ["R"])], asked), [])
         self.assertEqual(
             unreadable([entry("R", theirs)], [(STEP1, ["R"])], asked), [("ledger.items[0].words", "row-long")]
         )
-        self.assertEqual(unreadable([entry("R", mine)], [(STEP1, ["R"])]), [("ledger.items[0].words", "row-own-words")])
 
     def test_the_fault_says_what_was_expected_and_what_it_got(self):
-        said = "Each part of the list keeps its order."
+        said = "The list shows every note in the order it came, the oldest first, with the time it was added."
         held = lay([entry("R", said)], [(STEP1, ["R"])])
         found = ledger.form_faults({key: held[key] for key in ledger.KEYS})
-        self.assertEqual(
-            [words.unformed(each) for each in found], [fault("ledger.items[0].words", "row-own-words", said, ("part",))]
-        )
-        self.assertIn("none of this ledger's own words", words.EXPECTED["row-own-words"])
+        self.assertEqual([words.unformed(each) for each in found], [fault("ledger.items[0].words", "row-long", said)])
         self.assertIn(f"at most {ledger.ROW_CHARS} characters", words.EXPECTED["row-long"])
 
     def test_the_session_is_told_what_a_row_is_before_the_rules(self):

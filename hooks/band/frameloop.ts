@@ -96,12 +96,11 @@ export const whereOf = (ran: Ran): string => {
   return (windowsPath(f) ? f.replace(/\\/g, '/') : f).replace(/\/+$/, '')
 }
 
-// `several` where the faults are rows that look like several claims, which the same proposal sent again keeps.
 // `lay` where nothing was kept and the answer is the prompt that lays the person's request out, with its digest.
 // `refused` where the command ran and said why it keeps nothing: its sentence alone, as any refusal is an answer, and
 // `afresh` where no message of the person's held the request, so their next line is taken as the request.
 export type Proposed =
-  | { kind: 'faults' | 'failed' | 'refused'; text: string; several?: true; afresh?: true; rules?: string; laid?: string }
+  | { kind: 'faults' | 'failed' | 'refused'; text: string; afresh?: true; rules?: string; laid?: string }
   | { kind: 'stored'; id: string; said: string }
   | { kind: 'lay'; lay: string; laid: string; said: string }
 export const proposedOf = (ran: Ran): Proposed => {
@@ -113,7 +112,7 @@ export const proposedOf = (ran: Ran): Proposed => {
   if (out && faults.length) {
     // a whole answer sent in one call with no prompt seen for its request: the prompt and its digest come beside it
     const rules = typeof out.rules === 'string' && out.rules && typeof out.laid === 'string' && out.laid ? { rules: out.rules, laid: out.laid } : {}
-    return { kind: 'faults', text: [str(out.said), ...faults].filter(Boolean).join('\n'), ...(out.several === true ? { several: true as const } : {}), ...rules }
+    return { kind: 'faults', text: [str(out.said), ...faults].filter(Boolean).join('\n'), ...rules }
   }
   if (out && ran.exitCode === 0 && typeof out.id === 'string' && out.id) return { kind: 'stored', id: out.id, said: str(out.said) }
   if (out && ran.exitCode !== 0 && typeof out.said === 'string' && out.said.trim()) {
@@ -121,10 +120,6 @@ export const proposedOf = (ran: Ran): Proposed => {
   }
   return { kind: 'failed', text: failure(ran) }
 }
-
-// A proposal's fields as one text whatever the order of their keys, so the same proposal sent again is known.
-export const fieldsText = (x: unknown): string => JSON.stringify(x, (_, v) =>
-  v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v)
 
 // How many finished plans an approval retired, as the answer words it, for the band's closing line; '' for none.
 export const retiredOf = (ran: Ran): string => {

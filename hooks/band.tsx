@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, fieldsText, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, rulesOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, rulesOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
@@ -76,9 +76,6 @@ let folder = ''
 let whyNot = ''
 let project = ''
 let asking: Promise<string> | null = null
-// The proposal `propose` last sent back for rows that look like several claims, by session and its fields' text: the
-// same one sent again by that session is kept as written.
-let several = { session: '', text: '' }
 // The pane as this band last opened it: the proposal it holds, '' where none is open; the rows it asked for; when it
 // opened; whether it has held the keyboard since and the host has listed it. `room` is the pane's body as last drawn,
 // `top` the first line of the window over the list, by the proposal's id; `order` the keys of the elements drawn, in
@@ -629,15 +626,12 @@ export const register: Register = on => {
     const gave = await read($, laid)
     const prompt = gave.session === session && gave.asked === request ? gave.laid : null
     await $.fs.write(draft, `${JSON.stringify({ ...fields, asked: request, laid: prompt }, null, 2)}\n`)
-    const sent = fieldsText(fields)
-    const again = several.session === session && several.text === sent
-    const got = proposedOf(await run($, 'propose', again ? [draft, '--again'] : [draft]))
+    const got = proposedOf(await run($, 'propose', [draft]))
     if (got.kind === 'lay') { // the first call of a request: nothing kept, and the prompt that lays it out its answer
       await update($, laid, () => ({ session, asked: request, laid: got.laid }))
       // laid under the request its plan was approved under: said, so a session that meant a new plan can tell
       return { result: `${got.lay}\n\n${got.said}${back ? `\n${LABELS.laidUnderApproved}` : ''}` }
     }
-    several = got.kind === 'faults' && got.several ? { session, text: sent } : { session: '', text: '' }
     if (got.kind === 'faults' && got.rules && got.laid) { // sent in one call with no prompt seen: its faults, then the prompt, once
       const prompt = got.laid
       await update($, laid, () => ({ session, asked: request, laid: prompt }))

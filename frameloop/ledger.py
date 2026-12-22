@@ -71,15 +71,9 @@ FOUND_MAYBE = ("plan",)  # a found item's plan; absent for the joined plan
 PIECE_KEYS = ("step", "rests")  # what a piece's own row keeps: its step's number, the commitments it rests on
 PART_KEYS = ("id", "words", "layer", "role", "provenance", "status", "rests", "check")  # and each of its parts
 MAKER = "ledger"  # the maker's name a piece's step keeps: code, from the ledger, never a model
-# A row's words are what the person reads in the picker, so the form refuses words a person cannot read: longer than
-# ROW_CHARS, more than one sentence, opening with a path, or using this ledger's own words; and a question that does
-# not end on its one question mark. The person's own words are spared: words that stand whole in their request, and
-# each word of this ledger's that they used themselves.
+# A row's words are what the person reads in the picker, so the form refuses one too long to read there. How it is
+# worded else is theirs to judge in the picker. Words that stand whole in their request are their own, and are spared.
 ROW_CHARS = 80
-OWN_WORDS = ("layer", "role", "provenance", "ledger", "item", "piece", "part", "claim", "account")
-_OWN = re.compile(rf"(?<![\w-])({'|'.join(OWN_WORDS)})s?(?![\w-])", re.IGNORECASE)
-_SENTENCES = re.compile(r"[.!?]\s+[\"'«(]?[A-Z]")
-_PATH = re.compile(r"\S*[/\\]\S*|\.?[\w-]+(?:\.[\w-]+)*\.[A-Za-z][A-Za-z0-9]{0,4}")
 ID = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,31}")
 LINES_BYTES = 1 << 24  # a file a reference names is read up to this to count its lines, and none past it
 
@@ -127,11 +121,10 @@ def form(ledger, where: str = "ledger") -> None:
 def form_faults(ledger, where: str = "ledger") -> list:
     """Every fault of a ledger's form, each a claims.Unformed, in the order of its fields, so one mending mends them
     all: each item's labels, its references to a file, an item or something outside, and how it is checked, every
-    proposed item saying how; words, an item's or a step's, that name no item by its id; each step's, every item to
-    work carried by one step, every declared commitment with no check under work so carried, no step before what it
-    rests on;
-    and no item resting on itself at any depth. A fault of the whole, its keys, request or list of items, is told
-    alone, and so are an item's, as what comes after reads every item whole."""
+    proposed item saying how; each step's, every item to work carried by one step, every declared commitment with no
+    check under work so carried, no step before what it rests on; and no item resting on itself at any depth. A fault
+    of the whole, its keys, request or list of items, is told alone, and so are an item's, as what comes after reads
+    every item whole."""
     try:
         claims.keys_of(ledger, where, KEYS, PAIRS)
         asked = ledger["asked"]
@@ -148,8 +141,6 @@ def form_faults(ledger, where: str = "ledger") -> list:
         return found
     ids = [item["id"] for item in items]
     for n, item in enumerate(items):
-        alone = not _names_an_id(item["words"], ids)
-        _told(found, claims.need, alone, f"{where}.items[{n}].words", "words-alone", item["words"])
         _readable(found, item["words"], f"{where}.items[{n}].words", asked)
         if (item["check"] or {}).get("how") == "person":
             _readable(found, item["check"]["words"], f"{where}.items[{n}].check.words", asked, question=True)
@@ -167,38 +158,18 @@ def form_faults(ledger, where: str = "ledger") -> list:
 
 
 def _readable(found: list, said: str, where: str, asked: str, question: bool = False) -> None:
-    """Each fault of words the person reads as a row, kept in `found`: longer than ROW_CHARS, more than one sentence,
-    opening with a path, or using this ledger's own words; a question, which may say what it is about first, asks one
-    thing and ends on its question mark. Words that stand whole in the person's request are theirs and pass, and so
-    does each word of this ledger's that the request holds."""
+    """Each fault of words the person reads as a row, kept in `found`: longer than ROW_CHARS, or a question that does
+    not end on its question mark. Words that stand whole in the person's request are theirs and pass."""
     if _plain(said) in _plain(asked):
         return
     if question:
-        one = said.rstrip().endswith("?") and said.count("?") == 1
-        _told(found, claims.need, one, where, "row-question", said)
-    else:
-        _told(found, claims.need, _SENTENCES.search(said.strip()) is None, where, "row-sentences", said)
-        first = said.split()[0].strip("`'\"«»(),:;") if said.split() else ""
-        _told(found, claims.need, _PATH.fullmatch(first) is None, where, "row-path", said)
+        _told(found, claims.need, said.rstrip().endswith("?"), where, "row-question", said)
     _told(found, claims.need, len(said.strip()) <= ROW_CHARS, where, "row-long", said)
-    theirs = {each.lower() for each in _OWN.findall(asked)}
-    own = [each for each in _OWN.findall(said) if each.lower() not in theirs]
-    if own:  # the first such word named, as the row it stands in may be cut where it is shown
-        found.append(claims.Unformed(where, "row-own-words", said, (own[0],)))
 
 
 def _plain(said: str) -> str:
     """Words compared as the person may have typed them: in any case, spaces run together, with no stop at the end."""
     return " ".join(said.lower().split()).rstrip(".")
-
-
-def _names_an_id(said: str, ids) -> bool:
-    """Whether words name an item of the ledger by its id, as a whole word: only an id with a digit in it, as UP1,
-    since an id of letters alone may be a plain word of the sentence."""
-    return any(
-        any(c.isdigit() for c in each) and re.search(rf"(?<![A-Za-z0-9_]){re.escape(each)}(?![A-Za-z0-9_])", said)
-        for each in ids
-    )
 
 
 def _told(found: list, check, *args) -> None:
@@ -525,8 +496,6 @@ def _order(ledger: dict, where: str, found: list) -> None:
     if any(not isinstance(step, dict) or set(step) != set(STEP_KEYS) for step in order):
         return  # what follows reads every step whole
     for k, step in enumerate(order):
-        if isinstance(step["words"], str) and _names_an_id(step["words"], by_id):
-            found.append(claims.Unformed(f"{where}.order[{k}].words", "words-alone", step["words"]))
         if isinstance(step["words"], str):
             _readable(found, step["words"], f"{where}.order[{k}].words", ledger["asked"])
     said = [item["words"] for item in items]
@@ -862,21 +831,6 @@ def proposal_of(draft: dict) -> dict:
     """The proposal a draft of the band's makes, its ledger in its form: the session's title and reason, and the
     ledger with the person's request and the prompt's digest beside the session's items and order."""
     return build(_held(draft), draft["title"], draft["reason"])
-
-
-def shown_words(ledger: dict) -> list[str]:
-    """The words a ledger's proposal shows as rows and checks, read from the ledger before it is built: each declared
-    commitment with no check that no step carries, each step, and each item checked by a command or a path rule;
-    each once, and none where the ledger is too far from its form to tell."""
-    try:
-        carried = {ident for step in ledger["order"] for ident in step["carries"]}
-        items = ledger["items"]
-        found = [each["words"] for each in items if above_ask(each, carried)]
-        found += [step["words"] for step in ledger["order"]]
-        found += [each["words"] for each in items if (each["check"] or {}).get("how") in ("command", "untouched")]
-    except (KeyError, TypeError, AttributeError):
-        return []
-    return list(dict.fromkeys(said for said in found if isinstance(said, str)))
 
 
 def draft_faults(draft) -> list[str]:

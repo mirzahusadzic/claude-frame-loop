@@ -20,8 +20,8 @@ asked for, what it only assumed, and what it cannot know yet.
   in the picker, and nothing the agent marks as its own becomes a task of yours.
 - **Your words that became no task are shown.** A sentence the agent marked as yours that became no task is a row of
   its own, «Your words: …», asking whether to leave it out.
-- <a id="n3"></a>**Each row says one thing.** The agent is asked to split a row that says several things. A row that
-  only seems to is kept, never sent back, and you can still change it or mark it no.
+- <a id="n3"></a>**Each row says one thing.** The agent is asked to split a row that says several things. One that
+  still says several is kept, never sent back, and you can change it or mark it no.
 
 #### Whether a message gets a plan
 
@@ -82,12 +82,15 @@ says, and an agent that goes around that tool can send fewer of them, or another
 
 #### How to read a row
 
-A row's words are short and plain, since you read them. A row longer than 80 characters, of more than one sentence,
-opening with a path, or using frame-loop's own words such as part or piece goes back to the agent, unless you used them.
+A row's words are to be short and plain, since you read them. One longer than 80 characters goes back to the agent,
+unless the words are yours, and so does a question with no question mark at its end. Every other row reaches you in the
+words the agent gave it.
 
-Three more things make a row easy to judge. The agent is asked for each, nothing holds it to them, and a row that
+A few more things make a row easy to judge. The agent is asked for each, nothing holds it to them, and a row that
 misses one is worth a change.
 
+- **A row is one plain sentence.** It is to begin with what you get or see, not with a path or an id, and to keep
+  clear of frame-loop's own words, such as part or piece.
 - **A piece says what will be so.** It is to be named by what its work makes so, not as an activity, such as "Sorting
   the list".
 - **A part says what you could see.** It says one thing a person using or running the software could then observe, or

@@ -208,7 +208,6 @@ PROPOSAL_FAULT · test_faults.ProposeTests
 REASON_UNKNOWN · unassigned
 CLOSE_PASSED · test_plans.ClosingReasonOnlyTests
 NOT_PROPOSED · test_faults.ProposeTests
-SEVERAL_ROW · test_proposal.SeveralTests
 REST_DROPPED · test_short_answers.ShortAnswerTests
 LEDGER_NO_FILE · test_faults.ProposeTests
 LEDGER_PAST_END · test_faults.ProposeTests
@@ -256,12 +255,8 @@ lines with path, from and to; item with id; or external with words · unassigned
 a file's path from the root · unassigned
 two line numbers from 1, in order · unassigned
 the id of another item · unassigned
-no item's id, as UP1, in the words · unassigned
 at most 80 characters · unassigned
-one sentence · unassigned
-no path at the start · unassigned
-none of this ledger's own words, as «{word}» · unassigned
-one question with yes for an answer, ending on «?» · unassigned
+a question with yes for an answer, ending on «?» · unassigned
 an item reference to a declared commitment · unassigned
 a declared commitment rests on no proposed work · unassigned
 a step's number, from 1 · unassigned

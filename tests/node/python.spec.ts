@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { argvOf, digestsOf, droppedOf, failure, fieldsText, leavesOf, lockedOf, pathOf, proposalOf, proposedOf, restoredOf, revisionOf, saidOf, sameDigests, shownNow, shownOf, whereOf, writtenOf } from '../../hooks/band/frameloop'
+import { argvOf, digestsOf, droppedOf, failure, leavesOf, lockedOf, pathOf, proposalOf, proposedOf, restoredOf, revisionOf, saidOf, sameDigests, shownNow, shownOf, whereOf, writtenOf } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 
 const ran = (stdout: unknown, exitCode = 0, stderr = '') => ({ exitCode, stdout: typeof stdout === 'string' ? stdout : JSON.stringify(stdout), stderr })
@@ -39,13 +39,6 @@ test('propose: faults go back as the answer; a stored one by its id; a refusal b
   assert.deepEqual(proposedOf(ran('', 3)), { kind: 'failed', text: `${LABELS.exitCode} 3` })
   assert.deepEqual(proposedOf(ran({ id: null, path: null, faults: [], said: 'A made-up refusal.' }, 1)), { kind: 'refused', text: 'A made-up refusal.' })
   assert.deepEqual(proposedOf(ran({ id: null, path: null, faults: [], afresh: true, said: 'No request.' }, 1)), { kind: 'refused', text: 'No request.', afresh: true })
-})
-
-test('propose: rows that look like several claims are faults it marks as such, and a proposal is known again by its fields', () => {
-  const back = { id: null, path: null, faults: ['frame-loop: propose · «a; b»: may say more than one thing'], several: true, said: 'Not kept yet.' }
-  assert.deepEqual(proposedOf(ran(back, 1)), { kind: 'faults', text: 'Not kept yet.\nframe-loop: propose · «a; b»: may say more than one thing', several: true })
-  assert.equal(fieldsText({ kind: 'frame', items: [{ words: 'a', of: 'b' }] }), fieldsText({ items: [{ of: 'b', words: 'a' }], kind: 'frame' }))
-  assert.notEqual(fieldsText({ items: [{ words: 'a' }, { words: 'b' }] }), fieldsText({ items: [{ words: 'b' }, { words: 'a' }] }))
 })
 
 test('approve: its sentence when it wrote, the sentence it refused with, or its words when it failed', () => {

@@ -209,8 +209,6 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None) -> int:
         why = words.ledger_left_out(words.TOO_LARGE.format(n=claims.FRAME_BYTES))
         return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
     found = ledger.draft_faults(draft) or ledger.lines_faults(project, draft)
-    if found:  # sent back for its form: the rows that look like several claims are named in the same answer
-        found += [words.several_row(said) for said in ledger.shown_words(draft) if proposal.several(said)]
     if not found:
         reason = draft["reason"]
         if isinstance(reason, dict):  # whether a plan stands as it is is the tool's to tell, never the draft's

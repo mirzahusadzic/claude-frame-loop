@@ -91,7 +91,7 @@ The plan is the document, and what the person sees and what the session is told 
 - **Nothing only a developer understands.** Pieces and parts stand under `d`, and no line names a file of the tool's own.
 - **A long task shows progress,** a spinner with a count that moves (`words.now_review`, `words.spent_said`), and the way out is on screen, as `esc close`.
 - **One word for one thing.** The person meets five nouns: plan, task, command, the check and model calls.
-- **A row they cannot read is refused** by the form (`ledger._readable`), and the reviewer is asked the row's own words, so what the person approves is what is answered.
+- **A row too long to read at a glance is refused** by the form (`ledger._readable`), and any other wording reaches the person as it came. The reviewer is asked the row's own words, so what the person approves is what is answered.
 - **Two views, never mixed.** A stop's reason is the person's block alone, and the band and its alerts are drawn from the person's lines.
 - **Keys that act.** The picker's last line holds only the keys that act at the cursor, and with the pane holding the keys they fit one row of 81 columns. Without the keys and with words in the prompt, it first says what enter sends and how to reach the keys, and may take a second row, each piece whole (`view.footPieces`).
 
@@ -229,10 +229,9 @@ The session never writes a plan: `propose` builds it by code from the ledger the
 - **Its form.** One answer names every fault (`ledger.form_faults`), its line references held to the project as it stands. The rules go beside the brief, in `words.LAY_ANSWER`, since the brief stays the person's.
 - **The way `rests` points.** Work rests on the commitment it serves, so a declared commitment's rest on a proposed item is dropped before the form reads it, and the session told (`ledger.served`, `words.REST_DROPPED`).
 - **No task without work.** A declared commitment with no check that no item a step carries rests on, at any depth, is a fault (`uncarried`, as an item to work no step carries), since nothing could ever pass it.
-- **Words that stand alone.** Words that name an item by its id are a fault (`words-alone`, `ledger._names_an_id`).
 - **Tasks the agent words.** A declared commitment is the session's own plain row of what the person asked, held to `ledger._readable` like any row (`words.LAY_ANSWER`). In the picker it asks the person «… OK?» unless its words stand whole in their request (`view.quotes`), so only their own words stand unasked.
-- **Words a person reads.** An item's and a step's words, and a question's, are held to `ledger._readable`: at most `ledger.ROW_CHARS` characters, one sentence, no path first, none of `ledger.OWN_WORDS`, and a question ending on its one question mark. Words that stand whole in the person's request, and a word of those they used, are spared.
-- **What the prompt asks.** `words.LAY_OUT` and `words.LAY_ANSWER` ask for a step as one claim, a row's words short and plain, an item seen as one thing the code change shows, and an open choice as a question. Past the form, the review of the finished step holds these, no code.
+- **Words a person reads.** An item's and a step's words, and a question's, hold at most `ledger.ROW_CHARS` characters, and a question ends on its question mark (`ledger._readable`). Words that stand whole in the person's request are spared, and `tests/test_row_words.py` holds the wordings no longer refused.
+- **What the prompt asks.** `words.LAY_OUT` and `words.LAY_ANSWER` ask for a step as one claim, an item seen as one thing the code change shows, and an open choice as a question. They ask for a row as one plain sentence, with no path, id or word of the tool's own, and code holds none of it.
 - **The request that stands.** `hooks.prompts` gives the messages recorded after the newest approval where any stands later, by the boundary the watch keeps (`watch.request_boundary`); `ledger.sent` holds a new plan's `asked` to them. Before the person's next message the approved request may still be laid out, and a plan brought back with a reason may answer the request it was approved under.
 
 #### What propose holds a plan to
@@ -244,7 +243,6 @@ Beyond its form, a plan is held to the frame it goes into, by whichever road it 
 - **A row of a piece closed.** A reason alone may name a part of a piece's row by its words, asked as a row of its own (`proposal._parts`). Its approval leaves the frame as it was and ticks the part on the machine (`claims.part_tick`), so it is never read again, its piece stands by its other parts, and the task above counts it settled (`recoil.holding`).
 - **What a close takes.** A task or an extra the person kept, by its words; one that passed is left as it is, and the answer says so (`words.CLOSE_PASSED`), and where every row named passed, nothing is kept. An extra not named is no part of a close (`proposal._resting` with `linked`).
 - **Words stand once while a plan stays.** A row's or part's words another plan in the frame holds are refused (`ledger.words_once`), in a plan laid out again as in a new one; commands may repeat. A reason in words rows or parts of more than one plan hold binds none and is refused (`__main__._about_plans`).
-- **One claim a row.** A row that looks like several claims is named beside the faults of a plan sent back for its form (`words.several_row`, `proposal.several`), and never sends a plan back on its own.
 - **A task one command shows.** A declared commitment with no check of its own, under exactly one item, a command, passes once that command holds. The lay prompt asks every task that says what the software does for an item seen beside its commands, and a command alone only for what no code change shows (`words.LAY_ANSWER`).
 - **Tried before it is offered.** `propose` sets the whole plan into the frame under its plan id as the writer would (`proposal.left_out`), a new plan under zeros, and refuses any while the frame is left out, but one before 0.3. A plan that would leave it out comes back as a fault of the form (`words.ledger_left_out`); where the frame moved since, the writer refuses with the plan to ask for again (`words.plan_left_out`), never a file to mend.
 - **Kept only when readable.** `proposal.keep` writes no proposal whose own bytes would pass `proposal.PROPOSAL_BYTES`, and `propose` names its size in the form's one fault, so nothing is kept that `proposal.read` cannot open.
@@ -572,7 +570,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 - **The tool's schema.** `SCHEMA` in `labels.ts` asks for `title` alone, its lists held to `ledger.py` by a test. Its descriptions tell each rule a row's words meet, the way rests point and a command's time, so a first send can meet them (`tests/test_short_answers.py`).
 - **The band's gate.** Each ledger carries `asked`, the person's request, and `laid`, the digest `propose` last answered for it, to a title alone or beside a whole answer's faults (the `laid` atom); a change to an open proposal keeps `asked`.
 - **The request** is every message since the last plan was approved or withdrawn, or since `propose` answered `afresh`, a long paste folded (`frameloop.folded`, `frameloop.requestOf`). A plan proposed again with a reason goes under the request it was approved under (`approvedAsked`), until an `afresh` answer clears it, and its prompt says so (`LABELS.laidUnderApproved`).
-- **Sent again.** The band keeps a draft's fields by session (`frameloop.fieldsText`), and `propose` reads an older band's `--again` as no flag, since no plan it could keep is sent back.
+- **Sent again.** `propose` reads an older band's `--again` as no flag, since no plan it could keep is sent back.
 
 #### The live file
 
@@ -735,7 +733,6 @@ What is easy to get wrong, and what breaks when it is.
 | An event's kept answers | A test that drives several events in one process gets fresh answers only past `work.root`, and one that patches `work.git` passes by the kept answers and the batch reader alike. |
 | A clean filter | A filter that hangs holds git until `work.GIT_SECONDS`, which fails the snapshot; a trusted one runs as the person. |
 | A child of a command | A child that closes its output or leaves its group may outlive the command, as the stop by group cannot reach it. |
-| Several claims | `proposal.SEVERAL` is patterns, not a judgement: a row with a list in it, "x, y and z", may say one thing, so it is only named beside other faults, never a send back of its own. Only `propose` runs it. |
 | The measured request | The reviewer's answers were measured on one form of the request, down to the bytes. A change to `words.REVIEW_INSTRUCTION`, `review.request` or `review.change` fails `tests/test_review_request.py`, and is a new measurement, not a mend of the case. |
 | The stand-in reviewer | `tests/bin/claude` answers as the scene tells it (`tests/reviewed.py`), whatever the change says. So a test shows what is sent and what an answer does, and only a real call shows that the reviewer reads a change as data. |
 | An older pass | A step digest must be made as the release before made it, `ledger.made_step` and `words.NOT_SO` byte for byte, or every row that passed there is asked again. `tests/records/` holds folders that release left. |

@@ -50,25 +50,6 @@ def faults(proposal) -> list[str]:
     return []
 
 
-# A row whose words may say more than one thing, each pattern by its name: `propose` sends such rows back to the
-# session once, a step of its own and never of the form every reader of a proposal meets.
-SEVERAL = {
-    "semicolon": re.compile(r";"),
-    "colon-clause": re.compile(r":\s+(?:[^\s.,;:!?]+\s+){2}[^\s.,;:!?]+"),  # three words or more after it
-    "comma-and": re.compile(r",.*\band\b", re.IGNORECASE),
-}
-QUOTED = re.compile(r"\([^()]*\)|<[^<>]*>|\"[^\"]*\"|“[^“”]*”|‘[^‘’]*’|«[^«»]*»|`[^`]*`")
-
-
-def several(said: str) -> list[str]:
-    """The names of the patterns by which a row's words look like several claims; none where they look like one.
-    What stands inside parentheses, angle brackets or quotation marks is not counted, nested ones too."""
-    bare, cut = said, QUOTED.sub(" ", said)
-    while cut != bare:
-        bare, cut = cut, QUOTED.sub(" ", cut)
-    return [name for name, pattern in SEVERAL.items() if pattern.search(bare)]
-
-
 def every(proposal: dict) -> list[tuple[str, dict]]:
     """Every claim of a proposal with its place, in the one order the picker numbers them: its items."""
     return [(proposal["place"], item) for item in proposal["items"]]

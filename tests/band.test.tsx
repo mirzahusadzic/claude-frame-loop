@@ -50,7 +50,7 @@ const BOTH = { ...PLAN, items: PLAN.items.map((it: any, k: number) => (k === 0 ?
 
 type Ran = { exitCode: number; stdout: string; stderr: string }
 type Given = {
-  faults?: string[]; several?: boolean; approve?: () => Ran | Promise<Ran>; files?: Record<string, string>; stored?: Record<string, unknown>; now?: number
+  faults?: string[]; approve?: () => Ran | Promise<Ran>; files?: Record<string, string>; stored?: Record<string, unknown>; now?: number
   check?: 'on' | 'off'; drop?: boolean; narrow?: boolean
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
   refusing?: string // `propose` refuses with this sentence, as it does where no message of the person's holds the request
@@ -115,9 +115,6 @@ const world = async ($: any, on: any, given: Given = {}) => {
       }
       if (seen.refusing) return ok({ id: null, path: null, faults: [], ...(seen.afresh ? { afresh: true } : {}), said: seen.refusing }, 1)
       if (given.faults) return ok({ id: '', path: '', faults: given.faults, said: 'The proposal has faults.' }, 1)
-      if (given.several && !args.includes('--again')) {
-        return ok({ id: null, path: null, faults: ['frame-loop: propose · «a, b and c»: may say more than one thing'], several: true, said: 'Not kept yet: split it, or send it again.' }, 1)
-      }
       const id = `p${seen.ran.filter(a => a[1] === 'propose').length}`
       const { asked: _asked, laid: _laid, ...fields } = draft
       seen.files[`${FOLDER}/proposals/${id}.json`] = JSON.stringify({ id, ...(seen.next ?? { kind: 'piece', place: '', holds: [], ...fields }) })
@@ -757,21 +754,6 @@ test('faults go back to the session as the tool’s answer, and no picker opens'
   expect(called).toEqual({ deny: 'The proposal has faults.\nClaim 3 says two things.' })
   expect(verbs(seen)).not.toContain('examine')
   expect(seen.opened).toEqual([])
-})
-
-test('a row that looks like several claims goes back once: the same proposal sent again is kept, another is asked again', async ($, on) => {
-  const { seen, propose } = await world($, on, { several: true })
-  const first = await propose()
-  expect(first).toEqual({ deny: 'Not kept yet: split it, or send it again.\nframe-loop: propose · «a, b and c»: may say more than one thing' })
-  expect(seen.up).toBe(false)
-  const other = await propose({ ...PLAN, title: 'notes, split' }) // another proposal: asked again
-  expect('deny' in other).toBe(true)
-  const turned = PLAN.items.map(i => Object.fromEntries(Object.entries(i).reverse()))
-  const again = await propose({ ...PLAN, title: 'notes, split', items: turned }) // the same one again, its keys in another order
-  expect('result' in again).toBe(true)
-  const sent = seen.ran.filter(a => a[1] === 'propose').map(a => a.slice(3))
-  expect(sent).toEqual([[], [], ['--again']])
-  expect(seen.up).toBe(true)
 })
 
 test('a writer that refuses keeps the picker open with its reason, and submits nothing', async ($, on) => {

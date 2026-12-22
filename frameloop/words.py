@@ -677,12 +677,8 @@ EXPECTED = {
     "ref-path": "a file's path from the root",
     "ref-lines": "two line numbers from 1, in order",
     "ref-item": "the id of another item",
-    "words-alone": "no item's id, as UP1, in the words",
     "row-long": "at most 80 characters",
-    "row-sentences": "one sentence",
-    "row-path": "no path at the start",
-    "row-own-words": "none of this ledger's own words, as «{word}»",
-    "row-question": "one question with yes for an answer, ending on «?»",
+    "row-question": "a question with yes for an answer, ending on «?»",
     "ref-commitment": "an item reference to a declared commitment",
     "ref-served": "a declared commitment rests on no proposed work",
     "step-number": "a step's number, from 1",
@@ -720,11 +716,9 @@ FAULTS += (NOT_PROPOSED,)
 # `amend`: one check of an approved plan, read in the work, kept as a proposal checking it by a command instead.
 AMEND_TARGET = "`target` · no check here, read in the work of an open row of a plan approved here, has it"
 AMEND_UNBOUND = "`target` · the proposal its plan was approved from is no longer kept · propose the plan again"
-# Rows that may say more than one thing: a head with how many and what sending it again does, and a line a row.
-SEVERAL_ROW = "frame-loop: propose · «{words}» · one claim a row"
 # A task that rested on the work that serves it, kept with that rest dropped: told under the plan's sentence.
 REST_DROPPED = "frame-loop: propose · «{words}» rested on {id}, work that serves it · that rest dropped"
-FAULTS += (SEVERAL_ROW, REST_DROPPED)
+FAULTS += (REST_DROPPED,)
 LEDGER_NO_FILE = "{id} · rests on {path} · not a file of the project"
 LEDGER_PAST_END = "{id} · rests on {path} · line {n} past its end"
 LEDGER_ID_TAKEN = "{id} · id taken by «{words}»"
@@ -1036,7 +1030,6 @@ TOLD = (
             PROPOSED,
             CLOSE_PASSED,
             NOT_PROPOSED,
-            SEVERAL_ROW,
             REST_DROPPED,
             LEDGER_NO_FILE,
             LEDGER_PAST_END,
@@ -1612,8 +1605,6 @@ def _field(where: str) -> str:
 
 
 def _expected(fault) -> str:
-    if fault.expect == "row-own-words":  # the word at fault, which the row cut short may no longer show
-        return EXPECTED[fault.expect].format(word=inert(str(fault.names[0])))
     if fault.expect != "keys":
         return EXPECTED[fault.expect]
     required, optional = fault.names
@@ -1646,10 +1637,6 @@ def reason_alone(about: str, at_place: str) -> str:
 
 def rest_dropped(said: str, ident: str) -> str:
     return REST_DROPPED.format(words=inert(said), id=inert(ident))
-
-
-def several_row(said: str) -> str:
-    return SEVERAL_ROW.format(words=inert(said))
 
 
 def no_request(project: str) -> str:
