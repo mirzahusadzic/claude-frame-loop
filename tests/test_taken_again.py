@@ -1,0 +1,42 @@
+"""A step's answer stands on what it deleted: deleting more has it asked again, and code put back opens it."""
+
+import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
+
+import unittest
+
+from reviewed import FINDS, KEEPS, answers, states, told
+from test_taken_lines import LESS, OLD, begun, turn
+
+from frameloop import work
+
+
+def changed(text):
+    """A text of the file with one line of it a step's own."""
+    return text.replace("return 3", "return 33")
+
+
+class AgainTests(unittest.TestCase):
+    def test_after_a_no_deleting_more_code_has_the_step_reviewed_again(self):
+        scene = begun(self)
+        answers(scene, told(("yes", "It is kept."), ("no", "f7 is still there.")), "yes")
+        self.assertIn("f7 is still there.", turn(scene, (KEEPS, lambda: scene.write("app.py", changed(OLD)))))
+        self.assertIn("1 of 2 tasks passed", turn(scene, (KEEPS, lambda: scene.write("app.py", changed(LESS)))))
+        self.assertEqual(len(scene.calls()), 2)
+
+    def test_deleted_code_that_comes_back_opens_the_step_that_deleted_it(self):
+        scene = begun(self)
+        turn(scene, (KEEPS, lambda: scene.write("app.py", changed(LESS))))
+        self.assertEqual(states(scene)[KEEPS], "fulfilled")
+        turn(scene, (FINDS, lambda: scene.write("app.py", changed(OLD))))
+        self.assertEqual(states(scene)[KEEPS], "opened")
+
+    def test_what_is_kept_as_taken_out_is_read_only_in_its_form(self):
+        held = {"a.py": [[3, "x", "said"]]}
+        self.assertEqual(work._taken(held), (("a.py", ((3, "x", "said"),)),))
+        for bad in (None, [], {"a.py": 1}, {"a.py": [[3, "x"]]}, {"a.py": [["3", "x", "said"]]}):
+            with self.subTest(bad=bad):
+                self.assertEqual(work._taken(bad), ())
+
+
+if __name__ == "__main__":
+    unittest.main()

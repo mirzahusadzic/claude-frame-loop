@@ -1038,6 +1038,8 @@ class Snap(NamedTuple):
     owners: Optional[tuple] = None  # by path, each line's owner as runs (owner, count), Whole or UNREAD; None: not kept
     adopted: tuple = ()  # kept by an earlier release: each piece that took work pending for its plan, and its commit
     left: tuple = ()  # each piece at its done as the turn's commands began, with its address as they left the work
+    windows: Optional[tuple] = None  # each stretch of the turn as (whose it was, the tree it left); None: not kept
+    taken: tuple = ()  # by path, each stretch a piece's window took out, as (where, whose, its digest)
 
 
 class Chain(NamedTuple):
@@ -1091,13 +1093,15 @@ def mark(
     checked: Optional[dict] = None,
     owners: Optional[dict] = None,
     left: Optional[dict] = None,
+    windows: tuple = (),
+    taken: Optional[dict] = None,
 ) -> str:
     """A snapshot committed into the tool's own store, the chain's head its parent: what the work was at a prompt or a
     turn's end, for whose session, and for a turn's end where that session's turn began, what it declared, the pieces
     it declared done with the address of each and what their commands gave there, in a root of pieces the owner of
-    each line the pieces changed (`piece.turn_owners`), and each piece whose address the commands' write moved, with
-    the address they left it at (`piece.left_by_commands`). Gives the commit; the hooks write it as the head, as their
-    own write."""
+    each line the pieces changed, with what else those owners hold (`piece.Owners`), and each piece whose address the
+    commands' write moved, with the address they left it at (`piece.left_by_commands`). Gives the commit; the hooks
+    write it as the head, as their own write."""
     parent, held = _head(where)
     parent = parent if held else None
     objects = {**store(project, where), **_STAMP}
@@ -1116,6 +1120,8 @@ def mark(
             **({"checked": dict(sorted(checked.items()))} if checked else {}),
             **({"owners": dict(sorted(owners.items()))} if owners is not None else {}),
             **({"left": dict(sorted(left.items()))} if left else {}),
+            **({"windows": [list(each) for each in windows]} if windows else {}),
+            **({"taken": taken} if taken else {}),
             **({"lost": True} if lost else {}),
         },
         sort_keys=True,
@@ -1175,6 +1181,28 @@ def _owners(said) -> Optional[tuple]:
         ):
             return None
         found.append((path, tuple((owner, count) for owner, count in runs)))
+    return tuple(found)
+
+
+def _windows(said) -> Optional[tuple]:
+    """A turn's windows as its commit keeps them, each (whose, tree); None where it keeps none, or out of form."""
+    if not isinstance(said, list) or not all(
+        isinstance(each, list) and len(each) == 2 and all(isinstance(part, str) for part in each) for each in said
+    ):
+        return None
+    return tuple((owner, tree) for owner, tree in said)
+
+
+def _taken(said) -> tuple:
+    """What a commit keeps as taken out, by path, each stretch as (where, whose, its digest); none out of form."""
+    found = []
+    for path, held in sorted(said.items()) if isinstance(said, dict) else ():
+        if not isinstance(held, list) or not all(
+            isinstance(each, list) and len(each) == 3 and type(each[0]) is int and all(type(s) is str for s in each[1:])
+            for each in held
+        ):
+            return ()
+        found.append((path, tuple(tuple(each) for each in held)))
     return tuple(found)
 
 
@@ -1259,6 +1287,8 @@ def _only_trusted(snaps: list, own: bool) -> list:
             owners=None,
             adopted=(),
             left=(),
+            windows=None,
+            taken=(),
         ),
     ]
 
@@ -1296,6 +1326,8 @@ def _parsed(listed: str) -> tuple:
                 owners,
                 tuple((key, value) for key, value in sorted(adopted.items()) if isinstance(value, str)),
                 tuple((key, value) for key, value in sorted(left.items()) if isinstance(value, str)),
+                _windows(said.get("windows")),
+                _taken(said.get("taken")),
             )
         )
     cut = len(snaps) > CHAIN_COMMITS

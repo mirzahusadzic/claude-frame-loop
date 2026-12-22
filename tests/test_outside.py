@@ -350,8 +350,7 @@ class TakenOverTests(unittest.TestCase):
         turned(scene, f"carries {handle[first]}", ("list.py", "a = 1\nb = 1\n"), f"done {handle[first]}")
         said = self._by(scene, handle[second], lambda: (scene.project / "list.py").unlink())
         own, takers = self._stands(scene, first, said)
-        self.assertEqual(own, frozenset({"list.py"}))  # a path gone stays its own, so it is never taken over
-        self.assertEqual(takers, [])
+        self.assertEqual((own, takers), (frozenset(), [row_id(scene, second)]))  # taken over by the one that deleted it
 
     def test_a_piece_whose_file_another_window_made_a_link_is_worked_out_without_a_fault(self):
         scene, first, second, handle = self._pair()

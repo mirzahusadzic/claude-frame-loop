@@ -675,6 +675,8 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 results,
                 None if kept_owners is None else piece.stored(kept_owners),
                 left,
+                windows=() if kept_owners is None else kept_owners.windows,
+                taken=None if kept_owners is None else {path: cut for path, cut in kept_owners.taken.items() if cut},
             )
         held = work.chain(project, where)
         judge = piece.to_read(project, where, held, judge)  # a piece of documents alone is never read, nor owed
@@ -2001,6 +2003,7 @@ def _mark(
     checked: Optional[dict] = None,
     owners: Optional[dict] = None,
     left: Optional[dict] = None,
+    **more,
 ) -> str:
     """A snapshot committed to the chain, and the chain's head written to name it, as the hooks' own write: one commit
     at a time, the head read and written under a lock of their own, so a prompt's and a turn's end's at once never
@@ -2008,7 +2011,8 @@ def _mark(
     with contextlib.ExitStack() as one:
         with contextlib.suppress(machine.Locked):
             one.enter_context(machine.waited(where, machine.MARK_LOCK, time.monotonic() + MARK_SECONDS))
-        commit = work.mark(project, where, tree, kind, session, began, carries, done, addresses, checked, owners, left)
+        kept = (addresses, checked, owners, left)
+        commit = work.mark(project, where, tree, kind, session, began, carries, done, *kept, **more)
         watch.kept(where, (machine.SNAPSHOTS,), lambda: machine.write_whole(where / machine.SNAPSHOTS, commit + "\n"))
     return commit
 

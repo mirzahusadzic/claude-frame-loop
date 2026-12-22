@@ -38,7 +38,9 @@ them through later changes. This is how a piece is known again later.
 - **Lines of no piece.** A line changed before its plan is approved, after a piece is done, or outside any piece's
   work, belongs to none, whichever piece is carried later. A later change made outside every piece's work opens only a
   piece whose own lines it changes or comes between.
-- **A piece that owns no line** has no work of its own to read, but a file frame-loop cannot follow line by line that
+- **Code it deleted** is its work too, so a piece that only deletes code is reviewed like any other. A review shows a
+  deletion to no piece but the one that made it.
+- **A piece that owns no line** and deleted none has no work of its own to read, but a file frame-loop cannot follow line by line that
   its work changed last.
 - **Followed through later changes.** A line left as it was keeps its piece. A file frame-loop cannot follow line by
   line, such as one that is not text or is larger than 256 KiB, is held whole by the piece whose work changed it last.
@@ -47,6 +49,8 @@ them through later changes. This is how a piece is known again later.
 - <a id="n13"></a>**A piece's work is known by its own lines, and a change to them opens it again.** When a later turn
   changes the lines of a piece that was done, the piece is "open again", with the files that moved it. Its rows wait for
   it to be declared done again.
+- **Code that comes back.** Where later work puts code in the place of what a piece deleted, that piece is open again
+  too. After a no, deleting more has it reviewed again.
 - **A change beside it.** When a change touches other lines of its files, in another piece's work or in none, the piece
   is not opened again. Its commands run again at that turn's end all the same, since a change beside a piece's lines
   may still break it.
@@ -55,7 +59,7 @@ them through later changes. This is how a piece is known again later.
 - **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next.
   Such a change opens no piece that held it before, only one whose own work changes it again. The turn's end tells
   how many such files were replaced, and how many passed pieces that held them are not read again.
-- **Lines taken over.** Where later work rewrote every line a piece changed, the piece has no work of its own left,
+- **Lines taken over.** Where later work rewrote or deleted every line a piece changed, the piece has no work of its own left,
   and its row is not read. The row says which pieces took its lines over, and the agent is told to close it with a
   reason.
 

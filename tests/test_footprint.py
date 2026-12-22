@@ -496,7 +496,10 @@ class OwnersTests(unittest.TestCase):
         self.assertTrue(pieces.outside({"a.pdf": work.Whole(pieces.UNSAID)}, "a.pdf"))
         self.assertFalse(pieces.outside({"a.pdf": work.Whole("x")}, "a.pdf"))
         held = {"a.pdf": work.Whole(CID), "b.pdf": work.Whole("x", ((CID, "o"),)), "c.py": [CID], "d.py": ["x"]}
-        self.assertEqual(pieces._own(held, CID, ["a.pdf", "b.pdf", "c.py", "d.py", "e.py"]), ["a.pdf", "c.py", "e.py"])
+        held = pieces.Owners(held)
+        held.taken = {"f.py": ((0, "x", "s"),), "g.py": ((0, CID, "s"),)}
+        paths = ["a.pdf", "b.pdf", "c.py", "d.py", "e.py", "f.py", "g.py"]
+        self.assertEqual(pieces._own(held, CID, paths), ["a.pdf", "c.py", "e.py", "g.py"])  # gone: whose window took it
         self.assertEqual(pieces._whole(held, CID, ["a.pdf", "b.pdf"]), [])  # its owner known: no overlap to tell
         self.assertEqual(pieces._tags(held, "a.pdf", ["%PDF\n"]), work.UNREAD)  # the change's whole, for a reading
         self.assertEqual(pieces._passed(None, pieces.UNSAID, "o"), work.Whole(pieces.UNSAID, ()))  # a new file
@@ -513,7 +516,7 @@ class OwnersTests(unittest.TestCase):
         (scene.project / "gone.py").unlink()
         windowed(scene, ("keep.py", "a\nb\n"), ("odd.py", "a\nb\n"), ("big.py", "a\nb\n"), ("new.py", "n\n"))
         after = chain(scene).snaps[-1].tree
-        start = {"keep.py": ["x"], "gone.py": ["x"], "odd.py": ["x", "x"], "big.py": work.UNREAD}
+        start = pieces.Owners({"keep.py": ["x"], "gone.py": ["x"], "odd.py": ["x", "x"], "big.py": work.UNREAD})
         found = pieces._follow(scene.project, scene.where, start, before, after, "y")
         self.assertEqual(found["keep.py"], ["x", "y"])
         self.assertNotIn("gone.py", found)
@@ -530,7 +533,7 @@ class OwnersTests(unittest.TestCase):
         scene, _ = windows(self)
         windowed(scene, ("keep.py", "a\n"))
         after = chain(scene).snaps[-1].tree
-        start = {"keep.py": ["x"], "other.py": ["x", "x"]}
+        start = pieces.Owners({"keep.py": ["x"], "other.py": ["x", "x"]})
         found = pieces._follow(scene.project, scene.where, start, "e" * 40, after, "y")  # as when the chain began again
         self.assertEqual(found, {"keep.py": work.UNREAD, "other.py": work.UNREAD})  # a turn's end goes on, unfollowed
 
@@ -560,31 +563,32 @@ class OwnersTests(unittest.TestCase):
         found, now = pieces.of(tree)[("", row_id(scene, P))], held.snaps[-1].tree
         prints = footprint(scene)
         owners = pieces.owners_at(scene.project, scene.where, now)
+
+        def with_other(tags):
+            return pieces.Owners({**owners, "other.py": tags})
+
+        not_known = pieces.Owners(dict.fromkeys(owners, work.UNREAD))
         lined = pieces.address(scene.project, scene.where, now, "", found, prints, owners)
-        whole = pieces.address(scene.project, scene.where, now, "", found, prints, {})  # no line of its own
+        whole = pieces.address(scene.project, scene.where, now, "", found, prints, pieces.Owners())  # no line
         self.assertNotEqual(lined, whole)
-        unread = pieces.address(scene.project, scene.where, now, "", found, prints, {**owners, "other.py": work.UNREAD})
+        unread = pieces.address(scene.project, scene.where, now, "", found, prints, with_other(work.UNREAD))
         self.assertNotEqual(unread, lined)
-        short = pieces.address(scene.project, scene.where, now, "", found, prints, {**owners, "other.py": ["x", "y"]})
+        short = pieces.address(scene.project, scene.where, now, "", found, prints, with_other(["x", "y"]))
         self.assertEqual(short, unread)  # out of step with the file: its object, as a path not followed
         cid, there = row_id(scene, P), work.trees(scene.project, scene.where, now, ["other.py"])["other.py"]
-        passed = {**owners, "other.py": work.Whole("x", ((cid, there), ("x", "o")))}
+        passed = with_other(work.Whole("x", ((cid, there), ("x", "o"))))
         self.assertEqual(pieces.address(scene.project, scene.where, now, "", found, prints, passed), unread)  # as left
-        never = {**owners, "other.py": work.Whole("x", (("x", "o"),))}
-        none = pieces.address(scene.project, scene.where, now, "", found, prints, {**owners, "other.py": ["x"]})
+        never = with_other(work.Whole("x", (("x", "o"),)))
+        none = pieces.address(scene.project, scene.where, now, "", found, prints, with_other(["x"]))
         self.assertEqual(pieces.address(scene.project, scene.where, now, "", found, prints, never), none)
         self.assertEqual(
             pieces.legacy_address(scene.project, scene.where, now, "", found, prints, passed),
-            pieces.legacy_address(
-                scene.project, scene.where, now, "", found, prints, {**owners, "other.py": work.UNREAD}
-            ),
+            pieces.legacy_address(scene.project, scene.where, now, "", found, prints, with_other(work.UNREAD)),
         )  # the release before held it whole by no owner
         with mock.patch.object(work, "lines", return_value=work.UNREAD):
             self.assertEqual(
                 pieces.address(scene.project, scene.where, now, "", found, prints, owners),
-                pieces.address(
-                    scene.project, scene.where, now, "", found, prints, {path: work.UNREAD for path in owners}
-                ),
+                pieces.address(scene.project, scene.where, now, "", found, prints, not_known),
             )
         self.assertEqual(pieces._texts(["a\n", "b\n", "c\n"], [CID, "x", CID], CID), ["a\n", "c\n"])
         self.assertEqual(pieces._whole(None, CID, ["a.py", "b.py"]), ["a.py", "b.py"])  # owning no line: whole
@@ -596,7 +600,8 @@ class OwnersTests(unittest.TestCase):
         held, tree = chain(scene), claims.load(scene.project)
         found, before = pieces.of(tree)[("", row_id(scene, P))], held.snaps[-1].tree
         prints = footprint(scene)
-        earlier = {**pieces.owners_at(scene.project, scene.where, before), "paper.bin": work.UNREAD}  # as main kept it
+        kept = pieces.owners_at(scene.project, scene.where, before)
+        earlier = pieces.Owners({**kept, "paper.bin": work.UNREAD})  # as main kept it
         then = pieces.address(scene.project, scene.where, before, "", found, prints, earlier)
         windowed(scene, f"carries {handle[Q]}", ("paper.bin", "%PDF 1\0\n"))
         after = chain(scene).snaps[-1].tree
@@ -636,7 +641,9 @@ class MissingOwnersTests(unittest.TestCase):
 
     def test_a_path_gone_from_a_turn_is_taken_out_of_its_step(self):
         scene = Scene(self)
-        held = SimpleNamespace(snaps=[SimpleNamespace(tree="before"), SimpleNamespace(tree="after", owners={})])
+        kept = {"carries": (CID,), "done": (), "owners": {}, "windows": None}  # as an earlier release kept a turn
+        first, last = SimpleNamespace(kind="prompt", tree="before"), SimpleNamespace(kind="turn", tree="after", **kept)
+        held = SimpleNamespace(snaps=[first, last])
         with (
             mock.patch.object(pieces, "owners_of", return_value={}),
             mock.patch.object(pieces, "_tags", return_value=[CID]),
