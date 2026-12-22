@@ -31,9 +31,9 @@ class AgainTests(unittest.TestCase):
         self.assertEqual(states(scene)[KEEPS], "opened")
 
     def test_what_is_kept_as_taken_out_is_read_only_in_its_form(self):
-        held = {"a.py": [[3, "x", "said"]]}
-        self.assertEqual(work._taken(held), (("a.py", ((3, "x", "said"),)),))
-        for bad in (None, [], {"a.py": 1}, {"a.py": [[3, "x"]]}, {"a.py": [["3", "x", "said"]]}):
+        cut = [3, 4, "x", True, "tree", 9, 11, "said"]
+        self.assertEqual(work._taken({"a.py": [cut]}), (("a.py", (work.Cut(*cut),)),))
+        for bad in (None, [], {"a.py": 1}, {"a.py": [cut[:3]]}, {"a.py": [["3", *cut[1:]]]}):
             with self.subTest(bad=bad):
                 self.assertEqual(work._taken(bad), ())
 

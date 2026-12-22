@@ -1039,7 +1039,22 @@ class Snap(NamedTuple):
     adopted: tuple = ()  # kept by an earlier release: each piece that took work pending for its plan, and its commit
     left: tuple = ()  # each piece at its done as the turn's commands began, with its address as they left the work
     windows: Optional[tuple] = None  # each stretch of the turn as (whose it was, the tree it left); None: not kept
-    taken: tuple = ()  # by path, each stretch a piece's window took out, as (where, whose, its digest)
+    taken: tuple = ()  # by path, each stretch a piece's window took out, as a Cut
+
+
+class Cut(NamedTuple):
+    """A stretch a piece's window took out of a path: where its place starts and ends now, whose window took it, whether
+    it put nothing there, where it stood in the tree it was taken out of, and its digest, empty where others took its
+    place until another window puts any of it back."""
+
+    first: int
+    last: int
+    by: str
+    alone: bool
+    tree: str
+    start: int
+    end: int
+    said: str
 
 
 class Chain(NamedTuple):
@@ -1194,15 +1209,14 @@ def _windows(said) -> Optional[tuple]:
 
 
 def _taken(said) -> tuple:
-    """What a commit keeps as taken out, by path, each stretch as (where, whose, its digest); none out of form."""
-    found = []
+    """What a commit keeps as taken out, by path, each stretch a Cut; none out of form."""
+    found, form = [], [int, int, str, bool, str, int, int, str]
     for path, held in sorted(said.items()) if isinstance(said, dict) else ():
         if not isinstance(held, list) or not all(
-            isinstance(each, list) and len(each) == 3 and type(each[0]) is int and all(type(s) is str for s in each[1:])
-            for each in held
+            isinstance(each, list) and [type(part) for part in each] == form for each in held
         ):
             return ()
-        found.append((path, tuple(tuple(each) for each in held)))
+        found.append((path, tuple(Cut(*each) for each in held)))
     return tuple(found)
 
 

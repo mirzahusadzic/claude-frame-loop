@@ -49,8 +49,10 @@ them through later changes. This is how a piece is known again later.
 - <a id="n13"></a>**A piece's work is known by its own lines, and a change to them opens it again.** When a later turn
   changes the lines of a piece that was done, the piece is "open again", with the files that moved it. Its rows wait for
   it to be declared done again.
-- **Code that comes back.** Where later work puts code in the place of what a piece deleted, that piece is open again
-  too. After a no, deleting more has it reviewed again.
+- **Code that comes back.** Where later work puts back any line a piece deleted or replaced, that piece is open again
+  too, while other code in its place opens nothing. After a no, deleting more has it reviewed again.
+- **A line that stands elsewhere too.** Code put back is known by its lines, and one that also stands elsewhere in the
+  file, as a common `return`, says nothing by itself. So a piece may stay done where only such lines are back.
 - **A change beside it.** When a change touches other lines of its files, in another piece's work or in none, the piece
   is not opened again. Its commands run again at that turn's end all the same, since a change beside a piece's lines
   may still break it.

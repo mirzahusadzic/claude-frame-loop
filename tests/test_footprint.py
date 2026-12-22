@@ -497,9 +497,11 @@ class OwnersTests(unittest.TestCase):
         self.assertFalse(pieces.outside({"a.pdf": work.Whole("x")}, "a.pdf"))
         held = {"a.pdf": work.Whole(CID), "b.pdf": work.Whole("x", ((CID, "o"),)), "c.py": [CID], "d.py": ["x"]}
         held = pieces.Owners(held)
-        held.taken = {"f.py": ((0, "x", "s"),), "g.py": ((0, CID, "s"),)}
-        paths = ["a.pdf", "b.pdf", "c.py", "d.py", "e.py", "f.py", "g.py"]
-        self.assertEqual(pieces._own(held, CID, paths), ["a.pdf", "c.py", "e.py", "g.py"])  # gone: whose window took it
+        cut = work.Cut(0, 0, CID, True, "tree", 0, 1, "s")
+        held.taken = {"f.py": (cut._replace(by="x"),), "g.py": (cut,), "h.py": (cut._replace(alone=False, said=""),)}
+        paths = ["a.pdf", "b.pdf", "c.py", "d.py", "e.py", "f.py", "g.py", "h.py"]
+        mine = ["a.pdf", "c.py", "e.py", "g.py", "h.py"]  # gone: whose window took it, its own where none did
+        self.assertEqual(pieces._own(held, CID, paths), mine)
         self.assertEqual(pieces._whole(held, CID, ["a.pdf", "b.pdf"]), [])  # its owner known: no overlap to tell
         self.assertEqual(pieces._tags(held, "a.pdf", ["%PDF\n"]), work.UNREAD)  # the change's whole, for a reading
         self.assertEqual(pieces._passed(None, pieces.UNSAID, "o"), work.Whole(pieces.UNSAID, ()))  # a new file

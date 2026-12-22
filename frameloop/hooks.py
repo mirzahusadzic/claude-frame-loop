@@ -676,7 +676,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 None if kept_owners is None else piece.stored(kept_owners),
                 left,
                 windows=() if kept_owners is None else kept_owners.windows,
-                taken=None if kept_owners is None else {path: cut for path, cut in kept_owners.taken.items() if cut},
+                taken=None if kept_owners is None else piece.stored_cuts(kept_owners, seen.tree, seen.sets),
             )
         held = work.chain(project, where)
         judge = piece.to_read(project, where, held, judge)  # a piece of documents alone is never read, nor owed
