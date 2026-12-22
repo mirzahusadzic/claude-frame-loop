@@ -239,13 +239,13 @@ class AmendTests(unittest.TestCase):
         self.assertEqual(code, 0, done)
         self.assertIn(R, [hold["words"] for hold in holds(scene)])
 
-    def test_an_amend_whose_plan_changed_writes_nothing(self):
+    def test_an_amend_whose_plan_changed_writes_nothing_until_shown_again(self):
         scene, _ = tasked(self)
         first = amending(scene)[1]
         second = amending(scene, said=S)[1]
         self.assertEqual(approved(scene, second["id"])[0], 0)  # its plan changed by another amend of it
         code, said = approved(scene, first["id"])
-        self.assertEqual((code, said["said"]), (1, words.AMEND_STALE))
+        self.assertEqual((code, said["id"] not in (None, first["id"])), (1, True), said)
         self.assertNotIn(R, [hold["words"] for hold in holds(scene)])
 
     def test_an_amend_approved_once_writes_nothing_again(self):

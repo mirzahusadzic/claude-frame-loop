@@ -331,7 +331,7 @@ a folder linked or not writable · test_cli_edges.CliEdgeTests
 no digests shown · test_proposal.ShownTests
 proposal {id} changed after shown · shown again · test_proposal.ShownTests
 would be left out · {fault} · test_proposal.BoundTests
-its plan changed after the amend · test_amend.AmendTests
+the check it changes is no longer in the plan · unassigned
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 REVIEW_INSTRUCTION · unassigned

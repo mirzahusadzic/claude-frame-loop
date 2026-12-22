@@ -531,6 +531,36 @@ test('y answers the row under review and counts down, the cursor going on; enter
   await ui.unmount()
 })
 
+// «A changed check is never refused because its plan moved»: the one built anew stands where the first did, and asks
+// again, since its plan is not the one they answered on.
+test('a changed check whose plan moved is shown again, built on the plan as it stands', async ($, on) => {
+  const given: Given = {}
+  const { seen, propose, clock } = await world($, on, given)
+  await propose(AMEND)
+  given.approve = () => { // the plan moved: `approve` answers as `amend` does, with the one it built anew
+    given.approve = undefined
+    seen.files[`${FOLDER}/proposals/a2.json`] = JSON.stringify({ id: 'a2', ...AMEND, amend: { ...AMEND.amend, base: 'c'.repeat(64) } })
+    return { exitCode: 1, stdout: JSON.stringify({ id: 'a2', path: 'a2.json', faults: [], said: 'Stored as a2.' }), stderr: '' }
+  }
+  const press = async (...keys: string[]) => {
+    for (const key of keys) {
+      const { ui, lines } = await pane($)
+      expect(lines.join('\n')).toContain(LABELS.amendRow)
+      await ui.press({ key })
+      await clock.settle()
+      await ui.unmount()
+    }
+  }
+  await press('key-y', 'key-o')
+  expect(seen.submitted).toEqual([]) // nothing approved, and nothing said to be
+  const { ui, lines } = await pane($)
+  expect(lines.some((l: string) => l.includes(LABELS.amendRow) && l.includes(LABELS.review))).toBe(true) // asked anew
+  await ui.unmount()
+  await press('key-y', 'key-o')
+  expect(seen.ran.filter((argv: string[]) => argv.includes('approve')).map((argv: string[]) => argv[2])).toEqual(['p1', 'a2'])
+  expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
+})
+
 // «A third open plan is added at your yes», also where the second was approved elsewhere while this one stood open.
 test('an OK refused as more plans stand open now asks whether to add this one, and the yes builds it', async ($, on) => {
   const given: Given = {}

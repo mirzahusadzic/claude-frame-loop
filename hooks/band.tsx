@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, rulesOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, rulesOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
@@ -337,6 +337,11 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
       await keep($, wrote)
       return wrote
     })
+    const again = againOf(ran), anew = again ? await show($, again) : null // its plan moved: shown as built on it now
+    if (anew) {
+      await dispatch($, { type: 'unwritten', id: fx.id, text: '' })
+      return dispatch($, { type: 'proposed', id: again, ...anew })
+    }
     const done = writtenOf(fx.id, ran)
     const now = done.type === 'unwritten' && held ? await show($, fx.id) : null
     if (done.type === 'unwritten' && held && now && moved(now, held)) { // refused over what moved since: it asks of it now

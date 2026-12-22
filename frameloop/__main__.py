@@ -421,6 +421,21 @@ def _amended(project: Path, held: dict, target: dict, told: list) -> int:
     return _built(project, draft, {proposal.AMEND: mark}, told)
 
 
+def _amend_again(project: Path, ref: str) -> int:
+    """An amend whose plan moved since, built again on the plan as it stands from its own words and answered as `amend`
+    answers, with the id it is kept under now, for the picker to show again; refused where the check it changes is no
+    longer there. Either way nothing is written, so it exits 1."""
+    found = proposal.read(machine.folder(project), ref)
+    held = found[0] if found is not None else {}
+    mark = held.get(proposal.AMEND) or {}
+    target, _ = _amend_target(project, mark.get("target", ""))
+    if target is None:
+        return _answer({"written": [], "approved": 0, "said": words.AMEND_STALE}, 1)
+    command = next(each["check"]["command"] for each in held[proposal.LEDGER]["items"] if each["id"] == mark["by"])
+    _amended(project, {"reason": held["reason"]["words"], "check": {"command": command}}, target, [])
+    return 1
+
+
 def _kept_already(where: Path, held: dict) -> Optional[tuple[str, Path]]:
     """The proposal kept before that holds just this, but for its id: the same amend sent again is that one."""
     folder = where / machine.PROPOSALS
@@ -594,6 +609,8 @@ def approve(ref: str, ticked: list[int], seen: Optional[str], beside: int = 0, t
                 finished_now=finished_now,
                 beside=beside,
             )
+        except proposal.Stale:
+            return _amend_again(project, ref)
         except proposal.Refused as refusal:
             refused = refusal.args[0]
         except watch.CallOut as outs:

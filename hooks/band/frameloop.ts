@@ -127,6 +127,9 @@ export const retiredOf = (ran: Ran): string => {
   return ran.exitCode === 0 && typeof retired === 'string' ? retired : ''
 }
 
+// The id an amend is kept under now, where its plan moved and OK built it again rather than write it; '' for none.
+export const againOf = (ran: Ran): string => (ran.exitCode === 1 ? str(parsed(ran)?.id) : '')
+
 export const writtenOf = (id: string, ran: Ran): Event => {
   const said = parsed(ran)?.said
   if (ran.exitCode === 1 && parsed(ran)?.busy === true) return { type: 'waits', id } // a call out: OK waits for it

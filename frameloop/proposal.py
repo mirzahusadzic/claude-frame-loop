@@ -40,6 +40,10 @@ class Refused(Exception):
     """The writer wrote nothing; its argument is the sentence that says why."""
 
 
+class Stale(Refused):
+    """An amend's plan is not as the amend found it, so it is built again on the plan as it stands and shown again."""
+
+
 def faults(proposal) -> list[str]:
     """What is not in a proposal's form, as sentences; none when it is in its form."""
     try:
@@ -257,7 +261,7 @@ def tick(
         if AMEND in proposal:  # its plan as the amend found it, or nothing: another plan's approval leaves it standing
             base = amend_base(claims.load(project).frames.get(""), proposal["plan"], approval.read(where).ticks)
             if base != proposal[AMEND]["base"]:
-                raise Refused(words.AMEND_STALE)
+                raise Stale(words.AMEND_STALE)
         plan = proposal["plan"] if "plan" in proposal else shown(raw)[:16]
         current, current_from = finished_now() if finished_now is not None else (finished, finished_from)
         done, digests, sets = _written(project, where, proposal, ticked, plan, set(current), current_from, seen, beside)

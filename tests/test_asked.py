@@ -9,6 +9,9 @@ import shlex
 import unittest
 
 from scene import Scene, declared, entry, lay, on_item
+from test_amend import amending, approved, holds
+from test_judged import tasked
+from test_pieces import R, S
 from test_plans import PA, PB, A, B, D, F, approve, command_plan, finished_frame
 
 from frameloop import claims, hooks, ledger, machine, piece, steps, words
@@ -399,6 +402,37 @@ class FilterTests(unittest.TestCase):
         self.assertEqual(scene.hook("Stop", stop_hook_active=False), {"systemMessage": words.FILTERS_UNTRUSTED})
         untold("UserPromptSubmit", prompt="And now?")
         untold("Stop", stop_hook_active=False)  # said at that turn's end alone
+
+
+class AmendAgainTests(unittest.TestCase):
+    """A changed check whose plan moved since: built again on the plan as it stands at the person's press, and shown
+    again, never refused for it; nothing is written until they answer the one built anew."""
+
+    def test_a_changed_check_is_built_again_on_the_plan_as_it_stands(self):
+        scene, _ = tasked(self)
+        first, second = amending(scene)[1], amending(scene, said=S, command="test -n s")[1]
+        self.assertEqual(approved(scene, second["id"])[0], 0)  # the plan moved under the first
+        code, said = approved(scene, first["id"])
+        self.assertEqual((code, said["faults"]), (1, []), said)  # no approval: the one built again is shown
+        self.assertNotIn(said["id"], (first["id"], second["id"]))
+        self.assertNotIn(R, [hold["words"] for hold in holds(scene)])  # nothing written: the new one waits for a yes
+        before, now = (scene.by_hand("show", each)[1]["proposal"] for each in (first["id"], said["id"]))
+        same = ("target", "replaces", "by", "piece")
+        self.assertEqual([now["amend"][key] for key in same], [before["amend"][key] for key in same])
+        self.assertEqual(now["reason"]["words"], before["reason"]["words"])
+        self.assertEqual(approved(scene, said["id"])[0], 0)
+        ours = {hold["words"]: hold["command"] for hold in holds(scene) if hold["words"] in (R, S)}
+        self.assertEqual(ours, {R: "true", S: "test -n s"})  # and the other change stands
+
+    def test_a_check_no_longer_there_is_told_so_and_writes_nothing(self):
+        scene, _ = tasked(self)
+        first, other = amending(scene)[1], amending(scene, command="test -n r")[1]
+        self.assertEqual(approved(scene, other["id"])[0], 0)  # the same check, changed already
+        before = scene.framed()
+        code, said = approved(scene, first["id"])
+        self.assertEqual((code, said["said"], said["written"]), (1, words.AMEND_STALE, []))
+        self.assertIn("no longer in the plan", said["said"])
+        self.assertEqual(scene.framed(), before)
 
 
 if __name__ == "__main__":
