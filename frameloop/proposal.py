@@ -778,7 +778,7 @@ def leaving(project: Path, proposal: dict) -> list[str]:
     def lost(each: dict) -> bool:
         return mends.near(each["words"]) not in kept
 
-    gone = [each["words"] for each in before["claims"] if each in frame["claims"] or lost(each)]
+    gone = [each["words"] for each in before["claims"] if lost(each)]
     for claim in before["claims"]:  # each row gone from a step the plan still has, whole or by another of its rows
         parts = (claim.get(LEDGER) or {}).get("parts") or []
         if not lost(claim) or not all(lost(part) for part in parts):

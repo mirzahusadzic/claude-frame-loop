@@ -605,6 +605,19 @@ class LostTests(MendTests):
             again = scene.propose({**draft(rows(said)), "reason": reason})
             self.assertEqual(scene.by_hand("show", again["id"])[1]["leaves"], left)
 
+    def test_a_step_moved_to_another_task_is_never_asked_as_left_out(self):
+        scene, tags, shows = Scene(self), "Every note keeps its tags.", "The list shows each tag."
+        first, kept, seen = entry("S1", S, rests=[on_item("T1")]), "Tags are kept.", "Tags are seen."
+        tasks = [declared("T1", T), declared("T2", tags)]
+        work = [entry("G1", Q, rests=[on_item("T2")]), entry("G2", shows, rests=[on_item("T2")])]
+        order = [(P, ["S1"]), (kept, ["G1"]), (seen, ["G2"])]
+        scene.picked(lay([*tasks, first, *work], order), "--ticked", "0,1,2,3,4")
+        moved = [tasks[0], first, entry("G1", Q, rests=[on_item("T1")])]  # its old task keeps the other step
+        again = scene.propose(lay(moved, order[:2], reason={"words": "The tags are for the list.", "about": T}))
+        self.assertEqual(scene.by_hand("show", again["id"])[1]["leaves"], [])
+        self.assertEqual(scene.approving(again["id"], "--ticked", "0,1,2")[0], 0)
+        self.assertEqual({kept, seen} - {each["words"] for each in scene.framed()["claims"]}, set())
+
 
 class ReasonTests(MendTests):
     """A reason finds the one row it means, and the plan it brings back keeps the task its rows rest on."""
