@@ -477,11 +477,15 @@ class FormTests(unittest.TestCase):
                 fault("ledger.items[0].opening", "opening", "maybe"),
             ),
             "no order of work": ([r], [], fault("ledger.order", "order", [])),
-            "a step in an item's words": ([r], [(IM1, ["R"])], fault("ledger.order[0].words", "step-words", IM1)),
+            "a step in the words of an item another step carries": (
+                [r, cmd],
+                [(IM2, ["R"]), (STEP2, ["C"])],
+                fault("ledger.order[0].words", "step-words", IM2),
+            ),
             "two steps in taken words, named at once": (
                 [r, cmd],
-                [(IM1, ["R"]), (IM2, ["C"])],
-                fault("ledger.order[0].words, ledger.order[1].words", "step-words", [IM1, IM2]),
+                [(IM2, ["R"]), (IM1, ["C"])],
+                fault("ledger.order[0].words, ledger.order[1].words", "step-words", [IM2, IM1]),
             ),
             "a step in an earlier step's words": (
                 [r, cmd],
@@ -555,7 +559,7 @@ class FormTests(unittest.TestCase):
             entry("C", "The list, sort and add tests pass.", by_command("Run them.", "exit 0")),
             unknown,
         ]
-        said = scene.propose(lay(items, [(UP1, ["R", "C"])]))  # a step in the words of an item, and U carried by none
+        said = scene.propose(lay(items, [(UP1, ["R", "C"])]))  # a step in its task's words, and U carried by none
         self.assertEqual(
             said["faults"],
             [

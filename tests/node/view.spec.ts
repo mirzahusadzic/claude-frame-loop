@@ -99,6 +99,21 @@ test('a revised check shows what it replaces, and a check the revision keeps as 
   assert.deepEqual(drawn(group(opened(PLAN), 'checks')).slice(2, 4), [' ❯ The tag tests pass.', '   .gitignore stays as it is.'])
 })
 
+test('of two checks in the same words, each is marked by what it runs itself', () => {
+  const said = { words: 'The tag tests pass.', piece: 'add stores the tags given.' }
+  const marks = (before: string[], now: string[]) => {
+    const o = revised(
+      opened({ ...PLAN, holds: now.map(command => ({ ...said, command })) }),
+      before.map(detail => ({ ...said, detail, byCommand: true })),
+    )
+    return drawn(group(o, 'checks')).filter(l => l.includes('↳')).map(l => l.trim())
+  }
+  assert.deepEqual(marks(['true', 'test -f a'], ['true', 'test -f a']), ['↳ Kept', '↳ Kept'])
+  assert.deepEqual(marks(['true', 'test -f a'], ['true', 'test -s a']), ['↳ Kept', '↳ Replaces test -f a'])
+  assert.deepEqual(marks(['true', 'test -f a'], ['test -s a', 'test -s b']), ['↳ Replaces true', '↳ Replaces test -f a'])
+  assert.deepEqual(marks(['true'], ['true', 'test -s a']), ['↳ Kept']) // the second is new, and marked neither way
+})
+
 test('the title counts what a revision adds, revises and carries, and a fresh plan counts none', () => {
   const o = revised(opened(PLAN), [], { new: [1, 1], revised: [1, 0], carried: [2, 3] })
   assert.equal(drawn(o)[0], `${HEAD} · New 1 task and 1 command · Revised 1 task · Carried 2 tasks and 3 commands`)

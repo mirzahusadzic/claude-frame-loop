@@ -714,8 +714,7 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
     closing = closed | {said: words.RISK_TAKEN for said in _risks(proposal)} | _dismissed(proposal)
     for item in items:
         _put(frame, item, plan, closing.get(item["words"]))
-    for hold in proposal["holds"]:
-        _hold(frame, hold, plan)
+    _put_holds(frame, proposal["holds"], plan)
     _put_found(frame, proposal, plan)
     return {place: frame}, leaving
 
@@ -741,7 +740,8 @@ def left_out(project: Path, proposal: dict, finished=frozenset(), waiting=frozen
 
 def leaving(project: Path, proposal: dict) -> list[str]:
     """The words of each row and check a plan laid out again would leave, in the frame's order: its rows, then its
-    checks. A new plan lays nothing out again, so it leaves none."""
+    checks, each words once. A check left in words the plan still holds is told by what it runs too, as its words
+    alone would read as if that task or row left. A new plan lays nothing out again, so it leaves none."""
     if proposal.get("kind") in (CLOSE, TAKE) or proposal.get("reason") is None or proposal.get("plan") is None:
         return []
     place, plan = proposal["place"], proposal["plan"]
@@ -749,12 +749,20 @@ def leaving(project: Path, proposal: dict) -> list[str]:
     if place not in tree.frames:
         return []
     frames, left = _composed(tree, proposal, list(proposal["items"]), plan, set())
-    frame = left.get(plan) or {"claims": [], "holds": []}
+    frame, after = left.get(plan) or {"claims": [], "holds": []}, claims.only(frames[place], plan)
+    rows, checks = _parts(after), {each["words"] for each in after["holds"]}
+    stays = {*rows, *checks, *(each["words"] for each in after["claims"])}
+
+    def told(hold: dict) -> str:
+        runs = hold.get("command") or ", ".join(hold.get("untouched") or [])
+        return words.SEP.join([hold["words"], runs]) if hold["words"] in stays else hold["words"]
+
     if SPLIT in proposal:  # the split itself is asked as one row: its step's rows and commands no new step holds
-        after = claims.only(frames[place], plan)
-        kept = {*_parts(after), *(each["words"] for each in after["holds"])}
-        return [each for each in [*_parts(frame), *(hold["words"] for hold in frame["holds"])] if each not in kept]
-    return [each["words"] for each in [*frame["claims"], *frame["holds"]]]
+        gone = [each for each in _parts(frame) if each not in rows]
+        gone += [told(each) for each in frame["holds"] if each["words"] not in checks]
+    else:
+        gone = [*(each["words"] for each in frame["claims"]), *map(told, frame["holds"])]
+    return list(dict.fromkeys(gone))
 
 
 def splits(frame: Optional[dict], draft: dict, large: set) -> Optional[str]:
@@ -789,11 +797,9 @@ def revision(project: Path, proposal: dict) -> Optional[dict]:
     old = _scopes(base)
     for said, scope in _scopes(after).items():
         counts["new" if said not in old else "carried" if old[said] == scope else "revised"][0] += 1
-    held = {each["words"]: _bare_of(each) for each in base["holds"] if "command" in each}
-    for each in after["holds"]:
-        if "command" in each:
-            prior = held.get(each["words"])
-            counts["new" if prior is None else "carried" if prior == _bare_of(each) else "revised"][1] += 1
+    held, now = ([each for each in frame["holds"] if "command" in each] for frame in (base, after))
+    for each, prior in zip(now, _prior(held, now, ("words",))):
+        counts["new" if prior is None else "carried" if prior == each else "revised"][1] += 1
     return {"before": [_bare_of(each) for each in base["holds"]], "counts": counts}
 
 
@@ -879,26 +885,44 @@ def _picked(proposal: dict, ticked: list[int]) -> list[dict]:
     return list(items)
 
 
-def _hold(frame: dict, hold: dict, plan: str = "") -> None:
-    """A proposal's hold put into a frame file. One already there under the same words, and of the same piece, gives
-    way to it, where it stood: a command approved anew takes the old one's place, so the file holds the rows the
-    picker showed and no second copy of them, and each piece keeps its own command. A hold there as it stands is not
-    written twice."""
+def _put_holds(frame: dict, holds: list, plan: str = "") -> None:
+    """A proposal's holds put into a frame file. Those already there under the same words, and of the same piece, give
+    way to them, where the first of them stood: a command approved anew takes the old one's place, so the file holds
+    the rows the picker showed and no second copy of them, and each piece keeps its own command. No hold gives way to
+    another of the same proposal, so two that run different things in the same words both stand."""
 
-    held = {**hold, **({"plan": plan} if plan else {})}
+    def named(each: dict) -> tuple:
+        return each["words"], each.get("piece")
 
-    def same(each: dict) -> bool:
-        return claims.plan_of(each) == plan and (each["words"], each.get("piece")) == (
-            hold["words"],
-            hold.get("piece"),
-        )
+    mine, held, put = [{**hold, **({"plan": plan} if plan else {})} for hold in holds], [], set()
+    for each in frame["holds"]:
+        anew = [hold for hold in mine if named(hold) == named(each)] if claims.plan_of(each) == plan else []
+        if not anew:
+            held.append(each)
+        elif named(each) not in put:
+            held += anew
+            put.add(named(each))
+    frame["holds"] = held + [hold for hold in mine if named(hold) not in put]
 
-    at = next((n for n, each in enumerate(frame["holds"]) if same(each)), None)
-    if at is None:
-        frame["holds"].append(held)
-    else:
-        rest = [each for each in frame["holds"] if not same(each)]
-        frame["holds"] = rest[:at] + [held] + rest[at:]
+
+def _prior(old: list, new: list, by: tuple) -> list:
+    """For each check of `new`, the one of `old` it takes the place of, named alike in each key of `by`: the one that
+    runs the same thing, its own piece's first; else the next that no check of `new` runs. None where none is left."""
+
+    def named(each: dict) -> list:
+        return [each.get(key) for key in by]
+
+    def runs(each: dict) -> list:
+        return [each.get(key) for key in ("command", "untouched", "contract")]
+
+    found: list = []
+    for hold in new:
+        like = [each for each in old if named(each) == named(hold)]
+        like.sort(key=lambda each: each.get("piece") != hold.get("piece"))
+        still = [runs(each) for each in new if named(each) == named(hold)]
+        same = [each for each in like if runs(each) == runs(hold)]
+        found.append(next(iter(same or [each for each in like if runs(each) not in still and each not in found]), None))
+    return found
 
 
 def _put(frame: dict, item: dict, plan: str, ground: Optional[str] = None) -> None:
@@ -929,9 +953,11 @@ def _ticks(
         )
     if proposal["kind"] == CLOSE:
         named, parts = set(abouts(proposal["reason"])), _parts(frame)
+        rows = [claim for claim in frame["claims"] if claim["words"] in named]  # by its words, a row before a part
+        alone = [said for said in named - {claim["words"] for claim in rows} if said in parts]
         return sorted(
-            {claims.claim_tick(place, frame, claim) for claim in frame["claims"] if claim["words"] in named}
-            | {claims.part_tick(place, parts[said][0], said) for said in named if said in parts}
+            {claims.claim_tick(place, frame, claim) for claim in rows}
+            | {claims.part_tick(place, parts[said][0], said) for said in alone}
         )
     found = {
         claims.claim_tick(place, frame, claim)
@@ -969,6 +995,7 @@ def _omitted(frame: dict, proposal: dict, plan: str) -> dict:
     parts = [part for item in proposal["items"] for part in (item.get(LEDGER) or {}).get("parts") or []]
     kept_words = {item["words"] for item in proposal["items"]} | {part["words"] for part in parts}
     kept_holds = {(hold["words"], hold.get("piece")) for hold in proposal["holds"]}
+    taken = _prior(old["holds"], proposal["holds"], ("words", "piece"))  # an old check whose place none takes leaves
     kept_found = {each["id"] for each in proposal["found"]}
     laid = [item for item in proposal["items"] if item["owner"] == "parts" and item["narrows"] is None]
     ids = {(item.get(LEDGER) or {}).get("id") for item in laid} - {None}
@@ -980,21 +1007,18 @@ def _omitted(frame: dict, proposal: dict, plan: str) -> dict:
         **old,
         "claims": [each for each in old["claims"] if each["words"] not in kept_words and under(each)],
         "holds": [
-            each for each in old["holds"] if (each["words"], each.get("piece")) not in kept_holds and under(each)
+            each
+            for each in old["holds"]
+            if each not in taken and ((each["words"], each.get("piece")) in kept_holds or under(each))
         ],
         claims.FOUND: [each for each in old.get(claims.FOUND, []) if each["id"] not in kept_found and under(each)],
     }
     gone_words = {each["words"] for each in left["claims"]}
-    gone_holds = {(each["words"], each.get("piece")) for each in left["holds"]}
     gone_found = {each["id"] for each in left[claims.FOUND]}
     frame["claims"] = [
         each for each in frame["claims"] if not (claims.plan_of(each) == plan and each["words"] in gone_words)
     ]
-    frame["holds"] = [
-        each
-        for each in frame["holds"]
-        if not (claims.plan_of(each) == plan and (each["words"], each.get("piece")) in gone_holds)
-    ]
+    frame["holds"] = [each for each in frame["holds"] if each not in left["holds"]]
     frame[claims.FOUND] = [
         each for each in frame.get(claims.FOUND, []) if not (claims.plan_of(each) == plan and each["id"] in gone_found)
     ]
@@ -1074,8 +1098,11 @@ def close_faults(draft: dict, frame: Optional[dict]) -> list[str]:
     except claims.Unformed as unformed:
         return [words.unformed(unformed)]
     held = frame or {"claims": []}
-    known = {**_tasks(held), **_parts(held), **_pieces(held)}
-    return [words.reason_unknown(each, "") for each in about if each not in known]
+    rows, parts = {**_tasks(held), **_pieces(held)}, _parts(held)
+    twice = [each for each in about if each not in rows and len(ledger.holders(held, each)) > 1]  # a row of two plans
+    return [words.unformed(claims.Unformed("reason.about", "unique", each)) for each in twice] + [
+        words.reason_unknown(each, "") for each in about if each not in rows and each not in parts
+    ]
 
 
 def closing(frame: dict, title: str, reason: dict, large=frozenset()) -> dict:

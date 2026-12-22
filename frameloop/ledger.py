@@ -140,6 +140,7 @@ def form_faults(ledger, where: str = "ledger") -> list:
     if found:
         return found
     ids = [item["id"] for item in items]
+    _told_apart(found, items, where)
     for n, item in enumerate(items):
         _readable(found, item["words"], f"{where}.items[{n}].words", asked)
         if (item["check"] or {}).get("how") == "person":
@@ -181,8 +182,7 @@ def _told(found: list, check, *args) -> None:
 
 
 def _item(items: list, n: int, at: str) -> None:
-    """An item in its form: its keys, an id of its own, one line of words no earlier item has, its labels and how
-    it is checked."""
+    """An item in its form: its keys, an id of its own, one line of words, its labels and how it is checked."""
     item = items[n]
     claims.keys_of(item, at, ITEM_KEYS, (REPLACES,))
     _id(item["id"], f"{at}.id")
@@ -191,9 +191,32 @@ def _item(items: list, n: int, at: str) -> None:
     earlier = [each for each in items[:n] if isinstance(each, dict)]  # one that is no object is named on its own
     claims.need(item["id"] not in [each.get("id") for each in earlier], f"{at}.id", "ledger-id-unique", item["id"])
     claims.one_line(item["words"], f"{at}.words")
-    claims.need(item["words"] not in [each.get("words") for each in earlier], f"{at}.words", "unique", item["words"])
     _labels(item, at)
     _check(item, at)
+
+
+def _told_apart(found: list, items: list, where: str) -> None:
+    """Each item in the words of an earlier one the plan holds as the same kind of thing. A task, a row under a step
+    and a check are told apart by their kind, and two checks by what they run, so words may stand once in each."""
+    kinds: dict = {}
+    for n, item in enumerate(items):
+        mine, held = _kinds(item), kinds.setdefault(item["words"], set())
+        once = not held or not (mine & held or "found" in mine | held)
+        _told(found, claims.need, once, f"{where}.items[{n}].words", "unique", item["words"])
+        held |= mine
+
+
+def _kinds(item: dict) -> set:
+    """What a plan holds an item as: a task, a row under a step, a check by its command or its paths, or what was
+    found; a task that a step carries is two of them."""
+    check = item["check"] or {}
+    how = check.get("how")
+    held = {"task"} if declared(item) and (worked(item) or how is None) else set()
+    if how in ("command", "untouched", "contract"):
+        held.add(("check", check.get("command") or tuple(check["paths"])))
+    elif worked(item):
+        held.add("row")
+    return held or {"found"}
 
 
 def _id(value, where: str) -> None:
@@ -402,12 +425,7 @@ def _others(frame: Optional[dict], draft: dict) -> set:
     reason, target = draft.get("reason"), None
     named = abouts(reason.get("about")) if isinstance(reason, dict) else []
     if named:
-        plans = {
-            claims.plan_of(claim)
-            for claim in frame["claims"]
-            if claim["words"] in named
-            or any(part["words"] in named for part in claim.get("ledger", {}).get("parts", []))
-        }
+        plans = named_plans(frame, named)
         target = next(iter(plans)) if len(plans) == 1 else None
     found = set()
     for key in ("claims", "holds", claims.FOUND):
@@ -417,6 +435,25 @@ def _others(frame: Optional[dict], draft: dict) -> set:
             labels = thing.get("ledger", {}) if key != claims.FOUND else thing
             found |= {labels.get("id")} | {part.get("id") for part in labels.get("parts", [])}
     return {ident for ident in found if isinstance(ident, str)}
+
+
+def named_plans(frame: Optional[dict], about) -> set:
+    """The plans of the rows the words `about` name, one row's or several's: a task or a step by its words, which the
+    frame holds once, before a row under a step, whose words a row of another plan may have too."""
+    found: set = set()
+    for said in abouts(about) if frame is not None else []:
+        rows = [claim for claim in frame["claims"] if claim["words"] == said]
+        found |= {claims.plan_of(claim) for claim in rows or holders(frame, said)}
+    return found
+
+
+def holders(frame: dict, said: str) -> list[dict]:
+    """Each step's row of a frame that holds a row in these words."""
+    return [
+        claim
+        for claim in frame["claims"]
+        if any(part["words"] == said for part in (claim.get("ledger") or {}).get("parts") or [])
+    ]
 
 
 def abouts(about) -> list[str]:
@@ -498,9 +535,8 @@ def _order(ledger: dict, where: str, found: list) -> None:
     for k, step in enumerate(order):
         if isinstance(step["words"], str):
             _readable(found, step["words"], f"{where}.order[{k}].words", ledger["asked"])
-    said = [item["words"] for item in items]
-    # every step whose words an item or an earlier step has, named at once
-    taken = [k for k, step in enumerate(order) if step["words"] in said or step["words"] in _words(order[:k])]
+    # every step in the words of an earlier step, a task or an item it does not carry, named at once
+    taken = [k for k, step in enumerate(order) if step["words"] in _words(order[:k]) or _others_words(step, items)]
     if taken:
         named = [order[k]["words"] for k in taken]
         at = ", ".join(f"{where}.order[{k}].words" for k in taken)
@@ -542,6 +578,14 @@ def _order(ledger: dict, where: str, found: list) -> None:
             named = [check["provider"], *check["dependents"]]
             joins = all(each in steps for each in named) and len(set(named)) == len(named) > 1
             _told(found, claims.need, joins, f"{where}.items[{n}].check", "contract-steps", named)
+
+
+def _others_words(step: dict, items: list) -> bool:
+    """Whether a step is in the words of a task, which the plan holds beside it, or of an item it does not carry, as
+    a declaration by those words would name two steps."""
+    mine = step["carries"] if isinstance(step["carries"], list) else []
+    same = [item for item in items if item["words"] == step["words"]]
+    return any("task" in _kinds(item) or item["id"] not in mine for item in same)
 
 
 def _words(steps: list) -> list:
@@ -968,9 +1012,9 @@ def taken(frame: Optional[dict], built: dict) -> list[str]:
 
 
 def words_once(frame: Optional[dict], built: dict) -> list[str]:
-    """Each row or part of a plan whose words the frame holds under another id, or for a plan laid out again in
-    another plan: a reason names its subject by those words, so while another plan stays they stand once. A plan
-    laid out again keeps its own words, and a command may repeat."""
+    """Each task or step of a plan whose words the frame holds under another id, or for a plan laid out again in
+    another plan: a frame holds each such row once, and a reason names it by them. A plan laid out again keeps its own
+    words, and a row under a step and a command may repeat."""
     if frame is None:
         return []
     again = built.get("reason") is not None
@@ -984,7 +1028,7 @@ def words_once(frame: Optional[dict], built: dict) -> list[str]:
     return [
         words.unformed(claims.Unformed(f"items[{ident}].words", "unique", named[1]))
         for ident, named in mine.items()
-        if named[0] in ("row", "part") and named[1] in spoken and (again or ident not in held)
+        if named[0] == "row" and named[1] in spoken and (again or ident not in held)
     ]
 
 

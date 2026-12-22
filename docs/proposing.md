@@ -55,13 +55,15 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   that held more before can still close them or lay them out again, and a plan whose pieces wait on commands too.
 - **A new plan starts fresh.** A plan approved after one left does not take up its rows by their words: the same words
   laid out again are a new row, reviewed again.
-- **Words stand once while a plan stays.** A row or part whose words another plan in the frame already holds is sent
-  back to the agent, since a reason names the row or part it is about by those words. Commands may repeat.
+- **A task's words stand once while its plan stays.** A task or a piece whose words another plan in the frame already
+  holds is sent back to the agent, since a reason names it by them. Parts and commands may repeat.
 - **Laid out again, its own rows alone.** A plan proposed again with a reason replaces only the rows of its own plan,
   leaving other plans as they stand (see [when the check finds a mismatch](#when-the-check-finds-a-mismatch)). Rows it
   no longer lays out under a task it lays out again are kept with what left, and the picker shows each to leave out. A
   task it does not lay out stays as it is with the work that serves it alone, and a frame from before 0.3 loses only
   what the new plan names.
+- **A command left out.** One in words the plan still uses, as its task's, is shown with what it ran, so it never reads as
+  if the task went.
 - **A row moved in its own words.** A row of such work laid out again in the same words moves under the task the new
   plan lays out, and a step it leaves empty is offered to leave.
 

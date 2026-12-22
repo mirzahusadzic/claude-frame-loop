@@ -54,14 +54,14 @@ def _schema_description(field):
 
 
 class ProposeTests(unittest.TestCase):
-    def test_a_part_word_is_a_row_word_across_plans_too(self):
+    def test_a_row_under_a_step_may_repeat_across_plans(self):
         scene = Scene(self)
         part = "The same detail is shown."
         first = lay([entry("A1", part)], [("The first list works.", ["A1"])])
         second = lay([entry("B1", part)], [("The second list works.", ["B1"])])
         self.assertIsNotNone(scene.picked(first, "--ticked", "0")["written"])
-        said = scene.propose(second)
-        self.assertIsNone(said["id"], said)
+        self.assertIsNotNone(scene.picked(second, "--ticked", "0")["written"])
+        self.assertEqual(len(ledger.holders(scene.framed(), part)), 2)
 
     def test_propose_keeps_a_plan_in_its_form_under_a_new_id(self):
         scene = Scene(self)
@@ -435,9 +435,9 @@ class WriterTests(unittest.TestCase):
         )
         quiet, other = {"words": "The linter is quiet.", "command": "true", "piece": C}, {**old, "piece": D}
         both = {"holds": [old, quiet, other, new]}  # a frame as an earlier writer left it, with the two side by side
-        proposal_._hold(both, new)
+        proposal_._put_holds(both, [new])
         self.assertEqual(both["holds"], [new, quiet, other])
-        proposal_._hold(both, new)
+        proposal_._put_holds(both, [new])
         self.assertEqual(both["holds"], [new, quiet, other])  # one there as it stands is not written twice
 
     def test_a_proposal_is_kept_past_a_stale_file_and_where_the_new_file_is_a_rename(self):

@@ -65,14 +65,16 @@ class OtherPlansWordsTests(unittest.TestCase):
                 found.add(claims.plan_of(claim))
         return found
 
-    def test_a_plan_laid_out_again_takes_no_words_another_plan_holds(self):
+    def test_a_plan_laid_out_again_takes_no_task_another_plan_holds_and_may_repeat_a_row(self):
         mine = self.two_plans()
         before = (self.scene.project / ROOT).read_bytes()
-        again = [*mine, entry("S2", ORDER, rests=[on_item("UP1")])]
+        row = entry("S2", ORDER, rests=[on_item("UP1")])  # a row under a step, in the words of the other plan's
         why = {"words": "The order needs a row of its own.", "about": LISTED}
+        self.assertEqual(self.scene.propose(lay([*mine, row], [(P, ["S1", "S2", "C"])], reason=why))["faults"], [])
+        again = [*mine, declared("UP2", VIEWED), {**row, "rests": [on_item("UP2")]}]
         said = self.scene.propose(lay(again, [(P, ["S1", "S2", "C"])], reason=why))
         self.assertIsNone(said["id"], said)
-        self.assertEqual(said["faults"], [words.unformed(claims.Unformed("items[S2].words", "unique", ORDER))])
+        self.assertEqual(said["faults"], [words.unformed(claims.Unformed("items[UP2].words", "unique", VIEWED))])
         self.assertEqual((self.scene.project / ROOT).read_bytes(), before)
         self.assertEqual(len(self.plan_of(ORDER)), 1)
 

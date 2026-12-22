@@ -481,7 +481,7 @@ paths only for a path rule
 false for a command or a path rule
 how it is checked, unless it needs opening
 a list of one step or more
-words no item and no other step has
+words of its own, or of an item it carries
 a list of one id or more
 an item checked by command, seen or person, one needing opening, or an unknown
 carried by one step

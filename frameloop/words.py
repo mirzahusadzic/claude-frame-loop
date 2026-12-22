@@ -690,7 +690,7 @@ EXPECTED = {
     "opening-run": "false for a command or a path rule",
     "checked": "how it is checked, unless it needs opening",
     "order": "a list of one step or more",
-    "step-words": "words no item and no other step has",
+    "step-words": "words of its own, or of an item it carries",
     "carries": "a list of one id or more",
     "carry-worked": "an item checked by command, seen or person, one needing opening, or an unknown",
     "carried-once": "carried by one step",

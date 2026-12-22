@@ -268,7 +268,7 @@ paths only for a path rule · unassigned
 false for a command or a path rule · unassigned
 how it is checked, unless it needs opening · unassigned
 a list of one step or more · unassigned
-words no item and no other step has · unassigned
+words of its own, or of an item it carries · unassigned
 a list of one id or more · unassigned
 an item checked by command, seen or person, one needing opening, or an unknown · unassigned
 carried by one step · unassigned

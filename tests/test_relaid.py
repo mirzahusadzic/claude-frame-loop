@@ -251,8 +251,8 @@ class RelaidTests(unittest.TestCase):
         ]
         said = scene.propose(lay(fresh, [("Notes can be exported.", ["E"])]))
         self.assertIsNone(said["id"])
-        got = '`claims[2].words` · words no other claim here has · got "Notes keep the order they came in."'
-        self.assertEqual(said["faults"], [words.ledger_left_out(got)])
+        # by the item the session sent, never by a place in the frame it has not seen
+        self.assertEqual(said["faults"], [words.unformed(claims.Unformed("items[UP7].words", "unique", TASK))])
         self.assertNotIn(words.LEFT_OUT_UNTIL.format(reason=""), " ".join(said["faults"]) + said["said"])  # no file
 
 

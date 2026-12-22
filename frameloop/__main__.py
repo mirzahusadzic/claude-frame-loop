@@ -176,7 +176,7 @@ def _fresh(project: Path, draft: dict) -> dict:
     if not (draft.get("items") and isinstance(reason, dict) and isinstance(reason.get("about"), str)):
         return draft
     about = reason["about"].strip()
-    if _about_plans(claims.load(project).frames.get(""), reason["about"]):
+    if ledger.named_plans(claims.load(project).frames.get(""), reason["about"]):
         return draft
     offered = {said.strip() for said in proposal.offered_words(machine.folder(project))}
     return {**draft, "reason": None} if about in offered else draft
@@ -215,7 +215,7 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None) -> int:
             draft = {**draft, "reason": {key: value for key, value in reason.items() if key != "kept"}}
         held = ledger.proposal_of(draft)
         about = held["reason"]["about"] if held["reason"] is not None else None
-        if about is not None and len(_about_plans(root, about)) > 1:  # words two plans hold bind neither
+        if about is not None and len(ledger.named_plans(root, about)) > 1:  # words two plans hold bind neither
             why = words.unformed(claims.Unformed("reason.about", "unique", about))
             return _answer({"id": None, "path": None, "faults": [why], "said": words.NOT_PROPOSED}, 1)
         target = _about_plan(root, about) if about is not None else None
@@ -252,8 +252,8 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None) -> int:
         # never offered where the writer would refuse it, with the finished plans the approval would retire
         found = (
             found
+            or ledger.words_once(claims.without(root, gone) if root is not None else None, held)  # by the item's name
             or proposal.left_out(project, held, finished, seen.apart)
-            or ledger.words_once(claims.without(root, gone) if root is not None else None, held)
         )
     if found:
         return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
@@ -534,24 +534,10 @@ def _reason(project: Path, held: dict) -> list[str]:
     return [words.reason_unknown(each, held["place"]) for each in ledger.abouts(reason["about"]) if each not in known]
 
 
-def _about_plans(frame: Optional[dict], about) -> set:
-    """The plans of the rows and parts the words `about` name, one row's or several's; none where no row or part of
-    the frame has them."""
-    if frame is None:
-        return set()
-    named = ledger.abouts(about)
-    return {
-        claims.plan_of(claim)
-        for claim in frame["claims"]
-        if claim["words"] in named
-        or any(part["words"] in named for part in (claim.get("ledger") or {}).get("parts", []))
-    }
-
-
 def _about_plan(frame: Optional[dict], about) -> Optional[str]:
     """The plan of the row or part the words `about` name; None where no row or part of the frame has them, or
     rows and parts of more than one plan do, since those words bind neither."""
-    plans = _about_plans(frame, about)
+    plans = ledger.named_plans(frame, about)
     return next(iter(plans)) if len(plans) == 1 else None
 
 

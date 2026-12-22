@@ -177,11 +177,15 @@ export const rowsOf = (o: Open): RowView[] => {
 const joined = (h: Hold) => `«${shown(h.joins!.provider)}»${LABELS.contractTo}${h.joins!.dependents.map(d => `«${shown(d)}»`).join(', ')}`
 // A check as Checks compares it with the one the plan held before: what a contract joins, then its command or paths.
 const checkText = (h: Hold) => (h.joins ? `${joined(h)} · ${shown(h.detail)}` : shown(h.detail))
-// In a plan laid out again, a check the plan held before in the same words: kept as it was, or the check it replaces.
+// In a plan laid out again, a check the plan held before in the same words: kept as it was, or the check it replaces,
+// the next in those words that the plan no longer runs, since two checks in the same words may each run their own.
 const beforeOf = (o: Open, h: Hold): string[] => {
-  const old = (o.revision?.before ?? []).find(b => b.words === h.words)
-  if (!old) return []
-  return checkText(old) === checkText(h) && old.byCommand === h.byCommand ? [LABELS.revision.kept] : [`${LABELS.revision.replaces}${checkText(old)}`]
+  const like = (a: Hold) => (b: Hold) => checkText(a) === checkText(b) && a.byCommand === b.byCommand
+  const old = (o.revision?.before ?? []).filter(b => b.words === h.words)
+  const now = o.proposal.holds.filter(b => b.words === h.words)
+  if (old.some(like(h))) return [LABELS.revision.kept]
+  const gone = old.filter(b => !now.some(like(b)))[now.filter(b => !old.some(like(b))).indexOf(h)]
+  return gone ? [`${LABELS.revision.replaces}${checkText(gone)}`] : []
 }
 // A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged.
 export const answerKey = (r: RowView) => `${r.text}\n${r.notes[0] ?? ''}`
