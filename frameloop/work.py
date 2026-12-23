@@ -867,32 +867,24 @@ def _hidden(project: Path, indexed: dict) -> tuple[list[str], list[str], list[st
     """The files hidden from git by a rule the repository does not hold, which are work all the same: a line of
     .git/info/exclude, or a .gitignore git does not track. A file the repository's own .gitignore files leave out,
     or the person's own excludes file outside it, stays out. Also the repositories of their own found among them,
-    the paths left out, and the paths the person's index tracks though a rule ignores them."""
+    the paths left out, and the paths the person's index tracks though a rule ignores them. One the index still holds
+    past a link is no file of the project's, and git answers for none where it is asked of one."""
+    past = _beyond(project)
     ignored = [
         name
         for name in _must(
             git(project, "ls-files", "-c", "-o", "-i", "--exclude-standard", "--directory", "-z", more=indexed)
         ).split("\0")
-        if name
+        if name and not past((project / name).parent)
     ]
-    if not ignored:
+    ruled = _rules(project, ignored, indexed, "--no-index")
+    if not ruled:
         return [], [], [], []
-    said = git(
-        project,
-        "check-ignore",
-        "-v",
-        "-z",
-        "--no-index",
-        "--stdin",
-        more=indexed,
-        given="".join(f"{name}\0" for name in ignored),
-    )
-    fields = (said or "").split("\0")
     tracked = {name for name in _must(git(project, "ls-files", "-z", more=indexed)).split("\0") if name}
     exclude = Path(_must(git(project, "rev-parse", "--git-path", "info/exclude")).rstrip("\r\n"))
     exclude = (exclude if exclude.is_absolute() else project / exclude).resolve()
     found, nested, excluded, forced = [], [], [], []
-    for source, _, _, name in zip(fields[0::4], fields[1::4], fields[2::4], fields[3::4]):
+    for source, _, name in ruled:
         if name in tracked:
             forced.append(name)
             continue
@@ -982,14 +974,7 @@ def hides(project: Path, paths, bare: Path) -> set[str]:
         return set()
     held = [line.partition("\t") for line in _must(git(project, "ls-files", "-s", "-z")).split("\0") if line]
     kept = {path for _, _, path in held}
-    apart = {project / path: True for mode, _, path in held if mode.startswith(GITLINK)}
-    apart[project] = False
-
-    def past(folder: Path) -> bool:  # each folder looked at once
-        if folder not in apart:
-            apart[folder] = past(folder.parent) or os.path.islink(folder)
-        return apart[folder]
-
+    past = _beyond(project, [path for mode, _, path in held if mode.startswith(GITLINK)])
     far = {path for path in paths if past((project / path).parent)}
     found = _ruled(project, [path for path in paths if path not in far], None, kept)
     if far:
@@ -999,16 +984,35 @@ def hides(project: Path, paths, bare: Path) -> set[str]:
     return found - kept
 
 
+def _beyond(project: Path, apart=()):
+    """Whether a folder of the project lies past a link, or in one of the submodules `apart`, as a function that looks
+    at each folder once."""
+    known = {**{project / path: True for path in apart}, project: False}
+
+    def past(folder: Path) -> bool:
+        if folder not in known:
+            known[folder] = past(folder.parent) or os.path.islink(folder)
+        return known[folder]
+
+    return past
+
+
 def _ruled(at: Path, paths: list, more: Optional[dict], kept: set) -> set[str]:
-    """The paths a rule in none of the files `kept` hides, as git answers from the folder `at`, every one at once, each
-    given from there, so git reads none of its own signs in a name."""
+    """The paths a rule in none of the files `kept` hides, as git answers from the folder `at`."""
+    ruled = _rules(at, paths, more)
+    return {path for source, rule, path in ruled if source not in kept and not rule.startswith("!")}
+
+
+def _rules(at: Path, paths: list, more: Optional[dict], *how: str) -> list:
+    """Each path an ignore rule meets, as (the rule's file, the rule, the path), git asked from the folder `at` of
+    every one at once, each given from there, so it reads none of its own signs in a name. Its 1 says no rule meets
+    any, and any other failure is a refusal, never an answer."""
     given = "".join(f"./{path}\0" for path in paths).encode("utf-8", "surrogateescape")
-    code, out = _ran_git(("check-ignore", "-v", "-z", "--stdin"), at, more, given) if paths else (0, b"")
+    code, out = _ran_git(("check-ignore", "-v", "-z", *how, "--stdin"), at, more, given) if paths else (0, b"")
     if code not in (0, 1):
         raise GitFailed(_LAST[0])
     fields = out.decode("utf-8", "surrogateescape").split("\0")
-    ruled = zip(fields[0::4], fields[2::4], fields[3::4])  # the file of the rule that decides, the rule, the path
-    return {path[2:] for source, rule, path in ruled if source not in kept and not rule.startswith("!")}
+    return [(source, rule, path[2:]) for source, rule, path in zip(fields[0::4], fields[2::4], fields[3::4])]
 
 
 def marked(project: Path, where: Path, tree: str, name: str, paths) -> set[str]:
