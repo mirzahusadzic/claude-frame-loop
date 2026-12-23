@@ -216,10 +216,11 @@ export const isPlain = (id: string, windows = false) =>
   /^[A-Za-z0-9_-]{1,128}$/.test(id) &&
   (!windows || (id === id.toLowerCase() && !WINDOWS_NAMES.has(id)))
 
-export type Command = { kind: 'show' } | { kind: 'switch'; to: 'on' | 'off' } | { kind: 'say'; text: string }
+export type Command = { kind: 'show' } | { kind: 'settings' } | { kind: 'switch'; to: 'on' | 'off' } | { kind: 'say'; text: string }
 export const commandOf = (args: string, isPerson: boolean): Command => {
   const a = args.trim().toLowerCase()
   if (a === '') return { kind: 'show' }
-  if (a !== 'on' && a !== 'off') return { kind: 'say', text: LABELS.usage }
-  return isPerson ? { kind: 'switch', to: a } : { kind: 'say', text: LABELS.personOnly }
+  if (a !== 'on' && a !== 'off' && a !== 'settings') return { kind: 'say', text: LABELS.usage }
+  if (!isPerson) return { kind: 'say', text: LABELS.personOnly }
+  return a === 'settings' ? { kind: 'settings' } : { kind: 'switch', to: a }
 }

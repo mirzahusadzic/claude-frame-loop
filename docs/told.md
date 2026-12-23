@@ -555,7 +555,8 @@ frame-loop: check on
 frame-loop: check off · commands still run
 frame-loop: Git filters · trusted · snapshots run them
 frame-loop: reviewer · {who}
-gets your code by your router
+code to Anthropic · your Claude sign-in pays
+code to {who} · your router pays
 on
 off
 usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [session|<model> [<effort>] [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
@@ -656,7 +657,6 @@ Left to answer before OK: {n}
 OK waits while a command runs
 Extra: 
 Stays open: 
-A risk you take: 
 Risk: 
 Keep it?
 OK?
@@ -665,7 +665,6 @@ Your words:
 Nothing here is planned for it. Leave it for later?
 Left out: 
 {n} rows you approved.
-Two plans are open already. Add this as a third?
 {n} plans are open already. Add this one too?
 Nothing is checked unless Git filters run here, as you. Let them run?
 Split «{words}» into smaller steps, as it is too large to review?
@@ -689,7 +688,6 @@ a page
 details
 h
 help
-close it
 esc
 close
 back, nothing sent
@@ -714,7 +712,6 @@ esc  close this list, or the picker for now, nothing approved; /frame-loop reope
 a plan waits
 /frame-loop opens it
 ctrl+x tab answers it
-/frame-loop answers it
 the prompt holds words: empty it, then /frame-loop answers it
 your change went to Claude
 the plan comes back after its answer
@@ -745,12 +742,17 @@ frame files left out
 file not as approved
 files not as approved
 ended · no answer
-/frame-loop · /frame-loop on · /frame-loop off
+/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings
 no plan
-frame-loop: switch · refused · the person’s alone, by /frame-loop on or /frame-loop off
+frame-loop: on, off and settings · refused · the person’s alone
 could not run
 exit code
-The frame here and its tension; on or off switches the check
+The frame here and its tension; on or off switches the check, settings picks who reviews
+in this project alone
+reviewer
+thinks
+left to the model
+save
 frame-loop · picker: open in a pane of its own
 frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message
 frame-loop · picker: waits behind proposal
@@ -764,7 +766,6 @@ closed for now by the person
 closed until this turn ends
 waiting:
 frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change; one that drops it → withdraw it
-frame-loop · proposal
 closed · nothing written
 not shown here
 Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, or in the turn of a message they sent with the picker closed, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change.
@@ -773,7 +774,6 @@ Check one row of an approved plan by a command instead of the review: `target`, 
 Checked by a command now: 
 withdrawn · nothing written
 refused · no change of the person’s stands to proposal
-kept
 This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.
 frame-loop: look · approvals and switch not put back
 Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, and again, with a `reason`, when approved work turns out wrong. Don’t call it for a question, or for work an approved plan already covers.

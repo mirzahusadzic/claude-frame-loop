@@ -832,7 +832,8 @@ FILTERS_TRUSTED = "frame-loop: Git filters · trusted · snapshots run them"
 # session's own. A model named says at once where the code then goes.
 REVIEWER_SET = "frame-loop: reviewer · {who}"
 REVIEWERS = {"session": "this session's own model", "effort": "{model} at {effort}"}
-REVIEWER_GETS = "gets your code by your router"
+REVIEWER_OWN = "code to Anthropic · your Claude sign-in pays"
+REVIEWER_ROUTED = "code to {who} · your router pays"
 ON = "on"
 OFF = "off"
 # The command line's usage, one line naming every verb, printed where it is given words it does not take; who may call
@@ -1115,7 +1116,8 @@ TOLD = (
             SWITCHED_OFF,
             FILTERS_TRUSTED,
             REVIEWER_SET,
-            REVIEWER_GETS,
+            REVIEWER_OWN,
+            REVIEWER_ROUTED,
             ON,
             OFF,
         )
@@ -2132,8 +2134,19 @@ def reviewer(named) -> str:
 
 
 def reviewer_set(named) -> str:
-    """The answer to a choice of reviewer: who reviews now, and that one of the router's gets the code itself."""
-    return SEP.join([REVIEWER_SET.format(who=reviewer(named)), *([REVIEWER_GETS] if named and named.routed else [])])
+    """The answer to a choice of reviewer: who reviews now, and for one of the router's who gets the code."""
+    said = REVIEWER_SET.format(who=reviewer(named))
+    return SEP.join([said, _reviewer_costs(named)]) if named and named.routed else said
+
+
+def reviewer_offered(named) -> str:
+    """One choice of reviewer as the settings pane offers it: its name, who gets the code and who pays."""
+    return SEP.join([reviewer(named), _reviewer_costs(named)])
+
+
+def _reviewer_costs(named) -> str:
+    """Who gets the code and who pays for the review, for one of the router's by the maker its own name gives."""
+    return REVIEWER_ROUTED.format(who=named.model.split("/")[-2]) if named and named.routed else REVIEWER_OWN
 
 
 # The band's own fold of the person's request (hooks/band/frameloop.ts, labels `pastedLines` and `earlierLeftOut`),

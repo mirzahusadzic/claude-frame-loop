@@ -197,7 +197,6 @@ WATCHED_FRAME · test_approval.ApprovalTests
 WATCHED_PROPOSAL · test_hooks.WatchTests
 approvals · unassigned
 filter trust · unassigned
-reviewer · unassigned
 WATCH_CHANGED · test_word.WordTests
 WATCH_LOST · test_word.WordTests
 WHEN_SINCE · test_approval.ApprovalTests
@@ -336,7 +335,8 @@ ACCEPTED · test_unreviewed.LargeTests
 RECOIL_DISMISSED · test_judged.OneTurnTests
 FILTERS_TRUSTED · unassigned
 REVIEWER_SET · unassigned
-REVIEWER_GETS · unassigned
+REVIEWER_OWN · unassigned
+REVIEWER_ROUTED · unassigned
 ON · unassigned
 USAGE · test_hooks.SaysWhatItDoesTests
 WORD_SET_ASIDE · test_word.WordTests
@@ -384,7 +384,6 @@ Left to answer before OK: {n} · view.spec.ts › an early OK tells the rows lef
 OK waits while a command runs · band.test.tsx › OK pressed while a call is out waits, drawn dim with why, and a press once it can approves
 Extra:  · view.spec.ts › a proposal of pieces shows each task numbered, its pieces as rows under it with their parts counted, then its questions
 Stays open:  · view.spec.ts › OK says the plan is being written while the writer runs, and a part that needs opening says it stays open
-A risk you take:  · view.spec.ts › an unknown part asks to be taken as a risk you take, and its yes is told so
 Risk:  · the-groups
 Keep it? · view.spec.ts › Decide holds what to answer, then what they take on by approving, each heading once, and the risk answered as a question
 OK? · view.spec.ts › an unknown part asks to be taken as a risk you take, and its yes is told so
@@ -392,7 +391,6 @@ Found:  · view.spec.ts › what was found sits under the row resting on it, Fou
 Your words:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
 Left out:  · view.spec.ts › what was found sits under the row resting on it, Found holds every one, and a declared item no task holds is asked
 {n} rows you approved. · unassigned
-Two plans are open already. Add this as a third? · unassigned
 {n} plans are open already. Add this one too? · unassigned
 Nothing is checked unless Git filters run here, as you. Let them run? · unassigned
 Split «{words}» into smaller steps, as it is too large to review? · picker.spec.ts › a split of a step too large to review asks as one row under what the person takes on, and no sends it back
@@ -416,7 +414,6 @@ esc  close this list, or the picker for now, nothing approved; /frame-loop reope
 a plan waits · unassigned
 /frame-loop opens it · band.test.tsx › where the host leaves the pane undrawn, the band says a plan waits and /frame-loop opens it, which draws it
 ctrl+x tab answers it · band.test.tsx › a pane drawn but never given the keyboard: the band says ctrl+x tab answers it, until the pane holds the keys
-/frame-loop answers it · band.test.tsx › a pane that held the keyboard and lost it: the band says /frame-loop answers it, the prompt emptied first where it holds words
 the prompt holds words: empty it, then /frame-loop answers it · band.test.tsx › a pane that held the keyboard and lost it: the band says /frame-loop answers it, the prompt emptied first where it holds words
 proposed · band.test.tsx › the band keeps the word its own writes answer, and its look puts it back before the turn’s end hook reads it
 in the picker · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
@@ -438,12 +435,16 @@ frame files left out · line.spec.ts › each flag the band counts says its coun
 file not as approved · line.spec.ts › each flag the band counts says its count with its own noun, one or more
 files not as approved · line.spec.ts › each flag the band counts says its count with its own noun, one or more
 ended · no answer · band.test.tsx › a line that tells a failure or an alert wraps whole, and is never cut at its end
-/frame-loop · /frame-loop on · /frame-loop off · line.spec.ts › /frame-loop on and off switch only by the person’s hand
+/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings · unassigned
 no plan · line.spec.ts › /frame-loop never answers with the tool’s name alone, whatever state its line is in
-frame-loop: switch · refused · the person’s alone, by /frame-loop on or /frame-loop off · band.test.tsx › /frame-loop on and off are the person’s own: run by anyone else, nothing switches
+frame-loop: on, off and settings · refused · the person’s alone · unassigned
 could not run · python.spec.ts › switch: its sentence, the sentence it refused with, or why it could not run
 exit code · python.spec.ts › propose: faults go back as the answer; a stored one by its id; a refusal by its sentence; else a failure
-The frame here and its tension; on or off switches the check · band.test.tsx › the /frame-loop command says what it does where the host lists it
+The frame here and its tension; on or off switches the check, settings picks who reviews · unassigned
+in this project alone · unassigned
+thinks · unassigned
+left to the model · unassigned
+save · unassigned
 frame-loop · picker: open in a pane of its own · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · picker: waits behind proposal · band.test.tsx › a proposal sent after the switch on waits behind the one before it, neither checked before approval
@@ -457,7 +458,6 @@ closed for now by the person · picker.spec.ts › esc closes the picker for now
 closed until this turn ends · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 waiting: · picker.spec.ts › the session is told at its next prompt how the picker stands, and each proposal closed with nothing written
 frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change; one that drops it → withdraw it · band.test.tsx › an approval with another proposal waiting carries the picker in its sentence, which an empty picker leaves out
-frame-loop · proposal · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
 closed · nothing written · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
 not shown here · unassigned
 Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, or in the turn of a message they sent with the picker closed, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change. · keeps.spec.ts › a plan the person drops by typing it is dropped with the picker closed too, in that turn alone
@@ -466,7 +466,6 @@ Check one row of an approved plan by a command instead of the review: `target`, 
 Checked by a command now:  · picker.spec.ts › an amend is one row in Decide: its command under it, OK once it is answered
 withdrawn · nothing written · band.test.tsx › the session withdraws a proposal only at their word: refused without a change of theirs, done after one
 refused · no change of the person’s stands to proposal · band.test.tsx › the session withdraws a proposal only at their word: refused without a change of theirs, done after one
-kept · band.test.tsx › the session withdraws a proposal only at their word: refused without a change of theirs, done after one
 This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason. · band.test.tsx › a ledger with a reason laid out under its approved request says so; a first call with no reason does not
 frame-loop: look · approvals and switch not put back · python.spec.ts › a look that could not run says so in one line, the tool named once and one colon in it, with why
 Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this before the first edit when they ask for work that no approved plan covers, and again, with a `reason`, when approved work turns out wrong. Don’t call it for a question, or for work an approved plan already covers. Send the whole plan in one call. frame-loop fills in the labels you leave out, mends small slips, and answers with what to do next or what to put right. For the full guide, at any time, send only a title. What to send - A task for each thing they asked for: what the software does once it is done, in plain words of your own. Leave none out, as the picker asks about one that no work serves. - The work that makes each task so, resting on it. One item says one thing. - What you found that the plan depends on, as `found`. - The steps, in `order`, each carrying the work it does. How each item is checked When a step is done, one review reads that step’s code change, and nothing else, and answers yes or no for each item checked `seen` or `person`. - `seen`: something the software does that the changed lines show. Ask which lines would show it. If none would, use another check. - `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. It proves only what it tests. - `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them, and the item says what the software does if they say yes. - `untouched`: files that must stay as they are. - A task with no check passes once all the work under it has. One that no code change shows, as «It comes with a test.», takes the command as its own check. Give each task about what the software does an item checked `seen`, even where commands cover it too. No review reads tests or documents: check those by a command, and never call them verified. Example `{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there are."},{"id":"W1","kind":"work","words":"The count follows each note added or removed.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","kind":"work","words":"The tests of the count pass.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}` · test_propose_text.ExampleTests

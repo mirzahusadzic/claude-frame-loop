@@ -98,7 +98,7 @@ export const rowsOf = (o: Open): RowView[] => {
     part.kind === 'question' ? shown(part.ask)
       : part.kind === 'read' ? `${extra ? LABELS.extra : ''}${shown(part.words)}` // its question stands under it
       : part.kind === 'open' ? `${LABELS.staysOpen}${withAsk(shown(part.words), LABELS.isOk)}`
-        : part.kind === 'risk' ? `${LABELS.riskRow}${withAsk(shown(part.words), LABELS.isOk)}`
+        : part.kind === 'risk' ? `${LABELS.risk}${withAsk(shown(part.words), LABELS.isOk)}`
         : `${LABELS.extra}${withAsk(shown(part.words), LABELS.keepIt)}`
   const lids = new Set(tasks.map(e => e.it.lid))
   const questions = pieces.flatMap(e => e.it.parts.flatMap((part, j) => (part.ask
@@ -189,8 +189,7 @@ export const rowsOf = (o: Open): RowView[] => {
   // a plan past the two a frame holds open: one question whether to add it, the open plans under d
   const beside = (o.beside ?? []).map(shown)
   if (beside.length) {
-    const text = beside.length > 2 ? LABELS.onePlanMore.replace('{n}', String(beside.length)) : LABELS.thirdPlan
-    rows.push({ ...row('b0', text, [], beside, true), beside })
+    rows.push({ ...row('b0', LABELS.onePlanMore.replace('{n}', String(beside.length)), [], beside, true), beside })
   }
   // Git filters the person never answered for: whether they may run, each with what it runs under d
   const filters = (o.filters ?? []).map(shown)
@@ -573,7 +572,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
 // The help list, each line wrapped to the pane with every line beginning under the list's first word.
 export const helpLines = (sc: Screen): string[] => sc.help.flatMap(line => wrap(line, sc.width - 1).map(piece => ` ${piece}`))
 // The close line under the help list: h is the host's Button, esc the host's own close.
-const helpClose = () => ` ${LABELS.keys.help} ${LABELS.keys.listClose} · ${LABELS.keys.esc} ${LABELS.keys.listClose}`
+const helpClose = () => ` ${LABELS.keys.help} ${LABELS.keys.close} · ${LABELS.keys.esc} ${LABELS.keys.close}`
 // The last lines as the pane draws them: the help list and its close line, or the keys that apply now.
 export const footLines = (sc: Screen): string[] => (sc.help.length ? [...helpLines(sc), helpClose()] : [` ${footerText(sc.foot)}`])
 // The last line in the pieces the pane lays out a cell in, each going whole to the next row where the row has no room

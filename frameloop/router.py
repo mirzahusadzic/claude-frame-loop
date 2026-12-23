@@ -20,6 +20,8 @@ MODEL = re.compile(r"[A-Za-z0-9][\w.@:-]*(?:/[\w.@:-]+)+")  # a model by the rou
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")  # how hard a model may be told to think
 OWN = re.compile(r"opus|sonnet|fable|haiku|claude-[a-z0-9][a-z0-9.-]*")  # a Claude model of the person's own sign-in
 OWN_EFFORTS = EFFORTS[2:]  # and how hard Claude Code lets one think
+OFFERED = ("opus", "sonnet", "fable")  # the ones the settings pane offers
+KEPT_OFF = ("endpoint", "provider-terms")  # what the router says of a model the data policy keeps from training
 ROLE = "review"  # the check a choice of a reviewer is kept under, so another check can have one of its own
 TOKEN = re.compile(r"CODEX_ROUTER_TOKEN=([a-f0-9]{64})")  # the one line of it read: the others hold providers' keys
 CALL_SECONDS = 120  # one call's own bound, or the turn's time left where that is shorter
@@ -48,6 +50,10 @@ class Named(NamedTuple):
     def routed(self) -> bool:
         return "/" in self.model
 
+    @property
+    def efforts(self) -> tuple:
+        return EFFORTS if self.routed else OWN_EFFORTS
+
 
 DEFAULT = Named("opus", "medium")  # who reviews until the person chooses: the Opus Claude Code gives their sign-in
 
@@ -57,8 +63,9 @@ def chosen(model: str, effort: Optional[str] = None) -> Optional[Named]:
     none said."""
     if not isinstance(model, str) or len(model) > 128:
         return None
-    formed, efforts = (MODEL, EFFORTS) if "/" in model else (OWN, OWN_EFFORTS)
-    return Named(model, effort) if formed.fullmatch(model) and effort in (None, *efforts) else None
+    named = Named(model, effort)
+    formed = (MODEL if named.routed else OWN).fullmatch(model)
+    return named if formed and effort in (None, *named.efforts) else None
 
 
 def written(named: Optional[Named]) -> str:
@@ -97,6 +104,21 @@ def unready(home: Path) -> Optional[str]:
     policies = able.get("dataPolicies") if isinstance(able, dict) else None
     fit = isinstance(policies, list) and DENY in policies and said.get("ok") is True and said.get("clientAuth") is True
     return None if fit else "unfit"
+
+
+def served(home: Path) -> tuple[list, Optional[str]]:
+    """The models the router says it serves that a review may be asked of, in its own order: each by a name a choice
+    can hold, and none it may train on or says nothing known of. With none, why, as `unready` says it."""
+    why, held = unready(home), token(home)
+    if why is not None or held is None:
+        return [], why or "missing"
+    try:
+        listed = _got("/v1/models", {"X-Codex-Router-Token": held}).get("data")
+        found = [each["id"] for each in listed if isinstance(each, dict) and each.get("training") in KEPT_OFF]
+    except (*_broken(), ValueError, AttributeError, TypeError, KeyError):
+        return [], "away"
+    names = list(dict.fromkeys(name for name in found if (named := chosen(name)) and named.routed))  # each once
+    return names, None if names else "failed"
 
 
 def order(home: Path, named: Named, asked: dict, seconds: float) -> bytes:
@@ -175,12 +197,12 @@ def _broken() -> tuple:
     return OSError, HTTPException
 
 
-def _got(path: str):
-    """What one of the router's own addresses that need no token answers, as JSON."""
+def _got(path: str, held: Optional[dict] = None):
+    """What one of the router's own addresses answers, as JSON, with its token in `held` where it asks for one."""
     line = _line(PORT, READY_SECONDS)
     try:
-        line.request("GET", path)
-        return json.loads(line.getresponse().read(ERROR_BYTES))
+        line.request("GET", path, headers=held or {})
+        return json.loads(line.getresponse().read(REPLY_BYTES))
     finally:
         line.close()
 

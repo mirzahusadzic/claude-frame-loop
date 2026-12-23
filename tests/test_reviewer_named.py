@@ -25,17 +25,23 @@ def stands(named):
 
 
 class ReviewerNamedTests(unittest.TestCase):
+    def now(self, scene):
+        """Who reviews, as the verb with no words answers it."""
+        code, said = scene.by_hand("reviewer")
+        self.assertEqual(code, 0)
+        return said["reviewer"]
+
     def test_the_persons_own_hand_names_a_model_and_brings_the_sessions_back(self):
         scene = Scene(self)
-        self.assertEqual(scene.by_hand("reviewer"), (0, stands(DEFAULT)))
+        self.assertEqual(self.now(scene), DEFAULT._asdict())
         self.assertEqual(
             scene.by_hand("reviewer", MODEL, "high"), (0, {**stands(NAMED), "said": words.reviewer_set(NAMED)})
         )
-        self.assertEqual((machine.reviewer(scene.where), scene.by_hand("reviewer")), (NAMED, (0, stands(NAMED))))
+        self.assertEqual((machine.reviewer(scene.where), self.now(scene)), (NAMED, NAMED._asdict()))
         plain = router.Named(SECOND)
         self.assertEqual(scene.by_hand("reviewer", SECOND)[1], {**stands(plain), "said": words.reviewer_set(plain)})
         self.assertEqual(scene.by_hand("reviewer", "session"), (0, {**stands(None), "said": words.reviewer_set(None)}))
-        self.assertEqual((machine.reviewer(scene.where), scene.by_hand("reviewer")), (None, (0, stands(None))))
+        self.assertEqual((machine.reviewer(scene.where), self.now(scene)), (None, None))
         self.assertIn("this session's own model", words.reviewer_set(None))
 
     def test_what_is_no_choice_is_refused_and_the_one_before_stands(self):

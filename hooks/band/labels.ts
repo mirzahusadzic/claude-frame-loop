@@ -54,8 +54,7 @@ export const LABELS = {
   // Each row says what it is first, numbered so a question shows the task it belongs to.
   extra: 'Extra: ',
   staysOpen: 'Stays open: ',
-  risk: 'A risk you take: ',
-  riskRow: 'Risk: ', // under «You take on by approving», which says the rest
+  risk: 'Risk: ', // under «You take on by approving», which says the rest
   keepIt: 'Keep it?',
   isOk: 'OK?',
   // What the session found, with no check, under the row resting on it and in Found; and what the person said that
@@ -68,7 +67,6 @@ export const LABELS = {
   leftOut: 'Left out: ',
   leftOutRows: '{n} rows you approved.', // several, asked in one question
   // a plan past the two a frame holds open: one question, the open plans under d
-  thirdPlan: 'Two plans are open already. Add this as a third?',
   onePlanMore: '{n} plans are open already. Add this one too?',
   gitFilters: 'Nothing is checked unless Git filters run here, as you. Let them run?', // a no is an answer: it builds
   // a plan laid out again to split a step held as too large to review: its smaller steps take that step's place
@@ -99,7 +97,6 @@ export const LABELS = {
     d: 'details',
     help: 'h',
     helpMeans: 'help',
-    listClose: 'close it',
     esc: 'esc',
     close: 'close',
     back: 'back, nothing sent',
@@ -129,7 +126,6 @@ export const LABELS = {
   waiting: 'a plan waits',
   opens: '/frame-loop opens it',
   answers: 'ctrl+x tab answers it',
-  takesBack: '/frame-loop answers it',
   emptyFirst: 'the prompt holds words: empty it, then /frame-loop answers it',
   changeSent: 'your change went to Claude',
   opensAgain: 'the plan comes back after its answer',
@@ -157,13 +153,20 @@ export const LABELS = {
   // While a run goes on: a frame of the spinner each second, how long it has run, and what it spends.
   spinner: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
   ended: 'ended · no answer',
-  usage: '/frame-loop · /frame-loop on · /frame-loop off',
+  usage: '/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings',
   // /frame-loop with nothing else to say and no proposal held: what is so, then the check where off.
   noPlan: 'no plan',
-  personOnly: 'frame-loop: switch · refused · the person’s alone, by /frame-loop on or /frame-loop off',
+  personOnly: 'frame-loop: on, off and settings · refused · the person’s alone',
   cannotRun: 'could not run',
   exitCode: 'exit code',
-  command: 'The frame here and its tension; on or off switches the check',
+  command: 'The frame here and its tension; on or off switches the check, settings picks who reviews',
+  // The settings pane: who reviews now, as the Python side says it, and for where; its two lists, the model and how hard
+  // it thinks; and Save, before which nothing changes.
+  here: 'in this project alone',
+  reviewer: 'reviewer',
+  thinks: 'thinks',
+  left: 'left to the model',
+  save: 'save',
   // What the session is told of the picker, which it alone reads.
   opened: 'frame-loop · picker: open in a pane of its own',
   pickerActs:
@@ -182,7 +185,6 @@ export const LABELS = {
   unapprovedTold:
     'frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with ' +
     'that change; one that drops it → withdraw it',
-  proposal: 'frame-loop · proposal',
   closedUnwritten: 'closed · nothing written',
   unplaced: 'not shown here',
   // The withdraw tool: the session's way to close a proposal at the person's word, and only there.
@@ -202,7 +204,6 @@ export const LABELS = {
   amendRow: 'Checked by a command now: ',
   withdrawn: 'withdrawn · nothing written',
   withdrawRefused: 'refused · no change of the person’s stands to proposal',
-  withdrawKept: 'kept',
   // Beside the prompt that lays a ledger out, where the band laid it under the request its plan was approved under.
   laidUnderApproved:
     'This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries ' +

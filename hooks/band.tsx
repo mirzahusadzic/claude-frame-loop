@@ -8,6 +8,8 @@ import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
 import { changeTold, closedTold, EMPTY, held, INPUT, paneKey, pickerLine, pickerTold, replacedTold, step, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
+import { picked, refusedOf, saves, settingsOf, settingsScreen, UNASKED } from './band/settings'
+import type { Pick } from './band/settings'
 import { closingOf, fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
 import { answeredBy, untilWritten } from './band/waits'
@@ -24,6 +26,8 @@ const AMEND_FIELDS = ['target', 'reason', 'check'] as const
 const FIELDS = ['title', 'items', 'order', 'reason'] // the ledger, as the session answers the prompt with it
 // The picker's pane: one, by this id, opened with the keyboard asked for, closed by esc as the person's own close.
 const PANE = 'picker'
+const SETTINGS = 'settings' // the settings pane, by its own id, so a picker open keeps its place beside it
+const SETTINGS_ROWS = 14 // the most it wants where inline: its lines, with one of its lists open
 // The one tone of what needs the person: the host's own for its "auto mode on" label. Nothing else is coloured, and
 // every state is told by its words alone.
 const ACCENT = 'autoAccept'
@@ -59,6 +63,8 @@ const witnessed = atom({ plugin: 'frame-loop', key: 'witness' } as const, { line
 const blocks = atom({ plugin: 'frame-loop', key: 'blocks' } as const, {} as Record<string, string[]>)
 // The person's answers that wait to be written, kept by the host so a reload of the module takes them up again.
 const answers = atom({ plugin: 'frame-loop', key: 'answers' } as const, {} as Record<string, Answer>, { shape: 'answers-1' })
+// The settings pane as the person has it open, their picks kept through a reload of this module.
+const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-1' })
 // The blocks this module placed, read by its render at once; and the module's load, so an id is never one placed
 // before a reload, whose row stands still.
 const placedHere = { rows: new Map<string, string[]>(), size_: 0 }
@@ -176,7 +182,7 @@ const keepSwitch = async ($: $, ran: Ran, at: string, root: string) => {
   if (w && at) await $.store.set(`${WORD}${at}`, { ...(await wordHeld($, at, root)), switch: w.switch })
 }
 const answeredAlone = (all: Record<string, Answer>, verb: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== verb))
-// The person's own on, off or filters answer, written at once or, while a call is out, as soon as it has ended, in the
+// The person's own on, off, filters or reviewer answer, written at once or, while a call is out, as soon as it has ended, in the
 // project it was typed in. While it waits the host keeps it, and `held` is one a reload of the module found there; asked
 // again it says when it was given, so the writer lets it go where the person gave a newer one in another window.
 const handed = async ($: $, verb: string, to: string, held?: Answer): Promise<Ran> => {
@@ -185,7 +191,7 @@ const handed = async ($: $, verb: string, to: string, held?: Answer): Promise<Ra
   let again = !!held
   const write = (stands: () => boolean) => inTurn(async () => {
     if (!stands()) return null
-    const wrote = await run($, verb, [to, ...(again ? ['--given', String(mine.at / 1000)] : [])], 15000, undefined, mine.root)
+    const wrote = await run($, verb, [...to.split(' '), ...(again ? ['--given', String(mine.at / 1000)] : [])], 15000, undefined, mine.root)
     again = true
     await keepSwitch($, wrote, mine.folder, mine.root) // an answer to filters gives no word
     await update($, answers, all => (waitFor(wrote) ? { ...all, [verb]: mine } : answeredAlone(all, verb)))
@@ -196,9 +202,9 @@ const handed = async ($: $, verb: string, to: string, held?: Answer): Promise<Ra
 }
 // An answer that waited, carried out since: the transcript says so, with the project's name where the session has left it.
 const landed = async ($: $, verb: string, ran: Ran, mine: Answer) => {
-  if (verb !== 'switch') return
+  if (verb === 'filters') return
   const home = mine.folder === (await here($))
-  if (home) await switchedTo($, ran)
+  if (home && verb === 'switch') await switchedTo($, ran)
   $.ui.log(answered(home ? saidOf(ran, verb) : `${saidOf(ran, verb)} · ${nameOf(mine.root)}`))
 }
 // What waited as the module was reloaded, taken up again.
@@ -218,6 +224,28 @@ const switchedTo = async ($: $, ran: Ran) => {
   await tick($)
   const o = (await read($, picker)).open
   if (o && !o.changed && !o.writing) await refresh($, o, was !== onNext)
+}
+// /frame-loop settings: who reviews and who could, asked of the Python side as it stands now, in a pane of its own with
+// the keyboard asked for. Answers who reviews now, or why the pane cannot open.
+const settingsOpen = async ($: $): Promise<string> => {
+  const ran = await run($, 'reviewer', [], 15000)
+  const s = settingsOf(ran)
+  if (!s) return saidOf(ran, 'reviewer')
+  await update($, settings, () => s)
+  await $.ui.open({ id: SETTINGS, title: `${LABELS.name} · ${LABELS.reviewer}`, focus: true, closeOnEscape: true,
+    backgroundColor: 'transparent', columns: MAX_WIDTH, rows: SETTINGS_ROWS }).catch(() => null)
+  return settingsScreen(s).now
+}
+// Save, the one press that changes who reviews: by the person's own hand, or once a call has ended, and the transcript
+// says who reviews now. One refused for good stands in the pane, their pick kept.
+const settingsSaved = async ($: $) => {
+  const to = saves(await read($, settings))
+  if (!to) return
+  const ran = await handed($, 'reviewer', to)
+  const waits = waitFor(ran)
+  if (ran.exitCode !== 0 && !waits) return void (await update($, settings, held => refusedOf(held, saidOf(ran, 'reviewer'))))
+  await $.ui.close({ id: SETTINGS }).catch(() => undefined)
+  $.ui.log(answered(waits || saidOf(ran, 'reviewer')))
 }
 const wordHeld = async ($: $, at = folder, root = rootAt): Promise<Word> => {
   const held = await $.store.get(`${WORD}${at}`)
@@ -702,7 +730,7 @@ export const register: Register = on => {
     const withdrawSchema = { type: 'object', properties: { id: { type: 'string', description: LABELS.withdrawId } }, required: ['id'] } as const
     await $.tool.register({ name: 'withdraw', description: LABELS.withdrawTool, inputSchema: withdrawSchema, isDeferred: false }).catch(() => undefined)
     await $.tool.register({ name: 'amend', description: LABELS.amendTool, inputSchema: AMEND_SCHEMA, isDeferred: false }).catch(() => undefined)
-    await $.command.register({ name: 'frame-loop', description: LABELS.command, argumentHint: '[on|off]' })
+    await $.command.register({ name: 'frame-loop', description: LABELS.command, argumentHint: '[on|off|settings]' })
     $.clock.every(1000, () => tick($))
     void takenUp($).catch(() => undefined)
     return next(e)
@@ -835,11 +863,11 @@ export const register: Register = on => {
   on('tool.call', { tool: WITHDRAW }, async ($, e) => {
     const id = String((e as unknown as { id?: unknown }).id ?? '')
     const o = (await read($, picker)).open
-    if (!o || !withdrawable(o) || (id && id !== o.id)) return { deny: faultLine('withdraw', `${LABELS.withdrawRefused} ${o?.id ?? id} · ${LABELS.withdrawKept}`) }
+    if (!o || !withdrawable(o) || (id && id !== o.id)) return { deny: faultLine('withdraw', `${LABELS.withdrawRefused} ${o?.id ?? id}`) }
     await dispatch($, { type: 'withdrawn' })
     await update($, fresh, () => true) // withdrawn at their word: the plan finished, and their next line starts afresh
     const after = pickerLine(await read($, picker)) // nothing where the picker holds no other
-    return { result: [`${LABELS.proposal} ${o.id}: ${LABELS.withdrawn}`, ...(after ? [`${LABELS.pickerNow} ${after}`] : [])].join('\n') }
+    return { result: [`${LABELS.name} · ${LABELS.pickerHolds} ${o.id}: ${LABELS.withdrawn}`, ...(after ? [`${LABELS.pickerNow} ${after}`] : [])].join('\n') }
   }).catch(() => ({ deny: faultLine('withdraw', LABELS.cannotRun) }))
 
   // /frame-loop: the whole state; asked by the person, it brings back the picker closed by esc, and draws a pane that
@@ -848,6 +876,7 @@ export const register: Register = on => {
     const c = commandOf(e.args ?? '', e.origin?.kind === 'composer' || e.origin?.kind === 'bridge')
     if (c.kind === 'say') return { text: answered(c.text) }
     if (!(await where($))) return { text: answered(whyNot) }
+    if (c.kind === 'settings') return { text: answered(await settingsOpen($)) }
     if (c.kind === 'switch') {
       if (checking && c.to === 'off') { // a check runs behind the prompt: it stops first, then the switch is theirs
         stoppedHere = true
@@ -1079,8 +1108,8 @@ export const register: Register = on => {
       ? [
           ...helpLines(sc).map((line, i) => <Text key={`h${i}`} dimColor>{line}</Text>),
           <Box key="help-close" flexWrap="wrap" paddingLeft={1}>
-            <Button key="key-h" plain dimColor hotkey="h" onPress={send({ type: 'help' })}>{LABELS.keys.listClose}</Button>
-            <Text key="help-esc" dimColor>{` · ${LABELS.keys.esc} ${LABELS.keys.listClose}`}</Text>
+            <Button key="key-h" plain dimColor hotkey="h" onPress={send({ type: 'help' })}>{LABELS.keys.close}</Button>
+            <Text key="help-esc" dimColor>{` · ${LABELS.keys.esc} ${LABELS.keys.close}`}</Text>
           </Box>,
         ]
       : [
@@ -1115,6 +1144,28 @@ export const register: Register = on => {
     )
   })
 
+  // The settings pane: who reviews now, the host's own two lists to pick from, and Save. A pick changes the pane alone,
+  // and esc closes it with who reviews as it was. Save has no letter of its own: a list that holds the keys takes every
+  // letter, so one drawn beside it would do nothing there.
+  on('ui.render', { component: 'Pane', requestId: SETTINGS }, async ($, e) => {
+    const s = await read($, settings)
+    const { Box, Button, Select, Text } = $.ui.resolve(e)
+    if (!s.choices.length) return <Box />
+    const sc = settingsScreen(s)
+    const pick = (to: Pick) => void update($, settings, held => picked(held, to))
+    return (
+      <Box flexDirection="column" paddingLeft={1}>
+        <Text key="now" bold wrap="wrap">{sc.now}</Text>
+        {sc.router ? <Text key="router" color="warning" wrap="wrap">{sc.router}</Text> : null}
+        <Select key="model" label={LABELS.reviewer} autoFocus options={sc.models} value={sc.model} onSelect={model => pick({ model })} />
+        {sc.efforts.length ? <Select key="effort" label={LABELS.thinks} options={sc.efforts} value={sc.effort} onSelect={effort => pick({ effort })} /> : null}
+        {sc.refused ? <Text key="refused" color="warning" wrap="wrap">{sc.refused}</Text> : null}
+        {sc.model ? <Button key="save" onPress={() => void settingsSaved($)}>{LABELS.save}</Button> : null}
+        <Text key="keys" dimColor>{sc.keys}</Text>
+      </Box>
+    )
+  })
+
   // The band above the prompt: only what bears value. For an open picker, nothing but an alert, and one line where its
   // pane is not in front of them: closed by esc and how to reopen it, waiting undrawn or without the keyboard and what
   // opens it, or closed while the session answers their change. With no picker open: what runs, while a run goes on;
@@ -1139,7 +1190,7 @@ export const register: Register = on => {
     const alert = l.unapproved && l.alert === l.unapproved.said && !unapproved ? '' : alertOf(l)
     if (o) {
       const placed = where_.id === o.id ? where_.seat : ''
-      const away = placed === 'away' ? ((await read($, drafted)) ? LABELS.emptyFirst : LABELS.takesBack) : ''
+      const away = placed === 'away' ? ((await read($, drafted)) ? LABELS.emptyFirst : LABELS.opens) : ''
       const opens = o.aside ? LABELS.opens : placed === 'undrawn' ? LABELS.opens : placed === 'unheld' ? LABELS.answers : away
       const line = o.changed ? `${LABELS.name} · ${LABELS.changeSent} · ${LABELS.opensAgain}` : opens ? `${LABELS.name} · ${LABELS.waiting} · ${opens}` : ''
       const warned = unapproved || (w ? shown(w) : '') || alert

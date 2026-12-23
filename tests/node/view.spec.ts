@@ -352,7 +352,7 @@ test('h lists every key, wrapped under its first word, and there is no key that 
   assert.ok(help.length > LABELS.help.length) // a long key line wraps
   for (const line of help) assert.ok(/^ \S/.test(line), line) // every line begins under the list's first word
   assert.equal(help.join(' ').replace(/\s+/g, ' ').trim(), LABELS.help.join(' ').replace(/\s+/g, ' ').trim())
-  assert.deepEqual(lines.slice(-help.length - 1), [...help, ` ${LABELS.keys.help} ${LABELS.keys.listClose} · ${LABELS.keys.esc} ${LABELS.keys.listClose}`])
+  assert.deepEqual(lines.slice(-help.length - 1), [...help, ` ${LABELS.keys.help} ${LABELS.keys.close} · ${LABELS.keys.esc} ${LABELS.keys.close}`])
   assert.ok(!LABELS.help.some(h => h.startsWith('x ') || h.startsWith('? ')))
   assert.ok(footPieces(screen(opened(PLAN), 78, 'notes', '', false, true)).includes('h: help · ')) // a hotkey, not ?
   for (const state of [opened(PLAN), opened(PLAN, 'off')]) {
@@ -634,7 +634,7 @@ test('an unknown part asks to be taken as a risk you take, and its yes is told s
   const p = { ...PIECES_FILE, items: PIECES_FILE.items.map((it: any, n) => (n === 2 ? { ...it, ledger: { ...it.ledger, parts: it.ledger.parts.map(asRisk) } } : it)) }
   const o = opened(p)
   const row = rowsOf(o).find(r => r.id === 'c2p1')
-  assert.equal(row?.text, `   1b  ${LABELS.riskRow}add keeps every tag in order. ${LABELS.isOk}`) // under its heading
+  assert.equal(row?.text, `   1b  ${LABELS.risk}add keeps every tag in order. ${LABELS.isOk}`) // under its heading
   const yes = at(o, { type: 'go', stop: 'c2p1' }, { type: 'yes' })
   assert.deepEqual(answersTold(yes), [LABELS.answeredYes, `  1b  ${LABELS.risk}add keeps every tag in order.`]) // the risk said whole, with no heading
   assert.equal(withAsk('Is the order kept?', LABELS.isOk), 'Is the order kept?') // words that ask take no OK? after them

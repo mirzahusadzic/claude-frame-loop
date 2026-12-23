@@ -66,11 +66,11 @@ const again = (o: Open, beside: string[]) => at(o, { type: 'reshown', id: o.id, 
 
 test('a plan past two open ones is one question, the open plans under d, and a yes sends how many it is added beside', () => {
   const o = third(OPEN)
-  assert.deepEqual(asksOf(o), ['Two plans are open already. Add this as a third?'])
+  assert.deepEqual(asksOf(o), ['2 plans are open already. Add this one too?'])
   assert.ok(!drawn(o).some(line => line.includes(OPEN[0]!)))
   const whole = drawn({ ...o, details: 'b0' })
   for (const each of OPEN) assert.ok(whole.some(line => line.includes(each)), each)
-  assert.ok(whole.findIndex(line => line.includes(LABELS.decideTakes)) < whole.findIndex(line => line.includes('Two plans are open')))
+  assert.ok(whole.findIndex(line => line.includes(LABELS.decideTakes)) < whole.findIndex(line => line.includes('2 plans are open')))
   assert.equal(isOffered(o), false)
   const yes = at(o, { type: 'yes' })
   assert.equal(isOffered(yes), true)
@@ -82,7 +82,7 @@ test('a plan past two open ones is one question, the open plans under d, and a y
 test('a no to adding a third plan builds nothing and goes back to the session as any no does', () => {
   const no = at(third(OPEN), { type: 'no' })
   const sent = step({ open: no, waiting: [], told: [], ever: true, closing: '' }, { type: 'approve' }).effects
-  assert.deepEqual(sent, [{ kind: 'decline', text: [LABELS.noTo, '«Two plans are open already. Add this as a third?»'].join('\n') }])
+  assert.deepEqual(sent, [{ kind: 'decline', text: [LABELS.noTo, '«2 plans are open already. Add this one too?»'].join('\n') }])
 })
 
 test('a plan shown again with one more open drops the yes and stands on the question; as many open keep it', () => {

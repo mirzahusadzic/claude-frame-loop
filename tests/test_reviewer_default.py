@@ -93,7 +93,7 @@ class ReviewerDefaultTests(Asked):
             self.assertEqual(scene.by_hand("reviewer", *said), (2, words.usage()))
         said = scene.by_hand("reviewer", "sonnet", "low")[1]["said"]
         self.assertEqual(said, words.REVIEWER_SET.format(who="sonnet at low"))  # the router gets nothing of theirs
-        self.assertIn(words.REVIEWER_GETS, words.reviewer_set(router.Named(MODEL)))
+        self.assertIn("code to made-up", words.reviewer_set(router.Named(MODEL)))
 
 
 if __name__ == "__main__":

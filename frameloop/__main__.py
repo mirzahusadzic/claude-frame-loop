@@ -795,11 +795,25 @@ def reviewer(named: Optional[router.Named], given: Optional[float] = None) -> in
 
 
 def reviewer_named() -> int:
-    """Who reviews as it stands, for the settings pane to show."""
+    """Who reviews as it stands, and who could, for the settings pane to show: the person's own Claude models, the
+    session's among them, then each their router serves, or `router`, why it serves none."""
     project, refused = _project()
     if refused is not None:
         return _answer({**_named(None), "said": refused}, 1)
-    return _answer(_named(machine.reviewer(machine.folder(project))), 0)
+    where = machine.folder(project)
+    now, (served, why) = machine.reviewer(where), router.served(machine.home_of(where))
+    versioned = [now.model] if now and not now.routed and now.model not in router.OFFERED else []
+    offered = [*map(router.Named, [*versioned, *router.OFFERED]), None, *map(router.Named, served)]
+    choices = [
+        {
+            "model": each and each.model,
+            "said": words.reviewer_offered(each),
+            "efforts": list(each.efforts) if each else [],
+        }
+        for each in offered
+    ]
+    said = {"said": words.reviewer_set(now), "router": why and words.routed(why)}
+    return _answer({**_named(now), **said, "choices": choices}, 0)
 
 
 def _named(named: Optional[router.Named]) -> dict:

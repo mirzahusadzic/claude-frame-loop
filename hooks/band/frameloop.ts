@@ -76,7 +76,7 @@ export const shownOf = (ran: Ran, id: string): Shown | null => {
 export const shownNow = async (proposal: string) =>
   [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(proposal)))].map(b => b.toString(16).padStart(2, '0')).join('')
 
-const parsed = (ran: Ran): Record<string, unknown> | null => {
+export const parsed = (ran: Ran): Record<string, unknown> | null => {
   try {
     const v: unknown = JSON.parse(ran.stdout)
     return v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
@@ -228,9 +228,9 @@ export const requestOf = (gathered: string): string => {
 }
 
 // A stored file read back: whatever its shape, every text a string and every list a list.
-const str = (x: unknown): string =>
+export const str = (x: unknown): string =>
   typeof x === 'string' ? x : typeof x === 'number' || typeof x === 'boolean' ? String(x) : x == null ? '' : JSON.stringify(x)
-const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : [])
+export const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : [])
 const obj = (x: unknown): Record<string, unknown> => (x !== null && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {})
 // The ledger a plan was built from, each item by its id.
 type Ledger = Map<string, Record<string, unknown>>

@@ -114,15 +114,22 @@ export type Seat = { id: string; seat: '' | 'shown' | 'unheld' | 'undrawn' | 'aw
 // The prompt the band gave for the person's request, by session and that request: the digest `propose` answered.
 export type Laid = { session: string; asked: string; laid: string }
 
-// The person's own on, off or filters answers that wait to be written, by their verb: the newest of each, when it was
+// The person's own on, off, filters or reviewer answers that wait to be written, by their verb: the newest of each, when it was
 // given, and the project it was typed in, by its root and its machine folder.
 export type Answer = { to: string; at: number; root: string; folder: string }
+
+// The settings pane as the person has it open: who reviews now, as the Python side says it; why their router offers
+// nothing, '' where it does; each model they may pick, `session` the session's own, with what it says of itself and how
+// hard it may be told to think; the model and the effort picked, on screen alone until Save; and why Save was refused.
+export type Choice = { model: string; said: string; efforts: string[] }
+export type Offer = { now: string; router: string; choices: Choice[]; model: string; effort: string; refused: string }
 
 declare module 'claude-code' {
   interface PluginState {
     'frame-loop': {
       picker: Shaped<Picker>; live: string; witness: Shaped<Witness>; beat: number; asked: string; drafted: boolean; seat: Shaped<Seat>
       laid: Shaped<Laid>; fresh: boolean; approvedAsked: string; blocks: Record<string, string[]>; answers: Shaped<Record<string, Answer>>
+      settings: Shaped<Offer>
     }
   }
 }

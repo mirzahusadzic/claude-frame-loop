@@ -28,7 +28,7 @@ const legacyRowsOf = (o: Open): RowView[] => {
   const said = (part: Item['parts'][number]): string =>
     part.kind === 'question' ? shown(part.ask)
       : part.kind === 'open' ? `${LABELS.staysOpen}${withAsk(shown(part.words), LABELS.isOk)}`
-        : part.kind === 'risk' ? `${LABELS.riskRow}${withAsk(shown(part.words), LABELS.isOk)}`
+        : part.kind === 'risk' ? `${LABELS.risk}${withAsk(shown(part.words), LABELS.isOk)}`
         : `${LABELS.extra}${withAsk(shown(part.words), LABELS.keepIt)}`
   const lids = new Set(p.items.filter(it => it.owner === 'parts').map(it => it.lid))
   const questions = pieces.flatMap(e => e.it.parts.flatMap((part, j) => (part.ask

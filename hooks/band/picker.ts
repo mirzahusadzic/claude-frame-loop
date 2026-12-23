@@ -66,7 +66,7 @@ export { INPUT }
 type Step = { state: Picker; effects: Effect[] }
 
 // A closed proposal, as the session is told at its next prompt.
-export const closedTold = (id: string) => `${LABELS.proposal} ${id}: ${LABELS.closedUnwritten}`
+export const closedTold = (id: string) => `${LABELS.name} · ${LABELS.pickerHolds} ${id}: ${LABELS.closedUnwritten}`
 // The one a re-proposal took the place of, as the tool's answer and the session's next prompt say it.
 export const replacedTold = (id: string) => `${LABELS.replaced} ${id}${LABELS.replacedTail}`
 

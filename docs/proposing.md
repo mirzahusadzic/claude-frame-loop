@@ -235,7 +235,7 @@ back to the agent with OK, as any row you mark No does, but for the last: a no t
 | «Nothing here is planned for it. Leave it for later?» | The plan goes without it, and keeps it in Found. |
 | «Is reading the change enough for this row?» | The review reads the row. The agent had named no check for it. |
 | «Left out: 7 rows you approved. OK?» | They leave the plan. The first four stand under the question, and all of them under `d`. |
-| «Two plans are open already. Add this as a third?» | The plan is added beside them. |
+| «2 plans are open already. Add this one too?» | The plan is added beside them. |
 | «Nothing is checked unless Git filters run here, as you. Let them run?» | They run at each snapshot of this project from then on. What each runs stands under `d` (see [trust](trust.md#n34)). |
 
 Git filters are asked about once in a project. Your yes covers the commands you were shown, so where one changed before

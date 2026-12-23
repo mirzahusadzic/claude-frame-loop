@@ -645,7 +645,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "revision", "beside", "filters"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), what it revises (`proposal.revision`), and what the picker asks beside its rows: the open plans it would join and the Git filters nobody answered for. |
 | `approve <id or path> --ticked <n,…> --shown <digests> [--beside <n>] [--filters off\|<commands>]` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`; refused while a call is out or the lock held, it adds `busy`, and the picker's OK waits. A yes to filters is the JSON list of the commands shown; an amend whose plan moved is answered as `amend` answers, with exit code 1. |
 | `switch on\|off [--given <seconds>]`, `filters on\|off [--given <seconds>]` | `{"switch", "said", "word"}` and `{"filters", "said"}`; refused while a call is out or the lock held, each adds `busy` and `waits`, what the person reads of an answer that waits. |
-| `reviewer [session\|<model> [<effort>] [--given <seconds>]]` | `{"reviewer", "said"}`, `reviewer` null for the session's own model, else the `model` by its name, a slash in it for one of the router's, with its `effort` or null; refused as `switch` is. With no words, who reviews as it stands, writing nothing. |
+| `reviewer [session\|<model> [<effort>] [--given <seconds>]]` | `{"reviewer", "said"}`, `reviewer` null for the session's own model, else the `model` by its name, a slash in it for one of the router's, with its `effort` or null; refused as `switch` is. With no words, who reviews as it stands with `choices`, each its `model`, `said` and `efforts`, and `router`, why the router offers none; writing nothing. |
 | `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`; with nothing, `{"copies", "digests"}`, writing nothing. |
 | `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts", "faults", "tasks", "check", "waits"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither, and `check`, the person's own switch at once, is said only where there is no row (`__main__._check_said`). |
 | `stop <session id>` | `{"stopping"}`: where the session's check runs behind the prompt, the mark it halts at as at the person's off; never refused while a call is out. |
@@ -677,6 +677,7 @@ What the hooks write for the band at each event, and what `line` answers from it
 
 These keep [the picker and its keys](docs/proposing.md#the-picker) and [a change at the prompt](docs/proposing.md#n7); the page tells what each shows, and these the code that keeps it.
 
+- **The settings pane** is a pane of its own beside the picker's, by `/frame-loop settings` and the person's hand alone (`band.tsx`'s `settingsOpen`). `settings.ts` holds it as pure functions: a pick changes the pane alone, and only Save asks the verb `reviewer`.
 - **The picker is pure.** `picker.ts` is `(state, event) -> (state, effects)`, `band.tsx` carries the effects out, and `view.ts` draws plain pieces, each made safe to draw (`view.paneScreen`).
 
 #### What the picker shows
@@ -795,7 +796,8 @@ Which file holds what, and the names to look for.
 | `hooks/band/view.ts` | What the picker shows: `paneScreen`, `groupRows`, `groupCount`, `groupsOf`, `fit`, `pageTo`, `heightOf`, `plain`. |
 | `hooks/band/cells.ts` | Text measured in a terminal's cells: `cells`, `chars`, `tailIn`, `padTo`, and the table `frameloop/cells.py` holds too. |
 | `hooks/band/line.ts` | The line above the prompt, and the `/frame-loop` command. |
-| `hooks/band/waits.ts` | The person's on, off or filters answer that waits for a call to end, asked again until it is written. |
+| `hooks/band/settings.ts` | The settings pane: who reviews, the two lists to pick from, and the words Save gives the hand. |
+| `hooks/band/waits.ts` | The person's on, off, filters or reviewer answer that waits for a call to end, asked again until it is written. |
 | `hooks/band/frameloop.ts` | Each verb's arguments, and each answer and file read back. |
 | `hooks/band/labels.ts` | Every fixed word of the band, and the `propose` tool's schema. |
 | `types/index.d.ts` | The band's state, as the manifest names it. |
@@ -840,6 +842,8 @@ What is easy to get wrong, and what breaks when it is.
 | An older pass | A step digest must be made as the release before made it, `ledger.made_step` and `words.NOT_SO` byte for byte, or every row that passed there is asked again. `tests/records/` holds folders that release left. |
 | The groups' keys | The host gives a pane no left or right key, so the groups take the digits, as the numbered tabs of a terminal's tools, each a Button of the bar, which the host draws as `1: Decide`, its own colon. A row's number is a name and never a key, which a plain test holds. |
 | The keyboard and the pane | The host grants `focus` only while the prompt has the keys over an empty composer, so a pane opened from a press, from ctrl+x tab or over text in the prompt opens without them (`seat` `unheld`). A typed `/frame-loop` opens it with them, and a key that is no hotkey hands them to the prompt with no event (`Pane.isFocused`). |
+| A list and letters | A host's `Select` that holds the keys takes every letter, past any hotkey and any `ui.key` hook. So the settings pane draws no letter: Save is a Button on the tab ring. |
+| A type's name | A name in `declare module 'claude-code'` is the host's own first, so a type of ours called `Settings` read as the host's there. Name it otherwise. |
 | The ring | A `$.ui.focus` asked inside a `ui.focus` hook does not land, so `ringTo` asks again after `$.clock.sleep(60)`. The host keeps its place by position, so every `focus` effect waits for a drawing made after its event, and `h` or `d` takes the same road. |
 | A tall pane | The arrows move the host's ring only while the drawing fits the pane's body, else they raise `ui.scroll`. So `view.fit` never draws more than `bodyRows`, counting the wrapped header and keys line (`footPieces`), with the field typed in shown where a row is taller than the window, and the `ui.scroll` hook turns arrows, a wheel and page keys into moves. |
 | Esc in the line | An `Input` hands the keys back at esc, and `closeOnEscape` makes that the person's close. The `ui.close` hook answers `{ value: undefined }` to keep the pane, and `regain` opens it again with `focus`. |

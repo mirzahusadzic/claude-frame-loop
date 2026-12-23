@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import { shownNow } from '../hooks/band/frameloop'
 import { LABELS } from '../hooks/band/labels'
-import { CLOSING_SECONDS, STALE_SECONDS } from '../hooks/band/line'
+import { answered, CLOSING_SECONDS, STALE_SECONDS } from '../hooks/band/line'
 import { closedTold, INPUT } from '../hooks/band/picker'
 
 // The shell, through the engine's own kit (`claude plugin test .`). Each hook here stands for the engine.
@@ -69,10 +69,19 @@ type Given = {
   newer?: 'on' | 'off' // the person's newer answer, from another window, which one that waited finds
   left?: Record<string, unknown> // the answers that waited as the band's module was reloaded
   locked?: number // this many looks with a word are refused, as a hook's write holds the watch's lock a moment
+  router?: string // why the person’s router offers no model, nothing where it does
+  refuses?: boolean // a choice of who reviews is refused for good, as inside a hook
 }
 // Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
 const pause = (ms: number) => new Promise<void>(done => (globalThis as any).setTimeout(done, ms))
 const ok = (out: unknown, exitCode = 0): { value: Ran } => ({ value: { exitCode, stdout: JSON.stringify(out), stderr: '' } })
+
+// What the verb with no words offers the settings pane: Claude's own, the session's and one of the router's.
+const CHOICES = [
+  { model: 'opus', said: 'opus · code to Anthropic · your Claude sign-in pays', efforts: ['low', 'medium', 'high'] },
+  { model: null, said: 'this session’s own model · code to Anthropic · your Claude sign-in pays', efforts: [] },
+  { model: 'openrouter/made-up/large', said: 'openrouter/made-up/large · code to made-up · your router pays', efforts: ['low', 'medium', 'high'] },
+]
 
 const world = async ($: any, on: any, given: Given = {}) => {
   const seen = {
@@ -88,6 +97,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     refusing: given.refusing ?? '', // the sentence `propose` refuses with now, none where it keeps the ledger
     taken: given.check ?? 'on', // the switch as the last prompt's hook took it
     answers: undefined as unknown, // the answers that wait, as the host keeps them
+    reviewer: { model: 'opus', effort: 'medium' } as { model: string; effort: string | null } | null, // who reviews now
   }
   const inside = (path: string) => {
     if (path.startsWith('/made-up/')) return
@@ -151,6 +161,14 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (given.approve) return { value: await given.approve() }
       seen.copies = { ...seen.copies, 'approved.json': `ticks-${seen.ran.length}` } // the writer wrote them
       return ok({ written: ['.frame/frame.json'], approved: 2, said: 'I approved 2 rows.', word: seen.copies })
+    }
+    if (verb === 'reviewer') { // who reviews, and who could; or the person's choice, written, refused or waiting
+      const waits = args.length ? given.calls?.() : ''
+      if (waits) return ok({ reviewer: seen.reviewer, said: 'frame-loop: reviewer · refused · a Bash call is out', busy: true, waits }, 1)
+      if (args.length && given.refuses) return ok({ reviewer: seen.reviewer, said: 'frame-loop: reviewer · refused · inside a hook' }, 1)
+      if (args.length) seen.reviewer = args[0] === 'session' ? null : { model: args[0] ?? '', effort: args[1] ?? null }
+      const who = seen.reviewer ? [seen.reviewer.model, seen.reviewer.effort].filter(Boolean).join(' at ') : 'this session’s own model'
+      return ok({ reviewer: seen.reviewer, said: `frame-loop: reviewer · ${who}`, ...(args.length ? {} : { router: given.router ?? null, choices: CHOICES }) })
     }
     if (verb === 'filters') return ok({ filters: args[0], said: 'Git filters are not trusted.' })
     if (verb === 'stop') return ok({ stopping: true }) // the person's off, asked of the check behind the prompt
@@ -587,7 +605,7 @@ test('an OK refused as more plans stand open now asks whether to add this one, a
   await clock.settle()
   await first.ui.unmount()
   const asked = await pane($)
-  expect(asked.lines.some((l: string) => l.includes(LABELS.thirdPlan))).toBe(true)
+  expect(asked.lines.some((l: string) => l.includes(LABELS.onePlanMore.replace('{n}', '2')))).toBe(true)
   expect(asked.lines.join('\n')).not.toContain('The frame is full') // the question stands in the refusal's place
   expect((await asked.ui.find({ key: 'b0' }))?.props.autoFocus).toBe(true)
   await asked.ui.press({ key: 'key-y' })
@@ -1165,6 +1183,92 @@ test('/frame-loop tells a standing fault of several lines a line a row, never ru
   expect(said).not.toContain('⏎')
 })
 
+// The settings pane as drawn: its tree, each part of it by its key, and each line's text.
+const settingsPane = async ($: any) => {
+  const ui = await $.ui.mount({ ...PANE, requestId: 'settings', surface: 'terminal' })
+  const drawn = async () => {
+    const tree = await ui.drawn()
+    const parts = Object.fromEntries((tree.children ?? []).filter(Boolean).map((child: any) => [child.key ?? child.props?.key ?? child.type, child]))
+    return { tree, parts, text: flat(tree), lists: (tree.children ?? []).filter((child: any) => child?.type === 'Select').map((child: any) => child.props) }
+  }
+  return { ui, drawn }
+}
+const chosen = (seen: any) => seen.ran.filter((a: string[]) => a[1] === 'reviewer' && a.length > 2).map((a: string[]) => a.slice(2))
+
+test('/frame-loop settings opens a pane of who reviews and who could, and only Save changes it', async ($, on) => {
+  const { seen, clock } = await world($, on)
+  const said_ = (await $.command.run(typed('settings'))).text
+  expect(said_).toBe(`reviewer · opus at medium · ${LABELS.here}`)
+  expect(seen.opened.at(-1)).toMatchObject({ id: 'settings', title: `${LABELS.name} · ${LABELS.reviewer}`, focus: true, closeOnEscape: true })
+  const { ui, drawn } = await settingsPane($)
+  const first = await drawn()
+  expect(first.text).toContain(said_)
+  expect(first.lists.map((l: any) => [l.label, l.value, l.options.map((o: any) => o.value)])).toEqual([
+    [LABELS.reviewer, 'opus', ['opus', 'session', 'openrouter/made-up/large']], [LABELS.thinks, 'medium', ['-', 'low', 'medium', 'high']]])
+  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  await ui.select({ key: 'effort', value: 'high' })
+  await clock.settle()
+  const then = await drawn()
+  expect(then.lists.map((l: any) => l.value)).toEqual(['openrouter/made-up/large', 'high'])
+  expect(then.text).toContain(said_) // who reviews is as it was, on screen and by the hand
+  expect(chosen(seen)).toEqual([])
+  expect(then.parts.save?.props?.hotkey).toBeUndefined() // the host gives a list that holds the keys every letter
+  await ui.press({ key: 'save' })
+  await clock.settle()
+  expect(chosen(seen)).toEqual([['openrouter/made-up/large', 'high']])
+  expect([seen.closed, seen.logs.at(-1)]).toEqual([1, 'reviewer · openrouter/made-up/large at high'])
+  await ui.unmount()
+  for (const kind of ['plugin', 'sdk', 'peer']) expect((await $.command.run(typed('settings', kind))).text).toBe(answered(LABELS.personOnly))
+  expect(seen.opened.length).toBe(1)
+})
+
+test('with no router the settings pane says so, and a choice it does not offer now leaves nothing to save', async ($, on) => {
+  const { seen } = await world($, on, { router: 'router not installed' })
+  seen.reviewer = { model: 'openrouter/made-up/gone', effort: 'high' }
+  await $.command.run(typed('settings'))
+  const { ui, drawn } = await settingsPane($)
+  const first = await drawn()
+  expect(first.text).toContain('router not installed')
+  expect(first.text).toContain('openrouter/made-up/gone at high')
+  expect(first.lists.length).toBe(1)
+  expect(first.text).not.toContain(LABELS.save)
+  await ui.select({ key: 'model', value: 'session' })
+  expect((await drawn()).lists.length).toBe(1) // the session's own thinks as the session does
+  await ui.press({ key: 'save' })
+  expect(chosen(seen)).toEqual([['session']])
+  await ui.unmount()
+})
+
+test('a Save refused for good stands in the pane with the pick kept', async ($, on) => {
+  const { seen } = await world($, on, { refuses: true })
+  await $.command.run(typed('settings'))
+  const { ui, drawn } = await settingsPane($)
+  await ui.select({ key: 'effort', value: 'low' })
+  await ui.press({ key: 'save' })
+  const then = await drawn()
+  expect(then.text).toContain('reviewer · refused · inside a hook')
+  expect([then.lists[1].value, seen.closed]).toEqual(['low', 0])
+  await ui.unmount()
+})
+
+test('a Save while a call is out closes the pane, says what it waits for, and says who reviews once it is written', async ($, on) => {
+  let out = 2
+  const waits = 'frame-loop: reviewer opus at low · waits for a Bash call to end'
+  const { seen, clock } = await world($, on, { calls: () => (out-- > 0 ? waits : '') })
+  await $.command.run(typed('settings'))
+  const { ui } = await settingsPane($)
+  await ui.select({ key: 'effort', value: 'low' })
+  await ui.press({ key: 'save' })
+  await clock.settle()
+  expect([seen.closed, seen.logs.at(-1)]).toEqual([1, answered(waits)])
+  expect(seen.reviewer).toEqual({ model: 'opus', effort: 'medium' })
+  await clock.advance(10_000)
+  expect(seen.reviewer).toEqual({ model: 'opus', effort: 'low' })
+  expect(chosen(seen).at(-1).slice(0, 3)).toEqual(['opus', 'low', '--given'])
+  expect(seen.logs.at(-1)).toBe('reviewer · opus at low')
+  await ui.unmount()
+})
+
 test('/frame-loop on and off are the person’s own: run by anyone else, nothing switches', async ($, on) => {
   const { seen } = await world($, on)
   for (const kind of ['plugin', 'sdk', 'peer']) expect((await $.command.run(typed('on', kind))).text).toBe(LABELS.personOnly.replace(`${LABELS.name}: `, ''))
@@ -1298,7 +1402,7 @@ test('h opens the key list; h again closes it on the same mark, whose enter appr
   expect(seen.uiCalls.slice(first)[0]).toBe('panes')
   expect((await held.ui.find({ key: 'ok' }))?.props.autoFocus).toBe(true)
   expect((await held.ui.find({ key: 'key-h' }))?.props.hotkey).toBe('h') // the list's own h closes it
-  expect(linesOf(await held.ui.drawn()).at(-1)).toBe(` ${LABELS.keys.listClose} · ${LABELS.keys.esc} ${LABELS.keys.listClose}`)
+  expect(linesOf(await held.ui.drawn()).at(-1)).toBe(` ${LABELS.keys.close} · ${LABELS.keys.esc} ${LABELS.keys.close}`)
   const second = seen.uiCalls.length
   const again = seen.paneChecks
   await held.ui.press({ key: 'key-h' })
@@ -1690,11 +1794,11 @@ test('the session withdraws a proposal only at their word: refused without a cha
   const { seen, propose } = await world($, on)
   await propose()
   const refused = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
-  expect(refused).toEqual({ deny: 'frame-loop: withdraw · refused · no change of the person’s stands to proposal p1 · kept' })
+  expect(refused).toEqual({ deny: 'frame-loop: withdraw · refused · no change of the person’s stands to proposal p1' })
   expect(leftOf((await look($)).lines)).toBe(1)
   await $.prompt.submit(said('drop it, I changed my mind'))
   const done = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
-  expect(done.result).toBe(`${LABELS.proposal} p1: ${LABELS.withdrawn}`) // the picker holds no other: nothing of it
+  expect(done.result).toBe(`${LABELS.name} · ${LABELS.pickerHolds} p1: ${LABELS.withdrawn}`) // the picker holds no other: nothing of it
   expect((await peek($)).text).toBe('')
   expect(seen.up).toBe(false)
   expect(verbs(seen)).not.toContain('approve')
@@ -1787,7 +1891,7 @@ test('a pane that held the keyboard and lost it: the band says /frame-loop answe
   expect((await peek($)).text).toBe('') // the pane holds the keys: nothing to say
   seen.holding = false // a key that is no hotkey handed the keys to the host's prompt
   await clock.advance(1000)
-  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.takesBack}`)
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.opens}`)
   await ($.prompt as any).edit({ text: '', cursor: 0, start: 0, end: 0, inputText: 'yes', origin: { kind: 'composer' } }).catch(() => undefined)
   expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.emptyFirst}`) // the host gives no keys over words
   seen.holding = true
@@ -1858,7 +1962,7 @@ test('files changed while a proposal waits: the failure stands under the pane’
   await $.prompt.submit(said('drop it')) // their change, and the session withdraws it at their word
   await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
   expect((await peek($)).text).not.toContain('failed')
-  expect((await $.prompt.submit(said('ok'))).context).toEqual([`${LABELS.proposal} p1: ${LABELS.closedUnwritten}`])
+  expect((await $.prompt.submit(said('ok'))).context).toEqual([`${LABELS.name} · ${LABELS.pickerHolds} p1: ${LABELS.closedUnwritten}`])
   expect(seen.lookArgs.at(-1)).toEqual(['--session', 's1', '--waiting', ''])
 })
 
@@ -1996,8 +2100,8 @@ test('the /frame-loop command says what it does where the host lists it', async 
   await clock.settle()
   const command = seen.commands.find((c: any) => c.name === 'frame-loop')
   expect(command?.description).toBe(LABELS.command)
-  expect(LABELS.command).toBe('The frame here and its tension; on or off switches the check')
-  expect(command?.argumentHint).toBe('[on|off]')
+  expect(LABELS.command).toBe('The frame here and its tension; on or off switches the check, settings picks who reviews')
+  expect(command?.argumentHint).toBe('[on|off|settings]')
 })
 
 // A block a turn's end placed in the transcript, as the terminal is handed its row to draw: the tree, and each of its

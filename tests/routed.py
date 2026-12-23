@@ -45,7 +45,7 @@ class Router:
 
     def __init__(self, test, *answers, health=FIT, models=(), held=TOKEN):
         self.answers, self.health, self.models = list(answers) or ["yes"], health, models
-        self.asked, self.paths = [], []
+        self.asked, self.paths, self.listed = [], [], None  # `listed`: the list of models by its very bytes
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.server.daemon_threads, self.server.block_on_close = True, False
         self.server.handle_error = lambda *_: None  # a caller that hung up, as one stopped does
@@ -76,7 +76,8 @@ class Router:
 
             def do_GET(self):
                 stand_in.paths.append((self.path, self.headers.get("X-Codex-Router-Token")))
-                said = stand_in.health if self.path == "/health" else {"object": "list", "data": list(stand_in.models)}
+                listed = stand_in.listed or {"object": "list", "data": list(stand_in.models)}
+                said = stand_in.health if self.path == "/health" else listed
                 self.reply(200, said if isinstance(said, bytes) else json.dumps(said).encode())
 
             def do_POST(self):
