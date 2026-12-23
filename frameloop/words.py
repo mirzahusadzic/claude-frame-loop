@@ -717,6 +717,7 @@ MENDS = {
     "one-go": "checked in one go, no longer to be opened",
     "path": "its path is now {path}",
     "once": "sent twice, kept once",
+    "rule": "now the check of «{task}», in its words",
     "id": "its id is now {id}",
     "rests": "now rests on {link}",
     "nothing": "no longer rests on {id}, a name nothing here has",

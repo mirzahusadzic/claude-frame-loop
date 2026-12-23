@@ -511,6 +511,7 @@ its check is read without {names}, of no use to it
 checked in one go, no longer to be opened
 its path is now {path}
 sent twice, kept once
+now the check of «{task}», in its words
 its id is now {id}
 now rests on {link}
 no longer rests on {id}, a name nothing here has

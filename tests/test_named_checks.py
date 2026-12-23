@@ -49,7 +49,12 @@ class NamedChecksTests(unittest.TestCase):
         self.assertEqual([(each["words"], each["untouched"]) for each in held["holds"]], [(KEPT, ["README.md"])])
         self.assertEqual(held["holds"][0]["ledger"]["provenance"], "declared")
         self.assertEqual((held["found"], ledger.put_off(held)), ([], {}))  # so the picker asks nothing of it
-        self.assertEqual(told, [words.mended(KEPT, "how", how="untouched"), words.mended(RULE, "once")])
+        self.assertEqual(told, [words.mended(KEPT, "how", how="untouched"), words.mended(RULE, "rule", task=KEPT)])
+        self.assertIn(f"«{KEPT}»", told[1])  # nothing was sent twice, and which check holds it now is named
+        licence = "The licence stays as it is."
+        shared = {**rules[0], "rests": [on_item("T2"), on_item("T3")]}
+        _, told, _ = self.sent(base(declared("T2", KEPT), declared("T3", licence), shared))  # one rule for two tasks
+        self.assertEqual(told[1::2], [words.mended(RULE, "rule", task=each) for each in (KEPT, licence)])
         both = [*rules, rested("W3", "The licence stays.", by_paths("It stays.", ["LICENSE", "README.md"]), "F1")]
         about = entry("F1", "The licence is a page too.", None, [on_item("T2")], "evidence", "source_supported")
         _, told, held = self.sent(base(declared("T2", KEPT), about, *both))  # a rule more, that rests on it further off

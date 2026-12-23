@@ -300,6 +300,7 @@ its check is read without {names}, of no use to it · unassigned
 checked in one go, no longer to be opened · unassigned
 its path is now {path} · unassigned
 sent twice, kept once · test_passage.SlipTests
+now the check of «{task}», in its words · unassigned
 its id is now {id} · unassigned
 now rests on {link} · unassigned
 no longer rests on {id}, a name nothing here has · unassigned

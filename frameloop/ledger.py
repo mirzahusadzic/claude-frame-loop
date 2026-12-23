@@ -685,9 +685,9 @@ def ruled(draft: dict, tasks: list) -> tuple[dict, list, list[str]]:
         given[ident] = {**rules[0]["check"], "words": said, **({"paths": list(dict.fromkeys(paths))} if paths else {})}
         told.append(words.mended(said, "how", how=given[ident]["how"]))
         for rule in rules:
-            if not declared(rule) and rule["id"] not in gone:
-                gone[rule["id"]] = ident
-                told.append(words.mended(rule["words"], "once"))
+            if not declared(rule):
+                gone.setdefault(rule["id"], ident)
+                told.append(words.mended(rule["words"], "rule", task=said))
 
     def item(each: dict) -> dict:
         rests = [{**ref, "id": gone[ref["id"]]} if ref.get("id") in gone else ref for ref in each["rests"]]
