@@ -22,7 +22,7 @@ import re
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator, NamedTuple, Optional
+from typing import Iterable, Iterator, NamedTuple, Optional
 
 from frameloop import approval, claims, host, machine
 
@@ -668,13 +668,14 @@ def _opened(where: Path, project: Path, session: str, call: str, tool: str) -> t
     anchors = _anchors(where, session, held if how == "ok" else None)
     if how == "ok" and not (_anchored(held, anchors) and _licensed(held, anchors)):
         how = "broken"
-    if how == "absent" and (anchors or _records(where)):
+    if how == "absent" and (anchors or _records(where)) or how == "ok" and _begun_by_look(where, held):
         how = "broken"  # a watch gone beside records it kept: never a silent first look
     if how == "ok":
         if _looked(held):  # the band's look put the copies back; the next event keeps them as the word
             filters = held["kept"].get("filters") == "on"
             held["kept"] = _kept_of(_found(where)._replace(filters=filters), held["kept"]["upto"])
-            held["files"] = files(where, project)
+            # Of the files, only what the look put back is taken as it stands, by its own entry (`_changed`): every
+            # other stays as the tool last recorded it, so another hand's change before the look is still told.
         return held, []
     fresh = _empty()
     fresh["files"] = files(where, project)
@@ -704,9 +705,19 @@ def _looked(held: Optional[dict]) -> bool:
     return entry.get("by") == "hand" and entry.get("look") is True and not entry.get("during")
 
 
-def _records(where: Path) -> bool:
-    """Whether the machine folder holds any record the tool keeps beside its watch, as no first look finds it."""
-    if any(os.path.lexists(where / name) for name in machine.WATCHED):
+def _begun_by_look(where: Path, held: dict) -> bool:
+    """Whether the band's looks alone began this watch beside records they did not write: the one that kept those
+    records is gone. A chain that dropped its first entry, as many looks in a row make it, tells no beginning."""
+    entries = held["chain"].values()
+    if "0" not in held["chain"] or not all(entry.get("look") for entry in entries):
+        return False
+    return _records(where, {name for entry in entries for name in entry["wrote"]})
+
+
+def _records(where: Path, but: Iterable[str] = ()) -> bool:
+    """Whether the machine folder holds any record the tool keeps beside its watch, as no first look finds it, none
+    of those named in `but`."""
+    if any(os.path.lexists(where / name) for name in machine.WATCHED if name not in but):
         return True
     for folder in (machine.READINGS_DIR, machine.REVIEWS):
         try:

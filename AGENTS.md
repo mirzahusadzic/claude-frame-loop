@@ -567,8 +567,8 @@ These keep a record's decisions to the bytes its own hook wrote.
 - **A watch before the bytes.** An older watch takes each record unchanged from its files state once, without a read taking the lock. A machine folder copied whole moves every machine file's entry together; the next hook write records those bytes.
 - **Rows by digest.** A log row is told, or taken as a marker, only where the watch recorded its digest (`watch.ROWS`). A log anchor is read only where that row's digest was recorded.
 - **No look.** A hook's entry is no look, so `watch.close` takes no change it finds as the event's own.
-- **The band's look** is silent to the hooks, puts the copies back but never the record, and keeps under `waiting` the proposals its picker held.
-- **A broken watch,** gone, cut short or rewritten, is told and never a first look. Its ticks and switch count for nothing from a live file or a log row alone; the band's look records the copies again (`watch._looked`), and with no watch at all the first look takes copies but never filter trust.
+- **The band's look** is silent to the hooks, puts the copies back but never the record, and keeps under `waiting` the proposals its picker held. Another hand's change it finds and does not put back is told by the next hook (`watch._opened`).
+- **A broken watch,** gone, cut short, rewritten, or begun by the band's looks alone beside records they did not write (`watch._begun_by_look`), is told and never a first look. Its ticks and switch count for nothing from a live file or a log row alone; the band's look records the copies again (`watch._looked`), and with no watch at all the first look takes copies but never filter trust.
 
 #### The watch's word and its bounds
 
