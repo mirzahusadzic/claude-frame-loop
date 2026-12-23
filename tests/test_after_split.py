@@ -3,6 +3,7 @@ they are reviewed as its change, and no line of a step still in the plan goes wi
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import difflib
 import unittest
 from unittest import mock
 
@@ -11,9 +12,10 @@ from test_footprint import handle_for
 from test_passage import begun, edit, mark, over, prompted, sent
 from test_unreviewed import NORTH, SOUTH, approved, offered, split_plan, table
 
-from frameloop import claims, review
+from frameloop import claims, piece, review
 
 LINES = 90
+MATCHER = difflib.SequenceMatcher
 FIND = "def find(word):\n    return word\n"
 
 
@@ -94,6 +96,35 @@ class AfterSplitTests(unittest.TestCase):
         for each in (*frame["claims"], *frame["holds"], *frame.get("found", ())):
             each["plan"] = "another"
         self.assertEqual(claims.dropped_steps(scene.project, frame), set())
+
+    def less(self, texts) -> tuple:
+        """What stays of the first of `texts`, all a dropped step's, where the work went over the others, and how many
+        lines were compared to tell."""
+        sizes = []
+
+        def compared(junk, one, other, autojunk=True):
+            sizes.append(min(len(one), len(other)))
+            return MATCHER(junk, one, other, autojunk=autojunk)
+
+        with (
+            mock.patch.object(piece.difflib, "SequenceMatcher", compared),
+            mock.patch.object(piece.work, "lines", lambda project, where, tree, path: texts[int(tree)]),
+            mock.patch.object(piece.work, "entries", lambda *given: {"notes.py": ("100644", "0")}),
+            mock.patch.object(piece.work, "blob", lambda project, where, text: text),
+            mock.patch.object(piece.work, "rewritten", lambda project, where, tree, files: files),
+        ):
+            owners = piece.Owners({"notes.py": ["dropped"] * len(texts[0])})
+            trees = tuple(str(n) for n in range(1, len(texts)))
+            files = piece._less(None, None, owners, "0", trees, frozenset({"dropped"}))
+        return (files["notes.py"] or ("", ""))[1].splitlines(True), sum(sizes)
+
+    def test_what_was_set_aside_is_found_by_comparing_only_what_differs(self):
+        old = [f"note_{n % 7} = 1\n" for n in range(600)]
+        middle = [[*old[: 300 - cut], *old[300 + cut :]] for cut in (50, 100, 150)]
+        self.assertEqual(self.less([old, *middle]), (middle[-1], 0))  # set aside bit by bit
+        self.assertEqual(
+            self.less([old, [], old[:200], old[:400]]), ([], 0)
+        )  # at once, and made again in several edits
 
 
 if __name__ == "__main__":

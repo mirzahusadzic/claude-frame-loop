@@ -1099,18 +1099,28 @@ def _less(project: Path, where: Path, owners: Owners, tree: str, over: tuple, go
             continue
         if old == work.UNREAD or len(old) != len(tags):
             continue
+        theirs, out = {n for n, tag in enumerate(tags) if tag in gone}, set()
         texts = [text for text in (work.lines(project, where, each, path) for each in over) if text != work.UNREAD]
-        out = {
-            n
-            for text in texts
-            for kind, i1, i2, _, _ in difflib.SequenceMatcher(None, old, text, autojunk=False).get_opcodes()
-            for n in (range(i1, i2) if kind != "equal" else ())
-            if tags[n] in gone
-        }
+        for text in sorted(texts, key=len):  # the least first: once each of their lines was out, no more is compared
+            out |= _missing(old, text) & theirs
+            if out == theirs:
+                break
         if out:
             left = "".join(line for n, line in enumerate(old) if n not in out)
             files[path] = (there[path][0], work.blob(project, where, left)) if left else None
     return work.rewritten(project, where, tree, files)
+
+
+def _missing(old: list, new: list) -> set:
+    """Which lines of a text, by their place, another leaves out. What both begin and end with stays, so only what lies
+    between is compared: a large file is quick where all that differs lies in one place."""
+    first, last, most = 0, 0, min(len(old), len(new))
+    while first < most and old[first] == new[first]:
+        first += 1
+    while last < most - first and old[-1 - last] == new[-1 - last]:
+        last += 1
+    change = _steps(old[first : len(old) - last], new[first : len(new) - last])
+    return {first + n for kind, i1, i2, _, _ in change if kind != "equal" for n in range(i1, i2)}
 
 
 def _stretches(mine: list, owner: str, boundary: Optional[int], tree: str, now: str) -> list:
