@@ -7,6 +7,7 @@ from __future__ import annotations
 import atexit
 import contextlib
 import functools
+import hashlib
 import json
 import os
 import re
@@ -669,12 +670,12 @@ def snapshot(project: Path, scratch: Path) -> str:
             closed += _past(project, scratch, indexed, nested, hidden, forced, since)
         _SHUT[str(scratch)] = sorted(name for name in closed if not name.startswith(f"{claims.FRAME}/"))
         # A repository of its own under the project is counted by its HEAD, as a submodule is, so a commit there
-        # opens the place it lies in; one with no commit yet stands as an empty tree, so its coming opens it too.
+        # opens the place it lies in; one with no commit yet stands as an empty commit, so its coming opens it too.
+        # It takes the place of what the kept index still holds there, as the files of a folder taken out for it.
         for name in sorted(set(nested)):
-            head = git(project / name, "rev-parse", "--verify", "-q", "HEAD") or _empty_tree(project, objects)
-            _must(
-                git(project, "update-index", "--add", "--cacheinfo", f"{GITLINK},{head.strip()},{name}", more=indexed)
-            )
+            head = git(project / name, "rev-parse", "--verify", "-q", "HEAD") or _no_commit(project, objects)
+            entry = f"{GITLINK},{head.strip()},{name}"
+            _must(git(project, "update-index", "--add", "--replace", "--cacheinfo", entry, more=indexed))
         tree = _without_frame(project, objects, _must(git(project, "write-tree", more=indexed)).strip())
         _keep_hidden(project, scratch, tree, hidden, objects)
         _keep_index(scratch, mine)
@@ -1043,6 +1044,13 @@ def _repository(folder: Path) -> bool:
 
 def _empty_tree(project: Path, objects: dict) -> str:
     return _must(git(project, "mktree", "-z", more=objects, given="")).strip()
+
+
+def _no_commit(project: Path, objects: dict) -> str:
+    """The id a repository with no commit yet stands under: an empty commit's, in the project's own kind of id. No
+    store holds one, so git takes it for a commit it cannot see, as it takes any submodule's."""
+    kind = hashlib.sha1 if len(_empty_tree(project, objects)) == 40 else hashlib.sha256
+    return kind(b"commit 0\0").hexdigest()
 
 
 def trees(project: Path, where: Path, tree: str, places: list[str]) -> dict[str, Optional[str]]:
