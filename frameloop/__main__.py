@@ -285,8 +285,11 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
         gone = set(finished) - {target}
         live = claims.without(scope, gone) if scope is not None else None
         bare = proposal.unserved(project, held, finished) if not more else []
-        if bare:  # a task no work would serve: asked whether to leave it for later, never kept open for good
-            draft = ledger.later(draft, bare)
+        if (
+            bare
+        ):  # a task no work would serve: a path rule's or a contract's own, or asked whether to leave it for later
+            draft, bare, ruled = ledger.ruled(draft, bare)
+            draft, told = ledger.later(draft, bare), told + ruled
             held = {**held, **ledger.proposal_of({**draft, "reason": held["reason"]})}
             told += [words.mended(said, "unserved") for _, said in bare]
         held = {**held, **(more or {})}
@@ -307,7 +310,9 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
     if kept is not None:  # the same amend sent again: the proposal it made, never a second
         said = "\n".join([words.proposed(kept[0]), *told])
         return _answer({"id": kept[0], "path": str(kept[1]), "faults": [], "said": said}, 0)
-    told += [words.NO_REQUEST] if not more and not draft["asked"] else []  # an amend is asked as one row of its own
+    if not more:  # an amend is asked as one row of its own, and takes out no command
+        told += [words.mended(said, "leaves") for said in dict.fromkeys(proposal.left_by(project, held)[1])]
+        told += [] if draft["asked"] else [words.NO_REQUEST]
     return _kept(project, held, "\n".join(told))
 
 
@@ -583,6 +588,7 @@ def _reason(project: Path, held: dict) -> list[str]:
     frame = claims.load(project).frames.get(held["place"]) or claims.empty_pieces(held["place"])
     known = [claim["words"] for claim in frame["claims"]]
     known += [part["words"] for claim in frame["claims"] for part in (claim.get("ledger") or {}).get("parts") or []]
+    known += [hold["words"] for hold in frame["holds"]]  # a rule of the person's own, which stands under no step
     return [words.reason_unknown(each, held["place"]) for each in ledger.abouts(reason["about"]) if each not in known]
 
 

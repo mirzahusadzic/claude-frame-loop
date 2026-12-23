@@ -841,14 +841,20 @@ def leaving(project: Path, proposal: dict) -> list[str]:
     step that stays no longer has, then its checks, each words once. What stays is known by its words alone: an id may
     be another row's now, so a row given new words leaves. A check left in words the plan still holds is told by what
     it runs too, as its words alone would read as if that task or row left. A new plan leaves none."""
+    rows, checks = left_by(project, proposal)
+    return list(dict.fromkeys([*rows, *checks]))
+
+
+def left_by(project: Path, proposal: dict) -> tuple[list[str], list[str]]:
+    """What a plan laid out again would leave (`leaving`): its rows, and its commands and path rules."""
     from frameloop import mends  # it reads the steps, so it is reached only when asked
 
     if proposal.get("kind") in (CLOSE, TAKE) or proposal.get("reason") is None or proposal.get("plan") is None:
-        return []
+        return [], []
     place, plan = proposal["place"], proposal["plan"]
     tree = claims.load(project)
     if place not in tree.frames:
-        return []
+        return [], []
     frames, left = _composed(tree, proposal, list(proposal["items"]), plan, set())
     frame, after = left.get(plan) or {"claims": [], "holds": []}, claims.only(frames[place], plan)
     rows, checks = _parts(after), {each["words"] for each in after["holds"]}
@@ -860,8 +866,7 @@ def leaving(project: Path, proposal: dict) -> list[str]:
 
     if SPLIT in proposal:  # the split itself is asked as one row: its step's rows and commands no new step holds
         gone = [each for each in _parts(frame) if each not in rows]
-        gone += [told(each) for each in frame["holds"] if each["words"] not in checks]
-        return list(dict.fromkeys(gone))
+        return gone, [told(each) for each in frame["holds"] if each["words"] not in checks]
     before, kept = claims.only(tree.frames[place], plan), {mends.near(said) for said in stays}
 
     def lost(each: dict) -> bool:
@@ -872,8 +877,7 @@ def leaving(project: Path, proposal: dict) -> list[str]:
         parts = (claim.get(LEDGER) or {}).get("parts") or []
         if not lost(claim) or not all(lost(part) for part in parts):
             gone += [part["words"] for part in parts if lost(part)]
-    gone += [told(each) for each in before["holds"] if each in frame["holds"] or lost(each)]
-    return list(dict.fromkeys(gone))
+    return gone, [told(each) for each in before["holds"] if each in frame["holds"] or lost(each)]
 
 
 def splits(frame: Optional[dict], draft: dict, large: set) -> Optional[str]:

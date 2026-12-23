@@ -23,6 +23,7 @@ LISTS = {
     "status": ledger.STATUSES,
 }  # each label with the list it is one of, in the order of ledger.KINDS
 QUOTES = str.maketrans("", "", "«»\"'“”„‘’`")
+YES = ("true", "1", "yes", "on")  # what a row's opening is sent as where it is meant so
 USES = {  # what each kind of check that runs holds beside its words; it is checked in one go, and never opened later
     "command": ("command",),
     "untouched": ("paths",),
@@ -103,8 +104,9 @@ def reasoned(draft: dict, frame: Optional[dict]) -> tuple[dict, list[str], list[
 
 def _named_by(frame: dict):
     """What finds the words of the rows of a frame a name fits: its own words, else words near them, else each row that
-    has it as its number, in the frame or in its plan, as its handle or as its id."""
-    tree, named, rows = claims.Tree(frames={"": frame}), {}, []
+    has it as its number, in the frame or in its plan, as its handle or as its id. A check's own words and id give the
+    step it stands under (`_step_of`), as a row of a step is what a plan is brought back about."""
+    tree, named, rows, checks = claims.Tree(frames={"": frame}), {}, [], {}
 
     def name(key, said: str) -> None:
         if key is not None and said not in named.setdefault(key, []):
@@ -115,6 +117,10 @@ def _named_by(frame: dict):
         for each, ident in [(claim, labels.get("id")), *((part, part.get("id")) for part in labels.get("parts") or [])]:
             rows.append(each["words"])
             name(ident, each["words"])
+    for hold in frame["holds"]:
+        said = _step_of(frame, hold)
+        checks.setdefault(hold["words"], []).append(said)
+        name((hold.get("ledger") or {}).get("id"), said)
     handles = steps.handles(tree)
     for claim in frame["claims"]:
         name(handles.get(("", claims.row_id("", claim))), claim["words"])
@@ -128,13 +134,27 @@ def _named_by(frame: dict):
         said = _key(sent)
         if said is None or said in rows:
             return [said] if said else []
+        if said in checks:
+            return list(dict.fromkeys(checks[said]))
         for each in (said, MARKS.sub("", said.strip())):  # as it is, then without the marks the picker puts before it
             found = [row for row in dict.fromkeys(rows) if near(row) == near(each)] if near(each) else []
-            if found:
-                return found
+            found = found or [step for row, under in checks.items() if near(row) == near(each) for step in under]
+            if near(each) and found:
+                return list(dict.fromkeys(found))
         return named.get(CALLED.sub("", said.strip()).rstrip("."), [])
 
     return fits
+
+
+def _step_of(frame: dict, hold: dict) -> str:
+    """The step a check of the frame stands under, by its words: a command's own, a contract's that provides, and a path
+    rule's the first that serves a task it rests on. A rule no step serves, as one the person gave, keeps its own."""
+    if "untouched" not in hold:
+        return hold["piece"] if "piece" in hold else hold["contract"]["provider"]
+    scope = claims.only(frame, claims.plan_of(hold))
+    ids = {ref.get("id") for ref in (hold.get("ledger") or {}).get("rests") or []}
+    tasks = [each for each in scope["claims"] if (each.get("ledger") or {}).get("id") in ids - {None}]
+    return next((said for task in tasks for said in ledger.above_parts(scope, task)), hold["words"])
 
 
 MARKS = re.compile(r"^(?:\d+[a-z]?[.):]?\s+)?(?:Extra:\s*)?")  # as the picker draws them, «3  Extra: …»
@@ -267,7 +287,7 @@ def _row(project: Path, sent: dict, told: list) -> tuple[dict, Optional[str]]:
         told.append(words.mended(said, "line"))
     row = _fields({**sent, "words": said}, ROW, said, told)
     if not isinstance(row.get("opening", False), bool):
-        row["opening"] = str(row["opening"]).strip().lower() == "true"
+        row["opening"] = str(row["opening"]).strip().lower() in YES
     row, beside = _check(project, row, told)
     return _unchecked(_labels(row, told), told), beside
 
@@ -547,7 +567,7 @@ def _rests(project: Path, row: dict, find, told: list) -> dict:
             name = (one.get("id") or str(one.get("words") or "").strip() or one) if isinstance(one, dict) else one
             told.append(words.mended(row["words"], "nothing", id=str(name)))
         elif not others:
-            told.append(words.mended(row["words"], "itself"))
+            told.append(words.mended(row["words"], "loop", id=row["id"]))
         elif others != [one] and not (isinstance(one, dict) and set(one) == {"kind", "id"} and one["kind"] == "item"):
             told += [words.mended(row["words"], "rests", link=_named(ref)) for ref in others]
         kept += others if others == [one] else [ref for ref in others if ref not in kept]  # one row named twice over

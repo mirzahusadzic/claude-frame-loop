@@ -720,8 +720,7 @@ MENDS = {
     "id": "its id is now {id}",
     "rests": "now rests on {link}",
     "nothing": "no longer rests on {id}, a name nothing here has",
-    "itself": "no longer rests on itself",
-    "loop": "no longer rests on {id}, only {id} on it",
+    "loop": "no longer rests on {id}, a loop",
     "served": "{id} now rests on it, not the other way round",
     "beside": "its command is now a check of its own",
     "whole": "now the one step, with all the work",
@@ -736,6 +735,7 @@ MENDS = {
     "meant": "named in full by the reason, not by «{name}»",
     "kept": "added as approved, a row of this plan rests on it",
     "stays": "not in this plan, stays as approved",
+    "leaves": "not in this plan, leaves once it is approved",
     "unserved": "no work serves it, asked of the person whether to leave it for later",
 }
 LEDGER_ID_TAKEN = "{id} · id taken by «{words}»"

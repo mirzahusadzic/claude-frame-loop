@@ -514,8 +514,7 @@ sent twice, kept once
 its id is now {id}
 now rests on {link}
 no longer rests on {id}, a name nothing here has
-no longer rests on itself
-no longer rests on {id}, only {id} on it
+no longer rests on {id}, a loop
 {id} now rests on it, not the other way round
 its command is now a check of its own
 now the one step, with all the work
@@ -530,6 +529,7 @@ now names its steps by their words, {steps}
 named in full by the reason, not by «{name}»
 added as approved, a row of this plan rests on it
 not in this plan, stays as approved
+not in this plan, leaves once it is approved
 no work serves it, asked of the person whether to leave it for later
 ````
 

@@ -431,11 +431,12 @@ def beside(waiting, plan: Optional[str]) -> list[dict]:
 
 def named_plans(frame: Optional[dict], about) -> set:
     """The plans of the rows the words `about` name, one row's or several's: a task or a step by its words, which the
-    frame holds once, before a row under a step, whose words a row of another plan may have too."""
+    frame holds once, before a row under a step, whose words a row of another plan may have too, and then a check."""
     found: set = set()
     for said in abouts(about) if frame is not None else []:
         rows = [claim for claim in frame["claims"] if claim["words"] == said]
-        found |= {claims.plan_of(claim) for claim in rows or holders(frame, said)}
+        rows = rows or holders(frame, said) or [hold for hold in frame["holds"] if hold["words"] == said]
+        found |= {claims.plan_of(each) for each in rows}
     return found
 
 
@@ -665,6 +666,36 @@ def later(draft: dict, tasks: list) -> dict:
     labels, gone = dict(zip(LABELS[1:5], LATER)), dict(tasks)
     put_off = [set_out({"id": ident, "words": said, **labels}) for ident, said in tasks]
     return {**draft, "items": [item for item in draft["items"] if gone.get(item["id"]) != item["words"]] + put_off}
+
+
+def ruled(draft: dict, tasks: list) -> tuple[dict, list, list[str]]:
+    """A draft with each of `tasks`, by its id and words, that only a path rule or a contract holds made that check, in
+    the person's own words; the tasks nothing holds, left as they are; and what was done, told. The rule's own row goes,
+    unless the person said it too, and what rested on it rests on the task. Several path rules make one with every path,
+    and of several contracts the first is the task's, as each runs a command of its own."""
+    by_id = {item["id"]: item for item in draft["items"]}
+    given, gone, told = {}, {}, []
+    for ident, said in tasks:
+        held = [item for item in draft["items"] if (item["check"] or {}).get("how") in ("untouched", "contract")]
+        held = [item for item in held if ident in rested_on(by_id, item["id"])]
+        rules = [item for item in held if item["check"]["how"] == "untouched"] or held[:1]
+        if by_id.get(ident, {}).get("words") != said or not rules:
+            continue
+        paths = [path for rule in rules for path in rule["check"].get("paths", ())]
+        given[ident] = {**rules[0]["check"], "words": said, **({"paths": list(dict.fromkeys(paths))} if paths else {})}
+        told.append(words.mended(said, "how", how=given[ident]["how"]))
+        for rule in rules:
+            if not declared(rule) and rule["id"] not in gone:
+                gone[rule["id"]] = ident
+                told.append(words.mended(rule["words"], "once"))
+
+    def item(each: dict) -> dict:
+        rests = [{**ref, "id": gone[ref["id"]]} if ref.get("id") in gone else ref for ref in each["rests"]]
+        rests = [ref for n, ref in enumerate(rests) if ref not in rests[:n] and ref.get("id") != each["id"]]
+        return {**each, "rests": rests, "check": given.get(each["id"], each["check"])}
+
+    items = [item(each) for each in draft["items"] if each["id"] not in gone]
+    return {**draft, "items": items}, [each for each in tasks if each[0] not in given], told
 
 
 def put_off(built: dict) -> dict:
@@ -1184,26 +1215,30 @@ def settled(frame: dict) -> dict:
 def adopted(frame: dict, draft: dict) -> dict:
     """A draft of a plan laid out again with each item in the words of one the frame holds under another id given
     that id, and every reference and step that named it with it: the ids a frame keeps are no part of what a session
-    sees, and words stand once in a frame. An id the draft already gives to other words stays as it is."""
-    held = {}
+    sees. Where a task, a row and a check share their words, each takes the id of its own kind (`_kinds`), or none where
+    which is meant cannot be told. An id the draft already gives to other words stays as it is."""
+    held: dict = {}  # by words, the id of each kind of thing that has them
     for claim in frame["claims"]:
         labels = claim.get("ledger") or {}
-        if "id" in labels:
-            held[claim["words"]] = labels["id"]
-        held.update({part["words"]: part["id"] for part in labels.get("parts") or [] if "id" in part})
+        rows = [("task", claim["words"], labels.get("id"))]  # a step has no id, so it is none of them
+        rows += [("row", part["words"], part.get("id")) for part in labels.get("parts") or []]
+        for kind, said, ident in rows:
+            held.setdefault(said, {})[kind] = ident
     for each in frame["holds"]:
-        if "id" in (each.get("ledger") or {}):
-            held[each["words"]] = each["ledger"]["id"]
-    held.update({each["words"]: each["id"] for each in frame.get(claims.FOUND) or [] if "id" in each})
-    items = draft.get("items") if isinstance(draft.get("items"), list) else []
-    taken = {item.get("id") for item in items if isinstance(item, dict)}
-    named = {}
+        kind = ("check", each.get("command") or tuple(each.get("untouched") or ()))
+        held.setdefault(each["words"], {})[kind] = (each.get("ledger") or {}).get("id")
+    for each in frame.get(claims.FOUND) or []:
+        held.setdefault(each["words"], {})["found"] = each.get("id")
+    items, named = draft["items"], {}
+    taken = {item["id"] for item in items}
     for item in items:
-        if not isinstance(item, dict) or item.get("words") not in held:
-            continue
-        ident = held[item["words"]]
-        if ident != item.get("id") and ident not in taken:
-            named[item.get("id")] = ident
+        mine = {kind: ident for kind, ident in held.get(item["words"], {}).items() if ident is not None}
+        kinds = _kinds(item)
+        own = [mine[kind] for kind in ("task", *sorted(kinds - {"task"}, key=str)) if kind in kinds and kind in mine]
+        ident = own[0] if own else next(iter(mine.values())) if len(set(mine.values())) == 1 else None
+        if ident is not None and ident not in taken:
+            named[item["id"]] = ident
+            taken.add(ident)
     if not named:
         return draft
 

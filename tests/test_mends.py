@@ -282,7 +282,7 @@ class LinkTests(MendTests):
             with self.subTest(sent):
                 told = (S, "nothing", {"id": name or str(sent)})
                 self.assertEqual(self.mended(lambda d: d["items"][1]["rests"].append(sent), told), draft())  # noqa: B023
-        own = self.mended(lambda d: d["items"][1]["rests"].append(on_item("S1")), (S, "itself", {}))
+        own = self.mended(lambda d: d["items"][1]["rests"].append(on_item("S1")), (S, "loop", {"id": "S1"}))
         self.assertEqual(own, draft())
         self.assertEqual(self.mended(lambda d: d["items"][0].update(rests=None)), draft())  # none, and none told
 
@@ -733,7 +733,7 @@ class ReasonTests(MendTests):
                     [(row["words"], row["rests"]) for row in out["items"]], [(S, [on_item("T1")]), (T, [])]
                 )
         held, told = self.again(self.approved(), [on_item("T1")], about="1")
-        self.assertEqual(told, [words.mended(T, "meant", name="1"), words.mended(T, "kept")])
+        self.assertEqual(told, [words.mended(T, "meant", name="1"), words.mended(T, "kept"), words.mended(C, "leaves")])
         self.assertEqual([item["words"] for item in held["items"]], [T, P])
         self.assertEqual(ledger.reach({"claims": held["items"], "holds": []})["S1"], {"T1"})  # and no extra
 
@@ -753,7 +753,8 @@ class ReasonTests(MendTests):
                 held, told = self.again(self.approved(), rests)
                 self.assertEqual([(item["words"], item.get("ask")) for item in held["items"]], [(T, None), (P, None)])
                 self.assertEqual(held["ledger"]["items"][0]["rests"], [*rests, on_item("T1")])
-                self.assertEqual(told, [words.mended(T, "kept"), words.mended(NEW, "rests", link="T1")])
+                self.assertEqual(told[:2], [words.mended(T, "kept"), words.mended(NEW, "rests", link="T1")])
+                self.assertEqual(told[2:], [words.mended(C, "leaves")])  # the step came back without it
         rows = [declared("T2", Q), entry("S1", S, rests=[on_item("T2")])]  # moved under another task: as it says
         sent = lay(rows, [(P, ["S1"])], reason={"words": self.WHY, "about": T})
         out, _ = mends.mended(self.project, sent, self.frame(draft()))

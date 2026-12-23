@@ -303,8 +303,7 @@ sent twice, kept once · test_passage.SlipTests
 its id is now {id} · unassigned
 now rests on {link} · unassigned
 no longer rests on {id}, a name nothing here has · unassigned
-no longer rests on itself · unassigned
-no longer rests on {id}, only {id} on it · unassigned
+no longer rests on {id}, a loop · unassigned
 {id} now rests on it, not the other way round · unassigned
 its command is now a check of its own · unassigned
 now the one step, with all the work · unassigned
@@ -319,6 +318,7 @@ now names its steps by their words, {steps} · unassigned
 named in full by the reason, not by «{name}» · unassigned
 added as approved, a row of this plan rests on it · unassigned
 not in this plan, stays as approved · unassigned
+not in this plan, leaves once it is approved · unassigned
 no work serves it, asked of the person whether to leave it for later · unassigned
 APPROVE_REFUSED · test_faults.RefusalTests
 HAND_REFUSED · test_faults.RefusalTests
