@@ -139,6 +139,8 @@ missing keys {keys}
 ````text
 not JSON
 not UTF-8 text
+{reason} at line {line}, to correct there
+merge conflict at line {line}, to settle with both sides kept
 not a plain file ({kind})
 a link
 a folder
@@ -340,10 +342,13 @@ frame-loop: shell · in {folder}, outside the project {project}
 ### Names: why a marker is not read
 
 ````text
-no row named {handle} in {project}
-«{name}» names several rows · {claims}
-call failed, stopped or not watched
-not the whole command
+no step named {handle} in {project}, {known}
+«{name}» names several rows, name one by its handle · {claims}
+its call failed, send it again
+its call not watched, send it again
+beside another command, send it by itself
+handles {handles}
+no plan there
 ````
 
 ### As a prompt is sent, before the lines it carries

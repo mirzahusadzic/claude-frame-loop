@@ -251,7 +251,7 @@ class VouchedSessionTests(unittest.TestCase):
             scene.hook("UserPromptSubmit", prompt="Go on.", cwd=str(other))
             scene.hook("PreToolUse", tool_use_id="moved", cwd=str(other), **marker)
             out = scene.hook("PostToolUse", tool_use_id="moved", tool_response={}, cwd=str(other), **marker)
-        self.assertNotIn(words.carries_unknown(handle, other.name), json.dumps(out, ensure_ascii=False))
+        self.assertNotIn(f"no step named {handle} in {other.name}", json.dumps(out, ensure_ascii=False))
         self.assertTrue(any(row.get("event") == "carries" for row in machine.logged(scene.where)))
         self.assertFalse(machine.folder(other).exists())  # no record kept for the repository the shell stands in
 

@@ -9,7 +9,9 @@ import itertools
 import json
 import os
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from reviewed import FINDS, KEEPS, ONE, planned
@@ -530,7 +532,7 @@ class MarkerReadTests(unittest.TestCase):
         for said in (f"{self.keeps} {self.finds}", f"{self.keeps}, {self.finds}", f"{self.keeps} and {self.finds}"):
             with self.subTest(said=said):
                 told_ = self.ran(f": frame-loop done {said}")
-                self.assertIn("names several rows", told_)
+                self.assertIn("names several rows, name one by its handle", told_)
                 self.assertIn(f"«{KEEPS}»", told_)
                 self.assertIn(f"«{FINDS}»", told_)
         self.assertEqual(self.read(), [])
@@ -545,7 +547,7 @@ class MarkerReadTests(unittest.TestCase):
     def test_a_name_with_a_bracket_the_shell_may_run_is_no_marker(self):
         for said in (f"{self.keeps} =(touch x)", f"{self.keeps} $(touch x)", f"{self.keeps} *(e:touch:)"):
             with self.subTest(said=said):
-                self.assertIn("not the whole command", self.ran(f": frame-loop done {said}"))
+                self.assertIn("beside another command", self.ran(f": frame-loop done {said}"))
         self.assertEqual(self.read(), [])
 
     def test_a_marker_is_read_however_its_name_is_written(self):
@@ -1131,6 +1133,126 @@ class PlanFileTests(unittest.TestCase):
         said = told(scene.hook("UserPromptSubmit", prompt="Back."))
         self.assertIn("another hand", said)
         self.assertEqual(state(scene, KEEPS), "unread")
+
+
+class CauseTests(unittest.TestCase):
+    """What stops something says its one cause and the way on: a plan file git left in conflict, or cut short, by its
+    line; a failure of git's in its own last line; and a marker not read by what kept it from being read."""
+
+    def setUp(self):
+        self.scene = planned(self)
+        self.scene.ended()
+        self.keeps, self.finds = handle_for(self.scene, KEEPS), handle_for(self.scene, FINDS)
+        self.file = self.scene.project / claims.FRAME / "frame.json"
+        prompted(self.scene)
+
+    def fault(self) -> str:
+        return hooks.see(self.scene.project).tree.faults[""]
+
+    def test_a_plan_file_in_conflict_is_told_by_its_line_and_what_settles_it(self):
+        held = self.file.read_text("utf-8")
+        cut = held.index('"claims"')
+        self.file.write_text(
+            f"{held[:cut]}\n<<<<<<< HEAD\n{held[cut:]}\n=======\n{held[cut:]}\n>>>>>>> theirs\n", "utf-8"
+        )
+        line = 1 + self.file.read_text("utf-8")[: self.file.read_text("utf-8").index("<<<<<<<")].count("\n")
+        self.assertEqual(
+            self.fault(),
+            f"frame-loop: .frame/frame.json · merge conflict at line {line}, to settle with both sides kept · left out",
+        )
+        edit(self.scene, "beside.py", "A = 1\n")
+        self.assertIn(self.fault(), json.dumps(self.scene.hook("Stop", stop_hook_active=False), ensure_ascii=False))
+
+    def test_a_plan_file_that_is_no_json_or_no_text_is_told_by_its_line(self):
+        held = self.file.read_bytes()
+        lines = held.count(b"\n")
+        for text, said in (
+            (held[: held.rindex(b"}")], f"not JSON at line {lines}, to correct there"),
+            (b'{\n"version": 2,\n"claims": [,\n', "not JSON at line 3, to correct there"),
+            (b'{\n"version": "\xff"}\n', "not UTF-8 text at line 2, to correct there"),
+        ):
+            with self.subTest(said):
+                self.file.write_bytes(text)
+                self.assertEqual(self.fault(), f"frame-loop: .frame/frame.json · {said} · left out")
+
+    def test_git_failing_in_mid_session_is_told_once_in_its_own_last_line(self):
+        scene = self.scene
+        for path, text, said in (
+            (".git/config", "[broken\n", "bad config line 1 in file .git/config"),
+            (".git/HEAD", "nonsense\n", "not a git repository"),
+        ):
+            with self.subTest(path):
+                at = scene.project / path
+                held = at.read_text("utf-8")
+                at.write_text(text, "utf-8")
+                first = scene.hook("UserPromptSubmit", prompt="Made up.").get("systemMessage", "")
+                self.assertIn("frame-loop: Git · failed («fatal: ", first)
+                self.assertIn(said, first)
+                self.assertEqual(scene.hook("UserPromptSubmit", prompt="Made up."), {})
+                self.assertIn(said, mark(scene, f"carries {self.keeps}"))  # a marker lost to it is told so each time
+                self.assertIn(said, machine.live(scene.where, scene.session)["alert"])
+                at.write_text(held, "utf-8")
+                prompted(scene)
+                self.assertIsNone(machine.live(scene.where, scene.session).get("alert"))
+
+    def test_a_turns_end_with_a_step_done_says_the_failure_again(self):
+        scene = self.scene
+        mark(scene, f"done {self.keeps}")
+        (scene.project / ".git" / "HEAD").write_text("nonsense\n", "utf-8")
+        self.assertIn("frame-loop: Git · failed", scene.hook("Stop", stop_hook_active=False)["systemMessage"])
+        self.assertIn("frame-loop: Git · failed", scene.hook("Stop", stop_hook_active=False)["systemMessage"])
+
+    def test_a_folder_that_is_no_repository_or_never_had_a_plan_stays_quiet(self):
+        with tempfile.TemporaryDirectory() as folder:
+            plain, broken = Path(folder, "plain"), Path(folder, "broken")
+            plain.mkdir()
+            (broken / ".git").mkdir(parents=True)
+            for at, said in ((plain, "not a git repository · frame-loop stands aside"), (broken, "Git · failed")):
+                event = {"cwd": str(at), "session_id": "other"}
+                self.assertIn(
+                    said, told(json.loads(hooks.respond(json.dumps({**event, "hook_event_name": "SessionStart"}))))
+                )
+                self.assertEqual(hooks.respond(json.dumps({**event, "hook_event_name": "UserPromptSubmit"})), "")
+            self.assertIsNone(work.root(str(self.scene.project / ".git")))  # inside git's own folder: no work tree
+
+    def test_a_snapshot_git_refuses_is_told_in_the_line_it_gave(self):
+        scene = self.scene
+        held = scene.project / "held.py"
+        held.write_text("A = 1\n", "utf-8")
+        scene.git("config", "core.bigFileThreshold", "nonsense")
+        self.assertIn("nonsense", scene.hook("UserPromptSubmit", prompt="Made up.").get("systemMessage", ""))
+
+    @unittest.skipIf(os.name == "nt", "a folder's mode does not keep Windows from writing in it")
+    def test_a_machine_folder_that_may_not_be_written_is_told_by_what_the_system_said(self):
+        where = self.scene.where
+        self.addCleanup(where.chmod, where.stat().st_mode)
+        where.chmod(0o500)
+        said = self.scene.hook("UserPromptSubmit", prompt="Made up.").get("systemMessage", "")
+        self.assertIn("frame-loop: hook · failed (Permission denied, ", said)
+        self.assertTrue(said.endswith(") · nothing checked"), said)
+
+    def test_a_marker_not_read_says_its_one_cause_and_the_way_on(self):
+        scene = self.scene
+        lead = "frame-loop: marker · not read · "
+        self.assertEqual(
+            mark(scene, f"carries {self.keeps} && make test"), f"{lead}beside another command, send it by itself"
+        )
+        call = {"tool_name": "Bash", "tool_use_id": "one", "tool_input": {"command": f": frame-loop done {self.keeps}"}}
+        scene.hook("PreToolUse", **call)
+        self.assertEqual(told(scene.hook("PostToolUseFailure", **call)), f"{lead}its call failed, send it again")
+        call["tool_use_id"] = "two"  # never seen before it ran, as with the watch's lock held
+        self.assertEqual(
+            told(scene.hook("PostToolUse", **call, tool_response={})), f"{lead}its call not watched, send it again"
+        )
+        self.assertEqual(
+            mark(scene, "carries 0123456789"),
+            f"{lead}no step named 0123456789 in {scene.project.name}, handles {self.keeps}, {self.finds}",
+        )
+        self.assertIn("name one by its handle", mark(scene, "carries notes"))
+        bare = Scene(self)
+        self.assertEqual(
+            mark(bare, "carries 0123456789"), f"{lead}no step named 0123456789 in {bare.project.name}, no plan there"
+        )
 
 
 ORDER, DATES = "Notes keep the order they came in.", "Notes show their date."

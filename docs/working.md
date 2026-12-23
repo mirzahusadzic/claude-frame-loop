@@ -13,6 +13,8 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 - <a id="n11"></a>**The agent says which piece its work is for, and when the piece is done.** A piece declared done has
   its checks run at that turn's end. The agent's word is taken only from a call that ran nothing else and ended well, so
   it cannot be slipped into another command.
+- **A marker that is not read says why,** with one cause and the way on: sent beside another command, its call failed or
+  not watched, or a name that fits no step. The last is answered with the handles of the steps there.
 - <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
   piece is carried, one line says how many files. While a task of the plan stands open it reads «3 files’ changes
   weren’t linked to a task», and with every task settled «3 files changed outside a task».

@@ -343,6 +343,8 @@ A frame file an older release wrote is never read as this release's, and never s
   a number added where that name is taken, and writes the plan in its place. One line says where it went.
 - **Any other frame left out stays.** A frame file that is not JSON, or of a form no release wrote, is a fault to mend:
   no plan is written over it until you mend it or move it aside.
+- **The line at fault.** Where the file is no JSON, or Git left it in a merge conflict, the sentence names the line and
+  what settles it: «merge conflict at line 12, to settle with both sides kept».
 - **0.2.1's folder.** Its `.frame-loop/` folder is never read, and you can remove it.
 - **Approvals kept in an older form.** Approvals and a switch an earlier release kept in a form this one does not read
   start afresh, with the check off, and one line says so. Turn the check on with `/frame-loop on`, and ask for the

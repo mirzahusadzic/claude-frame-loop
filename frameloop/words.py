@@ -236,6 +236,8 @@ FAULT = "frame-loop: {thing} · {reason}"
 # after the file, then that it is left out, and last what to do.
 LEFT_OUT_UNTIL = "{reason} · left out"
 NOT_JSON = "not JSON"
+AT_LINE = "{reason} at line {line}, to correct there"  # after NOT_JSON or NOT_TEXT, where the line is known
+CONFLICT = "merge conflict at line {line}, to settle with both sides kept"
 EARLIER_RELEASE = "from a release before 0.3 · left out"
 KEPT_ASIDE = "frame-loop: .frame/frame.json · from a release before 0.3 · kept as {path}"
 NOT_TEXT = "not UTF-8 text"
@@ -266,7 +268,7 @@ CHECK_WITH_NONE = "command «{words}» names «{piece}», no piece here"
 LEDGER_ID_TWICE = "the item id {id} names two things"
 LEDGER_REF_NONE = "«{words}» rests on {id}, nothing here"
 FRAME_LEFT_OUT = (NOT_JSON, NOT_TEXT, NOT_PLAIN, TOO_LARGE, UNREADABLE, TWICE, UNFORMED, MISPLACED, OWNER)
-FRAME_LEFT_OUT += (PUT_WITH_NONE, CHECK_WITH_NONE, LEDGER_ID_TWICE, LEDGER_REF_NONE)
+FRAME_LEFT_OUT += (AT_LINE, CONFLICT, PUT_WITH_NONE, CHECK_WITH_NONE, LEDGER_ID_TWICE, LEDGER_REF_NONE)
 # Every fault whole, declared: the guard of the one shape reads this list, never the text; each group adds its own.
 FAULTS = (
     *(FAULT.format(thing="{file}", reason=LEFT_OUT_UNTIL.format(reason=reason)) for reason in FRAME_LEFT_OUT),
@@ -497,7 +499,7 @@ COMPOSED = frozenset(
         *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "UNWRITTEN", "NOT_SHOWN"),
         "AMEND_STALE",
         *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED"),
-        *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_UNRUN", "MARKER_NOT_ALONE"),
+        *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_FAILED", "MARKER_UNWATCHED", "MARKER_NOT_ALONE"),
         *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
         *("NOT_CARRIED", "UNDECLARED_HOW"),
         "NO_TIME",
@@ -544,23 +546,27 @@ DONE_NOTED = "frame-loop: noted · done «{words}»"
 TOOK_IN = "with {files}"  # after either: the files edited before it that its step takes in
 STRAYED = "frame-loop · {files} · counts for the step named next"  # a call's own edits while no step is carried
 NOTHING_BOUGHT = "nothing it read passed"  # after a check's spend in the block's head, where it bought no pass
-# A marker not read, the session's alone, and why, a name of MARKER_WHY.
+# A marker not read, the session's alone, with its one cause and the way on, a name of MARKER_WHY.
 MARKER_REFUSED = "frame-loop: marker · not read · {why}"
 MARKER_WHY = {
-    "unknown": "no row named {handle} in {project}",
-    "ambiguous": "«{name}» names several rows · {claims}",
-    "unrun": "call failed, stopped or not watched",
-    "alone": "not the whole command",
+    "unknown": "no step named {handle} in {project}, {known}",
+    "ambiguous": "«{name}» names several rows, name one by its handle · {claims}",
+    "failed": "its call failed, send it again",
+    "unwatched": "its call not watched, send it again",
+    "alone": "beside another command, send it by itself",
 }
+KNOWN_HANDLES = "handles {handles}"  # the steps a marker may name there, or that no plan is
+NO_HANDLES = "no plan there"
 CARRIES_UNKNOWN = MARKER_REFUSED.format(why=MARKER_WHY["unknown"])
 CARRIES_AMBIGUOUS = MARKER_REFUSED.format(why=MARKER_WHY["ambiguous"])
 HANDLES_PIECES = "frame-loop · approved · handles:"
 HANDLE_LINE = "  handle: {handle} · {words}"
 # A piece done before an approved amend changed its check: its done no longer stands, told at each prompt till done.
 AMEND_DONE_AGAIN = "frame-loop: «{words}» · its check amended · not done, handle {handle}"
-MARKER_UNRUN = MARKER_REFUSED.format(why=MARKER_WHY["unrun"])
+MARKER_FAILED = MARKER_REFUSED.format(why=MARKER_WHY["failed"])
+MARKER_UNWATCHED = MARKER_REFUSED.format(why=MARKER_WHY["unwatched"])
 MARKER_NOT_ALONE = MARKER_REFUSED.format(why=MARKER_WHY["alone"])
-FAULTS += (CARRIES_UNKNOWN, CARRIES_AMBIGUOUS, MARKER_UNRUN, MARKER_NOT_ALONE)
+FAULTS += (CARRIES_UNKNOWN, CARRIES_AMBIGUOUS, MARKER_FAILED, MARKER_UNWATCHED, MARKER_NOT_ALONE)
 FAULTS += (CARRIES_IDLE,)
 # A shell call made from a folder outside the project, told in its result to the session alone: what it runs next,
 # a commit among them, runs there, while the project is the folder the plan and its checks are kept for.
@@ -922,7 +928,19 @@ TOLD = (
     ),
     (
         "Names: why a frame file is left out",
-        (NOT_JSON, NOT_TEXT, NOT_PLAIN, *PLAIN_KINDS.values(), TOO_LARGE, UNREADABLE, TWICE, FILE_ITSELF, MISPLACED)
+        (
+            NOT_JSON,
+            NOT_TEXT,
+            AT_LINE,
+            CONFLICT,
+            NOT_PLAIN,
+            *PLAIN_KINDS.values(),
+            TOO_LARGE,
+            UNREADABLE,
+            TWICE,
+            FILE_ITSELF,
+            MISPLACED,
+        )
         + (OWNER, PUT_WITH_NONE, CHECK_WITH_NONE, LEDGER_ID_TWICE, LEDGER_REF_NONE),
     ),
     (
@@ -1030,7 +1048,7 @@ TOLD = (
             SHELL_ELSEWHERE,
         ),
     ),
-    ("Names: why a marker is not read", tuple(MARKER_WHY.values())),
+    ("Names: why a marker is not read", (*MARKER_WHY.values(), KNOWN_HANDLES, NO_HANDLES)),
     ("As a prompt is sent, before the lines it carries", (LANDED,)),
     (
         "At any event, where a file the tool decides by changed by a hand it did not record",
@@ -1463,10 +1481,11 @@ def carries_noted(name: str, said: str) -> str:
     return CARRIES_NOTED.format(place=place(name), words=said)
 
 
-def carries_unknown(handle: str, project: str) -> str:
-    """No row by that name in the project the hook looked in, by its folder's name: where the session's shell stands
-    in another repository, the session reads where the marker was looked for."""
-    return CARRIES_UNKNOWN.format(handle=inert(handle), project=inert(project))
+def carries_unknown(handle: str, project: str, known: list[str]) -> str:
+    """No row by that name in the project the hook looked in, by its folder's name, with the handles it may name there:
+    where the session's shell stands in another repository, the session reads where the marker was looked for."""
+    said = KNOWN_HANDLES.format(handles=listed(known)) if known else NO_HANDLES
+    return CARRIES_UNKNOWN.format(handle=inert(handle), project=inert(project), known=said)
 
 
 def landed(lines: list[str]) -> str:
@@ -1532,6 +1551,18 @@ def locked(tool: str) -> str:
 def failed(what: str, thing: str = "hook") -> str:
     """A hook or the command line that failed, and why, in the one shape: what it was to do here is not done."""
     return FAILED.format(thing=thing, what=what)
+
+
+def git_failed(said: str) -> str:
+    """git that failed where the work had to be read, in the last line it gave; no answer, as where its time was up."""
+    return failed(sentence(said) or FOUND["silent"], "Git")
+
+
+def broke(error: Exception, thing: str = "hook") -> str:
+    """A hook or the command line stopped by an error: what the system said and of which file, where it told, as one
+    that may not be written, else the error's kind."""
+    said, file = getattr(error, "strerror", None), getattr(error, "filename", None)
+    return failed(inert(", ".join(str(each) for each in (said, file) if each)) or type(error).__name__, thing)
 
 
 def now_commands(n: int) -> str:

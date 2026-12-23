@@ -93,7 +93,7 @@ class FormTests(unittest.TestCase):
 
     def test_each_other_way_a_file_does_not_hang_together_is_named(self):
         cases = {
-            "not JSON": ("{", words.fault(words.NOT_JSON, ROOT)),
+            "not JSON": ("{", words.fault(words.AT_LINE, ROOT, reason=words.NOT_JSON, line=1)),
             "a key the form has not": (
                 {**frame("", [claim(C)]), "scope": []},
                 left(
@@ -257,7 +257,9 @@ class FormTests(unittest.TestCase):
         shop(scene)
         (scene.project / ROOT).write_bytes(b"\xff\xfe not text\n")
         tree = claims.load(scene.project)
-        self.assertEqual((tree.faults, tree.frames), ({"": words.fault(words.NOT_TEXT, ROOT)}, {}))
+        self.assertEqual(
+            (tree.faults, tree.frames), ({"": words.fault(words.AT_LINE, ROOT, reason=words.NOT_TEXT, line=1)}, {})
+        )
 
     def test_a_frame_that_cannot_be_opened_is_left_out(self):
         scene = Scene(self)

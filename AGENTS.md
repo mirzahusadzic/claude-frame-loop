@@ -19,7 +19,7 @@ These hold for every change.
 | One module of words | Every sentence the session or the person meets is made in `frameloop/words.py`, and the band's fixed words are in `hooks/band/labels.ts`. `scripts/told.py` makes `docs/told.md` from both, and `tests/test_words.py` holds their count under `SENTENCES_BOUND`, which only the person moves. |
 | Plain words | What the person reads keeps the words of [What the person reads](#what-the-person-reads); code, frame files and state names keep their own. |
 | Nothing by colour alone | Every state is told by its words and glyphs, and a test reads the picker with every tone taken away (`view.plain`). |
-| A hook never breaks the session | A hook catches every error and says `words.failed` (`hooks.main`, [never breaks your session](docs/trust.md#n40)); with no Python 3.9, `hooks/run.sh` stands aside in silence. |
+| A hook never breaks the session | A hook catches every error and says `words.broke`, with what the system said of it (`hooks.main`, [never breaks your session](docs/trust.md#n40)); with no Python 3.9, `hooks/run.sh` stands aside in silence. |
 | The person's own hand | Ticks, the switch and filter trust are written only through `hooks/hand.sh`, at the person's press or typed command; no hook calls the writers. |
 | Deletes | The tool deletes only files it named itself in the machine folder, and nothing recursive, in code or in tests; an approval deletes its own journal once the watch seals it, or recovery finds it cannot finish or was not sealed. |
 | No write through a link | Every folder on the way is held open while it is used, so a folder swapped for a link is not followed. |
@@ -218,6 +218,8 @@ A frame's words and the names the tool shows come from outside it, and are held 
 
 - **One line a sentence.** Every string in a frame file is one line (`claims.one_line`), so every sentence filled with it stays one line.
 - **Names in a sentence** go through `words.inert`, and a fault begins with the tool's words, never a name.
+- **A frame file's line at fault.** Where the file is no JSON or no text, or git left it in conflict, the sentence names the line (`words.AT_LINE`, `words.CONFLICT`), and the shared check of a frame names none (`claims.contract_fault`).
+- **Git's own last line,** quoted, is the cause where git fails or a repository cannot be read (`work.GitFailed`, `work.root`, `words.git_failed`). It is said once while it stands (`hooks._git_failed`), and again at a turn's end with a step declared done or a marker lost to it.
 - **What shows nothing** is one list, `words.UNSHOWN` with stray variation selectors (`words.STRAY`), which `words.inert` escapes and the band's `view.shown` replaces; a selector after a letter outside ASCII shapes it and stays. A test holds both sides to one list.
 
 #### A ledger and the plan it builds
@@ -477,6 +479,7 @@ These keep [the reviewer](docs/checking.md#who-does-what) and [what it is given]
 These keep [the markers](docs/working.md#n11) of `carries` and `done` to the step they name.
 
 - **Markers after the call.** Markers are read only in a shell call that runs nothing else, each in its order, in the hook after it (`hooks._markers`), so a denied call declares nothing.
+- **Not read, one cause.** Each marker not read has one of `words.MARKER_WHY` and what to do, and a name no step has is answered with the handles there (`steps.known_handles`, `words.carries_unknown`).
 - **Text about a marker.** One that runs beside another command (`hooks.JOINED`) is told it was not read, as nobody can tell which edits it covers. Text that only holds one, quoted, in a heredoc or a comment (`hooks.QUOTED`), is told nothing.
 - **A marker's name** is read out of its quotes, after the word `handle`, in either case, and by its handle where its words follow (`steps._named`). One that names two steps is told both, and takes neither.
 - **The marker's permission.** The hook before a call answers the host's permission prompt with `allow` only where the whole command is marker lines in their strict form (`hooks.ALLOWED`): single spaces, words of letters, digits and `.,:_-`, a line each. Every other call gets no answer, and `tests/test_marker_allow.py` holds the hostile lines.

@@ -56,7 +56,8 @@ def main(argv: list[str]) -> int:
             _answer({"said": words.FILTERS_UNTRUSTED}, 1)
         return 1
     except Exception as error:
-        said = words.failed(type(error).__name__, "command")
+        git = isinstance(error, work.GitFailed)
+        said = words.git_failed(str(error)) if git else words.broke(error, "command")
         if argv[:1] == ["status"]:
             print(said)
         else:

@@ -99,8 +99,8 @@ class HandleTests(unittest.TestCase):
         self.assertEqual([(row["place"], row["claim"]) for row in rows], [("", claims.claim_id("", C))])
         out = scene.shell(": frame-loop carries 0123456789", call="unknown")
         said = out["hookSpecificOutput"]["additionalContext"]
-        self.assertEqual(said, words.carries_unknown("0123456789", scene.project.name))
-        self.assertTrue(said.endswith("no row named 0123456789 in shop"), said)  # the project the hook looked in
+        self.assertEqual(said, scene.unknown("0123456789"))
+        self.assertTrue("no step named 0123456789 in shop, handles " in said, said)  # the project the hook looked in
         self.assertNotIn("systemMessage", out)  # the session's alone
 
     def test_a_declaration_in_a_turn_that_changed_nothing_is_told_at_the_turns_end(self):
@@ -131,7 +131,7 @@ class MarkerTests(unittest.TestCase):
             tool_input={"command": command},
         )
         self.assertEqual([row for row in machine.logged(scene.where) if row.get("event") == "carries"], [])
-        self.assertEqual(out["hookSpecificOutput"]["additionalContext"], words.MARKER_UNRUN)
+        self.assertEqual(out["hookSpecificOutput"]["additionalContext"], words.MARKER_FAILED)
 
     def test_an_examination_is_no_marker_now_so_nothing_runs_and_nothing_is_kept_beside_the_plan(self):
         scene = Scene(self)
@@ -226,9 +226,7 @@ class MarkerTests(unittest.TestCase):
         with (scene.where / machine.LOG).open("a", encoding="utf-8") as log:
             log.write(json.dumps(forged) + "\n")
         out = scene.shell(": frame-loop carries 0123456789", call="forged")
-        self.assertEqual(
-            out["hookSpecificOutput"]["additionalContext"], words.carries_unknown("0123456789", scene.project.name)
-        )
+        self.assertEqual(out["hookSpecificOutput"]["additionalContext"], scene.unknown("0123456789"))
 
     def test_where_the_call_cannot_be_watched_no_marker_runs_and_the_session_is_told(self):
         scene = shop(Scene(self))
@@ -248,7 +246,7 @@ class MarkerTests(unittest.TestCase):
             tool_input={"command": f": frame-loop carries {handle}"},
             tool_response={},
         )
-        self.assertEqual(out["hookSpecificOutput"]["additionalContext"].splitlines()[0], words.MARKER_UNRUN)
+        self.assertEqual(out["hookSpecificOutput"]["additionalContext"].splitlines()[0], words.MARKER_UNWATCHED)
 
 
 class AsideTests(unittest.TestCase):

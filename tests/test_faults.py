@@ -55,7 +55,7 @@ class FrameFileTests(unittest.TestCase):
         self.assertIn(line, scene.by_hand("status")[1].splitlines())  # the person, through status
 
     def test_a_file_that_is_not_json(self):
-        self.held("{", "frame-loop: .frame/frame.json · not JSON · left out")
+        self.held("{", "frame-loop: .frame/frame.json · not JSON at line 1, to correct there · left out")
 
     def test_a_key_named_twice(self):
         text = '{"version": 2, "version": 2}'
@@ -180,7 +180,7 @@ class StandingTests(unittest.TestCase):
 
     def test_a_frame_file_left_out(self):
         scene = shop(Scene(self))
-        line = words.fault(words.NOT_JSON, ".frame/frame.json")
+        line = words.fault(words.AT_LINE, ".frame/frame.json", reason=words.NOT_JSON, line=1)
         scene.write(".frame/frame.json", "{")
         self.assertIn(line, scene.person(lambda: scene.write("web/page.py", "changed\n")).splitlines())  # once
         self.stands(scene, line, "leftout")
@@ -382,17 +382,18 @@ class MarkerTests(unittest.TestCase):
     def test_each_marker_not_read_says_why(self):
         scene = shop(Scene(self))
         handle = handle_for(scene, C)
+        known = ", ".join(steps.known_handles(claims.load(scene.project)))
         self.assertEqual(
             self.told(scene, f": frame-loop carries {handle}", "failed", failed=True),
-            "frame-loop: marker · not read · call failed, stopped or not watched",
+            "frame-loop: marker · not read · its call failed, send it again",
         )
         self.assertEqual(
             self.told(scene, f": frame-loop carries {handle} && make test", "joined"),
-            "frame-loop: marker · not read · not the whole command",
+            "frame-loop: marker · not read · beside another command, send it by itself",
         )
         self.assertEqual(
             self.told(scene, ": frame-loop carries 0123456789", "unknown"),
-            "frame-loop: marker · not read · no row named 0123456789 in shop",  # the project the hook looked in
+            f"frame-loop: marker · not read · no step named 0123456789 in shop, handles {known}",  # where it looked
         )
 
 

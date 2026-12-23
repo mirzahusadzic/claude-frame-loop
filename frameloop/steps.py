@@ -37,6 +37,13 @@ def handles(tree: claims.Tree) -> dict:
     return {key: handle for key, handle in found.items() if key in owned}
 
 
+def known_handles(tree: claims.Tree) -> list[str]:
+    """Each handle a marker may name, in the order the frame has them."""
+    short = handles(tree)
+    keys = [(place, claims.row_id(place, each)) for place, frame in tree.frames.items() for each in frame["claims"]]
+    return [short[key] for key in keys if key in short]
+
+
 def check_handles(tree: claims.Tree) -> dict:
     """A short handle for each check of a piece's row read in the work, as `amend` takes it: by its handle, (its
     piece's row, the check), made as a piece's handle is, from the check's own id, its place, words and plan, so it is
@@ -482,11 +489,12 @@ def declare(project: Path, where: Path, session: str, name: str) -> str:
     """The session's word that its work in this turn carries a claim its work owns, named by its handle, or by enough
     of its words, case aside, that they are in no other claim's: kept for the turn's end. A row of a piece declares
     its piece."""
-    found, owned = _named(claims.load(project), name)
+    tree = claims.load(project)
+    found, owned = _named(tree, name)
     if len(found) > 1:
         return words.carries_ambiguous(name, sorted(owned[key] for key in found))
     if not found:
-        return words.carries_unknown(name, project.name)
+        return words.carries_unknown(name, project.name, known_handles(tree))
     ((place, cid),) = found
     said = owned[(place, cid)]
     watch.kept(where, (), rows=({"event": "carries", "session": session, "place": place, "claim": cid, "words": said},))
@@ -501,7 +509,7 @@ def done(project: Path, where: Path, session: str, name: str) -> str:
     if len(found) > 1:
         return words.carries_ambiguous(name, sorted(owned[key] for key in found))
     if not found:
-        return words.carries_unknown(name, project.name)
+        return words.carries_unknown(name, project.name, known_handles(tree))
     ((place, cid),) = found
     said = owned[(place, cid)]
     watch.kept(where, (), rows=({"event": "done", "session": session, "place": place, "claim": cid, "words": said},))

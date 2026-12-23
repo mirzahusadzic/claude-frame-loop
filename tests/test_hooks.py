@@ -917,7 +917,9 @@ class StopTests(unittest.TestCase):
         told = scene.turn(lambda: scene.write("limits/count.py", "changed\n"))
         pieces = told_pieces(told)
         self.assertIn("", claims.load(scene.project).faults)
-        self.assertIn(words.fault(words.NOT_JSON, ".frame/frame.json"), told.splitlines())  # the file's own line, whole
+        line = path.read_text("utf-8").split('"version"')[0].count("\n") + 1
+        fault = words.fault(words.AT_LINE, ".frame/frame.json", reason=words.NOT_JSON, line=line)
+        self.assertIn(fault, told.splitlines())  # the file's own line, whole
         self.assertIn(words.TOUCHED.format(words=rule["words"], paths="limits/count.py"), pieces)  # as ticked
 
     def test_a_ticked_hold_that_fails_is_a_rise_until_it_holds(self):

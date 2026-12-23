@@ -102,8 +102,10 @@ def respond(text: str) -> str:
         out = {"systemMessage": words.FILTERS_UNTRUSTED}
         _band_anyway(event, out["systemMessage"])
         out = {} if _known(event) else out
+    except work.GitFailed as error:
+        out = _git_failed(event, words.git_failed(str(error)))
     except Exception as error:  # a hook that fails must not break the person's session
-        out = {"systemMessage": words.failed(type(error).__name__)}
+        out = {"systemMessage": words.broke(error)}
         _band_anyway(event, out["systemMessage"])
     return json.dumps(out) if out else ""
 
@@ -114,13 +116,31 @@ def _known(event: dict) -> bool:
     since silence there would read as a pass."""
     try:
         where = machine.folder(work.root(str(event.get("cwd") or "")))
-        if event.get("hook_event_name") != "Stop":
-            return machine.filters_refused(where)
-        own = [row.get("event") for row in _recorded(where) if row.get("session") == _session(event)]
-        turn = own[len(own) - own[::-1].index("prompt") :] if "prompt" in own else own  # what its last prompt began
-        return machine.filters_refused(where) and "done" not in turn
+        return machine.filters_refused(where) and not _done_told(event, where)
     except Exception:  # the hook has already failed once and must still answer
         return False
+
+
+def _done_told(event: dict, where: Path) -> bool:
+    """Whether an event is the end of a turn in which a step was declared done: silence there would read as a pass."""
+    own = [row.get("event") for row in _recorded(where) if row.get("session") == _session(event)]
+    turn = own[len(own) - own[::-1].index("prompt") :] if "prompt" in own else own  # what its last prompt began
+    return event.get("hook_event_name") == "Stop" and "done" in turn
+
+
+def _git_failed(event: dict, said: str) -> dict:
+    """What an event answers where git could not read the project: to the person once while it stands, and again at a
+    turn's end in which a step was done; to the session as it starts, and where a marker was lost to it. Nothing at a
+    prompt or after it in a project frame-loop never kept anything for."""
+    name, top = event.get("hook_event_name"), work.nearest(Path(_named_folder() or str(event.get("cwd") or "")))
+    where = machine.folder(top) if top is not None else None
+    if where is None or not where.is_dir():
+        return _context(name, said) if name == "SessionStart" else {}
+    told = machine.live(where, _session(event)).get("alert") == said
+    _band_anyway(event, said)
+    if name == "SessionStart" or _markers(_command(event)) and name in ("PostToolUse", "PostToolUseFailure"):
+        return _context(name, said)
+    return {} if told and not _done_told(event, where) else {"systemMessage": said}
 
 
 def answer(event: dict) -> dict:
@@ -462,8 +482,10 @@ def _marked(event: dict, project: Path, where: Path, session: str, found: list) 
     beside another command, and nothing for text that only holds one."""
     if not found:
         return [words.MARKER_NOT_ALONE] if JOINED.search(QUOTED.sub("", _command(event))) else []
-    if event["hook_event_name"] == "PostToolUseFailure" or not watch.is_out(where, _call(event)):
-        return [words.MARKER_UNRUN]  # only a call that ended well runs its markers, and none that was not watched
+    if event["hook_event_name"] == "PostToolUseFailure":
+        return [words.MARKER_FAILED]  # only a call that ended well runs its markers
+    if not watch.is_out(where, _call(event)):
+        return [words.MARKER_UNWATCHED]
     marked = []
     for verb, name in found:
         said = _marker(project, where, session, verb, name)
@@ -2161,7 +2183,7 @@ def _band(
     if seen is None:
         flags = held.get("flags") if isinstance(held.get("flags"), dict) else {}
         if not isinstance(held.get("tension"), dict):
-            with contextlib.suppress(work.Filters):  # stopped before any snapshot: the line still says why
+            with contextlib.suppress(work.Filters, work.GitFailed):  # stopped before any snapshot: it still says why
                 seen = see(project)
                 flags = _flags(seen)  # which looks at the work too, where `see` with the check off does not
         was = held.get("tension") if isinstance(held.get("tension"), dict) else dict.fromkeys(TENSION, 0)
@@ -2309,7 +2331,10 @@ def _band_anyway(event, said: str) -> None:
     """The band's line says a failure too, where the event names a project; a failure in that is let be, since
     the hook has already failed once and must still answer."""
     try:
-        project = work.root(str(event.get("cwd") or ""))
+        try:
+            project = work.root(str(event.get("cwd") or ""))
+        except work.GitFailed:
+            project = work.nearest(Path(_named_folder() or str(event.get("cwd") or "")))
         if project is not None:
             _band(project, _session(event), said, None, alert=said)
     except Exception:
@@ -2353,13 +2378,19 @@ def _agent(event: dict) -> str:
     return str(event.get("agent_id") or "")
 
 
+def _named_folder() -> Optional[str]:
+    """The session's folder as the host names it; none where it names none, or none whole."""
+    named = os.environ.get(HOST_PROJECT)
+    return named if named and Path(named).is_absolute() else None
+
+
 def _host_project() -> Optional[Path]:
     """The top of the repository the host names as the session's folder, as the band's calls run in it: so an event
     goes to the project the session works in, never in silence to wherever its shell has moved, even where the watch
     began again and vouches for no start. None where the host names no folder, or one in no repository, or one that
     holds its own machine folder."""
-    named = os.environ.get(HOST_PROJECT)
-    if not named or not Path(named).is_absolute():
+    named = _named_folder()
+    if named is None:
         return None
     try:
         top = work.root(named)

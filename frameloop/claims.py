@@ -386,15 +386,25 @@ def _read(project: Path, path: Path, place: str) -> tuple[Optional[dict], Option
         return None, words.fault(words.NOT_PLAIN, file, kind=words.PLAIN_KINDS[str(kind)])
     except TooLarge:
         return None, words.fault(words.TOO_LARGE, file, n=FRAME_BYTES)
-    except UnicodeDecodeError:
-        return None, words.fault(words.NOT_TEXT, file)
+    except UnicodeDecodeError as error:
+        return None, words.fault(words.AT_LINE, file, reason=words.NOT_TEXT, line=_line(error.object[: error.start]))
     except Twice as twice:
         return None, words.fault(words.TWICE, file, key=str(twice))
     except OSError:
         return None, words.fault(words.UNREADABLE, file)
+    except json.JSONDecodeError as error:
+        conflict = re.search(r"^<{7} ", text, re.M)  # as git leaves a merge it could not settle
+        if conflict is not None:
+            return None, words.fault(words.CONFLICT, file, line=_line(text[: conflict.start()].encode()))
+        return None, words.fault(words.AT_LINE, file, reason=words.NOT_JSON, line=error.lineno)
     except (ValueError, RecursionError):
         return None, words.fault(words.NOT_JSON, file)
     return _taken(frame, place)
+
+
+def _line(before: bytes) -> int:
+    """The number of the line that begins or goes on after the bytes given."""
+    return 1 + before.count(b"\n")
 
 
 def _written(frame, place: str) -> tuple[Optional[dict], Optional[str]]:

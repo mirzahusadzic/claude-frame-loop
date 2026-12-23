@@ -30,7 +30,7 @@ FILTER_CONFIG = r"^filter\..*\.(clean|process)$"  # configured commands Git may 
 
 
 class GitFailed(Exception):
-    """git gave no answer where the work had to be read."""
+    """git gave no answer where the work had to be read; the last line it said of why, where it said one."""
 
 
 class GitMissing(Exception):
@@ -220,15 +220,20 @@ def git(cwd, *args: str, more: Optional[dict] = None, given: Optional[str] = Non
     return said
 
 
+_LAST = [""]  # the last line git gave of why it failed, as it last ran; none where it did not fail or said nothing
 _LAST_SAID: list = []  # each line git gave beside its answer, as it last ran
 OPENED = re.compile(r"open\sdirectory\s'(.+/)'")  # how git warns of a folder nobody can look into
 
 
 def _ran_git(args: tuple, cwd: Path, more: Optional[dict], given: Optional[bytes] = None) -> tuple:
-    """git run once, as (exit code, output), each line it gave beside its answer kept for `_closed_folders`."""
+    """git run once, as (exit code, output), the last line it gave of a failure kept for GitFailed, no hint of its."""
     errors: list = []
+    _LAST[0] = ""
     code, out = _spawn(["git", *args], cwd, GIT_SECONDS, _git_env(more), given, errors=errors)
-    _LAST_SAID[:] = [line.strip() for each in errors for line in each.decode("utf-8", "replace").splitlines()]
+    lines = [line.strip() for each in errors for line in each.decode("utf-8", "replace").splitlines()]
+    _LAST_SAID[:] = lines
+    if code != 0:
+        _LAST[0] = next((line for line in reversed(lines) if line and not line.startswith("hint:")), "")
     return code, out
 
 
@@ -594,9 +599,9 @@ def _git_env(more: Optional[dict] = None) -> dict:
 
 def filter_commands(project: Path) -> list[str]:
     """Each clean or process filter command Git has configured for this project, by its name and what it runs."""
-    code, out = _spawn(["git", "config", "--get-regexp", FILTER_CONFIG], project, GIT_SECONDS, _git_env())
+    code, out = _ran_git(("config", "--get-regexp", FILTER_CONFIG), project, None)
     if code not in (0, 1):
-        raise GitFailed()
+        raise GitFailed(_LAST[0])
     return [line for line in out.decode("utf-8", "replace").splitlines() if line.strip()] if code == 0 else []
 
 
@@ -616,13 +621,22 @@ def _objects(project: Path) -> Path:
 
 
 def root(cwd: str) -> Optional[Path]:
-    """The top of the git repository a folder lies in; None outside one. Where git cannot be run, GitMissing. Each
-    event asks it first, so what the event before kept is let go here (`forget`)."""
+    """The top of the git repository a folder lies in; None outside one. Where git cannot be run, GitMissing, and where
+    a repository is there that it cannot read, GitFailed. Each event asks it first, so what the event before kept is
+    let go here (`forget`)."""
     forget()
     if not cwd or not Path(cwd).is_dir():
         return None
     top = git(cwd, "rev-parse", "--show-toplevel")
+    if top is None and nearest(Path(cwd)) is not None and git(cwd, "rev-parse", "--is-inside-work-tree") is None:
+        raise GitFailed(_LAST[0])  # not a bare repository nor a .git folder, which git reads and says holds no work
     return Path(top.rstrip("\r\n")).resolve() if top else None
+
+
+def nearest(folder: Path) -> Optional[Path]:
+    """The nearest folder, this one or one above it, that holds a repository by its entry alone, read or not."""
+    folder = folder.resolve()
+    return next((each for each in (folder, *folder.parents) if _repository(each)), None)
 
 
 def snapshot(project: Path, scratch: Path) -> str:
@@ -736,7 +750,7 @@ def _past(
     known = {name: meta.split(" ")[:2] for meta, name in (each.split("\t", 1) for each in listed if each)}
     without = [*nested, *(name for name in left if name in known or name not in hidden)]  # git refuses to skip a hidden
     if not _added(project, indexed, without, [name for name in forced if name not in left]):
-        raise GitFailed()
+        raise GitFailed(_LAST[0])
     given = ""
     for name in left:
         mode, held = known.get(name, ("100644", None))
@@ -1554,5 +1568,5 @@ def _without_frame(project: Path, objects: dict, tree: str) -> str:
 
 def _must(said: Optional[str]) -> str:
     if said is None:
-        raise GitFailed()
+        raise GitFailed(_LAST[0])
     return said

@@ -62,6 +62,8 @@ KEYS_EXTRA · test_faults.KeysTests
 KEYS_LACKS · test_faults.KeysTests
 NOT_JSON · test_faults.FrameFileTests
 NOT_TEXT · test_faults.FrameFileTests
+AT_LINE · test_passage.CauseTests
+CONFLICT · test_passage.CauseTests
 NOT_PLAIN · test_faults.FrameFileTests
 a link · test_faults.FrameFileTests
 a folder · test_faults.FrameFileTests
@@ -179,10 +181,13 @@ HANDLE_LINE · test_pieces.DeclaredTests
 AMEND_DONE_AGAIN · test_amend.AmendTests
 MARKER_REFUSED · test_faults.MarkerTests
 SHELL_ELSEWHERE · test_shell_folder.ShellFolderTests
-no row named {handle} in {project} · test_faults.MarkerTests
-«{name}» names several rows · {claims} · test_turn.HandleTests
-call failed, stopped or not watched · test_faults.MarkerTests
-not the whole command · test_faults.MarkerTests
+no step named {handle} in {project}, {known} · test_passage.CauseTests
+«{name}» names several rows, name one by its handle · {claims} · test_passage.CauseTests
+its call failed, send it again · test_passage.CauseTests
+its call not watched, send it again · test_passage.CauseTests
+beside another command, send it by itself · test_passage.CauseTests
+KNOWN_HANDLES · test_passage.CauseTests
+NO_HANDLES · test_passage.CauseTests
 FOREIGN · test_band.DrawnTests
 HAND_IN_CALL · test_hooks.WatchTests
 HAND_LATER · test_hooks.TrustTests

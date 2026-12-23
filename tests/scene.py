@@ -309,6 +309,10 @@ class Scene:
         said = hooks.respond(json.dumps(event))
         return json.loads(said) if said else {}
 
+    def unknown(self, name) -> str:
+        """What a marker that names no step here is answered, with the handles it may name."""
+        return words.carries_unknown(name, self.project.name, steps.known_handles(claims.load(self.project)))
+
     def call(self, change, tool="Bash", call="call-1") -> dict:
         """A tool call: the hook before it, the change it makes, and what the hook after it says."""
         self.hook("PreToolUse", tool_name=tool, tool_use_id=call, tool_input={})
