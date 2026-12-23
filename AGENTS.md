@@ -193,7 +193,7 @@ These keep [what leaves the machine](docs/trust.md#what-leaves-your-machine), [w
 
 - **The reviewer** is sent a finished step's words, each of its rows' own words and the step's own code change (`review.request`), and nothing of the session. It runs as the person's `claude -p` in `writer/`, where every hook stands aside, with no tools, servers, settings or saved session (`review.bare`).
 - **What is left out.** Tests, documents, files marked `linguist-generated` in the snapshot the step left (`work.marked`) and files named as keys never reach a request (`review._sent`, `intent.kind`). Nor does a row the person closed.
-- **What git hides.** A path a snapshot's list holds (`work.hidden`), or one the person's own rules hide as they stand now (`work.hides`), is not sent, so a list gone or rewritten sends nothing more.
+- **What git hides.** A path a snapshot's list holds (`work.hidden`), or one the person's own rules hide as they stand now (`work.hides`), is not sent, so a list gone or rewritten sends nothing more. A file past a link is asked of git from an empty folder, and where git cannot say, the step reads not reviewed.
 - **The cut comes first.** `screen.cut` takes out each stretch holding a known secret (`review._file`), and `screen.secret_in` sends nothing where one remains in the request.
 - **With the check off** nothing is sent to a model (`__main__.check_on`), but snapshots still run through git.
 - **No write through a link.** Every folder on the way is held open as a descriptor (`host.open_folder`); on Windows a link, junction or reparse point raises `machine.Linked`, and the review is owed, found before any call is paid for.

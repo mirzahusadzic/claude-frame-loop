@@ -972,19 +972,37 @@ def hidden(where: Path, tree: str) -> set[str]:
     return {name for name in held if isinstance(name, str)} if isinstance(held, list) else set()
 
 
-def hides(project: Path, paths) -> set[str]:
+def hides(project: Path, paths, bare: Path) -> set[str]:
     """The paths a rule the repository does not hold hides as Git's rules stand now: a line of .git/info/exclude or of
     the person's own excludes file, or a .gitignore git does not track. A path git tracks is hidden by none. What
-    `hidden` keeps may be gone or another hand's, so what leaves the machine is held to this too."""
+    `hidden` keeps may be gone or another hand's, so what leaves the machine is held to this too. Git answers for none
+    where one path lies past a link, so those are asked of it apart, from the empty folder `bare`, where no link is."""
     if not paths:
         return set()
+    linked = {project: False}  # each folder looked at once
+
+    def past(folder: Path) -> bool:
+        if folder not in linked:
+            linked[folder] = past(folder.parent) or os.path.islink(folder)
+        return linked[folder]
+
+    kept = set(_must(git(project, "ls-files", "-z")).split("\0"))
+    far = {path for path in paths if past((project / path).parent)}
+    found = _ruled(project, [path for path in paths if path not in far], None, kept)
+    if far:
+        home = _must(git(project, "rev-parse", "--absolute-git-dir")).rstrip("\n")
+        apart = {"GIT_DIR": home, "GIT_WORK_TREE": str(bare), "GIT_INDEX_FILE": str(bare / "index")}
+        found |= _ruled(bare, sorted(far), apart, kept)
+    return found - kept
+
+
+def _ruled(at: Path, paths: list, more: Optional[dict], kept: set) -> set[str]:
+    """The paths a rule in none of the files `kept` hides, as git answers from the folder `at`, every one at once."""
     given = "".join(f"{path}\0" for path in paths).encode("utf-8", "surrogateescape")
-    code, out = _ran_git(("check-ignore", "-v", "-z", "--stdin"), project, None, given)
-    if code not in (0, 1):  # one path git cannot ask about, as one past a link, fails them all: each half apart
-        half = len(paths) // 2
-        return hides(project, paths[:half]) | hides(project, paths[half:]) if half else set()
+    code, out = _ran_git(("check-ignore", "-v", "-z", "--stdin"), at, more, given) if paths else (0, b"")
+    if code not in (0, 1):
+        raise GitFailed(_LAST[0])
     fields = out.decode("utf-8", "surrogateescape").split("\0")
-    kept = set(_must(git(project, "ls-files", "-z", "--", ":(top,glob)**/.gitignore")).split("\0"))
     ruled = zip(fields[0::4], fields[2::4], fields[3::4])  # the file of the rule that decides, the rule, the path
     return {path for source, rule, path in ruled if source not in kept and not rule.startswith("!")}
 

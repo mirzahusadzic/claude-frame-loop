@@ -15,7 +15,7 @@ from test_footprint import handle_for
 from test_judged import tasked
 from test_passage import edit, mark, prompted
 
-from frameloop import machine, steps, work
+from frameloop import machine, review, steps, work
 
 
 class LateReviewTests(unittest.TestCase):
@@ -94,10 +94,36 @@ class LateReviewTests(unittest.TestCase):
         scene.write(".gitignore", "built.py\n")
         scene.write("tracked.py", "x = 1\n")
         work.git(scene.project, "add", "-f", ".gitignore", "tracked.py")
-        (scene.project / "linked").symlink_to(scene.outside, target_is_directory=True)
-        paths = ["built.py", "linked/a.py", "mine.py", "other.py", "tracked.py"]  # past a link git answers for none
-        self.assertEqual(work.hides(scene.project, paths), {"mine.py"})
-        self.assertEqual(work.hides(scene.project, []), set())
+        paths = ["built.py", "mine.py", "other.py", "tracked.py"]
+        self.assertEqual(work.hides(scene.project, paths, self.bare(scene)), {"mine.py"})
+        self.assertEqual(work.hides(scene.project, [], self.bare(scene)), set())
+
+    def bare(self, scene):
+        return machine.folders(scene.where / review.RUNS_IN)
+
+    def test_a_file_past_a_link_is_held_to_the_same_rules_in_one_question_more(self):
+        scene = planned(self, on=False)
+        many = [f"vendor/inner/f{n}.py" for n in range(40)]
+        for path in (*many, "vendor/mine_kept.py"):
+            scene.write(path, "x = 1\n")
+        scene.git("add", ".")
+        (scene.project / ".git" / "info" / "exclude").write_text("mine*.py\n", "utf-8")
+        (scene.project / "vendor").rename(scene.outside / "vendor")
+        (scene.project / "vendor").symlink_to(scene.outside / "vendor", target_is_directory=True)
+        asked, ran = [], work._ran_git
+        with mock.patch.object(work, "_ran_git", lambda args, *more: asked.append(args[0]) or ran(args, *more)):
+            paths = [*many, "vendor/mine_kept.py", "vendor/mine.py", "vendor/inner/mine.py", "mine.py", "other.py"]
+            hidden = work.hides(scene.project, paths, self.bare(scene))
+        self.assertEqual(hidden, {"vendor/mine.py", "vendor/inner/mine.py", "mine.py"})  # git tracks the kept one
+        self.assertEqual(asked.count("check-ignore"), 2)
+
+    def test_where_git_cannot_say_what_is_hidden_no_answer_is_made_up(self):
+        scene = planned(self, on=False)
+        scene.commit()
+        head = scene.git("rev-parse", "HEAD").strip()
+        scene.git("update-index", "--add", "--cacheinfo", f"160000,{head},inner")  # another repository's, not here
+        with self.assertRaises(work.GitFailed):
+            work.hides(scene.project, ["inner/a.py", "a.py"], self.bare(scene))
 
 
 if __name__ == "__main__":

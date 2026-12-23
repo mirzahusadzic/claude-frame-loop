@@ -147,7 +147,8 @@ def _size(text: str) -> int:
 def _sent(project: Path, where: Path, span: Span, left: dict) -> list[str]:
     """The paths of a span a review may read, each other one put in `left` with why."""
     hidden = span.hidden | work.hidden(where, span.before) | work.hidden(where, span.after)
-    hidden |= work.hides(project, span.paths)  # the lists kept of them may be gone, or another hand's
+    bare = machine.folders(where / RUNS_IN)  # empty, for what git answers only where nothing stands in its way
+    hidden |= work.hides(project, span.paths, bare)  # the lists kept of them may be gone, or another hand's
     made, found = work.marked(project, where, span.after, GENERATED, span.paths), []
     for path in span.paths:
         why = "key" if _keyed(path) else "hidden" if path in hidden else "generated" if path in made else _kind(path)
