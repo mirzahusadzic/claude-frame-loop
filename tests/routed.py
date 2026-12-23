@@ -7,6 +7,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
 import threading
+import types
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
@@ -39,7 +40,8 @@ def ended(kind, *events, **more):
 class Router:
     """The stand-in: `answers` answers each review in turn, the last one every review after it. A yes or a no is said
     of every row; bytes are the stream itself; a (status, body) pair is a reply that is no stream; a dict holds the
-    headers of a refusal the router words itself; and a function is given the request."""
+    headers of a refusal the router words itself; and a function is given the request, and may yield its stream piece
+    by piece."""
 
     def __init__(self, test, *answers, health=FIT, models=(), held=TOKEN):
         self.answers, self.health, self.models = list(answers) or ["yes"], health, models
@@ -86,6 +88,11 @@ class Router:
                     said = ended("completed", output=[message(verdicts(given, said))])
                 if isinstance(said, dict):
                     return self.reply(200, ended("completed", output=[message("[router diagnostic] Made up.")]), **said)
+                if isinstance(said, types.GeneratorType):  # a stream piece by piece, as it is made
+                    self.reply(200, b"")
+                    for piece in said:
+                        self.wfile.write(piece)
+                    return None
                 status, data = said if isinstance(said, tuple) else (200, said)
                 return self.reply(status, data if isinstance(data, bytes) else json.dumps(data).encode())
 

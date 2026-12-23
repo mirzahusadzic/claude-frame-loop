@@ -121,6 +121,10 @@ class RouterReviewTests(Routed):
         self.instead(words.routed("failed", "502"), (502, b"no JSON"), tries=2)
         self.instead(words.routed("failed", "server_error"), ended("failed", error={"code": "server_error"}), tries=2)
 
+    def test_an_answer_past_its_limit_would_be_again_and_goes_to_claude_at_once(self):
+        long = ended("incomplete", incomplete_details={"reason": "max_output_tokens"})
+        self.instead(words.routed("failed", "max_output_tokens"), long)
+
     def test_a_refusal_asking_again_cannot_mend_goes_to_claude_at_once(self):
         gone = {"X_Codex_Router_Diagnostic": "model-retired"}
         spent = {"error": {"code": "anthropic_refused", "reason": "insufficient_quota"}}
@@ -167,6 +171,19 @@ class RouterReviewTests(Routed):
         self.assertEqual((len(asked), calls, held, why), (1, [], None, words.NO_TIME))
         asked, calls, held, why, _ = self.routed(seconds=0)
         self.assertEqual((asked, calls, held, why), ([], [], None, words.NO_TIME))
+
+    def test_the_call_ends_by_itself_where_nothing_ends_it_and_the_stream_goes_on(self):
+        def trickle(given):
+            for _ in range(60):
+                yield b": still here\n\n"
+                time.sleep(0.05)
+
+        Router(self, trickle)
+        given = json.loads(router.order(pinned_home.HOME, NAMED, review.request(KEEPS, ROWS, ""), 0.2))
+        began = time.monotonic()
+        with mock.patch.object(router, "READY_SECONDS", 0.2):
+            self.assertEqual(router.ask(given)["why"], "cut")
+        self.assertLess(time.monotonic() - began, 1.5)
 
     def test_the_check_switched_off_stops_a_review_under_way_at_the_router(self):
         under_way, let_go = threading.Event(), threading.Event()

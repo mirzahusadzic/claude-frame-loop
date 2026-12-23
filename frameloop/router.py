@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+import time
 import uuid
 from pathlib import Path
 from typing import NamedTuple, Optional
@@ -127,14 +128,17 @@ def ask(given: dict) -> dict:
     held = token(Path(given["home"]))
     if held is None:
         return _none("missing")
-    line = _line(given["port"], given["seconds"] + READY_SECONDS)  # its caller ends it at its time
+    seconds = given["seconds"] + READY_SECONDS  # its caller ends it at its time, and where nothing does, it does
+    line, until = _line(given["port"], seconds), time.monotonic() + seconds
     try:
         line.request("POST", "/v1/responses", json.dumps(body(given)).encode("utf-8"), headers(given, held))
         reply = line.getresponse()
         named = reply.getheader("X-Codex-Router-Diagnostic")  # looked at first: such a stream ends as any other does
         if named:
             return _none("refused", named)
-        return _answer(*_stream(reply)) if reply.status == 200 else _refusal(reply.status, reply.read(ERROR_BYTES))
+        return (
+            _answer(*_stream(reply, until)) if reply.status == 200 else _refusal(reply.status, reply.read(ERROR_BYTES))
+        )
     except ConnectionRefusedError:
         return _none("away")
     except _broken():
@@ -184,11 +188,11 @@ def _refusal(status: int, raw: bytes) -> dict:
     return _none("failed" if failed else "refused", f"{status} {named}", again=failed)
 
 
-def _stream(reply) -> tuple:
+def _stream(reply, until: float) -> tuple:
     """The event a stream ended in, its type and its response, and each whole item given on the way; no type where it
-    broke off, or went past REPLY_BYTES, before its end."""
+    broke off, or went past REPLY_BYTES or its time, before its end."""
     items, held, left = [], [], REPLY_BYTES
-    while left > 0:
+    while left > 0 and time.monotonic() < until:
         line = reply.readline(left)
         left -= len(line)
         if line.startswith(b"data:"):
@@ -224,7 +228,11 @@ def _answer(end: Optional[str], said: dict, items: list) -> dict:
         code = str(error.get("code") or "") if isinstance(error, dict) else ""
         return {**_none("failed" if code in AGAIN else "refused", code, again=code in AGAIN), **took}
     if end != "response.completed":
-        return {**_none("cut", again=True), **took}
+        short = said.get("incomplete_details")
+        limit = (
+            str(short.get("reason") or "") if isinstance(short, dict) else ""
+        )  # it would end there again, paid again
+        return {**(_none("failed", limit) if limit else _none("cut", again=True)), **took}
     text = _text(said.get("output") or items)
     if DIAGNOSTIC.match(text):
         return {**_none("refused"), **took}
