@@ -11,7 +11,7 @@ The agent says, as it works, which piece its work is for and when each piece is 
 as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: frame-loop done 019d87`.
 
 - <a id="n11"></a>**The agent says which piece its work is for, and when the piece is done.** A piece declared done has
-  its checks run at that turn's end. The agent's word is taken only from a call of its own that ran and ended well, so
+  its checks run at that turn's end. The agent's word is taken only from a call that ran nothing else and ended well, so
   it cannot be slipped into another command.
 - <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
   piece is carried, one line says how many files. While a task of the plan stands open it reads «3 files’ changes

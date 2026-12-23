@@ -472,15 +472,22 @@ These keep [the reviewer](docs/checking.md#who-does-what) and [what it is given]
 
 #### Notices and markers
 
-These keep [the markers](docs/working.md#n11) of `carries` and `done`, and [work declared for no piece](docs/working.md#n12).
+These keep [the markers](docs/working.md#n11) of `carries` and `done` to the step they name.
 
-- **Markers after the call.** A marker is read only as the whole command of a shell call, in the hook after it (`hooks.MARKER`), so a denied call declares nothing. One joined to more (`hooks.SHELL`) is told it was not read.
-- **The marker's permission.** The hook before a call answers the host's permission prompt with `allow` only where the whole command is the marker line in its strict form (`hooks.ALLOWED`): single spaces, words of letters, digits and `.,:_-`, one line. Every other call gets no answer, and `tests/test_marker_allow.py` holds the hostile lines.
+- **Markers after the call.** Markers are read only in a shell call that runs nothing else, each in its order, in the hook after it (`hooks._markers`), so a denied call declares nothing.
+- **Text about a marker.** One that runs beside another command (`hooks.JOINED`) is told it was not read, as nobody can tell which edits it covers. Text that only holds one, quoted, in a heredoc or a comment (`hooks.QUOTED`), is told nothing.
+- **A marker's name** is read out of its quotes, after the word `handle`, in either case, and by its handle where its words follow (`steps._named`). One that names two steps is told both, and takes neither.
+- **The marker's permission.** The hook before a call answers the host's permission prompt with `allow` only where the whole command is marker lines in their strict form (`hooks.ALLOWED`): single spaces, words of letters, digits and `.,:_-`, a line each. Every other call gets no answer, and `tests/test_marker_allow.py` holds the hostile lines.
 - **A marker's writes** go through `watch.kept` before the call is let go, so the person's own hand refuses until it ends. Where the hook before could not take the watch, no marker runs, and the hook after says so.
 - **Handles** go to the session alone, at the prompt that first finds a piece ticked (`words.handles_now`, `steps.handles`). A marker naming a piece's row or part by its words is its piece's (`steps._named`, `claims.piece_of`).
 - **Done.** The turn's end commits its session's `done` rows with its snapshot. A carry lasts into later turns until its done or the next carry (`piece.carried_on`, `hooks._carried_before`).
-- **Work while no piece is carried.** A turn in a root of pieces gets one line for the files it changed while no piece was carried, the band's alert too (`hooks._undeclared`, `piece.turn_owners`). It is `words.not_linked` where a task stood open (`hooks._open_tasks`), else `words.outside_plan`, and the precise reason and how to declare go to the session alone (`words.UNDECLARED_HOW`).
 - **A marker's answer** is the session's alone; the person sees after the call only what another hand changed.
+
+#### Work while no piece is carried
+
+These keep [work declared for no piece](docs/working.md#n12) told once, in the call and at the turn's end, and never as a piece's.
+
+- **One line a turn.** A turn in a root of pieces gets one line for the files it changed while no piece was carried, the band's alert too (`hooks._undeclared`, `piece.turn_owners`). It is `words.not_linked` where a task stood open (`hooks._open_tasks`), else `words.outside_plan`, and the precise reason and how to declare go to the session alone (`words.UNDECLARED_HOW`).
 - **Told in the call.** After an edit or a shell call (`hooks.EDITS`), one that failed too, that changed the plan's work while its session carries no piece in this turn, `hooks._strayed` tells `words.strayed` in that call's result. It logs a `stray` row, so the next call tells only its own change, and a shell call made outside the project is told there too (`hooks._shell_elsewhere`).
 - **Told while outside.** The turn's row keeps those files under `outside`, with the plan's pieces then and those told as not linked, and each later turn's end tells each again in its first words (`hooks._outside_kept`, `hooks._unlinked_kept`). A file stays while it holds work no piece took, or is gone (`piece.outside`), until a plan approved after them, a piece the row did not know, covers all; nothing read turns on them.
 - **Whose change.** A change before the prompt is no turn's (`hooks._turned`), counted in the same line, though a piece whose own lines it touched is told open again.

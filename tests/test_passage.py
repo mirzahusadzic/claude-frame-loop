@@ -15,7 +15,7 @@ from reviewed import FINDS, KEEPS, planned
 from scene import Scene, entry, lay
 from test_footprint import handle_for
 
-from frameloop import claims, ledger, proposal
+from frameloop import claims, ledger, machine, proposal
 
 CALLS = itertools.count()
 EARLIER = {"GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"}  # git's log of HEAD keeps whole seconds, and no call is so old
@@ -463,6 +463,135 @@ class TakenInTests(unittest.TestCase):
         self.assertIn("keep.py", said)
         self.assertIn("step named next", said)
         self.assertEqual(edit(self.scene, "keep.py", "EARLY = 1\n"), "")  # nothing changed, nothing told
+
+
+class MarkerReadTests(unittest.TestCase):
+    """A call of markers alone is read, however it writes their names; text that only tells of a marker is left alone,
+    and a marker beside another command is told that it was not read."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.told_of = (
+            "grep -rn ': frame-loop carries' docs",
+            'echo ": frame-loop done {h}" >> notes.md',
+            "cat > notes.md <<'EOF'\nWrite it so:\n: frame-loop carries {h}\nEOF\nwc -l notes.md",
+            "cat <<-END > notes.md\n\t: frame-loop done {h}\n\tEND",
+            "python3 -c 'print(\": frame-loop done {h}\")'",
+            "make test  # then : frame-loop done {h}",
+            "# : frame-loop carries {h}\nmake test",
+            "git commit -m 'Tell of\n: frame-loop carries {h}\nin the page'",
+            "sed -i '' 's/: frame-loop carries/x/' page.md",
+            "echo don\\'t : frame-loop carries {h}",
+        )
+
+    def setUp(self):
+        self.scene = planned(self)
+        self.scene.ended()
+        self.keeps, self.finds = handle_for(self.scene, KEEPS), handle_for(self.scene, FINDS)
+        prompted(self.scene)
+
+    def ran(self, command, name="PostToolUse") -> str:
+        given = {"tool_name": "Bash", "tool_use_id": f"ran-{next(CALLS)}", "tool_input": {"command": command}}
+        self.scene.hook("PreToolUse", **given)
+        return told(self.scene.hook(name, **given))
+
+    def read(self) -> list:
+        rows = [row for row in machine.logged(self.scene.where) if row.get("event") == "marker" and row.get("tree")]
+        plan = claims.plan_of(self.scene.row("", KEEPS))
+        named = {claims.claim_id("", said, plan): said for said in (KEEPS, FINDS)}
+        return [(row["verb"], named[row["claim"]]) for row in rows]
+
+    def test_a_call_that_only_tells_of_a_marker_is_told_nothing_and_declares_nothing(self):
+        for command in self.told_of:
+            for name in ("PostToolUse", "PostToolUseFailure"):
+                with self.subTest(command=command, name=name):
+                    self.assertEqual(self.ran(command.replace("{h}", self.keeps), name), "")
+        self.assertEqual(self.read(), [])
+
+    def test_two_markers_in_one_call_are_both_read_in_their_order(self):
+        for joined in ("\n", " && ", "; ", "\n\n"):
+            with self.subTest(joined=joined):
+                before = len(self.read())
+                said = self.ran(f": frame-loop done {self.keeps}{joined}: frame-loop carries {self.finds}")
+                self.assertEqual(self.read()[before:], [("done", KEEPS), ("carries", FINDS)])
+                self.assertEqual([KEEPS in line for line in said.splitlines()], [True, False])
+
+    def test_the_edits_before_two_markers_go_to_the_first_of_them(self):
+        edit(self.scene, "keep.py", "EARLY = 1\n")
+        first, second = self.ran(f": frame-loop done {self.keeps}\n: frame-loop carries {self.finds}").splitlines()
+        self.assertIn("keep.py", first)
+        self.assertNotIn("keep.py", second)
+        self.scene.ended()
+        self.assertIn("EARLY = 1", sent(self.scene))
+        self.assertEqual(state(self.scene, KEEPS), "fulfilled")
+
+    def test_a_marker_that_names_two_steps_is_told_both_and_takes_neither(self):
+        for said in (f"{self.keeps} {self.finds}", f"{self.keeps}, {self.finds}", f"{self.keeps} and {self.finds}"):
+            with self.subTest(said=said):
+                told_ = self.ran(f": frame-loop done {said}")
+                self.assertIn("names several rows", told_)
+                self.assertIn(f"«{KEEPS}»", told_)
+                self.assertIn(f"«{FINDS}»", told_)
+        self.assertEqual(self.read(), [])
+
+    def test_a_handle_said_twice_or_with_a_comma_after_it_is_one_step(self):
+        for said in (f"{self.keeps},", f"{self.keeps}, {self.keeps}"):
+            with self.subTest(said=said):
+                before = len(self.read())
+                self.ran(f": frame-loop done {said}")
+                self.assertEqual(self.read()[before:], [("done", KEEPS)])
+
+    def test_a_name_with_a_bracket_the_shell_may_run_is_no_marker(self):
+        for said in (f"{self.keeps} =(touch x)", f"{self.keeps} $(touch x)", f"{self.keeps} *(e:touch:)"):
+            with self.subTest(said=said):
+                self.assertIn("not the whole command", self.ran(f": frame-loop done {said}"))
+        self.assertEqual(self.read(), [])
+
+    def test_a_marker_is_read_however_its_name_is_written(self):
+        h = self.keeps
+        names = (
+            h,
+            f"'{h}'",
+            f'"{h}"',
+            f"«{h}»",
+            f"“{h}”",
+            h.upper(),
+            f"handle: {h}",
+            f"handle {h}",
+            f"{h}  # the list",
+        )
+        names += (f"«{KEEPS}»", f'"{KEEPS}"', f"{h} {KEEPS}", f"'{h} · {KEEPS}'", KEEPS.lower())
+        for name in names:
+            with self.subTest(name=name):
+                before = len(self.read())
+                self.assertIn(KEEPS, self.ran(f": frame-loop carries {name}"))
+                self.assertEqual(self.read()[before:], [("carries", KEEPS)])
+
+    def test_a_marker_beside_another_command_is_told_it_was_not_read(self):
+        h = self.keeps
+        beside = (
+            f": frame-loop carries {h} && make test",
+            f"cd src; : frame-loop carries {h}",
+            f"make test\n: frame-loop done {h}",
+            f"if true; then : frame-loop done {h}; fi",
+            f"(: frame-loop done {h})",
+            f": frame-loop done {h} > done.txt",
+            ': frame-loop done "$(cat handle)"',
+            ": frame-loop done `cat handle`",
+        )
+        for command in beside:
+            with self.subTest(command=command):
+                self.assertIn("not read", self.ran(command))
+        self.assertEqual(self.read(), [])
+
+    def test_two_markers_alone_are_allowed_without_asking_and_no_more_than_that(self):
+        both = f": frame-loop done {self.keeps}\n: frame-loop carries {self.finds}"
+        for command, answer in ((both, "allow"), (both + "\n", "allow"), (both + "\ntouch x", None)):
+            with self.subTest(command=command):
+                out = self.scene.hook(
+                    "PreToolUse", tool_name="Bash", tool_use_id=f"asked-{next(CALLS)}", tool_input={"command": command}
+                )
+                self.assertEqual((out.get("hookSpecificOutput") or {}).get("permissionDecision"), answer)
 
 
 if __name__ == "__main__":

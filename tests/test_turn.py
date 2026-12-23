@@ -142,7 +142,7 @@ class MarkerTests(unittest.TestCase):
         self.assertFalse((scene.where / "proposals" / f"{ident}.examined.json").exists())
         self.assertEqual([row for row in machine.logged(scene.where) if row.get("event") == "marker"], [])
 
-    def test_a_marker_acts_only_as_the_whole_command_of_a_call_that_ran(self):
+    def test_a_marker_acts_only_in_a_call_of_markers_alone_that_ran(self):
         scene = shop(Scene(self))
         handle = handle_of(scene, C)
 
@@ -152,9 +152,10 @@ class MarkerTests(unittest.TestCase):
         heredoc = f"cat > notes.md <<'EOF'\n: frame-loop carries {handle}\nEOF"
         quoted = f"python3 -c \"print(': frame-loop carries {handle}')\""
         chained = f"cd . && : frame-loop carries {handle}"
+        for case, command in (("in a heredoc's body", heredoc), ("in a quoted string", quoted)):
+            with self.subTest(case=case):
+                self.assertEqual((texts(scene.shell(command, call=case)), declared()), ([], []))  # text, and no marker
         for case, command in (
-            ("in a heredoc's body", heredoc),
-            ("in a quoted string", quoted),
             ("after && on its line", chained),
             ("first, with more after ;", f": frame-loop carries {handle}; : frame-loop done {handle}; make test"),
             ("first, with more after &&", f": frame-loop done {handle} && echo ok"),

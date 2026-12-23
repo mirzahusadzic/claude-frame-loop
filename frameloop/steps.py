@@ -10,12 +10,14 @@ the next turn's end. A task above the steps is asked nothing: it stands by the s
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import NamedTuple, Optional
 
 from frameloop import approval, claims, history, host, ledger, machine, piece, recoil, review, watch, words, work
 from frameloop import now as running
 
+QUOTES = "«»“”‘’\"' "  # what a name may stand in
 MISSED = ("gap", "large")  # what the work must still settle: a row the review said no to, a change past its limit
 
 
@@ -445,7 +447,9 @@ def _to_judge(tree: claims.Tree, ticks: set, judge: dict) -> list:
 def _named(tree: claims.Tree, name: str) -> tuple[list, dict]:
     """What a declaration names: the claims its work owns by handle, or by enough of their words, case aside, that
     they are in no other claim's, each taken as the piece it is read with in a frame of pieces; and the words of each
-    such claim by (place, claim id)."""
+    such claim by (place, claim id). A name is read as it is meant: out of its quotes, after the word `handle`, in
+    either case, and a handle with its words after it by the handle, with each other handle among them."""
+    name = re.sub(r"^handle:?\s+", "", name.strip(QUOTES), flags=re.I).strip(QUOTES).casefold()
     named = {each: key for key, each in handles(tree).items()}
     owned, pieces, said_of = {}, {}, []
     for place, frame in tree.frames.items():
@@ -457,7 +461,10 @@ def _named(tree: claims.Tree, name: str) -> tuple[list, dict]:
                 pieces[key] = (place, claims.claim_id(place, piece_words, claims.plan_of(each)))
                 said_of += [(each["words"], key)]
                 said_of += [(part["words"], key) for part in (each.get("ledger") or {}).get("parts", [])]
-    found = [named[name]] if name in named else [key for said, key in said_of if name.casefold() in said.casefold()]
+    found = [named[name]] if name in named else [key for said, key in said_of if name and name in said.casefold()]
+    if not found:  # a handle begins it: that step's, and of each other handle there
+        words_ = [each.strip(",") for each in name.split()]
+        found = [named[each] for each in words_ if each in named] if words_ and words_[0] in named else []
     return sorted({pieces[key] for key in found}), owned
 
 

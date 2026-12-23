@@ -37,14 +37,28 @@ running = _Later("now")  # `now` is a snapshot's tree id here
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
 STOP_SECONDS = 540  # what holds and the reviews may take at a turn's end, inside the Stop hook's 600 seconds
-MARKER = re.compile(r"[\x20\t]*:[\x20\t]+frame-loop[\x20\t]+(carries|done)[\x20\t]+(\S.*?)[\x20\t\n]*")
-SHELL = re.compile(r"[;&|<>`]|\$\(")  # what makes the shell run more than the marker, or read or write a file
-MARKED = re.compile(r":[\x20\t]+frame-loop[\x20\t]+(?:carries|done)\b")  # what looks like one, anywhere
+# One marker of a shell call and what ends it: its verb and its name, in the shell's quotes or bare, where nothing in it
+# makes the shell run more, or read or write a file; a comment before or after it runs nothing.
+MARKER = re.compile(
+    r"\s*(?:\#[^\n]*\n\s*)*:[\x20\t]+frame-loop[\x20\t]+(carries|done)[\x20\t]+"
+    r"""(?:'([^'\n]+)'|"([^"$`\\\n]+)"|((?:(?!\s\#)[^;&|<>(`'"\n])+))"""
+    r"[\x20\t]*(?:\s\#[^\n]*)?(?:\n|;|&&|$)\s*"
+)
+# What the shell reads as text and never runs as it stands: a heredoc's body, what is quoted or escaped, and a comment.
+QUOTED = re.compile(
+    r"""<<-?[\x20\t]*(['"]?)(\w+)\1.*?^\t*\2$|'[^']*'|"(?:\\.|[^"\\])*"|\\.|(?<!\S)\#[^\n]*""", re.S | re.M
+)
+JOINED = re.compile(  # a marker where the shell looks for a command
+    r"(?:^|[;&|({]|\b(?:then|do|else)\b)[\x20\t]*:[\x20\t]+frame-loop[\x20\t]+(?:carries|done)\b", re.M
+)
 EDITS = frozenset({"Bash", "Edit", "Write", "MultiEdit", "NotebookEdit"})  # the calls that may change the work
-# The one call whose permission prompt the tool answers for the person: its own marker line and nothing else, from
-# its first character, single spaces, each word of letters, digits and . , : _ - alone, at most one line end. A `:`
+# The one call whose permission prompt the tool answers for the person: its own marker lines and nothing else, from
+# its first character, single spaces, each word of letters, digits and . , : _ - alone, a line end after each. A `:`
 # line runs nothing; anything that could make the shell do more, or that the shell reads its own way, gets no answer.
-ALLOWED = re.compile(r":\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*\n?")
+ALLOWED = re.compile(
+    r":\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*"
+    r"(?:\n:\x20frame-loop\x20(?:carries|done)\x20[\w.,:-]+(?:\x20[\w.,:-]+)*)*\n?"
+)
 START_CHARS = 20_000  # what a session's start tells of the frame at most; the person's status tells it whole
 HOST_PROJECT = "CLAUDE_PROJECT_DIR"  # the session's folder as the host gives every hook: no shell's cd moves it
 TENSION = ("open", "fulfilled", "rest", "unreviewed")  # the band's counts: open holds unread and unticked ones too
@@ -394,38 +408,25 @@ def prompt(event: dict, project: Path) -> tuple:
 
 
 def before(event: dict, project: Path) -> tuple:
-    """Takes the watch, so the call is out: what changed before it is told after it. A call that is the tool's own
-    marker line alone (`ALLOWED`) is allowed without the host asking; any other gets no answer of the prompt."""
+    """Takes the watch, so the call is out: what changed before it is told after it. A call of the tool's own
+    marker lines alone (`ALLOWED`) is allowed without the host asking; any other gets no answer of the prompt."""
     looked, lines = _look(machine.folder(project), project, event)
     shown = _persons(lines)
     out = {"systemMessage": "\n".join(shown)} if shown else {}
-    if _tool(event) == "Bash" and ALLOWED.fullmatch(_command(event)):  # its own marker line, and only that
+    if _tool(event) == "Bash" and ALLOWED.fullmatch(_command(event)):  # its own marker lines, and only those
         out["hookSpecificOutput"] = {"hookEventName": "PreToolUse", "permissionDecision": "allow"}
     return out, AS_WAS, None, _anchor(looked), _alert(shown) if shown else AS_WAS
 
 
 def after(event: dict, project: Path) -> tuple:
-    """Does what a shell call that is a marker of the tool's own alone asks, once the call ended well, so a call the
-    person denied asks nothing; it runs while the call is still out, so the person's own hand refuses until it has
-    ended, and what it writes is recorded as the hook's own. A failed call runs no marker, and a call that holds one
-    otherwise is told it was not read. Then tells a change, made before or during the call, to a file the tool
-    decides by, whoever made it."""
+    """Does what a shell call of markers of the tool's own alone asks, each in its order, once the call ended well, so a
+    call the person denied asks nothing; it runs while the call is still out, so the person's own hand refuses until it
+    has ended, and what it writes is recorded as the hook's own. A failed call runs no marker, and a call that runs one
+    beside another command is told it was not read; one that only holds its text is left alone. Then
+    tells a change, made before or during the call, to a file the tool decides by, whoever made it."""
     where, session = machine.folder(project), _session(event)
-    command, marked = _command(event), []
-    found = MARKER.fullmatch(command) if command else None
-    found = None if found and SHELL.search(found.group(2)) else found  # joined to more: no marker of its own
-    if found and event["hook_event_name"] == "PostToolUseFailure":
-        marked = [words.MARKER_UNRUN]  # only a call that ended well runs its marker
-    elif found and not watch.is_out(where, _call(event)):
-        marked = [words.MARKER_UNRUN]  # the call could not be watched, so no marker runs in it
-    elif found:
-        marked = [_marker(project, where, session, found.group(1), found.group(2))]
-        window = _window(project, where, session, found.group(1), marked[0])
-        took = _took_in(project, where, session, window) if window else []
-        marked = [words.took_in(marked[0], took)] if took else marked
-        watch.kept(where, (), rows=({"event": "marker", "call": _call(event), "said": marked, **window},))
-    elif MARKED.search(command):
-        marked = [words.MARKER_NOT_ALONE]
+    found = _markers(_command(event))
+    marked = _marked(event, project, where, session, found)
     strayed = [] if found else _strayed(event, project, where, session)
     strayed += _shell_elsewhere(event, project)
     looked, lines = _look(where, project, event)
@@ -437,6 +438,37 @@ def after(event: dict, project: Path) -> tuple:
         **(_context(event["hook_event_name"], told) if told else {}),
     }
     return out, AS_WAS, None, _anchor(looked), _alert(shown) if shown else AS_WAS
+
+
+def _marked(event: dict, project: Path, where: Path, session: str, found: list) -> list[str]:
+    """What the markers `found` in a shell call answer, a line each; where none are, one line for a marker that ran
+    beside another command, and nothing for text that only holds one."""
+    if not found:
+        return [words.MARKER_NOT_ALONE] if JOINED.search(QUOTED.sub("", _command(event))) else []
+    if event["hook_event_name"] == "PostToolUseFailure" or not watch.is_out(where, _call(event)):
+        return [words.MARKER_UNRUN]  # only a call that ended well runs its markers, and none that was not watched
+    marked = []
+    for verb, name in found:
+        said = _marker(project, where, session, verb, name)
+        window = _window(project, where, session, verb, said)
+        took = _took_in(project, where, session, window) if window else []
+        said = words.took_in(said, took) if took else said
+        watch.kept(where, (), rows=({"event": "marker", "call": _call(event), "said": [said], **window},))
+        marked.append(said)
+    return marked
+
+
+def _markers(command: str) -> list[tuple]:
+    """Each marker of a shell call that runs markers alone, in order, by its verb and the name it gives; none where the
+    call runs anything else."""
+    found, at = [], 0
+    while at < len(command):
+        each = MARKER.match(command, at)
+        if each is None:
+            return []
+        found.append((each[1], (each[2] or each[3] or each[4]).strip()))
+        at = each.end()
+    return found
 
 
 def _shell_elsewhere(event: dict, project: Path) -> list[str]:
