@@ -61,6 +61,16 @@ class ShownTests(unittest.TestCase):
             self.assertIn(line, "".join(row for row in sent(scene, FINDS).splitlines() if "] -" in row))
         self.assertNotIn("old.py", sent(scene, KEEPS))
 
+    def test_a_file_one_step_emptied_and_the_next_takes_away_leaves_both_passed(self):
+        scene = begun(self)
+        turn(scene, (KEEPS, lambda: (scene.write("old.py", ""), scene.write("keep.py", "kept = 1\n"))))
+        told = turn(
+            scene, (FINDS, lambda: ((scene.project / "old.py").unlink(), scene.write("find.py", "found = 1\n")))
+        )
+        self.assertNotIn("failed", told)
+        self.assertEqual([scene.standing("", said).tension for said in (KEEPS, FINDS)], ["fulfilled", "fulfilled"])
+        self.assertNotIn("def old", sent(scene, FINDS))
+
     def test_code_put_back_as_it_was_is_in_no_review(self):
         scene = begun(self)
 

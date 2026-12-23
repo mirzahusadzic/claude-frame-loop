@@ -685,6 +685,8 @@ def _taken(project: Path, where: Path, path: str, held, sides: tuple, change: li
     taken before, its place moved with the lines around it and grown over what is put there, less what the change put
     back there; and each the change took out or put others in the place of in a piece's window, blank ones aside."""
     (before, old), (_, new) = sides
+    if not change:
+        return tuple(held)  # empty before and after, as an emptied file taken away is
     found = []
     for cut in held:
         first, last = _wide(old, cut.first, cut.last)
