@@ -192,7 +192,8 @@ These keep [an on or off typed while a call is out](docs/checking.md#n25) until 
 These keep [what leaves the machine](docs/trust.md#what-leaves-your-machine), [what is cut](docs/trust.md#n36), [the reviewer with nothing loaded](docs/trust.md#n37), [where the review goes](docs/trust.md#n38) and [what is kept](docs/checking.md#n20). One model is asked, and it is sent both what changed and the rows, so the pages say so and no page says the two are kept apart.
 
 - **The reviewer** is sent a finished step's words, each of its rows' own words and the step's own code change (`review.request`), and nothing of the session. It runs as the person's `claude -p` in `writer/`, where every hook stands aside, with no tools, servers, settings or saved session (`review.bare`).
-- **What is left out.** Tests, documents, files marked `linguist-generated`, files git hides and files named as keys never reach a request (`review._sent`, `intent.kind`). Nor does a row the person closed.
+- **What is left out.** Tests, documents, files marked `linguist-generated` in the snapshot the step left (`work.marked`) and files named as keys never reach a request (`review._sent`, `intent.kind`). Nor does a row the person closed.
+- **What git hides.** A path a snapshot's list holds (`work.hidden`), or one the person's own rules hide as they stand now (`work.hides`), is not sent, so a list gone or rewritten sends nothing more.
 - **The cut comes first.** `screen.cut` takes out each stretch holding a known secret (`review._file`), and `screen.secret_in` sends nothing where one remains in the request.
 - **With the check off** nothing is sent to a model (`__main__.check_on`), but snapshots still run through git.
 - **No write through a link.** Every folder on the way is held open as a descriptor (`host.open_folder`); on Windows a link, junction or reparse point raises `machine.Linked`, and the review is owed, found before any call is paid for.
@@ -620,7 +621,7 @@ The band runs each turn's end's check itself, so the host never holds the prompt
 - **Its way on** is kept under the turn row's `way` and told with the session's next prompt. The band sends it as its own message only where no prompt came since that turn ended (`prompts`), and else places it as a row.
 - **Held once.** A turn the band's own way on started holds nothing more: the band marks its end `stop_hook_active`, and the turn's end finds it in its log as well, its prompt the last way on (`hooks._goes_on`).
 - **The person's off.** While a check runs, `/frame-loop off` first asks `hand.sh stop <session>`, a mark (`machine.STOP`) that no command's window refuses and `now.halted` takes as the person's own. A command it stops is told not run (`hold._run`); then the switch is written.
-- **Its life.** The child dies with the module, at a session's end, a reload or an update; a turn's end cut while it reviewed owes what its `ended` row named (`steps.cut`). One cut before its commit has its commands and commit run at the next turn's end of any session here, its rows owed to that one's reviews (`machine.left_behind`, `hooks._replay`).
+- **Its life.** The child dies with the module, at a session's end, a reload or an update; a turn's end cut while it reviewed owes what its `ended` row named (`steps.cut`), through any turn's end with the check off. One cut before its commit has its commands and commit run at the next turn's end of any session here, its rows owed to that one's reviews (`machine.left_behind`, `hooks._replay`).
 - **Where no band runs,** the host runs the hook itself and holds the prompt as before.
 
 #### The band's contract

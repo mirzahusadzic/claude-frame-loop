@@ -43,6 +43,7 @@ NEAR = ("--unified=3", "--inter-hunk-context=0")
 BARE = ("--unified=0", "--inter-hunk-context=0")
 KEYS = {"auth.json", "credentials", "id_rsa", ".netrc", ".ssh"}  # a file or folder that holds keys, by its name
 KEY_ENDINGS = (".pem", ".key")
+GENERATED = "linguist-generated"  # what a project marks a file a program made with: what makes it is told already
 RUST_TESTS = {"tests.rs", "test.rs"}  # Rust's own names for a file of tests, which no folder marks
 FILE_HEAD = re.compile(r"^diff\x20--git\x20(.*)$", re.M)  # where a file's change starts in git's own diff
 HEADING = re.compile(r"(?m)^(@@\x20[^@\n]*\x20@@).*$")
@@ -146,7 +147,8 @@ def _size(text: str) -> int:
 def _sent(project: Path, where: Path, span: Span, left: dict) -> list[str]:
     """The paths of a span a review may read, each other one put in `left` with why."""
     hidden = span.hidden | work.hidden(where, span.before) | work.hidden(where, span.after)
-    made, found = _generated(project, list(span.paths)), []
+    hidden |= work.hides(project, span.paths)  # the lists kept of them may be gone, or another hand's
+    made, found = work.marked(project, where, span.after, GENERATED, span.paths), []
     for path in span.paths:
         why = "key" if _keyed(path) else "hidden" if path in hidden else "generated" if path in made else _kind(path)
         if why == intent.CODE:
@@ -154,14 +156,6 @@ def _sent(project: Path, where: Path, span: Span, left: dict) -> list[str]:
         else:
             left[_readable(path)] = why
     return found
-
-
-def _generated(project: Path, paths: list) -> set:
-    """The paths the project marks as made by a program, `linguist-generated` in its .gitattributes: what makes them
-    is told already."""
-    out = work.git(project, "check-attr", "-z", "--stdin", "linguist-generated", given="".join(f"{p}\0" for p in paths))
-    fields = (out or "").split("\0")
-    return {fields[n] for n in range(0, len(fields) - 2, 3) if fields[n + 2] in ("set", "true")}
 
 
 def _readable(text: str) -> str:

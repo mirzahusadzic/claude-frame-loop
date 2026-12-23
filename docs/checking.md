@@ -152,7 +152,7 @@ hand wrote in the same file stand around the change, never in it.
   stands as «documents, not read», never as passed. A task whose every piece is so leaves your block, the band's counts
   and the open tasks, and lets its plan finish as a passed task would.
 - **Files a program made.** A file your project marks `linguist-generated` in its `.gitattributes` never reaches the
-  reviewer, as what makes it is read in its place.
+  reviewer, as what makes it is read in its place. A review made late goes by the marks as the step left them.
 - **What else stays out.** A file git hides, a file named as one that holds keys, any stretch that holds a known secret,
   and a row you closed (see [trust](trust.md#what-leaves-your-machine)).
 

@@ -805,11 +805,12 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         judge = piece.to_read(project, where, held, judge)  # a piece of documents alone is never read, nor owed
         # the work is committed: logged as where this turn's end began, then the person's prompt waits for no review,
         # and what the next turn logs while this one reads is that turn's own (`machine.turn_start`)
-        taken = [cut for cut, _ in steps.cut(rows)]  # a cut turn's end's rows, read now with this one's
         about_to = (
             sorted(_rows_of(seen.tree, judge) | steps.owed_of(rows)) if seen.tree.frames and seen.on else []
         )  # what it is about to read, and whose process reads it: owed to a later turn's end where that process dies
         # with its session before its own row is written
+        # a cut turn's end's rows are taken only where they are read now with this one's: with the check off they wait
+        taken = [cut for cut, _ in steps.cut(rows)] if about_to else []
         watch.kept(
             where,
             (),

@@ -972,6 +972,39 @@ def hidden(where: Path, tree: str) -> set[str]:
     return {name for name in held if isinstance(name, str)} if isinstance(held, list) else set()
 
 
+def hides(project: Path, paths) -> set[str]:
+    """The paths a rule the repository does not hold hides as Git's rules stand now: a line of .git/info/exclude or of
+    the person's own excludes file, or a .gitignore git does not track. A path git tracks is hidden by none. What
+    `hidden` keeps may be gone or another hand's, so what leaves the machine is held to this too."""
+    if not paths:
+        return set()
+    given = "".join(f"{path}\0" for path in paths).encode("utf-8", "surrogateescape")
+    code, out = _ran_git(("check-ignore", "-v", "-z", "--stdin"), project, None, given)
+    if code not in (0, 1):  # one path git cannot ask about, as one past a link, fails them all: each half apart
+        half = len(paths) // 2
+        return hides(project, paths[:half]) | hides(project, paths[half:]) if half else set()
+    fields = out.decode("utf-8", "surrogateescape").split("\0")
+    kept = set(_must(git(project, "ls-files", "-z", "--", ":(top,glob)**/.gitignore")).split("\0"))
+    ruled = zip(fields[0::4], fields[2::4], fields[3::4])  # the file of the rule that decides, the rule, the path
+    return {path for source, rule, path in ruled if source not in kept and not rule.startswith("!")}
+
+
+def marked(project: Path, where: Path, tree: str, name: str, paths) -> set[str]:
+    """The paths of a snapshot that its own .gitattributes, and the person's own attributes, set `name` for, read
+    through an index made from that tree, so what the files say since changes nothing."""
+    mine = where / f"index-{os.getpid()}-{threading.get_ident()}-{time.time_ns()}"
+    indexed = {**store(project, where), "GIT_INDEX_FILE": str(mine)}
+    given = "".join(f"{path}\0" for path in paths)
+    try:
+        _must(git(project, "read-tree", tree, more=indexed))
+        out = _must(git(project, "check-attr", "--cached", "-z", "--stdin", name, more=indexed, given=given))
+    finally:
+        machine.remove(mine)
+        machine.remove(Path(f"{mine}.lock"))
+    fields = out.split("\0")
+    return {path for path, value in zip(fields[0::3], fields[2::3]) if value in ("set", "true")}
+
+
 def hidden_changed(where: Path, before: str, after: str, changed: list[str]) -> list[str]:
     """The changed paths a snapshot recorded as hidden under a rule the repository does not hold at either end."""
     hidden_paths = hidden(where, before) | hidden(where, after)
