@@ -540,14 +540,17 @@ def _writer(closer: Optional[str], owner: Optional[str], text: list) -> Optional
 
 def _windows(held: work.Chain, at: int, n: int, mine: frozenset) -> Optional[list]:
     """The windows of the turns of the pieces `mine` from snapshot `at` to snapshot n, in order, each (whose, the tree
-    it left); None where a turn's end among them kept none, or they do not lead to it. A turn that took in an earlier
-    one's edits walked every window since that one began again, whosever, so none kept between the two is among
-    them."""
+    it left); None where a turn's end that changed anything kept none, or they do not lead to it. A turn that took in
+    an earlier one's edits walked every window since that one began again, whosever, so none kept between the two is
+    among them."""
     found: list = []
     for k in sorted({k for cid in mine for k in turns(held, cid) if at < k <= n}):
+        began = walked_from(held, k)
         if held.snaps[k].windows is None:
+            if began is not None and held.snaps[began].tree == held.snaps[k].tree:
+                continue  # it changed nothing, as one that says done again
             return None
-        since = walked_from(held, k) if held.snaps[k].adopted else k
+        since = began if held.snaps[k].adopted else k
         found = [(j, each) for j, each in found if since is None or j <= since]
         found += [(k, each) for each in held.snaps[k].windows]
     return [each for _, each in found] if found and found[-1][1][1] == held.snaps[n].tree else None

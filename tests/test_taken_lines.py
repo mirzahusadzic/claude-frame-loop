@@ -3,12 +3,15 @@ counts as its work, and in what opens it again."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import functools
 import json
 import unittest
 from unittest import mock
 
 from reviewed import FINDS, KEEPS, ends, planned
 from scene import Scene
+
+from frameloop import machine
 
 OLD = "".join(f"def f{n}():\n    return {n}\n\n\n" for n in range(9))  # a file that stood before the plan
 LESS = OLD.replace("def f7():\n    return 7\n\n\n", "")  # and the same without one of its functions
@@ -70,6 +73,23 @@ class ShownTests(unittest.TestCase):
         self.assertNotIn("failed", told)
         self.assertEqual([scene.standing("", said).tension for said in (KEEPS, FINDS)], ["fulfilled", "fulfilled"])
         self.assertNotIn("def old", sent(scene, FINDS))
+
+    def test_a_review_a_turn_late_is_sent_what_the_step_took_out_too(self):
+        for again in ((), (KEEPS, FINDS)):  # done said again, with nothing changed since, or not
+            scene = begun(self)
+            first = "".join(f"n{n} = {n}\n" for n in range(6)).replace("n3", "theirs = 4\nn3")
+            both = first.replace("theirs = 4\n", "theirs = 4\nmine = 5\n").replace("n5 = 5\n", "")
+            scene.write("app.py", first.replace("theirs = 4\n", ""))
+            scene.hook("UserPromptSubmit", prompt="Made up.")
+            write = functools.partial(scene.write, "app.py")
+            machine.set_switch(scene.where, False)
+            turn(scene, (FINDS, functools.partial(write, first)), (KEEPS, functools.partial(write, both)))
+            machine.set_switch(scene.where, True)
+            scene.hook("UserPromptSubmit", prompt="It is on now.")
+            turn(scene, *((said, lambda: None) for said in again))
+            with self.subTest(again=again):
+                changed = [row for row in sent(scene, KEEPS).splitlines() if "] -" in row or "] +" in row]
+                self.assertEqual([row.split("] ")[1] for row in changed], ["+mine = 5", "-n5 = 5"])
 
     def test_code_put_back_as_it_was_is_in_no_review(self):
         scene = begun(self)

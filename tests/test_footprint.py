@@ -644,8 +644,9 @@ class MissingOwnersTests(unittest.TestCase):
     def test_a_path_gone_from_a_turn_is_taken_out_of_its_step(self):
         scene = Scene(self)
         kept = {"carries": (CID,), "done": (), "owners": {}, "windows": None}  # as an earlier release kept a turn
+        kept.update(began=None, adopted=())
         first, last = SimpleNamespace(kind="prompt", tree="before"), SimpleNamespace(kind="turn", tree="after", **kept)
-        held = SimpleNamespace(snaps=[first, last])
+        held = SimpleNamespace(snaps=[first, last], index=lambda commit: None)
         with (
             mock.patch.object(pieces, "owners_of", return_value={}),
             mock.patch.object(pieces, "_tags", return_value=[CID]),
