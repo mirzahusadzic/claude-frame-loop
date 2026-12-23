@@ -175,7 +175,7 @@ export const LABELS = {
   waitsBehind: 'frame-loop · picker: waits behind proposal',
   waits: 'opens when those before it close',
   replaced: 'frame-loop · replaces proposal',
-  replacedTail: ' · same place and kind · dropped, nothing of it written',
+  replacedTail: ' · about the same plan · dropped, nothing of it written',
   asked: 'frame-loop · the picker as it stands: told at each prompt',
   pickerNow: 'frame-loop · picker:',
   pickerHolds: 'proposal',
@@ -185,14 +185,15 @@ export const LABELS = {
   pickerWaiting: 'waiting:',
   unapprovedTold:
     'frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with ' +
-    'that change',
+    'that change; one that drops it → withdraw it',
   proposal: 'frame-loop · proposal',
   closedUnwritten: 'closed · nothing written',
   unplaced: 'not shown here',
   // The withdraw tool: the session's way to close a proposal at the person's word, and only there.
   withdrawTool:
     'Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent ' +
-    'from the picker or typed at the prompt, stands unanswered, and only where they asked to drop it altogether. ' +
+    'from the picker or typed at the prompt, stands unanswered, or in the turn of a message they sent with the ' +
+    'picker closed, and only where they asked to drop it altogether. ' +
     'Nothing of it is approved or written. Otherwise propose it again with their change.',
   withdrawId: 'the id of the proposal to withdraw, as the picker holds it',
   // The amend tool: one check of an approved plan, seen by the review, checked by a command instead, through the picker.

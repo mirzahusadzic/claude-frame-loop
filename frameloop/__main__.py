@@ -214,12 +214,12 @@ def _fresh(project: Path, draft: dict) -> dict:
     return {**draft, "reason": None} if mends.near(reason["about"]) in offered else draft
 
 
-def _expanded(project: Path, draft, root: Optional[dict]):
+def _expanded(project: Path, draft, root: Optional[dict], waiting=()):
     """A short answer set out in full (`ledger.expanded`). Only where one of its ids is another plan's are the plans
     the approval would retire read, as their ids are free to take; else nothing of the state is read for it."""
     if root is None or not ledger.clashes(draft, root):
-        return ledger.expanded(draft, root)
-    return ledger.expanded(draft, claims.without(root, set(hooks.finished(hooks.see_anyway(project)))))
+        return ledger.expanded(draft, root, waiting)
+    return ledger.expanded(draft, claims.without(root, set(hooks.finished(hooks.see_anyway(project)))), waiting)
 
 
 def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), waiting=()) -> int:
@@ -230,12 +230,14 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
     tree = claims.load(project)
     root = tree.frames.get("")
     told = list(told)
+    read = (proposal.read(machine.folder(project), ident) for ident in waiting)
+    waiting = [each[0] for each in read if each]
     if not more and not _past_bound(draft):  # an amend lays out a ledger that was in its form as the person approved it
         reason = draft.get("reason")
         plan = _about_plan(root, reason.get("about")) if isinstance(reason, dict) else None
         draft, now = mends.mended(project, draft, claims.only(root, plan) if plan is not None else None)
         told += now
-    draft = _expanded(project, draft, root)  # a short answer set out in full, its ids kept apart from other plans'
+    draft = _expanded(project, draft, root, waiting)  # a short answer set out in full, its ids free in every other plan
     taken = _waiting_plan(project, draft, root)
     if taken is not None:  # a reason alone naming a task of a plan approved elsewhere: that plan, taken on whole
         return _take_laid(project, draft, root, taken, told)
@@ -263,7 +265,7 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
             held = {**ledger.proposal_of(draft), proposal.SPLIT: split}
             proposal.split_off(scope, split, target)
         held = _plan_at(held, target)
-        named = ledger.stranded(scope, draft, held, root)
+        named = ledger.stranded(scope, draft, held, root, ledger.beside(waiting, target))
         if named is not draft:  # an id of work its plan keeps as approved: named anew, free in every plan, so it stays
             draft, held = named, {**held, **ledger.proposal_of(named)}
         laid = held["reason"] is not None and split is None  # laid out again: the person may keep a task as it stands
@@ -294,7 +296,7 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), wai
             or ledger.words_once(
                 claims.without(root, gone) if root is not None else None,
                 held,  # by the item's name, or the step's
-                [each[0] for each in (proposal.read(machine.folder(project), ident) for ident in waiting) if each],
+                waiting,
             )
             or proposal.left_out(project, held, finished)
         )

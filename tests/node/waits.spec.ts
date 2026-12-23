@@ -10,7 +10,9 @@ const answer = (exitCode: number, said: object): Ran => ({ exitCode, stdout: JSO
 const busy = answer(1, { switch: 'on', said: 'frame-loop: switch · refused · a Bash call is out', busy: true, waits: WAITS })
 const written = answer(0, { switch: 'off', said: 'frame-loop: check off · commands still run' })
 const refused = answer(1, { switch: 'on', said: 'frame-loop: switch · refused · inside a hook' })
-const settle = () => new Promise(done => setTimeout(done, 5))
+const settle = async () => {
+  for (let n = 0; n < 20; n++) await null // each step of a write under way
+}
 
 // The hand as it answers one try after another, each pause let go by the test.
 const hand = (answers: Ran[]) => {
@@ -19,7 +21,7 @@ const hand = (answers: Ran[]) => {
   let tries = 0
   const go = (verb = 'switch') => untilWritten(
     verb,
-    async stands => (stands() ? answers[Math.min(tries++, answers.length - 1)] : null),
+    async stands => (stands() ? answers[Math.min(tries++, answers.length - 1)] ?? null : null),
     () => new Promise<void>(done => pauses.push(done)),
     ran => landed.push(ran),
   )

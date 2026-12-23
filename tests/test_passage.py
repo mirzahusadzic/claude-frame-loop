@@ -1390,6 +1390,57 @@ class SlipTests(unittest.TestCase):
         self.scene.hook("UserPromptSubmit", prompt="And the dates.")
         self.assertEqual(self.scene.propose(drafted(first=DATES), current=True)["faults"], [fault])
 
+    def test_a_step_in_the_words_of_a_plan_that_waits_is_told_before_either_is_approved(self):
+        self.approve(self.kept(drafted(first=DATES, order=[(SHOWN, ("S1",))]))[0])
+        self.scene.hook("UserPromptSubmit", prompt="And the order.")
+        waits, _ = self.kept(drafted())
+        fault = (
+            f'frame-loop: propose · `order[0].words` · words no other plan has, approved or waiting · got "{SORTED}"'
+        )
+        back = {**drafted(first=DATES), "reason": {"words": "The dates are missing.", "about": DATES}}
+        told = self.scene.propose(back, current=True, waiting=[waits["id"]])
+        self.assertEqual(told["faults"], [fault])  # else the one approved last would find no OK that writes it
+        self.kept(back)  # with none that waits it is sound
+        told = self.scene.propose(drafted(), current=True, waiting=[waits["id"]])
+        self.assertEqual(told["faults"], [])  # a new plan takes the place of one that waits, and may keep its words
+
+    def test_two_plans_that_wait_with_one_new_id_can_both_be_approved(self):
+        self.approve(self.kept(drafted(first=DATES, order=[(SHOWN, ("S1",))]))[0])
+        self.scene.hook("UserPromptSubmit", prompt="And the order.")
+        newest = entry("N1", "The newest note is last.", rests=[on_item("T1")])
+        waits, _ = self.kept(drafted(newest, order=[(SORTED, ("S1", "N1"))]))
+        year = entry("N1", "Each date has its year.", rests=[on_item("T1")])
+        back = drafted(year, first=DATES, order=[(SHOWN, ("S1", "N1"))])
+        back["reason"] = {"words": "The year is missing.", "about": DATES}
+        told = self.scene.propose(back, current=True, waiting=[waits["id"]])
+        self.assertEqual(told["faults"], [])
+        for held in (waits, self.scene.by_hand("show", told["id"])[1]["proposal"]):  # in either order alike
+            self.assertIn("I approved", self.approve(held))
+        root = json.loads((self.scene.project / ".frame" / "frame.json").read_text("utf-8"))
+        rows = [part for claim in root["claims"] for part in claim["ledger"].get("parts", [])]
+        ids = {part["words"]: part["id"] for part in rows}
+        self.assertEqual(ids["Each date has its year."], "N1.2")  # the id the plan beside it had not taken
+        self.assertEqual(ids["The newest note is last."], "N1")
+
+    def test_an_id_named_anew_for_kept_work_is_free_in_a_plan_that_waits_too(self):
+        def run(n, said, on):
+            return entry("E", said, by_command(said, f"test -d {n}"), [on_item(on)])
+
+        steps = [(SORTED, ("S1",)), (SHOWN, ("E",))]
+        both = drafted(declared("T2", DATES), run(1, "The dates are run.", "T2"), order=steps)
+        self.approve(self.kept(both)[0])
+        self.scene.hook("UserPromptSubmit", prompt="And the export.")
+        export = [declared("T1", "Notes can be exported."), run(2, "The export is run.", "T1")]
+        waits, _ = self.kept(lay(export, [("Export writes a file.", ["E"])]))
+        back = drafted(run(3, "The order is run.", "T1"), order=[(SORTED, ("S1", "E"))])
+        back["reason"] = {"words": "The order was never run.", "about": ORDER}
+        told = self.scene.propose(back, current=True, waiting=[waits["id"]])
+        self.assertEqual(told["faults"], [])
+        for held in (waits, self.scene.by_hand("show", told["id"])[1]["proposal"]):  # each OK finds its plan writable
+            self.assertIn("I approved", self.approve(held))
+        ids = [hold["ledger"]["id"] for hold in self.scene.framed()["holds"]]
+        self.assertEqual(sorted(ids), ["E", "E.2", "E.3"])
+
 
 if __name__ == "__main__":
     unittest.main()

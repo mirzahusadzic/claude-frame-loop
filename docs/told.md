@@ -752,7 +752,7 @@ frame-loop · next: one sentence pointing to the picker · nothing retold · end
 frame-loop · picker: waits behind proposal
 opens when those before it close
 frame-loop · replaces proposal
- · same place and kind · dropped, nothing of it written
+ · about the same plan · dropped, nothing of it written
 frame-loop · the picker as it stands: told at each prompt
 frame-loop · picker:
 proposal
@@ -760,11 +760,11 @@ open
 closed for now by the person
 closed until this turn ends
 waiting:
-frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change
+frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change; one that drops it → withdraw it
 frame-loop · proposal
 closed · nothing written
 not shown here
-Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change.
+Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, or in the turn of a message they sent with the picker closed, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change.
 the id of the proposal to withdraw, as the picker holds it
 Check one row of an approved plan by a command instead of the review: `target`, the handle frame-loop gave for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. Once approved, the row’s piece opens again and needs its done again.
 Checked by a command now: 

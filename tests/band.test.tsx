@@ -3,7 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import { shownNow } from '../hooks/band/frameloop'
 import { LABELS } from '../hooks/band/labels'
 import { CLOSING_SECONDS, STALE_SECONDS } from '../hooks/band/line'
-import { INPUT } from '../hooks/band/picker'
+import { closedTold, INPUT } from '../hooks/band/picker'
 
 // The shell, through the engine's own kit (`claude plugin test .`). Each hook here stands for the engine.
 // The kit runs no process, so the fake `hooks/hand.sh` is the `process.run` hook below: it plays
@@ -578,6 +578,7 @@ test('a changed check whose plan moved is shown again, built on the plan as it s
   const { ui, lines } = await pane($)
   expect(lines.some((l: string) => l.includes(LABELS.amendRow) && l.includes(LABELS.review))).toBe(true) // asked anew
   await ui.unmount()
+  await clock.advance(1000) // the one built anew has stood long enough to be read
   await press('key-y', 'key-o')
   expect(seen.ran.filter((argv: string[]) => argv.includes('approve')).map((argv: string[]) => argv[2])).toEqual(['p1', 'a2'])
   expect(seen.submitted.some((said: string) => said.includes('I approved 2 rows.'))).toBe(true)
@@ -1860,8 +1861,7 @@ test('files changed while a proposal waits: the failure stands under the pane’
   expect((await peek($)).lines).toEqual([failed]) // and the band's alert
   await gone()
   expect((await peek($)).lines).toEqual([failed, `${LABELS.name} · ${LABELS.waiting} · ${LABELS.opens}`])
-  await $.prompt.submit(said('drop it')) // closed by esc, their line is no change: the session withdraws nothing
-  expect((await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)).deny).toBeDefined()
+  expect((await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)).deny).toBeDefined() // no word of theirs
   await $.command.run(typed(''))
   await $.prompt.submit(said('drop it')) // their change, and the session withdraws it at their word
   await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
@@ -1891,6 +1891,79 @@ test('a second proposal waits behind the open one, says behind which, and opens 
   expect(seen.up).toBe(true)
 })
 
+test('a plan closed by esc is dropped at a line the person typed, in that turn, and the next opens', async ($, on) => {
+  const { seen, propose, gone, clock } = await world($, on)
+  await propose()
+  await propose({ ...PLAN, place: 'web', title: 'notes at web' })
+  await gone()
+  const drop = async () => (await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)) as any
+  expect((await drop()).deny).toBeDefined() // the session’s own idea, with no word of theirs
+  await $.prompt.submit(said('drop the first one'))
+  expect((await drop()).deny).toBeUndefined()
+  await clock.settle()
+  expect(seen.ran.filter(a => a[1] === 'show').map(a => a[2]).at(-1)).toBe('p2')
+})
+
+test('a line that never went in lets the session drop no plan the person closed', async ($, on) => {
+  const { propose, gone } = await world($, on, { drop: true })
+  await propose()
+  await gone()
+  await $.prompt.submit(said('what does add print?')) // dropped by another hook, so the session never read it
+  expect(((await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)) as any).deny).toBeDefined()
+})
+
+test('a plan that waits is read again where one read of it fails, and named as closed where none can', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { check: 'off' })
+  await propose(QUIET)
+  await propose({ ...QUIET, place: 'web', title: 'notes at web' })
+  await propose({ ...QUIET, place: 'api', title: 'notes at api' })
+  const path = `${FOLDER}/proposals/p2.json`
+  const kept = seen.files[path]!
+  delete seen.files[path]
+  const first = await pane($)
+  const approved = first.ui.press({ key: 'key-o' })
+  await pause(20)
+  seen.files[path] = kept
+  await clock.advance(1000)
+  await approved
+  await first.ui.unmount()
+  expect((await look($)).text).toContain('notes → web')
+  delete seen.files[`${FOLDER}/proposals/p3.json`]
+  await clock.advance(2000)
+  const second = await pane($)
+  const last = second.ui.press({ key: 'key-o' })
+  for (let n = 0; n < 8; n++) {
+    await pause(5)
+    await clock.advance(1000)
+  }
+  await last
+  await second.ui.unmount()
+  expect(seen.up).toBe(false)
+  expect(seen.logs.join('\n')).toContain(closedTold('p3')) // the person sees it, and the session is told at its next prompt
+  await $.prompt.submit(said('and now?'))
+  expect([...(seen.contexts.at(-1) ?? []), ...seen.submitted].join('\n')).toContain(closedTold('p3'))
+})
+
+test('the o that approved one plan never approves the next, which opens under it', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { check: 'off' })
+  await propose(QUIET)
+  await propose({ ...QUIET, place: 'web', title: 'notes at web' })
+  const press = async (key: string) => {
+    const { ui } = await pane($)
+    await ui.press({ key })
+    await ui.unmount()
+  }
+  const approved = () => seen.ran.filter(a => a[1] === 'approve').map(a => a[2])
+  await press('key-o')
+  await clock.advance(450)
+  await press('key-o') // pressed again before the plan that took its place can be read
+  await press('ok') // enter on OK, all the same
+  expect(approved()).toEqual(['p1'])
+  await clock.advance(1000)
+  await press('key-o')
+  expect(approved()).toEqual(['p1', 'p2'])
+})
+
 test('an approval with another proposal waiting carries the picker in its sentence, which an empty picker leaves out', async ($, on) => {
   const { seen, propose } = await world($, on, { check: 'off' })
   await propose(QUIET)
@@ -1904,7 +1977,7 @@ test('an approval with another proposal waiting carries the picker in its senten
   await ui.unmount()
 })
 
-test('a re-proposal for the same place and kind takes the open one’s place, and says it dropped it', async ($, on) => {
+test('a plan sent again takes the open one’s place, and says it dropped it', async ($, on) => {
   const { seen, propose } = await world($, on)
   await propose()
   const again = await propose({ ...PLAN, title: 'notes, said again' })

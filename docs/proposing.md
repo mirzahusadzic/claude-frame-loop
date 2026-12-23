@@ -203,6 +203,9 @@ with nothing found Checks is 3.
   the columns each character takes on screen, and wraps only between whole characters.
 - **Without the keyboard.** Where the pane does not hold the keys, its last line says so: `ctrl+x tab` gives them to it,
   and a line you send at the prompt goes to the agent as your change to the whole plan.
+- **No key slips past it.** While the pane holds the keys, each key of the table below is the picker's, also where it
+  has nothing to do. An `o` typed straight after another letter is taken as a word begun there by mistake, and approves
+  nothing.
 
 The keys, while the pane holds the keyboard:
 
@@ -262,12 +265,16 @@ turn's end says so where the agent declared a step done.
 - **The plan comes back.** The agent proposes it again, and the new plan takes the old one's place in the picker. If
   your message was not about the plan, the same plan opens again unchanged once the agent's turn ends.
 - **Withdrawn only at your word.** The agent can withdraw a plan only while a change of yours to it stands unanswered,
-  and is told to do so only where you asked to drop it.
-- **One at a time.** Another plan kept while one is open takes its place, and the older one is dropped with nothing
-  written, unless you are approving the open one: then the new one opens once that is written. A plan closed with
-  nothing written is told to the agent at your next prompt.
+  or in the turn of a message you sent with the picker closed, until you open it again. It is told to do so only where you asked to drop it.
+- **One open, the rest wait.** A plan kept while another is open waits behind it, and opens once that one is approved or
+  withdrawn. Only a plan about the same thing takes a place: the same plan brought back, a new plan in the place of a
+  new one, or the same check amended again.
+- **The next plan is yours to read first.** OK builds nothing in the first second after a plan opens in another's place,
+  so a key you meant for the one before never approves it.
+- **What gives way is told.** The older one is dropped with nothing written, and the agent is told so at once. A plan
+  closed with nothing written is told to it at your next prompt.
 - <a id="n8"></a>**A question you answered is not asked again.** When a plan comes back after your change, a row whose
-  words and question are unchanged keeps your yes. Laid out again over one you approved, each question you said yes to
+  words and question are unchanged keeps your yes, and one you marked No keeps your no. Laid out again over one you approved, each question you said yes to
   and each risk you took shows as answered, but the part the agent's reason is about.
 
 Asking twice teaches you to answer without reading.

@@ -346,11 +346,11 @@ def _check(item: dict, where: str) -> None:
     claims.need(not proposed or check is not None or item["opening"], f"{where}.check", "checked", check)
 
 
-def expanded(draft, frame: Optional[dict]):
+def expanded(draft, frame: Optional[dict], waiting=()):
     """A short answer set out in full, as the form reads it: each item given its kind's labels and no rests, check or
     opening where it gives none; with no order, one step in the title's words carrying every item to work; and each id
-    another plan of the frame holds renamed, with each rest and step that names it. A draft out of shape is left as it
-    is, for the form to name what is wrong."""
+    another plan of the frame holds, or one `waiting` in the picker beside it, renamed, with each rest and step that
+    names it. A draft out of shape is left as it is, for the form to name what is wrong."""
     if not isinstance(draft, dict) or not isinstance(draft.get("items"), list) or not draft["items"]:
         return draft
     items = [set_out(item) for item in draft["items"]]
@@ -359,7 +359,7 @@ def expanded(draft, frame: Optional[dict]):
     if draft.get("order") is None and claims.is_text(draft.get("title")):  # with an item in no form, it is named first
         carried = [item["id"] for item in items if works(item)] if whole else []
         out["order"] = [{"words": title_step(draft["title"]), "carries": carried}] if carried else []
-    renamed = _renamed(items, _others(frame, draft), set(_named(frame)) if frame is not None else set())
+    renamed = _renamed(items, _others(frame, draft, waiting), set(_named(frame)) if frame is not None else set())
     return _named_anew(out, renamed) if renamed else out
 
 
@@ -403,24 +403,31 @@ def works(item: dict) -> bool:
         return False
 
 
-def _others(frame: Optional[dict], draft: dict) -> set:
+def _others(frame: Optional[dict], draft: dict, waiting=()) -> set:
     """Every id the frame gives to another plan than the one a draft lays out again, or every id it holds, for a new
-    plan."""
-    if frame is None:
-        return set()
+    plan; and every id of the plans `waiting` beside it, but one that lays out the same plan, whose place it takes."""
     reason, target = draft.get("reason"), None
     named = abouts(reason.get("about")) if isinstance(reason, dict) else []
-    if named:
+    if frame is not None and named:
         plans = named_plans(frame, named)
         target = next(iter(plans)) if len(plans) == 1 else None
-    found = set()
-    for key in ("claims", "holds", claims.FOUND):
+    found = {ident for each in beside(waiting, target) for ident in _named(each)}
+    for key in ("claims", "holds", claims.FOUND) if frame is not None else ():
         for thing in frame.get(key) or []:
-            if target is not None and claims.plan_of(thing) == target:
-                continue
-            labels = thing.get("ledger", {}) if key != claims.FOUND else thing
-            found |= {labels.get("id")} | {part.get("id") for part in labels.get("parts", [])}
+            if target is None or claims.plan_of(thing) != target:
+                found |= _ids_of(thing, key)
     return {ident for ident in found if isinstance(ident, str)}
+
+
+def beside(waiting, plan: Optional[str]) -> list[dict]:
+    """The rows, checks and items found of each plan that waits in the picker beside one that lays out `plan`, or a
+    new one, as a frame holds them: any of them may be approved before it. One that lays out the same plan, or is new as
+    it is, gives way to it."""
+    return [
+        {"claims": each["items"], "holds": each["holds"], claims.FOUND: each.get("found") or []}
+        for each in waiting
+        if each["kind"] == "piece" and each.get("plan") != plan
+    ]
 
 
 def named_plans(frame: Optional[dict], about) -> set:
@@ -1020,8 +1027,8 @@ def words_once(frame: Optional[dict], built: dict, waiting=()) -> list[str]:
             for key in ("claims", "holds", claims.FOUND)
         }
     held = _named(frame)
-    beside = [row for each in waiting if each.get("plan") != built.get("plan") for row in each["items"]]
-    rows = {row["words"] for row in [*frame["claims"], *beside]}
+    apart = [row for each in beside(waiting, built.get("plan")) for row in each["claims"]]
+    rows = {row["words"] for row in [*frame["claims"], *apart]}
     tasks = rows | {named[1] for named in held.values() if named[0] == "part"}
     found = []
     for item in built["items"]:
@@ -1050,18 +1057,18 @@ def _ids_of(thing: dict, key: str) -> set:
     return {each for each in [labels.get("id"), *(part.get("id") for part in labels.get("parts") or [])] if each}
 
 
-def stranded(frame: Optional[dict], draft: dict, built: dict, every: Optional[dict] = None) -> dict:
+def stranded(frame: Optional[dict], draft: dict, built: dict, every: Optional[dict] = None, others=()) -> dict:
     """A plan proposed again with each id of its own that work it keeps as approved holds (`kept_by`) for other
     words named anew, with each rest and step that names it: that work keeps what it had, and the new row stands
-    beside it. The new name is the first `<id>.<n>` no plan of `every`, the whole frame, gives to anything. An id
-    laid out in the very words the kept work gives it is that row, moving under the plan's task (`proposal._moved`),
-    and keeps its name; so does an id under the tasks it lays out again, an extra's, or an item found's, to be given
-    new words in place."""
+    beside it. The new name is the first `<id>.<n>` no plan of `every`, the whole frame, gives to anything, nor any of
+    the `others` that wait in the picker (`beside`), as each may be approved first. An id laid out in the very words the
+    kept work gives it is that row, moving under the plan's task (`proposal._moved`), and keeps its name; so does an id
+    under the tasks it lays out again, an extra's, or an item found's, to be given new words in place."""
     if frame is None or built.get("reason") is None:
         return draft
     mine = _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
     kept, held = kept_by(frame, built), _named(frame)
-    used = set(_named(every if every is not None else frame)) | set(mine)
+    used = set(mine).union(*(_named(each) for each in (every if every is not None else frame, *others)))
     renamed: dict = {}
     for ident, named in mine.items():
         if ident not in kept or held.get(ident) == named:

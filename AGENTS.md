@@ -287,7 +287,7 @@ These keep [tasks written for you](docs/proposing.md#n4): from a ledger in its f
 - **Above and beside.** A declared commitment is a task, carried by a step or not (`ledger.above_ask`), a path rule the root's, and every other item found. Work that rests on no declared commitment is asked as extra (`ledger.EXTRA`).
 - **What a row asks.** `ask` holds a question's own words where the person reads them, else a mark, `ledger.OPENS`, `ledger.RISK` or `ledger.EXTRA`, which the picker words itself (`view.rowsOf`). A plan an earlier release kept holds a sentence there, and is drawn alike.
 - **One walk.** `ledger._acyclic` marks cycles in one walk of the draft, and `ledger._roots` keeps a one-reference chain's roots once (`ledger.build`), so proposal work grows with its rows, not their square.
-- **Where a ledger goes.** An id another plan in the frame holds is renamed in the draft to the first `<id>.<n>` no plan holds, with each rest and step that names it (`ledger.expanded`). One the frame still gives to other words is refused (`ledger.taken`).
+- **Where a ledger goes.** An id another plan holds, in the frame or waiting in the picker (`ledger.beside`), is renamed in the draft to the first `<id>.<n>` no plan holds, with each rest and step that names it (`ledger.expanded`). One the frame still gives to other words is refused (`ledger.taken`).
 - **Nothing read before approval.** A part's question goes to the picker alone, never into the frame file, and no model reads the plan before it is approved.
 
 #### Approving a plan
@@ -675,7 +675,7 @@ How a plan is laid out in the pane, row by row, and what its rows ask.
 - **Layer, role, provenance and status** decide no state, and the picker shows none of them. A row's tick covers its labels all the same (`claims.claim_tick`), so another hand's change to one unticks the row.
 - **What was found** stands in Found alone, and under `d` of each row that rests on it (`frameloop.proposalOf`). A declared item no task or work rests on, through what else was found too, asks whether to leave it for later, led by `Your words: ` only where its words stand whole in the request (`view.theirs`).
 - **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work and the rows elsewhere, with no naught (`view.groupCount`), and the closing line the tasks (`view.tasksOf`).
-- **Answers kept.** A proposal that takes another's place keeps each `Yes` whose row's words and question stand, without the picker's number in its key (`picker.keptKey`).
+- **Answers kept.** A proposal that takes another's place keeps each `Yes`, and each row marked no, whose words and question stand, without the picker's number in its key (`picker.keptKey`, `keptNoes`). An amend keeps either only of the same amend.
 - **A plan laid out again.** The rows whose words it leaves out, whatever has their ids now, ask one yes in Decide, a check whose words stay with what it ran (`view.rowsOf`, `proposal.leaving`). The header counts what it adds, revises and carries, and Checks marks a check the plan held in the same words Kept or with the one it replaces (`proposal.revision`, `view.beforeOf`).
 - **One line under a row.** Enter opens one `Input` (`Open.changing`): an empty Enter on a row under review answers yes, words go through the band's own submit, and esc or the ring moved off sends nothing.
 
@@ -683,15 +683,24 @@ How a plan is laid out in the pane, row by row, and what its rows ask.
 
 How proposals wait, how one closes, and what the session and the band's line say meanwhile.
 
-- **The queue.** One proposal is open, the rest wait, and a re-proposal for the same place and kind, or any while the person's change stands, takes the older one's place.
-- **A change.** A line sent while the picker is open reaches the session as the person's change (`picker.changeTold`), and the picker is closed until the main turn ends (`turned`). `withdraw` works only while that change stands.
+- **The queue.** One proposal is open and the rest wait. One takes an older one's place only where both are about the same plan of the frame, the same check amended or a row both close, or both are new (`picker.ts`'s `takes`).
+- **A waiting plan nobody can read** is asked of `show` again `LOOK_TRIES` times, `LOOK_WAIT` apart. One still unread is told to the person's transcript and to the session as closed with nothing written (`picker.closedTold`).
+- **The answer to a change.** While the person's change to the open one stands, what comes next takes its place, but a whole plan about another plan, which waits behind it (`apart`).
+- **A change.** A line sent while the picker is open reaches the session as the person's change (`picker.changeTold`), and the picker is closed until the main turn ends (`turned`). The session may withdraw it while that change stands, or in the turn of a line that went in with the picker closed by esc, until they open it again (`spoken`, `withdrawable`).
 - **Closing.** OK, a change and esc close it, esc first backing out one layer (`regain`); closed by esc, it waits with its answers until `/frame-loop` (`Open.aside`).
 - **What each prompt says** once a session has proposed: what the picker holds, that nothing of it is approved, and to build nothing toward it. The band's own submit of a change sends the person's words alone, with `asUser`, and its `classic.UserPromptSubmit` hook adds the rest for that prompt alone, as a plugin's own `prompt.submit` hook does not see its own submit.
 - **The band's line** draws the first state that applies, or nothing: what runs, a warning, the approval's line dim for `CLOSING_SECONDS`, then the flags that ask for the person's eye (`restFlags`). It never draws the counts or the spend, which `/frame-loop` gives, and the `propose` call is one quiet line in the transcript (`ToolUse`).
 - **A settled plan** leaves the files changed while no piece was carried, and that notice as an alert, to the block that told them (`alertOf`).
+
+#### The picker's keys and its OK
+
+What the picker does with each key the pane hears, and when OK builds.
+
 - **A row marked no.** n marks any row but what was found No (`declined`), and y takes it back. OK then submits the rows marked no, each in its own words alone, as the person's change, and builds nothing (`picker.declineText`, the band's `sendDeclined`), and a plan sent again about such a row is read as a fresh one (`__main__._fresh`).
 - **An early OK** builds nothing while rows are still to answer, and how many are left stands under it until none is (`picker.ts`'s `early`, `LABELS.okLeft`).
-- **o in every state.** The band's `ui.key` hook takes o whenever the pane holds the keys and no change line is open (`picker.paneKey`), so an o pressed while no Button draws it never hands the keys to the host's prompt.
+- **Its keys in every state.** The band's `ui.key` hook takes each of the picker's keys while the pane holds them and no change line is open (`picker.paneKey`). So one pressed while no Button draws it never hands the keys to the host's prompt.
+- **An o inside a word** does nothing, where it comes within `TYPING_MS` of another letter, so a word begun in the pane by mistake never approves a plan.
+- **An OK over a plan just drawn** in another's place builds nothing within `SEEN_MS` of it, by o, enter or a press, so a key meant for the plan before approves none unseen.
 - **OK waits** where `approve` answered `busy`, as a call was out or the lock held, drawn dim with why (`Open.waits`). The band sees no call end, so OK is offered again after `WAIT_AGAIN_MS`, and a press during the call waits once more.
 
 #### Formats kept on disk

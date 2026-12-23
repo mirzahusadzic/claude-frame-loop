@@ -332,7 +332,7 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
   const under = new Map(found.map(f => [str(f.id), resting(f.rests)]))
   for (const at of rested) for (const each of under.get(at) ?? []) rested.add(each) // a set walks what is added to it too
   return {
-    id, kind: str(p.kind), place: str(p.place), items: list(p.items).map(each => itemOf(each, ledger, above, resolved, resting)),
+    id, kind: str(p.kind), place: str(p.place), ...(str(p.plan) ? { plan: str(p.plan) } : {}), items: list(p.items).map(each => itemOf(each, ledger, above, resolved, resting)),
     // the person's request, '' where no message of theirs stands: no row is then their words, and each task asks them
     ...(typeof obj(p.ledger).asked === 'string' ? { asked: str(obj(p.ledger).asked) } : {}),
     ...(typeof p.split === 'string' && p.split ? { split: p.split } : {}),

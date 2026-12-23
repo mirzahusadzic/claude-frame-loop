@@ -436,23 +436,23 @@ frame-loop: switch · refused · the person’s alone, by /frame-loop on or /fra
 could not run · python.spec.ts › switch: its sentence, the sentence it refused with, or why it could not run
 exit code · python.spec.ts › propose: faults go back as the answer; a stored one by its id; a refusal by its sentence; else a failure
 The frame here and its tension; on or off switches the check · band.test.tsx › the /frame-loop command says what it does where the host lists it
-frame-loop · picker: open in a pane of its own · band.test.tsx › a re-proposal for the same place and kind takes the open one’s place, and says it dropped it
-frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message · band.test.tsx › a re-proposal for the same place and kind takes the open one’s place, and says it dropped it
+frame-loop · picker: open in a pane of its own · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
+frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · picker: waits behind proposal · band.test.tsx › a proposal sent after the switch on waits behind the one before it, neither checked before approval
 opens when those before it close · band.test.tsx › a second proposal waits behind the open one, says behind which, and opens when that one closes
 frame-loop · replaces proposal · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
- · same place and kind · dropped, nothing of it written · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
-frame-loop · the picker as it stands: told at each prompt · band.test.tsx › a re-proposal for the same place and kind takes the open one’s place, and says it dropped it
+ · about the same plan · dropped, nothing of it written · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
+frame-loop · the picker as it stands: told at each prompt · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · picker: · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 proposal · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 closed for now by the person · picker.spec.ts › esc closes the picker for now, the proposal waiting with its answers; /frame-loop reopens it as they left it
 closed until this turn ends · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 waiting: · picker.spec.ts › the session is told at its next prompt how the picker stands, and each proposal closed with nothing written
-frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
+frame-loop · nothing of it approved → build nothing toward it; a message answering it → propose it again with that change; one that drops it → withdraw it · band.test.tsx › an approval with another proposal waiting carries the picker in its sentence, which an empty picker leaves out
 frame-loop · proposal · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
 closed · nothing written · band.test.tsx › files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed
 not shown here · unassigned
-Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change. · unassigned
+Withdraw the proposal open in frame-loop’s picker, at the person’s word: only while their change to it, sent from the picker or typed at the prompt, stands unanswered, or in the turn of a message they sent with the picker closed, and only where they asked to drop it altogether. Nothing of it is approved or written. Otherwise propose it again with their change. · keeps.spec.ts › a plan the person drops by typing it is dropped with the picker closed too, in that turn alone
 the id of the proposal to withdraw, as the picker holds it · unassigned
 Check one row of an approved plan by a command instead of the review: `target`, the handle frame-loop gave for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. Once approved, the row’s piece opens again and needs its done again. · unassigned
 Checked by a command now:  · picker.spec.ts › an amend is one row in Decide: its command under it, OK once it is answered

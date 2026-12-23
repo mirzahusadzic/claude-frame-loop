@@ -139,7 +139,7 @@ test('the writer done: the picker is gone, one closing line kept, its sentence t
   assert.deepEqual([failed.open?.writing, failed.open?.failed], [false, 'disk full'])
 })
 
-test('a re-proposal for the same place and kind takes the open one’s place, and never queues', () => {
+test('a plan sent again takes the open one’s place, and never queues', () => {
   const again = { ...PLAN, id: '5' }
   const { state, effects } = run([proposed(again)], ready)
   assert.deepEqual([state.open?.id, state.waiting], ['5', []])
@@ -490,13 +490,14 @@ test('an amend keeps yes only from the immediately preceding identical check', (
     [proposed(another('target', 'fedcba'))],
     [proposed(another('base', 'c'.repeat(64)))],
     [proposed(another('piece', 'A different piece.'))],
-    [proposed(another('replaces', 'IM9'))],
     [proposed(PIECES_FILE), original],
   ]) {
     const next = run(events, yes).state
     assert.deepEqual(next.open!.answered, [])
     assert.deepEqual(run([{ type: 'approve' }], next).effects.filter(e => e.kind === 'approve'), [])
   }
+  const beside = run([proposed(another('replaces', 'IM9'))], yes).state // of another check: it waits, and the yes stands
+  assert.deepEqual([held(beside), beside.open!.answered], [['a1', 'b'], ['amend']])
   const same = run([proposed({ ...AMEND_FILE, id: 'a2' })], yes).state
   assert.deepEqual(same.open!.answered, ['amend'])
   const refreshed = run([{ type: 'reshown', id: 'a2', proposal: same.open!.proposal, shown: 'changed', check: 'on' }], same).state
@@ -513,7 +514,7 @@ test('o is a key whenever the picker holds the keys: early it builds nothing, of
   const typing = run([{ type: 'press', stop: ready.open!.cursor }], ready).state // the change line open under a row
   assert.ok(typing.open?.changing)
   assert.equal(paneKey(typing, 'o'), null) // a letter of their words
-  assert.equal(paneKey(ready, 'y'), null) // every other key is left to the Buttons
+  assert.deepEqual(paneKey(ready, 'y'), { type: 'yes' }) // as every other key of the picker's is taken
   assert.equal(paneKey(EMPTY, 'o'), null) // no picker, no key
 })
 

@@ -24,6 +24,8 @@ export type Proposal = {
   id: string
   kind: string
   place: string
+  // the plan of the frame it lays out again or takes on; none for a new one
+  plan?: string
   items: Item[]
   holds: Hold[]
   reason: { words: string; about: string | string[] } | null
@@ -85,9 +87,14 @@ export type Open = {
   early?: boolean
   // the rows the person said no to with n: OK then sends them back as their change, and builds nothing
   declined?: string[]
+  // the person sent a line of their own while it was closed by esc: the session may withdraw it at their word
+  spoken?: boolean
 }
-// A proposal stored while another was open, by its id, with the kind and place a re-proposal is known by.
-export type Waiting = { id: string; kind: string; place: string }
+// What a proposal is about, which one that takes its place shares: its kind and place, the plan it brings back, the
+// one check an amend changes, and the rows a close names.
+export type About = { kind: string; place: string; plan?: string; check?: string; rows?: string[] }
+// A proposal stored while another was open, by its id, with what it is about.
+export type Waiting = { id: string } & About
 // `told`: each proposal closed with nothing written, as the sentence the session is told at its next prompt;
 // `ever`: whether this session's picker ever held a proposal, so each prompt then says how it stands; `closing`:
 // the one line that tells what the person approved last, drawn in the band until their next prompt; `busy`: a call

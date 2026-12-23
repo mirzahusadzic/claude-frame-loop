@@ -202,7 +202,7 @@ class Band:
         self.frames[-1]["draft"] = draft
         given = {"tool_name": TOOL, "tool_use_id": call, "tool_input": fields}
         self.hook("PreToolUse", **given)
-        code, got = self.run("propose", "{draft}")
+        code, got = self.run("propose", "{draft}", *(["--waiting", self.held()] if self.open else []))
         self.told += [self.names(got[key]) for key in ("lay", "said") if got and isinstance(got.get(key), str)]
         if got and got.get("lay"):
             self.laid = got["laid"]

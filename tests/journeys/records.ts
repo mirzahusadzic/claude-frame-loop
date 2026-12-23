@@ -5750,7 +5750,9 @@ export const JOURNEYS: Record<string, any> = {
        "stdout": "{\"id\": \"2\", \"path\": \"/made-up/machine/proposals/2.json\", \"faults\": [], \"said\": \"frame-loop · proposal 2: kept\"}\n"
       },
       "args": [
-       "/made-up/plugin-data/drafts/journey.json"
+       "/made-up/plugin-data/drafts/journey.json",
+       "--waiting",
+       "1"
       ],
       "stdin": null,
       "verb": "propose"
