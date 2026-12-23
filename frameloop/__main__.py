@@ -436,12 +436,18 @@ def _amended(project: Path, held: dict, target: dict, told: list) -> int:
     return _built(project, draft, {proposal.AMEND: mark}, told)
 
 
-def _amend_again(project: Path, ref: str) -> int:
-    """An amend whose plan moved since, built again on the plan as it stands from its own words and answered as `amend`
-    answers, with the id it is kept under now, for the picker to show again; refused where the check it changes is no
-    longer there. Either way nothing is written, so it exits 1."""
+def _again(project: Path, ref: str) -> int:
+    """An amend or a take-on whose plan moved since, built again on the plan as it stands and answered as `amend` and
+    `propose` answer, with the id it is kept under now, for the picker to show again; refused where the check an amend
+    changes, or the plan taken on, is no longer there. Either way nothing is written, so it exits 1."""
     found = proposal.read(machine.folder(project), ref)
     held = found[0] if found is not None else {}
+    if held.get("kind") == proposal.TAKE:
+        root = claims.load(project).frames.get("")
+        if root is None or held["plan"] not in claims.plans(root):
+            return _answer({"written": [], "approved": 0, "said": words.AMEND_STALE}, 1)
+        _take_laid(project, {"title": held["title"], "reason": held["reason"]}, root, held["plan"], [])
+        return 1
     mark = held.get(proposal.AMEND) or {}
     target, _ = _amend_target(project, mark.get("target", ""))
     if target is None:
@@ -625,7 +631,7 @@ def approve(ref: str, ticked: list[int], seen: Optional[str], beside: int = 0, t
                 beside=beside,
             )
         except proposal.Stale:
-            return _amend_again(project, ref)
+            return _again(project, ref)
         except proposal.Refused as refusal:
             refused = refusal.args[0]
         except watch.CallOut as outs:

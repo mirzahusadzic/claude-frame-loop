@@ -23,6 +23,7 @@ from frameloop import approval, claims, host, ledger, machine, words
 CLOSE = "close"  # a proposal built from the frame's tasks, to close them as they stand
 TAKE = "take"  # a proposal built from a plan approved elsewhere, to take it on here as it stands
 KINDS = ("piece", CLOSE, TAKE)
+BASE = "base"  # what a take-on's plan stood as when it was built: another hand's change to it since is approved by none
 KEYS = ("kind", "place", "title", "items", "holds", "reason")
 ITEM_KEYS = ("words", "of", "narrows", "owner", "step", "predicts")
 ASK = "ask"  # an item's optional question of the session's own, where it says more, less or other than the person
@@ -41,7 +42,8 @@ class Refused(Exception):
 
 
 class Stale(Refused):
-    """An amend's plan is not as the amend found it, so it is built again on the plan as it stands and shown again."""
+    """The plan of an amend or a take-on is not as it was built from, so it is built again on the plan as it stands and
+    shown again."""
 
 
 def faults(proposal) -> list[str]:
@@ -772,6 +774,8 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
     if proposal["kind"] == CLOSE:  # a close leaves every plan and every other row exactly where it stands
         return {place: _closed_frame(before, proposal)}, {}
     if proposal["kind"] == TAKE:  # a take-on writes nothing new: the frame stands as the other writer left it
+        if proposal.get(BASE) != amend_base(before, plan, ()):  # and as the picker showed it, or nothing is approved
+            raise Stale(words.AMEND_STALE)
         return {place: before}, {}
     gone = set(finished) - {plan}
     frame = claims.without(before, gone)
@@ -1056,7 +1060,7 @@ def _ticks(
 ) -> list:
     """What the person ticks: each claim they picked, the proposal's holds, and whatever else the writing changed."""
     frame = after.frames[place]
-    if proposal["kind"] == TAKE:  # every row and check of the plan taken on, as it stands
+    if proposal["kind"] == TAKE:  # every row and check the picker showed, the plan held to its base (`_composed`)
         mine = claims.only(frame, plan)
         return sorted(
             {*(claims.claim_tick(place, frame, claim) for claim in mine["claims"])}
@@ -1265,6 +1269,7 @@ def taking(frame: dict, title: str, reason: dict, plan: str) -> dict:
         "found": [{key: value for key, value in each.items() if key != "plan"} for each in mine.get(claims.FOUND, [])],
         "reason": {**reason, "about": list(dict.fromkeys(abouts(reason))), "kept": True},
         "plan": plan,
+        BASE: amend_base(frame, plan, ()),
     }
 
 
@@ -1445,9 +1450,8 @@ def _form(proposal) -> None:
     closing = isinstance(proposal, dict) and proposal.get("kind") == CLOSE
     taking = isinstance(proposal, dict) and proposal.get("kind") == TAKE
     more = PIECE_KEYS if built else ((claims.FOUND,) if closing or taking else ())
-    claims.keys_of(
-        proposal, words.PROPOSAL_ITSELF, KEYS + more, ("id", "plan", AMEND, SPLIT) if built else ("id", "plan")
-    )
+    maybe = (AMEND, SPLIT) if built else (BASE,) if taking else ()  # a take-on an earlier build kept has no base
+    claims.keys_of(proposal, words.PROPOSAL_ITSELF, KEYS + more, ("id", "plan", *maybe))
     claims.need(proposal["kind"] in KINDS, "kind", "kind", proposal["kind"])
     claims.need(claims.is_place(proposal["place"]), "place", "place", proposal["place"])
     claims.need(proposal["place"] == "", "place", "piece-root", proposal["place"])  # flat work: a piece at the root

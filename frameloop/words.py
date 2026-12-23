@@ -783,7 +783,7 @@ APPROVE_WHY = {
     "unshown": "no digests shown",
     "changed": "proposal {id} changed after shown · shown again",
     "left-out": "would be left out · {fault}",
-    "amended": "the check it changes is no longer in the plan",
+    "amended": "what it names is no longer in the plan",
 }
 FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])
 PIECE_WHOLE = APPROVE_REFUSED.format(why=APPROVE_WHY["whole"])

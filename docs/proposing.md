@@ -340,6 +340,8 @@ A plan in the frame file that no approval on this machine holds waits apart, so 
   «frame-loop: .frame/frame.json · 1 plan approved elsewhere · waiting · not checked here».
 - **Taken on in one press.** Ask the agent to take it on: the picker shows the plan as it stands, and one press makes
   it yours here, with nothing in the file changed. Its work is then carried, done and checked as any plan's.
+- **Only as you saw it.** Where the plan changed in the file after the picker showed it, your press approves nothing.
+  The picker then shows the plan as it stands now, for you to press again.
 
 ---
 

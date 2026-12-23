@@ -566,7 +566,7 @@ a folder linked or not writable
 no digests shown
 proposal {id} changed after shown · shown again
 would be left out · {fault}
-the check it changes is no longer in the plan
+what it names is no longer in the plan
 ````
 
 ### Names: why the person's own hand is refused
