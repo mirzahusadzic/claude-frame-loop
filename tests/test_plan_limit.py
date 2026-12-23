@@ -87,7 +87,7 @@ class PausedPieceTests(unittest.TestCase):
         held = {each["words"]: each for each in scene.framed()["claims"]}
         for said in (PAUSED_TASK, PAUSED_STEP):
             self.assertEqual((held[said]["state"], held[said].get("whose")), ("rest", "person"))
-        self.assertNotIn(words.PLAN_EXTRA.format(n=2, words=PAUSED_STEP), answer["said"])  # a piece, never an extra
+        self.assertNotIn(words.task_row(2, PAUSED_STEP, extra=True), answer["said"])  # a piece, never an extra
         plan = claims.plan_of(held[PAUSED_STEP])
         self.assertIn(plan, hooks.finished(hooks.see(scene.project)))
         third = scene.propose(command_plan("Search", THIRD, "C1", D))

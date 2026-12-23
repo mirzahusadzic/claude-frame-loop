@@ -89,7 +89,7 @@ class ToldTests(unittest.TestCase):
         _, answer = scene.approving(kept["id"], "--ticked", ticked)
         head, *lines = answer["said"].splitlines()
         self.assertEqual(head, "I approved the plan: 1 row.")
-        self.assertEqual(lines, [words.PLAN_ROW.format(n=1, words=S)])
+        self.assertEqual(lines, [f"  {words.task_row(1, S)}"])
 
 
 STEP = "The plan crosses for real."

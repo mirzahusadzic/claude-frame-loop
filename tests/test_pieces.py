@@ -512,7 +512,7 @@ class DeclaredTests(unittest.TestCase):
         handle = handle_for(scene, P)
         # in the person's voice: the plan in one count, and their one row, an extra; the path rule is no check
         self.assertEqual(said, words.plan_approved([(1, True, P)], 1))
-        self.assertEqual(said.splitlines()[1], words.PLAN_EXTRA.format(n=1, words=P))
+        self.assertEqual(said.splitlines()[1], f"  {words.task_row(1, P, extra=True)}")
         self.assertIn("1 task and 1 command", said)
         self.assertNotIn(handle, said)  # the handle is the session's, told at the prompt the sentence makes
         self.assertEqual([line for line in said.splitlines() if R in line or S in line], [])

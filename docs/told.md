@@ -533,8 +533,6 @@ no work serves it, asked of the person whether to leave it for later
 
 ````text
 I approved the plan: {counted}.
-  {n}  {words}
-  {n}  Extra: {words}
 frame-loop: approve · nothing written · {why}
 frame-loop: {verb} · refused · {why}
 Is reading the change enough for this row?

@@ -309,7 +309,6 @@ named in full by the reason, not by «{name}» · unassigned
 added as approved, a row of this plan rests on it · unassigned
 not in this plan, stays as approved · unassigned
 no work serves it, asked of the person whether to leave it for later · unassigned
-PLAN_EXTRA · test_pieces.DeclaredTests
 APPROVE_REFUSED · test_faults.RefusalTests
 HAND_REFUSED · test_faults.RefusalTests
 READ_ASK · unassigned

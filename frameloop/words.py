@@ -772,10 +772,9 @@ FAULTS += tuple(PROPOSAL_FAULT.format(reason=reason) for reason in (AMEND_TARGET
 
 # The writer and the switch: the person's own hand, which the band calls. A hook never says these.
 # A proposal of pieces approved, in the person's voice: the plan in one count of its tasks and commands, and each of
-# their own rows as the picker numbered it. Its pieces and their handles go to the session alone (HANDLES_PIECES).
+# their own rows as the picker numbered it (`task_row`). Its pieces and their handles go to the session alone
+# (HANDLES_PIECES).
 PLAN_APPROVED = "I approved the plan: {counted}."
-PLAN_ROW = "  {n}  {words}"
-PLAN_EXTRA = "  {n}  Extra: {words}"
 PLAN_COUNTS = (
     ("1 task", "{n} tasks"),
     ("1 command", "{n} commands"),
@@ -1078,7 +1077,7 @@ TOLD = (
     ("Names: what a mend made of a row", (NO_NAME_STEP, *MENDS.values())),
     (
         "The writer, the switch and filter trust: the person's own hand, which the band calls",
-        (PLAN_APPROVED, PLAN_ROW, PLAN_EXTRA, APPROVE_REFUSED, HAND_REFUSED)
+        (PLAN_APPROVED, APPROVE_REFUSED, HAND_REFUSED)
         + (
             READ_ASK,
             RISK_TAKEN,
@@ -1707,6 +1706,11 @@ def handles_now(pairs: list[tuple[str, str]]) -> str:
     return "\n".join([HANDLES_PIECES, *(HANDLE_LINE.format(handle=h, words=said) for said, h in pairs)])
 
 
+def task_row(n: int, said: str, extra: bool = False) -> str:
+    """A row of the person's own under its number in the picker, as the block and the approval's sentence show it."""
+    return (BLOCK_EXTRA_TASK if extra else BLOCK_TASK).format(n=n, words=said)
+
+
 def plan_approved(rows: list, commands: int, retired: int = 0) -> str:
     """What the band submits in the person's voice once a proposal of pieces is written: the plan in one count of its
     tasks, its commands, the finished plans it retired and the rows of a step it closed, then each of their own rows,
@@ -1714,7 +1718,7 @@ def plan_approved(rows: list, commands: int, retired: int = 0) -> str:
     steps = sum(1 for each in rows if each[3:] == (True,))  # a row of a step a close named: no task of its own
     counts = (len(rows) - steps, commands, retired, steps)
     counted = joined([one if n == 1 else many.format(n=n) for n, (one, many) in zip(counts, PLAN_COUNTS) if n])
-    lines = [(PLAN_EXTRA if extra else PLAN_ROW).format(n=n, words=said) for n, extra, said, *_ in rows]
+    lines = [f"  {task_row(n, said, extra)}" for n, extra, said, *_ in rows]
     return "\n".join([PLAN_APPROVED.format(counted=counted), *lines])
 
 
@@ -1848,7 +1852,7 @@ def pieces_block(
     for n, extra_, said, state, detail, under in tasks:
         if listed is not None and n not in listed:
             continue
-        line = (BLOCK_EXTRA_TASK if extra_ else BLOCK_TASK).format(n=n, words=said)
+        line = task_row(n, said, extra_)
         found.append((TASK_MARKS[state], TASK_STATES[state], line, [*filter(None, [detail])]))
         under = under if state != "rest" else []  # closed by the person: what is under it no longer asks anything
         found += [(f"    {PIECE_MARKS[got]}", PIECE_STATES[got], words_, []) for got, words_ in under]
@@ -1976,7 +1980,7 @@ def unseparated(said: str) -> str:
 def open_task(n: int, said: str, state: str = "open", detail: Optional[str] = None, extra: bool = False) -> str:
     """A task of the person's not passed nor closed, as the bare /frame-loop lists it: the block's own row, state
     first, then why and the way on, as the block says them."""
-    line = (BLOCK_EXTRA_TASK if extra else BLOCK_TASK).format(n=n, words=inert(said))
+    line = task_row(n, inert(said), extra)
     slots = {"mark": TASK_MARKS[state], "state": TASK_STATES[state], "gap": "  ", "words": line}
     return _row(slots, _task_whys(state, detail))
 
