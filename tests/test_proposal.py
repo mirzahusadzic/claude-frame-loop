@@ -14,7 +14,7 @@ from unittest import mock
 
 import hold_lock
 import link
-from scene import ASKED, ROOT, C, D, Scene, by_command, declared, entry, lay, plan, planned, texts
+from scene import ROOT, C, D, Scene, by_command, declared, entry, lay, plan, planned, texts
 
 from frameloop import approval, claims, hooks, host, ledger, machine, words
 from frameloop import proposal as proposal_
@@ -35,22 +35,6 @@ def kept(scene):
 def bare(held):
     """A proposal less what only a plan keeps, the items found and its ledger: as a session once wrote one itself."""
     return {key: held[key] for key in proposal_.KEYS}
-
-
-LEDGER_LEAD = "A short ledger is `"
-
-
-def _label(key):
-    """A text of the band's LABELS, as scripts/told.py gathers it."""
-    block = told.block(LABELS.read_text("utf-8"), "LABELS")
-    found = re.search(rf"\n  {key}:\s*({told.JOINED})", block)
-    return told.joined(found.group(1))
-
-
-def _schema_description(field):
-    block = told.block(LABELS.read_text("utf-8"), "SCHEMA")
-    found = re.search(rf"\n\s*{field}: {{[^\n]*description:\s*({told.JOINED})", block)
-    return told.joined(found.group(1))
 
 
 class ProposeTests(unittest.TestCase):
@@ -196,42 +180,6 @@ class ProposeTests(unittest.TestCase):
             "with none, the words of tasks, pieces, extras or a step's rows, closed as they stand", said["faults"][0]
         )
 
-    def test_the_ledger_in_the_tools_description_builds_a_proposal_in_its_form(self):
-        tool = _label("tool")
-        example = json.JSONDecoder().raw_decode(tool.split(LEDGER_LEAD, 1)[1])[0]
-        self.assertEqual(sorted(example), ["items", "title"])  # a short answer: the rest is filled in
-        asked = f"{ASKED} Notes stay in order."  # the request the example answers, its task in the person's words
-        short = {**example, "reason": None, "asked": asked, "laid": ledger.laid_of(asked)}
-        draft = ledger.expanded(short, None)
-        self.assertEqual(ledger.draft_faults(draft), [])
-        built = ledger.proposal_of(draft)
-        self.assertEqual(proposal_.faults(built), [])
-        self.assertEqual([each["owner"] for each in built["items"]], ["parts", "work"])  # above, and a piece
-        self.assertEqual([sorted(hold) for hold in built["holds"]], [["command", "ledger", "piece", "words"]])
-        for field in ("id", "words", "rests", "check", "kind", "order"):
-            with self.subTest(field=field):
-                self.assertIn(field, tool.split(LEDGER_LEAD, 1)[0])  # each named before the example
-        scene = Scene(self)
-        said = scene.propose(short)
-        self.assertEqual(said["faults"], [])
-        self.assertEqual(scene.approving(said["id"], "--ticked", "0,1")[0], 0)
-
-    def test_the_session_is_told_one_claim_a_row_and_the_two_roads_of_a_check(self):
-        tool = _label("tool")  # the propose tool's own description: the rules a ledger is held to, told once
-        self.assertIn("one claim a row", tool.lower())
-        self.assertIn("using or running the software could see for themselves", tool)
-        self.assertIn("only a run can show", tool)
-        self.assertIn(
-            "how the software is made, what it is built from, a number inside it, a published test vector", tool
-        )
-        self.assertIn("another operating system", tool)
-        self.assertIn('the role "unknown", and the person takes it as a risk as they approve', tool)
-        self.assertIn("failing while it is not so", _schema_description("check"))
-        self.assertIn("seen by the review of the change", _schema_description("check"))
-
-    def test_an_items_status_is_the_sessions_own_word_and_the_tool_works_out_its_own(self):
-        self.assertIn("`status` is what you say of it now; frame-loop works out its own", _label("tool"))
-
     def test_the_bands_tool_asks_for_the_ledger_and_its_lists_are_the_ledgers(self):
         schema = LABELS.read_text("utf-8").split("export const SCHEMA", 1)[1].split("} as const", 1)[0]
         asked = [re.findall(r"'(\w+)'", each) for each in re.findall(r"required: \[([^\]]*)\]", schema)]
@@ -263,56 +211,6 @@ class ProposeTests(unittest.TestCase):
                 within = schema.split("rests: {", 1)[1] if field == "kind" else schema  # a rest's kind, not an item's
                 listed = re.search(rf"\n\s*{field}: {{ enum: \[([^\]]*)\]", within).group(1)
                 self.assertEqual(sorted(re.findall(r"'(\w+)'", listed)), sorted(allowed))
-
-    def test_the_tools_description_fits_the_hosts_first_four_thousand_characters(self):
-        self.assertLessEqual(len(_label("tool")), 3950)  # the host cuts at 4096; the rest is margin
-
-    def test_the_tools_description_keeps_every_rule_in_its_key_phrase(self):
-        tool = _label("tool")
-        phrases = (
-            "laid out as a ledger",
-            "A call with only `title`",
-            "keeps nothing and answers with the prompt that lays the request out",
-            "in one call",
-            "`items`, each { id, words, rests, check }, with its `kind`",
-            "`order`, the order of work, each step { words, carries }",
-            "builds the proposal from the ledger",
-            "each step a piece, worked, checked and reviewed once as it is done",
-            "a row of that piece or its command",
-            "One claim a row",
-            "becomes several items",
-            "Each takes one of two roads",
-            "using or running the software could see for themselves",
-            'is checked "seen", by the review of the change',
-            'checked by a "command" failing while it is not so',
-            "how the software is made, what it is built from, a number inside it, a published test vector",
-            'is checked by the "person"',
-            "its words one line asking them",
-            '"untouched", with its `paths`, and no step carries it',
-            "`opening` true, and stays open until it is opened",
-            'the role "unknown", and the person takes it as a risk as they approve, and it keeps nothing open',
-            "stands above the pieces, and passes once every piece resting on it has",
-            "shown under each row resting on it and never read",
-            '{ kind: "lines", path, from, to }',
-            '{ kind: "item", id }',
-            '{ kind: "external", words }',
-            "A proposed item says how it is checked or needs opening",
-            "carried by one step, no earlier than the steps of the items it rests on",
-            "`status` is what you say of it now; frame-loop works out its own",
-            "`reason` null, or { words, about }",
-            LEDGER_LEAD,
-            "faults come back as this tool’s error naming field, rule and what it got",
-            "to mend and send again",
-            "the picker opens at once in a pane of its own",
-            "with nothing more checked before the person approves; run nothing",
-            "Say one sentence that points the person there",
-            "never retell the proposal",
-            "Frame files are written by frame-loop at the person’s approval, never by you",
-            "the approval stays on their machine, never in a frame file",
-        )
-        for phrase in phrases:
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, tool)
 
     def test_a_proposal_is_found_only_as_a_bounded_plain_file_of_the_machine_folder(self):
         scene = Scene(self)
@@ -528,17 +426,6 @@ class AskTests(unittest.TestCase):
         scene.approving(said["id"], "--ticked", "0")
         frame = json.loads((scene.project / ".frame" / "frame.json").read_text("utf-8"))
         self.assertNotIn("ask", frame["claims"][0])
-
-    def test_the_tool_tells_the_session_to_ask_the_person_in_one_line_and_to_point_at_the_picker(self):
-        tool = _label("tool")
-        self.assertIn('checked by the "person", its words one line asking them', tool)
-        self.assertIn("one sentence", tool)
-        self.assertIn("never retell", tool)
-        self.assertNotIn("frame-loop examine", tool)
-        self.assertIn("the person asked in one line", _schema_description("check"))
-
-    def test_the_tool_asks_the_person_where_a_word_of_theirs_could_mean_two_things(self):
-        self.assertIn("such as the meaning you took of a word of theirs", _label("tool"))
 
 
 class BoundTests(unittest.TestCase):

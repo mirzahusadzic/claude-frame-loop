@@ -57,8 +57,7 @@ type Given = {
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
   refusing?: string // `propose` refuses with this sentence
   aside?: string // `where` refuses with this sentence, as outside a git repository
-  rules?: string // `where` answers these rules for the propose tool's description
-  whereHangs?: boolean // `where` answers nothing, as a Python start stuck past the session start's wait
+  whereHangs?: boolean // `where` answers nothing, as a Python start that is stuck
   slowRead?: number // the band's read of a proposal answers this many real milliseconds late, as on a slow runner
   fresh?: Record<string, unknown> // `line` with no live file yet: the line as the frame stands, as the start hook runs
   behind?: () => Promise<Record<string, unknown>> // the turn's end hook run behind the prompt: what it answers, when
@@ -114,7 +113,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     const [, verb, ...args] = argv
     if (verb === 'where' && given.whereHangs) return new Promise(() => undefined)
     if (verb === 'where' && given.root) return ok({ folder: folderOf((e.init as any).cwd) })
-    if (verb === 'where') return given.aside ? ok({ folder: null, said: given.aside }, 1) : ok({ folder: FOLDER, ...(given.rules ? { rules: given.rules } : {}) })
+    if (verb === 'where') return given.aside ? ok({ folder: null, said: given.aside }, 1) : ok({ folder: FOLDER })
     if (verb === 'propose') {
       const draft = JSON.parse(seen.files[args[0] ?? ''] ?? '{}') as Record<string, unknown>
       if (given.gate && draft.laid !== `laid:${draft.asked}`) { // the prompt for this request first, and nothing kept
@@ -271,9 +270,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     return <Text>engine</Text>
   })
   const clock = mock.clock(on, given.now === undefined ? undefined : { now: given.now })
-  const started = $.session.start({ cwd: ROOT, surface: 'terminal', isInteractive: true })
-  if (given.whereHangs) await clock.advance(5000) // the start's wait for `where` runs out
-  await started
+  await $.session.start({ cwd: ROOT, surface: 'terminal', isInteractive: true })
   // The propose tool as the model calls it: it answers once the proposal is kept, and the check it started runs on.
   // `fields` stands for what the Python side builds and keeps from the ledger the call carries.
   const propose = async (fields: Record<string, unknown> = PLAN) => {
@@ -358,16 +355,11 @@ const look = async ($: any, props: Record<string, unknown> = {}) => {
   return p
 }
 const HEAD = ` ${LABELS.name} · ${LABELS.pick}`
-test('the band registers propose once, the rules where answers set after its own words', async ($, on) => {
-  const { seen } = await world($, on, { rules: 'Hold each row to one claim.' })
+test('the band registers propose once, its own words alone and short enough to arrive whole', async ($, on) => {
+  const { seen } = await world($, on, { whereHangs: true }) // `where` never holds a session's start
   const proposes = seen.registered.filter(each => each.name === 'propose')
-  expect(proposes.map(each => each.description)).toEqual([`${LABELS.tool}\n\nHold each row to one claim.`])
-})
-
-test('where answering nothing in five seconds, propose is registered with the band\'s own words alone', async ($, on) => {
-  const { seen } = await world($, on, { whereHangs: true, rules: 'Hold each row to one claim.' })
-  const proposes = seen.registered.filter(each => each.name === 'propose')
-  expect(proposes.map(each => each.description)).toEqual([LABELS.tool]) // once, before any prompt, with no rules
+  expect(proposes.map(each => each.description)).toEqual([LABELS.tool])
+  expect(LABELS.tool.length < 4096).toBe(true) // what the host hands the model
 })
 
 // What is left to answer, as the bar says it beside Decide on the second line: none where it shows no number.

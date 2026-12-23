@@ -525,32 +525,6 @@ class FormTests(unittest.TestCase):
         draft = lay([entry("R", IM1 + " " + "And so on." * 9, check)], [(STEP1, ["R"])])
         self.assertEqual(scene.propose(draft)["faults"], [fault("ledger.items[0].check", "check-command", check)])
 
-    def test_the_answer_with_the_prompt_says_each_rule_the_form_is_checked_by(self):
-        for rule in (
-            "no item and no other step has",
-            "never an activity",
-            "carried by exactly one step",
-            "an item some step carries rests on each such commitment",  # else nothing could pass it
-            "a semicolon",
-            "never of",
-            "names what a run gives exactly",  # a command's, as the change alone does not show it
-            "never what a word means",  # a question's item says what the software does, so what changed can show it
-            "say one thing the change shows the software does",  # as the review answers from the change alone
-            "what you do while you work",  # the worker's own conduct is never seen
-            "What a run, a test, a comment or a document alone would show",  # the review reads none of them
-            "a question for the person",  # a choice still open
-            "by its id",
-            "ask of each item checked seen which lines of the change would show it",  # the nudge to read each once more
-            "a figure of speech",  # a step in plain words
-            "One that no code change shows takes a command as its own check",  # a road of its own
-            "keeps an item checked seen for that behaviour beside its commands",  # never one command alone
-            "none is ever dropped to make a task pass",  # never traded for a pass
-            "never a file, a path or a flag",  # a row begins with what the person gets, as a second model missed
-            "A list inside one claim",  # a list of nouns is one claim: the same ledger sent again is kept
-        ):
-            with self.subTest(rule=rule):
-                self.assertIn(rule, words.LAY_ANSWER)  # beside the brief, which stays as written
-
     def test_a_carry_that_is_no_id_and_a_reason_out_of_its_form_are_named_as_faults(self):
         scene = Scene(self)
         said = ledger.draft_faults(lay([entry("R", IM1)], [(STEP1, [["not an id"]])]))
@@ -626,16 +600,6 @@ class ReadableTests(unittest.TestCase):
         found = ledger.form_faults({key: held[key] for key in ledger.KEYS})
         self.assertEqual([words.unformed(each) for each in found], [fault("ledger.items[0].words", "row-long", said)])
         self.assertIn(f"at most {ledger.ROW_CHARS} characters", words.EXPECTED["row-long"])
-
-    def test_the_session_is_told_what_a_row_is_before_the_rules(self):
-        told = words.LAY_ANSWER
-        lead = "A row's words are what the person reads in the picker, and what the reviewer of the finished step is "
-        lead += "asked."
-        self.assertIn(lead, told)
-        self.assertIn(f"at most {ledger.ROW_CHARS} characters", told)
-        self.assertIn("A check that is seen needs no words of its own.", told)
-        self.assertLess(told.index(lead), told.index("Before you send it, hold it to these rules."))
-        self.assertIn("- One review of a finished step answers yes or no for each of its items checked seen", told)
 
 
 class BuildTests(unittest.TestCase):

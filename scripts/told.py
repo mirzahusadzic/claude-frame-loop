@@ -27,9 +27,9 @@ def block(source: str, name: str) -> str:
 
 
 def joined(text: str) -> str:
-    """A text's words: the quoted pieces put together, a quote or a backslash kept as itself."""
+    """A text's words: the quoted pieces put together, a quote or a backslash kept as itself and `\\n` a new line."""
     pieces = re.findall(QUOTED, text)
-    return "".join(re.sub(r"\\(['\\])", r"\1", piece[1:-1]) for piece in pieces)
+    return "".join(re.sub(r"\\(['\\n])", lambda m: m[1].replace("n", "\n"), piece[1:-1]) for piece in pieces)
 
 
 def band() -> list[str]:

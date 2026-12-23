@@ -447,7 +447,7 @@ class PieceProposalTests(unittest.TestCase):
             "in words of its own that no item and no other step has",  # never an item's words, as the form holds
             "never an activity",  # a claim its work makes so, which a review can hold true or not
             "the ids of the items it carries",
-            "every item to work, each once",
+            "every item to work but an untouched rule or a contract, each once",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, said)

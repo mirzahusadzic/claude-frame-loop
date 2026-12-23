@@ -159,10 +159,11 @@ def _laid(project: Path, draft: dict, waiting=()) -> int:
     """A ledger the session sent through the band, its request less every line no message of the person's holds or an
     approval has finished; with none left the plan is laid out all the same, and the picker asks each of its tasks. A
     plan brought back with a reason is laid out under the request it was approved under (`_asked_before`).
-    Where the band gave no prompt for it, or one other than the prompt as it stands, the prompt is the answer to a
-    title alone, and nothing is kept. Else the ledger is held to its form and to the files it names, and the proposal
-    it builds is kept as any proposal is, with the ledger in it. A draft with no reason is one no mismatch brought, as
-    a reason of null says."""
+    A title alone, with no items, order or reason, always answers with the prompt and keeps nothing, however often it is
+    sent, as a long session may have lost what an earlier call gave. Any other ledger is held to its form and to the
+    files it names, and the proposal it builds is kept as any proposal is, with the ledger in it; its faults bring the
+    prompt too where the band gave none for this request. A draft with no reason is one no mismatch brought, as a
+    reason of null says."""
     root = claims.load(project).frames.get("")
     draft, told, faults = mends.reasoned(draft if "reason" in draft else {**draft, "reason": None}, root)
     if faults:  # a name that fits two rows, which one alone is the agent's to say
@@ -173,10 +174,10 @@ def _laid(project: Path, draft: dict, waiting=()) -> int:
     if asked is None:
         asked = ledger.standing(draft.get("asked"), hooks.prompts(machine.folder(project), current=current))
     draft = {**draft, "asked": asked}
-    if draft.get("laid") != ledger.laid_of(asked):
-        lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
-        if not (draft.get("items") or draft.get("reason") is not None):  # a title alone asks for the prompt: its answer
-            return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
+    lay = {"lay": words.lay_out(asked), "laid": ledger.laid_of(asked)}
+    if not (draft.get("items") or draft.get("order") or draft.get("reason") is not None):
+        return _answer({"id": None, "path": None, "faults": [], **lay, "said": words.LAY_ANSWER}, 0)
+    if draft.get("laid") != lay["laid"]:
         # one call: a whole answer is built at once, and a fault comes back with the prompt it was not shown
         _RULES.update(rules=f"{lay['lay']}\n\n{words.LAY_ANSWER}", laid=lay["laid"])
         try:
@@ -928,13 +929,12 @@ def stop(session: str) -> int:
 
 
 def where() -> int:
-    """The project's machine folder, where the band reads proposals and its line, and the rules a ledger is held to,
-    which the band puts in the propose tool's description; outside a git repository there is none, and the refusal
-    says why."""
+    """The project's machine folder, where the band reads proposals and its line; outside a git repository there is
+    none, and the refusal says why."""
     project, refused = _project()
     if refused is not None:
         return _answer({"folder": None, "said": refused}, 1)
-    return _answer({"folder": str(machine.folder(project)), "rules": words.lay_rules()}, 0)
+    return _answer({"folder": str(machine.folder(project))}, 0)
 
 
 def _project() -> tuple[Optional[Path], Optional[str]]:

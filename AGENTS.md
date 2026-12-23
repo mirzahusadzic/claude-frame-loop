@@ -50,6 +50,7 @@ python3 tests/test_contract.py --write
 python3 scripts/told.py > docs/told.md
 python3 scripts/make-light.py docs/images/cross-cut-dark.svg docs/images/cross-cut-light.svg
 python3 scripts/reviews.py <project folder>
+python3 scripts/reach.py
 claude plugin validate . --strict --profile directory
 uvx ruff@0.17.4 check .
 uvx ruff@0.17.4 format --check .
@@ -69,6 +70,7 @@ hooks/hand.sh status
 | `python3 scripts/told.py > docs/told.md` | Makes the page again after any change to `words.py` or `labels.ts`. |
 | `python3 scripts/make-light.py docs/images/cross-cut-dark.svg docs/images/cross-cut-light.svg` | Makes the README's light drawing from the dark one, the drawing that is drawn, after any change to it. |
 | `python3 scripts/reviews.py` | Each review kept for a project, the oldest first: who answered it and what it took, or why there is none, then its answer for each row. It calls no model and writes nothing. |
+| `python3 scripts/reach.py` | Starts one real session, a stand-in answering for the API, and holds each text of the band's tools, as sent, to `labels.ts`. It calls no model, and needs `claude` and `node`. |
 | `claude plugin validate . --strict --profile directory` | Checks the manifest, the hooks and the band's module, and fails on a warning. |
 | `uvx ruff@0.17.4 …` | The lint and the format check, at the version `ruff.toml` is written for. |
 | `sh scripts/coverage.sh` | Branch coverage of `frameloop/` under the whole suite, held to `fail_under = 100`. It installs coverage in a venv of its own under `tests/.work/`, and needs `uv`. |
@@ -237,13 +239,13 @@ A frame's words and the names the tool shows come from outside it, and are held 
 The session never writes a plan: `propose` builds it by code from the ledger the session answers the band's prompt with. The ledger stays inside the proposal it built, so the digests the picker shows bind both. These keep [your request taken apart](docs/proposing.md#n1) and [each row saying one thing](docs/proposing.md#n3).
 
 - **A ledger** is a draft with no `kind`: `title`, `items`, `order` and `reason`, an absent one read as null (`__main__._laid`), with the band's `asked` and `laid`. A plan is in its form only where its ledger builds it (`proposal._piece`).
-- **Laid out at once.** A title alone, unlaid, gets the prompt `words.LAY_OUT`, and a whole answer is built at once, its faults coming back with that prompt (`__main__._RULES`). Neither waits for a new message, and where none stands the plan's `asked` is empty, `words.NO_REQUEST` stands in the request's place and under the kept plan's sentence, and every task asks the person.
-- **Its form.** One answer names every fault of what the mends left (`ledger.form_faults`). The rules go beside the brief, in `words.LAY_ANSWER`, since the brief stays the person's.
+- **Laid out at once.** A title alone gets the prompt `words.LAY_OUT` each time it is sent, and a whole answer is built at once, its faults coming back with that prompt (`__main__._RULES`). Neither waits for a new message, and where none stands the plan's `asked` is empty, `words.NO_REQUEST` stands in the request's place and under the kept plan's sentence, and every task asks the person.
+- **Its form.** One answer names every fault of what the mends left (`ledger.form_faults`). The guide, `words.LAY_ANSWER`, goes beside the brief, since the brief stays the person's.
 - **No task without work.** A task the plan would leave open with no work under it could never pass (`proposal.unserved`). So it goes among what was found, as the person's words, and the picker asks whether to leave it for later (`ledger.later`, `ledger.put_off`).
 - **Taken up again.** A plan laid out again that gives such a task work makes it a task once more (`proposal._put_found`).
-- **Tasks the agent words.** A declared commitment is the session's own plain row of what the person asked, held to `ledger._readable` like any row (`words.LAY_ANSWER`). In the picker it asks the person «… OK?» unless its words stand whole in their request (`view.quotes`), so only their own words stand unasked.
+- **Tasks the agent words.** A declared commitment is the session's own plain row of what the person asked, held to `ledger._readable` like any row (`LABELS.tool`). In the picker it asks the person «… OK?» unless its words stand whole in their request (`view.quotes`), so only their own words stand unasked.
 - **Words a person reads.** An item's and a step's words, and a question's, hold at most `ledger.ROW_CHARS` characters, and a question ends on its question mark (`ledger._readable`). Words that stand whole in the person's request are spared, and `tests/test_row_words.py` holds the wordings no longer refused.
-- **What the prompt asks.** `words.LAY_OUT` and `words.LAY_ANSWER` ask for a step as one claim, an item seen as one thing the code change shows, and an open choice as a question. They ask for a row as one plain sentence, with no path, id or word of the tool's own, and code holds none of it.
+- **Each rule in one place.** A rule nothing else holds, as that each behaviour keeps an item checked seen, stands in the tool's own text (`LABELS.tool`), and one about a field in that field (`SCHEMA`). A rare one stands in the guide (`words.LAY_ANSWER`), and one the tool mends or tells of after the call stands in none (`tests/test_propose_text.py`).
 - **The request that stands.** `ledger.standing` keeps of a new plan's `asked` only the messages `hooks.prompts` gives, those recorded after the newest approval by the boundary the watch keeps (`watch.request_boundary`). So a finished request never becomes the next plan's mandate, and only a plan brought back with a reason may answer the request it was approved under.
 
 #### What a draft is mended of
@@ -271,7 +273,7 @@ Beyond its form, a plan is held to the frame it goes into, by whichever road it 
 - **What a close takes.** A task or an extra the person kept, by its words; one that passed is left as it is, and the answer says so (`words.CLOSE_PASSED`), and where every row named passed, nothing is kept. An extra not named is no part of a close (`proposal._resting` with `linked`).
 - **A task's and a step's words stand once** in the frame and among the plans that stay in the picker beside it (`ledger.words_once`), as a reason names them by those words. A row under a step and a command may repeat another plan's, and in one plan a task, a row and a check are told apart by their kind, and two checks by what they run (`ledger._told_apart`).
 - **A reason's words name a task or a step first,** then a row under a step (`ledger.named_plans`). Words that rows of more than one plan hold bind none and are refused, the field named (`proposal.close_faults`), and a close ticks no other plan's row in its words (`proposal._ticks`).
-- **A task one command shows.** A declared commitment with no check of its own, under exactly one item, a command, passes once that command holds. The lay prompt asks every task that says what the software does for an item seen beside its commands, and a command alone only for what no code change shows (`words.LAY_ANSWER`).
+- **A task one command shows.** A declared commitment with no check of its own, under exactly one item, a command, passes once that command holds. The tool's text asks every task about what the software does for an item seen beside its commands, and a command alone only for what no code change shows (`LABELS.tool`).
 - **Tried before it is offered.** `propose` sets the whole plan into the frame under its plan id as the writer would (`proposal.left_out`), a new plan under zeros, and refuses any while the frame is left out, but one before 0.3. A plan that would leave it out comes back as a fault of the form (`words.ledger_left_out`); where the frame moved since, the writer refuses with the plan to ask for again (`words.plan_left_out`), never a file to mend.
 - **Kept only when readable.** `proposal.keep` writes no proposal whose own bytes would pass `proposal.PROPOSAL_BYTES`, and `propose` names its size in the form's one fault, so nothing is kept that `proposal.read` cannot open.
 - **A plan sent whole.** A proposal of pieces sent to `propose` with its ledger goes through the ledger's own road, so it meets every guard a draft does.
@@ -625,9 +627,9 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 
 | Verb | Takes, and answers |
 | --- | --- |
-| `where` | `{"folder", "rules"}`, the machine folder's path and the rules a ledger is held to (`words.lay_rules`); outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered or once the session's root moved. |
+| `where` | `{"folder"}`, the machine folder's path; outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered or once the session's root moved. |
 | `amend <file>` | A check's handle, a reason and a command. The plan rebuilt around that one change and kept as `proposals/<id>.json`, answered as `propose` answers; the same amend sent again answers the proposal it made. |
-| `propose <draft> [--waiting <ids>]` | A ledger, and the proposals that stay in the picker beside it. A title alone, unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept, with `rules` and `laid` beside the faults of one sent unlaid. |
+| `propose <draft> [--waiting <ids>]` | A ledger, and the proposals that stay in the picker beside it. A title alone, `{"lay", "laid", "said"}` each time; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept, with `rules` and `laid` beside the faults of one sent unlaid. |
 | `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "revision", "beside", "filters"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), what it revises (`proposal.revision`), and what the picker asks beside its rows: the open plans it would join and the Git filters nobody answered for. |
 | `approve <id or path> --ticked <n,…> --shown <digests> [--beside <n>] [--filters off\|<commands>]` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`; refused while a call is out or the lock held, it adds `busy`, and the picker's OK waits. A yes to filters is the JSON list of the commands shown; an amend whose plan moved is answered as `amend` answers, with exit code 1. |
 | `switch on\|off [--given <seconds>]`, `filters on\|off [--given <seconds>]` | `{"switch", "said", "word"}` and `{"filters", "said"}`; refused while a call is out or the lock held, each adds `busy` and `waits`, what the person reads of an answer that waits. |
@@ -638,8 +640,8 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `status` | The whole frame as text, every row with its state, and a task not passed with why and the way on. |
 
 - **Digests.** The band works out a digest only to see that a proposal changed, and asks `show` again where it did; the writer is held to `show`'s.
-- **The rules, read first.** The band registers `propose` once, after `where` answers or `WHERE_WAIT` passes, its description `LABELS.tool` and the rules `where` gave, so a session reads them before its first call (`tests/propose-rules.txt`).
-- **The tool's schema.** `SCHEMA` in `labels.ts` asks for `title` alone, its lists held to `ledger.py` by a test. Its descriptions tell each rule a row's words meet, the way rests point and a command's time, so a first send can meet them (`tests/test_short_answers.py`).
+- **A text that arrives whole.** The host hands the model the first 4,096 characters of a tool's description and cuts the rest with nobody told, while its fields' descriptions arrive whole. So `propose` is registered with `LABELS.tool` alone, held under that length (`tests/node/told.spec.ts`) and to what a real session sends (`scripts/reach.py`).
+- **The tool's schema.** `SCHEMA` in `labels.ts` asks for `title` alone, its lists held to `ledger.py` by a test. Its descriptions tell each rule that sends a plan back, so a first send can meet them (`tests/test_propose_text.py`).
 - **The band's gate.** Each ledger carries `asked`, the person's request, and `laid`, the digest `propose` last answered for it, to a title alone or beside a whole answer's faults (the `laid` atom); a change to an open proposal keeps `asked`.
 - **The request** is every message since the last plan was approved or withdrawn, a long paste folded (`frameloop.folded`, `frameloop.requestOf`). A plan proposed again with a reason goes under the request its own plan was approved under, read only where a row of it stands as ticked (`__main__._asked_before`), else the band's `approvedAsked`, and its prompt says so (`LABELS.laidUnderApproved`).
 - **Sent again.** `propose` reads an older band's `--again` as no flag, since no plan it could keep is sent back.
@@ -792,7 +794,7 @@ Which file holds what, and the names to look for.
 | `tests/review/case.json` | The made-up case that pins a review's request to the byte. |
 | `tests/reviewed.py` | A plan of two steps and the reviewer's answers, for the tests of a turn's end. |
 | `tests/midturn.py` | A turn the hooks of v0.3.6 left open, as `tests/records/mid-turn` keeps it, for the tests of an update and of an older miss. |
-| `scripts/` | `told.py`, `coverage.sh`, `reviews.py` and `make-light.py`, as Commands gives them. |
+| `scripts/` | `told.py`, `coverage.sh`, `reviews.py`, `reach.py` and `make-light.py`, as Commands gives them. |
 | `.github/workflows/ci.yml` | The pipeline, which pins the Claude Code version the host's kit tests the band with. The pages name no version of it. |
 
 ---

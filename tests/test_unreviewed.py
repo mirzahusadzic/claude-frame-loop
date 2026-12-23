@@ -5,9 +5,7 @@ smaller steps, or accepts it without a review."""
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
-import re
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 
 from reviewed import (
@@ -27,6 +25,7 @@ from reviewed import (
     work,
 )
 from scene import declared, entry, lay, on_item
+from test_propose_text import FIELDS
 
 from frameloop import claims, hooks, recoil, words
 
@@ -230,12 +229,8 @@ class LargeTests(unittest.TestCase):
         self.assertNotIn(words.STATE_OPEN_AGAIN, self.later)
 
     def test_the_rules_for_a_plan_name_the_limit_beforehand(self):
-        given = self.scene.by_hand("where")[1]["rules"]
-        line = next((each for each in given.split("\n") if LIMIT_KB in each), "")
-        self.assertIn("several steps", line)
-        labels = (Path(__file__).resolve().parent.parent / "hooks" / "band" / "labels.ts").read_text("utf-8")
-        tool = re.sub(r"' \+\n\s*'", "", labels.split("\n  tool:\n", 1)[1].split("\n} as const", 1)[0])
-        self.assertRegex(tool[:4096], rf"{LIMIT_KB}\b[^.]*several steps\.")  # what the host lets a session read of it
+        # in a field of the tool, which the host hands the model whole
+        self.assertRegex(FIELDS["order"], rf"{LIMIT_KB}\b[^.]*several steps$")
 
 
 if __name__ == "__main__":

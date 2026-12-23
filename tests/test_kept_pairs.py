@@ -54,9 +54,8 @@ def opened(test, approve=True):
 
 class NewPlanTests(unittest.TestCase):
     def test_no_plan_asks_for_pairs(self):
-        scene = Scene(self)
         band = (ROOT / "hooks" / "band" / "labels.ts").read_text("utf-8")
-        asked = [band, words.lay_out(ONE), scene.by_hand("where")[1]["rules"]]
+        asked = [band, words.lay_out(ONE), words.LAY_ANSWER]
         for text in asked:
             self.assertIsNone(
                 re.search(r"observations|\bpairs? of (exclusive )?facts\b|\bcontrary\b|for pointing", text)

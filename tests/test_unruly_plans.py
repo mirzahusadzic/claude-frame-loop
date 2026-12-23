@@ -144,7 +144,7 @@ class RelaidTests(unittest.TestCase):
 
 
 class TitleTests(unittest.TestCase):
-    def test_two_title_only_calls_keep_nothing_and_the_second_names_the_missing_fields(self):
+    def test_a_title_alone_keeps_nothing_and_brings_the_guide_each_time(self):
         scene = Scene(self)
         scene.write("README.md", "Notes.\n")
         scene.commit()
@@ -157,11 +157,7 @@ class TitleTests(unittest.TestCase):
         self.assertTrue(first["laid"])
         held.write_text(json.dumps({"title": "Notes", "asked": ASKED, "laid": first["laid"]}), "utf-8")
         code, second = launcher(scene, "propose", str(held))
-        self.assertEqual((code, second["id"], second["said"]), (1, None, words.NOT_PROPOSED))
-        faults = "\n".join(second["faults"])
-        for field in ("items", "order"):
-            self.assertIn(field, faults)
-        self.assertNotIn("reason", faults)  # an absent reason is read as null, never a key missing
+        self.assertEqual((code, second), (0, first))  # a long session may have lost what the first gave
         self.assertFalse((scene.where / machine.PROPOSALS).exists())
 
     def test_a_ledger_under_a_request_no_message_holds_is_kept_under_none_and_says_so(self):

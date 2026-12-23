@@ -90,12 +90,6 @@ export const failure = (ran: Ran) => {
   return typeof said === 'string' && said.trim() ? said : ran.stderr.trim() || ran.stdout.trim() || `${LABELS.exitCode} ${ran.exitCode}`
 }
 
-// The rules a ledger is held to, as `where` answers them for the propose tool's description; none where it refused.
-export const rulesOf = (ran: Ran): string => {
-  const r = parsed(ran)?.rules
-  return ran.exitCode === 0 && typeof r === 'string' ? r : ''
-}
-
 export const whereOf = (ran: Ran): string => {
   const f = parsed(ran)?.folder
   if (ran.exitCode !== 0 || typeof f !== 'string' || !f.trim() || /[\u0000-\u001f]/.test(f)) return ''

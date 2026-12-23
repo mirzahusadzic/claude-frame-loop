@@ -213,46 +213,43 @@ export const LABELS = {
     'no reason.',
   cannotLook: 'frame-loop: look · approvals and switch not put back',
   tool:
-    'Put the person’s request in frame-loop’s picker, laid out as a ledger, in one call. A call with only `title` ' +
-    'keeps nothing and answers with the prompt that lays the request out, which also comes beside any fault. Send ' +
-    '`items`, each { id, words, rests, check }, with its `kind` and any label its kind does not give, and `order`, the order of ' +
-    'work, each step { words, carries }, its words what its work makes so, one claim and never an activity, in ' +
-    'words of its own that no item and no other step has, carrying the ids of its items. frame-loop ' +
-    'builds the proposal from the ledger, each step a piece, worked, checked and reviewed once as it is done, and each ' +
-    'item it carries a row of that piece or its command. A review reads up to 256 KB of a step’s code change, so lay ' +
-    'larger work out as several steps. One claim a row. An item saying several things becomes ' +
-    'several items, as a row with a semicolon, a colon before a clause, or a list joined by commas and "and" ' +
-    'may. Each takes one of two roads. What a person using or running the software could see for ' +
-    'themselves is checked "seen", by the review of the change. What only a run can show is checked by a ' +
-    '"command" failing while it is not so, as how the software is made, what it is built from, a number inside it, a published test vector. What ' +
-    'only the person can settle, such as the meaning you took of a word of theirs, is checked by the "person", its ' +
-    'words one line asking them. A rule that paths stay unchanged is "untouched", with its `paths`, and no step ' +
-    'carries it. What cannot be checked in one go has `opening` true, and stays open until it is opened. What ' +
-    'nothing here can show, as how it runs on another operating system, has the role "unknown", and the person ' +
-    'takes it as a risk as they approve, and it keeps nothing open. A step carries each that needs opening and each ' +
-    'unknown. A commitment the person declared that no step carries stands above the pieces, and passes once ' +
-    'every piece resting on it has. What you found, with no check, is shown under each row resting on it and ' +
-    'never read. `rests` is ' +
-    '{ kind: "lines", path, from, to } for lines of a file of the project, { kind: "item", id } for another item, ' +
-    '{ kind: "external", words } for anything else; none for nothing. A proposed item says how it is checked or needs ' +
-    'opening, and each item to work is carried by one step, no earlier than the steps of the items it rests on. ' +
-    '`status` is what you say of it now; frame-loop works out its own. `reason` null, or { words, about } where a ' +
-    'mismatch brought it back. `about` is one task\'s or extra\'s words or a list; to close them as they stand, send the ' +
-    'reason alone, no items. A short ledger is `{"title":"Notes","items":[{"id":"T1","words":"Notes stay in order.",' +
-    '"check":{"how":"seen"}},{"id":"W1","words":"Tests pass.","kind":"work",' +
-    '"rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","words":"Run them.","command":"test -f pass"}}]}`: ' +
-    'an item is a task where it names no `kind`, and frame-loop fills in the labels of its kind, work or found, an ' +
-    'opening of false, and with no `order` one step in the title\'s words. frame-loop checks ' +
-    'its form and faults come back as ' +
-    'this tool’s error naming field, rule and what it got, to mend and send again. With no faults, the picker ' +
-    'opens at once in a pane of its own, with nothing more checked before the person approves; run nothing. ' +
-    'Say one sentence that points the person there, and never retell the proposal. Frame files are written by ' +
-    'frame-loop at the person’s approval, never by you; the approval stays on their machine, never in a frame file.',
+    'Lay out the person’s request as a plan and open it in frame-loop’s picker, where they approve it. Call this ' +
+    'before the first edit when they ask for work that no approved plan covers, and again, with a `reason`, when ' +
+    'approved work turns out wrong. Don’t call it for a question, or for work an approved plan already covers.\n\n' +
+    'Send the whole plan in one call. frame-loop fills in the labels you leave out, mends small slips, and answers ' +
+    'with what to do next or what to put right. For the full guide, at any time, send only a title.\n\n' +
+    'What to send\n' +
+    '- A task for each thing they asked for: what the software does once it is done, in plain words of your own. ' +
+    'Leave none out, as the picker asks about one that no work serves.\n' +
+    '- The work that makes each task so, resting on it. One item says one thing.\n' +
+    '- What you found that the plan depends on, as `found`.\n' +
+    '- The steps, in `order`, each carrying the work it does.\n\n' +
+    'How each item is checked\n' +
+    'When a step is done, one review reads that step’s code change, and nothing else, and answers yes or no for each ' +
+    'item checked `seen` or `person`.\n' +
+    '- `seen`: something the software does that the changed lines show. Ask which lines would show it. If none ' +
+    'would, use another check.\n' +
+    '- `command`: something only a run shows, such as tests that pass, an exact number, or old behaviour that stays. ' +
+    'It proves only what it tests.\n' +
+    '- `person`: a choice only they can make, such as what a word of theirs means. The check’s words ask them, and ' +
+    'the item says what the software does if they say yes.\n' +
+    '- `untouched`: files that must stay as they are.\n' +
+    '- A task with no check passes once all the work under it has. One that no code change shows, as «It comes with ' +
+    'a test.», takes the command as its own check.\n\n' +
+    'Give each task about what the software does an item checked `seen`, even where commands cover it too. No review ' +
+    'reads tests or documents: check those by a command, and never call them verified.\n\n' +
+    'Example\n' +
+    '`{"title":"Count the notes","items":[{"id":"T1","words":"The list says how many notes there ' +
+    'are."},{"id":"W1","kind":"work","words":"The count follows each note added or ' +
+    'removed.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"seen"}},{"id":"W2","kind":"work","words":"The ' +
+    'tests of the count pass.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m ' +
+    'unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}`',
 } as const
 
 // The tool's input, as the session reads it: the ledger it answers the prompt with, less the person's request and the
 // prompt's digest, which the band adds. Only `title` is required, as a title alone asks for the prompt and a ledger
-// sent in one call carries the rest; `propose` keeps no ledger with a field missing. null stands for none.
+// sent in one call carries the rest; `propose` keeps no ledger with a field missing. null stands for none. Every
+// field reaches the model whole, so each rule its words meet, and each that sends a plan back, is told in it.
 const text = { type: 'string' }
 export const SCHEMA = {
   type: 'object',
@@ -260,16 +257,18 @@ export const SCHEMA = {
     title: text,
     items: {
       type: 'array',
-      description: 'the items of the ledger, one claim each: what you propose and what you found',
+      description: 'one entry for each thing they asked for (a `task`, the kind where none is given), each piece of ' +
+        'work that makes a task so (`work`) and each thing you found (`found`)',
       items: {
         type: 'object',
         properties: {
-          id: { type: 'string', description: 'its id, such as UP1: a letter, then letters, digits, dots, dashes or underscores' },
+          id: { type: 'string', description: 'its id, such as T1: a letter, then letters, digits, dots, dashes or underscores' },
           // the rules a row's words meet, told in the schema itself so a first send can meet them (`ledger._readable`)
-          words: { type: 'string', description: 'what the person reads in the picker, one plain sentence of at most 80 ' +
-            'characters that begins with what they get or see, never a path, a flag or an id, with none of the words ' +
-            'layer, role, provenance, ledger, item, piece, part, claim or account; words standing whole in their ' +
-            'request may run longer' },
+          words: { type: 'string', description: 'what the person reads in the picker and the review is asked: one ' +
+            'plain sentence of at most 80 characters about the software, never about "the person". It begins with ' +
+            'what they get or see, never a path, a flag or an id, and has none of the words layer, role, ' +
+            'provenance, ledger, item, piece, part, claim or account. Words standing whole in their request may ' +
+            'run longer' },
           kind: { enum: ['task', 'work', 'found'] },
           layer: { enum: ['user_posture', 'product_posture', 'sponsor_posture', 'architecture', 'implementation', 'evidence', 'uncertainty', 'consequence'] },
           role: { enum: ['commitment', 'interpretation', 'implementation', 'evidence', 'unknown', 'consequence'] },
@@ -277,8 +276,9 @@ export const SCHEMA = {
           status: { enum: ['established', 'observed', 'proposed', 'disputed', 'unknown', 'missing'] },
           rests: {
             type: 'array',
-            description: 'what it rests on: lines of a file of the project, another item, or something outside it; ' +
-              'empty for nothing. Work rests on the declared task it serves, and a declared task on nothing proposed',
+            description: 'what it rests on: { kind: "item", id } for another item, { kind: "lines", path, from, to } ' +
+              'for lines of a file of the project, { kind: "external", words } for anything else; empty for nothing. ' +
+              'Work rests on the task it serves, and a task on none of the work',
             items: {
               type: 'object',
               properties: {
@@ -292,23 +292,27 @@ export const SCHEMA = {
               required: ['kind'],
             },
           },
-          check: { type: ['object', 'null'], description: 'how it is checked, or null for what you found, as seen by the ' +
-              'review of the change, a command failing while it is not so, the person asked in one line, paths that stay untouched, or a ' +
-              'contract, a command failing while the work of one step and the steps using it do not fit',
+          check: { type: ['object', 'null'], description: 'how it is checked; null for what you found, and for a task ' +
+              'that passes with the work under it. An `untouched` one gives the `paths` that stay as they are, and a ' +
+              '`contract` a command failing while the work of one step and the steps using it do not fit. What nothing ' +
+              'here can show, as how it runs on another system, has no check, the role `unknown` and the provenance ' +
+              '`unverified`, and the person takes it as a risk',
             properties: {
               how: { enum: ['seen', 'command', 'person', 'untouched', 'contract'] },
-              words: { type: 'string', description: 'none needed for seen, as the review is asked the item\'s own; ' +
-                'for a person, one question to them of at most 80 characters, ending on its one question mark' },
-              command: { type: 'string', description: 'run from the top of the project, failing while it is not so, and ' +
-                'measured to end within 5 seconds, all of a plan together within 10. Slow suites, builds and live ' +
-                'sessions run apart, after approval' },
+              words: { type: 'string', description: 'for a person, one question to them as "you" that has yes for an ' +
+                'answer, of at most 80 characters, ending on its one question mark; none needed for any other, which ' +
+                'takes its item\'s own' },
+              command: { type: 'string', description: 'for a command or a contract: one line, run from the top of the ' +
+                'project as the step is done. It fails where its item is not so, which for something new is until the ' +
+                'work is done. It ends within 5 seconds, all of a plan together within 10, and none is run only to ' +
+                'time it. Slow suites, builds and live sessions run apart, after approval' },
               paths: { type: 'array', items: text },
               provider: { type: 'string', description: 'for a contract: the words of the step whose work the others use' },
               dependents: { type: 'array', items: text, description: 'for a contract: the words of the steps that use it' },
             },
             required: ['how'],
           },
-          opening: { type: 'boolean', description: 'true where it cannot be checked in one go and needs opening; a step still carries it' },
+          opening: { type: 'boolean', description: 'true for what neither a review nor a command can settle in one go; a step still carries it' },
         },
         required: ['id', 'words'],
       },
@@ -317,7 +321,7 @@ export const SCHEMA = {
       type: 'array',
       description: 'the order of work, each step what its work makes so, as one claim and never an activity, ' +
         'in words of its own that no item and no other step has, and the ids of the items it carries: every item ' +
-        'to work, each once',
+        'to work but an untouched rule or a contract, each once. A review reads at most 256 KB of a step\'s code change, so larger work is several steps',
       items: {
         type: 'object',
         properties: { words: { type: 'string', description: 'held to the same rules as the words of an item' }, carries: { type: 'array', items: text } },
@@ -326,7 +330,9 @@ export const SCHEMA = {
     },
     reason: {
       type: ['object', 'null'],
-      description: '{ words, about }: the mismatch that brought it back, and the words of the task it is about, or a list of tasks or extras to close as they stand; else null',
+      description: '{ words, about } where approved work turned out wrong: what is wrong, and the words of the task it ' +
+        'is about, or of several rows of one plan. The reason alone, no items, closes each task, extra or row it names ' +
+        'as it stands. Null for a new plan',
       properties: { words: text, about: { type: ['string', 'array'], items: text } },
       required: ['words', 'about'],
     },

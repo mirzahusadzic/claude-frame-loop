@@ -50,14 +50,12 @@ class ShortAnswerTests(unittest.TestCase):
         self.assertTrue(again["faults"])
         self.assertNotIn("rules", again)
 
-    def test_the_rules_state_the_command_rule(self):
-        rule = "- A command or a path rule is checked in one go, so its opening is false."
-        self.assertIn(rule, words.LAY_ANSWER)
+    def test_a_command_sent_as_needing_opening_is_kept_and_told(self):
         scene = Scene(self)
         draft = command_plan("Count", PA, "A1", "The command passes.")
         draft["items"][0]["opening"] = True
         said = scene.propose(dict(draft, laid=None))
-        self.assertEqual(said["faults"], [])  # the rule kept for it, and told
+        self.assertEqual(said["faults"], [])
         self.assertIn(words.mended(draft["items"][0]["words"], "one-go"), said["said"].split("\n"))
 
     def test_a_short_answer_is_set_out_in_full(self):
@@ -175,21 +173,21 @@ class ShortAnswerTests(unittest.TestCase):
         self.assertIn(f"at most {ledger.ROW_CHARS} characters", said)
         self.assertIn("one plain sentence", said)
         self.assertIn("never a path, a flag or an id", said)
+        self.assertIn('never about "the person"', said)
         for word in ("layer", "role", "provenance", "ledger", "item", "piece", "part", "claim", "account"):
             self.assertIn(word, said)
         self.assertIn("standing whole in their request", said)  # the words spared
         self.assertEqual(described("words", after="order: {"), "held to the same rules as the words of an item")
         question = described("words", after="how: {")  # a check's words, a question to the person among them
         self.assertIn(f"at most {ledger.ROW_CHARS} characters, ending on its one question mark", question)
-        served = "Work rests on the declared task it serves, and a declared task on nothing proposed"
+        served = "Work rests on the task it serves, and a task on none of the work"
         self.assertIn(served, described("rests"))
 
     def test_the_tool_asks_for_fast_checks(self):
-        for said in (words.LAY_ANSWER, described("command")):
-            with self.subTest(said=said[:40]):
-                self.assertIn("5 seconds", said)
-                self.assertIn("within 10", said)
-                self.assertIn("apart, after approval", said)
+        said = described("command")
+        self.assertIn("5 seconds", said)
+        self.assertIn("within 10", said)
+        self.assertIn("apart, after approval", said)
 
 
 if __name__ == "__main__":

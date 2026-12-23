@@ -11,9 +11,7 @@ import unittest
 from reviewed import ends, states, told
 from scene import Scene, by_command, declared, entry, lay, on_item
 
-from frameloop import machine, words
-
-LAY = " ".join(words.LAY_ANSWER.split())  # the propose prompt's rules, as one line
+from frameloop import machine
 
 TASK = "Write a guide of the islands."
 VIS_FIRST = "The guide lists Vis first."
@@ -80,10 +78,6 @@ class SettledChoiceTests(unittest.TestCase):
         items = [declared("UP1", VIS_FIRST), seen, member("UP1")]
         scene = guided(self, items, REVERSED, "no")
         self.assertEqual((states(scene)[STEP], states(scene)[VIS_FIRST]), ("open", "open"))  # Vis is in it, not first
-
-    def test_the_prompt_keeps_the_review_for_what_no_command_tests(self):
-        self.assertIn("Give a command no promise it does not test, and leave that promise to the review.", LAY)
-        self.assertIn("never that it comes first", LAY)
 
 
 if __name__ == "__main__":

@@ -31,10 +31,6 @@ class TaskRowTests(unittest.TestCase):
         found = ledger.draft_faults(lay(items, [("The list keeps the order notes came in.", ["IM1"])], asked=ASKED))
         self.assertTrue(any("ledger.items[0].words" in fault for fault in found), found)  # past a row's length
 
-    def test_the_prompt_asks_for_tasks_as_plain_rows(self):
-        self.assertIn("Write each thing they asked for as a task in words of your own", words.LAY_ANSWER)
-        self.assertNotIn("Their own words stay as they said them", words.LAY_ANSWER)
-
 
 if __name__ == "__main__":
     unittest.main()

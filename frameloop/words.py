@@ -127,7 +127,8 @@ PROPOSE = (
     "more checked before approval · one sentence pointing to it · nothing retold"
 )
 # The prompt that lays a request out, word for word, the person's request in place of its first line; and the
-# tool's own line after it. The lists in it are ledger's, which a test holds it to.
+# guide beside it, which holds the rare rules alone, as the propose tool and its fields tell the rest. The lists in
+# the prompt are ledger's, which a test holds it to.
 LAY_OUT = """{asked}
 
 Lay everything you propose or find on these.
@@ -147,72 +148,35 @@ checked in one go as needing opening.
 
 Close with the order of work, each step naming the items it carries."""
 LAY_ANSWER = (
-    "Nothing of this call is kept. Answer the prompt above in the next propose call, as its fields ask: the ledger, "
-    "with a title and, where a mismatch brought it, the reason. frame-loop builds the proposal from it.\n\n"
-    "A short answer is enough. An item may give only its id, words, check and rests, with its kind, task where it "
-    "names none, work or found. frame-loop fills in the layer, role, provenance and status of that kind, an opening "
-    "of false, and with no order one step in the title's words. A check that is seen needs no words of its own. An id "
-    "another plan holds is renamed.\n\n"
-    "A row's words are what the person reads in the picker, and what the reviewer of the finished step is asked. Write "
-    "them as a good command-line tool speaks: one short plain sentence, at most 80 characters, that says what they get "
-    "or see. No path, no id, and none of this ledger's own words. The same word for the same thing in every row. A "
-    "question asks one thing they can answer with yes. A risk says what could go wrong for them. Write each thing they "
-    "asked for as a task in words of your own, one plain row of what the software then does, as they would want to "
-    "read it.\n\n"
-    "No model reads a test or a document. Work on documents alone finishes with no review, while approved commands and "
-    "path rules hold over documents too, and where a change mixes documents and code, only the code is reviewed. Give "
-    "a document the person asks for a step of its own, checked by a command, as a search for its words, if at all, "
-    "and never call it verified.\n\n"
-    "Before you send it, hold it to these rules. Its form checks some of them, and the review of the finished step "
-    "the rest:\n"
-    "- Word each step as one claim its work makes so, never an activity nor a figure of speech such as «stays green», "
-    "in words of your own that no item and no other step has: «The list keeps the order notes came in.» beside the "
-    "declared «Notes are listed in the order they came.», never «Sorting the list».\n"
-    "- A review reads at most 256 KB of a step's code change, so plan larger work as several steps. A step past it is "
-    "not read: it stays open until the person approves smaller steps in its place, or accepts it without a review.\n"
-    "- One review of a finished step answers yes or no for each of its items checked seen, from the code change "
-    "alone. So let each say one thing the change shows the software does, as «The list shows notes in the order they "
-    "came.». What a run, a test, a comment or a document alone would show, what you do while you work and what "
-    "anything costs are checked by a command, asked of the person, or left out.\n"
-    "- A choice still open is a question for the person, never the words of an item.\n"
-    "- A declared commitment with no check passes once every step under it has, with no review of its own. One that no "
-    "code change shows takes a command as its own check, never one on another item that rests on it, and keeps its "
-    "words: «Every change is checked.», «It comes with a test.» and «It has a heading of its own.» each take one, as "
-    "the whole suite passing or a search for the heading, and so does a task that is an exact fact alone, as a file's "
-    "digest or a version string. Where no command can show it, it stays as declared, for the person to close once its "
-    "work passes.\n"
-    "- A command shows only what it tests, as a word found in a list is there, never that it comes first. Give a "
-    "command no promise it does not test, and leave that promise to the review. Every task that says what the "
-    "software does keeps an item checked seen for that behaviour beside its commands, and none is ever dropped to "
-    "make a task pass.\n"
-    "- An item's or a step's words stand alone: they name no item by its id, as UP1, and nothing only this ledger "
-    "names. What an item rests on goes in its rests.\n"
-    "- Each item checked seen, command or person, each that needs opening, and each of the role unknown is carried "
-    "by exactly one step, no earlier than the steps of the items it rests on. A declared commitment with no check, "
-    "what you found, and an untouched rule are carried by none, but an item some step carries rests on each such "
-    "commitment, at any depth: with none, nothing could ever pass it.\n"
-    "- Check by a command, never seen, an item that names what a run gives exactly, as a number or a file's bytes, or "
-    "that holds the program to how it was before, as a fix that makes the software keep what it already claimed, by "
-    "a command that fails on the old code: the change alone shows neither.\n"
-    "- A command runs before the person's next message, so give only one measured to end within 5 seconds, and a "
-    "plan's commands together within 10. Run slow suites, builds and live sessions apart, after approval.\n"
-    "- A command or a path rule is checked in one go, so its opening is false. Opening is for an item no command can "
-    "settle at once.\n"
-    "- Where one step's work provides what other steps use, as an interface, a file format or a message, check that "
-    "they fit by a contract: how contract, a command that fails while they do not, the provider's step words and "
-    "the dependents'. No step carries a contract, and its command runs as any step it joins is done.\n"
-    "- What you propose rests on the declared commitment it serves, and a declared commitment rests on nothing you "
-    "propose.\n"
-    '- One claim a row: a row with a semicolon, a colon before a clause, or a list joined by commas and "and" may say '
-    "several things. Split it into rows of one claim each. A list inside one claim, as «hours, minutes and "
-    "seconds», is still one claim.\n"
-    "- A row's words begin with what the person gets or sees, never a file, a path or a flag: «The clock prints "
-    "seconds when asked.», never «clock.py recognizes --seconds.»\n"
-    '- A row speaks of the software and its files, never of "the person". A question asks them as "you".\n'
-    "- An item the person settles by a question says what the software then does, as «Results at 0 °C and above "
-    "stay as they are.», never what a word means: it is reviewed against the change, as any row is.\n"
-    "- Last, ask of each item checked seen which lines of the change would show it. One that no line could show is "
-    "checked another way, or asked."
+    "Nothing of this call is kept. Send the whole plan in the next propose call, with a title and, where a mismatch "
+    "brought it, the reason.\n\n"
+    "The propose tool and its fields say what to send, how to word it and which check fits. The rest is here. Though "
+    "the brief above asks for them, an item may leave out its layer, role, provenance and status, and a plan with no "
+    "order becomes one step in the title's words. frame-loop fills them in.\n\n"
+    "Rows\n"
+    "- Use the same word for the same thing in every row.\n"
+    '- A row with a semicolon, a colon before a clause, or a list joined by commas and "and" may say several things, '
+    "and is then several rows. A list inside one claim, as «hours, minutes and seconds», is still one.\n"
+    "- A row says what they get, as «The clock prints seconds when asked.», never «clock.py recognizes --seconds.»\n"
+    "- A step says what its work makes so, as «The list keeps the order notes came in.», never an activity, as "
+    "«Sorting the list», nor a figure of speech, as «stays green».\n"
+    "- An item the person settles by a question says what the software then does, as «Only results below 0 °C are "
+    "rounded.», never what a word means.\n"
+    "- A risk says what could go wrong for them.\n\n"
+    "Checks\n"
+    "- What you do while you work and what anything costs show in no code change. Check them by a command, ask the "
+    "person, or leave them out.\n"
+    "- A fix that makes the software keep what it already claimed shows nothing new in its change. Check it by a "
+    "command that fails on the old code.\n"
+    "- A task that is an exact fact alone, as a file's digest or a version string, takes a command as its own check. "
+    "Where no command can show it, leave it with none, and it passes with its work.\n"
+    "- A command that finds a word in a list shows it is there, never that it comes first. Leave what a command does "
+    "not test to the review.\n"
+    "- Keep every item the work needs, and drop none to make a task pass.\n"
+    "- A document they ask for gets a step of its own, checked by a command, as a search for its words. Where a step "
+    "changes documents and code, only the code is reviewed, while commands and path rules hold over both.\n"
+    "- Where other steps use what one step makes, as an interface, a file format or a message, check that they fit by "
+    "a contract. Its command runs as any step it names is done."
 )
 # In the request's place in that prompt, and under the sentence of a plan kept, where no message of the person's stands.
 NO_REQUEST = "frame-loop: propose · no new message asks for this plan · the picker asks the person each task"
@@ -1722,12 +1686,6 @@ def reason_two(about: str, rows: list) -> str:
 def mended(said: str, what: str, **slots: str) -> str:
     """One mend of a draft, told by the row's words and what it is now, `what` a key of MENDS."""
     return MENDED.format(words=inert(said), now=MENDS[what].format(**{key: inert(each) for key, each in slots.items()}))
-
-
-def lay_rules() -> str:
-    """The rules a ledger is held to, as the propose tool's description carries them so a session reads them before
-    its first call: the answer to a title alone less its first paragraph, which speaks of that call."""
-    return LAY_ANSWER.split("\n\n", 1)[1]
 
 
 def lay_out(asked: str) -> str:

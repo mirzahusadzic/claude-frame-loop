@@ -783,7 +783,7 @@ SHOWS = re.compile(r"^# shows: (.+)$", re.M)
 
 def sentences():
     """Every sentence the tool can show a person or tell a session, as (name, text, pattern, only named, the band's): a
-    words.py template by its constant's name, a fixed word of the band by its own text."""
+    words.py template by its constant's name, a fixed word of the band by its own text, set on one line."""
     names = {}
     for name, value in vars(words).items():
         if name.isupper() and isinstance(value, str):
@@ -799,7 +799,7 @@ def sentences():
             found.append((names.get(template, template), template, _made(template), fixed < 4, False))
     for text in told_band():
         bounded = rf"(?<!\w){re.escape(text)}(?!\w)" if text[:1].isalnum() else re.escape(text)
-        found.append((text, text, re.compile(bounded), sum(c.isalpha() for c in text) < 4, True))
+        found.append((re.sub(r"\n+", " ", text), text, re.compile(bounded), sum(c.isalpha() for c in text) < 4, True))
     return found
 
 

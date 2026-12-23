@@ -1,10 +1,9 @@
 """The ledger: the session's answer to the prompt that lays a request out, and the proposal built from it by code.
 
-The band gives the prompt, words.LAY_OUT with the person's request as its first line, at the first propose call
-of a request, and keeps nothing of that call. The session answers in the next call with the ledger: each item with
-its id, words, layer, role, provenance and status, what it rests on, how it is checked and whether it needs opening;
-and the order of work, each step naming the items it carries. Its form is held here, and so is the build, with no
-model:
+A title sent alone brings that prompt, words.LAY_OUT with the person's request as its first line, and nothing of the
+call is kept. The session sends the ledger in one call, with or without it: each item with its id, words, layer,
+role, provenance and status, what it rests on, how it is checked and whether it needs opening; and the order of work,
+each step naming the items it carries. Its form is held here, and so is the build, with no model:
 
 - Each step of the order of work is a piece, its own row the step's words.
 - An item a step carries is, by its check, a command of that piece, or one of its parts: seen in the change, a

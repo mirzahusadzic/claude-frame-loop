@@ -123,14 +123,6 @@ class DocumentTests(unittest.TestCase):
         self.assertIn(rule, told_pieces("\n".join(said)))
         self.assertEqual(scene.standing("", TASK).tension, "open")  # the rule broken opens it
 
-    def test_the_lay_prompt_keeps_seen_rows_about_what_the_software_does(self):
-        said = " ".join(words.LAY_ANSWER.split())
-        self.assertIn("where a change mixes documents and code, only the code is reviewed", said)
-
-    def test_the_lay_prompt_keeps_commands_for_documents(self):
-        said = " ".join(words.LAY_ANSWER.split())
-        self.assertIn("approved commands and path rules hold over documents too", said)
-
     def test_a_commit_over_documents_stands_as_documents(self):
         committed = "The guide is kept in a commit of its own."
 
@@ -211,18 +203,6 @@ class DocumentTests(unittest.TestCase):
         ):
             with self.subTest(path=path):
                 self.assertEqual(intent.kind(path), found)
-
-    def test_the_lay_prompt_tells_how_documents_are_checked(self):
-        said = " ".join(words.LAY_ANSWER.split())
-        for gone in ("README.md tells how to sort the list.", "one thing a page then tells"):
-            self.assertNotIn(gone, said)  # no page is given to a model
-        for kept in (
-            "Work on documents alone finishes with no review",
-            "only the code is reviewed",
-            "Give a document the person asks for a step of its own, checked by a command",
-            "never call it verified",
-        ):
-            self.assertIn(kept, said)
 
 
 if __name__ == "__main__":

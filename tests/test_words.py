@@ -108,7 +108,7 @@ class WordsTests(unittest.TestCase):
         ]  # SCHEMA less its one-word names, types and kinds
         page = (ROOT / "docs" / "told.md").read_text("utf-8")
         section = page.split(f"\n### {words.PAGE[2]}\n", 1)[1]
-        self.assertEqual(section.split("````text\n", 1)[1].split("\n````", 1)[0].split("\n"), texts)
+        self.assertEqual(section.split("````text\n", 1)[1].split("\n````", 1)[0], "\n".join(texts))
         for key in ("pick", "cannotRun", "opened", "tool"):
             with self.subTest(key=key):
                 self.assertIn(f"\n  {key}:", labels)  # the parse found LABELS itself
@@ -230,7 +230,7 @@ class WordsTests(unittest.TestCase):
         source = told.LABELS.read_text("utf-8")
         schema = told.block(source, "SCHEMA")
         self.assertIn("about: { type: ['string', 'array'], items: text }", schema)
-        self.assertIn("reason alone, no items", source)
+        self.assertIn("The reason alone, no items, closes each task", source)
 
 
 # The words a person reads, made here: the frame's status, the turn's line, a check's line and its outcomes, the
@@ -335,7 +335,7 @@ class PlainWordsTests(unittest.TestCase):
             with self.subTest(said=each[:40]):
                 self.assertNotIn("above the prompt", each)
                 self.assertNotIn("in the band", each)
-        for each in (words.PROPOSE, found["opened"], found["tool"]):
+        for each in (words.PROPOSE, found["opened"]):  # as a session starts, and as the picker opens
             self.assertIn("a pane of its own", each)
 
     def test_a_plan_approved_counts_what_it_holds_and_numbers_the_persons_rows_as_the_picker_did(self):
