@@ -5,13 +5,51 @@ no other hand's."""
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
+import os
+import signal
+import subprocess
+import sys
+import time
 import unittest
 from unittest import mock
 
 from reviewed import KEEPS, answers, ends, planned, session_told, told, work
+from scene import ROOT
 
 from frameloop import approval, machine, watch, words
 
+# A hook of its own process that writes the chain's head and is asked to stop as it writes, by its own thread or while
+# another holds the lock, or with nothing under way.
+STOPPED = """
+import os, signal, sys, threading, time
+from pathlib import Path
+from frameloop import machine, watch
+where, how = Path(sys.argv[1]), sys.argv[2]
+def stop():
+    os.kill(os.getpid(), signal.SIGTERM)
+def write():
+    machine.write_whole(where / machine.SNAPSHOTS, "0" * 40)
+    stop() if how == "own" else began.set() or time.sleep(0.3)
+def kept():
+    watch.kept(where, (machine.SNAPSHOTS,), write)
+began = threading.Event()
+if how == "none":
+    with machine._locked(where):
+        pass
+    stop()
+elif how == "own":
+    kept()
+else:
+    with machine._locked(where):
+        pass
+    other = threading.Thread(target=kept)
+    other.start()
+    began.wait()
+    stop()
+    other.join()
+time.sleep(5)
+print("went on")
+"""
 CHANGED = "after frame-loop's last look"  # when a change between two events is told to have been
 
 
@@ -39,6 +77,14 @@ def foreign(scene) -> list:
     held["claims"][0]["words"] = "Another task."
     frame.write_text(json.dumps(held), "utf-8")
     return [review.relative_to(scene.where).as_posix(), "proposals/1.json", machine.LAST, ".frame/frame.json"]
+
+
+def stopped(scene, how) -> tuple:
+    """How that hook ended, and what it said past the stop."""
+    env = {**os.environ, "PYTHONPATH": str(ROOT)}
+    argv = [sys.executable, "-c", STOPPED, str(scene.where), how]
+    done = subprocess.run(argv, env=env, stdout=subprocess.PIPE, text=True, timeout=30)
+    return done.returncode, done.stdout
 
 
 class ToldTests(unittest.TestCase):
@@ -84,6 +130,12 @@ class OwnTests(unittest.TestCase):
         self.assertNotIn(CHANGED, session_told(scene))
         self.assertTrue(machine.reading_on(scene.where))
 
+    def test_a_write_the_host_stops_is_told_as_no_other_hands(self):
+        scene = reviewed(self)
+        self.assertEqual(stopped(scene, "own"), (-signal.SIGTERM, ""))
+        scene.look()
+        self.assertNotIn(CHANGED, session_told(scene))
+
     def test_a_folder_the_band_looks_into_first_is_told_of_nothing(self):
         scene = planned(self)
         scene.word = scene.by_hand("look")[1]["copies"]
@@ -106,6 +158,19 @@ class BegunTests(unittest.TestCase):
         said = session_told(scene)
         self.assertNotIn(CHANGED, said)
         self.assertNotIn(words.watch_changed(False, CHANGED), said)
+
+
+@unittest.skipIf(os.name == "nt", "Windows stops a process with no signal")
+class StopTests(unittest.TestCase):
+    def test_a_stop_waits_for_a_write_and_its_record_and_for_nothing_else(self):
+        scene = reviewed(self)
+        for how in ("other", "none"):
+            with self.subTest(how):
+                began = time.monotonic()
+                self.assertEqual(stopped(scene, how), (-signal.SIGTERM, ""))
+                self.assertLess(time.monotonic() - began, 4)
+                held = json.loads((scene.where / watch.WATCH).read_text("utf-8"))["files"]
+                self.assertEqual(held[machine.SNAPSHOTS], machine._digest(scene.where / machine.SNAPSHOTS))
 
 
 if __name__ == "__main__":

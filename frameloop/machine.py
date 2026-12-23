@@ -891,7 +891,8 @@ def holding() -> bool:
 def _locked(where: Path, seconds: Optional[float] = None) -> Iterator[None]:
     """One hook at a time reads and writes the watch: calls made side by side start their hooks together. The lock
     is waited for LOCK_SECONDS at most, or `seconds` where a caller has more time of its own to spend, and a lock file
-    that is a link or a pipe is never waited on."""
+    that is a link or a pipe is never waited on. A stop asked of this process meanwhile waits for its end, as a file
+    written and not yet recorded would be told as another hand's."""
     try:
         if host.WINDOWS:
             folders(where)
@@ -911,11 +912,13 @@ def _locked(where: Path, seconds: Optional[float] = None) -> Iterator[None]:
                 if time.monotonic() > until:
                     raise Locked() from None
                 time.sleep(0.05)
+        host.stop_after(holding)
         _HELD[0] += 1
         try:
             yield
         finally:
             _HELD[0] -= 1
+            host.stop_now()
     finally:
         try:
             host.unlock(handle)

@@ -8,10 +8,12 @@ import ctypes
 import hashlib
 import importlib.util
 import os
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import types
 import unittest
@@ -434,6 +436,47 @@ class LifeTests(unittest.TestCase):
         with mock.patch.object(host.os, "killpg") as killed:
             host.stop(42, False)
         killed.assert_called_once_with(42, 9)
+
+
+@unittest.skipIf(os.name == "nt", "Windows ends a process without asking it")
+class StopTests(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(signal.signal, signal.SIGTERM, signal.signal(signal.SIGTERM, signal.SIG_DFL))
+        asked = mock.patch.object(host, "_ASKED", [False])
+        asked.start()
+        self.addCleanup(asked.stop)
+
+    def left(self):
+        return signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+
+    def test_a_stop_waits_while_busy_and_ends_the_process_as_before_once_asked_again(self):
+        busy = [True]
+        host.stop_after(lambda: busy[0])
+        self.assertFalse(self.left())
+        with mock.patch.object(host.os, "kill") as kill:
+            host.stop_now()
+            kill.assert_not_called()
+            signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+            kill.assert_not_called()
+            self.assertFalse(self.left())
+            busy[0] = False
+            host.stop_now()
+            kill.assert_called_once_with(os.getpid(), signal.SIGTERM)
+            signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+        self.assertEqual(kill.call_count, 2)
+        self.assertTrue(self.left())
+
+    def test_a_stop_is_left_as_it_is_off_the_main_thread_where_one_is_set_and_on_windows(self):
+        other = threading.Thread(target=host.stop_after, args=(bool,))
+        other.start()
+        other.join()
+        self.assertTrue(self.left())
+        with mock.patch.object(host, "WINDOWS", True):
+            host.stop_after(bool)
+        self.assertTrue(self.left())
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        host.stop_after(bool)
+        self.assertIs(signal.getsignal(signal.SIGTERM), signal.SIG_IGN)
 
 
 class StartTests(unittest.TestCase):

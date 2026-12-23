@@ -14,9 +14,11 @@ import ntpath
 import os
 import re
 import shutil
+import signal
 import stat
 import struct
 import subprocess
+import threading
 import time
 from pathlib import Path
 from typing import Callable, Iterator, Optional
@@ -457,8 +459,6 @@ def system(name: str) -> str:
 def stop(pid: int, windows: Optional[bool] = None) -> None:
     """Stop a process and every process it started: its group on POSIX, its tree on Windows, with a fallback alone."""
     if not _windows(windows):
-        import signal
-
         os.killpg(pid, getattr(signal, "SIGKILL", 9))
         return
     try:
@@ -473,11 +473,36 @@ def stop(pid: int, windows: Optional[bool] = None) -> None:
             return
     except (OSError, subprocess.SubprocessError):
         pass
-    import signal
-
     with contextlib.suppress(OSError):
         os.kill(pid, getattr(signal, "SIGTERM", 15))
     raise OSError("tree")
+
+
+_ASKED = [False]  # whether this process was asked to stop
+
+
+def stop_after(busy: Callable[[], bool]) -> None:
+    """Has a stop asked of this process, as the host asks when a session closes, wait while `busy` holds, and end it
+    as it would have by itself once `stop_now` asks again. Set from the main thread, as Python lets no other, and only
+    where a stop still does what the system has it do; Windows ends a process without asking it."""
+    if WINDOWS or threading.current_thread() is not threading.main_thread():
+        return
+    if signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL:
+        return
+
+    def asked(number: int, _frame: object) -> None:
+        _ASKED[0] = True
+        if not busy():
+            signal.signal(number, signal.SIG_DFL)
+            os.kill(os.getpid(), number)
+
+    signal.signal(signal.SIGTERM, asked)
+
+
+def stop_now() -> None:
+    """Asks again for the stop that waited, if one did."""
+    if _ASKED[0]:
+        os.kill(os.getpid(), signal.SIGTERM)
 
 
 def replace(

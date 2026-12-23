@@ -558,6 +558,7 @@ These keep the watch of [the record](docs/trust.md#n31): a change by another han
 - **Hands apart by records.** A hook's own writes are recorded by that hook, so another session's rows are no change; a write of the person's writer outside the picker is told by the band's witness.
 - **What it covers.** Each file `machine._hashes` names, by `machine._digest`: the flat records and each plan's own `readings/<digest>.jsonl` and `reviews/<digest>/*.json` (`machine.watched`). Only the plans the frame still names are kept (`watch._active`); one's records gone since are no change, nor is one back with the very bytes a hook left there (`watch._changed`).
 - **A hook's own write** goes through `watch.kept`, recorded only where the file stood as the watch last left it. The plain `machine.log` records nothing, as another hand's append would.
+- **A stop in mid-write,** as the host sends half a second before it kills when a session closes, waits until the file and its record are both written, then ends the process (`machine._locked`, `host.stop_after`). So no write of the tool's own is told as another hand's.
 
 #### What the watch vouches for
 
