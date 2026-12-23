@@ -200,6 +200,7 @@ open again
 not approved
 not done
 not read, {why}
+a file of it is unreadable
 ````
 
 ### Names: the counted words of a turn's line
@@ -376,6 +377,7 @@ frame-loop: {tool} call · not watched · lock held
 ````text
 frame-loop: {thing} · failed ({what}) · nothing checked
 frame-loop: Git filters · not trusted · not run · hooks/hand.sh filters on (its path from claude plugin list --json)
+frame-loop: {files} · unreadable · make it readable, or have Git ignore it
 ````
 
 ### The band's look, at each prompt, before each turn's end and as a session starts

@@ -478,23 +478,64 @@ def own_step(
             continue
         old, new = work.lines(project, where, before, path), work.lines(project, where, after, path)
         tags = [_tags(olds, path, old), _tags(news, path, new)]
-        sides = [was_at.get(path), now_at.get(path)]
-        if work.UNREAD in tags or any(entry and work.KINDS.get(entry[0], "blob") != "blob" for entry in sides):
-            now[path] = now_at.get(path)  # not followed line by line: the change's whole
-            continue
         texts = [(by, work.lines(project, where, tree, path)) for by, tree in windows or ()]
+        shut = work.is_shut(old), work.is_shut(new)
+        if shut[1]:  # nobody could read it at the end: as it was first read since
+            later, tree = _until_read(project, where, held, n, path)
+            now_at.update(work.entries(project, where, tree, [path]))
+            texts, new = texts + later, later[-1][1] if later else new[1:]
+        sides = [was_at.get(path), now_at.get(path)]
+        if work.UNREAD in (new, *tags) or any(entry and work.KINDS.get(entry[0], "blob") != "blob" for entry in sides):
+            now[path] = now_at.get(path)  # not followed line by line: the change's whole
+            was.update({path: None} if shut[0] else {})
+            continue
         if not texts or any(text == work.UNREAD for _, text in texts):  # none kept, as by an earlier release
             mine_old, mine_new = _mine(old, tags[0], new, tags[1], mine)
         else:
-            mine_old, mine_new = _woven(old, tags[0], texts, mine), new
+            closer = tags[0][0] if shut[0] else None
+            mine_old, mine_new = _woven(old[shut[0] :], tags[0][shut[0] :], _read_in(texts, old, closer), mine), new
         if mine_old != old:
-            was[path] = ((was_at.get(path) or now_at[path])[0], work.blob(project, where, "".join(mine_old)))
+            kept = (was_at.get(path) or now_at[path])[0], work.blob(project, where, "".join(mine_old))
+            was[path] = kept if mine_old or not shut[0] else None
         if path in now_at or mine_new:
             mode = (now_at.get(path) or was_at[path])[0]
             now[path] = (mode, work.blob(project, where, "".join(mine_new)))
         else:
             now[path] = None
     return work.rewritten(project, where, before, was), work.rewritten(project, where, before, {**was, **now})
+
+
+def _until_read(project: Path, where: Path, held: work.Chain, n: int, path: str) -> tuple[list, str]:
+    """A file nobody could read at snapshot n as each window after it leaves it, (whose, its lines), up to the first
+    that could read it, with that one's tree; none, with the tree at n, where none could."""
+    found = []
+    for snap in held.snaps[n + 1 :]:
+        for by, tree in snap.windows or ((None, snap.tree),):
+            found.append((by, work.lines(project, where, tree, path)))
+            if not work.is_shut(found[-1][1]):
+                return found, tree
+    return [], held.snaps[n].tree
+
+
+def _read_in(texts: list, old: list, closer: Optional[str]) -> list:
+    """The windows of a file, (whose, its lines), as they follow its lines `old`: each without the line over one nobody
+    could read, and what stands once it is read again the piece's that last wrote it closed (`_writer`)."""
+    found, line = [], old[:1] if work.is_shut(old) else []
+    for by, text in texts:
+        if work.is_shut(text):
+            closer, line = closer if text[:1] == line else by, text[:1]
+            found.append((by, text[1:]))
+        else:
+            found.append((_writer(closer, by, text), text))
+            closer, line = None, []
+    return found
+
+
+def _writer(closer: Optional[str], owner: Optional[str], text: list) -> Optional[str]:
+    """Whose the lines are that a file nobody could read shows once it is read, where they are not as they were last
+    read: the piece's whose window last wrote it while it was closed, whoever opened it; else the window's it is read
+    in, as is taking the file away."""
+    return closer if text and closer is not None and not _nobody(closer) else owner
 
 
 def _windows(held: work.Chain, at: int, n: int, mine: frozenset) -> Optional[list]:
@@ -681,6 +722,15 @@ def tested_only(
     return found
 
 
+def _steps(old: list, new: list) -> list:
+    """A change between two texts as difflib's opcodes, the line over a file nobody can read (`work.SHUT`) set apart
+    as an opcode `shut` of its own: it is no line of the file's, put in the place of one or taken out."""
+    was, now = int(work.is_shut(old)), int(work.is_shut(new))
+    found = difflib.SequenceMatcher(None, old[was:], new[now:], autojunk=False).get_opcodes()
+    moved = [(kind, i1 + was, i2 + was, j1 + now, j2 + now) for kind, i1, i2, j1, j2 in found]
+    return [("shut", 0, was, 0, now), *moved] if was or now else moved
+
+
 def _carry(tags: list, change: list, owner: Optional[str]) -> list:
     """Each line's owner after a change, given as difflib's opcodes: a line unchanged keeps its owner, and each line
     the change made is `owner`'s."""
@@ -808,10 +858,12 @@ def _followed(
         if work.UNREAD in (old, new) or _unfollowed(tags) or (tags is not None and len(tags) != len(old)):
             whole.append(path)
         else:
-            change = difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes()
-            found[path] = _carry([None] * len(old) if tags is None else tags, change, owner)
+            tags = [None] * len(old) if tags is None else tags
+            read = work.is_shut(old) and not work.is_shut(new)
+            change, by = _steps(old, new), _writer(tags[0], owner, new) if read else owner
+            found[path] = _carry(tags, change, by)
             sides = (before, old), (after, new)
-            found.taken[path] = _taken(project, where, path, found.taken.get(path, ()), sides, change, owner)
+            found.taken[path] = _taken(project, where, path, found.taken.get(path, ()), sides, change, by)
             if not new:
                 del found[path]
     objects = work.trees(project, where, after, whole) if whole else {}

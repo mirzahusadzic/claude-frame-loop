@@ -215,14 +215,16 @@ def pieces_now(
             done = piece.last_done(held, cid)
             there = done is not None and done[1] == address
             documents = there and piece.documents(project, where, held, cid, prints)
+            shut = tuple(review.unread(project, where, held, cid, now)) if there and on else ()
             wanted = [piece.checked_at(place, hold, address) for hold in each["holds"]]
             for claim in each["rows"]:
                 every = part_claims(claim, meanings)
                 rows_of = [part["words"] for part in (claim.get("ledger") or {}).get("parts") or []]
                 # each row the person closed, one that needs opening too, as none of those is asked about
-                shut = tuple(said for said in rows_of if claims.part_tick(place, claim, said) in ticks)
-                parts = [part for part in every if part["words"] not in shut]
+                closed = tuple(said for said in rows_of if claims.part_tick(place, claim, said) in ticks)
+                parts = [part for part in every if part["words"] not in closed]
                 said = answered(where, kept, place, claim, parts, address if on else None)
+                said = _none_passes(said) if shut else said
                 whole = worst(list(said.values()))
                 found[(place, claims.row_id(place, claim))] = recoil.Piece(
                     done is not None,
@@ -233,10 +235,16 @@ def pieces_now(
                     tuple((row, *stands) for row, stands in said.items()),
                     tuple((hold["words"], at in passed) for hold, at in zip(each["holds"], wanted)),
                     (place, cid) in across,
-                    shut,
+                    closed,
                     documents,
+                    shut,
                 )
     return found
+
+
+def _none_passes(said: dict) -> dict:
+    """What stands for each row of a step while nobody can read a file of its own: a no as it was, and no pass."""
+    return {row: each if each.outcome in MISSED else Said("unread", words.SHUT_WHY) for row, each in said.items()}
 
 
 def owed_of(rows: list) -> set:
@@ -409,6 +417,8 @@ def _judged(
     for claim in mine:
         parts = [p for p in part_claims(claim, meanings) if claims.part_tick(place, claim, p["words"]) not in ticks]
         said[claim["words"]] = answered(where, kept, place, claim, parts, address)
+    if review.unread(project, where, held, cid, held.snaps[-1].tree):
+        return {key: _none_passes(rows_) for key, rows_ in said.items()}, (0, 0)
     wanted = [row for rows_ in said.values() for row, each in rows_.items() if each.outcome not in ("rests", *MISSED)]
     if not wanted:
         return said, (0, 0)

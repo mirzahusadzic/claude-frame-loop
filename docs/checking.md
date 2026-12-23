@@ -283,6 +283,7 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 | Its change holds no code, nothing of it may be sent, or git cannot show it | not reviewed | at its next done |
 | Later pieces rewrote every line it changed | not reviewed | once its lines are made again and it is declared done |
 | The turn ran out of time, another turn's end held the check, or the session closed on it | not read | at the next turn's end |
+| A file of its own cannot be read | not read | at the next turn's end once it can be |
 | It was done with the check off | not read | at the first turn's end with the check on |
 | You switched the check off while it ran | not read, «no review kept» | at its next done |
 | Its code change is over 256 KB | open | never as it is |
@@ -290,6 +291,11 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 - <a id="n24"></a>**A check that could not run is owed to the next turn's end.** The turn says
   «frame-loop: check · not run for 2 rows · … · next turn's end», and the band shows the alert. The next turn's end
   reviews those rows along with its own, where their piece still stands as it was done.
+- **A file nobody can read stops nothing else.** It is named, as in «frame-loop: private.key · unreadable · make it
+  readable, or have Git ignore it», and everything beside it is checked. A piece it belongs to does not pass until the
+  file can be read, and one new or changed since it was last read needs that piece's next done.
+- **A folder nobody can open** is named in the same way. What is made in it while it is closed is seen once it can be
+  opened, and counts for no step.
 - **A piece not reviewed holds nothing.** It is never said to pass, no turn is held open for it, and its plan can
   finish. To have it reviewed after all, ask the agent to declare the piece done again.
 - **A piece too large to review.** A code change over 256 KB is not sent, and no model is asked at a later turn's end

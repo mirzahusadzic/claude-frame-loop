@@ -322,7 +322,7 @@ These keep the command's road of [two roads](docs/proposing.md#two-roads), [a co
 These keep [when the check cannot run](docs/checking.md#n24), [what holds without the check's programs](docs/setup.md#n42), [the plan at rest](docs/checking.md#n28) and [nothing is built while a proposal waits](docs/proposing.md#n6).
 
 - **Never turn by turn.** A piece is judged once, at its done, and a task once it is due; no row is read for its turn alone.
-- **Not read, and why.** Each row not read is counted with its reason (`hooks._why_unread`), and a piece's row not done as waiting (`words.NOT_READ_UNDONE`). The status tells such a row's reason beside it: not done, the next turn's end where owed, the pieces that took it over, or no review kept, where only its next done brings one (`hooks._status_why`).
+- **Not read, and why.** Each row not read is counted with its reason (`hooks._why_unread`), and a piece's row not done as waiting (`words.NOT_READ_UNDONE`). The status tells such a row's reason beside it: not done, a file of it unreadable, the next turn's end where owed, the pieces that took it over, or no review kept, where only its next done brings one (`hooks._status_why`).
 - **A check that could not run is a failure** (`words.failed_check`): told, the band's alert, and owed to the next turn's end (`steps.owed_of`), as is a piece done with the switch off. A step no review could answer for is none: it is told «not reviewed» with why, holds nothing and is not owed.
 - **The session's own.** What is for the session alone goes under the turn row's `aside`, told at its next prompt, never in the person's `systemMessage` or the band's line.
 - **The person's block** is `words.pieces_block`, one line a task (`hooks._task_state`) and under it each row that did not hold, as the ledger's reach places it (`hooks._pieces_block`). Its head says `words.NOTHING_BOUGHT` where a check spent and none of what it read passed, and pieces and parts stand under `d`, never in it.
@@ -504,6 +504,16 @@ These keep [the checks never write into the repository](docs/trust.md#n33): the 
 - **Past the chain.** Work further back than `work.CHAIN_COMMITS`, or a head no commit here answers to, is not followed, and is told after the turn's line (`words.BASE_LOST`).
 - **No log row adds work,** nor any bound of the watch's entries; the base of a turn's end is the chain's.
 - **One reader an event.** Each object lookup goes to one long-lived `git cat-file --batch` or `--batch-check`, and each answer of object ids alone is kept until the next event's `work.root` (`work.git`, `work._pure`, `work.forget`). A reader that ends or is stuck past `work.GIT_SECONDS`, a submodule, and a path git would rewrite leave the question to git itself (`work._served`).
+
+#### A file nobody can read
+
+These keep [a file nobody can read](docs/checking.md#n24) from stopping anything else, and a step from passing with a change of its own unread.
+
+- **A file nobody can read** stands as it was last read, under one line of `work.SHUT` with when it was written where it was written since (`work._closed`). So writing it again changes the work, each line keeps its owner, and that first line is the window's that last wrote it.
+- **Once it is read,** what is new in it is that window's piece's, whoever opened it (`piece._writer`), and a review reads it as it was first read since (`piece._until_read`).
+- **A folder nobody can look into** is named as git warns of it (`work._closed_folders`), and its files stand as they were last read. What was made in it while it was closed is no step's.
+- **Its piece** reads not read, no call made, while a file of its own a review would be sent cannot be read (`review.unread`, `steps._none_passes`), a no as it was. Each such file is named as a standing fault (`words.SHUT`).
+
 #### Git filters
 
 These keep [filters run only where trusted](docs/trust.md#n34): a filter is a command of git's that runs as the person at each snapshot, and only their own word lets it.

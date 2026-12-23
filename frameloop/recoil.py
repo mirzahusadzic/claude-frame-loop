@@ -37,6 +37,7 @@ class Piece(NamedTuple):
     across: bool = False  # opened across a contract of its plan that did not hold at its last run
     closed: tuple = ()  # the words of each row the person closed as it stands: never asked, settled for the task above
     documents: bool = False  # done, not moved, and its own work documents alone: never reviewed (`piece.documents`)
+    shut: tuple = ()  # its own files nobody can read now: nothing of it passes until they can be (`review.unread`)
 
 
 def standings(

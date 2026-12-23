@@ -15,7 +15,7 @@ from reviewed import FINDS, KEEPS, planned
 from scene import Scene, entry, lay
 from test_footprint import handle_for
 
-from frameloop import claims, ledger, machine, proposal
+from frameloop import claims, hooks, host, ledger, machine, proposal, work
 
 CALLS = itertools.count()
 EARLIER = {"GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"}  # git's log of HEAD keeps whole seconds, and no call is so old
@@ -592,6 +592,313 @@ class MarkerReadTests(unittest.TestCase):
                     "PreToolUse", tool_name="Bash", tool_use_id=f"asked-{next(CALLS)}", tool_input={"command": command}
                 )
                 self.assertEqual((out.get("hookSpecificOutput") or {}).get("permissionDecision"), answer)
+
+
+@unittest.skipIf(host.WINDOWS or os.geteuid() == 0, "a file its owner cannot read needs POSIX modes, and no root")
+class UnreadableTests(unittest.TestCase):
+    """A file nobody can read is left as it was last read and named, and all else is checked; a step whose own file it
+    is reads not read, and never passed."""
+
+    def setUp(self):
+        self.scene = planned(self)
+        self.scene.ended()
+        self.keeps, self.finds = handle_for(self.scene, KEEPS), handle_for(self.scene, FINDS)
+        prompted(self.scene)
+
+    def shut(self, path, mode=0o000):
+        at = self.scene.project / path
+        self.addCleanup(lambda: at.exists() and at.chmod(0o755 if at.is_dir() else 0o644))
+        at.chmod(mode)
+
+    def kept(self, said=KEEPS, path="keep.py", handle=None, **more) -> str:
+        """A turn that does one step whole, and what its end told."""
+        mark(self.scene, f"carries {handle or self.keeps}")
+        edit(self.scene, path, "KEPT = 1\n")
+        mark(self.scene, f"done {handle or self.keeps}")
+        return self.scene.ended()
+
+    def test_a_file_beside_the_steps_is_named_and_the_step_is_reviewed_and_passes(self):
+        scene = self.scene
+        scene.write("private.key", "made up\n")
+        self.shut("private.key")
+        scene.ended()
+        prompted(scene)
+        said = self.kept()
+        self.assertIn("private.key · unreadable", said)
+        self.assertNotIn("GitFailed", said)
+        self.assertIn("KEPT = 1", sent(scene))
+        self.assertEqual(state(scene, KEEPS), "fulfilled")
+
+    def test_the_person_is_told_of_it_once_and_the_session_each_time(self):
+        scene = self.scene
+        scene.write("private.key", "made up\n")
+        self.shut("private.key")
+        told_of = []
+        for text in ("A = 1\n", "A = 2\n"):
+            prompted(scene)
+            scene.write("beside.py", text)
+            person = scene.hook("Stop", stop_hook_active=False)
+            row = [each for each in machine.logged(scene.where) if each.get("event") == "turn"][-1]
+            told_of.append(("private.key" in json.dumps(person), "private.key" in row["said"]))
+        self.assertEqual(told_of, [(True, True), (False, True)])
+
+    def test_a_steps_new_file_nobody_can_read_leaves_the_step_not_read_until_it_can_be(self):
+        scene = self.scene
+        mark(scene, f"carries {self.keeps}")
+        edit(scene, "keep.py", "KEPT = 1\n")
+        scene.call(lambda: (scene.write("shut.py", "SHUT = 1\n"), self.shut("shut.py")), call="shut")
+        mark(scene, f"done {self.keeps}")
+        said = scene.ended()
+        self.assertIn("shut.py", said)
+        self.assertEqual((scene.calls(), state(scene, KEEPS)), ([], "unread"))
+        prompted(scene)
+        self.assertEqual(state(scene, KEEPS), "unread")
+        scene.call(lambda: self.shut("shut.py", 0o644), call="opened")
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        self.assertIn("SHUT = 1", sent(scene))
+        self.assertIn("KEPT = 1", sent(scene))
+        self.assertEqual(state(scene, KEEPS), "fulfilled")
+
+    def test_a_done_with_only_such_a_file_is_not_read_and_never_taken_for_no_work(self):
+        scene = self.scene
+        scene.call(lambda: (scene.write("shut.py", "SHUT = 1\n"), self.shut("shut.py")), call="shut")
+        mark(scene, f"done {self.keeps}")
+        self.assertIn("shut.py", scene.ended())
+        self.assertEqual((scene.calls(), state(scene, KEEPS)), ([], "unread"))
+
+    def test_a_passed_steps_file_nobody_can_read_now_is_not_read_and_passes_again_with_no_call(self):
+        scene = self.scene
+        self.kept()
+        self.assertEqual(state(scene, KEEPS), "fulfilled")
+        self.shut("keep.py")
+        prompted(scene)
+        self.assertEqual(state(scene, KEEPS), "unread")
+        scene.ended()
+        self.assertEqual(state(scene, KEEPS), "unread")
+        self.shut("keep.py", 0o644)
+        prompted(scene)
+        self.assertEqual((len(scene.calls()), state(scene, KEEPS)), (1, "fulfilled"))
+
+    def test_a_tracked_file_in_a_folder_nobody_can_open_stays_as_it_was(self):
+        scene = self.scene
+        self.kept(path="data/keep.py")
+        prompted(scene)
+        self.shut("data")
+        said = self.kept(FINDS, "find.py", self.finds)
+        self.assertIn("data/keep.py · unreadable", said)
+        self.assertEqual((state(scene, KEEPS), state(scene, FINDS)), ("unread", "fulfilled"))
+
+    def test_a_folder_nobody_can_open_and_a_file_beside_it_are_both_named(self):
+        scene = self.scene
+        self.kept(path="data/keep.py")
+        scene.write("private.key", "made up\n")
+        prompted(scene)
+        self.shut("data")
+        self.shut("private.key")
+        self.assertIn("data/keep.py, private.key · unreadable", self.kept(FINDS, "find.py", self.finds))
+        self.assertEqual((state(scene, KEEPS), state(scene, FINDS)), ("unread", "fulfilled"))
+
+    def test_a_file_opened_by_the_person_opens_its_step_whose_next_done_sends_it(self):
+        scene = self.scene
+        mark(scene, f"carries {self.keeps}")
+        scene.call(lambda: (scene.write("shut.py", "SHUT = 1\n"), self.shut("shut.py")), call="shut")
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        self.shut("shut.py", 0o644)
+        prompted(scene)
+        self.assertEqual(state(scene, KEEPS), "opened")
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        self.assertIn("+SHUT = 1", sent(scene).replace("+ ", "+"))
+        self.assertEqual(state(scene, KEEPS), "fulfilled")
+
+    def test_a_file_a_step_changed_and_closed_is_its_own_and_not_read(self):
+        scene = self.scene
+        self.kept(FINDS, "find.py", self.finds)
+        prompted(scene)
+        mark(scene, f"carries {self.keeps}")
+        scene.call(lambda: (scene.write("find.py", "FOUND = 2\n"), self.shut("find.py")), call="shut")
+        mark(scene, f"done {self.keeps}")
+        self.assertIn("find.py · unreadable", scene.ended())
+        self.assertEqual((len(scene.calls()), state(scene, KEEPS)), (1, "unread"))
+
+    def test_a_file_git_hides_is_named_too_and_a_closed_file_is_no_change_from_turn_to_turn(self):
+        scene = self.scene
+        (scene.project / ".git" / "info" / "exclude").write_text("hidden.py\n")
+        scene.write("hidden.py", "HIDDEN = 1\n")
+        self.shut("hidden.py")
+        self.assertIn("hidden.py · unreadable", scene.ended())
+        trees = {work.snapshot(scene.project, scene.where) for _ in range(3)}
+        self.assertEqual((len(trees), work.unread(scene.where)), (1, ["hidden.py"]))
+        self.shut("hidden.py", 0o644)
+        self.assertNotIn(work.snapshot(scene.project, scene.where), trees)
+        self.assertEqual(work.unread(scene.where), [])
+
+    def rewritten(self, path, text):
+        """A call that opens a closed file, writes it, and closes it again."""
+        self.scene.call(
+            lambda: (self.shut(path, 0o644), self.scene.write(path, text), self.shut(path)), call=f"again-{path}"
+        )
+
+    def test_a_file_a_step_rewrote_while_it_stayed_closed_is_not_read_until_it_is_sent(self):
+        scene = self.scene
+        scene.write("conf.py", "OLD = 1\n")
+        self.shut("conf.py")
+        scene.ended()
+        prompted(scene)
+        mark(scene, f"carries {self.keeps}")
+        edit(scene, "keep.py", "KEPT = 1\n")
+        self.rewritten("conf.py", "HOLE = 1\n")
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        self.assertEqual((scene.calls(), state(scene, KEEPS)), ([], "unread"))
+        self.shut("conf.py", 0o644)
+        prompted(scene)
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        self.assertIn("HOLE = 1", sent(scene))
+        self.assertIn("KEPT = 1", sent(scene))
+        self.assertNotIn("unread", sent(scene))
+        self.assertEqual(state(scene, KEEPS), "fulfilled")
+
+    def test_a_closed_file_two_steps_wrote_is_the_last_ones(self):
+        scene = self.scene
+        mark(scene, f"carries {self.keeps}")
+        edit(scene, "keep.py", "KEPT = 1\n")
+        scene.call(lambda: (scene.write("conf.py", "ONE = 1\n"), self.shut("conf.py")), call="shut")
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        prompted(scene)
+        mark(scene, f"carries {self.finds}")
+        edit(scene, "find.py", "FOUND = 1\n")
+        self.rewritten("conf.py", "TWO = 2\n")
+        mark(scene, f"done {self.finds}")
+        scene.ended()
+        self.assertEqual((scene.calls(), state(scene, FINDS)), ([], "unread"))
+        self.shut("conf.py", 0o644)
+        prompted(scene)
+        mark(scene, f"done {self.finds}")
+        scene.ended()
+        self.assertIn("TWO = 2", sent(scene))
+        self.assertEqual(state(scene, FINDS), "fulfilled")
+
+    def test_lines_that_stood_before_a_file_was_closed_stay_their_steps(self):
+        for text in ("KEPT = 1\n", "KEPT = 1\n\n# theirs\n"):
+            with self.subTest(text=text):
+                self.setUp()
+                scene = self.scene
+                self.kept()
+                scene.write("keep.py", text)  # another hand's
+                self.shut("keep.py")
+                prompted(scene)
+                scene.ended()
+                self.shut("keep.py", 0o644)
+                prompted(scene)
+                self.assertEqual((len(scene.calls()), state(scene, KEEPS)), (1, "fulfilled"))
+                mark(scene, f"done {self.keeps}")
+                scene.ended()
+                self.assertEqual(state(scene, KEEPS), "fulfilled")
+
+    def test_a_steps_closed_file_opened_while_another_is_carried_stays_the_steps(self):
+        scene = self.scene
+        scene.write("shut.py", "FIRST = 1\n")
+        prompted(scene)
+        mark(scene, f"carries {self.keeps}")
+        scene.call(lambda: (scene.write("shut.py", "FIRST = 1\nMINE = 1\n"), self.shut("shut.py")), call="shut")
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        prompted(scene)
+        mark(scene, f"carries {self.finds}")
+        scene.call(lambda: self.shut("shut.py", 0o644), call="opened")
+        edit(scene, "find.py", "FOUND = 1\n")
+        mark(scene, f"done {self.finds}")
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        given = [json.loads(call["stdin"])["patch"] for call in scene.calls()]
+        self.assertEqual([("FOUND" in each, "+MINE = 1" in each) for each in given], [(False, True), (True, False)])
+        self.assertNotIn("+FIRST", "".join(given))
+        self.assertEqual((state(scene, KEEPS), state(scene, FINDS)), ("fulfilled", "fulfilled"))
+
+    def test_a_steps_own_closed_file_deleted_by_it_leaves_the_step_passed(self):
+        scene = self.scene
+        mark(scene, f"carries {self.keeps}")
+        edit(scene, "keep.py", "KEPT = 1\n")
+        scene.call(lambda: (scene.write("shut.py", "MINE = 1\n"), self.shut("shut.py")), call="shut")
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        prompted(scene)
+        mark(scene, f"carries {self.keeps}")
+        scene.call(lambda: (scene.project / "shut.py").unlink(), call="gone")
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        self.assertEqual(state(scene, KEEPS), "fulfilled")
+        prompted(scene)
+        self.assertEqual(state(scene, KEEPS), "fulfilled")
+
+    def test_a_folder_nobody_can_open_is_named_where_git_knows_no_file_in_it(self):
+        scene = self.scene
+        scene.write("shut in/hole.py", "HOLE = 1\n")
+        self.shut("shut in")
+        self.assertIn("shut in/ · unreadable", self.kept())
+        self.shut("shut in", 0o755)
+        prompted(scene)
+        self.assertNotIn("unreadable", hooks.told(hooks.see(scene.project), whole=True))
+
+    def test_a_folder_git_ignores_is_not_named(self):
+        scene = self.scene
+        scene.write(".gitignore", "data/\n")
+        scene.write("data/hole.py", "HOLE = 1\n")
+        self.shut("data")
+        self.assertNotIn("unreadable", self.kept())
+
+    def test_a_hidden_file_no_review_is_sent_leaves_its_step_to_be_read_while_it_is_closed(self):
+        scene = self.scene
+        (scene.project / ".git" / "info" / "exclude").write_text("local.py\n")
+        mark(scene, f"carries {self.keeps}")
+        edit(scene, "keep.py", "KEPT = 1\n")
+        scene.call(lambda: (scene.write("local.py", "L = 1\n"), self.shut("local.py")), call="shut")
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        self.assertEqual((len(scene.calls()), state(scene, KEEPS)), (1, "fulfilled"))
+        self.assertNotIn("L = 1", sent(scene))
+
+    def test_a_file_replaced_by_an_older_closed_one_is_not_read(self):
+        scene = self.scene
+        scene.write("conf.py", "OLD = 1\n")
+        scene.commit()
+        scene.ended()
+        prompted(scene)
+        new = scene.outside / "new.py"
+        new.write_text("REPLACED = 1\n")
+        os.utime(new, (1e9, 1e9))
+        new.chmod(0)
+        mark(scene, f"carries {self.keeps}")
+        edit(scene, "keep.py", "KEPT = 1\n")
+        scene.call(lambda: os.replace(new, scene.project / "conf.py"), call="replaced")
+        self.addCleanup(lambda: (scene.project / "conf.py").chmod(0o644))
+        mark(scene, f"done {self.keeps}")
+        scene.ended()
+        self.assertEqual((scene.calls(), state(scene, KEEPS)), ([], "unread"))
+
+    def test_the_status_names_it_while_it_stands(self):
+        scene = self.scene
+        self.kept()
+        self.shut("keep.py")
+        told_ = hooks.told(hooks.see(scene.project), whole=True)
+        self.assertIn("frame-loop: keep.py · unreadable · make it readable, or have Git ignore it", told_)
+        self.assertIn("a file of it is unreadable", told_)  # why its step's row is not read
+        self.shut("keep.py", 0o644)
+        self.assertNotIn("unreadable", hooks.told(hooks.see(scene.project), whole=True))
+
+    def test_git_failing_for_another_cause_is_still_told_as_a_failure(self):
+        scene = self.scene
+        asked = work.git
+        with mock.patch.object(work, "git", lambda *args, **more: None if "add" in args else asked(*args, **more)):
+            scene.write("beside.py", "A = 1\n")
+            said = scene.ended()
+        self.assertIn("failed", said)
+        self.assertNotIn("unreadable", said)
 
 
 if __name__ == "__main__":

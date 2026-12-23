@@ -100,6 +100,7 @@ BASE_EMPTY · test_hooks.StopTests
 not read, check off · test_words.WordsTests
 STATE_OPEN_AGAIN · test_rest.RestTests
 not approved · test_words.WordsTests
+SHUT_WHY · test_passage.UnreadableTests
 ROW · test_judged.JudgedOnceTests
 ROWS · test_judged.JudgedOnceTests
 UNAPPROVED_FILE · test_waiting.WaitingTests
@@ -197,6 +198,7 @@ WHEN_DURING · test_word.WordTests
 LOCKED · test_hooks.BoundTests
 FAILED · test_faults.RefusalTests
 FILTERS_UNTRUSTED · test_cli.HandTests
+SHUT · test_passage.UnreadableTests
 RESTORED · test_word.WordTests
 NOW_REVIEW · test_now.TurnTests
 NOW_WAITING · test_now.EndTests

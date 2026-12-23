@@ -297,9 +297,12 @@ TOUCHED = "frame-loop: check «{words}» · touched {paths}"
 UNTICKED = "frame-loop: checks · {n} not approved · not run"
 UNCOVERED = "files outside the plan ({paths})"
 HIDDEN_CHANGED = "frame-loop: turn · {n} hidden files changed · not read"
+# Files nobody can read, which stop nothing else, with what to do; and why a step such a file is of is not read.
+SHUT = "frame-loop: {files} · unreadable · make it readable, or have Git ignore it"
+SHUT_WHY = "a file of it is unreadable"
 STILL = "frame-loop: no work changed"
 STILL_FAILED = "frame-loop: check «{words}» · {result} at its last run"
-FAULTS += (BASE_GONE, BASE_LOST, CHECK_RESULT, LINGERS, TOUCHED, UNTICKED, HIDDEN_CHANGED, STILL_FAILED)
+FAULTS += (BASE_GONE, BASE_LOST, CHECK_RESULT, LINGERS, TOUCHED, UNTICKED, HIDDEN_CHANGED, SHUT, STILL_FAILED)
 # Templates said only inside another, never a line of their own: the bare shape of a fault, and fragments of slots
 # and marks that any line would match, so no check that a line was made by words takes them as a line.
 INSIDE = (FAULT, UNFORMED, RESULT_WHY)
@@ -946,7 +949,7 @@ TOLD = (
         + (AGAINST, MORE, UNAPPROVED_WORK),
     ),
     ("Names: what a turn is read against", (BASE_HEAD, BASE_PROMPT, BASE_EMPTY)),
-    ("Names: the state of those of them not read", tuple(NOT_READ_STATES.values())),
+    ("Names: the state of those of them not read", (*NOT_READ_STATES.values(), SHUT_WHY)),
     (
         "Names: the counted words of a turn's line",
         (ROW, ROWS, UNAPPROVED_FILE, UNAPPROVED_FILES, UNAPPROVED_PROPOSAL, UNAPPROVED_PROPOSALS),
@@ -1044,7 +1047,7 @@ TOLD = (
             LOCKED,
         ),
     ),
-    ("Where a hook fails", (FAILED, FILTERS_UNTRUSTED)),
+    ("Where a hook fails", (FAILED, FILTERS_UNTRUSTED, SHUT)),
     (
         "The band's look, at each prompt, before each turn's end and as a session starts",
         (RESTORED,),
@@ -1273,11 +1276,16 @@ def hidden_changed(n: int) -> str:
     return HIDDEN_CHANGED.format(n=n)
 
 
+def cannot_read(files: tuple) -> str:
+    """The files nobody can read, and what to do about them, said each time while they stand so."""
+    return SHUT.format(files=listed(list(files)))
+
+
 def failed_check(why: str) -> bool:
     """Whether a claim not read at a turn's end was so because the check could not run, which is a failure owed to
     the next turn's end, and not for want of a tick, the switch, a piece's done or any work, nor stopped, nor for
-    lines later work took over."""
-    return why not in NOT_READ and why not in (NO_WORK, STOPPED) and not taken(why)
+    lines later work took over or a file nobody can read, told in a line of its own."""
+    return why not in NOT_READ and why not in (NO_WORK, STOPPED, SHUT_WHY) and not taken(why)
 
 
 def taken_over(pieces: list[str]) -> str:

@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import threading
 import time
@@ -140,10 +141,11 @@ def _spawn(
     env: Optional[dict] = None,
     given: Optional[bytes] = None,
     stoppable: bool = False,
+    errors: Optional[list] = None,
 ) -> tuple[Optional[int], bytes]:
     """Runs git in a process group of its own and keeps its output. One still running at its time is stopped with
     all it started, and has no exit code, and so is a `stoppable` one inside a run the person switched off; git
-    that cannot be started at all raises GitMissing. Its error output is dropped."""
+    that cannot be started at all raises GitMissing. Its error output is dropped, or put in `errors` where given."""
     try:
         command = host.program(command)
         child = subprocess.Popen(
@@ -152,7 +154,7 @@ def _spawn(
             env=env,
             stdin=subprocess.DEVNULL if given is None else subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL if errors is None else subprocess.PIPE,
             **host.group(),
         )
     except OSError as error:
@@ -165,12 +167,14 @@ def _spawn(
 
     try:
         with now.ticking(halt if stoppable else None):  # inside a run, the band is told how it goes meanwhile
-            out, _ = child.communicate(given, timeout=seconds)
+            out, said = child.communicate(given, timeout=seconds)
     except subprocess.TimeoutExpired:
         _stop(child.pid)
         child.wait()
         child.stdout.close()
         return None, b""
+    if errors is not None:
+        errors.append(said)
     return (None, b"") if halted else (child.returncode, out)
 
 
@@ -209,13 +213,23 @@ def git(cwd, *args: str, more: Optional[dict] = None, given: Optional[str] = Non
         return _KEPT[key]
     said = _served(Path(cwd), args, more, given) if key is not None else UNSERVED
     if said is UNSERVED:
-        code, out = _spawn(
-            ["git", *args], Path(cwd), GIT_SECONDS, _git_env(more), None if given is None else given.encode("utf-8")
-        )
+        code, out = _ran_git(args, Path(cwd), more, None if given is None else given.encode("utf-8"))
         said = out.decode("utf-8", "surrogateescape") if code == 0 else None
     if key is not None and said is not None and not _lacks(args, said):  # nor a failure: it may yet be written
         _KEPT[key] = said
     return said
+
+
+_LAST_SAID: list = []  # each line git gave beside its answer, as it last ran
+OPENED = re.compile(r"open\sdirectory\s'(.+/)'")  # how git warns of a folder nobody can look into
+
+
+def _ran_git(args: tuple, cwd: Path, more: Optional[dict], given: Optional[bytes] = None) -> tuple:
+    """git run once, as (exit code, output), each line it gave beside its answer kept for `_closed_folders`."""
+    errors: list = []
+    code, out = _spawn(["git", *args], cwd, GIT_SECONDS, _git_env(more), given, errors=errors)
+    _LAST_SAID[:] = [line.strip() for each in errors for line in each.decode("utf-8", "replace").splitlines()]
+    return code, out
 
 
 def _lacks(args: tuple, said: str) -> bool:
@@ -250,6 +264,7 @@ def forget() -> None:
     _KEPT.clear()
     _TREES.clear()
     _CHAINS.clear()
+    _SHUT.clear()
     for reader in list(_READERS.values()):
         reader.close()
     _READERS.clear()
@@ -614,7 +629,8 @@ def snapshot(project: Path, scratch: Path) -> str:
     """The working tree as a git tree, tracked and untracked files alike, without the root's .frame: the frame is
     the claims, never the work. It goes through an index of the tool's own in the machine folder, kept between events
     where the watch vouches for it and made from a copy of the person's otherwise, and writes its objects to the
-    tool's own store, so their index, their files and their .git are never touched."""
+    tool's own store, so their index, their files and their .git are never touched. A file nobody can read stops
+    nothing: it stands as it was last read, under a line of SHUT where it was written since, and is told (`unread`)."""
     if not machine.filters_on(scratch) and filter_commands(project):
         raise Filters()
     real = Path(_must(git(project, "rev-parse", "--git-path", "index")).rstrip("\r\n"))
@@ -624,29 +640,20 @@ def snapshot(project: Path, scratch: Path) -> str:
     mine = scratch / f"index-{os.getpid()}-{threading.get_ident()}-{time.time_ns()}"
     try:
         reused = _reuse_index(scratch, real, mine)
+        since = mine.stat().st_mtime if mine.exists() else 0.0
         indexed = {**objects, "GIT_INDEX_FILE": str(mine)}
         fresh = {**objects, "GIT_INDEX_FILE": str(real)} if reused else indexed
         _reveal(project, indexed)
-        listed = _must(git(project, "ls-files", "-o", "--exclude-standard", "-z", more=fresh)).split("\0")
+        listed = _must(git(project, "ls-files", "-o", "--exclude-standard", "-z", more={**fresh, "LC_ALL": "C"}))
+        listed, closed = listed.split("\0"), _closed_folders()
         hidden, nested, excluded, tracked_ignored = _hidden(project, fresh)
         nested += [name.rstrip("/") for name in listed if name.endswith("/") and _repository(project / name)]
         if reused:
             _drop_excluded(project, indexed, excluded)
-        others = [f":(top,exclude,literal){name}" for name in nested]
-        _must(git(project, "add", "-A", "--", ".", *others, more=indexed))
         forced = sorted({name for name in (*hidden, *tracked_ignored) if os.path.lexists(project / name)})
-        if forced:
-            _must(
-                git(
-                    project,
-                    "add",
-                    "--force",
-                    "--pathspec-from-file=-",
-                    "--pathspec-file-nul",
-                    more=indexed,
-                    given="".join(f":(top,literal){name}\0" for name in forced),
-                )
-            )
+        if not _added(project, indexed, nested, forced):
+            closed += _past(project, scratch, indexed, nested, hidden, forced, since)
+        _SHUT[str(scratch)] = sorted(name for name in closed if not name.startswith(f"{claims.FRAME}/"))
         # A repository of its own under the project is counted by its HEAD, as a submodule is, so a commit there
         # opens the place it lies in; one with no commit yet stands as an empty tree, so its coming opens it too.
         for name in sorted(set(nested)):
@@ -661,6 +668,102 @@ def snapshot(project: Path, scratch: Path) -> str:
     finally:
         machine.remove(mine)
         machine.remove(Path(f"{mine}.lock"))
+
+
+def _added(project: Path, indexed: dict, without: list[str], forced: list[str]) -> bool:
+    """Whether git took all the work into the tool's index, but for the paths `without`, and those git hides."""
+    calls = [(("-A",), [".", *(f":(top,exclude,literal){name}" for name in without)])]
+    calls += [(("--force",), [f":(top,literal){name}" for name in forced])] if forced else []
+    return all(
+        git(
+            project,
+            "add",
+            *flags,
+            "--pathspec-from-file=-",
+            "--pathspec-file-nul",
+            more=indexed,
+            given="".join(f"{each}\0" for each in paths),
+        )
+        is not None
+        for flags, paths in calls
+    )
+
+
+# How the first line begins of a file nobody can read that was written since it was last read, as a snapshot holds it:
+# when it was written and its size, so writing it again changes the work, over the lines it had as it was last read,
+# so each keeps its owner and the first line is the window's that last wrote the file.
+SHUT = "\x01frame-loop\x01unread\x01"
+_SHUT: dict = {}  # by machine folder, what nobody could read as this event's newest snapshot was made
+
+
+def unreadable(project: Path, path: str) -> bool:
+    """Whether a file is there and nobody here can read it, or look whether it is."""
+    at = project / path
+    try:
+        if stat.S_ISREG(os.lstat(at).st_mode):
+            at.open("rb").close()
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return True
+    return False
+
+
+def unread(where: Path) -> list[str]:
+    """The files the event's newest snapshot could not read, and the folders it could not look into, in order."""
+    return _SHUT.get(str(where), [])
+
+
+def is_shut(text) -> bool:
+    """Whether a file's lines at a snapshot are those of one nobody could read, written since it was last read."""
+    return text != UNREAD and bool(text) and text[0].startswith(SHUT)
+
+
+def _closed_folders() -> list[str]:
+    """The folders git, asked last for the files it does not know, warned it could not look into, each with its `/`."""
+    return [each[1] for line in _LAST_SAID if (each := OPENED.search(line))]
+
+
+def _past(
+    project: Path, where: Path, indexed: dict, nested: list[str], hidden: list[str], forced: list[str], since: float
+) -> list[str]:
+    """Takes in the work where git could not take all of it, as nobody can read some of its files, and gives those. One
+    the tool's index lacks, or that was written since it was last read, enters it under a line of SHUT; any other
+    keeps its entry, as only who may read it changed. Where git fails on anything else, GitFailed."""
+    said = _must(git(project, "ls-files", "-m", "-o", "--exclude-standard", "-z", more=indexed)).split("\0")
+    left = sorted({name for name in (*said, *forced) if name and unreadable(project, name)})
+    listed = _must(git(project, "ls-files", "-s", "-z", more=indexed)).split("\0")
+    known = {name: meta.split(" ")[:2] for meta, name in (each.split("\t", 1) for each in listed if each)}
+    without = [*nested, *(name for name in left if name in known or name not in hidden)]  # git refuses to skip a hidden
+    if not _added(project, indexed, without, [name for name in forced if name not in left]):
+        raise GitFailed()
+    given = ""
+    for name in left:
+        mode, held = known.get(name, ("100644", None))
+        text = _closed(project, indexed, project / name, held, since)
+        given += f"{mode} {blob(project, where, text)}\t{name}\0" if text is not None else ""
+    _must(git(project, "update-index", "-z", "--index-info", more=indexed, given=given))
+    return left
+
+
+def _closed(project: Path, indexed: dict, at: Path, held: Optional[str], since: float) -> Optional[str]:
+    """What a snapshot is to hold of a file nobody can read, where the tool's index has it as the object `held`: a
+    line of SHUT over the text it was last read with, none of one that is no text or past TEXT_BYTES. None where it
+    was not written since, by its time, or its size where it took the place of another, or nobody can look."""
+    try:
+        now = os.lstat(at)
+    except OSError:
+        return None  # in a folder nobody can look into
+    line = f"{SHUT}{now.st_mtime_ns}\x01{now.st_size}\n"
+    if held is None:
+        return line
+    size = int(_must(git(project, "cat-file", "-s", held, more=indexed)))
+    text = _must(git(project, "cat-file", "blob", held, more=indexed)) if size <= TEXT_BYTES else "\0"
+    if text.startswith(SHUT):
+        return None if text.startswith(line) else line + text.split("\n", 1)[1]
+    if now.st_mtime <= since and now.st_size == size:
+        return None
+    return line if "\0" in text else line + text
 
 
 def _reuse_index(where: Path, real: Path, mine: Path) -> bool:

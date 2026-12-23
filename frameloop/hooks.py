@@ -85,6 +85,7 @@ class Seen(NamedTuple):
     snap: Optional[str] = None  # the snapshot of the work it was seen at, where one was made
     pieces: dict = {}  # by (place, claim id), how each row of a piece stands now (recoil.Piece)
     apart: tuple = ()  # the root's plans no approval here holds, which wait apart from the frame it reads
+    shut: tuple = ()  # the files nobody can read, which stand as they were last read
 
 
 def main() -> None:
@@ -326,6 +327,7 @@ def told(seen: Seen, whole: bool = False) -> str:
     for place in sorted(set(seen.sets) - set(seen.tree.frames)):  # a place the person ticked whose file is gone
         lines += [words.at(place), *_drift_told(seen, place)]
     lines += [words.approved_apart(claims.file_of(""), len(seen.apart))] if seen.apart else []
+    lines += [words.cannot_read(seen.shut)] if seen.shut else []
     if recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing):
         holes = _holes(seen)
         lines.append(words.uncovered_here(holes) if holes else words.READY)
@@ -1160,7 +1162,9 @@ def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] =
     else:  # nothing read and nothing kept: only what the person closed stands without the work
         pieced = steps.closed_alone(tree, frozenset(ticks))
     shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
-    return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart)
+    shut = {*(work.unread(where) if now is not None else ()), *(path for each in pieced.values() for path in each.shut)}
+    shut = tuple(sorted(shut))
+    return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart, shut)
 
 
 def _all_apart(seen: Seen) -> bool:
@@ -1869,9 +1873,9 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
 
 def _status_why(seen: Seen, key: tuple, owed: set) -> Optional[str]:
     """Why a row the status tells as not read or not reviewed is not, so no row stands without a state or a reason:
-    its step not done, its review owed to the next turn's end, later work that took its lines over, no review kept
-    for a step done, which waits for its next done, or why no review could answer for it. The check off is said in the
-    status's head; any other row needs no reason."""
+    its step not done, a file of it nobody can read, its review owed to the next turn's end, later work that took its
+    lines over, no review kept for a step done, which waits for its next done, or why no review could answer for it. The
+    check off is said in the status's head; any other row needs no reason."""
     tension, now = seen.shown[key].tension, seen.pieces.get(key)
     claim = next(each for each in seen.tree.frames[key[0]]["claims"] if claims.row_id(key[0], each) == key[1])
     if tension == "unreviewed":
@@ -1883,6 +1887,8 @@ def _status_why(seen: Seen, key: tuple, owed: set) -> Optional[str]:
     why = _why_unread(seen, key, {})
     if why == "undone":
         return words.NOT_READ_STATES["undone"]
+    if now is not None and now.shut:
+        return words.SHUT_WHY
     if key in owed:
         return words.BLOCK_DUE
     if why is None and now is not None and claim["step"] is not None:
@@ -1912,6 +1918,7 @@ def _open_faults(seen: Seen, ran: frozenset = frozenset()) -> list[str]:
     ]
     found += [seen.tree.faults[place] for place in sorted(seen.tree.faults)]
     found += [words.approved_apart(claims.file_of(""), len(seen.apart))] if seen.apart else []
+    found += [words.cannot_read(seen.shut)] if seen.shut else []
     for place in sorted(set(seen.sets) - set(seen.tree.faults)):
         drift = claims.drift(seen.tree.frames.get(place), seen.sets[place], seen.ticks, place)
         if drift:

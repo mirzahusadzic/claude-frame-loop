@@ -102,6 +102,18 @@ def spans(project: Path, where: Path, held: work.Chain, cid: str) -> list[Span]:
     return found
 
 
+def unread(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> list[str]:
+    """The step's own files a review would be sent and nobody can read now, so nothing says what they hold."""
+    own = piece.own_paths(project, where, held, cid, tree) or ()
+    closed = [
+        path
+        for path in sorted(own)
+        if not _keyed(path) and _kind(path) == intent.CODE and work.unreadable(project, path)
+    ]
+    hidden = work.hidden(where, tree) if closed else ()
+    return [path for path in closed if path not in hidden]
+
+
 def change(project: Path, where: Path, held: list) -> tuple[str, dict]:
     """The change of a step's spans as a review reads it, file by file, before its lines are numbered: whole functions
     around each change while they fit, else three lines; and by path, why each path left out is. Large where even the
