@@ -110,13 +110,15 @@ class Wrote(NamedTuple):
 
 
 def _empty() -> dict:
+    """A new watch, begun where there was none or where one was lost. No bytes are the digest its chain's head starts
+    with, so it is told from a watch an older release kept, whose records are taken as they stand (`_adoptable`)."""
     return {
         "chain": {},
         "files": {},
         "calls": {},
         "kept": {"ticks": [], "sets": {}, "switch": "off", "upto": -1},
         "rows": [],
-        CONTENT: {},
+        CONTENT: {machine.SNAPSHOTS: ""},
     }
 
 

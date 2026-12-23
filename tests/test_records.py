@@ -65,6 +65,9 @@ class Installed:
             word = approval.read(self.where)
             machine.approve(self.where, sorted(word.ticks), word.sets)
             machine.set_switch(self.where, True)
+            held = json_of(self.where / machine.WATCH)
+            held.pop(watch.CONTENT)  # as the older release that left these records kept its watch
+            machine.write_whole(self.where / machine.WATCH, json.dumps(held) + "\n")
         self.calls = self.outside / "calls.jsonl"
         fakes = mock.patch.dict(os.environ, {"FAKE_LOG": str(self.calls), "FAKE_CLAUDE": ""})
         fakes.start()

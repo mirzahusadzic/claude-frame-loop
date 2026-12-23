@@ -305,7 +305,8 @@ def _vouched_record(name: str) -> bool:
 
 def _adoptable(where: Path) -> dict[str, str]:
     """The records a watch from before their bytes were kept saw as they stand, once: none from a watch that already
-    keeps a session file, so a record another hand writes after the upgrade is never taken as old. A machine folder
+    keeps a session file, nor from one begun since (`watch._empty`), as after the old one was deleted, so a record
+    another hand writes after the upgrade is never taken as old. A machine folder
     copied whole keeps every machine file's kind and size but none of their entries, so its records move together."""
     from frameloop import watch
 

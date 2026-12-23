@@ -568,6 +568,7 @@ These keep a record's decisions to the bytes its own hook wrote.
 
 - **Records by bytes.** The reviews, an older release's readings, `holds.json`, the chain head and a session's project file are read only where `watch.own(..., strict=True)` finds the bytes a hook's `watch.kept` left (`machine.vouched`, `_session_held`). A foreign review, reading or head supplies no result; a foreign `holds.json` makes every ticked check unknown rather than empty (`machine._unknown_lasts`); and a foreign answer is not kept beside the next review.
 - **A watch before the bytes.** An older watch takes each record unchanged from its files state once, without a read taking the lock. A machine folder copied whole moves every machine file's entry together; the next hook write records those bytes.
+- **A watch begun again.** One begun where it was deleted holds an empty digest of the chain's head (`watch._empty`), so it is never read as an older release's, and no record beside it is taken as a hook's (`machine._adoptable`).
 - **Rows by digest.** A log row is told, or taken as a marker, only where the watch recorded its digest (`watch.ROWS`). A log anchor is read only where that row's digest was recorded.
 - **No look.** A hook's entry is no look, so `watch.close` takes no change it finds as the event's own.
 - **The band's look** is silent to the hooks, puts the copies back but never the record, and keeps under `waiting` the proposals its picker held. Another hand's change it finds and does not put back is told by the next hook (`watch._opened`).

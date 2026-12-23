@@ -41,6 +41,10 @@ def row(claim: str, outcome: str, records: str) -> dict:
     }
 
 
+class _Foreign(Exception):
+    """The history is not the hooks' own write, so it is left as it is and recorded as nothing."""
+
+
 def remember(where: Path, plan: str, given: dict, records: str) -> None:
     """The answers of a review made now added to the history, each by its row's words in `given`, the newest ROWS kept.
     Under the watch's lock, beside what another process added meanwhile; let go where the lock cannot be had, where
@@ -52,13 +56,14 @@ def remember(where: Path, plan: str, given: dict, records: str) -> None:
 
     def write() -> None:  # under the watch's lock: what the file holds now, read again, with these rows added
         rows = _rows(where)
-        if rows is not None:
-            sources = {each["source"] for each in added}
-            store(where, [*(each for each in rows if each.get("source") not in sources), *added][-ROWS:])
+        if rows is None:
+            raise _Foreign()
+        sources = {each["source"] for each in added}
+        store(where, [*(each for each in rows if each.get("source") not in sources), *added][-ROWS:])
 
     try:
         watch.kept(where, (NAME,), write, optional=True)
-    except (OSError, machine.Linked):
+    except (OSError, machine.Linked, _Foreign):
         return
 
 
