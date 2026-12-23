@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { approveArgs, shownOf } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
-import { answersTold, declineText, step } from '../../hooks/band/picker'
-import { answerKey, carried, isOffered, paneScreen, plain, rowsOf } from '../../hooks/band/view'
+import { answersTold, declineText, keptAnswers, step } from '../../hooks/band/picker'
+import { answerKey, isOffered, paneScreen, plain, rowsOf } from '../../hooks/band/view'
 import type { Open } from '../../types'
 import { opened, run } from './fixtures'
 
@@ -55,8 +55,8 @@ test('one yes answers for every row left out, and the session is told each of th
 
 test('a yes to the rows left out is kept only where the same rows are left out again', () => {
   const kept = rowsOf(leaving(SEVEN)).filter(r => r.leave).map(answerKey)
-  assert.deepEqual(carried(leaving(SEVEN, { kept })), ['l0'])
-  assert.deepEqual(carried(leaving([...SEVEN.slice(0, 6), 'Another row goes.'], { kept })), []) // as many, the first the same
+  assert.deepEqual(keptAnswers(leaving(SEVEN, { kept })), ['l0'])
+  assert.deepEqual(keptAnswers(leaving([...SEVEN.slice(0, 6), 'Another row goes.'], { kept })), []) // as many, the first the same
 })
 
 const OPEN = ['Every note keeps its tags.', 'Notes can be exported.']

@@ -42,7 +42,7 @@ const legacyRowsOf = (o: Open): RowView[] => {
       ...row(`c${q.n}p${q.j}`, `   ${number}${letter(i)}  ${said(q.part)}`, [], [], true,
         (q.part.kind === 'question' || q.part.kind === 'risk') && (o.settled ?? []).includes(`${q.part.words}\n${q.part.ask}`)),
       ...(q.part.kind === 'risk' ? { risk: true as const } : {}),
-      ...(q.part.kind === 'question' ? {} : { own: shown(q.part.words) }),
+      ...(q.part.kind === 'question' ? { of: shown(q.part.words) } : { own: shown(q.part.words) }),
     }))
   const drawn = new Set<number>()
   p.items.forEach((it, n) => {

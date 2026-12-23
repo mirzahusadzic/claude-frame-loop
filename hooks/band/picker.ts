@@ -10,7 +10,7 @@
 import type { About, Group, Open, Picker, Proposal } from '../../types'
 import { approveArgs } from './frameloop'
 import { LABELS } from './labels'
-import { answerKey, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isOffered, noesOf, openCursor, rowsOf, stopsOf, toReview } from './view'
+import { answerKey, bare, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isOffered, noesOf, openCursor, rowsOf, stopsOf, toReview } from './view'
 import type { RowView } from './view'
 
 type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; beside?: string[]; filters?: string[]; revision?: Open['revision'] }
@@ -110,22 +110,40 @@ const sameAmend = (from: Proposal, to: Proposal): boolean => {
     a.target === b.target && a.base === b.base && a.replaces === b.replaces && a.piece === b.piece &&
     a.words === b.words && a.command === b.command
 }
-// A row as a kept answer is known: its words and its question, without the picker's number.
-const keptKey = (r: RowView): string => answerKey({ ...r, text: r.text.replace(/^\s*\d+[a-z]?\s{2}/, '') })
+// Each row as a kept answer is known, by its id: its words and its question, without the picker's number; and where
+// several say the same, its place among them and how many they are, so an answer is one row's alone, and none is kept
+// where one of them came or went.
+const keptKeys = (rows: RowView[]): Map<string, string> => {
+  const alike = new Map<string, string[]>()
+  for (const r of rows) {
+    const key = answerKey({ ...r, text: bare(r) })
+    const ids = alike.get(key)
+    if (ids) ids.push(r.id)
+    else alike.set(key, [r.id])
+  }
+  return new Map([...alike].flatMap(([key, ids]) =>
+    ids.map((id, i): [string, string] => [id, ids.length > 1 ? `${key}\n${i + 1}/${ids.length}` : key])))
+}
 // Each row this proposal keeps answered yes by the one it takes the place of, or by the plan the person approved.
-const keptAnswers = (o: Open): string[] =>
-  rowsOf({ ...o, answered: [] }).filter(r => r.status === 'Review' && (o.kept.includes(keptKey(r)) || r.before)).map(r => r.id)
+export const keptAnswers = (o: Open): string[] => {
+  const rows = rowsOf({ ...o, answered: [] }), keys = keptKeys(rows)
+  return rows.filter(r => r.status === 'Review' && (o.kept.includes(keys.get(r.id)!) || r.before)).map(r => r.id)
+}
 // Each row of `to` the person said no to in `from`, whose place it takes or which it is as it stands now, by its words
 // and question, a check's among them: a no stands until they take it back, or the row is another. An amend's stands on
 // the same amend alone.
 const keptNoes = (from: Open, to: Open): string[] => {
   if ((from.proposal.amend || to.proposal.amend) && !sameAmend(from.proposal, to.proposal)) return []
   const all = (o: Open) => [...rowsOf(o), ...groupRows(o, 'checks')]
-  const noes = new Set(all(from).filter(r => r.status === 'No').map(keptKey))
-  return all({ ...to, declined: [] }).filter(r => noes.has(keptKey(r))).map(r => r.id)
+  const was = all(from), now = all({ ...to, declined: [] }), keys = keptKeys(was), next = keptKeys(now)
+  const noes = new Set(was.filter(r => r.status === 'No').map(r => keys.get(r.id)))
+  return now.filter(r => noes.has(next.get(r.id))).map(r => r.id)
 }
 // What a proposal that takes another's place keeps of it: each row answered yes, by its unnumbered words and question.
-const keptOf = (o: Open): string[] => [...o.kept, ...rowsOf(o).filter(r => r.status === 'Yes' && o.answered.includes(r.id)).map(keptKey)]
+const keptOf = (o: Open): string[] => {
+  const rows = rowsOf(o), keys = keptKeys(rows)
+  return [...o.kept, ...rows.filter(r => r.status === 'Yes' && o.answered.includes(r.id)).map(r => keys.get(r.id)!)]
+}
 
 // The line closed, nothing sent: the cursor back on the stop it opened under.
 const shut = (o: Open): Partial<Open> => ({ changing: '', typed: '', cursor: o.changing || o.cursor })
@@ -325,13 +343,12 @@ const numberedClosed = (r: RowView): string => {
   const [, number, text] = NUMBERED.exec(r.text) ?? ['', '', r.text]
   return `  ${number.padEnd(4)}${text.trim()} · ${r.notes[0]?.endsWith(LABELS.noReview) ? LABELS.counts.unreviewed : LABELS.counts.rest}`
 }
-// A row's words without its number in the picker; and with the question under them, where one says nothing alone.
-const bare = (r: RowView): string => r.text.replace(/^\s*\d+[a-z]?\s+/, '').trim()
+// A row's words with the question under them, where one says nothing alone.
 const whole = (r: RowView): string => `${bare(r)} ${r.notes[0]}`
 const NUMBERED = /^\s*(\d+[a-z]?)\s+([\s\S]*)$/
 const numberedYes = (r: RowView): string => {
   if (r.later) return `      ${LABELS.leftOut}${r.later}` // nothing planned for it, left for later
-  const [, number, text] = NUMBERED.exec(r.text) ?? ['', '', r.text]
+  const [, number, text] = (r.id.startsWith('c') && NUMBERED.exec(r.text)) || ['', '', r.text]
   // work with no check with its question, a row by its question where it has one, and a risk in their voice
   const said = r.read ? `${r.own} ${r.notes[0]}` : r.notes[0] ?? `${r.risk ? LABELS.risk : ''}${r.own ?? text}`
   return `  ${number.padEnd(4)}${said.trim()}`

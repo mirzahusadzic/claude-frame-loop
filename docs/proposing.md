@@ -277,8 +277,11 @@ turn's end says so where the agent declared a step done.
 - **What gives way is told.** The older one is dropped with nothing written, and the agent is told so at once. A plan
   closed with nothing written is told to it at your next prompt.
 - <a id="n8"></a>**A question you answered is not asked again.** When a plan comes back after your change, a row whose
-  words and question are unchanged keeps your yes, and one you marked No keeps your no. Laid out again over one you approved, each question you said yes to
-  and each risk you took shows as answered, but the part the agent's reason is about.
+  words and question are unchanged keeps your yes, and one you marked No keeps your no. Laid out again over one you
+  approved, each question you said yes to and each risk you took shows as answered, but the part the agent's reason is
+  about.
+- **An answer is one row's.** Where several rows ask the same in the same words, each keeps its own answer, and all are
+  asked again where one of them came or went.
 
 Asking twice teaches you to answer without reading.
 

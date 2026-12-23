@@ -48,6 +48,7 @@ export type RowView = {
   read?: true // work with no check, asked whether reading the change is enough for it
   later?: string // what the person asked for that nothing here is planned for, left for later at their yes
   own?: string // its own words, where the picker puts words of its own around them: what a yes or a no to it tells
+  of?: string // the words of the row a question of the session's own is about: two may be asked in the same words
 }
 
 const LEAVES = 4 // the rows left out that stand under their question; past them, how many more
@@ -130,7 +131,7 @@ export const rowsOf = (o: Open): RowView[] => {
         ['question', 'read', 'risk'].includes(q.part.kind) && (o.settled ?? []).includes(`${q.part.words}\n${q.part.ask}`)),
       ...(q.part.kind === 'risk' ? { risk: true as const } : {}),
       ...(q.part.kind === 'read' ? { read: true as const } : {}),
-      ...(q.part.kind === 'question' ? {} : { own: shown(q.part.words) }),
+      ...(q.part.kind === 'question' ? { of: shown(q.part.words) } : { own: shown(q.part.words) }),
     }))
   // each piece a row of its own under the first task it rests on, in the order of work, its words indented under the
   // task's, its parts and commands under its details; a piece that rests on several tasks is drawn once
@@ -210,13 +211,13 @@ const beforeOf = (o: Open, h: Hold): string[] => {
   const gone = old.filter(b => !now.some(like(b)))[now.filter(b => !old.some(like(b))).indexOf(h)]
   return gone ? [`${LABELS.revision.replaces}${checkText(gone)}`] : []
 }
-// A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged; for the
-// rows left out, the plans open already and the Git filters, every one of them.
-export const answerKey = (r: RowView) => [r.text, ...(r.leave ?? r.beside ?? r.filters ?? [r.notes[0] ?? ''])].join('\n')
-// The rows under review this proposal answers yes by what a proposal it took the place of answered, and each question
-// the person already said yes to in the plan they approved.
-export const carried = (o: Open): string[] =>
-  rowsOf({ ...o, answered: [] }).filter(r => r.status === 'Review' && (o.kept.includes(answerKey(r)) || r.before)).map(r => r.id)
+// A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged, and the
+// row a question of the session's own is about; for the rows left out, the plans open already and the Git filters,
+// every one of them.
+export const answerKey = (r: RowView) => [r.text, ...(r.leave ?? r.beside ?? r.filters ?? [r.notes[0] ?? '', ...(r.of ? [r.of] : [])])].join('\n')
+// A row's words as they were given, without the number the picker drew before them, as only a task, an extra and the
+// questions under one have: a number the words themselves begin with stays.
+export const bare = (r: RowView): string => (r.id.startsWith('c') ? r.text.replace(/^\s*\d+[a-z]?\s{2}/, '') : r.text).trim()
 
 // The picker's groups, in their order, each shown by its digit, 1 up to the tabs shown, as a terminal's numbered tabs,
 // since the host gives a pane no left or right key. Decide opens first: only what the person must answer, and what
@@ -638,8 +639,9 @@ export const paneScreen = (o: Open, width: number, rows: number, project: string
 
 // What the pane draws of a screen taller than its body: the header always, then as many lines of the rest as fit,
 // the window moved from `top` only as far as keeps the cursor's block (its row, its question, its details and their
-// change's line) wholly in view, or its top where it is taller than the window; then, in place of the blank line, what
-// is out of view above and below, counted; then the last line. Gives the lines and the window's top.
+// change's line) wholly in view, or, where it is taller than the window, its top, and with a line open the field typed
+// in; then, in place of the blank line, what is out of view above and below, counted; then the last line. Gives the
+// lines and the window's top.
 export const fit = (sc: Screen, rows: number, top: number): { lines: ScreenLine[]; top: number } => {
   const tail = sc.lines.at(-1)?.kind === 'blank' ? 1 : 0
   const head = sc.lines.slice(0, sc.head)
@@ -657,6 +659,7 @@ export const fit = (sc: Screen, rows: number, top: number): { lines: ScreenLine[
     const first = block[0]!
     const last = block[block.length - 1]!
     if (sc.cursor === sc.stops[0] && last < size) at = 0 // on the first stop, all that stands above it
+    else if (last - first + 1 > size && body[last]!.kind === 'input') at = last - size + 1
     else if (last - first + 1 > size || first < at) at = first
     else if (last >= at + size) at = last - size + 1
   }

@@ -42,8 +42,8 @@ export type Proposal = {
 // turn. `shown` is the digest `show` gave of the proposal as drawn, which the writer is held to; `check` the switch
 // as `show` read it. `cursor` is the stop under the cursor: a row by its id, or `ok`; `answered` the rows under review
 // the person said yes to;
-// `kept` the rows a proposal this one took the place of had answered, each by its words and its question, kept where
-// they stand unchanged;
+// `kept` the rows a proposal this one took the place of had answered, each by its words, its question and the row that
+// asks about, kept where they stand unchanged; several alike, each by its place among them too;
 // `settled` each question of a plan the person already said yes to in the plan they approved, by its part's words
 // and the question;
 // `changing` the stop the person pressed enter on, under which its one line is open in the pane; `typed` their words in
