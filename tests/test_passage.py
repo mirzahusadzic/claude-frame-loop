@@ -4,6 +4,7 @@ each message that stops something names its cause and the way on, and a plan's l
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import copy
 import itertools
 import json
 import os
@@ -11,11 +12,11 @@ import subprocess
 import unittest
 from unittest import mock
 
-from reviewed import FINDS, KEEPS, planned
-from scene import Scene, entry, lay
+from reviewed import FINDS, KEEPS, ONE, planned
+from scene import Scene, by_command, declared, entry, lay, on_item
 from test_footprint import handle_for
 
-from frameloop import claims, hooks, host, ledger, machine, proposal, work
+from frameloop import approval, claims, hooks, host, ledger, machine, proposal, work
 
 CALLS = itertools.count()
 EARLIER = {"GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"}  # git's log of HEAD keeps whole seconds, and no call is so old
@@ -899,6 +900,249 @@ class UnreadableTests(unittest.TestCase):
             said = scene.ended()
         self.assertIn("failed", said)
         self.assertNotIn("unreadable", said)
+
+
+ORDER, SHOWN = "The list keeps the order.", "The list is kept."  # a row and the step of a second plan
+
+
+class PlanFileTests(unittest.TestCase):
+    """Each plan stands or waits by its own rows: a plan's file gone and back, as another branch leaves it, opens no
+    step done before, and what the tool wrote itself is never told as another hand's."""
+
+    def setUp(self):
+        self.scene = planned(self)
+        self.scene.ended()
+        self.keeps, self.finds = handle_for(self.scene, KEEPS), handle_for(self.scene, FINDS)
+        self.file = self.scene.project / claims.FRAME / "frame.json"
+        prompted(self.scene)
+
+    def whole(self, handle, path, text="KEPT = 1\n", scene=None) -> str:
+        """A turn that does one step whole, and what its end told."""
+        scene = scene or self.scene
+        mark(scene, f"carries {handle}")
+        edit(scene, path, text)
+        mark(scene, f"done {handle}")
+        return scene.ended()
+
+    def away(self) -> str:
+        """The plan's file gone for a turn that changes the work; its text."""
+        held = self.file.read_text("utf-8")
+        self.file.unlink()
+        prompted(self.scene)
+        edit(self.scene, "beside.py", "A = 1\n")
+        self.scene.ended()
+        return held
+
+    def second(self) -> str:
+        """Another plan approved over the frame as it stands; the handle of its step."""
+        held = self.scene.propose(lay([entry("R", ORDER)], [(SHOWN, ["R"])]), current=True)
+        self.assertEqual(self.scene.approving(held["id"], "--ticked", "0")[0], 0)
+        prompted(self.scene)
+        return handle_for(self.scene, SHOWN)
+
+    def less_finds(self) -> dict:
+        """The frame less one step of the first plan, as another hand takes it out."""
+        frame = json.loads(self.file.read_text("utf-8"))
+        frame["claims"] = [each for each in frame["claims"] if each["words"] != FINDS]
+        frame["holds"] = [each for each in frame["holds"] if each.get("piece") != FINDS]
+        return frame
+
+    def test_a_plan_back_from_another_branch_stands_as_it_did_and_no_review_is_told_as_anothers(self):
+        scene = self.scene
+        self.whole(self.keeps, "keep.py")
+        held = self.away()
+        self.file.write_text(held, "utf-8")
+        said = told(scene.hook("UserPromptSubmit", prompt="Back."))
+        self.assertIn("beside.py", said)  # the turn's end before, told now, and nothing of the plan's own files
+        self.assertNotIn("another hand", said)
+        self.assertNotIn("· not approved", said)
+        self.assertEqual((len(scene.calls()), state(scene, KEEPS)), (1, "fulfilled"))
+
+    def test_a_step_that_took_lines_out_stands_too_after_turns_without_its_plan(self):
+        scene = self.scene
+        scene.write("keep.py", "OLD = 1\nKEPT = 1\nLAST = 1\n")
+        prompted(scene)
+        self.whole(self.keeps, "keep.py", "KEPT = 1\nLAST = 1\n")
+        self.assertEqual(state(scene, KEEPS), "fulfilled")
+        held = self.away()
+        self.second()
+        edit(scene, "more.py", "MORE = 1\n")
+        scene.ended()
+        self.file.write_text(held, "utf-8")
+        prompted(scene)
+        self.assertEqual(state(scene, KEEPS), "fulfilled")
+
+    def test_a_plan_missing_from_the_file_waits_while_the_others_are_checked(self):
+        scene = self.scene
+        self.whole(self.keeps, "keep.py")
+        held = self.away()
+        shown = self.second()  # the first plan is not in the file now
+        self.whole(shown, "shown.py")
+        self.assertEqual((len(scene.calls()), state(scene, SHOWN)), (2, "fulfilled"))
+        self.file.write_text(held, "utf-8")  # and now the second is not
+        prompted(scene)
+        self.assertEqual(state(scene, KEEPS), "fulfilled")
+        self.whole(self.finds, "find.py")
+        self.assertEqual((len(scene.calls()), state(scene, FINDS), state(scene, ONE)), (3, "fulfilled", "fulfilled"))
+        self.assertNotIn("ready", hooks.told(hooks.see(scene.project), whole=True))
+
+    def test_a_row_taken_out_of_a_plan_opens_that_plan_alone(self):
+        scene = self.scene
+        self.whole(self.keeps, "keep.py")
+        shown = self.second()
+        self.whole(shown, "shown.py")
+        self.file.write_text(claims.canonical(self.less_finds()), "utf-8")
+        prompted(scene)
+        self.assertEqual((state(scene, KEEPS), state(scene, SHOWN)), ("open", "fulfilled"))
+
+    def test_a_row_no_kept_proposal_names_opens_every_plan(self):
+        scene = self.scene
+        self.whole(self.keeps, "keep.py")
+        self.whole(self.second(), "shown.py")
+        for path in (scene.where / machine.PROPOSALS).glob("*.json"):
+            path.unlink()
+        self.file.write_text(claims.canonical(self.less_finds()), "utf-8")
+        prompted(scene)
+        self.assertEqual((state(scene, KEEPS), state(scene, SHOWN)), ("open", "open"))
+
+    def test_a_draft_never_approved_takes_no_missing_step_on_itself(self):
+        scene = Scene(self)
+        both = drafted(entry("S2", DATED, rests=[on_item("T1")]), order=[(SORTED, ("S1",)), (SHOWN, ("S2",))])
+        other = Scene(self, "other")
+        held = other.propose(both, current=True)
+        self.assertEqual(other.approving(held["id"], "--ticked", "0,1,2")[0], 0)
+        scene.propose(both, current=True)  # the same plan laid out here once, and left
+        scene.frame(scene.with_plan(other.framed(), "b" * 16))
+        scene.commit()
+        taken = lay([], [], title="Take it on", reason={"words": "It goes on here.", "about": [ORDER]})
+        self.assertEqual(scene.approving(scene.propose(taken, current=True)["id"], "--ticked", "0,1,2")[0], 0)
+        frame = scene.framed()
+        frame["claims"] = [each for each in frame["claims"] if each["words"] != SHOWN]
+        scene.frame(frame)
+        machine.set_switch(scene.where, True)
+        prompted(scene)
+        self.whole(handle_for(scene, SORTED), "order.py", scene=scene)
+        self.assertEqual((state(scene, SORTED), state(scene, ORDER)), ("open", "open"))
+        self.assertEqual(hooks.finished(hooks.see(scene.project)), set())  # so no approval retires it as passed
+
+    def test_a_row_the_person_closed_is_known_by_its_plan_too(self):
+        scene = self.scene
+        self.whole(self.keeps, "keep.py")
+        self.whole(self.second(), "shown.py")
+        why = {"words": "It is not needed · any more.", "about": [FINDS]}
+        closing = scene.propose(lay([], [], title="Close it", reason=why), current=True)
+        self.assertEqual(scene.approving(closing["id"], "--ticked", "0")[0], 0)
+        self.file.write_text(claims.canonical(self.less_finds()), "utf-8")
+        prompted(scene)
+        self.assertEqual((state(scene, KEEPS), state(scene, SHOWN)), ("open", "fulfilled"))
+
+    def test_a_row_the_person_replaced_is_told_as_it_comes_back_and_each_stays_theirs(self):
+        def said_newest(draft):
+            draft["items"][1]["words"] = draft["items"][1]["check"]["words"] = NEWEST
+
+        def run_otherwise(draft):
+            draft["items"][2]["check"]["command"] = "test -d ."
+
+        ran = entry("C1", "The tests pass.", by_command("The tests pass.", "true"), [on_item("T1")])
+        for name, change, stands in (("a row", said_newest, "unread"), ("a command", run_otherwise, "open")):
+            scene = Scene(self)
+            sent = drafted(copy.deepcopy(ran), order=[(SORTED, ("S1", "C1"))])
+            first = scene.propose(sent, current=True)
+            self.assertEqual(scene.approving(first["id"], "--ticked", "0,1")[0], 0)
+            old = scene.framed()
+            scene.hook("UserPromptSubmit", prompt="Say it plainly.")
+            again = {**copy.deepcopy(sent), "reason": {"words": "It said too little.", "about": SORTED}}
+            change(again)
+            second = scene.propose(again, current=True)
+            self.assertEqual(second["faults"], [])
+            self.assertEqual(scene.approving(second["id"], "--ticked", "0,1")[0], 0)
+            self.assertNotIn("not approved", told(scene.hook("UserPromptSubmit", prompt="Go on.")))
+            new = scene.framed()
+            for turn in ("one way", "and again"):  # as from the branch of one version to that of the other, and back
+                with self.subTest(name, turn=turn):
+                    scene.frame(old)
+                    said = told(scene.hook("UserPromptSubmit", prompt="And now."))
+                    self.assertIn("frame.json · changed after frame-loop's last look · not approved", said)
+                    self.assertEqual(state(scene, SORTED), stands)  # theirs, as they approved it before
+                    scene.frame(new)
+                    self.assertNotIn("not approved", told(scene.hook("UserPromptSubmit", prompt="And back.")))
+                    self.assertEqual(state(scene, SORTED), "unread")
+
+    def test_a_draft_never_approved_is_no_later_version_of_a_row(self):
+        scene = Scene(self)
+
+        def laid(*rests, **more):  # the same words each time, and other rows it rests on
+            sent = drafted(declared("T2", DATES), **more)
+            sent["items"][1]["rests"] = [on_item(each) for each in rests]
+            return sent
+
+        def kept(sent):
+            said = scene.propose(sent, current=True)
+            self.assertEqual(said["faults"], [])
+            return said["id"]
+
+        reason = {"words": "It served the wrong task.", "about": SORTED}
+        frames = []
+        for sent in (laid("T1", "T2"), {**laid("T2", "T1"), "reason": reason}):
+            self.assertEqual(scene.approving(kept(sent), "--ticked", "0,1,2")[0], 0)
+            frames.append(scene.framed())
+            scene.hook("UserPromptSubmit", prompt="Go on.")
+        self.assertNotEqual(*frames)
+        kept({**laid("T1", "T2"), "reason": reason})  # as the first, and no OK
+        for frame, silent in ((frames[0], False), (frames[1], True)):
+            scene.frame(frame)
+            said = told(scene.hook("UserPromptSubmit", prompt="And now."))
+            self.assertEqual("not approved" not in said, silent, said)
+
+    def test_no_older_version_of_a_finished_plan_counts_as_its_file_comes_back(self):
+        scene = Scene(self)
+        machine.set_switch(scene.where, True)
+        scene.fakes(claude={"reviews": ["yes"]})
+        ran = entry("C1", "The tests pass.", by_command("The tests pass.", "true"), [on_item("T1")])
+        sent = drafted(ran, order=[(SORTED, ("S1", "C1"))])
+        again = {**copy.deepcopy(sent), "reason": {"words": "It said too little.", "about": SORTED}}
+        again["items"][1]["words"] = again["items"][1]["check"]["words"] = NEWEST
+        again["items"][2]["check"]["command"] = "test -d ."
+        other = lay([entry("R", "A search finds a note.")], [("Notes can be searched.", ["R"])])
+        olds = []
+        for draft, items in ((sent, "0,1"), (again, "0,1"), (other, "0")):
+            if draft is other:  # the plan is done with, so it leaves as this one is approved
+                self.whole(handle_for(scene, SORTED), "keep.py", scene=scene)
+                scene.hook("UserPromptSubmit", prompt="And a search.")
+            said = scene.propose(draft, current=True)
+            self.assertEqual(said["faults"], [])
+            self.assertEqual(scene.approving(said["id"], "--ticked", items)[0], 0)
+            olds.append(scene.framed())
+            scene.hook("UserPromptSubmit", prompt="Go on.")
+        self.assertNotIn(SORTED, [claim["words"] for claim in olds[2]["claims"]])
+        self.assertEqual(sorted(approval.read(scene.where).ticks), sorted(claims.ticks("", olds[2])))
+        for old in olds[:2]:  # each as by checking out an older commit
+            scene.frame(old)
+            self.assertIn("not approved", told(scene.hook("UserPromptSubmit", prompt="And now.")))
+            self.assertIn("1 plan approved elsewhere", hooks.told(hooks.see(scene.project), whole=True))
+
+    def test_a_review_another_hand_wrote_while_its_plan_was_away_is_told_and_never_counts(self):
+        scene = self.scene
+        self.whole(self.keeps, "keep.py")
+        held = self.away()
+        kept = next(path for path in (scene.where / machine.REVIEWS).rglob("*.json"))
+        kept.write_text(kept.read_text("utf-8").replace("yes", "yes "), "utf-8")
+        self.file.write_text(held, "utf-8")
+        said = told(scene.hook("UserPromptSubmit", prompt="Back."))
+        self.assertIn("another hand", said)
+        self.assertEqual(state(scene, KEEPS), "unread")
+
+
+ORDER, DATES = "Notes keep the order they came in.", "Notes show their date."
+OLDEST, DATED = "The list shows the oldest note first.", "The list shows each date."
+NEWEST = "The list shows the newest note last."  # what a plan sent again says in the place of OLDEST
+SORTED, SHOWN = "The list is kept in order.", "The dates are shown."
+
+
+def drafted(*rows, order=((SORTED, ("S1",)),), first=ORDER) -> dict:
+    """A plan of one task and the row that serves it, and `rows` beside them."""
+    seen = entry("S1", OLDEST if first == ORDER else DATED, rests=[on_item("T1")])
+    return lay([declared("T1", first), seen, *rows], [(said, list(carries)) for said, carries in order])
 
 
 if __name__ == "__main__":

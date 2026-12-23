@@ -154,9 +154,8 @@ def look(
         if held.get("baseline"):
             held.pop("baseline")
         else:
-            found = _changed(
-                held, now, "before" if event == "PreToolUse" else "during" if call else "since", tool, plans
-            )
+            when = "before" if event == "PreToolUse" else "during" if call else "since"
+            found = _changed(where, held, now, when, tool, plans)
             if not held["files"] and not any(entry["by"] == "hook" for entry in held["chain"].values()):
                 found = [change for change in found if change.name in OWN]  # the first look after the hand's alone
             changes += found
@@ -179,7 +178,7 @@ def close(where: Path, project: Path, event: str, session: str, row_of) -> Looke
         held, late = _opened(where, project, session, "", "")
         plans = _active(project)
         if held.pop("baseline", False) is False:
-            late += _changed(held, machine._hashes(where, project, plans), "since", "", plans)
+            late += _changed(where, held, machine._hashes(where, project, plans), "since", "", plans)
         row = {**row_of(late), "watch": anchor_of(held)}
         machine.log(where, row)
         machine.trim_log(where)  # the tool's own write, recorded with the row
@@ -866,10 +865,11 @@ def _anchored(held: dict, anchors: list[dict]) -> bool:
     return True
 
 
-def _changed(held: dict, now: dict, when: str, tool: str, plans=None) -> list[Change]:
+def _changed(where: Path, held: dict, now: dict, when: str, tool: str, plans=None) -> list[Change]:
     """Each file whose state is not the one the tool last recorded, with whose the change was: the person's own
     hand's, as it recorded it, in a call or out of one; a proposal's or a frame file's; or another hand's. A plan no
-    longer in the frame is no longer kept, silently: its own records gone since are no change."""
+    longer in the frame is no longer kept, silently: its own records gone since are no change, and one back with the
+    very bytes a hook left there is none either, as its plan's file came back."""
     was, found = held["files"], []
     hands = [entry for entry in _since_hook(held) if entry["by"] == "hand"]
     wanted = None if plans is None else {machine.plan_folder(plan) for plan in plans if plan}
@@ -879,6 +879,9 @@ def _changed(held: dict, now: dict, when: str, tool: str, plans=None) -> list[Ch
         digest = machine._plan_digest(name)
         if digest is not None and wanted is not None and digest not in wanted:
             continue  # a plan no longer in the frame is no longer kept: silent
+        ours = held.get(CONTENT, {}).get(name) if name not in was else None
+        if ours is not None and ours == _content(where, name):
+            continue
         if not machine.watched(name, plans) and FRAME_FILE.fullmatch(name) is None:
             continue  # a file no longer kept, as an older release's watch recorded it, such as an account's
         if name.startswith(f"{machine.PROPOSALS}/"):

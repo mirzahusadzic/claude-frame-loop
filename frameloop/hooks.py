@@ -31,7 +31,7 @@ class _Later:
 
 
 hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piece", "recoil"))
-review, steps = _Later("review"), _Later("steps")
+proposal, review, steps = _Later("proposal"), _Later("review"), _Later("steps")
 running = _Later("now")  # `now` is a snapshot's tree id here
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
@@ -290,7 +290,8 @@ def _watch_lines(project: Path, changes: list) -> list[str]:
             lines.append(Aside(words.watched_proposal(change.name, when)))
         elif change.kind == "frame":  # nothing of it counts until the person ticks it: the session's alone
             place = claims.place_of(project, project / change.name)
-            lines.append(Aside(words.watched_frame(change.name if place is None else place, when)))
+            if not _as_approved(project, place):
+                lines.append(Aside(words.watched_frame(change.name if place is None else place, when)))
         elif change.kind == "hand-in-call":
             lines.append(words.hand_in_call(change.name, when))
         elif change.kind == "hand":
@@ -299,6 +300,20 @@ def _watch_lines(project: Path, changes: list) -> list[str]:
             said = words.foreign(change.name, when, on)
             lines.append(said if change.name in words.OWN_THINGS else Aside(said))
     return lines
+
+
+def _as_approved(project: Path, place: Optional[str]) -> bool:
+    """Whether a frame file another hand changed is the one the person approved all the same, as once another branch's
+    is put back: every row and check of it ticked by them, none of theirs gone, and none as they had it before."""
+    where, frame = machine.folder(project), claims.load(project).frames.get(place)
+    if frame is None:
+        return False
+    trust = watch.trust(where, take=False)
+    record = approval.read(where)
+    ticks = record.ticks & trust.ticks
+    if not ticks.issuperset(claims.ticks(place, frame)) or claims.drift(frame, trust.sets.get(place), ticks, place):
+        return False
+    return not proposal.outdated(where, place, frame, record.order)
 
 
 def frame_told(project: Optional[Path]) -> str:
@@ -762,7 +777,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 left,
                 windows=() if kept_owners is None else kept_owners.windows,
                 adopted=None if owners is None else owners.adopted,
-                taken=None if kept_owners is None else piece.stored_cuts(kept_owners, seen.tree, seen.sets),
+                taken=None if kept_owners is None else piece.stored_cuts(project, kept_owners, seen.tree, seen.sets),
             )
         held = work.chain(project, where)
         judge = piece.to_read(project, where, held, judge)  # a piece of documents alone is never read, nor owed
@@ -1117,7 +1132,7 @@ def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] =
     as the person's is what approved.json and the switch hold and the watch took from their own hand both, so a tick
     or a switch another hand wrote is none."""
     where, tree = machine.folder(project), claims.load(project)
-    (filed, kept, unticked), (on, unswitched) = approval.read(where), machine.switch_read(where)
+    (filed, kept, unticked, _), (on, unswitched) = approval.read(where), machine.switch_read(where)
     trust = trust if trust is not None else watch.trust(where)
     ticks, sets, on = filed & trust.ticks, trust.sets, on and trust.switch
     apart: tuple = ()
@@ -1161,7 +1176,7 @@ def see(project: Path, now: Optional[str] = None, trust: Optional[watch.Trust] =
         pieced = steps.pieces_now(project, where, tree, now, kept, down, on, crossed, frozenset(ticks))
     else:  # nothing read and nothing kept: only what the person closed stands without the work
         pieced = steps.closed_alone(tree, frozenset(ticks))
-    shown = recoil.standings(tree, ticks, on, sets, failing, pieced)
+    shown = recoil.standings(tree, ticks, on, sets, failing, pieced, proposal.adrift(where, tree, sets, ticks))
     shut = {*(work.unread(where) if now is not None else ()), *(path for each in pieced.values() for path in each.shut)}
     shut = tuple(sorted(shut))
     return Seen(where, tree, ticks, on, shown, noted, sets, lasts, project, failing, now, pieced, apart, shut)

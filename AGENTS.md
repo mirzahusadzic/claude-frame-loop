@@ -287,7 +287,8 @@ These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/propo
 - **A frame changed meanwhile.** Before writing, it reads the frame again, sets the plan anew on what is there up to `proposal.AGAIN` times, and writes nothing (`words.UNWRITTEN`) if a finished plan changed meanwhile or a frame was left out.
 - **OK refused over what moved.** After any refused OK the band asks `show` again. Where the rows left out, the open plans or the Git filters are others now, the picker asks about them as they are (`band.tsx`'s `moved`).
 - **A command gives way** only to one of the same words and the same piece, and never to another of its own proposal (`proposal._put_holds`). One whose place no command of the new plan takes leaves, and is asked (`proposal._prior`).
-- **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A member gone or come opens the place, and a ticked hold gone from its file still runs.
+- **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A ticked hold gone from its file still runs.
+- **Against the set.** A member gone or come opens its own plan alone (`proposal.adrift`), a row gone being of the plan a kept proposal shows it ticked in (`proposal._laid_in`), and of every plan where none does. One come whose tick stands is no drift where the set holds nothing of its plan (`claims.drift`), and an older version of a row they replaced keeps its tick and is told, by the order of their ticks (`proposal.outdated`).
 - **Its sentence** is `words.plan_approved`, in the person's voice, counting the finished plans it retired, and the answer's `retired` (`words.retired`) ends the band's closing line; each piece's handle goes to the session alone.
 
 #### What an approval keeps and refuses
@@ -344,7 +345,8 @@ These keep [a piece's own lines](docs/working.md#n13): which work is a piece's o
 - **Its own lines.** Each noted `carries` or `done` marker keeps a snapshot (`hooks._window`), and the turn's end gives each stretch between them to the piece carried there, under `owners` (`piece.turn_owners`).
 - **A path in it** is the text of the piece's own lines, run by run, and one where it owns no line, or a link, whose text is where it points, is not in it (`piece.address`). A file past `work.TEXT_BYTES`, not text or out of step is held whole by the window that last changed it, and each address holds it as its own window last left it (`work.Whole`).
 - **Whose a deletion is.** A line taken out is the change of the piece whose window took it, and one put back is none, as a review follows each line through the turn's `windows` (`piece.Owners`, `piece._woven`). A turn an earlier release kept has none, and is cut as that release cut it (`piece._mine`).
-- **What a piece took out** is kept with the turn, by path, as its place now and where it stood before (`work.Cut`), for pieces in the frame alone, so the chain does not grow with old plans (`piece.stored_cuts`). One the piece put other lines in the place of is no work of its own, and enters the address only while another window has a line of it back (`Owners.back`).
+- **What a piece took out** is kept with the turn, by path, as its place now and where it stood before (`work.Cut`). One the piece put other lines in the place of is no work of its own, and enters the address only while another window has a line of it back (`Owners.back`).
+- **Of a retired plan** nothing taken out is kept, so the chain does not grow with old plans, while one whose file is only away keeps its own (`piece.stored_cuts`).
 - **Kept with the done.** A piece declared done has its address committed under `addresses` beside `done` (`piece.done_addresses`), and where a turn's commands moved it from there, the address they left it at under `left`. An earlier done's pair by that release and this one is kept in `addresses.json`, newest `machine.ADDRESSES_KEEP`, read only where the watch vouches for its bytes (`piece._translated`, `watch.own`), so a pair another hand writes is worked out again.
 
 #### Edits made before a piece is named
@@ -538,7 +540,7 @@ These keep the newest snapshot to the bytes the hooks wrote.
 These keep the watch of [the record](docs/trust.md#n31): a change by another hand is told, and never counts as the person's.
 
 - **Hands apart by records.** A hook's own writes are recorded by that hook, so another session's rows are no change; a write of the person's writer outside the picker is told by the band's witness.
-- **What it covers.** Each file `machine._hashes` names, by `machine._digest`: the flat records and each plan's own `readings/<digest>.jsonl` and `reviews/<digest>/*.json` (`machine.watched`). Only the plans the frame still names are kept (`watch._active`); one's records gone since are no change (`watch._changed`).
+- **What it covers.** Each file `machine._hashes` names, by `machine._digest`: the flat records and each plan's own `readings/<digest>.jsonl` and `reviews/<digest>/*.json` (`machine.watched`). Only the plans the frame still names are kept (`watch._active`); one's records gone since are no change, nor is one back with the very bytes a hook left there (`watch._changed`).
 - **A hook's own write** goes through `watch.kept`, recorded only where the file stood as the watch last left it. The plain `machine.log` records nothing, as another hand's append would.
 
 #### What the watch vouches for
@@ -684,7 +686,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 
 | File | Holds |
 | --- | --- |
-| `approved.json` | `{"version": 1, "ticked", "sets"}` (`approval.text_of`); past `approval.TICKS_BYTES` it is no ticks. |
+| `approved.json` | `{"version": 1, "ticked", "sets"}` (`approval.text_of`), the ticks in the order they were approved (`approval.ordered`); past `approval.TICKS_BYTES` it is no ticks. |
 | `approval-journal.json` | One approval cut short: each file it writes with the digest before and text after, the aside, and the hand entry's names, ticks, sets and unticked ticks, and when (`proposal.journal`). Written before the first write and removed once the watch seals it or recovery finds it cannot finish. |
 | `switch`, `filters` | `on` or `off` and a newline; anything else is off. |
 | `proposals/<id>.json` | A plan as `ledger.build` makes it: `id`, `kind` `piece`, `place` `""`, `title`, `items`, `holds`, `reason`, `found` and the `ledger` whole, with `plan` where laid out again, and for an amend `amend`: its target, the id it replaces and the one it gives, the row and its base. Ids count up from 1. |
@@ -699,7 +701,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `holds.json` | The last result of each check that did not hold (`machine.RISES`), with `across` for a contract. |
 | `.frame/retired/<hash>.json` | A plan retired from the frame whole: `version`, `place`, `plan`, `claims`, `holds` and `found`, named by its text's digest (`proposal._left_texts`). Never read as a frame. |
 | `hidden/` | The paths a snapshot holds though git hides them; not watched. |
-| `retired/<hash>.json` | The person's ticks of a retired plan, out of `approved.json`, under the name of its file in `.frame/retired/`. Never read by the check. |
+| `retired/<hash>.json` | The person's ticks of a retired plan, each version of it, out of `approved.json`, under the name of its file in `.frame/retired/`. Never read by the check. |
 | `live/<session id>.json` | The band's line, as the live file gives it. |
 | `behind/<session id>.json`, `waiting/<session id>.json` | A turn's end whose check the band runs behind the prompt, due and then owned by its process; and the session's prompt that waits for it. Each taken out by its owner. |
 | `addresses.json` | Each done's address by the release before and this one, by a digest of the form, commit, place, words, rows and paths (`piece._translated`), the newest `machine.ADDRESSES_KEEP`; a hook's own write, its bytes in the watch. |

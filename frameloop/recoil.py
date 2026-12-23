@@ -47,13 +47,17 @@ def standings(
     sets: Optional[dict] = None,
     failing: frozenset = frozenset(),
     pieces: Optional[dict] = None,
+    adrift: Optional[dict] = None,
 ) -> dict:
     """Each claim's standing by (place, claim id). With the check off nothing is fulfilled. A row of a piece stands
     with its piece (`pieces`), a row above the pieces by the pieces under it, and a row of no piece known is unread. A
-    place whose claims or holds are not the set the person ticked there opens every claim of theirs it holds, and so
-    does each place in `failing`, where a path rule did not hold at its last change, until it holds."""
+    plan whose claims or holds are not the set the person ticked there opens every claim of theirs it holds: those of
+    `adrift` by place (`proposal.adrift`), or, with none given, every plan of a place that drifts. So does each place
+    in `failing`, where a path rule did not hold at its last change, until it holds."""
     shown: dict = {}
-    sets = sets or {}
+    if adrift is None:
+        drifted = [place for place, frame in tree.frames.items() if claims.drift(frame, (sets or {}).get(place))]
+        adrift = {place: claims.plans(tree.frames[place]) for place in drifted}
     reaches: dict = {}  # each frame's reach, built once however many rows above it holds
     closed: dict = {}  # each frame's rows above, as `tasks` gives them, built once
 
@@ -63,7 +67,7 @@ def standings(
             return Standing("project", False)
         if claim["state"] != "open":
             return Standing("unreviewed" if accepted(claim) else claim["state"], False)
-        if claims.drift(frame, sets.get(place)) or place in failing:
+        if claims.plan_of(claim) in adrift.get(place, ()) or place in failing:
             return Standing("open", False)
         if place not in reaches:
             reaches[place], closed[place] = ledger.reach(frame), tasks(frame)
@@ -253,7 +257,7 @@ def ready(
     hold the person's, and every place as the person ticked it, so that nothing is open and no tick is waited for."""
     if tree.faults or not shown or any(s.tension not in CLOSED or s.mismatch for s in shown.values()):
         return False
-    if failing or any(claims.drift(tree.frames.get(place), held) for place, held in (sets or {}).items()):
+    if failing or any(claims.drift(tree.frames.get(at), held, ticks, at) for at, held in (sets or {}).items()):
         return False
     for place, frame in tree.frames.items():
         if not all(approval.hold_is_persons(ticks, place, hold) for hold in frame["holds"]):

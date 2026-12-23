@@ -72,8 +72,15 @@ class StaysDoneTests(unittest.TestCase):
         self.assertEqual([path for path, _ in held.taken], ["app.py", "old.py"])
         owners = piece.owners_at(scene.project, scene.where, held.tree)
         tree = claims.load(scene.project)
-        self.assertEqual(sorted(piece.stored_cuts(owners, tree)), ["app.py", "old.py"])
-        self.assertEqual(sorted(piece.stored_cuts(owners, claims.Tree())), ["old.py"])
+        self.assertEqual(sorted(piece.stored_cuts(scene.project, owners, tree)), ["app.py", "old.py"])
+        frame = scene.project / claims.FRAME / "frame.json"
+        text = frame.read_bytes()
+        frame.unlink()  # its file only away, as on another branch: it may come back
+        away = claims.load(scene.project)
+        self.assertEqual(sorted(piece.stored_cuts(scene.project, owners, away)), ["app.py", "old.py"])
+        (frame.parent / claims.RETIRED).mkdir()
+        (frame.parent / claims.RETIRED / "made-up.json").write_bytes(text)
+        self.assertEqual(sorted(piece.stored_cuts(scene.project, owners, away)), ["old.py"])
 
     def test_a_step_whose_line_another_rewrote_is_told_who_has_it_now(self):
         """A line it had replaced is no work of its own left once the line it wrote there is another's."""

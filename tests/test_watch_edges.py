@@ -6,6 +6,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import json
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from scene import Scene, claim, frame, shop
@@ -469,6 +470,8 @@ class SoundTests(unittest.TestCase):
 
 
 class ChangedTests(unittest.TestCase):
+    nowhere = Path("nowhere")  # no record lies there: each file is known by its state alone
+
     def test_a_record_the_tool_kept_between_calls_counts_for_nothing(self):
         hook_entry = {"by": "hook", "event": "SessionStart", "session": "s", "call": "", "at": 0.0}
         hand_entry = {
@@ -482,9 +485,9 @@ class ChangedTests(unittest.TestCase):
         }
         base = {"calls": {}, "kept": {"ticks": [], "sets": {}, "switch": "off", "upto": -1}, "rows": []}
         held = {**base, "files": {}, "chain": {"0": hook_entry, "1": hand_entry}}
-        self.assertEqual(watch._changed(held, {machine.READINGS: "state-1"}, "since", ""), [])
+        self.assertEqual(watch._changed(self.nowhere, held, {machine.READINGS: "state-1"}, "since", ""), [])
         alone = {**base, "files": {}, "chain": {"0": hook_entry}}
-        found = watch._changed(alone, {machine.READINGS: "state-1"}, "since", "")
+        found = watch._changed(self.nowhere, alone, {machine.READINGS: "state-1"}, "since", "")
         self.assertEqual([(change.name, change.kind) for change in found], [(machine.READINGS, "foreign")])
 
     def test_a_file_an_older_release_watched_and_this_one_does_not_is_no_change(self):
@@ -492,7 +495,7 @@ class ChangedTests(unittest.TestCase):
         base = {"calls": {}, "kept": {"ticks": [], "sets": {}, "switch": "off", "upto": -1}, "rows": []}
         old = {"proposals/1.examined.json": "state-1", "proposals/1.json": "state-1", ".frame/frame.json": "state-1"}
         held = {**base, "files": old, "chain": {"0": hook_entry}}
-        found = watch._changed(held, {}, "since", "")  # each of them gone since
+        found = watch._changed(self.nowhere, held, {}, "since", "")  # each of them gone since
         self.assertEqual(
             [(change.name, change.kind) for change in found],
             [(".frame/frame.json", "frame"), ("proposals/1.json", "proposal")],  # never the examination's
@@ -500,6 +503,8 @@ class ChangedTests(unittest.TestCase):
 
 
 class FinishedPlansSilentDropTests(unittest.TestCase):
+    nowhere = Path("nowhere")  # no record lies there: each file is known by its state alone
+
     def test_a_left_plans_records_drop_out_of_the_watch_silently(self):
         shop(Scene(self))
         old_digest = machine.plan_folder("OLD")
@@ -509,17 +514,17 @@ class FinishedPlansSilentDropTests(unittest.TestCase):
         base = {"calls": {}, "kept": {"ticks": [], "sets": {}, "switch": "off", "upto": -1}, "rows": []}
         held = {**base, "files": {name: "state-1"}, "chain": {"0": hook_entry}}
         # Gone since, while its plan is still named: a change like any other.
-        found = watch._changed(held, {}, "since", "", plans={"OLD", "NEW"})
+        found = watch._changed(self.nowhere, held, {}, "since", "", plans={"OLD", "NEW"})
         self.assertEqual([(change.name, change.kind) for change in found], [(name, "foreign")])
         # Gone since, with its plan no longer in the frame: silently no longer kept.
-        dropped = watch._changed(held, {}, "since", "", plans={"NEW"})
+        dropped = watch._changed(self.nowhere, held, {}, "since", "", plans={"NEW"})
         self.assertEqual(dropped, [])
         self.assertEqual(machine._plan_digest(name), old_digest)
 
     def test_a_joined_plans_flat_records_drop_out_of_the_watch_silently(self):
         base = {"calls": {}, "kept": {"ticks": [], "sets": {}, "switch": "off", "upto": -1}, "rows": []}
         held = {**base, "files": {machine.READINGS: "state-1", "accounts/a-b.json": "state-1"}, "chain": {}}
-        self.assertEqual(watch._changed(held, {}, "since", "", plans={"NEW"}), [])
+        self.assertEqual(watch._changed(self.nowhere, held, {}, "since", "", plans={"NEW"}), [])
         self.assertFalse(machine.watched(machine.READINGS, plans={"NEW"}))
         self.assertTrue(machine.watched(machine.READINGS, plans={""}))
 

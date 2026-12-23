@@ -16,7 +16,7 @@ import json
 import re
 import time
 from pathlib import Path
-from typing import NamedTuple, Optional
+from typing import Iterator, NamedTuple, Optional
 
 from frameloop import approval, claims, host, ledger, machine, words
 
@@ -142,6 +142,73 @@ def approved_of(where: Path, root: dict, plan: str) -> Optional[dict]:
         if ledger.held_as({"claims": each["items"], "holds": each["holds"], claims.FOUND: each["found"]}) == held:
             return each
     return None
+
+
+def adrift(where: Path, tree: claims.Tree, sets: dict, ticks: set) -> dict:
+    """By place, the plans whose rows or checks there are not the set the person ticked. A plan gone from the file
+    whole, as another branch leaves it, is no other plan's drift: a row gone is of the plan it was ticked in
+    (`_laid_in`), and of every plan where none shows it."""
+    found = {}
+    for place, frame in tree.frames.items():
+        ticked = sets.get(place)
+        drift = {(how, said) for how, said in claims.drift(frame, ticked, ticks, place)}
+        if not drift:
+            continue
+        here = claims.plans(frame)
+        odd = {
+            claims.plan_of(each)
+            for key in ("claims", "holds")
+            for each in frame[key]
+            if ("came", each["words"]) in drift
+        }
+        odd |= {claims.plan_of(each) for each in ticked["holds"] if each not in frame["holds"]}
+        went = set(ticked["claims"]) - {claim["words"] for claim in frame["claims"]}
+        laid = _laid_in(where, place, went, ticks) if went else {}
+        found[place] = odd.union(*(laid.get(each, here) for each in went))
+    return found
+
+
+def _laid_in(where: Path, place: str, said: set, ticks: set) -> dict:
+    """The plan each of these rows was ticked in, by the row as its kept proposal wrote it. A draft that lays out the
+    same words and was never approved holds no tick, and so takes no row on itself; a row no proposal kept shows as
+    ticked is of no plan here."""
+    found: dict = {}
+    for plan, row, wrote in _wrote(where, place, lambda _, row: row in said):
+        if wrote & ticks:
+            found.setdefault(row, set()).add(plan)
+    return found
+
+
+def outdated(where: Path, place: str, frame: dict, order: tuple) -> bool:
+    """Whether a row here stands as the person approved it once, where a later approval of the same plan wrote it
+    otherwise, as on a branch their newer plan never reached. It is theirs all the same, and only told. `order` holds
+    their ticks as they came (`approval.Ticked`), so a draft they never approved is no later version."""
+    at = {tick: n for n, tick in enumerate(order)}
+    here = {
+        (claims.plan_of(row), row["words"]): at.get(claims.claim_tick(place, frame, row), -1) for row in frame["claims"]
+    }
+    wrote = _wrote(where, place, lambda plan, row: (plan, row) in here)
+    return any(at.get(tick, -1) > here[plan, row] for plan, row, ticks in wrote for tick in ticks)
+
+
+def _wrote(where: Path, place: str, sought) -> Iterator[tuple[str, str, set]]:
+    """Each row of the proposals kept whose plan and words are `sought`, with both, and every tick an approval may have
+    given it, open or closed on a ground the person gave."""
+    kept = _kept(where)
+    reasons = [words.unseparated(held["reason"]["words"]) for held, _ in kept if held.get("reason")]
+    closed = [ground.format(words=why) for why in reasons for ground in (words.ACCEPTED, words.RECOIL_DISMISSED)]
+    for held, plan in kept:
+        for item in held["items"] if held["kind"] in ("piece", TAKE) else ():
+            if sought(plan, item["words"]):
+                written = (_claim(item, plan, ground) for ground in (None, words.RISK_TAKEN, *closed))
+                ticks = {claims.claim_tick(place, {"version": claims.PIECES}, each) for each in written}
+                yield plan, item["words"], ticks
+
+
+def _kept(where: Path) -> list[tuple[dict, str]]:
+    """Every proposal kept that can be read, the newest first, with the plan each is of."""
+    found = [held for held in (read(where, str(number)) for number in _numbers(where)) if held is not None]
+    return [(held, held.get("plan", shown(raw)[:16])) for held, raw in found]
 
 
 def _numbers(where: Path) -> list[int]:
@@ -314,14 +381,13 @@ def _written(
     written = [project / claims.file_of(each) for each in sorted(frames)]
     left = _left_texts(leaving)
     retired_writes = []
-    gone = _retired_ticks(where, leaving, left, before.ticks, retired_writes)
+    gone = _retired_ticks(where, leaving, left, before.ticks, retired_writes, again=plan)
     # a plan the record names nowhere waits apart, so its rows never enter the set this approval keeps
     apart = approval.unnamed(frames.get(""), before.ticks, before.sets) - {plan} if before.fault is None else set()
     sets = {
         each: approval.set_of(claims.without(frames[each], apart) if each == "" else frames[each]) for each in frames
     }
-    ticks = (before.ticks - gone) | set(digests)
-    kept_word = approval.text_of(ticks, {**before.sets, **sets})
+    kept_word = approval.text_of(approval.ordered(before, gone, digests), {**before.sets, **sets})
     frame_text = {each: claims.canonical(frames[each]) for each in frames}
     left_paths = [project / claims.FRAME / claims.RETIRED / name for _, name, _ in left]
     wrote = [path.relative_to(project).as_posix() for path in [*written, *left_paths]] + [approval.FILE]
@@ -367,7 +433,7 @@ def _written(
         for each, path in zip(sorted(frames), written):
             machine.write_whole(path, frame_text[each], project)
     except OSError:
-        machine.write_whole(where / approval.FILE, approval.text_of(before.ticks, before.sets))
+        machine.write_whole(where / approval.FILE, approval.text_of(before.order, before.sets))
         raise
     kept = aside.relative_to(project).as_posix() if aside is not None else None
     retired = sum(1 for each, _, _ in left if each != plan)  # a plan laid out again leaves rows, and retires not
@@ -405,15 +471,19 @@ def _finished_still(tree: claims.Tree, place: str, finished: set, before: Option
     return all(claims.only(now, plan) == claims.only(before, plan) for plan in finished)
 
 
-def _retired_ticks(where: Path, leaving: dict, left: list, ticked: set, writes: Optional[list] = None) -> set:
+def _retired_ticks(
+    where: Path, leaving: dict, left: list, ticked: set, writes: Optional[list] = None, again: str = ""
+) -> set:
     """The person's ticks of each plan or row that left the frame, kept on the machine under the name of the file it
-    left as, where the check never reads them; given back, to take out of approved.json. With `writes`, the texts are
-    given back to be written with the journal instead."""
+    left as, where the check never reads them; given back, to take out of approved.json. A plan that leaves whole, as
+    any but the one laid out `again`, takes those of each version of it approved before, so none of its older files
+    counts once it is done with. With `writes`, the texts are given back to be written with the journal instead."""
     gone = set()
     for plan, name, _ in left:
         held = leaving[plan]
         own = {claims.hold_tick(held["place"], hold) for hold in held["holds"]}
         own |= {claims.claim_tick(held["place"], {"version": claims.PIECES}, claim) for claim in held["claims"]}
+        own |= _versions(where, held["place"], plan) if plan != again else set()
         if own & ticked:
             text = json.dumps({"plan": plan, "ticks": sorted(own & ticked)}, ensure_ascii=False, indent=1) + "\n"
             path = machine.folders(where / machine.RETIRED) / name if writes is None else where / machine.RETIRED / name
@@ -423,6 +493,13 @@ def _retired_ticks(where: Path, leaving: dict, left: list, ticked: set, writes: 
                 writes.append((path, text))
         gone |= own
     return gone
+
+
+def _versions(where: Path, place: str, plan: str) -> set:
+    """Every tick an approval may have given a row or a check of any version of a plan kept."""
+    holds = (hold for held, of in _kept(where) if of == plan for hold in held["holds"])
+    found = {claims.hold_tick(place, {**hold, **({"plan": plan} if plan else {})}) for hold in holds}
+    return found.union(*(wrote for _, _, wrote in _wrote(where, place, lambda of, _: of == plan)))
 
 
 def _journal_entry(where: Path, project: Path, path: Path, scope: str, mode: str, after: str) -> dict:

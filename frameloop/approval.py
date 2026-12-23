@@ -19,11 +19,13 @@ TICKS_BYTES = 4 << 20  # approved.json is read up to this, and is no ticks past 
 
 
 class Ticked(NamedTuple):
-    """What approved.json holds: the digests, the sets by place, and why nothing could be read, where so."""
+    """What approved.json holds: the digests, the sets by place, why nothing could be read, where so, and the digests
+    in the order they were approved, the newest approval's last."""
 
     ticks: set
     sets: dict
     fault: Optional[str]
+    order: tuple = ()
 
 
 def approved(where: Path) -> set[str]:
@@ -57,7 +59,7 @@ def parse(text: str) -> Ticked:
     sets = held.get("sets", {}) if isinstance(held, dict) else None
     if not isinstance(ticked, list) or not all(isinstance(each, str) for each in ticked) or not _sets(sets):
         return Ticked(set(), {}, "unformed")
-    return Ticked(set(ticked), sets, None)
+    return Ticked(set(ticked), sets, None, tuple(dict.fromkeys(ticked)))
 
 
 def _sets(sets) -> bool:
@@ -79,9 +81,15 @@ def _sets(sets) -> bool:
 
 
 def text_of(ticks, sets: dict) -> str:
-    """approved.json's text for these ticks and sets, as the person's own hand writes it and the band's look puts it
-    back; no ticks and no sets is the text of a person who ticked nothing."""
-    return json.dumps({"version": 1, "ticked": sorted(ticks), "sets": sets}, indent=1) + "\n"
+    """approved.json's text for these ticks, in the order they were approved, and these sets, as the person's own hand
+    writes it and the band's look puts it back; no ticks and no sets is the text of a person who ticked nothing."""
+    return json.dumps({"version": 1, "ticked": list(ticks), "sets": sets}, indent=1) + "\n"
+
+
+def ordered(before: Ticked, gone: set, newest) -> list:
+    """The ticks an approval leaves, in the order they were approved: those that stood less the gone, then its own."""
+    last = sorted(set(newest))
+    return [each for each in before.order if each not in gone and each not in last] + last
 
 
 def set_of(frame: dict) -> dict:

@@ -27,7 +27,10 @@ project: your ticks in `approved.json` and the check's switch in `switch`.
   check you tick is kept on your machine by all it says. A row that arrives in `.frame/frame.json` any other way is "the
   project's, not ticked by the person": counted, never run, never said to pass.
 - **A row changed after you ticked it.** It is a new row, and so is one whose state another hand changed. Anything gone
-  from your plan as you ticked it, or come into it, is named, and that place stays open until you tick it again.
+  from your plan as you ticked it, or come into it, is named, and that plan stays open until you tick it again.
+- **A plan's file gone and back.** As when you change branch, a plan missing from the file waits, and every other plan
+  is checked as before. Once its file is back as you ticked it, its finished steps are finished still, with no new
+  review.
 - **Several plans in one frame, finished ones beside it.** One `.frame/frame.json` may hold several plans, each row
   and check marked with the plan that wrote it, and a finished plan is retired whole to `.frame/retired/`, never read
   as a frame. Your ticks of it leave your approvals for a file of their own on this machine.

@@ -147,7 +147,8 @@ def approve(where: Path, digests: list[str], sets: Optional[dict] = None) -> Non
 
     def write():
         held = approval.read(where)
-        write_whole(where / approval.FILE, approval.text_of(held.ticks | set(digests), {**held.sets, **(sets or {})}))
+        ticks = approval.ordered(held, set(), digests)
+        write_whole(where / approval.FILE, approval.text_of(ticks, {**held.sets, **(sets or {})}))
         return watch.Wrote(None, [approval.FILE], list(digests), sets)
 
     watch.hand(where, write)

@@ -209,21 +209,33 @@ def retired_rows(project: Path) -> tuple[set, list]:
     """The words of every row and every hold of the plans retired beside the root's frame, by either tool: a plan
     retired there is retired for good, so its rows gone from the frame are no drift. A file not plain or out of its
     form is passed by."""
-    folder = project / FRAME / RETIRED
     said, holds = set(), []
+    for held in _retired(project):
+        said |= {each["words"] for each in held["claims"] if isinstance(each, dict) and shows(each.get("words"))}
+        holds += [each for each in held["holds"] if isinstance(each, dict)]
+    return said, holds
+
+
+def retired_steps(project: Path) -> set:
+    """The id of every step of the plans retired beside the root's frame."""
+    rows = (each for held in _retired(project) for each in held["claims"] if isinstance(each, dict))
+    return {row_id("", each) for each in rows if each.get("owner") == "work" and shows(each.get("words"))}
+
+
+def _retired(project: Path):
+    """Each plan retired beside the root's frame that is in its form, one after another."""
+    folder = project / FRAME / RETIRED
     try:
         names = sorted(path for path in folder.iterdir() if path.suffix == ".json")
     except OSError:
-        return said, holds
+        return
     for path in names:
         try:
             held = strict(plain_bytes(project, path, FRAME_BYTES).decode("utf-8"))
         except (OSError, ValueError, UnicodeDecodeError, NotPlain, TooLarge, RecursionError):
             continue
         if isinstance(held, dict) and isinstance(held.get("claims"), list) and isinstance(held.get("holds"), list):
-            said |= {each["words"] for each in held["claims"] if isinstance(each, dict) and shows(each.get("words"))}
-            holds += [each for each in held["holds"] if isinstance(each, dict)]
-    return said, holds
+            yield held
 
 
 def part_tick(place: str, row: dict, said: str) -> str:
@@ -247,7 +259,9 @@ def drift(
 ) -> list[tuple[str, str]]:
     """How a place stands against the set the person last ticked there, as ("went", "came" or "changed", words): each
     claim and hold gone from it or come into it by another hand, and, with the person's `ticks`, each row of the same
-    words whose settings another hand changed, its tick gone. A hold changed so is named once, as changed. None where
+    words whose settings another hand changed, its tick gone. One come into it whose tick still stands is no drift
+    where the set holds nothing of its plan, as of one whose file was away while they approved another; where it does,
+    they put other words in its place since, and it is told. A hold changed so is named once, as changed. None where
     no set was ticked, or where all is as ticked."""
     if ticked is None:
         return []
@@ -257,15 +271,28 @@ def drift(
         else {"claims": [], "holds": []}
     )
     found = [("went", said) for said in ticked["claims"] if said not in now["claims"]]
-    found += [("came", said) for said in now["claims"] if said not in ticked["claims"]]
+    rows = frame["claims"] if frame else []
+    theirs = {claim["words"] for claim in rows if ticks is not None and claim_tick(place, frame, claim) in ticks}
+    held = {plan_of(claim) for claim in rows if claim["words"] in ticked["claims"]}
+    held |= {plan_of(hold) for hold in now["holds"] if hold in ticked["holds"]}
+    found += [
+        ("came", claim["words"])
+        for claim in rows
+        if claim["words"] not in ticked["claims"] and (claim["words"] not in theirs or plan_of(claim) in held)
+    ]
     if ticks is not None and frame:  # the same words, and no longer the row the person ticked
         found += [
             ("changed", claim["words"])
-            for claim in frame["claims"]
-            if claim["words"] in ticked["claims"] and claim_tick(place, frame, claim) not in ticks
+            for claim in rows
+            if claim["words"] in ticked["claims"] and claim["words"] not in theirs
         ]
     went = [hold["words"] for hold in ticked["holds"] if hold not in now["holds"]]
-    came = [hold["words"] for hold in now["holds"] if hold not in ticked["holds"]]
+    came = [
+        hold["words"]
+        for hold in now["holds"]
+        if hold not in ticked["holds"]
+        and (ticks is None or hold_tick(place, hold) not in ticks or plan_of(hold) in held)
+    ]
     both = set(went) & set(came)  # a hold of the same words in other settings: changed, named once
     found += [("went", said) for said in went if said not in both]
     return found + [("changed" if said in both else "came", said) for said in came]

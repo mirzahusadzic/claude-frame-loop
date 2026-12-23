@@ -929,13 +929,15 @@ def stored(owners: dict) -> dict:
     return found
 
 
-def stored_cuts(owners: Owners, tree: claims.Tree, sets: Optional[dict] = None) -> dict:
-    """What was taken out as the chain keeps it, by path: each stretch a piece still in the frame took, as a retired one
-    opens no more and every turn's end keeps them all again; and each that left its path gone, whoever's, so the path
-    still reads as taken out by a piece's window."""
-    here = {cid for _, cid in of(tree, sets)}
+def stored_cuts(project: Path, owners: Owners, tree: claims.Tree, sets: Optional[dict] = None) -> dict:
+    """What was taken out as the chain keeps it, by path: each stretch a piece took but one of a plan retired beside
+    the frame, as that opens no more and every turn's end keeps them all again, while a plan whose file is only away,
+    as on another branch, may come back; and each that left its path gone, whoever's, so the path still reads as
+    taken out by a piece's window."""
+    away = {cut.by for cuts in owners.taken.values() for cut in cuts} - {cid for _, cid in of(tree, sets)}
+    retired = away & claims.retired_steps(project) if away else away
     found = {
-        path: [cut for cut in cuts if cut.by in here or (cut.alone and path not in owners)]
+        path: [cut for cut in cuts if cut.by not in retired or (cut.alone and path not in owners)]
         for path, cuts in owners.taken.items()
     }
     return {path: cuts for path, cuts in found.items() if cuts}
