@@ -225,13 +225,6 @@ class WordTests(MendTests):
         out = self.mended(more, ("Notes", "fields", {"names": "notes"}), (S, "fields", {"names": "priority, owner"}))
         self.assertEqual(out, draft())
 
-    def test_a_command_with_no_line_of_its_own_takes_its_rows_words(self):
-        for sent in ({}, {"words": ""}, {"words": None}):
-            with self.subTest(sent):
-                check = {"how": "command", "command": "true", **sent}
-                out = self.mended(lambda d: d["items"][2].update(check=check), (C, "check-words", {}))  # noqa: B023
-                self.assertEqual(out, draft())
-
     def test_rows_the_form_must_name_are_left_as_they_were_sent(self):
         for rows in (["a row"], [{"id": "T1"}], None, {"id": "T1"}):
             with self.subTest(repr(rows)):

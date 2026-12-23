@@ -322,12 +322,15 @@ def _how(check: dict) -> Optional[str]:
 
 
 def _check_words(check: dict, said: str, told: list) -> dict:
-    """The words of a check on one line, the row's own where it has none."""
+    """The words of a check on one line, the row's own where it has none, with nothing told: they say the same of it.
+    A question with no words is told, as the row's are no question and it goes back."""
     line = _line(check.get("words"))
-    if line is None and check["how"] == "seen":  # it takes the row's own with nothing told (`ledger.set_out`)
+    if line is None and check["how"] == "seen":  # filled in as the ledger is set out (`ledger.set_out`)
         return check
-    if line != check.get("words") or line is None:
-        told.append(words.mended(said, "check-words" if line is None else "line"))
+    if line is None and check["how"] == "person":
+        told.append(words.mended(said, "check-words"))
+    elif line is not None and line != check["words"]:
+        told.append(words.mended(said, "line"))
     return {**check, "words": said if line is None else line}
 
 

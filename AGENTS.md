@@ -281,7 +281,7 @@ Beyond its form, a plan is held to the frame it goes into, by whichever road it 
 These keep [tasks written for you](docs/proposing.md#n4): from a ledger in its form, the plan is made by code alone.
 
 - **A short answer.** An item may give only its id, words, check, rests and kind, and `ledger.expanded` fills in its kind's labels (`ledger.KINDS`), no opening, and with no order one step in the title's words, before the form reads it.
-- **A seen check's words** may be left out, and are then the item's own (`ledger.expanded`). A step digest is made from them as every release made it (`steps.part_claims`, `ledger.made_step`), so an older pass is still found.
+- **A check's words** may be left out, and are then the item's own with nothing told (`ledger.expanded`, `mends._check_words`), but a question's, which goes back. A step digest is made from a seen check's as every release made it (`steps.part_claims`, `ledger.made_step`), so an older pass is still found.
 - **The build.** `ledger.build` makes each step of the order a piece, and each item it carries a command or a part: seen, asked, needing opening, or a risk the person takes.
 - **Its step** is made by code from its parts (`ledger._step`); a piece its commands alone show has none, and is never read.
 - **Above and beside.** A declared commitment is a task, carried by a step or not (`ledger.above_ask`), a path rule the root's, and every other item found. Work that rests on no declared commitment is asked as extra (`ledger.EXTRA`).
