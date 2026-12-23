@@ -303,8 +303,15 @@ Where a piece gets no answer, what happened decides what it reads and when it is
   [proposing](proposing.md#a-piece-too-large-to-review)).
 - <a id="n25"></a>**Switching the check off stops it at once, and nothing passes while it is off.** `/frame-loop off`
   turns it off and `/frame-loop on` back on. Only you can type it.
-- **Refused while a call is out.** Like a tick, the switch is refused while a tool call of any session in this project
-  is out, or a check's command runs, saying which. A background agent's call can hold it off for up to an hour.
+- **Typed while a call is out.** The switch is written only between calls, so while a tool call of any session in this
+  project or a check's command runs, yours waits, as «switch off · waits for a Bash call to end». It is carried out by
+  itself once that has ended, and your transcript says so.
+- **How long it waits.** A call you stopped is let go as its turn ends or at your next message, and a background agent's
+  can hold it off for up to an hour. Closing the session lets a waiting answer go, but reloading plugins does not.
+- **Your newest word counts.** Typed again meanwhile, in this window or another, the older answer is let go. It is
+  written in the project you typed it in, even where the session has moved to another since.
+- **A lock that cannot be opened** makes nothing wait: your answer is refused with «watch.lock cannot be opened for
+  writing». The file lies in the project's machine folder (see [trust](trust.md#n35)).
 - **What the switch says.** Turned on, it says «frame-loop: check on». Turned off, it says «frame-loop: check off ·
   commands still run».
 - **While it is off.** Your commands and path rules still run, but nothing is read and no row is said to pass. A piece

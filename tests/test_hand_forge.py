@@ -48,13 +48,15 @@ class ForgedHandTests(unittest.TestCase):
         finally:
             os.environ.pop(machine.IN_HOOK, None)
 
+        waits = {"busy": True, "waits": "frame-loop: filters on · waits for a check to end"}  # and nothing waits here
         self.assertEqual(
             json.loads((out / "filters.json").read_text("utf-8")),
-            {"filters": "off", "said": words.in_hook("filters")},
+            {"filters": "off", "said": words.in_hook("filters"), **waits},
         )
+        waits["waits"] = "frame-loop: switch off · waits for a check to end"
         self.assertEqual(
             json.loads((out / "switch.json").read_text("utf-8")),
-            {"switch": "on", "said": words.in_hook("switch")},
+            {"switch": "on", "said": words.in_hook("switch"), **waits},
         )
         self.assertFalse(machine.filters_written(scene.where))
         self.assertTrue(machine.reading_on(scene.where))

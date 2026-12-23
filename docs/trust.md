@@ -14,7 +14,8 @@ project: your ticks in `approved.json` and the check's switch in `switch`.
 - <a id="n29"></a>**Your ticks and your switch are written only by your own hand.** The picker's approval and
   `/frame-loop on` or `off` set your word, as does `hooks/hand.sh` where you run it yourself, and no hook ever does.
 - **Never inside a hook or a call.** Even run from inside a hook, the writer of your ticks and switch refuses. It
-  refuses too while any call of any session in this project is still out, or a check's command runs, and says which.
+  writes nothing either while any call of any session in this project is still out, or a check's command runs: your
+  answer then waits for it to end.
 - **When a write counts.** A write made between calls counts from your next prompt, or at once where no turn is under
   way.
 - **What it cannot stop.** frame-loop cannot stop a program running as you from writing as you: a process the agent or

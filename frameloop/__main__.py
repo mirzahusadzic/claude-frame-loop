@@ -7,8 +7,8 @@ sentence under "said", but `where`, whose folder is no sentence.
     python3 -m frameloop propose <file>
     python3 -m frameloop approve <proposal id or path> --ticked 0,2,3 --shown <digest>
     python3 -m frameloop show <proposal id or path>
-    python3 -m frameloop switch on|off
-    python3 -m frameloop filters on|off
+    python3 -m frameloop switch on|off [--given <seconds>]
+    python3 -m frameloop filters on|off [--given <seconds>]
     python3 -m frameloop status
     python3 -m frameloop where
     python3 -m frameloop look [--session <session id> --waiting <proposal ids>] < <the person's word>
@@ -18,7 +18,9 @@ sentence under "said", but `where`, whose folder is no sentence.
 
 from __future__ import annotations
 
+import contextlib
 import json
+import math
 import os
 import re
 import sys
@@ -42,6 +44,7 @@ from frameloop import (
     work,
 )
 
+HAND_SECONDS = 1.0  # how long the person's answer waits at a terminal before it is tried again
 RUN_COUNTS = ("tokens", "calls")  # what a run under `now` counts of its spend
 
 
@@ -73,10 +76,9 @@ def _main(argv: list[str]) -> int:
     picked = _picked(argv[2:]) if len(argv) >= 2 and argv[0] == "approve" else None
     if picked is not None:
         return approve(argv[1], *picked)
-    if argv in (["switch", "on"], ["switch", "off"]):
-        return switch(argv[1] == "on")
-    if argv in (["filters", "on"], ["filters", "off"]):
-        return filters(argv[1] == "on")
+    given = _given(argv[2:]) if argv[:1] in (["switch"], ["filters"]) and argv[1:2] in (["on"], ["off"]) else None
+    if given is not None:
+        return (switch if argv[0] == "switch" else filters)(argv[1] == "on", *given)
     if argv == ["status"]:
         project, refused = _project()
         print(refused or hooks.frame_told(project))
@@ -616,6 +618,8 @@ def approve(ref: str, ticked: list[int], seen: Optional[str], beside: int = 0, t
             refused = refusal.args[0]
         except watch.CallOut as outs:
             refused, busy = _during("approve", outs.args[0]), True
+        except machine.Unopened:
+            refused = words.hand_unopened("approve")
         except machine.Locked:
             refused, busy = words.hand_locked("approve"), True
         except OSError:
@@ -710,37 +714,70 @@ def check_on(where: Path) -> bool:
     return watch.trust(where, take=False).switch and machine.reading_on(where)
 
 
-def switch(on: bool) -> int:
-    project, refused = _project()
-    refused = _refused(refused, "switch") or _out(project, "switch")
-    if refused is None:
-        try:
-            machine.set_switch(machine.folder(project), on, strict=True)
-        except watch.CallOut as out:
-            refused = _during("switch", out.args[0])
-        except machine.Locked:
-            refused = words.hand_locked("switch")
-    if refused is not None:
-        now = project is not None and machine.reading_on(machine.folder(project))
-        return _answer({"switch": "on" if now else "off", "said": refused}, 1)
-    where = machine.folder(project)
-    return _answer({"switch": "on" if on else "off", "said": words.switched(on), "word": machine.copies(where)}, 0)
+def _given(argv: list[str]) -> Optional[list[float]]:
+    """When the person gave an answer that waited since, in seconds, from `--given`: nothing for one given now, and
+    None where the words are none the verb takes."""
+    if not argv:
+        return []
+    with contextlib.suppress(ValueError):
+        if len(argv) == 2 and argv[0] == "--given" and math.isfinite(float(argv[1])):
+            return [float(argv[1])]
+    return None
 
 
-def filters(on: bool) -> int:
+def switch(on: bool, given: Optional[float] = None) -> int:
+    where, kept = _by_hand("switch", on, machine.set_switch, given)
+    if kept is not None:
+        on = where is not None and machine.reading_on(where)
+        return _answer({"switch": _said_on(on), "said": words.switched(on), **kept}, 1 if kept else 0)
+    return _answer({"switch": _said_on(on), "said": words.switched(on), "word": machine.copies(where)}, 0)
+
+
+def filters(on: bool, given: Optional[float] = None) -> int:
+    where, kept = _by_hand("filters", on, machine.set_filters, given)
+    if kept is not None:
+        on = where is not None and (machine.filters_on if kept else machine.filters_written)(where)
+        return _answer({"filters": _said_on(on), "said": words.filters(on), **kept}, 1 if kept else 0)
+    return _answer({"filters": _said_on(on), "said": words.filters(on)}, 0)
+
+
+def _said_on(on: bool) -> str:
+    return words.ON if on else words.OFF
+
+
+def _by_hand(verb: str, on: bool, write, given: Optional[float]) -> tuple[Optional[Path], Optional[dict]]:
+    """The person's own on or off by a verb, written by `write`: the machine folder, and nothing more where it is
+    written, else why it is not. Where only a call out or the lock keeps it, `waits` says so, and the band asks again
+    until it is written; typed at a terminal, it waits here. One that waited since `given` is let go where the person
+    gave a newer one since, from any window: then the reasons are empty, and theirs stands."""
     project, refused = _project()
-    refused = _refused(refused, "filters") or _out(project, "filters")
-    if refused is None:
-        try:
-            machine.set_filters(machine.folder(project), on, strict=True)
-        except watch.CallOut as out:
-            refused = _during("filters", out.args[0])
-        except machine.Locked:
-            refused = words.hand_locked("filters")
+    refused = _refused(refused, verb)
+    where = machine.folder(project) if project is not None else None
     if refused is not None:
-        now_on = project is not None and machine.filters_on(machine.folder(project))
-        return _answer({"filters": "on" if now_on else "off", "said": refused}, 1)
-    return _answer({"filters": "on" if on else "off", "said": words.filters(on)}, 0)
+        return where, {"said": refused}
+    waited, typed = "", time.time()
+    while True:
+        try:
+            write(where, on, strict=True, given=given)
+            return where, None
+        except watch.Answered:
+            return where, {}
+        except watch.CallOut as out:
+            said, tool = _during(verb, out.args[0]), None if out.args[0] == watch.COMMAND else out.args[0]
+        except machine.Unopened:  # no wait would ever have it
+            return where, {"said": words.hand_unopened(verb)}
+        except machine.Locked:
+            said, tool = words.hand_locked(verb), None
+        waits = words.hand_waits(verb, _said_on(on), tool)
+        if not sys.stdout.isatty():
+            return where, {"said": said, "busy": True, "waits": waits}
+        if waits != waited:
+            sys.stderr.write(f"{waits}\n")
+        waited, given = waits, typed if given is None else given
+        try:
+            time.sleep(HAND_SECONDS)
+        except KeyboardInterrupt:  # they let it go
+            return where, {"said": said}
 
 
 def line(session: str) -> int:

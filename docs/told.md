@@ -557,7 +557,7 @@ frame-loop: check off · commands still run
 frame-loop: Git filters · trusted · snapshots run them
 on
 off
-usage: hooks/hand.sh propose <file> [--again] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off | filters on|off | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
+usage: hooks/hand.sh propose <file> [--again] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
 frame-loop: approvals and switch · kept by an earlier release · start afresh · check off
 ````
 
@@ -580,6 +580,14 @@ the check it changes is no longer in the plan
 inside a hook
 a {tool} call is out
 lock held
+watch.lock cannot be opened for writing
+````
+
+### Names: what the person's own answer waits for
+
+````text
+waits for a {tool} call to end
+waits for a check to end
 ````
 
 ### For a maintainer: each review kept, by scripts/reviews.py

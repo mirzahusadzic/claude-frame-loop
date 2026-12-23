@@ -402,8 +402,9 @@ class Scene:
         """The band's own write at the person's press: `approve` or `switch` run, and the word it answers kept as the
         band keeps it in the host's store."""
         code, said = self.approving(*argv[1:]) if argv[0] == "approve" else self.by_hand(*argv)
-        if code == 0:
-            self.word = said.get("word", self.word)
+        word = said.get("word") if code == 0 else None
+        if word is not None:  # a switch's own half alone: another hand may have written the other since the last look
+            self.word = {**self.word, "switch": word["switch"]} if argv[0] == "switch" and self.word else word
         return said
 
     def look(self, word=None):

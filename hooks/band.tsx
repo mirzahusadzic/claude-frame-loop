@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, digestsOf, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, rulesOf, saidOf, sameDigests, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, digestsOf, waitFor, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, rulesOf, saidOf, sameDigests, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
@@ -10,7 +10,8 @@ import { changeTold, EMPTY, held, INPUT, paneKey, pickerLine, pickerTold, replac
 import type { Effect, Event } from './band/picker'
 import { closingOf, fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
-import type { Open, Picker, Seat } from '../types'
+import { answeredBy, untilWritten } from './band/waits'
+import type { Answer, Open, Picker, Seat } from '../types'
 
 // The shell: host events into the picker's events, its effects carried out, the picker drawn in a pane of its own and
 // the line in the band above the prompt. What it decides is in hooks/band/, plain functions; the Python side, run
@@ -56,6 +57,8 @@ const witnessed = atom({ plugin: 'frame-loop', key: 'witness' } as const, { line
 // Each block a turn's end drew in the transcript, its lines by the id its row was placed under: kept in the session's
 // state, so a reload of the module draws them still.
 const blocks = atom({ plugin: 'frame-loop', key: 'blocks' } as const, {} as Record<string, string[]>)
+// The person's answers that wait to be written, kept by the host so a reload of the module takes them up again.
+const answers = atom({ plugin: 'frame-loop', key: 'answers' } as const, {} as Record<string, Answer>, { shape: 'answers-1' })
 // The blocks this module placed, read by its render at once; and the module's load, so an id is never one placed
 // before a reload, whose row stands still.
 const placedHere = { rows: new Map<string, string[]>(), size_: 0 }
@@ -69,9 +72,11 @@ const KEPT = 'kept-digests:'
 type $ = EngineInterface
 
 // The machine folder as `where` named it, or why it could not be asked, and the one ask in flight:
-// asked once, and again only while unknown. A reload of the module asks again. `project` is the project's folder
-// name, the head of the picker's path.
+// asked once, and again only while unknown or where the session's root moved since, as by the host's /cd. A reload of
+// the module asks again. `project` is the project's folder name, the head of the picker's path, and `rootAt` the root
+// it was asked from.
 let folder = ''
+let rootAt = ''
 let whyNot = ''
 let project = ''
 let asking: Promise<string> | null = null
@@ -92,10 +97,10 @@ let ring = ''
 let band = 0
 let draws = 0
 
-const run = async ($: $, verb: string, args: string[] = [], timeoutMs = 60000, stdin?: string): Promise<Ran> => {
+const run = async ($: $, verb: string, args: string[] = [], timeoutMs = 60000, stdin?: string, root?: string): Promise<Ran> => {
   try {
     const env = await $.process.hookEnv()
-    const init = { cwd: await $.session.root(), env, timeoutMs, ...(stdin === undefined ? {} : { stdin }) }
+    const init = { cwd: root || (await $.session.root()), env, timeoutMs, ...(stdin === undefined ? {} : { stdin }) }
     return await $.process.run(argvOf($.plugin.root, verb, args), init)
   } catch (err) {
     return { exitCode: 1, stdout: '', stderr: String(err) }
@@ -104,12 +109,17 @@ const run = async ($: $, verb: string, args: string[] = [], timeoutMs = 60000, s
 // The rules a ledger is held to, as `where` answered them: the propose tool's description carries them.
 let rules = ''
 const WHERE_WAIT = 5000 // how long a session's start waits for them before it registers the band's own words alone
+const nameOf = (root: string) => root.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? ''
 const where = async ($: $): Promise<string> => {
-  asking ??= run($, 'where', [], 15000).then(async ran => {
+  const root = await $.session.root()
+  if (root !== rootAt) asking = null
+  rootAt = root
+  asking ??= run($, 'where', [], 15000, undefined, root).then(ran => {
+    if (root !== rootAt) return asking ?? folder // moved again meanwhile: the newer ask answers
     folder = whereOf(ran)
     rules = rulesOf(ran)
     whyNot = folder ? '' : saidOf(ran, 'where') // the refusal's own sentence, in the one shape of a fault
-    project = (await $.session.root()).replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? ''
+    project = nameOf(root)
     return folder
   })
   const found = await asking
@@ -127,6 +137,9 @@ const taken = async ($: $) => {
   if (onNext) reask = (await read($, picker)).open?.check === 'off'
   onNext = false
 }
+// The folder as known, asked again only where the session's root moved since: no word of one project is then kept or
+// looked with under another's.
+const here = async ($: $): Promise<string> => (rootAt && (await $.session.root()) !== rootAt ? where($) : folder)
 // A prompt that went in, as a submit answers it: no other hook dropped it.
 const entered = (done: unknown) => !(done !== null && typeof done === 'object' && 'drop' in done)
 // A proposal as the picker shows it, through `show`: what the Python side read, and the digests it read it by.
@@ -152,28 +165,77 @@ const inTurn = <T,>(fn: () => Promise<T>): Promise<T> => {
   wordTurn = next.catch(() => undefined)
   return next
 }
-const keep = async ($: $, ran: Ran) => {
+const keep = async ($: $, ran: Ran, at: string) => {
   const w = wordOf(ran)
-  if (w && folder) await $.store.set(`${WORD}${folder}`, w)
+  if (w && at) await $.store.set(`${WORD}${at}`, w)
 }
-const wordHeld = async ($: $): Promise<Word> => {
-  const held = await $.store.get(`${WORD}${folder}`)
-  return isWord(held) ? held : firstWord($)
+// The word after a switch: its own half alone, so no approval another hand wrote since the last look is taken for theirs.
+const keepSwitch = async ($: $, ran: Ran, at: string, root: string) => {
+  const w = wordOf(ran)
+  if (w && at) await $.store.set(`${WORD}${at}`, { ...(await wordHeld($, at, root)), switch: w.switch })
+}
+const answeredAlone = (all: Record<string, Answer>, verb: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== verb))
+// The person's own on, off or filters answer, written at once or, while a call is out, as soon as it has ended, in the
+// project it was typed in. While it waits the host keeps it, and `held` is one a reload of the module found there; asked
+// again it says when it was given, so the writer lets it go where the person gave a newer one in another window.
+const handed = async ($: $, verb: string, to: string, held?: Answer): Promise<Ran> => {
+  const at = await here($)
+  const mine = held ?? { to, at: await $.clock.now(), root: rootAt, folder: at }
+  let again = !!held
+  const write = (stands: () => boolean) => inTurn(async () => {
+    if (!stands()) return null
+    const wrote = await run($, verb, [to, ...(again ? ['--given', String(mine.at / 1000)] : [])], 15000, undefined, mine.root)
+    again = true
+    await keepSwitch($, wrote, mine.folder, mine.root) // an answer to filters gives no word
+    await update($, answers, all => (waitFor(wrote) ? { ...all, [verb]: mine } : answeredAlone(all, verb)))
+    return wrote
+  })
+  const pause = () => $.clock.sleep(WAIT_AGAIN_MS)
+  return (await untilWritten(verb, write, pause, late => landed($, verb, late, mine))) as Ran // the first try always writes
+}
+// An answer that waited, carried out since: the transcript says so, with the project's name where the session has left it.
+const landed = async ($: $, verb: string, ran: Ran, mine: Answer) => {
+  if (verb !== 'switch') return
+  const home = mine.folder === (await here($))
+  if (home) await switchedTo($, ran)
+  $.ui.log(answered(home ? saidOf(ran, verb) : `${saidOf(ran, verb)} · ${nameOf(mine.root)}`))
+}
+// What waited as the module was reloaded, taken up again.
+const takenUp = async ($: $) => {
+  for (const [verb, held] of Object.entries(await read($, answers))) {
+    const ran = await handed($, verb, held.to, held)
+    if (!waitFor(ran)) await landed($, verb, ran, held)
+  }
+}
+// The check switched by the person's own hand: a switch writes no live file, so the line is asked again and no surface
+// keeps the old state, and a picker open is read again, never under the writer.
+const switchedTo = async ($: $, ran: Ran) => {
+  if (ran.exitCode !== 0) return
+  const was = onNext
+  onNext = switchOf(ran) === 'on' // as it stands now: a newer answer of theirs may have been written since
+  lastLive = ASK_AGAIN
+  await tick($)
+  const o = (await read($, picker)).open
+  if (o && !o.changed && !o.writing) await refresh($, o, was !== onNext)
+}
+const wordHeld = async ($: $, at = folder, root = rootAt): Promise<Word> => {
+  const held = await $.store.get(`${WORD}${at}`)
+  return isWord(held) ? held : firstWord($, at, root)
 }
 // A word taken afresh, as a band that has kept nothing for a folder takes one.
-const firstWord = async ($: $): Promise<Word> => {
-  const read = await run($, 'look', [], 15000, '')
-  const was = await $.store.get(`${KEPT}${folder}`)
+const firstWord = async ($: $, at = folder, root = rootAt): Promise<Word> => {
+  const read = await run($, 'look', [], 15000, '', root)
+  const was = await $.store.get(`${KEPT}${at}`)
   const now = digestsOf(read)
   const taken = now && was !== undefined && sameDigests(was, now) ? (wordOf(read, 'copies') ?? NOTHING) : NOTHING
-  await $.store.set(`${WORD}${folder}`, taken)
+  await $.store.set(`${WORD}${at}`, taken)
   return taken
 }
 // Each look also names the proposals the picker holds, none of them approved, so the turn's end can tell work done
 // while one waits.
 const LOOK_TRIES = 5 // a look the watch's lock refused, asked again so many times
 const LOOK_WAIT = 200 // milliseconds apart
-const look = async ($: $): Promise<string> => (folder ? inTurn(() => lookNow($)) : '')
+const look = async ($: $): Promise<string> => inTurn(async () => ((await here($)) ? lookNow($) : ''))
 const lookNow = async ($: $): Promise<string> => {
   const session = await $.session.id()
   const waiting = isPlain(session) ? ['--session', session, '--waiting', held(await read($, picker)).join(',')] : []
@@ -327,14 +389,18 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
     if (entered(await $.prompt.submit({ text: [fx.text, ...told].join('\n') }))) await taken($) // its hook takes the switch
   }
   if (fx.kind === 'decline') {
-    if (fx.unfiltered) await run($, 'filters', ['off'])
+    if (fx.unfiltered) await handed($, 'filters', 'off')
     await sendDeclined($, fx.text)
   }
   if (fx.kind === 'approve') {
     const held = (await read($, picker)).open
     const ran = await inTurn(async () => {
-      const wrote = await run($, 'approve', fx.args)
-      await keep($, wrote)
+      const at = await here($), wrote = await run($, 'approve', fx.args, 60000, undefined, rootAt)
+      if (wrote.exitCode === 0 && fx.args.includes('--filters')) { // a no that waits is let go
+        answeredBy('filters')
+        await update($, answers, all => answeredAlone(all, 'filters'))
+      }
+      await keep($, wrote, at)
       return wrote
     })
     const again = againOf(ran), anew = again ? await show($, again) : null // its plan moved: shown as built on it now
@@ -530,7 +596,7 @@ let stoppedHere = false // the person's off stopped the check that runs: it has 
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
 const tick = async ($: $) => {
-  if (!folder) return
+  if (!(await here($))) return
   const id = await $.session.id()
   const held = isPlain(id, windowsNow()) ? await $.fs.read(pathOf(folder, 'live', `${id}.json`)).catch(() => '') : ''
   if (held !== lastLive || askAgain(lineOf(await read($, live)), await seconds($), askedAt)) {
@@ -628,6 +694,7 @@ export const register: Register = on => {
     await $.tool.register({ name: 'amend', description: LABELS.amendTool, inputSchema: AMEND_SCHEMA, isDeferred: false }).catch(() => undefined)
     await $.command.register({ name: 'frame-loop', description: LABELS.command, argumentHint: '[on|off]' })
     $.clock.every(1000, () => tick($))
+    void takenUp($).catch(() => undefined)
     return next(e)
   })
 
@@ -774,20 +841,9 @@ export const register: Register = on => {
         await run($, 'stop', [await $.session.id()], 15000)
         await Promise.race([ended, $.clock.sleep(8000)])
       }
-      const ran = await inTurn(async () => {
-        const wrote = await run($, 'switch', [c.to], 15000)
-        await keep($, wrote)
-        return wrote
-      })
-      const was = onNext
-      if (ran.exitCode === 0) { // a switch writes no live file, so the line is asked again: no surface keeps the old state
-        onNext = c.to === 'on'
-        lastLive = ASK_AGAIN
-        await tick($)
-      }
-      const o = (await read($, picker)).open
-      if (ran.exitCode === 0 && o && !o.changed && !o.writing) await refresh($, o, was !== onNext) // never under the writer
-      return { text: answered(saidOf(ran, 'switch')) }
+      const ran = await handed($, 'switch', c.to)
+      await switchedTo($, ran)
+      return { text: answered(waitFor(ran) || saidOf(ran, 'switch')) }
     }
     await tick($)
     let l = lineOf(await read($, live))

@@ -4,20 +4,30 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import io
 import json
+import time
 import unittest
 from unittest import mock
 
 from scene import C, Scene, entry, lay, plan
 
 from frameloop import __main__ as command
-from frameloop import claims, hooks, ledger, machine, proposal, watch, words, work
+from frameloop import claims, hooks, host, ledger, machine, proposal, watch, words, work
 
 
-def _called(func, *args, **given):
-    """A command function called as its verb calls it, with its printed answer read back as JSON."""
+def _called(func, *args, tty=False, **given):
+    """A command function called as its verb calls it, with its printed answer read back as JSON; `tty`, typed at a
+    terminal."""
     with mock.patch.object(command.sys, "stdout", io.StringIO()) as out:
+        out.isatty = lambda: tty
         code = func(*args, **given)
     return code, json.loads(out.getvalue())
+
+
+def paused(during):
+    """Every pause of an answer that waits at a terminal is `during` in its place; any other of the process, as the
+    wait for a git child to end, stays a pause."""
+    kept = time.sleep
+    return mock.patch.object(time, "sleep", lambda s: during() if s == command.HAND_SECONDS else kept(s))
 
 
 class CliEdgeTests(unittest.TestCase):
@@ -59,9 +69,10 @@ class CliEdgeTests(unittest.TestCase):
             mock.patch.object(command, "_out", return_value=None),
             mock.patch.object(machine, "set_switch", side_effect=machine.Locked()),
         ):
+            waits = "frame-loop: switch on · waits for a check to end"
             self.assertEqual(
                 _called(command.switch, True),
-                (1, {"switch": "off", "said": words.hand_locked("switch")}),
+                (1, {"switch": "off", "said": words.hand_locked("switch"), "busy": True, "waits": waits}),
             )
         self.assertFalse(machine.reading_on(scene.where))
 
@@ -72,10 +83,87 @@ class CliEdgeTests(unittest.TestCase):
             mock.patch.object(command, "_out", return_value=None),
             mock.patch.object(machine, "set_filters", side_effect=machine.Locked()),
         ):
+            waits = "frame-loop: filters on · waits for a check to end"
             self.assertEqual(
-                _called(command.filters, True), (1, {"filters": "off", "said": words.hand_locked("filters")})
+                _called(command.filters, True),
+                (1, {"filters": "off", "said": words.hand_locked("filters"), "busy": True, "waits": waits}),
             )
         self.assertFalse(machine.filters_on(scene.where))
+
+    def test_an_answer_typed_at_a_terminal_waits_there_until_the_call_has_ended(self):
+        scene = Scene(self)
+        call = {"tool_name": "Bash", "tool_use_id": "out", "tool_input": {}}
+        for verb, write, stands in (
+            ("filters", command.filters, machine.filters_on),
+            ("switch", command.switch, machine.reading_on),
+        ):
+            scene.hook("PreToolUse", **call)
+            said, pauses = io.StringIO(), iter([lambda: None, lambda: scene.hook("PostToolUse", **call)])
+            with (
+                self.subTest(verb),
+                mock.patch.object(command, "_project", return_value=(scene.project, None)),
+                mock.patch.object(command.sys, "stderr", said),
+                paused(lambda: next(pauses)()),  # noqa: B023
+            ):
+                code, answer = _called(write, True, tty=True)
+                self.assertEqual((code, answer[verb]), (0, "on"))
+                self.assertEqual(said.getvalue(), f"frame-loop: {verb} on · waits for a Bash call to end\n")  # once
+                self.assertTrue(stands(scene.where))
+            scene.hook("PreToolUse", **call)
+            with (
+                mock.patch.object(command, "_project", return_value=(scene.project, None)),
+                mock.patch.object(command.sys, "stderr", io.StringIO()),
+                paused(mock.Mock(side_effect=KeyboardInterrupt)),  # they let it go
+            ):
+                code, answer = _called(write, False, tty=True)
+                self.assertEqual((code, answer[verb], answer["said"]), (1, "on", words.during_call(verb, "Bash")))
+            scene.hook("PostToolUse", **call)
+
+    def test_an_older_answer_that_waited_never_undoes_a_newer_one_from_another_window(self):
+        call = {"tool_name": "Bash", "tool_use_id": "out", "tool_input": {}}
+        for verb, stands in (("switch", machine.reading_on), ("filters", machine.filters_written)):
+            scene = Scene(self)
+            typed = time.time()
+            scene.hook("PreToolUse", **call)
+            self.assertTrue(scene.by_hand(verb, "on")[1]["busy"])  # one window's on waits for the call
+            scene.hook("PostToolUse", **call)
+            self.assertEqual(scene.by_hand(verb, "off")[0], 0)  # the other's off, given after it
+            code, said = scene.by_hand(verb, "on", "--given", str(typed))
+            with self.subTest(verb):
+                off = words.switched(False) if verb == "switch" else words.filters(False)
+                self.assertEqual((code, said), (0, {verb: "off", "said": off}))  # how it stands, and no word to keep
+                self.assertFalse(stands(scene.where))
+
+    def test_the_newer_of_two_answers_that_both_waited_stands_whichever_is_written_first(self):
+        scene = Scene(self)
+        older, newer = time.time() - 9, time.time() - 5
+        self.assertEqual(scene.by_hand("switch", "on", "--given", str(older))[1]["switch"], "on")
+        self.assertEqual(scene.by_hand("switch", "off", "--given", str(newer))[1]["switch"], "off")
+        self.assertEqual(scene.by_hand("switch", "on", "--given", str(older))[1]["switch"], "off")
+        self.assertFalse(machine.reading_on(scene.where))
+        self.assertEqual(scene.by_hand("switch", "on")[1]["switch"], "on")  # typed now, it is the newest
+
+    def test_an_answer_with_no_moment_that_reads_is_no_answer(self):
+        scene = Scene(self)
+        for given in (["--given"], ["--given", "soon"], ["--given", "nan"], ["--at", "5"]):
+            with self.subTest(given):
+                self.assertEqual(scene.by_hand("switch", "on", *given)[0], 2)
+        self.assertFalse(machine.reading_on(scene.where))
+
+    @unittest.skipIf(host.WINDOWS, "a link stands for a lock nobody can open")
+    def test_a_lock_that_cannot_be_opened_is_told_and_nothing_waits_for_it(self):
+        scene = Scene(self)
+        held = scene.propose(plan())["id"]
+        lock = scene.where / machine.LOCK
+        lock.unlink(missing_ok=True)
+        lock.symlink_to(scene.where / "elsewhere")
+        why = "refused · watch.lock cannot be opened for writing"
+        for verb in ("switch", "filters"):
+            with self.subTest(verb):
+                said = {verb: "off", "said": f"frame-loop: {verb} · {why}"}
+                self.assertEqual(scene.by_hand(verb, "on"), (1, said))
+        code, said = scene.approving(held, "--ticked", "0")
+        self.assertEqual((code, said), (1, {"written": [], "approved": 0, "said": f"frame-loop: approve · {why}"}))
 
     def test_propose_keeps_a_plan_where_a_filter_is_not_trusted(self):
         scene = Scene(self)

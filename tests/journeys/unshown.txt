@@ -342,6 +342,9 @@ would be left out · {fault} · test_proposal.BoundTests
 the check it changes is no longer in the plan · unassigned
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
+watch.lock cannot be opened for writing · test_cli_edges.CliEdgeTests
+waits for a {tool} call to end · test_cli_edges.CliEdgeTests
+waits for a check to end · test_cli_edges.CliEdgeTests
 REVIEW_INSTRUCTION · unassigned
 check on from next prompt · view.spec.ts › switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt
 New · view.spec.ts › the title counts what a revision adds, revises and carries, and a fresh plan counts none

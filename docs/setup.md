@@ -101,7 +101,8 @@ list --json` gives the plugin's folder as its `installPath`.
 - **`hooks/hand.sh status`** prints the frame whole: each row the frame holds now with its state, and each check. What is retired to `.frame/retired/` is not listed.
 - **`hooks/hand.sh filters on` or `off`** trusts or refuses the project's Git filters, as your answer in the picker
   does (see [trust](trust.md#n34)).
-  Once trusted, Git filters still run at each snapshot, even with the check off.
+  Once trusted, Git filters still run at each snapshot, even with the check off. Typed while a call is out, it waits in
+  your terminal until the call has ended.
 - **`hooks/hand.sh where`** names the project's machine folder.
 - **Approving and switching are the picker's and `/frame-loop`'s.** `hooks/hand.sh approve` and `switch`, which the
   band calls, write them too where you run them yourself, outside a call; frame-loop puts back a write of your ticks

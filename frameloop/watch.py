@@ -203,14 +203,28 @@ class CallOut(Exception):
     """A call is out on this machine, of any session, as the person's own hand would write: nothing is written."""
 
 
-def hand(where: Path, write, project: Optional[Path] = None, strict: bool = False, journal: bool = False):
+class Answered(Exception):
+    """The person gave a newer answer than the one that waited to be written: nothing is written, and theirs stands."""
+
+
+def hand(
+    where: Path,
+    write,
+    project: Optional[Path] = None,
+    strict: bool = False,
+    journal: bool = False,
+    answer: str = "",
+    given: Optional[float] = None,
+):
     """The person's own hand writes, by `write`, which gives a Wrote, and records the write in the same hold of the
     lock: what it wrote, as each file then stands (a frame file by its path in `project`), what it ticked or switched,
     and the calls out at that moment, of any session. It takes nothing as the person's itself; the hooks do. Gives
     the write's result; raises machine.Locked before anything is written. `strict`, as the command line writes, raises
     CallOut with the tool of a call out instead, as the hold of the lock finds one: a call that began after the command
     line looked writes nothing either, so the band never keeps a word written in a call. With no `write`, it finishes
-    or drops an approval journal it finds; an approval writes with `journal`, beside the entry that seals it."""
+    or drops an approval journal it finds; an approval writes with `journal`, beside the entry that seals it. `given`,
+    when the person gave an `answer`, the switch or the filters, that has waited since: Answered is raised, and
+    nothing written, where they gave a newer one."""
     from frameloop import proposal as writer
 
     with machine._locked(where):
@@ -254,6 +268,8 @@ def hand(where: Path, write, project: Optional[Path] = None, strict: bool = Fals
             writer.drop_journal(where)
         if write is None:
             return None
+        if given is not None and _answered_since(held, answer, given):
+            raise Answered()
         if strict and held["calls"]:
             raise CallOut(str(next(iter(held["calls"].values())).get("tool") or ""))
         done = write()
@@ -277,6 +293,7 @@ def hand(where: Path, write, project: Optional[Path] = None, strict: bool = Fals
             "during": sorted(held["calls"]),
             **({"journal": cut["id"], "journal-digest": digest} if cut else {}),
             "at": cut["at"] if cut else time.time(),
+            **({} if given is None else {"given": given}),
         }
         _append(held, entry)
         _write(where, held)
@@ -550,6 +567,18 @@ def own(where: Path, name: str, data: Optional[bytes] = None, strict: bool = Fal
         return not strict
     found = hashlib.sha256(data).hexdigest() if data is not None else _content(where, name)
     return found is not None and held[CONTENT].get(name) == found
+
+
+def _answered_since(held: dict, answer: str, given: float) -> bool:
+    """Whether the person's own hand wrote this answer, the switch or the filters, in one they gave after `given`: by
+    when they gave it, where it waited, else by when it was written."""
+    return any(
+        entry["by"] == "hand"
+        and entry.get(answer) in ("on", "off")
+        and not entry.get("look")
+        and entry.get("given", entry.get("at", 0)) > given
+        for entry in held["chain"].values()
+    )
 
 
 def switched_since(where: Path, at) -> bool:

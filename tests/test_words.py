@@ -87,6 +87,7 @@ class WordsTests(unittest.TestCase):
             *(words.NEXT_ACT.format(state=state, act=act) for state, act in words.NEXT_ACTS),  # the next-act table
             *words.APPROVE_WHY.values(),  # the names a refusal is made of
             *words.HAND_WHY.values(),
+            *words.HAND_WAITS.values(),
             *words.MARKER_WHY.values(),
             *words.NOT_READ_STATES.values(),
         ]

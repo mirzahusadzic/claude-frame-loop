@@ -107,11 +107,15 @@ export type Seat = { id: string; seat: '' | 'shown' | 'unheld' | 'undrawn' | 'aw
 // The prompt the band gave for the person's request, by session and that request: the digest `propose` answered.
 export type Laid = { session: string; asked: string; laid: string }
 
+// The person's own on, off or filters answers that wait to be written, by their verb: the newest of each, when it was
+// given, and the project it was typed in, by its root and its machine folder.
+export type Answer = { to: string; at: number; root: string; folder: string }
+
 declare module 'claude-code' {
   interface PluginState {
     'frame-loop': {
       picker: Shaped<Picker>; live: string; witness: Shaped<Witness>; beat: number; asked: string; drafted: boolean; seat: Shaped<Seat>
-      laid: Shaped<Laid>; fresh: boolean; approvedAsked: string; blocks: Record<string, string[]>
+      laid: Shaped<Laid>; fresh: boolean; approvedAsked: string; blocks: Record<string, string[]>; answers: Shaped<Record<string, Answer>>
     }
   }
 }

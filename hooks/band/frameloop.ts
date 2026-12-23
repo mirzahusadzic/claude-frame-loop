@@ -29,6 +29,11 @@ export const waitsOf = (ran: Ran): boolean => {
     return false
   }
 }
+// The switch as the hand's answer says it stands.
+export const switchOf = (ran: Ran): string => str(parsed(ran)?.switch)
+// What the person's answer waits for, as the hand says it, where only a call out or the lock kept it from being
+// written; '' where it is written, or refused for good.
+export const waitFor = (ran: Ran): string => (ran.exitCode === 1 && parsed(ran)?.busy === true ? str(parsed(ran)?.waits) : '')
 export const argvOf = (root: string, verb: string, args: readonly string[] = [], windows = windowsNow()) =>
   [...(windows ? ['bash'] : []), pathOf(root, 'hooks', 'hand.sh'), verb, ...args]
 

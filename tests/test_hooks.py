@@ -571,7 +571,16 @@ class TrustTests(unittest.TestCase):
             (1, {"written": [], "approved": 0, "said": words.during_call("approve", "Bash"), "busy": True}),
         )
         self.assertEqual(
-            scene.by_hand("switch", "on"), (1, {"switch": "off", "said": words.during_call("switch", "Bash")})
+            scene.by_hand("switch", "on"),
+            (
+                1,
+                {
+                    "switch": "off",
+                    "said": words.during_call("switch", "Bash"),
+                    "busy": True,  # the band keeps it, and asks again until it is written
+                    "waits": "frame-loop: switch on · waits for a Bash call to end",
+                },
+            ),
         )
         self.assertFalse((scene.project / ".frame").exists())
         scene.hook("PostToolUse", tool_name="Bash", tool_use_id="out", tool_input={})

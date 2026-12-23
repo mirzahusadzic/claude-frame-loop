@@ -155,7 +155,7 @@ These keep [your ticks and your switch](docs/trust.md#n29) and [your word put ba
 - **The writers,** `proposal.tick`, `machine.approve`, `machine.set_switch` and `machine.set_filters`, are called by the command line alone, and each write is recorded in the watch (`watch.hand`).
 - **Where they refuse.** `approve`, `switch` and `filters` refuse inside a hook, which marks every command it runs with `FRAME_LOOP_IN_HOOK`, and while a call is out, looked for again under the watch's lock (`watch.hand` with `strict`). A check's command is a call out while it runs (`watch.commanding`), so one that takes the mark out of what it starts writes nothing either.
 - **A call let go.** A call whose later hook never comes is let go as its turn ends, or after `watch.CALL_SECONDS` for an agent's (`watch.AGENTS`).
-- **The word.** The band keeps the text of `approved.json` and the switch under `word:<folder>` in the host's store, as `approve` and `switch` answer it. It looks as a session starts, at each prompt, before each turn's end hook and as each main turn completes.
+- **The word.** The band keeps the text of `approved.json` and the switch under `word:<folder>` in the host's store, as `approve` answers it, and the switch's half alone as `switch` does (`band.tsx`'s `keepSwitch`). It looks as a session starts, at each prompt, before each turn's end hook and as each main turn completes.
 - **A look** waits for any write of the band's own under way (`band.tsx`'s `inTurn`), then puts back each copy that differs from the word, never the watch's record, and tells which (`words.restored`). The record heals only through a hook's recorded hand, the band's look, or an anchor the watch can still check.
 - **A look the lock refuses,** as a hook's write holds it a moment, is asked again `LOOK_TRIES` times, `LOOK_WAIT` apart (`band.tsx`, the `look` verb's `locked`). One still refused tells no one, as the next look puts back what it would.
 - **A first look** takes the copies as the word only where the digests under `kept-digests:<folder>` are theirs; else the word is nothing, and the copies are emptied.
@@ -174,6 +174,16 @@ These keep [only what you ticked is run](docs/checking.md#n14): the watch decide
 - **Off by default.** A switch absent or not read as `on` is off, and so is filter trust (`machine.SWITCH_TEXT`).
 - **A plan retired by either tool** is retired here too: the rows and holds of each plan beside the frame under `claims.RETIRED` leave the sets drift is read against, at a turn's end and at an approval alike (`claims.retired_rows`, `approval.less_retired`). While every plan of the root waits apart, no work is told outside the plan, nor counted by the band or the status (`hooks._all_apart`, `hooks._holes`).
 - **A plan approved elsewhere.** A plan of the root the approval record names nowhere, by a row's words in its set or a tick, waits apart (`approval.unnamed`, `hooks._apart`), and no approval here takes it into its set. Every reader sees the tree without it, so it is not counted, finished or in the way of ready, and `words.APPROVED_APART` tells it once as a standing fault.
+
+#### An answer that waits
+
+These keep [an on or off typed while a call is out](docs/checking.md#n25) until it can be written, and only where and while it is the person's newest.
+
+- **An answer that waits.** Refused for a call out or the lock alone, `switch` and `filters` answer `busy` with `waits`, what it waits for (`__main__._by_hand`). The band keeps the person's answer, the newest by each verb, and asks again every `WAIT_AGAIN_MS` until it is written (`waits.ts`, `band.tsx`'s `handed`), and at a terminal the verb waits itself.
+- **A lock that cannot be opened** at all makes nothing wait, as no wait would ever have it (`machine.Unopened`, `words.hand_unopened`).
+- **An older answer never undoes a newer one.** One asked again carries `--given`, when the person gave it, which the hand's entry in the watch keeps as `given`. Where they gave a later one, from any window, `watch.hand` raises `Answered`, and the answer says how it stands, with no `word`.
+- **An answer is its project's,** written from the root it was typed in, its word kept under that folder. The band asks `where` again once the session's root moved, so no look takes one project's word to another (`band.tsx`'s `here`).
+- **Kept over a reload.** What waits stands in the `answers` atom, which the module takes up as it starts (`takenUp`), and ends with the session.
 
 #### What leaves the machine
 
@@ -614,12 +624,12 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 
 | Verb | Takes, and answers |
 | --- | --- |
-| `where` | `{"folder", "rules"}`, the machine folder's path and the rules a ledger is held to (`words.lay_rules`); outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered. |
+| `where` | `{"folder", "rules"}`, the machine folder's path and the rules a ledger is held to (`words.lay_rules`); outside a git repository `{"folder": null, "said"}`. Asked as a session starts, and again only while unanswered or once the session's root moved. |
 | `amend <file>` | A check's handle, a reason and a command. The plan rebuilt around that one change and kept as `proposals/<id>.json`, answered as `propose` answers; the same amend sent again answers the proposal it made. |
 | `propose <draft>` | A ledger. A title alone, unlaid, `{"lay", "laid", "said"}`; else the plan built and kept as `proposals/<id>.json`, and `{"id", "path", "faults", "said"}`, `id` and `path` null where nothing was kept, with `rules` and `laid` beside the faults of one sent unlaid. |
 | `show <id or path>` | `{"proposal", "shown", "check", "settled", "leaves", "revision", "beside", "filters"}`: the proposal, its bytes' digest, the switch (`__main__.check_on`), `proposal.settled`, the rows it would leave (`proposal.leaving`), what it revises (`proposal.revision`), and what the picker asks beside its rows: the open plans it would join and the Git filters nobody answered for. |
 | `approve <id or path> --ticked <n,…> --shown <digests> [--beside <n>] [--filters off\|<commands>]` | Writes and ticks the items, only where the files are the bytes `--shown` names, and answers `{"written", "approved", "said", "word"}`; refused while a call is out or the lock held, it adds `busy`, and the picker's OK waits. A yes to filters is the JSON list of the commands shown; an amend whose plan moved is answered as `amend` answers, with exit code 1. |
-| `switch on\|off`, `filters on\|off` | `{"switch", "said", "word"}` and `{"filters", "said"}`. |
+| `switch on\|off [--given <seconds>]`, `filters on\|off [--given <seconds>]` | `{"switch", "said", "word"}` and `{"filters", "said"}`; refused while a call is out or the lock held, each adds `busy` and `waits`, what the person reads of an answer that waits. |
 | `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`; with nothing, `{"copies", "digests"}`, writing nothing. |
 | `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts", "faults", "tasks", "check", "waits"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither, and `check`, the person's own switch at once, is said only where there is no row (`__main__._check_said`). |
 | `stop <session id>` | `{"stopping"}`: where the session's check runs behind the prompt, the mark it halts at as at the person's off; never refused while a call is out. |
@@ -758,6 +768,7 @@ Which file holds what, and the names to look for.
 | `hooks/band/view.ts` | What the picker shows: `paneScreen`, `groupRows`, `groupCount`, `groupsOf`, `fit`, `pageTo`, `heightOf`, `plain`. |
 | `hooks/band/cells.ts` | Text measured in a terminal's cells: `cells`, `chars`, `tailIn`, `padTo`, and the table `frameloop/cells.py` holds too. |
 | `hooks/band/line.ts` | The line above the prompt, and the `/frame-loop` command. |
+| `hooks/band/waits.ts` | The person's on, off or filters answer that waits for a call to end, asked again until it is written. |
 | `hooks/band/frameloop.ts` | Each verb's arguments, and each answer and file read back. |
 | `hooks/band/labels.ts` | Every fixed word of the band, and the `propose` tool's schema. |
 | `types/index.d.ts` | The band's state, as the manifest names it. |

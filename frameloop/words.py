@@ -498,7 +498,7 @@ COMPOSED = frozenset(
     {
         *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "UNWRITTEN", "NOT_SHOWN"),
         "AMEND_STALE",
-        *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED"),
+        *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED", "HAND_UNOPENED"),
         *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_FAILED", "MARKER_UNWATCHED", "MARKER_NOT_ALONE"),
         *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
         *("NOT_CARRIED", "UNDECLARED_HOW"),
@@ -829,10 +829,18 @@ CHANGED_SINCE_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["changed"])
 NOT_TAKEN = APPROVE_REFUSED.format(why=APPROVE_WHY["left-out"])
 # The person's own hand, refused where it may not write, the verb as the thing and why a name of HAND_WHY.
 HAND_REFUSED = "frame-loop: {verb} · refused · {why}"
-HAND_WHY = {"hook": "inside a hook", "call": "a {tool} call is out", "lock": "lock held"}
+HAND_WHY = {
+    "hook": "inside a hook",
+    "call": "a {tool} call is out",
+    "lock": "lock held",
+    "unopened": "watch.lock cannot be opened for writing",
+}
+# What the person's answer waits for, where only that keeps it from being written: it is asked again until it is.
+HAND_WAITS = {"call": "waits for a {tool} call to end", "check": "waits for a check to end"}
 IN_HOOK = HAND_REFUSED.format(verb="{verb}", why=HAND_WHY["hook"])
 DURING_CALL = HAND_REFUSED.format(verb="{verb}", why=HAND_WHY["call"])
 HAND_LOCKED = HAND_REFUSED.format(verb="{verb}", why=HAND_WHY["lock"])
+HAND_UNOPENED = HAND_REFUSED.format(verb="{verb}", why=HAND_WHY["unopened"])
 SWITCHED = "frame-loop: check on"
 SWITCHED_OFF = "frame-loop: check off · commands still run"
 FILTERS_TRUSTED = "frame-loop: Git filters · trusted · snapshots run them"
@@ -843,7 +851,8 @@ OFF = "off"
 USAGE = (
     "usage: hooks/hand.sh propose <file> [--again] | amend <file> | approve <proposal> --ticked 0,2 "
     "--shown <digest> "
-    "| show <proposal> | switch on|off | filters on|off | status | where | line <session id> "
+    "| show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | status | where "
+    "| line <session id> "
     "| look [--session <id> --waiting <ids>] | contract check|canon <frame file>"
 )
 WORD_SET_ASIDE = "frame-loop: approvals and switch · kept by an earlier release · start afresh · check off"
@@ -852,7 +861,7 @@ WORD_SET_ASIDE = "frame-loop: approvals and switch · kept by an earlier release
 RESTORED = "frame-loop: {things} · put back"
 FAULTS += (RESTORED, WORD_SET_ASIDE)
 FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, UNWRITTEN, NOT_SHOWN)
-FAULTS += (CHANGED_SINCE_SHOWN, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED)
+FAULTS += (CHANGED_SINCE_SHOWN, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED, HAND_UNOPENED)
 FAULTS += (AMEND_STALE,)
 FAULTS += (NOT_TAKEN,)
 
@@ -1125,6 +1134,7 @@ TOLD = (
     ),
     ("Names: why approve writes nothing", tuple(APPROVE_WHY.values())),
     ("Names: why the person's own hand is refused", tuple(HAND_WHY.values())),
+    ("Names: what the person's own answer waits for", tuple(HAND_WAITS.values())),
     (
         "For a maintainer: each review kept, by scripts/reviews.py",
         (REVIEWS_USAGE, REVIEWS_NONE, REVIEWS_HEAD, REVIEWS_ROW),
@@ -2090,12 +2100,23 @@ def during_call(verb: str, tool: str) -> str:
     return DURING_CALL.format(verb=verb, tool=inert(tool or "a tool"))
 
 
+def hand_waits(verb: str, answer: str, tool: Optional[str]) -> str:
+    """The person's answer that is written once a call has ended: the tool that runs, or None for a check of the
+    tool's own, by its command or a hook that writes."""
+    why = HAND_WAITS["check"] if tool is None else HAND_WAITS["call"].format(tool=inert(tool or "tool"))
+    return FAULT.format(thing=f"{verb} {answer}", reason=why)
+
+
 def in_hook(verb: str) -> str:
     return IN_HOOK.format(verb=verb)
 
 
 def hand_locked(verb: str) -> str:
     return HAND_LOCKED.format(verb=verb)
+
+
+def hand_unopened(verb: str) -> str:
+    return HAND_UNOPENED.format(verb=verb)
 
 
 def switched(on: bool) -> str:

@@ -15,6 +15,7 @@ const FOLDER = `${HOME}/.frame/claude/notes-0123456789abcdef`
 const UNITS = { seconds: '{n} s', minutes: '{n} m', both: '{m} m {n} s' }
 const DATA = `${HOME}/plugin-data`
 const ROOT = '/made-up/notes'
+const folderOf = (root: string) => (root === ROOT ? FOLDER : `${FOLDER}-${root.split('/').pop()}`) // each project's own
 const TOOL = 'mcp__frame-loop__propose'
 const BAND = {
   plugin: 'frame-loop', component: 'AbovePrompt', requestId: 'band',
@@ -64,6 +65,10 @@ type Given = {
   bare?: boolean // no conversation to place a row in, as a host with none
   waits?: boolean // `line` finds a prompt of the session waiting in its own hook for that check
   takes?: boolean // `show` answers the switch as the last prompt's hook took it, as the watch does, not as last written
+  calls?: () => string // what keeps the switch from being written now, a call that runs, or nothing
+  root?: () => string // the session's project root now, which the host's /cd moves; `where` answers a folder for each
+  newer?: 'on' | 'off' // the person's newer answer, from another window, which one that waited finds
+  left?: Record<string, unknown> // the answers that waited as the band's module was reloaded
   locked?: number // this many looks with a word are refused, as a hook's write holds the watch's lock a moment
 }
 // Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
@@ -83,6 +88,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
     refusing: given.refusing ?? '', // the sentence `propose` refuses with now, none where it keeps the ledger
     taken: given.check ?? 'on', // the switch as the last prompt's hook took it
+    answers: undefined as unknown, // the answers that wait, as the host keeps them
   }
   const inside = (path: string) => {
     if (path.startsWith('/made-up/')) return
@@ -107,6 +113,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     seen.order.push(argv[1] ?? '')
     const [, verb, ...args] = argv
     if (verb === 'where' && given.whereHangs) return new Promise(() => undefined)
+    if (verb === 'where' && given.root) return ok({ folder: folderOf((e.init as any).cwd) })
     if (verb === 'where') return given.aside ? ok({ folder: null, said: given.aside }, 1) : ok({ folder: FOLDER, ...(given.rules ? { rules: given.rules } : {}) })
     if (verb === 'propose') {
       const draft = JSON.parse(seen.files[args[0] ?? ''] ?? '{}') as Record<string, unknown>
@@ -149,6 +156,12 @@ const world = async ($: any, on: any, given: Given = {}) => {
     if (verb === 'filters') return ok({ filters: args[0], said: 'Git filters are not trusted.' })
     if (verb === 'stop') return ok({ stopping: true }) // the person's off, asked of the check behind the prompt
     if (verb === 'switch') {
+      const waits = given.calls?.() // what keeps the person's hand from writing now, as `_by_hand` says it
+      if (waits) return ok({ switch: seen.check, said: 'frame-loop: switch · refused · a Bash call is out', busy: true, waits }, 1)
+      if (given.newer && args.includes('--given')) {
+        seen.check = given.newer
+        return ok({ switch: given.newer, said: given.newer === 'on' ? 'frame-loop: The check is on.' : 'frame-loop: The check is off. Commands still run.' })
+      }
       seen.check = args[0] === 'on' ? 'on' : 'off'
       seen.copies = { ...seen.copies, switch: `${args[0]}\n` }
       return ok({ switch: args[0], said: args[0] === 'on' ? 'frame-loop: The check is on.' : 'frame-loop: The check is off. Commands still run.', word: seen.copies }) // as words.SWITCHED and SWITCHED_OFF
@@ -176,8 +189,17 @@ const world = async ($: any, on: any, given: Given = {}) => {
     stored.set(e.key, e.value)
     return { value: undefined }
   })
-  on('session.root', () => ({ value: ROOT }))
+  on('session.root', () => ({ value: given.root?.() ?? ROOT }))
   on('session.id', () => ({ value: 's1' }))
+  if (given.left) { // what the host kept of them over the reload, until the band writes them again
+    let kept: unknown = { shape: 'answers-1', value: given.left }
+    on('state.get', { plugin: 'frame-loop', key: 'answers' }, () => ({ value: { value: kept, version: 1 } }))
+    on('state.set', { plugin: 'frame-loop', key: 'answers' }, (_: unknown, e: { value: unknown }) => {
+      kept = e.value
+      seen.answers = e.value
+      return { value: { isSet: true, version: 1 } }
+    })
+  }
   on('tool.register', (_: unknown, e: { name: string; description: string }) => {
     seen.registered.push({ name: e.name, description: e.description })
     return { value: { tool: `mcp__frame-loop__${e.name}` } }
@@ -966,6 +988,92 @@ test('/frame-loop off runs the switch and shows its sentence; /frame-loop shows 
   expect(seen.ran.filter(each => each[1] === 'switch').at(-1)).toEqual([HAND, 'switch', 'off']) // the line asked after it
   const shown = await $.command.run(typed(''))
   expect(shown.text).toBe(`1 ${LABELS.counts.open} · 1 ${LABELS.flags.leftout[0]}\n${left}`) // never the routine sentence
+})
+
+test('/frame-loop off typed while a call runs waits for it, and is carried out and told by itself once it has ended', async ($, on) => {
+  const waits = 'frame-loop: switch off · waits for a Bash call to end'
+  let out = 2 // the hand's tries the call keeps from being written
+  const { seen, clock } = await world($, on, { check: 'on', calls: () => (out-- > 0 ? waits : '') })
+  const tries = () => seen.ran.filter(each => each[1] === 'switch').length
+  const said = await $.command.run(typed('off'))
+  expect(said.text).toBe(waits.replace('frame-loop: ', '')) // held, and never refused
+  expect([tries(), seen.check]).toEqual([1, 'on'])
+  await clock.advance(2000)
+  expect([tries(), seen.check]).toEqual([2, 'on']) // the call still runs
+  await clock.advance(2000)
+  expect([tries(), seen.check]).toEqual([3, 'off'])
+  expect(seen.logs.filter(line => line.includes('The check is off'))).toHaveLength(1)
+  await clock.advance(6000)
+  expect(tries()).toBe(3) // asked no more
+})
+
+// Two projects of one session, as the host's /cd moves it from the first to the second.
+const OTHER = '/made-up/other'
+const switches = (seen: any) => seen.ran.map((a: string[], n: number) => [a, seen.inits[n]?.cwd]).filter(([a]: any) => a[1] === 'switch')
+
+test('an answer that waits is written where it was typed, though the session has moved to another project', async ($, on) => {
+  let out = true, root = ROOT
+  const { seen, clock, stored } = await world($, on, { check: 'off', root: () => root, calls: () => (out ? 'frame-loop: switch on · waits for a Bash call to end' : '') })
+  await $.command.run(typed('on'))
+  root = OTHER
+  out = false
+  await clock.advance(2000)
+  expect(switches(seen).map(([, cwd]: any) => cwd)).toEqual([ROOT, ROOT])
+  expect(stored.get(`word:${folderOf(ROOT)}`)).toEqual(seen.copies) // the word is that project's
+  expect(stored.get(`word:${folderOf(OTHER)}`)).toBeUndefined()
+  expect(seen.logs.filter(l => l.includes('The check is on'))).toEqual([`The check is on. · ${ROOT.split('/').pop()}`]) // which project's
+})
+
+test('an on that waited for a call takes no approval into the word that another hand wrote in that call', async ($, on) => {
+  let out = true
+  const kept = { 'approved.json': 'theirs', switch: null }
+  const { seen, clock, stored } = await world($, on, { check: 'off', stored: { [`word:${FOLDER}`]: kept }, calls: () => (out ? 'frame-loop: switch on · waits for a Bash call to end' : '') })
+  await $.command.run(typed('on'))
+  seen.copies['approved.json'] = 'forged'
+  out = false
+  await clock.advance(2000)
+  expect(seen.check).toBe('on')
+  expect(stored.get(`word:${FOLDER}`)).toEqual({ 'approved.json': 'theirs', switch: 'on\n' })
+  await $.prompt.submit(said('and now?'))
+  expect(seen.copies['approved.json']).toBe('theirs') // the next look puts it back
+})
+
+test('an answer typed after the session moved, and each look since, take the word of the project it is in now', async ($, on) => {
+  let root = ROOT
+  const { seen, stored } = await world($, on, { check: 'off', root: () => root })
+  root = OTHER
+  await $.command.run(typed('on'))
+  expect(switches(seen).map(([, cwd]: any) => cwd)).toEqual([OTHER])
+  expect(stored.get(`word:${folderOf(OTHER)}`)).toEqual(seen.copies)
+  root = ROOT
+  await $.prompt.submit(said('and here?'))
+  expect(JSON.parse(seen.looks.filter(Boolean).at(-1)!)).toEqual({ 'approved.json': null, switch: null }) // its own, taken afresh, never the other's on
+})
+
+test('an answer that waited as the band was reloaded is taken up again, with when it was given', async ($, on) => {
+  const at = 1_700_000_000_000
+  const left = { switch: { to: 'on', at, root: ROOT, folder: FOLDER } }
+  let out = 1
+  const { seen, clock } = await world($, on, { check: 'off', left, calls: () => (out-- > 0 ? 'frame-loop: switch on · waits for a Bash call to end' : '') })
+  await clock.advance(4000)
+  expect(switches(seen).map(([a]: any) => a.slice(1))).toEqual(Array(2).fill(['switch', 'on', '--given', '1700000000']))
+  expect(seen.logs.filter(l => l.includes('The check is on'))).toHaveLength(1)
+  await clock.advance(4000)
+  expect(switches(seen)).toHaveLength(2) // written, and kept to be taken up no more
+  expect((seen.answers as any).value).toEqual({})
+})
+
+test('an older answer that finds a newer one says how the check stands, and keeps no word of its own', async ($, on) => {
+  let out = 1
+  const { seen, clock, stored } = await world($, on, { check: 'on', now: 1_700_000_000_000, calls: () => (out-- > 0 ? 'frame-loop: switch on · waits for a Bash call to end' : ''), newer: 'off' })
+  await $.command.run(typed('on'))
+  const word = stored.get(`word:${FOLDER}`)
+  await clock.advance(2000)
+  const again = switches(seen).at(-1)[0]
+  expect(again.slice(1)).toEqual(['switch', 'on', '--given', '1700000000'])
+  expect(seen.logs.filter(l => l.includes('The check is'))).toEqual(['The check is off. Commands still run.'])
+  expect(stored.get(`word:${FOLDER}`)).toEqual(word)
+  expect(seen.check).toBe('off')
 })
 
 test('/frame-loop on asks the line again, so the band says no more that the check is off', async ($, on) => {

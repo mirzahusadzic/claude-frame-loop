@@ -154,25 +154,26 @@ def approve(where: Path, digests: list[str], sets: Optional[dict] = None) -> Non
     watch.hand(where, write)
 
 
-def set_switch(where: Path, on: bool, strict: bool = False) -> None:
+def set_switch(where: Path, on: bool, strict: bool = False, given: Optional[float] = None) -> None:
+    """The check switched by the person's own hand; `given`, when they gave an answer that has waited since."""
     from frameloop import watch
 
     def write():
         write_whole(where / SWITCH, SWITCH_TEXT[on])
         return watch.Wrote(None, [SWITCH], switch=on)
 
-    watch.hand(where, write, strict=strict)
+    watch.hand(where, write, strict=strict, answer=SWITCH, given=given)
 
 
-def set_filters(where: Path, on: bool, strict: bool = False) -> None:
-    """The person's trust in the project's Git filters, written only by their own hand."""
+def set_filters(where: Path, on: bool, strict: bool = False, given: Optional[float] = None) -> None:
+    """The person's trust in the project's Git filters, written only by their own hand; `given` as for the switch."""
     from frameloop import watch
 
     def write():
         write_whole(where / FILTERS, SWITCH_TEXT[on])
         return watch.Wrote(None, [FILTERS], filters=on)
 
-    watch.hand(where, write, strict=strict)
+    watch.hand(where, write, strict=strict, answer=FILTERS, given=given)
 
 
 def copies(where: Path) -> dict:
@@ -872,7 +873,11 @@ def _digest(path: Path) -> Optional[str]:
 
 
 class Locked(Exception):
-    """The watch's lock could not be had in LOCK_SECONDS: another process holds it, or it is no plain file."""
+    """The watch's lock could not be had in LOCK_SECONDS: another process holds it."""
+
+
+class Unopened(Locked):
+    """The watch's lock cannot be opened at all, as where it is a link or not the person's: no wait ever has it."""
 
 
 _HELD = [0]  # how many holds of the watch's lock this process is inside, so what runs now never waits on its own
@@ -895,7 +900,7 @@ def _locked(where: Path, seconds: Optional[float] = None) -> Iterator[None]:
             with _folder(where, home()) as folder:
                 handle = host.open_lock(LOCK, dir_fd=folder)
     except OSError as error:
-        raise Locked() from error
+        raise Unopened() from error
     try:
         until = time.monotonic() + (LOCK_SECONDS if seconds is None else seconds)
         while True:
