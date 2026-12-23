@@ -439,6 +439,21 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
        "stdout": "{\"written\": [\"/made-up/shop/.frame/frame.json\"], \"approved\": 5, \"retired\": null, \"said\": \"I approved the plan: 2 tasks and 1 command.\\n  1  Notes are listed in the order they came.\\n  2  Notes can be exported.\", \"word\": {\"approved.json\": \"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"37332ecf4c9f740cb9db7d3289ee77ff083623a7e34f3fef9447f27071f5b6e0\\\",\\n  \\\"54d06aaff39e921e84e1c7ce3782aa2b05432172eede404d0d60a34eddcdf92e\\\",\\n  \\\"648e9908b75dbc18e7f8a4f5b2cbeda422280642ccdad45f48ee4ac72a513eec\\\",\\n  \\\"9bc28219c669c3022fa485262c6b9654400edfef654c7984a0b73c434ab450ee\\\",\\n  \\\"f6f0a6d635b55f7aa62c4d28297f565da33343d4c27dac490e918108e2e6cb31\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"Notes can be exported.\\\",\\n    \\\"The list keeps the order notes came in.\\\",\\n    \\\"Notes leave as files.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM11\\\"\\n       }\\n      ]\\n     },\\n     \\\"plan\\\": \\\"f00fe7a86528f285\\\"\\n    }\\n   ]\\n  }\\n }\\n}\\n\", \"switch\": \"on\\n\"}}\n"
       },
       "args": [
@@ -925,6 +940,21 @@ export const JOURNEYS: Record<string, any> = {
    },
    {
     "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
      {
       "answer": {
        "exitCode": 0,
@@ -1438,6 +1468,21 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
        "stdout": "{\"written\": [\"/made-up/shop/.frame/frame.json\"], \"approved\": 3, \"retired\": null, \"said\": \"I approved the plan: 1 task and 1 command.\\n  1  Notes are listed in the order they came.\", \"word\": {\"approved.json\": \"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"157032eead794c594b82cfe26b49f161a848b2ce3cef072eb50036b573590273\\\",\\n  \\\"80174b14f5184e33ddaad04ae20baa7c80b7706202b6bf81bd6c12f387d32494\\\",\\n  \\\"b041dd18396079212a787962599c9d1af8905200cdb44ef8c8127f0dd2c09e39\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"The list keeps the order notes came in.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM1\\\"\\n       }\\n      ]\\n     },\\n     \\\"plan\\\": \\\"2efb3a05eb6d6874\\\"\\n    }\\n   ]\\n  }\\n }\\n}\\n\", \"switch\": \"on\\n\"}}\n"
       },
       "args": [
@@ -1833,6 +1878,21 @@ export const JOURNEYS: Record<string, any> = {
    },
    {
     "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "2"
+      ],
+      "stdin": "{\"approved.json\":\"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"157032eead794c594b82cfe26b49f161a848b2ce3cef072eb50036b573590273\\\",\\n  \\\"80174b14f5184e33ddaad04ae20baa7c80b7706202b6bf81bd6c12f387d32494\\\",\\n  \\\"b041dd18396079212a787962599c9d1af8905200cdb44ef8c8127f0dd2c09e39\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"The list keeps the order notes came in.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM1\\\"\\n       }\\n      ]\\n     },\\n     \\\"plan\\\": \\\"2efb3a05eb6d6874\\\"\\n    }\\n   ]\\n  }\\n }\\n}\\n\",\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
      {
       "answer": {
        "exitCode": 0,
@@ -2443,6 +2503,21 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
        "stdout": "{\"written\": [\"/made-up/shop/.frame/frame.json\"], \"approved\": 5, \"retired\": null, \"said\": \"I approved the plan: 2 tasks and 1 command.\\n  1  Notes are listed in the order they came.\\n  2  Notes can be exported.\", \"word\": {\"approved.json\": \"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"37332ecf4c9f740cb9db7d3289ee77ff083623a7e34f3fef9447f27071f5b6e0\\\",\\n  \\\"54d06aaff39e921e84e1c7ce3782aa2b05432172eede404d0d60a34eddcdf92e\\\",\\n  \\\"648e9908b75dbc18e7f8a4f5b2cbeda422280642ccdad45f48ee4ac72a513eec\\\",\\n  \\\"9bc28219c669c3022fa485262c6b9654400edfef654c7984a0b73c434ab450ee\\\",\\n  \\\"f6f0a6d635b55f7aa62c4d28297f565da33343d4c27dac490e918108e2e6cb31\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"Notes can be exported.\\\",\\n    \\\"The list keeps the order notes came in.\\\",\\n    \\\"Notes leave as files.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM11\\\"\\n       }\\n      ]\\n     },\\n     \\\"plan\\\": \\\"f00fe7a86528f285\\\"\\n    }\\n   ]\\n  }\\n }\\n}\\n\", \"switch\": \"on\\n\"}}\n"
       },
       "args": [
@@ -3040,6 +3115,21 @@ export const JOURNEYS: Record<string, any> = {
    },
    {
     "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
      {
       "answer": {
        "exitCode": 0,
@@ -3727,6 +3817,21 @@ export const JOURNEYS: Record<string, any> = {
    },
    {
     "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
      {
       "answer": {
        "exitCode": 0,
@@ -4691,6 +4796,21 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
        "stdout": "{\"written\": [\"/made-up/shop/.frame/frame.json\"], \"approved\": 3, \"retired\": null, \"said\": \"I approved the plan: 1 task and 1 command.\\n  1  Notes are listed in the order they came.\", \"word\": {\"approved.json\": \"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"026e2973d61dcec760299a1ba0389d9d083f31069349bc7315c42784ecf25385\\\",\\n  \\\"a9f2d1add12bbb7f359d63a74a22cbcf3af675005ada3dc58aaf0e6452de2308\\\",\\n  \\\"ea48a3f72d6708696f62ca173177c8a75d46fff928a8602d730a4b48338d4ed1\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"The list keeps the order notes came in.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM1\\\"\\n       }\\n      ]\\n     },\\n     \\\"plan\\\": \\\"2d4b223ed915e3d6\\\"\\n    }\\n   ]\\n  }\\n }\\n}\\n\", \"switch\": \"on\\n\"}}\n"
       },
       "args": [
@@ -5206,6 +5326,21 @@ export const JOURNEYS: Record<string, any> = {
    },
    {
     "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
      {
       "answer": {
        "exitCode": 0,
@@ -5976,6 +6111,21 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "2"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
        "stdout": "{\"written\": [\"/made-up/shop/.frame/frame.json\"], \"approved\": 5, \"retired\": null, \"said\": \"I approved the plan: 2 tasks and 1 command.\\n  1  Notes are listed in the order they came.\\n  2  Nothing is ever deleted.\", \"word\": {\"approved.json\": \"{\\n \\\"version\\\": 1,\\n \\\"ticked\\\": [\\n  \\\"073f60244bfe7d9ee6fb50cd067a28349751a6d380cdcea041e5b1aae3da88c9\\\",\\n  \\\"47ac09383d821c6d1e71ef3f16735c1a42844f8dac185bc60547e47e06f6da29\\\",\\n  \\\"5102d4d7128edb0de88e66685faf52cd199c05ebb2e7793971da179352204052\\\",\\n  \\\"5eb6642d43760bce94a6cd5873b5b70338178c2fadfdb03f73a962f6b8a1cfc2\\\",\\n  \\\"9a681fad546a10cc245dc95a75db84916eba4e7a624eac3a63fa4c006d0049d1\\\"\\n ],\\n \\\"sets\\\": {\\n  \\\"\\\": {\\n   \\\"claims\\\": [\\n    \\\"Notes are listed in the order they came.\\\",\\n    \\\"Nothing is ever deleted.\\\",\\n    \\\"The list keeps the order notes came in.\\\",\\n    \\\"Delete is refused.\\\"\\n   ],\\n   \\\"holds\\\": [\\n    {\\n     \\\"words\\\": \\\"The list tests pass.\\\",\\n     \\\"command\\\": \\\"test -f pass\\\",\\n     \\\"piece\\\": \\\"The list keeps the order notes came in.\\\",\\n     \\\"ledger\\\": {\\n      \\\"id\\\": \\\"EV1\\\",\\n      \\\"layer\\\": \\\"implementation\\\",\\n      \\\"role\\\": \\\"implementation\\\",\\n      \\\"provenance\\\": \\\"proposed\\\",\\n      \\\"status\\\": \\\"proposed\\\",\\n      \\\"rests\\\": [\\n       {\\n        \\\"kind\\\": \\\"item\\\",\\n        \\\"id\\\": \\\"IM1\\\"\\n       }\\n      ]\\n     },\\n     \\\"plan\\\": \\\"a57cea8be54d1193\\\"\\n    }\\n   ]\\n  }\\n }\\n}\\n\", \"switch\": \"on\\n\"}}\n"
       },
       "args": [
@@ -6465,6 +6615,21 @@ export const JOURNEYS: Record<string, any> = {
    },
    {
     "calls": [
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"restored\": []}\n"
+      },
+      "args": [
+       "--session",
+       "journey",
+       "--waiting",
+       "1"
+      ],
+      "stdin": "{\"approved.json\":null,\"switch\":\"on\\n\"}",
+      "verb": "look"
+     },
      {
       "answer": {
        "exitCode": 0,

@@ -49,9 +49,9 @@ project: your ticks in `approved.json` and the check's switch in `switch`.
 - **After a watch begins again.** Messages you sent before it no longer hold a request, so a plan for them opens with
   each of its tasks asked. Your next message is read as the request, and a plan you approved before keeps its own.
 - <a id="n32"></a>**frame-loop puts your word back where another hand changed it.** It keeps your word in Claude Code's
-  own store, apart from its own files. At each session's start, each prompt and each turn's end it puts the copies in
-  your machine folder back wherever they say otherwise, and you and the agent are told what was put back. The watch's
-  own record is never changed by that look.
+  own store, apart from its own files. At each session's start, each prompt, each OK and each turn's end it puts the
+  copies in your machine folder back wherever they say otherwise, and you and the agent are told what was put back. The
+  watch's own record is never changed by that look.
 - **Where frame-loop cannot guard it.** That store is a file as well, so it guards your word only from a hand that
   does not write it too. A write between its look and the hook's read, or where its module in Claude Code does not run,
   is taken as yours.

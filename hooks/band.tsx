@@ -157,7 +157,7 @@ const text = async ($: $, path: string): Promise<string | null> => $.fs.read(pat
 const seconds = async ($: $) => Math.floor((await $.clock.now()) / 1000)
 
 // After each write of its own, the band keeps the word it answered. At each look (a session's start, each prompt,
-// before each turn's end hook and as each turn completes) it sends the word to `look`, which puts back whatever the
+// before each turn's end hook, as each turn completes and right before an approval is written) it sends the word to `look`, which puts back whatever the
 // copies or the watch's record say other than it: the sentence of what was put back is its line, told to the
 // session once. A band that has kept nothing for a folder takes its word from the copies only where its first
 // witness kept their digests as they stand; else it keeps nothing, and the look takes out what it never wrote.
@@ -260,8 +260,8 @@ const lookNow = async ($: $): Promise<string> => {
   await run($, 'look', waiting, 15000, JSON.stringify(await firstWord($)))
   return aside
 }
-const looked = async ($: $) => {
-  const found = await look($)
+const looked = async ($: $) => tellFound($, await look($))
+const tellFound = async ($: $, found: string) => {
   if (found) await update($, witnessed, () => ({ line: found, told: false }))
 }
 
@@ -401,7 +401,9 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
   if (fx.kind === 'approve') {
     const held = (await read($, picker)).open
     const ran = await inTurn(async () => {
-      const at = await here($), wrote = await run($, 'approve', fx.args, 60000, undefined, rootAt)
+      const at = await here($)
+      if (at) await tellFound($, await lookNow($)) // first, so nothing another hand wrote since the last look goes into the word with it
+      const wrote = await run($, 'approve', fx.args, 60000, undefined, rootAt)
       if (wrote.exitCode === 0 && fx.args.includes('--filters')) { // a no that waits is let go
         answeredBy('filters')
         await update($, answers, all => answeredAlone(all, 'filters'))

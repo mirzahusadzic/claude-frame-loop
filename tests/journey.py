@@ -154,7 +154,7 @@ class Band:
 
     def keep(self, answer):
         if answer and isinstance(answer.get("word"), dict):
-            self.word = answer["word"]
+            self.word = answer["word"]  # a switch's holds the word's other half as the look just before left it
 
     def files(self):
         """Each file the band reads at a frame's end, as it stands: the live file, as the line it answers, and each
@@ -219,6 +219,7 @@ class Band:
 
     def approve(self):
         ticked = ",".join(str(n) for n in range(self.open["items"]))
+        self.look()  # first, so no other hand's change goes into the word with it
         code, said = self.run("approve", self.open["id"], "--ticked", ticked, "--shown", self.open["shown"])
         self.keep(said)
         self.fresh, self.open = True, None

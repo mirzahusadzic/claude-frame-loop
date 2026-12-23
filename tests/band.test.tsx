@@ -1944,6 +1944,20 @@ test('a plan that waits is read again where one read of it fails, and named as c
   expect([...(seen.contexts.at(-1) ?? []), ...seen.submitted].join('\n')).toContain(closedTold('p3'))
 })
 
+test('what another hand wrote since the last look is put back before an OK is written, and told', async ($, on) => {
+  const { seen, propose, clock } = await world($, on, { check: 'off', stored: { [`word:${FOLDER}`]: { 'approved.json': 'theirs', switch: null } } })
+  await propose(QUIET)
+  seen.copies = { 'approved.json': 'forged', switch: 'on\n' }
+  const { ui } = await pane($)
+  const from = seen.order.length
+  await ui.press({ key: 'key-o' })
+  await clock.settle()
+  await ui.unmount()
+  expect(seen.order.slice(from).filter(verb => verb === 'look' || verb === 'approve')).toEqual(['look', 'approve'])
+  expect(seen.copies.switch).toBe(null) // so the approval's own answer carries nothing of theirs that is not
+  expect((await $.prompt.submit(said('and now?'))).context).toContain('Put back: approved.json, switch.')
+})
+
 test('the o that approved one plan never approves the next, which opens under it', async ($, on) => {
   const { seen, propose, clock } = await world($, on, { check: 'off' })
   await propose(QUIET)
