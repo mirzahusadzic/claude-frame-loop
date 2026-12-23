@@ -18,10 +18,20 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
   weren’t linked to a task», and with every task settled «3 files changed outside a task».
 - **The first words stay.** The band shows that line as its alert, and each file keeps the words it was first told
   by, so a task settled later never rewords it. The agent alone is told the precise reason, that no piece was carried.
-- **Told in the call.** An edit or a shell call that changes the plan's work while no piece is carried is told so in
-  its own result, with the files it changed. A carry lasts into later turns until the piece's done or the next carry.
-- **No piece's for good.** Work done while no piece is carried is no piece's: it stands around a piece's lines as context, never as its change. A
-  piece carried later never takes it, in that turn or another.
+- **Edits made before a marker** count for the step named next. The agent's `carries` or `done` takes in what its own
+  calls changed since its marker before, in that turn or an earlier one, and its answer names the files.
+- **Told in the call.** An edit or a shell call made while no piece is carried is told so in its own result, with the
+  files it changed. A carry lasts into later turns until the piece's done or the next carry.
+- **A step named by mistake** is put right by naming another before any more is edited: what the first took in goes to
+  that one.
+- **What no step takes in.** Your own edits between turns or beside the agent's calls, another session's, and what a
+  pull or a change of branch brought go to no step. Nor does work from before a plan's approval, or from an earlier
+  turn once another session's turn has ended since.
+- **What it cannot tell apart.** A file you or another session change while a call of the agent's runs counts as the
+  agent's, and so do your lines in a file its next call edits, or a file you delete beside it. The marker's answer
+  names each file it took in, so one that is not the step's shows there.
+- **Beside a step's lines.** Work of no step stands around a piece's lines as context when it is reviewed, never as its
+  change.
 - **Until no such line is left.** The line stays at every later turn's end, and the band counts those files while a
   task is open, until a piece's own work replaces every line changed while no piece was carried, or a plan is approved
   after them.
@@ -35,8 +45,8 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 The lines the agent changes between a piece's `carries` and its next marker are that piece's own, and frame-loop follows
 them through later changes. This is how a piece is known again later.
 
-- **Lines of no piece.** A line changed before its plan is approved, after a piece is done, or outside any piece's
-  work, belongs to none, whichever piece is carried later. A later change made outside every piece's work opens only a
+- **Lines of no piece.** A line changed before its plan is approved, or by another hand while no piece is carried,
+  belongs to none, whichever piece is carried later. A later change made outside every piece's work opens only a
   piece whose own lines it changes or comes between.
 - **Code it deleted** is its work too, so a piece that only deletes code is reviewed like any other. A review shows a
   deletion to no piece but the one that made it.

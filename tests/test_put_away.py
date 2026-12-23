@@ -1,5 +1,6 @@
-"""Work of a finished step put away and brought back, as a stash and its pop: brought back while the next step is
-carried it counts as that step's, so the first opens again and the next one's review is shown it; brought back while
+"""Work of a finished step put away and brought back, as a stash and its pop: by the session itself on its way to the
+next step, nothing has changed, so the first stays done; put away by another hand and brought back while the next step
+is carried it counts as that step's, so the first opens again and the next one's review is shown it; brought back while
 its own step is carried it is that step's again, and its pass comes back with no call."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
@@ -48,7 +49,7 @@ class PutAwayTests(unittest.TestCase):
         for over_a_turn in (False, True):
             with self.subTest(over_a_turn=over_a_turn):
                 scene = finished(self)
-                scene.call(lambda scene=scene: scene.write("keep.py", BASE), call="away")
+                scene.write("keep.py", BASE)  # by another hand
                 if over_a_turn:
                     ends(scene)
                     scene.hook("UserPromptSubmit", prompt="Made up.")
@@ -56,6 +57,19 @@ class PutAwayTests(unittest.TestCase):
                 stands = states(scene)
                 self.assertEqual((stands[KEEPS], stands[FINDS]), ("opened", "fulfilled"))
                 self.assertEqual(files_shown(scene)[1:], [["find.py", "keep.py"]])  # no line goes unread
+
+    def test_work_the_session_put_away_and_brought_back_itself_leaves_the_first_step_done(self):
+        for over_a_turn in (False, True):
+            with self.subTest(over_a_turn=over_a_turn):
+                scene = finished(self)
+                scene.call(lambda scene=scene: scene.write("keep.py", BASE), call="away")
+                if over_a_turn:
+                    ends(scene)
+                    scene.hook("UserPromptSubmit", prompt="Made up.")
+                next_step(scene)
+                stands = states(scene)
+                self.assertEqual((stands[KEEPS], stands[FINDS]), ("fulfilled", "fulfilled"))
+                self.assertEqual(files_shown(scene)[1:], [["find.py"]])
 
     def test_work_landed_again_while_its_own_step_is_carried_brings_its_pass_back_with_no_call(self):
         scene = finished(self)

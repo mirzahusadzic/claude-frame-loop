@@ -142,7 +142,9 @@ def files(where: Path, project: Path) -> dict:
     return machine._hashes(where, project, _active(project))
 
 
-def look(where: Path, project: Path, event: str, session: str, call: str = "", tool: str = "") -> Looked:
+def look(
+    where: Path, project: Path, event: str, session: str, call: str = "", tool: str = "", agent: str = ""
+) -> Looked:
     """What changed since the tool last looked, and how; the calls out kept, this one added or let go; the person's
     own writes taken where the turn allows it; and an entry of this event appended. Raises machine.Locked."""
     with machine._locked(where):
@@ -160,7 +162,7 @@ def look(where: Path, project: Path, event: str, session: str, call: str = "", t
             changes += found
         took = _take(held, event, session)
         changes = [change for change in changes if change.kind != "hand" or _pending(held, change.name)]
-        changes = _calls(held, event, session, call, tool, changes)
+        changes = _calls(held, event, session, call, tool, changes, agent)
         held["files"] = now
         entry = {"by": "hook", "event": event, "session": session, "call": call, "at": time.time()}
         _append(held, {**entry, **({"took": took} if took else {})})
@@ -464,6 +466,24 @@ def is_out(where: Path, call: str) -> bool:
     """Whether this call is out, as the hook before it recorded."""
     held, how = _read(where)
     return how == "ok" and bool(call) and call in held["calls"]
+
+
+def since(where: Path, session: str, call: str, tools) -> Optional[float]:
+    """When the oldest call that may have changed files as this one ran began, as the hook before each recorded: this
+    one, and of the session's other agents the newest call of each where it is of these tools. The host runs an
+    agent's calls that write one after another, so an older one still out was refused or stopped. None where this one
+    is not out."""
+    held, how = _read(where)
+    calls = held["calls"] if how == "ok" else {}
+    if call not in calls:
+        return None
+    newest = {
+        str(each.get("agent")): each
+        for each in sorted(calls.values(), key=lambda each: each["at"])
+        if each.get("session") == session
+    }
+    newest[str(calls[call].get("agent"))] = calls[call]
+    return min(each["at"] for each in newest.values() if each.get("tool") in tools)
 
 
 def out(where: Path) -> list[str]:
@@ -942,7 +962,7 @@ def _turn_start(held: dict, session: str) -> float:
     return float(begun[-1]) if begun else float(mine[0]) if mine else float("inf")
 
 
-def _calls(held: dict, event: str, session: str, call: str, tool: str, changes: list) -> list:
+def _calls(held: dict, event: str, session: str, call: str, tool: str, changes: list, agent: str = "") -> list:
     """The calls out: each change found goes to every call out, to be told after it; a call begun is added, with
     what was found as it began; a call ended is let go, and what was found while it was out is told with this."""
     _age(held)
@@ -980,6 +1000,7 @@ def _calls(held: dict, event: str, session: str, call: str, tool: str, changes: 
             "tool": tool,
             "at": time.time(),
             "found": [list(change) for change in changes],
+            **({"agent": agent} if agent else {}),  # the subagent whose call it is, absent for the session's own
         }
     return changes
 

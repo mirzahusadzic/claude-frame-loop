@@ -120,7 +120,7 @@ def gathered(test, name: str) -> dict:
         steps = [
             [n, *step(at, n, own, cid)]
             for n in piece.turns(held, cid)
-            for at in [piece.adopted_base(held, cid, n)]
+            for at in [piece.walked_from(held, n)]
             if at is not None and own is not None
         ]
         found["pieces"][f"{place} {cid}"] = {

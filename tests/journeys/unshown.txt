@@ -38,7 +38,7 @@ NEXT_ACT · test_hooks.StartTests
   open again, files changed after done → finish the piece; declare it done · test_hooks.StartTests
   not done → declare the piece done · test_hooks.StartTests
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault · test_hooks.StartTests
-  no piece carried → carry the piece before the edit · test_hooks.StartTests
+  no piece carried → name the step: its marker takes in what this session edited since the one before · test_hooks.StartTests
   not read, no review kept → declare the piece done again · test_old_miss.OldMissTests
   not read, next turn's end → nothing: it is reviewed at the next turn's end · unassigned
   not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again · unassigned
@@ -171,6 +171,8 @@ SECRET_WEB_TOKEN · test_screen.KindTests
 SECRET_ASSIGNED · test_words.WordsTests
 CARRIES_NOTED · unassigned
 DONE_NOTED · unassigned
+TOOK_IN · test_passage.TakenInTests
+STRAYED · test_outside.StrayCallTests
 NOTHING_BOUGHT · test_check_seen.SpentTests
 HANDLE_LINE · test_pieces.DeclaredTests
 AMEND_DONE_AGAIN · test_amend.AmendTests

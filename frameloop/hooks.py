@@ -190,7 +190,13 @@ def _elsewhere(project: Path, event: dict) -> list[str]:
     try:
         _finish_cut(project)
         looked = watch.look(
-            machine.folder(project), project, event.get("hook_event_name"), _session(event), _call(event), _tool(event)
+            machine.folder(project),
+            project,
+            event.get("hook_event_name"),
+            _session(event),
+            _call(event),
+            _tool(event),
+            _agent(event),
         )
     except machine.Locked:
         return [words.elsewhere(str(project), words.locked(_tool(event)))]
@@ -241,7 +247,9 @@ def _look(where: Path, project: Path, event: dict) -> tuple[Optional[watch.Looke
     """The watch at this event, and the lines it tells; where its lock cannot be had, none, and the line that says
     so."""
     try:
-        looked = watch.look(where, project, event.get("hook_event_name"), _session(event), _call(event), _tool(event))
+        looked = watch.look(
+            where, project, event.get("hook_event_name"), _session(event), _call(event), _tool(event), _agent(event)
+        )
     except machine.Locked:
         return None, [words.locked(_tool(event))]
     return looked, _watch_lines(project, looked.changes)
@@ -413,6 +421,8 @@ def after(event: dict, project: Path) -> tuple:
     elif found:
         marked = [_marker(project, where, session, found.group(1), found.group(2))]
         window = _window(project, where, session, found.group(1), marked[0])
+        took = _took_in(project, where, session, window) if window else []
+        marked = [words.took_in(marked[0], took)] if took else marked
         watch.kept(where, (), rows=({"event": "marker", "call": _call(event), "said": marked, **window},))
     elif MARKED.search(command):
         marked = [words.MARKER_NOT_ALONE]
@@ -442,12 +452,23 @@ def _shell_elsewhere(event: dict, project: Path) -> list[str]:
     return [] if shell == top or top in shell.parents else [words.shell_elsewhere(str(shell), str(top))]
 
 
+def _took_in(project: Path, where: Path, session: str, window: dict) -> list[str]:
+    """The files a marker's piece takes in: what the session's own calls changed before it, with no piece carried
+    (`piece.waiting`), so edits meant for another piece are seen as they are named."""
+    boundary = watch.request_boundary(where)
+    late = piece.waiting(_recorded(where), session, boundary, window["claim"], window["tree"])
+    with contextlib.suppress(work.GitFailed):  # a tree gone from git's store names no file
+        return sorted({path for row in late for path in work.changed(project, where, row["from"], row["tree"])})
+    return []
+
+
 def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]:
     """A call that changed files of a plan's work while its session carries no piece in this turn, told in that call's
-    own result, while the agent can still carry the piece and do the work again: a carry lasts until its `done`
-    or the next carry. Kept by its snapshot, so the next call tells only what it changed itself. Nothing for a call
-    that changes nothing, with no plan, or where no snapshot can be had."""
-    if event["hook_event_name"] != "PostToolUse" or event.get("tool_name") not in EDITS:
+    own result, so the agent names their piece next: a carry lasts until its `done` or the next carry. Kept by two
+    snapshots, the work as it was but for what the session's calls out changed themselves, and as it is
+    (`work.by_calls`), a call that failed too; what another hand changed meanwhile is so no piece's, and is told at
+    the turn's end. Nothing for a call that changes nothing, with no plan, or where no snapshot can be had."""
+    if event["hook_event_name"] not in ("PostToolUse", "PostToolUseFailure") or event.get("tool_name") not in EDITS:
         return []
     root, filed = claims.load(project).frames.get(""), approval.read(where)
     # a plan stands here unless every plan of the root waits apart, as approved elsewhere
@@ -465,15 +486,20 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
     marks = [row for row in mine if row.get("event") == "marker"]
     if marks[-1].get("verb") == "carries" if marks else piece.carried_on(rows, session) is not None:
         return []  # a carry this turn, or one an earlier turn left standing
+    since, was = watch.since(where, session, _call(event), EDITS), mine[-1]["tree"]
     try:
         now = work.snapshot(project, where)
-        paths = work.changed(project, where, mine[-1]["tree"], now)
+        paths = work.changed(project, where, was, now)
+        own = work.by_calls(project, where, since, was, now, paths) if since is not None else []
+        others = [path for path in paths if path not in own]
+        there = work.entries(project, where, now, others)
+        start = work.rewritten(project, where, was, {path: there.get(path) for path in others}) if own else None
     except (work.Filters, work.GitFailed, OSError):
         return []
-    if not paths:
-        return []
-    watch.kept(where, (), rows=({"event": "stray", "session": session, "tree": now},))
-    return [words.strayed(paths)]
+    if paths:
+        kept = {"event": "stray", "session": session, "tree": now, **({"from": start} if own else {})}
+        watch.kept(where, (), rows=(kept,))
+    return [words.strayed(own)] if own else []
 
 
 def stop(event: dict, project: Path) -> tuple:
@@ -609,10 +635,11 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 piece.turn_owners(project, where, held, rows, session, now) if _pieced(seen) else (None, ())
             )
             addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners)
+            taken_in = {} if owners is None else owners.adopted
             for (place, cid), said in finished.items():  # a concurrent done's own turn hid this turn's ownership
                 done = piece.last_done(held, cid)
-                if done is None or done[1] is None or held.snaps[done[0]].tree != now:
-                    continue
+                if done is None or done[1] is None or held.snaps[done[0]].tree != now or cid in taken_in:
+                    continue  # nor one that took in what its session edited after that done
                 before = piece.owners_of(project, where, held, done[0])
                 there = piece.done_addresses(project, where, seen.tree, held, {(place, cid): said}, began, now, before)
                 if there.get(cid) == done[1]:
@@ -700,6 +727,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 None if kept_owners is None else piece.stored(kept_owners),
                 left,
                 windows=() if kept_owners is None else kept_owners.windows,
+                adopted=None if owners is None else owners.adopted,
                 taken=None if kept_owners is None else piece.stored_cuts(kept_owners, seen.tree, seen.sets),
             )
         held = work.chain(project, where)
@@ -2264,6 +2292,11 @@ def _call(event: dict) -> str:
 
 def _session(event: dict) -> str:
     return str(event.get("session_id") or "")
+
+
+def _agent(event: dict) -> str:
+    """The subagent an event comes from, as the host names it; empty for the session's own."""
+    return str(event.get("agent_id") or "")
 
 
 def _host_project() -> Optional[Path]:

@@ -75,13 +75,16 @@ class Span(NamedTuple):
 
 def spans(project: Path, where: Path, held: work.Chain, cid: str) -> list[Span]:
     """A finished step's work from the chain, each of its turns that changed any, two joined into one where the later
-    began at the work the earlier left, so what the later undid is in neither; its own lines alone, as `own_step`
-    takes them, and no path of another step's."""
+    began at the work the earlier left, so what the later undid is in neither, and one in which any step took in an
+    earlier turn's edits in the place of each since those, as its windows are (`piece.walked_from`); its own lines
+    alone, as `own_step` takes them, and no path of another step's."""
     runs: list = []
     for n in piece.turns(held, cid):
-        at = piece.adopted_base(held, cid, n)
+        at = piece.walked_from(held, n)
         if at is None or (held.snaps[at].tree == held.snaps[n].tree and not piece.held_in(held.snaps[n].owners, cid)):
             continue
+        while runs and runs[-1][0] >= at:
+            runs.pop()
         if runs and held.snaps[runs[-1][1]].tree == held.snaps[at].tree:
             runs[-1] = (runs[-1][0], n)
         else:

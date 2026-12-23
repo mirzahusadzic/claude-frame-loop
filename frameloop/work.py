@@ -1024,6 +1024,72 @@ def changed(project: Path, where: Path, before: str, after: str) -> list[str]:
     return [path for path in listed.split("\0") if path]
 
 
+# What git's own log of HEAD says of a commit made here, and of a move that only sets the work to another commit.
+MADE_HERE = re.compile(r"(commit(\s\([\w-]+\))?|cherry-pick|revert|am):")
+SET_TO = re.compile(r"(checkout|reset):|[^:]*\(start\):")
+MOVES = 64  # how many of its last moves are read
+
+
+def by_calls(project: Path, where: Path, since: float, was: str, now: str, paths: list[str]) -> list[str]:
+    """Those of the `paths` changed from `was` to `now` that calls out since a moment changed themselves: each the disk
+    shows touched since then, by its own time or, once gone, by its folder's, and each that came from one of those, as
+    a folder moved keeps its files' times; less each that git brought in meanwhile (`_brought`), as a pull or a change
+    of branch does, which stands as HEAD has it."""
+    found = {path for path in paths if _touched(project, path, since)}
+    if not found:
+        return []
+    before, after = entries(project, where, was, sorted(found)), entries(project, where, now, paths)
+    left = {entry for path, entry in before.items() if path not in after}
+    found |= {path for path in paths if after.get(path) in left}
+    brought = _brought(project, where, since)
+    theirs = found if brought is None else found & brought
+    head = entries(project, where, "HEAD", sorted(theirs)) if theirs else {}
+    return [path for path in paths if path in found and (path not in theirs or after.get(path) != head.get(path))]
+
+
+def _touched(project: Path, path: str, since: float) -> bool:
+    """Whether a file changed since a moment, by the times the system keeps, one of which no program sets."""
+    at = project / path
+    while not os.path.lexists(at):
+        at = at.parent
+    held = os.lstat(at)
+    return max(held.st_mtime, held.st_ctime) >= since
+
+
+def _brought(project: Path, where: Path, since: float) -> Optional[set]:
+    """The paths git's moves of HEAD brought in from elsewhere since a moment, by git's own log of HEAD, whose times are
+    whole seconds. A commit, a pick or a revert made here brings none, and of a merge only what was resolved by hand is
+    made here; a pull, a merge or a change of branch brings each path it moved, but one a commit made here changed,
+    where a merge or a rebase carries it on, or the move sets it to what that commit left. None where the log goes on
+    past the moves read."""
+    said = git(project, "reflog", "show", "-n", str(MOVES), "--date=unix", "--format=%H%x09%gd%x09%gs", "HEAD") or ""
+    moves = []
+    for commit, at, what in (line.split("\t", 2) for line in said.splitlines()):
+        when = re.search(r"\{(\d+)", at)
+        moves.append((commit, what))
+        if when is None or int(when.group(1)) < int(since):
+            break  # where HEAD stood before them
+    else:
+        if len(moves) == MOVES:
+            return None
+    brought: set = set()
+    made: dict = {}  # each path a commit made here changed, as it left it
+    for (before, _), (commit, what) in zip(moves[::-1], moves[-2::-1]):
+        moved = set(changed(project, where, before, commit))
+        now = entries(project, where, commit, sorted(moved)) if moved else {}
+        here = _resolved(project, commit) & moved if MADE_HERE.match(what) else set()
+        made.update({path: now.get(path) for path in here})
+        kept = {path for path in moved & made.keys() if not SET_TO.match(what) or now.get(path) == made[path]}
+        brought = (brought | moved) - here - kept
+    return brought
+
+
+def _resolved(project: Path, commit: str) -> set:
+    """The paths a commit changed itself: of a merge, those that stand as none of its parents has them."""
+    listed = _must(git(project, "diff-tree", "-c", "-r", "-z", "--root", "--name-only", "--no-commit-id", commit))
+    return {path for path in listed.split("\0") if path}
+
+
 class Snap(NamedTuple):
     """A snapshot the hooks committed into the tool's own store: its commit, its tree, its kind (prompt or turn), the
     session it was made for, and for a turn's end the commit of that session's prompt and the claims it declared."""
@@ -1039,7 +1105,7 @@ class Snap(NamedTuple):
     addresses: tuple = ()  # each of those pieces with its address as the turn left it, as (claim id, address)
     checked: tuple = ()  # each of their commands that ran, as (digest of its tick and the address, its result)
     owners: Optional[tuple] = None  # by path, each line's owner as runs (owner, count), Whole or UNREAD; None: not kept
-    adopted: tuple = ()  # kept by an earlier release: each piece that took work pending for its plan, and its commit
+    adopted: tuple = ()  # each piece that took in work of an earlier turn, with the commit that work began at
     left: tuple = ()  # each piece at its done as the turn's commands began, with its address as they left the work
     windows: Optional[tuple] = None  # each stretch of the turn as (whose it was, the tree it left); None: not kept
     taken: tuple = ()  # by path, each stretch a piece's window took out, as a Cut
@@ -1113,13 +1179,15 @@ def mark(
     left: Optional[dict] = None,
     windows: tuple = (),
     taken: Optional[dict] = None,
+    adopted: Optional[dict] = None,
 ) -> str:
     """A snapshot committed into the tool's own store, the chain's head its parent: what the work was at a prompt or a
     turn's end, for whose session, and for a turn's end where that session's turn began, what it declared, the pieces
     it declared done with the address of each and what their commands gave there, in a root of pieces the owner of
-    each line the pieces changed, with what else those owners hold (`piece.Owners`), and each piece whose address the
-    commands' write moved, with the address they left it at (`piece.left_by_commands`). Gives the commit; the hooks
-    write it as the head, as their own write."""
+    each line the pieces changed, with what else those owners hold (`piece.Owners`), each piece whose address the
+    commands' write moved, with the address they left it at (`piece.left_by_commands`), and each that took in work of
+    an earlier turn, with the commit that work began at (`piece.turn_owners`). Gives the commit; the hooks write it as
+    the head, as their own write."""
     parent, held = _head(where)
     parent = parent if held else None
     objects = {**store(project, where), **_STAMP}
@@ -1140,6 +1208,7 @@ def mark(
             **({"left": dict(sorted(left.items()))} if left else {}),
             **({"windows": [list(each) for each in windows]} if windows else {}),
             **({"taken": taken} if taken else {}),
+            **({"adopted": dict(sorted(adopted.items()))} if adopted else {}),
             **({"lost": True} if lost else {}),
         },
         sort_keys=True,

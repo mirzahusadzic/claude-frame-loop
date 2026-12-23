@@ -94,7 +94,7 @@ frame-loop · next acts
   open again, files changed after done → finish the piece; declare it done
   not done → declare the piece done
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
-  no piece carried → carry the piece before the edit
+  no piece carried → name the step: its marker takes in what this session edited since the one before
   not read, no review kept → declare the piece done again
   not read, next turn's end → nothing: it is reviewed at the next turn's end
   not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again
@@ -104,7 +104,7 @@ frame-loop · next acts
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
   extra → close it, or bring it into the plan
   taken over → make its lines again under its own carry and declare it done, or propose the reason alone, to close it
-frame-loop · carry with `: frame-loop carries <handle>` before a piece's edits · done with `: frame-loop done <handle>` · each alone in a shell call · a carry lasts until its done or the next carry
+frame-loop · carry with `: frame-loop carries <handle>` as a piece's edits begin · done with `: frame-loop done <handle>` · each alone in a shell call · either takes in what this session edited since the marker before it · a carry lasts until its done or the next carry
 frame-loop · propose: mcp__frame-loop__propose · the ledger in one call, or a title alone for the prompt that lays it out · a fault comes back with that prompt · the picker opens at once in a pane of its own, with nothing more checked before approval · one sentence pointing to it · nothing retold
 frame-loop · reframe with a ledger with items, every row at once, a task left out stays · close as it stands by proposing a title and a reason whose `about` names its words, with no items · each asked of the person · their yes closes it, never as passed
 ````
@@ -326,6 +326,8 @@ a key, secret, token or password assigned in the code
 ````text
 frame-loop: noted · {place} carries «{words}»
 frame-loop: noted · done «{words}»
+with {files}
+frame-loop · {files} · counts for the step named next
 nothing it read passed
 frame-loop · approved · handles:
   handle: {handle} · {words}

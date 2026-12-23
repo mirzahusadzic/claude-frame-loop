@@ -48,7 +48,9 @@ class WordingTests(unittest.TestCase):
 
     def test_settling_a_task_later_leaves_the_warnings_words(self):
         scene, handle = tasked(self)
-        uncarried(scene)  # told while its task stood open
+        scene.hook("UserPromptSubmit", prompt="Note it down.")
+        scene.write("notes.txt", "a note\n")  # by the person's own hand: a step takes in what the session edited alone
+        scene.hook("Stop", stop_hook_active=False)  # told while its task stood open
         done_turn(scene, handle)  # the task settles; the note stays no piece's
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         self.assertIn(bare(words.not_linked(1)), turn["said"])
@@ -63,7 +65,6 @@ class WordingTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Note it down.")
         out = scene.call(lambda: scene.write("notes.txt", "a note\n"), tool="Write", call="w-own")
         self.assertIn(words.strayed(["notes.txt"]), json.dumps(out, ensure_ascii=False))
-        self.assertIn("no piece carried", words.strayed(["notes.txt"]))
         scene.hook("Stop", stop_hook_active=False)
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         self.assertIn(words.UNDECLARED_HOW, turn.get("aside") or [])

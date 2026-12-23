@@ -109,8 +109,8 @@ class PulledLinesTests(unittest.TestCase):
 
 
 class StrayCallTests(unittest.TestCase):
-    """A call that changes the plan's work while no piece is carried is told so in that call's own result, while the
-    agent can still carry the piece; a carry ends with its turn, and with its done."""
+    """A call that changes the plan's work while no piece is carried is told in that call's own result that its edits
+    count for the piece named next; a carry lasts until its done."""
 
     def told(self, out) -> list:
         return out.get("hookSpecificOutput", {}).get("additionalContext", "").splitlines()
@@ -120,11 +120,9 @@ class StrayCallTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Sort the notes.")
         out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)\n"), tool="Edit", call="stray-1")
         self.assertIn(words.strayed(["list.py"]), self.told(out))
-        self.assertEqual(
-            words.strayed(["list.py"]), "frame-loop · 1 file changed outside a task · no piece carried · list.py"
-        )
+        self.assertEqual(words.strayed(["list.py"]), "frame-loop · list.py · counts for the step named next")
         out = scene.call(lambda: None, call="stray-2")  # nothing more changed: nothing told again
-        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
+        self.assertFalse([line for line in self.told(out) if "counts for" in line])
         out = scene.call(lambda: scene.write("rules.py", OUTSIDE), tool="Write", call="stray-3")
         self.assertIn(words.strayed(["rules.py"]), self.told(out))  # this call's change alone
 
@@ -133,7 +131,7 @@ class StrayCallTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Sort the notes.")
         scene.shell(f": frame-loop carries {handle}", call="carry-1")
         out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)\n"), tool="Edit", call="carried-1")
-        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
+        self.assertFalse([line for line in self.told(out) if "counts for" in line])
         scene.shell(f": frame-loop done {handle}", call="done-1")
         out = scene.call(lambda: scene.write("rules.py", OUTSIDE), tool="Edit", call="after-done")
         self.assertIn(words.strayed(["rules.py"]), self.told(out))  # a done ends the carry
@@ -143,23 +141,23 @@ class StrayCallTests(unittest.TestCase):
         scene.hook("Stop", stop_hook_active=False)
         scene.hook("UserPromptSubmit", prompt="Once more.")
         out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)[::-1]\n"), tool="Edit", call="next")
-        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])  # it stands until done
+        self.assertFalse([line for line in self.told(out) if "counts for" in line])  # it stands until done
 
     def test_a_call_with_no_plan_a_read_a_failure_or_no_snapshot_tells_nothing(self):
         scene = Scene(self)
         scene.hook("UserPromptSubmit", prompt="No plan.")
         out = scene.call(lambda: scene.write("list.py", "notes = []\n"), tool="Edit", call="no-plan")
-        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
+        self.assertFalse([line for line in self.told(out) if "counts for" in line])
         scene, _ = judging(self)
         scene.hook("UserPromptSubmit", prompt="Sort the notes.")
         out = scene.call(lambda: scene.write("list.py", "notes = sorted(notes)\n"), tool="Read", call="read")
-        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])  # a read edits nothing
+        self.assertFalse([line for line in self.told(out) if "counts for" in line])  # a read edits nothing
         scene.hook("PreToolUse", tool_name="Edit", tool_use_id="failed", tool_input={})
         out = scene.hook("PostToolUseFailure", tool_name="Edit", tool_use_id="failed", tool_input={})
-        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
+        self.assertFalse([line for line in self.told(out) if "counts for" in line])
         with mock.patch.object(hooks.work, "snapshot", side_effect=hooks.work.GitFailed("no git")):
             out = scene.call(lambda: scene.write("rules.py", OUTSIDE), tool="Edit", call="no-snapshot")
-        self.assertFalse([line for line in self.told(out) if words.outside_plan(1) in line])
+        self.assertFalse([line for line in self.told(out) if "counts for" in line])
 
 
 class OutsideThePlanTests(unittest.TestCase):

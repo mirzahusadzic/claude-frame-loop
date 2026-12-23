@@ -18,6 +18,8 @@ class ProposalTests(unittest.TestCase):
         many = scale.make_scene(self, 1)
         for _ in range(200):
             proposal.keep(many.where, planned())
+        for scene in (empty, many):  # the frame each scene wrote by hand is told once, and no event counted tells it
+            scene.hook("SessionStart", source="startup")
 
         def run(scene):
             real = host.state

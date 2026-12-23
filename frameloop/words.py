@@ -418,7 +418,7 @@ NEXT_ACTS = (
         "command failed, exit <code>",
         "run the command yourself; then fix the work, or propose the plan again where the command is at fault",
     ),
-    (NOT_CARRIED, "carry the piece before the edit"),
+    (NOT_CARRIED, "name the step: its marker takes in what this session edited since the one before"),
     (f"not read, {NO_REVIEW_KEPT}", "declare the piece done again"),
     ("not read, next turn's end", "nothing: it is reviewed at the next turn's end"),
     ("not reviewed, <why>", "nothing: it never passed, and holds nothing; its next done asks again"),
@@ -438,9 +438,9 @@ NEXT_ACTS = (
     ),
 )
 CARRY = (
-    "frame-loop · carry with `: frame-loop carries <handle>` before a piece's edits · "
-    "done with `: frame-loop done <handle>` · each alone in a shell call · a carry lasts until its done or the "
-    "next carry"
+    "frame-loop · carry with `: frame-loop carries <handle>` as a piece's edits begin · "
+    "done with `: frame-loop done <handle>` · each alone in a shell call · either takes in what this session edited "
+    "since the marker before it · a carry lasts until its done or the next carry"
 )
 SETTLE = (
     "frame-loop · reframe with a ledger with items, every row at once, a task left out stays · close as it stands "
@@ -538,6 +538,8 @@ SECRETS = {
 # Before a shell call that holds a marker of the tool's own, said to the session after the call.
 CARRIES_NOTED = "frame-loop: noted · {place} carries «{words}»"
 DONE_NOTED = "frame-loop: noted · done «{words}»"
+TOOK_IN = "with {files}"  # after either: the files edited before it that its step takes in
+STRAYED = "frame-loop · {files} · counts for the step named next"  # a call's own edits while no step is carried
 NOTHING_BOUGHT = "nothing it read passed"  # after a check's spend in the block's head, where it bought no pass
 # A marker not read, the session's alone, and why, a name of MARKER_WHY.
 MARKER_REFUSED = "frame-loop: marker · not read · {why}"
@@ -1015,6 +1017,8 @@ TOLD = (
         (
             CARRIES_NOTED,
             DONE_NOTED,
+            TOOK_IN,
+            STRAYED,
             NOTHING_BOUGHT,
             HANDLES_PIECES,
             HANDLE_LINE,
@@ -1950,9 +1954,13 @@ def shell_elsewhere(folder: str, project: str) -> str:
 
 
 def strayed(paths: list[str]) -> str:
-    """A call's own change while no piece was carried, as that call's result tells it, for the session alone: how many
-    files, the precise reason, as its next act names it, and which."""
-    return SEP.join([outside_plan(len(paths)), NOT_CARRIED, listed(paths)])
+    """A call's own change while no piece was carried, as that call's result tells it, for the session alone."""
+    return STRAYED.format(files=listed(paths))
+
+
+def took_in(noted: str, paths: list[str]) -> str:
+    """A marker's answer with the files its step takes in, edited before it."""
+    return SEP.join([noted, TOOK_IN.format(files=listed(paths))])
 
 
 def piece_unjudged(said: str) -> str:

@@ -34,8 +34,7 @@ class OldMissTests(unittest.TestCase):
         self.assertIn(f"  not read, {NONE_KEPT} → declare the piece done again", words.briefing())
 
     def test_the_line_for_work_with_no_piece_is_found_by_its_state(self):
-        self.assertIn("no piece carried → carry the piece before the edit", words.UNDECLARED_HOW)
-        self.assertIn("no piece carried", words.strayed(["keep.py"]))
+        self.assertIn("no piece carried → name the step", words.UNDECLARED_HOW)
 
     def test_its_next_done_brings_one_review_and_no_turns_end_before_it(self):
         scene = mid_turn(self)

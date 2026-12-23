@@ -144,8 +144,14 @@ class BadTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="On.")
         handle = handle_for(scene, "The list keeps its order.")
         scene.hook("UserPromptSubmit", prompt="Go.")
+        given = {
+            "tool_name": "Bash",
+            "tool_use_id": "not-alone",
+            "tool_input": {"command": f": frame-loop done {handle} && echo ok"},
+        }
+        scene.hook("PreToolUse", **given)
         scene.write("list.py", "notes = []\n")
-        out = scene.shell(f": frame-loop done {handle} && echo ok", call="not-alone")
+        out = scene.hook("PostToolUse", **given)
         said = texts(out)[0].splitlines()
         self.assertEqual(said[0], words.MARKER_NOT_ALONE)
         self.assertIn(words.strayed(["list.py"]), said)  # and the change made with no piece carried, in the same call
