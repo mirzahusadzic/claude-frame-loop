@@ -64,6 +64,21 @@ test('where the rows themselves say the same, an answer stays in its place, and 
   assert.deepEqual(next(alone), ['Review']) // which of the two is left, nobody can tell
 })
 
+test('an answer that stood in no plan since stays gone, a yes as a no', () => {
+  const alone = (n: number, id: string): Raw => {
+    const raw = { ...copy(), id }
+    Object.assign(raw.items[n].ledger.parts[0], { ask: SAME, words: 'One block.', check: ASKED })
+    return raw
+  }
+  for (const key of ['yes', 'no'] as const) {
+    const was = run([proposed(alone(2, '4'), 'off')]).state
+    const answered = run([{ type: 'go', stop: rowsOf(was.open!).find(r => r.text.includes(SAME))!.id }, { type: key }], was).state
+    const two = run([proposed({ ...alike(['One block.', 'One block.']), id: '5' }, 'off')], answered).state
+    assert.deepEqual(asked(rowsOf(two.open!)), ['Review', 'Review'])
+    assert.deepEqual(asked(rowsOf(run([proposed(alone(3, '6'), 'off')], two).state.open!)), ['Review']) // never pressed
+  }
+})
+
 test('a no gives the agent the words of its row whole, a number they begin with among them', () => {
   const raw = copy()
   raw.holds[0].words = '12 tests pass.'

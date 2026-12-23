@@ -139,10 +139,11 @@ const keptNoes = (from: Open, to: Open): string[] => {
   const noes = new Set(was.filter(r => r.status === 'No').map(r => keys.get(r.id)))
   return now.filter(r => noes.has(next.get(r.id))).map(r => r.id)
 }
-// What a proposal that takes another's place keeps of it: each row answered yes, by its unnumbered words and question.
+// What a proposal that takes another's place keeps of it: each row that stands answered yes in it, by its unnumbered
+// words and question, and nothing of one before it, so no yes comes back on a row it was never pressed for.
 const keptOf = (o: Open): string[] => {
   const rows = rowsOf(o), keys = keptKeys(rows)
-  return [...o.kept, ...rows.filter(r => r.status === 'Yes' && o.answered.includes(r.id)).map(r => keys.get(r.id)!)]
+  return rows.filter(r => r.status === 'Yes' && o.answered.includes(r.id)).map(r => keys.get(r.id)!)
 }
 
 // The line closed, nothing sent: the cursor back on the stop it opened under.
