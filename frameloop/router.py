@@ -18,6 +18,8 @@ HOST, PORT = "127.0.0.1", 18766  # the router's one address: no name to look up,
 KEYS = (".codex", "unified-router", "openrouter.env")  # the router's own file in the home, by its folders
 MODEL = re.compile(r"[A-Za-z0-9][\w.@:-]*(?:/[\w.@:-]+)+")  # a model by the router's own name: its road, then the model
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")  # how hard a model may be told to think
+OWN = re.compile(r"opus|sonnet|fable|haiku|claude-[a-z0-9][a-z0-9.-]*")  # a Claude model of the person's own sign-in
+OWN_EFFORTS = EFFORTS[2:]  # and how hard Claude Code lets one think
 ROLE = "review"  # the check a choice of a reviewer is kept under, so another check can have one of its own
 TOKEN = re.compile(r"CODEX_ROUTER_TOKEN=([a-f0-9]{64})")  # the one line of it read: the others hold providers' keys
 CALL_SECONDS = 120  # one call's own bound, or the turn's time left where that is shorter
@@ -35,17 +37,28 @@ DIAGNOSTIC = re.compile(
 
 
 class Named(NamedTuple):
-    """The model the person named to review, by the router's own name for it, and how hard it thinks where they said."""
+    """The model the person named to review and how hard it thinks where they said: one of the router's by its own name
+    for it, which holds a slash, or a Claude model of their sign-in by the name `claude --model` takes, which holds
+    none."""
 
     model: str
     effort: Optional[str] = None
 
+    @property
+    def routed(self) -> bool:
+        return "/" in self.model
+
+
+DEFAULT = Named("opus", "medium")  # who reviews until the person chooses: the Opus Claude Code gives their sign-in
+
 
 def chosen(model: str, effort: Optional[str] = None) -> Optional[Named]:
-    """A choice of reviewer in its form, None for one that is not: a router's model by its name, and an effort of the
-    list or none said."""
-    formed = isinstance(model, str) and len(model) <= 128 and MODEL.fullmatch(model) and effort in (None, *EFFORTS)
-    return Named(model, effort) if formed else None
+    """A choice of reviewer in its form, None for one that is not: a model by its name, and an effort it may be told or
+    none said."""
+    if not isinstance(model, str) or len(model) > 128:
+        return None
+    formed, efforts = (MODEL, EFFORTS) if "/" in model else (OWN, OWN_EFFORTS)
+    return Named(model, effort) if formed.fullmatch(model) and effort in (None, *efforts) else None
 
 
 def written(named: Optional[Named]) -> str:
@@ -54,9 +67,11 @@ def written(named: Optional[Named]) -> str:
 
 
 def read(raw: bytes) -> Optional[Named]:
-    """The choice a kept text holds; None for the session's own model, and for a text in no form."""
-    held = _event(raw).get(ROLE)
-    return chosen(held.get("model"), held.get("effort")) if isinstance(held, dict) else None
+    """The choice a kept text holds, None for the session's own model; a text in no form chooses nothing."""
+    held = _event(raw).get(ROLE, DEFAULT)
+    if held is None:
+        return None
+    return (chosen(held.get("model"), held.get("effort")) if isinstance(held, dict) else None) or DEFAULT
 
 
 def token(home: Path) -> Optional[str]:

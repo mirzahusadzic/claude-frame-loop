@@ -762,7 +762,8 @@ def _given(argv: list[str]) -> Optional[list[float]]:
 
 def _reviewer(argv: list[str]) -> Optional[tuple]:
     """A choice of reviewer as the verb takes it, with when it was given where it waited since: `session`, the
-    session's own model, or a model by the router's name for it and maybe an effort. None where it is none of these."""
+    session's own model, or a model by its name, Claude's or the router's, and maybe an effort. None where it is none
+    of these."""
     at = argv.index("--given") if "--given" in argv else len(argv)
     said, given = argv[:at], _given(argv[at:])
     named = router.chosen(*said) if len(said) in (1, 2) else None

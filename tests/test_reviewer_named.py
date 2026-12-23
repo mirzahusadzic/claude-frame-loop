@@ -15,6 +15,7 @@ from scene import Scene, shown
 from frameloop import machine, router, watch, words
 
 NAMED = router.Named(MODEL, "high")
+DEFAULT = router.DEFAULT
 SECOND = "anthropic/claude-made-up"
 
 
@@ -26,7 +27,7 @@ def stands(named):
 class ReviewerNamedTests(unittest.TestCase):
     def test_the_persons_own_hand_names_a_model_and_brings_the_sessions_back(self):
         scene = Scene(self)
-        self.assertEqual(scene.by_hand("reviewer"), (0, stands(None)))
+        self.assertEqual(scene.by_hand("reviewer"), (0, stands(DEFAULT)))
         self.assertEqual(
             scene.by_hand("reviewer", MODEL, "high"), (0, {**stands(NAMED), "said": words.reviewer_set(NAMED)})
         )
@@ -34,7 +35,7 @@ class ReviewerNamedTests(unittest.TestCase):
         plain = router.Named(SECOND)
         self.assertEqual(scene.by_hand("reviewer", SECOND)[1], {**stands(plain), "said": words.reviewer_set(plain)})
         self.assertEqual(scene.by_hand("reviewer", "session"), (0, {**stands(None), "said": words.reviewer_set(None)}))
-        self.assertIsNone(machine.reviewer(scene.where))
+        self.assertEqual((machine.reviewer(scene.where), scene.by_hand("reviewer")), (None, (0, stands(None))))
         self.assertIn("this session's own model", words.reviewer_set(None))
 
     def test_what_is_no_choice_is_refused_and_the_one_before_stands(self):
@@ -57,27 +58,30 @@ class ReviewerNamedTests(unittest.TestCase):
         scene = Scene(self)
         scene.hook("SessionStart")
         (scene.where / machine.REVIEWER).write_text(router.written(NAMED), "utf-8")
-        self.assertIsNone(machine.reviewer(scene.where))
+        self.assertEqual(machine.reviewer(scene.where), DEFAULT)
         told = shown(scene.hook("UserPromptSubmit", prompt="Made up."))
         self.assertIn(words.foreign(machine.REVIEWER, words.when("since", "")), told)
         machine.set_reviewer(scene.where, NAMED)
         self.assertEqual(machine.reviewer(scene.where), NAMED)
         self.assertEqual(shown(scene.hook("UserPromptSubmit", prompt="Made up.")), "")  # their own is no news
         (scene.where / machine.REVIEWER).write_text(router.written(router.Named(SECOND)), "utf-8")
-        self.assertIsNone(machine.reviewer(scene.where))
+        self.assertEqual(machine.reviewer(scene.where), DEFAULT)
 
     def test_it_is_refused_inside_a_hook_and_while_a_call_is_out(self):
         scene = Scene(self)
         scene.hook("SessionStart")
         self.assertEqual(
-            scene.by_hand("reviewer", MODEL, marked=True), (1, {**stands(None), "said": words.in_hook("reviewer")})
+            scene.by_hand("reviewer", MODEL, marked=True), (1, {**stands(DEFAULT), "said": words.in_hook("reviewer")})
         )
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="one", tool_input={"command": "true"})
         code, said = scene.by_hand("reviewer", MODEL, "high")
-        self.assertEqual((code, said["reviewer"], said["said"]), (1, None, words.during_call("reviewer", "Bash")))
+        self.assertEqual(
+            (code, said["reviewer"], said["said"]),
+            (1, stands(DEFAULT)["reviewer"], words.during_call("reviewer", "Bash")),
+        )
         self.assertTrue(said["busy"])
         self.assertEqual(said["waits"], words.hand_waits("reviewer", f"{MODEL} at high", "Bash"))
-        self.assertIsNone(machine.reviewer(scene.where))
+        self.assertEqual(machine.reviewer(scene.where), DEFAULT)
 
     def test_an_answer_that_waited_never_undoes_a_newer_one(self):
         scene = Scene(self)
@@ -91,7 +95,7 @@ class ReviewerNamedTests(unittest.TestCase):
 
     def test_what_is_kept_in_no_form_names_nobody(self):
         for raw in (b"", b"[]", b'{"review": "large"}', b'{"review": {"model": "large"}}', b'{"other": {}}'):
-            self.assertIsNone(router.read(raw))
+            self.assertEqual(router.read(raw), DEFAULT)
         self.assertIsNone(router.read(router.written(None).encode()))
         self.assertEqual(router.read(router.written(NAMED).encode()), NAMED)
         more = json.dumps({**json.loads(router.written(NAMED)), "security": {"model": SECOND}})  # a later check's own

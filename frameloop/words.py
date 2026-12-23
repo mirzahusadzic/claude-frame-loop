@@ -469,12 +469,13 @@ ROUTED = {
     "failed": _said("router", "failed"),
     "refused": _said("router", "refused"),
 }
+UNSERVED = _said("claude", "refused")  # why a Claude model the person named gave none: their sign-in has no such model
 # The names built from the lists' words (`_said`): no sentence of their own, as the page tells the lists.
 COMPOSED = frozenset(
     {
         *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "UNWRITTEN", "NOT_SHOWN"),
         *("AMEND_STALE", "CLOSE_STALE", "FRAME_MOVED"),
-        *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED", "HAND_UNOPENED"),
+        *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "UNSERVED", "IN_HOOK", "DURING_CALL", "HAND_LOCKED", "HAND_UNOPENED"),
         *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_FAILED", "MARKER_UNWATCHED", "MARKER_NOT_ALONE"),
         *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
         *("NOT_CARRIED", "UNDECLARED_HOW"),
@@ -2131,8 +2132,8 @@ def reviewer(named) -> str:
 
 
 def reviewer_set(named) -> str:
-    """The answer to a choice of reviewer: who reviews now, and that a model named gets the code itself."""
-    return SEP.join([REVIEWER_SET.format(who=reviewer(named)), *([REVIEWER_GETS] if named else [])])
+    """The answer to a choice of reviewer: who reviews now, and that one of the router's gets the code itself."""
+    return SEP.join([REVIEWER_SET.format(who=reviewer(named)), *([REVIEWER_GETS] if named and named.routed else [])])
 
 
 # The band's own fold of the person's request (hooks/band/frameloop.ts, labels `pastedLines` and `earlierLeftOut`),

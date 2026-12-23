@@ -392,14 +392,17 @@ def _asked(
     where: Path, asked: dict, who: tuple, deadline: float, named: Optional[router.Named] = None
 ) -> tuple[dict, Optional[str]]:
     """The review's call, made once more for the whole step where it failed or its answer lacks a yes or no; where the
-    first says the account has no such model, the second names none, so the person's own default answers. A model the
-    person `named` is asked first, at their router, and where it gave no answer the session's own Claude is, as with
-    none named. Gives each row's answer or why there is none, with who answered and what it took; and, apart, why it
-    could not be asked in the time it had, or was stopped, which is no failure of it."""
-    (model, effort), began, why = who, time.monotonic(), None
+    first says the account has no such model, the second names none, so the person's own default answers. A model of
+    the router's the person `named` is asked first, there, and where it gave no answer the session's own Claude is, as
+    with none named. A Claude model they named is asked in the session's place, and where their account has no such
+    model the session's own is, as often as it ever is. Gives each row's answer or why there is none, with who answered
+    and what it took; and, apart, why it could not be asked in the time it had, or was stopped, which is no failure of
+    it."""
+    own = named if named is not None and not named.routed else None
+    (model, effort), began, why, tries = own or who, time.monotonic(), None, TRIES
     spent = {"tries": 0, "model": model, "effort": effort, "served": None, "cost_usd": 0}
     spent["tokens"] = dict.fromkeys(USAGE, 0)
-    if named is not None:
+    if named is not None and named.routed:
         spent.update(named._asdict())
         answers, instead, later = _routed(where, asked, named, spent, deadline)
         if answers is not None:
@@ -407,7 +410,7 @@ def _asked(
         if later is not None:
             return spent, later
         spent.update(model=model, effort=effort, served=None, instead=(named.model, instead))
-    for _ in range(TRIES):
+    while tries:
         left = min(CALL_SECONDS, deadline - time.monotonic())
         if left <= 0:
             return spent, why or words.NO_TIME
@@ -426,7 +429,15 @@ def _asked(
         if code is None and left < CALL_SECONDS:  # cut short by the turn's end, not by its own bound
             return spent, words.NO_TIME
         why = words.REVIEW_LATE if code is None else words.REVIEW_SILENT if failed else words.REVIEW_UNANSWERED
-        model = None if said.get("api_error_status") == NO_MODEL else model
+        tries -= 1
+        if said.get("api_error_status") != NO_MODEL:
+            continue
+        if own and own.model != who[0]:
+            (model, effort), tries = who, TRIES
+            spent.update(model=model, effort=effort, instead=(own.model, words.UNSERVED))
+            own = None
+        else:
+            model = None
     return {**spent, "seconds": round(time.monotonic() - began, 1), "why": why}, None
 
 

@@ -192,14 +192,14 @@ def set_reviewer(where: Path, named, strict: bool = False, given: Optional[float
 def reviewer(where: Path):
     """The model the person named to review (router.Named), read as each review is asked, so one they name counts from
     the next review in any plan: only where the file holds the very bytes their own hand left there. None for the
-    session's own model, where they named none, and where another hand wrote the file."""
+    session's own model; and router.DEFAULT where they named none, or another hand wrote the file."""
     from frameloop import router
 
     try:
         raw = mine(where, REVIEWER, 4096)
     except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
-        return None
-    return router.read(raw) if vouched(where, REVIEWER, raw, fresh=True) else None
+        return router.DEFAULT
+    return router.read(raw) if vouched(where, REVIEWER, raw, fresh=True) else router.DEFAULT
 
 
 def copies(where: Path) -> dict:
