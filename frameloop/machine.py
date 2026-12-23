@@ -38,6 +38,7 @@ def root_of(form: int) -> tuple:
 
 MACHINE = root_of(FORMAT)
 SWITCH, FILTERS, READINGS = "switch", "filters", "readings.jsonl"
+REVIEWER = "reviewer"  # the model the person named to review, by check, or none: the session's own
 READINGS_DIR = "readings"  # a finished plan's readings live under readings/<its digest>.jsonl
 RETIRED = "retired"  # each retired plan's ticks, out of approved.json, by its file's name; the check never reads it
 LOG, WATCH, LOCK = "log.jsonl", "watch.json", "watch.lock"
@@ -53,7 +54,7 @@ HISTORY = "recoil-v1.json"  # the newest outcomes for Crossings, by ids and labe
 ADDRESSES = "addresses.json"  # each done's address by the release before and this one, by the inputs that made them
 SESSION_PROJECTS = 8  # the projects a session's record keeps, latest last
 ADDRESSES_KEEP = 4096  # the address pairs addresses.json keeps, newest last
-WATCHED = (approval.FILE, SWITCH, FILTERS, READINGS, LOG, LAST, SNAPSHOTS, STARTS)
+WATCHED = (approval.FILE, SWITCH, FILTERS, REVIEWER, READINGS, LOG, LAST, SNAPSHOTS, STARTS)
 OUTCOMES = ("rests", "gap", "silent", "doubt", "unread")
 RISES = ("failed", "late", "unstarted", "spent", "unknown")  # results that keep a check's place open until it holds
 LOG_BYTES, LOG_TAIL = 4 << 20, 1 << 20  # the log is trimmed past the first, to its rows in the second
@@ -176,6 +177,31 @@ def set_filters(where: Path, on: bool, strict: bool = False, given: Optional[flo
     watch.hand(where, write, strict=strict, answer=FILTERS, given=given)
 
 
+def set_reviewer(where: Path, named, strict: bool = False, given: Optional[float] = None) -> None:
+    """The model the person named to review (router.Named), or None for the session's own, written only by their own
+    hand; `given` as for the switch."""
+    from frameloop import router, watch
+
+    def write():
+        write_whole(where / REVIEWER, router.written(named))
+        return watch.Wrote(None, [REVIEWER])
+
+    watch.hand(where, write, strict=strict, answer=REVIEWER, given=given)
+
+
+def reviewer(where: Path):
+    """The model the person named to review (router.Named), read as each review is asked, so one they name counts from
+    the next review in any plan: only where the file holds the very bytes their own hand left there. None for the
+    session's own model, where they named none, and where another hand wrote the file."""
+    from frameloop import router
+
+    try:
+        raw = mine(where, REVIEWER, 4096)
+    except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
+        return None
+    return router.read(raw) if vouched(where, REVIEWER, raw, fresh=True) else None
+
+
 def copies(where: Path) -> dict:
     """approved.json and the switch by their text as they stand, the copies of the person's word the hooks read: None
     where a file is absent, and "" where it is no plain file inside the machine folder, past its bound or not text,
@@ -270,7 +296,7 @@ def digests(where: Path) -> dict:
 def mine_faults(where: Path) -> list[tuple[str, str]]:
     """Each file of the machine folder that is there and is no plain file inside it, with what it is instead."""
     found = []
-    for name in (approval.FILE, SWITCH, FILTERS, READINGS, LAST, LOG, WATCH):
+    for name in (approval.FILE, SWITCH, FILTERS, REVIEWER, READINGS, LAST, LOG, WATCH):
         try:
             kind = claims.plain_kind(home_of(where), where / name)
         except OSError:
@@ -835,10 +861,10 @@ def _plan_digest(name: str) -> Optional[str]:
 
 
 def _hashes(where: Path, project: Path, plans=None) -> dict[str, str]:
-    """The state of each file the watch keeps, by its path: the ticks, the switch, filter trust, the readings, the
-    log, the last results, the snapshots and the starts (WATCHED); every proposal, review and live file; each other
-    plan's own readings and reviews; and every frame file of the project. With plans given, only those plans' own
-    records beside the flat ones; with none given, every own record on disk."""
+    """The state of each file the watch keeps, by its path: the ticks, the switch, filter trust, the reviewer
+    named, the readings, the log, the last results, the snapshots and the starts (WATCHED); every proposal, review and
+    live file; each other plan's own readings and reviews; and every frame file of the project. With plans given, only
+    those plans' own records beside the flat ones; with none given, every own record on disk."""
     joined = plans is None or "" in plans
     found = {name: _digest(where / name) for name in WATCHED if name != READINGS or joined}
     folders = (PROPOSALS, LIVE, *((REVIEWS,) if joined else ()))

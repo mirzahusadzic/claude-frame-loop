@@ -38,6 +38,7 @@ WATCH_BYTES = 8 << 20
 ANCHOR_BYTES = 16 << 10  # what of the log's end is read for its last row's anchor, at every event
 WINDOW = ("SessionStart", "UserPromptSubmit")  # the events between turns, at which the person's writes are taken
 OWN = (approval.FILE, machine.SWITCH)  # what only the person's own hand writes
+ANSWERS = (machine.FILTERS, machine.REVIEWER)  # and what counts by the very bytes that hand left
 KINDS = ("foreign", "hand", "hand-in-call", "proposal", "frame", "watch", "watch-lost")
 ENDS = ("PostToolUse", "PostToolUseFailure")  # the events that end a call
 LET_GO = ("Stop", "UserPromptSubmit", "SessionEnd")  # the events that let a session's calls go, as `_calls` does
@@ -225,8 +226,8 @@ def hand(
     CallOut with the tool of a call out instead, as the hold of the lock finds one: a call that began after the command
     line looked writes nothing either, so the band never keeps a word written in a call. With no `write`, it finishes
     or drops an approval journal it finds; an approval writes with `journal`, beside the entry that seals it. `given`,
-    when the person gave an `answer`, the switch or the filters, that has waited since: Answered is raised, and
-    nothing written, where they gave a newer one."""
+    when the person gave an `answer`, by its file, that has waited since: Answered is raised, and nothing written,
+    where they gave a newer one."""
     from frameloop import proposal as writer
 
     with machine._locked(where):
@@ -282,8 +283,10 @@ def hand(
         stand = {
             name: machine._digest(where / name if machine.watched(name) else project / name) for name in done.wrote
         }
-        if done.filters is not None:  # the answer's own bytes, so a no another hand writes is none of theirs
-            held.setdefault(CONTENT, {})[machine.FILTERS] = _content(where, machine.FILTERS)
+        for name in (
+            each for each in done.wrote if each in ANSWERS
+        ):  # its own bytes: another hand's are none of theirs
+            held.setdefault(CONTENT, {})[name] = _content(where, name)
         entry = {
             "by": "hand",
             "wrote": stand,
@@ -572,11 +575,11 @@ def own(where: Path, name: str, data: Optional[bytes] = None, strict: bool = Fal
 
 
 def _answered_since(held: dict, answer: str, given: float) -> bool:
-    """Whether the person's own hand wrote this answer, the switch or the filters, in one they gave after `given`: by
-    when they gave it, where it waited, else by when it was written."""
+    """Whether the person's own hand wrote this answer, by its file, in one they gave after `given`: by when they gave
+    it, where it waited, else by when it was written."""
     return any(
         entry["by"] == "hand"
-        and entry.get(answer) in ("on", "off")
+        and answer in entry.get("wrote", {})
         and not entry.get("look")
         and entry.get("given", entry.get("at", 0)) > given
         for entry in held["chain"].values()

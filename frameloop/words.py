@@ -557,7 +557,7 @@ LANDED = "frame-loop · last turn's end:"
 # event that finds it, and to the session after the call where the event cannot tell it. A change to what is the
 # person's own, their approvals, the check's switch, their trust in Git filters and the record of them, is said to
 # them too, in their words and with what they do next; every other is the session's alone (hooks.Aside).
-OWN_THINGS = {"approved.json": "approvals", "switch": "switch", "filters": "filter trust"}
+OWN_THINGS = {"approved.json": "approvals", "switch": "switch", "filters": "filter trust", "reviewer": "reviewer"}
 FOREIGN = "frame-loop: {name} · changed {when} by another hand · not counted"
 # What is the person's own, changed by another hand: one sentence for each of OWN_THINGS, and for the switch the
 # check as they set it, in the switch's own words.
@@ -827,6 +827,11 @@ HAND_UNOPENED = HAND_REFUSED.format(verb="{verb}", why=HAND_WHY["unopened"])
 SWITCHED = "frame-loop: check on"
 SWITCHED_OFF = "frame-loop: check off · commands still run"
 FILTERS_TRUSTED = "frame-loop: Git filters · trusted · snapshots run them"
+# Who reviews, as the person chose: a model by its router's name, with how hard it thinks where they said, or the
+# session's own. A model named says at once where the code then goes.
+REVIEWER_SET = "frame-loop: reviewer · {who}"
+REVIEWERS = {"session": "this session's own model", "effort": "{model} at {effort}"}
+REVIEWER_GETS = "gets your code by your router"
 ON = "on"
 OFF = "off"
 # The command line's usage, one line naming every verb, printed where it is given words it does not take; who may call
@@ -834,7 +839,8 @@ OFF = "off"
 USAGE = (
     "usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 "
     "--shown <digest> "
-    "| show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | status | where "
+    "| show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] "
+    "| reviewer [session|<model> [<effort>] [--given <seconds>]] | status | where "
     "| line <session id> "
     "| look [--session <id> --waiting <ids>] | contract check|canon <frame file>"
 )
@@ -1107,6 +1113,8 @@ TOLD = (
             SWITCHED,
             SWITCHED_OFF,
             FILTERS_TRUSTED,
+            REVIEWER_SET,
+            REVIEWER_GETS,
             ON,
             OFF,
         )
@@ -1116,6 +1124,7 @@ TOLD = (
         ),
     ),
     ("Names: why approve writes nothing", tuple(APPROVE_WHY.values())),
+    ("Names: who reviews", tuple(REVIEWERS.values())),
     ("Names: why the person's own hand is refused", tuple(HAND_WHY.values())),
     ("Names: what the person's own answer waits for", tuple(HAND_WAITS.values())),
     (
@@ -2112,6 +2121,18 @@ def switched(on: bool) -> str:
 
 def filters(on: bool) -> str:
     return FILTERS_TRUSTED if on else FILTERS_UNTRUSTED
+
+
+def reviewer(named) -> str:
+    """Who reviews, by the model named (router.Named) and its effort, or the session's own where none is."""
+    if named is None:
+        return REVIEWERS["session"]
+    return REVIEWERS["effort"].format(**named._asdict()) if named.effort else named.model
+
+
+def reviewer_set(named) -> str:
+    """The answer to a choice of reviewer: who reviews now, and that a model named gets the code itself."""
+    return SEP.join([REVIEWER_SET.format(who=reviewer(named)), *([REVIEWER_GETS] if named else [])])
 
 
 # The band's own fold of the person's request (hooks/band/frameloop.ts, labels `pastedLines` and `earlierLeftOut`),

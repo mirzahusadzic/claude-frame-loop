@@ -30,7 +30,7 @@ export const LABELS = {
   check: 'Check',
   // The status words at the right edge, and the marks of the path, the note and the cursor.
   review: 'Review',
-  yes: 'Yes',
+  yes: 'Yes', // in small letters beside its key, as No is
   no: 'No', // a row the person said no to, with n: OK then sends it back as their change
   note: '↳ ',
   cursor: '❯',
@@ -87,8 +87,6 @@ export const LABELS = {
   detailCommand: 'command: ',
   // The last line while the pane holds the keys: each key that applies now, and its meaning; and the full list.
   keys: {
-    y: 'yes',
-    n: 'no',
     enter: 'enter',
     change: 'change',
     confirm: 'confirm',
@@ -178,7 +176,6 @@ export const LABELS = {
   asked: 'frame-loop · the picker as it stands: told at each prompt',
   pickerNow: 'frame-loop · picker:',
   pickerHolds: 'proposal',
-  pickerOpen: 'open',
   pickerAside: 'closed for now by the person',
   pickerChanged: 'closed until this turn ends',
   pickerWaiting: 'waiting:',

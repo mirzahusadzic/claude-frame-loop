@@ -9,6 +9,7 @@ sentence under "said", but `where`, whose folder is no sentence.
     python3 -m frameloop show <proposal id or path>
     python3 -m frameloop switch on|off [--given <seconds>]
     python3 -m frameloop filters on|off [--given <seconds>]
+    python3 -m frameloop reviewer [session|<model> [<effort>] [--given <seconds>]]
     python3 -m frameloop status
     python3 -m frameloop where
     python3 -m frameloop look [--session <session id> --waiting <proposal ids>] < <the person's word>
@@ -25,6 +26,7 @@ import os
 import re
 import sys
 import time
+from functools import partial
 from pathlib import Path
 from typing import Optional
 
@@ -38,6 +40,7 @@ from frameloop import (
     mends,
     piece,
     proposal,
+    router,
     steps,
     watch,
     words,
@@ -81,6 +84,11 @@ def _main(argv: list[str]) -> int:
     given = _given(argv[2:]) if argv[:1] in (["switch"], ["filters"]) and argv[1:2] in (["on"], ["off"]) else None
     if given is not None:
         return (switch if argv[0] == "switch" else filters)(argv[1] == "on", *given)
+    if argv == ["reviewer"]:
+        return reviewer_named()
+    picked = _reviewer(argv[1:]) if argv[:1] == ["reviewer"] else None
+    if picked is not None:
+        return reviewer(*picked)
     if argv == ["status"]:
         project, refused = _project()
         print(refused or hooks.frame_told(project))
@@ -752,8 +760,17 @@ def _given(argv: list[str]) -> Optional[list[float]]:
     return None
 
 
+def _reviewer(argv: list[str]) -> Optional[tuple]:
+    """A choice of reviewer as the verb takes it, with when it was given where it waited since: `session`, the
+    session's own model, or a model by the router's name for it and maybe an effort. None where it is none of these."""
+    at = argv.index("--given") if "--given" in argv else len(argv)
+    said, given = argv[:at], _given(argv[at:])
+    named = router.chosen(*said) if len(said) in (1, 2) else None
+    return None if given is None or not (named or said == ["session"]) else (named, *given)
+
+
 def switch(on: bool, given: Optional[float] = None) -> int:
-    where, kept = _by_hand("switch", on, machine.set_switch, given)
+    where, kept = _by_hand("switch", _said_on(on), partial(machine.set_switch, on=on), given)
     if kept is not None:
         on = where is not None and machine.reading_on(where)
         return _answer({"switch": _said_on(on), "said": words.switched(on), **kept}, 1 if kept else 0)
@@ -761,22 +778,42 @@ def switch(on: bool, given: Optional[float] = None) -> int:
 
 
 def filters(on: bool, given: Optional[float] = None) -> int:
-    where, kept = _by_hand("filters", on, machine.set_filters, given)
+    where, kept = _by_hand("filters", _said_on(on), partial(machine.set_filters, on=on), given)
     if kept is not None:
         on = where is not None and (machine.filters_on if kept else machine.filters_written)(where)
         return _answer({"filters": _said_on(on), "said": words.filters(on), **kept}, 1 if kept else 0)
     return _answer({"filters": _said_on(on), "said": words.filters(on)}, 0)
 
 
+def reviewer(named: Optional[router.Named], given: Optional[float] = None) -> int:
+    """The person's own choice of who reviews, by the settings pane or typed: the model named, or None for the
+    session's own; the answer says the reviewer as it now stands, and why where theirs was not written."""
+    where, kept = _by_hand("reviewer", words.reviewer(named), partial(machine.set_reviewer, named=named), given)
+    now = named if kept is None else machine.reviewer(where) if where is not None else None
+    return _answer({**_named(now), "said": words.reviewer_set(now), **(kept or {})}, 1 if kept else 0)
+
+
+def reviewer_named() -> int:
+    """Who reviews as it stands, for the settings pane to show."""
+    project, refused = _project()
+    if refused is not None:
+        return _answer({**_named(None), "said": refused}, 1)
+    return _answer(_named(machine.reviewer(machine.folder(project))), 0)
+
+
+def _named(named: Optional[router.Named]) -> dict:
+    return {"reviewer": named._asdict() if named else None}
+
+
 def _said_on(on: bool) -> str:
     return words.ON if on else words.OFF
 
 
-def _by_hand(verb: str, on: bool, write, given: Optional[float]) -> tuple[Optional[Path], Optional[dict]]:
-    """The person's own on or off by a verb, written by `write`: the machine folder, and nothing more where it is
-    written, else why it is not. Where only a call out or the lock keeps it, `waits` says so, and the band asks again
-    until it is written; typed at a terminal, it waits here. One that waited since `given` is let go where the person
-    gave a newer one since, from any window: then the reasons are empty, and theirs stands."""
+def _by_hand(verb: str, answer: str, write, given: Optional[float]) -> tuple[Optional[Path], Optional[dict]]:
+    """The person's own answer by a verb, in its words, written by `write`: the machine folder, and nothing more
+    where it is written, else why it is not. Where only a call out or the lock keeps it, `waits` says so, and the band
+    asks again until it is written; typed at a terminal, it waits here. One that waited since `given` is let go where
+    the person gave a newer one since, from any window: then the reasons are empty, and theirs stands."""
     project, refused = _project()
     refused = _refused(refused, verb)
     where = machine.folder(project) if project is not None else None
@@ -785,7 +822,7 @@ def _by_hand(verb: str, on: bool, write, given: Optional[float]) -> tuple[Option
     waited, typed = "", time.time()
     while True:
         try:
-            write(where, on, strict=True, given=given)
+            write(where, strict=True, given=given)
             return where, None
         except watch.Answered:
             return where, {}
@@ -795,7 +832,7 @@ def _by_hand(verb: str, on: bool, write, given: Optional[float]) -> tuple[Option
             return where, {"said": words.hand_unopened(verb)}
         except machine.Locked:
             said, tool = words.hand_locked(verb), None
-        waits = words.hand_waits(verb, _said_on(on), tool)
+        waits = words.hand_waits(verb, answer, tool)
         if not sys.stdout.isatty():
             return where, {"said": said, "busy": True, "waits": waits}
         if waits != waited:

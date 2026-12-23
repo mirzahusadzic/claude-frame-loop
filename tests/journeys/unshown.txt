@@ -197,6 +197,7 @@ WATCHED_FRAME · test_approval.ApprovalTests
 WATCHED_PROPOSAL · test_hooks.WatchTests
 approvals · unassigned
 filter trust · unassigned
+reviewer · unassigned
 WATCH_CHANGED · test_word.WordTests
 WATCH_LOST · test_word.WordTests
 WHEN_SINCE · test_approval.ApprovalTests
@@ -334,6 +335,8 @@ ACCEPTED_WHY · test_unreviewed.LargeTests
 ACCEPTED · test_unreviewed.LargeTests
 RECOIL_DISMISSED · test_judged.OneTurnTests
 FILTERS_TRUSTED · unassigned
+REVIEWER_SET · unassigned
+REVIEWER_GETS · unassigned
 ON · unassigned
 USAGE · test_hooks.SaysWhatItDoesTests
 WORD_SET_ASIDE · test_word.WordTests
@@ -347,6 +350,8 @@ would be left out · {fault} · test_proposal.BoundTests
 what it names is no longer in the plan · unassigned
 what it closes changed after shown · unassigned
 a plan in the frame changed meanwhile · unassigned
+this session's own model · unassigned
+{model} at {effort} · unassigned
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 watch.lock cannot be opened for writing · test_cli_edges.CliEdgeTests
@@ -398,8 +403,6 @@ earlier lines left out · band.test.tsx › the request keeps its newest twenty 
 contract:  · view.spec.ts › Checks holds each check a row, its command, its paths or what a contract joins under its details
  to  · view.spec.ts › Checks holds each check a row, its command, its paths or what a contract joins under its details
 command:  · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
-yes · unassigned
-no · view.spec.ts › the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n
 confirm · unassigned
 h · view.spec.ts › h lists every key, wrapped under its first word, and there is no key that closes the picker but esc
 esc · band.test.tsx › h opens the key list; h again closes it on the same mark, whose enter approves, the ring asked for after each drawing

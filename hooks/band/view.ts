@@ -390,10 +390,10 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   const enter = (means: string): Key => ({ key: LABELS.keys.enter, means })
   const row = groupRows(o).find(r => r.id === o.cursor)
   const review = row?.status === 'Review'
-  const yes: Key[] = review ? [{ key: 'y', means: LABELS.keys.y, hotkey: 'y' }] : []
+  const yes: Key[] = review ? [{ key: 'y', means: LABELS.yes.toLowerCase(), hotkey: 'y' }] : []
   // n says no to any row but what was found, which is read by no one; y takes a no back
-  const no: Key[] = row && groupOf(o) !== 'found' && row.status !== 'No' ? [{ key: 'n', means: LABELS.keys.n, hotkey: 'n' }] : []
-  const back: Key[] = row?.status === 'No' ? [{ key: 'y', means: LABELS.keys.y, hotkey: 'y' }] : []
+  const no: Key[] = row && groupOf(o) !== 'found' && row.status !== 'No' ? [{ key: 'n', means: LABELS.no.toLowerCase(), hotkey: 'n' }] : []
+  const back: Key[] = row?.status === 'No' ? [{ key: 'y', means: LABELS.yes.toLowerCase(), hotkey: 'y' }] : []
   // enter opens the row's line, where words change the row; y says yes, so the line says no more
   const change = enter(LABELS.keys.change)
   const details: Key[] = row?.details.length ? [{ key: 'd', means: LABELS.keys.d, hotkey: 'd' }] : []

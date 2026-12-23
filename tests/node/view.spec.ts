@@ -204,7 +204,7 @@ test('n marks a row no, and the row shows No in its status column', () => {
 test('the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n', () => {
   const o = at(opened(QUIET_FILE, 'off'), { type: 'move', by: -1 })
   const sc = paneScreen(o, 81, 30, 'notes', '', false, true)
-  assert.ok(sc.foot.keys.some(k => k.key === 'n' && k.means === LABELS.keys.n && k.hotkey === 'n'))
+  assert.ok(sc.foot.keys.some(k => k.key === 'n' && k.means === LABELS.no.toLowerCase() && k.hotkey === 'n'))
   assert.ok(footPieces(sc).join('').length <= sc.width - 1)
   const marked = paneScreen(at(o, { type: 'no' }), 81, 30, 'notes', '', false, true)
   assert.ok(marked.foot.keys.some(k => k.key === 'y'))

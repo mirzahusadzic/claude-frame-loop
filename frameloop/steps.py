@@ -431,7 +431,8 @@ def _judged(
         return said, (0, 0)
     names = {key[1]: each["words"] for key, each in piece.of(tree).items() if key[0] == place}
     step = review.Step(claims.plan_of(mine[0]), names[cid], address, tuple(wanted), names)
-    record, why, took = review.step(project, where, held, cid, step, review.reviewer(event), deadline)
+    named = machine.reviewer(where)  # read as each review is asked: one they name counts from the next, in any plan
+    record, why, took = review.step(project, where, held, cid, step, review.reviewer(event), deadline, named)
     found = {row: Said(*review.said(record, row)) if record else Said("unread", why) for row in wanted}
     given = {row: each.outcome for row, each in found.items() if each.outcome in ("rests", "gap")}
     if given:

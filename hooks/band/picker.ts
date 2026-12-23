@@ -360,7 +360,7 @@ const numberedYes = (r: RowView): string => {
 export const pickerLine = (s: Picker): string => {
   if (!s.open) return ''
   const behind = s.waiting.length ? ` · ${LABELS.pickerWaiting} ${s.waiting.map(w => w.id).join(', ')}` : ''
-  const how = s.open.changed ? LABELS.pickerChanged : s.open.aside ? LABELS.pickerAside : LABELS.pickerOpen
+  const how = s.open.changed ? LABELS.pickerChanged : s.open.aside ? LABELS.pickerAside : LABELS.counts.open
   return `${LABELS.pickerHolds} ${s.open.id} · ${how}${behind}`
 }
 // The proposals the picker holds, open or waiting: none of them is approved.

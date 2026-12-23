@@ -363,6 +363,7 @@ frame-loop: {name} · changed {when} by another hand · checked again · not app
 approvals
 switch
 filter trust
+reviewer
 frame-loop: approvals and switch · record rewritten {when} · as last kept
 frame-loop: approvals and switch · record rewritten {when} · nothing approved · check off
 after frame-loop's last look
@@ -553,9 +554,11 @@ dismissed at approval, {words}
 frame-loop: check on
 frame-loop: check off · commands still run
 frame-loop: Git filters · trusted · snapshots run them
+frame-loop: reviewer · {who}
+gets your code by your router
 on
 off
-usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
+usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [session|<model> [<effort>] [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
 frame-loop: approvals and switch · kept by an earlier release · start afresh · check off
 ````
 
@@ -572,6 +575,13 @@ would be left out · {fault}
 what it names is no longer in the plan
 what it closes changed after shown
 a plan in the frame changed meanwhile
+````
+
+### Names: who reviews
+
+````text
+this session's own model
+{model} at {effort}
 ````
 
 ### Names: why the person's own hand is refused
@@ -667,8 +677,6 @@ contract:
  to 
 I said yes to:
 command: 
-yes
-no
 enter
 change
 confirm
@@ -752,7 +760,6 @@ frame-loop · replaces proposal
 frame-loop · the picker as it stands: told at each prompt
 frame-loop · picker:
 proposal
-open
 closed for now by the person
 closed until this turn ends
 waiting:

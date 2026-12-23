@@ -47,7 +47,7 @@ def plan_of(scene, said, place=""):
 
 RUN = ROOT / "hooks" / "run.sh"
 LAUNCHER = ROOT / "hooks" / "hand.sh"  # the band's one way to the person's own hand
-HAND = ("approve", "set_switch", "set_filters", "tick", "keep")  # the writers of ticks, switch, filters and proposals
+HAND = ("approve", "set_switch", "set_filters", "set_reviewer", "tick", "keep")  # the writers of the person's own
 ALLOWED = {"__main__.py", "machine.py", "proposal.py"}
 
 
@@ -349,14 +349,15 @@ class HandTests(unittest.TestCase):
             mock.patch.object(machine, "approve") as ticked,
             mock.patch.object(machine, "set_switch") as switched,
             mock.patch.object(machine, "set_filters") as filtered,
+            mock.patch.object(machine, "set_reviewer") as named,
             mock.patch.object(proposal, "tick") as written,
         ):
             scene.hook("SessionStart")
             scene.call(lambda: scene.write("limits/count.py", "changed\n"))
             scene.turn(lambda: (scene.write("web/page.py", "changed\n"), scene.done(C)))
             scene.hook("UserPromptSubmit", prompt="Made up.")
-        counts = (ticked.call_count, switched.call_count, filtered.call_count, written.call_count)
-        self.assertEqual(counts, (0, 0, 0, 0))
+        counts = (ticked.call_count, switched.call_count, filtered.call_count, named.call_count, written.call_count)
+        self.assertEqual(counts, (0, 0, 0, 0, 0))
 
     def test_no_module_opens_a_connection_of_its_own(self):
         """Every model is reached through a program frame-loop runs, `claude`, but the one the person names, which its
