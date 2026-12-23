@@ -1,5 +1,6 @@
 {
  "about": "A file longer than the bound in its own bytes is refused unread, however short its canonical text.",
+ "canon": false,
  "fault": "larger than 131072 bytes",
  "ok": false
 }

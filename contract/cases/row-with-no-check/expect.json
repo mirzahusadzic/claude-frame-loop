@@ -1,0 +1,5 @@
+{
+ "about": "A row that says nothing of how it is checked; null says it has no check.",
+ "fault": null,
+ "ok": false
+}

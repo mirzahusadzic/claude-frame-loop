@@ -60,14 +60,16 @@ class RoundTripTests(unittest.TestCase):
                 self.assertEqual((code, theirs["ok"]), (0 if ours is None else 1, ours is None), said)
                 if ours is not None and any(said_as(template).fullmatch(ours) for template in NAMED):
                     self.assertEqual(theirs["fault"], ours)
+                if len(data) > claims.FRAME_BYTES:  # read no further, so no text is written back
+                    self.assertEqual(ask(client, "canon", file), (1, b""))
                 if ours is None:
-                    text = claims.canonical(claims.strict(data.decode("utf-8"))).encode("utf-8")
+                    text = claims.rewritten(claims.strict(data.decode("utf-8"))).encode("utf-8")
                     self.assertEqual(ask(client, "canon", file), (0, text))  # theirs written back as ours
                     file.write_bytes(text)
                     code, back = ask(client, "canon", file)
                     self.assertEqual((code, back), (0, text))  # ours taken by them as it is
                     self.assertIsNone(claims.contract_fault(back))  # and theirs by us, written back byte for byte
-                    self.assertEqual(claims.canonical(claims.strict(back.decode("utf-8"))).encode("utf-8"), back)
+                    self.assertEqual(claims.rewritten(claims.strict(back.decode("utf-8"))).encode("utf-8"), back)
 
     def test_it_skips_with_a_notice_where_no_client_is_named(self):
         test = RoundTripTests("test_frames_cross_both_clients_unchanged")

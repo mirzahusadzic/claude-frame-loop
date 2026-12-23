@@ -1,0 +1,147 @@
+{
+ "claims": [
+  {
+   "ledger": {
+    "id": "T1",
+    "layer": "user_posture",
+    "provenance": "declared",
+    "rests": [],
+    "role": "commitment",
+    "status": "established"
+   },
+   "narrows": null,
+   "of": "Notes keep the order they came in.",
+   "owner": "parts",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "Notes keep the order they came in."
+  },
+  {
+   "ledger": {
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "step": 1
+   },
+   "narrows": null,
+   "of": "Notes keep the order they came in.",
+   "owner": "work",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": {
+    "lines": [
+     "The list shows the oldest note first."
+    ],
+    "maker": "ledger",
+    "reversal": {
+     "lines": [
+      "It is not so that The list shows the oldest note first."
+     ],
+     "words": "It is not so that The list keeps the order notes came in."
+    }
+   },
+   "words": "The list keeps the order notes came in."
+  },
+  {
+   "ledger": {
+    "id": "T2",
+    "layer": "user_posture",
+    "provenance": "declared",
+    "rests": [],
+    "role": "commitment",
+    "status": "established"
+   },
+   "narrows": null,
+   "of": "Every note keeps its tags.",
+   "owner": "parts",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "Every note keeps its tags."
+  },
+  {
+   "ledger": {
+    "parts": [
+     {
+      "check": {
+       "how": "seen",
+       "words": "A note shows its tags under its title."
+      },
+      "id": "W3",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T2",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "A note shows its tags under its title."
+     }
+    ],
+    "rests": [
+     {
+      "id": "T2",
+      "kind": "item"
+     }
+    ],
+    "step": 1
+   },
+   "narrows": null,
+   "of": "Every note keeps its tags.",
+   "owner": "work",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": {
+    "lines": [
+     "A note shows its tags under its title."
+    ],
+    "maker": "ledger"
+   },
+   "words": "Each note holds its tags."
+  },
+  {
+   "narrows": null,
+   "of": "Notes can be printed.",
+   "owner": "parts",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "Notes can be printed."
+  }
+ ],
+ "holds": [
+  {
+   "command": "true",
+   "ledger": {
+    "id": "W2",
+    "layer": "implementation",
+    "provenance": "proposed",
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "role": "implementation",
+    "status": "proposed"
+   },
+   "piece": "The list keeps the order notes came in.",
+   "words": "The list tests pass."
+  },
+  {
+   "untouched": [
+    "vendor/**"
+   ],
+   "words": "The vendored folder stays as it is."
+  }
+ ],
+ "place": "",
+ "version": 2
+}

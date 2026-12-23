@@ -9,7 +9,7 @@ These cases fix what every client of the frame file must make of one. Each is a 
 Each folder under `cases/` is one case, and a case holds one fault at most.
 
 - **`frame.json`** holds the file's bytes, as a client may find them.
-- **`expect.json`** holds `ok`, and `fault`, the words a refusal gives. A null `fault` with `ok` false means any refusal will do. `about` says what the case shows.
+- **`expect.json`** holds `ok`, and `fault`, the words a refusal gives. A null `fault` with `ok` false means any refusal will do. `about` says what the case shows. `canon`, where it stands, is false: `canon` prints nothing and exits 1.
 - **`canonical.json`** holds the text a frame taken is written back as. Where a case has none, `frame.json` is already that text.
 
 ---
@@ -19,13 +19,13 @@ Each folder under `cases/` is one case, and a case holds one fault at most.
 A client answers two commands on a file, and a case is run through both. Each prints to its output alone, with nothing on it but the answer.
 
 - **`check <file>`** prints one line of JSON, `{"ok": true, "fault": null}` or `{"ok": false, "fault": "<words>"}`. It exits 0 where the file is taken, and 1 where not.
-- **`canon <file>`** prints the canonical text, and exits 0. It exits 1 where the file holds no JSON.
+- **`canon <file>`** prints the canonical text, and exits 0. It exits 1, and prints nothing, where the file holds no JSON or is longer than the bound.
 
 ---
 
 ### The canonical text
 
-A frame is written in one text, so two clients write it byte for byte alike. Its keys are sorted by code point, its indent is one space, and nothing UTF-8 holds is escaped. A newline ends it.
+A frame is written in one text, so two clients write it byte for byte alike. Its keys are sorted by code point, its indent is one space, and nothing UTF-8 holds is escaped. A newline ends it. A `split` that is null and an `open` that is an empty list, as older files hold them, are left out of it.
 
 In Python, that is `json.dumps(frame, ensure_ascii=False, indent=1, sort_keys=True) + "\n"`.
 

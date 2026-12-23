@@ -1,0 +1,564 @@
+{
+ "claims": [
+  {
+   "ledger": {
+    "id": "T1",
+    "layer": "user_posture",
+    "provenance": "declared",
+    "rests": [],
+    "role": "commitment",
+    "status": "established",
+    "words": "Notes keep the order they came in."
+   },
+   "narrows": null,
+   "of": "Notes keep the order they came in.",
+   "owner": "parts",
+   "plan": "8ad32158d711b9ad",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "Notes keep the order they came in."
+  },
+  {
+   "ledger": {
+    "parts": [
+     {
+      "check": {
+       "how": "seen",
+       "words": "The list shows the oldest note first."
+      },
+      "id": "W1",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "The list shows the oldest note first."
+     },
+     {
+      "check": {
+       "how": "person",
+       "words": "Is this the order you want?"
+      },
+      "id": "W5",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "The order is the one they want."
+     },
+     {
+      "check": null,
+      "id": "W6",
+      "layer": "implementation",
+      "provenance": "unverified",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "unknown",
+      "status": "proposed",
+      "words": "The sort holds on a slow disk."
+     },
+     {
+      "ask": "Is a mark enough?",
+      "check": {
+       "how": "seen",
+       "words": "The list shows the oldest note first."
+      },
+      "id": "W7",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "The oldest note is marked."
+     },
+     {
+      "check": {
+       "how": "seen",
+       "words": "The list shows the oldest note first."
+      },
+      "id": "W10",
+      "layer": "implementation",
+      "pointing": {
+       "labels": {
+        "89afde1b879d": "The sort is by name.",
+        "dff67d9393e5": "The sort is by date."
+       },
+       "pairs": [
+        {
+         "contrary": "89afde1b879d",
+         "support": "dff67d9393e5"
+        }
+       ],
+       "version": 1
+      },
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "The sort is by date."
+     },
+     {
+      "check": {
+       "command": "true",
+       "how": "command",
+       "words": "The list runs."
+      },
+      "id": "W11",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "The list runs."
+     },
+     {
+      "check": {
+       "how": "untouched",
+       "paths": [
+        "page.py"
+       ],
+       "words": "The page stays."
+      },
+      "id": "W12",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "The page stays."
+     }
+    ],
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "step": 1
+   },
+   "narrows": null,
+   "of": "Notes keep the order they came in.",
+   "owner": "work",
+   "plan": "8ad32158d711b9ad",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": {
+    "lines": [
+     "The list shows the oldest note first."
+    ],
+    "maker": "ledger",
+    "reversal": {
+     "lines": [
+      "It is not so that The list shows the oldest note first."
+     ],
+     "words": "It is not so that The list keeps the order notes came in."
+    }
+   },
+   "words": "The list keeps the order notes came in."
+  },
+  {
+   "ledger": {
+    "id": "T2",
+    "layer": "user_posture",
+    "provenance": "declared",
+    "rests": [],
+    "role": "commitment",
+    "status": "established"
+   },
+   "narrows": null,
+   "of": "Every note keeps its tags.",
+   "owner": "parts",
+   "plan": "7fea05df5eaf5bc5",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "Every note keeps its tags."
+  },
+  {
+   "ledger": {
+    "parts": [
+     {
+      "check": {
+       "how": "seen",
+       "words": "A note shows its tags under its title."
+      },
+      "id": "W3",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T2",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "A note shows its tags under its title."
+     }
+    ],
+    "rests": [
+     {
+      "id": "T2",
+      "kind": "item"
+     }
+    ],
+    "step": 1
+   },
+   "narrows": null,
+   "of": "Every note keeps its tags.",
+   "owner": "work",
+   "plan": "7fea05df5eaf5bc5",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": {
+    "lines": [
+     "A note shows its tags under its title."
+    ],
+    "maker": "ledger",
+    "reversal": {
+     "lines": [
+      "It is not so that A note shows its tags under its title."
+     ],
+     "words": "It is not so that Each note holds its tags."
+    }
+   },
+   "words": "Each note holds its tags."
+  },
+  {
+   "ledger": {
+    "parts": [
+     {
+      "check": {
+       "how": "seen",
+       "words": "The list shows the oldest note first."
+      },
+      "id": "W8",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "The page shows the place."
+     }
+    ],
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "step": 2
+   },
+   "narrows": null,
+   "of": "Notes keep the order they came in.",
+   "owner": "work",
+   "plan": "8ad32158d711b9ad",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": {
+    "lines": [
+     "The page shows a place."
+    ],
+    "maker": "ledger",
+    "reversal": {
+     "lines": [
+      "The page shows none."
+     ],
+     "words": "It is not so that The page of a note shows its place in the list."
+    }
+   },
+   "words": "The page of a note shows its place in the list."
+  },
+  {
+   "ground": "It is not wanted any more.",
+   "ledger": {
+    "id": "T3",
+    "layer": "user_posture",
+    "provenance": "declared",
+    "rests": [],
+    "role": "commitment",
+    "status": "established"
+   },
+   "narrows": null,
+   "of": "Notes can be put in any order.",
+   "owner": "parts",
+   "plan": "8ad32158d711b9ad",
+   "predicts": "fulfilled",
+   "state": "rest",
+   "step": null,
+   "whose": "person",
+   "words": "Notes can be put in any order."
+  },
+  {
+   "ledger": {
+    "parts": [],
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "step": 3
+   },
+   "narrows": null,
+   "of": "Notes keep the order they came in.",
+   "owner": "work",
+   "plan": "8ad32158d711b9ad",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "The list opens at once."
+  }
+ ],
+ "found": [
+  {
+   "id": "F1",
+   "layer": "evidence",
+   "plan": "8ad32158d711b9ad",
+   "provenance": "source_supported",
+   "rests": [],
+   "role": "evidence",
+   "status": "observed",
+   "words": "The list already sorts by date."
+  },
+  {
+   "id": "G1",
+   "layer": "user_posture",
+   "plan": "8ad32158d711b9ad",
+   "provenance": "unverified",
+   "rests": [
+    {
+     "kind": "external",
+     "words": "What the page of the sort says."
+    }
+   ],
+   "role": "commitment",
+   "status": "established",
+   "words": "Fact 1 of the list."
+  },
+  {
+   "id": "G2",
+   "layer": "product_posture",
+   "plan": "8ad32158d711b9ad",
+   "provenance": "source_supported",
+   "rests": [
+    {
+     "from": 3,
+     "kind": "lines",
+     "path": "notes/list.py",
+     "to": 9
+    }
+   ],
+   "role": "interpretation",
+   "status": "observed",
+   "words": "Fact 2 of the list."
+  },
+  {
+   "id": "G3",
+   "layer": "sponsor_posture",
+   "plan": "8ad32158d711b9ad",
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "F1",
+     "kind": "item"
+    }
+   ],
+   "role": "implementation",
+   "status": "proposed",
+   "words": "Fact 3 of the list."
+  },
+  {
+   "id": "G4",
+   "layer": "architecture",
+   "plan": "8ad32158d711b9ad",
+   "provenance": "unverified",
+   "rests": [
+    {
+     "kind": "external",
+     "words": "What the page of the sort says."
+    },
+    {
+     "from": 3,
+     "kind": "lines",
+     "path": "notes/list.py",
+     "to": 9
+    }
+   ],
+   "role": "evidence",
+   "status": "disputed",
+   "words": "Fact 4 of the list."
+  },
+  {
+   "id": "G5",
+   "layer": "implementation",
+   "plan": "8ad32158d711b9ad",
+   "provenance": "declared",
+   "rests": [
+    {
+     "kind": "external",
+     "words": "What the page of the sort says."
+    }
+   ],
+   "role": "unknown",
+   "status": "unknown",
+   "words": "Fact 5 of the list."
+  },
+  {
+   "id": "G6",
+   "layer": "evidence",
+   "plan": "8ad32158d711b9ad",
+   "provenance": "source_supported",
+   "rests": [
+    {
+     "from": 3,
+     "kind": "lines",
+     "path": "notes/list.py",
+     "to": 9
+    }
+   ],
+   "role": "consequence",
+   "status": "missing",
+   "words": "Fact 6 of the list."
+  },
+  {
+   "id": "G7",
+   "layer": "uncertainty",
+   "plan": "8ad32158d711b9ad",
+   "provenance": "proposed",
+   "rests": [
+    {
+     "id": "F1",
+     "kind": "item"
+    }
+   ],
+   "role": "commitment",
+   "status": "established",
+   "words": "Fact 7 of the list."
+  },
+  {
+   "id": "G8",
+   "layer": "consequence",
+   "plan": "8ad32158d711b9ad",
+   "provenance": "unverified",
+   "rests": [
+    {
+     "kind": "external",
+     "words": "What the page of the sort says."
+    },
+    {
+     "from": 3,
+     "kind": "lines",
+     "path": "notes/list.py",
+     "to": 9
+    }
+   ],
+   "role": "interpretation",
+   "status": "observed",
+   "words": "Fact 8 of the list."
+  }
+ ],
+ "holds": [
+  {
+   "command": "true",
+   "ledger": {
+    "id": "W2",
+    "layer": "implementation",
+    "provenance": "proposed",
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "role": "implementation",
+    "status": "proposed"
+   },
+   "piece": "The list keeps the order notes came in.",
+   "plan": "8ad32158d711b9ad",
+   "words": "The list tests pass."
+  },
+  {
+   "ledger": {
+    "id": "U1",
+    "layer": "implementation",
+    "provenance": "proposed",
+    "rests": [],
+    "role": "implementation",
+    "status": "proposed"
+   },
+   "plan": "8ad32158d711b9ad",
+   "untouched": [
+    "vendor/**"
+   ],
+   "words": "The vendored folder stays as it is."
+  },
+  {
+   "command": "true",
+   "contract": {
+    "dependents": [
+     "The page of a note shows its place in the list."
+    ],
+    "provider": "The list keeps the order notes came in."
+   },
+   "ledger": {
+    "id": "W9",
+    "layer": "implementation",
+    "provenance": "proposed",
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "role": "implementation",
+    "status": "proposed"
+   },
+   "plan": "8ad32158d711b9ad",
+   "words": "The page and the list agree."
+  }
+ ],
+ "place": "",
+ "version": 2
+}

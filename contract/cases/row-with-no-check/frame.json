@@ -1,0 +1,186 @@
+{
+ "claims": [
+  {
+   "ledger": {
+    "id": "T1",
+    "layer": "user_posture",
+    "provenance": "declared",
+    "rests": [],
+    "role": "commitment",
+    "status": "established"
+   },
+   "narrows": null,
+   "of": "Notes keep the order they came in.",
+   "owner": "parts",
+   "plan": "8ad32158d711b9ad",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "Notes keep the order they came in."
+  },
+  {
+   "ledger": {
+    "parts": [
+     {
+      "id": "W1",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "The list shows the oldest note first."
+     }
+    ],
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "step": 1
+   },
+   "narrows": null,
+   "of": "Notes keep the order they came in.",
+   "owner": "work",
+   "plan": "8ad32158d711b9ad",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": {
+    "lines": [
+     "The list shows the oldest note first."
+    ],
+    "maker": "ledger",
+    "reversal": {
+     "lines": [
+      "It is not so that The list shows the oldest note first."
+     ],
+     "words": "It is not so that The list keeps the order notes came in."
+    }
+   },
+   "words": "The list keeps the order notes came in."
+  },
+  {
+   "ledger": {
+    "id": "T2",
+    "layer": "user_posture",
+    "provenance": "declared",
+    "rests": [],
+    "role": "commitment",
+    "status": "established"
+   },
+   "narrows": null,
+   "of": "Every note keeps its tags.",
+   "owner": "parts",
+   "plan": "7fea05df5eaf5bc5",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "Every note keeps its tags."
+  },
+  {
+   "ledger": {
+    "parts": [
+     {
+      "check": {
+       "how": "seen",
+       "words": "A note shows its tags under its title."
+      },
+      "id": "W3",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T2",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "A note shows its tags under its title."
+     }
+    ],
+    "rests": [
+     {
+      "id": "T2",
+      "kind": "item"
+     }
+    ],
+    "step": 1
+   },
+   "narrows": null,
+   "of": "Every note keeps its tags.",
+   "owner": "work",
+   "plan": "7fea05df5eaf5bc5",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": {
+    "lines": [
+     "A note shows its tags under its title."
+    ],
+    "maker": "ledger",
+    "reversal": {
+     "lines": [
+      "It is not so that A note shows its tags under its title."
+     ],
+     "words": "It is not so that Each note holds its tags."
+    }
+   },
+   "words": "Each note holds its tags."
+  }
+ ],
+ "found": [
+  {
+   "id": "F1",
+   "layer": "evidence",
+   "plan": "8ad32158d711b9ad",
+   "provenance": "source_supported",
+   "rests": [],
+   "role": "evidence",
+   "status": "observed",
+   "words": "The list already sorts by date."
+  }
+ ],
+ "holds": [
+  {
+   "command": "true",
+   "ledger": {
+    "id": "W2",
+    "layer": "implementation",
+    "provenance": "proposed",
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "role": "implementation",
+    "status": "proposed"
+   },
+   "piece": "The list keeps the order notes came in.",
+   "plan": "8ad32158d711b9ad",
+   "words": "The list tests pass."
+  },
+  {
+   "ledger": {
+    "id": "U1",
+    "layer": "implementation",
+    "provenance": "proposed",
+    "rests": [],
+    "role": "implementation",
+    "status": "proposed"
+   },
+   "plan": "8ad32158d711b9ad",
+   "untouched": [
+    "vendor/**"
+   ],
+   "words": "The vendored folder stays as it is."
+  }
+ ],
+ "place": "",
+ "version": 2
+}

@@ -4,6 +4,7 @@ that text, a frame written so keeping every tick it had, the two commands anothe
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import concurrent.futures
 import hashlib
 import json
 import re
@@ -152,24 +153,32 @@ class ContractTests(unittest.TestCase):
 
     def test_every_shared_case_gives_its_result(self):
         elsewhere = Path(tempfile.mkdtemp(dir=Scene(self).outside))
-        for name, data, expect, written_back in shared_cases():
+        cases = list(shared_cases())
+        with concurrent.futures.ThreadPoolExecutor(8) as several:  # each command a process of its own, some at once
+            ran = {
+                (verb, name): several.submit(contract, verb, SHARED / "cases" / name / "frame.json", elsewhere)
+                for name, _, _, _ in cases
+                for verb in ("check", "canon")
+            }
+        for name, data, expect, written_back in cases:
             with self.subTest(case=name):
+                self.assertLessEqual({"about", "fault", "ok"}, set(expect))
+                self.assertLessEqual(set(expect), {"about", "fault", "ok", "canon"})
                 fault = claims.contract_fault(data)
                 self.assertEqual(fault is None, expect["ok"], fault)
                 if expect["fault"] is not None:
                     self.assertEqual(fault, expect["fault"])
                 line = json.dumps({"ok": fault is None, "fault": fault}, ensure_ascii=False) + "\n"
                 code = 0 if expect["ok"] else 1
-                self.assertEqual(
-                    contract("check", SHARED / "cases" / name / "frame.json", elsewhere)[:2], (code, line.encode())
-                )
+                self.assertEqual(ran["check", name].result()[:2], (code, line.encode()))
+                if "canon" in expect:  # a file canon writes no text back of
+                    self.assertIs(expect["canon"], False)
+                    self.assertEqual(ran["canon", name].result()[:2], (1, b""))
                 if expect["ok"]:
                     self.assertEqual(
-                        claims.canonical(claims.strict(data.decode("utf-8"))).encode("utf-8"), written_back
+                        claims.rewritten(claims.strict(data.decode("utf-8"))).encode("utf-8"), written_back
                     )
-                    self.assertEqual(
-                        contract("canon", SHARED / "cases" / name / "frame.json", elsewhere), (0, written_back, "")
-                    )
+                    self.assertEqual(ran["canon", name].result(), (0, written_back, ""))
                     self.assertIsNone(claims.contract_fault(written_back))
 
     def test_every_named_fault_has_a_case(self):
