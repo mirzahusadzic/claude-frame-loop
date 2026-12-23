@@ -363,10 +363,11 @@ class Scene:
         except ValueError:
             return done.returncode, done.stdout.rstrip("\n")
 
-    def propose(self, held, current: bool = False) -> dict:
+    def propose(self, held, current: bool = False, waiting=()) -> dict:
         """A proposal written to a file of the agent's and passed to `propose`; what `propose` answered. A ledger's
         request is first sent by the person, each message the prompt hook has not kept yet. With `current`, every
-        message is sent again where the request no longer stands, as the band asks for it before a plan is presented."""
+        message is sent again where the request no longer stands, as the band asks for it before a plan is presented.
+        `waiting`, the ids of the plans that stay in the picker beside it."""
         ledger_ = held.get(proposal.LEDGER) if isinstance(held, dict) and held.get("kind") == "piece" else held
         if isinstance(ledger_, dict) and "kind" not in ledger_ and isinstance(ledger_.get("asked"), str):
             asked = ledger_["asked"]
@@ -374,7 +375,7 @@ class Scene:
             self.sent(asked, again=again)
         file = self.outside / "proposal.json"
         file.write_text(held if isinstance(held, str) else json.dumps(held), "utf-8")
-        return self.by_hand("propose", str(file))[1]
+        return self.by_hand("propose", str(file), *(["--waiting", ",".join(waiting)] if waiting else []))[1]
 
     def sent(self, asked: str, again: bool = False) -> None:
         """Each message of a request, sent by the person through the prompt hook, where it was not kept already."""

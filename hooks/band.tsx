@@ -710,7 +710,9 @@ export const register: Register = on => {
     const gave = await read($, laid)
     const prompt = gave.session === session && gave.asked === request ? gave.laid : null
     await $.fs.write(draft, `${JSON.stringify({ ...fields, asked: request, laid: prompt }, null, 2)}\n`)
-    const got = proposedOf(await run($, 'propose', [draft]))
+    // held to the plans that stay in the picker beside it: any but one the person's change stands on, which it answers
+    const s = await read($, picker), beside = held(s).filter(id => !(s.open?.changed && id === s.open.id))
+    const got = proposedOf(await run($, 'propose', [draft, ...(beside.length ? ['--waiting', beside.join(',')] : [])]))
     if (got.kind === 'lay') { // the first call of a request: nothing kept, and the prompt that lays it out its answer
       await update($, laid, () => ({ session, asked: request, laid: got.laid }))
       // laid under the request its plan was approved under: said, so a session that meant a new plan can tell

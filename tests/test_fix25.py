@@ -74,7 +74,7 @@ class OtherPlansWordsTests(unittest.TestCase):
         again = [*mine, declared("UP2", VIEWED), {**row, "rests": [on_item("UP2")]}]
         said = self.scene.propose(lay(again, [(P, ["S1", "S2", "C"])], reason=why))
         self.assertIsNone(said["id"], said)
-        self.assertEqual(said["faults"], [words.unformed(claims.Unformed("items[UP2].words", "unique", VIEWED))])
+        self.assertEqual(said["faults"], [words.unformed(claims.Unformed("items[UP2].words", "unshared", VIEWED))])
         self.assertEqual((self.scene.project / ROOT).read_bytes(), before)
         self.assertEqual(len(self.plan_of(ORDER)), 1)
 

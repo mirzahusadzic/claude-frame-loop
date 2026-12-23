@@ -1009,25 +1009,28 @@ def taken(frame: Optional[dict], built: dict) -> list[str]:
     return found
 
 
-def words_once(frame: Optional[dict], built: dict) -> list[str]:
-    """Each task or step of a plan whose words the frame holds under another id, or for a plan laid out again in
-    another plan: a frame holds each such row once, and a reason names it by them. A plan laid out again keeps its own
-    words, and a row under a step and a command may repeat."""
-    if frame is None:
-        return []
-    again = built.get("reason") is not None
+def words_once(frame: Optional[dict], built: dict, waiting=()) -> list[str]:
+    """Each task or step of a plan whose words another plan has: the frame holds each such row once, and a reason names
+    it by them. A plan laid out again keeps its own words, and a row under a step and a command may repeat. `waiting`,
+    the plans that wait in the picker beside it: any approved before it has its words in the frame by then."""
+    again, frame = built.get("reason") is not None, frame or {"claims": [], "holds": []}
     if again:  # its own plan's words are its to keep; every other plan's stand as they are
         frame = {
             key: [thing for thing in frame.get(key) or [] if claims.plan_of(thing) != built.get("plan")]
             for key in ("claims", "holds", claims.FOUND)
         }
-    held, mine = _named(frame), _named({"claims": built["items"], "holds": built["holds"], "found": built["found"]})
-    spoken = {named[1] for named in held.values() if named[0] in ("row", "part")}
-    return [
-        words.unformed(claims.Unformed(f"items[{ident}].words", "unique", named[1]))
-        for ident, named in mine.items()
-        if named[0] == "row" and named[1] in spoken and (again or ident not in held)
-    ]
+    held = _named(frame)
+    beside = [row for each in waiting if each.get("plan") != built.get("plan") for row in each["items"]]
+    rows = {row["words"] for row in [*frame["claims"], *beside]}
+    tasks = rows | {named[1] for named in held.values() if named[0] == "part"}
+    found = []
+    for item in built["items"]:
+        labels, said = item.get("ledger") or {}, item["words"]
+        if "step" in labels and said in rows:
+            found.append((f"order[{labels['step'] - 1}].words", said))
+        elif "id" in labels and said in tasks and (again or labels["id"] not in held):
+            found.append((f"items[{labels['id']}].words", said))
+    return [words.unformed(claims.Unformed(where, "unshared", said)) for where, said in found]
 
 
 def _own_ids(frame: dict, plan: str) -> set:

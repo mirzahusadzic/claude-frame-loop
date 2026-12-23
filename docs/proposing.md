@@ -131,12 +131,16 @@ opens, and the agent is told each mend in a line: the row, and what it is now.
   steps. A check is read by what it holds, so one with a command is a command.
 - **Nothing is lost without a word.** A row in no step gets a step of its own, and a command set beside a reviewed row
   becomes a check of its own. Rows you approved whose words are gone are asked of you, in one question.
+- **Sent twice, kept once.** A row that comes twice in the same words, with one check between them, is one row with
+  that check and all that either rested on. A link to a row that is not there is dropped, and its other links stay.
 - **A reason finds its row.** The agent may name the row by words that differ in form alone, or by its number, handle or
   id. A name that fits two rows goes back, naming both.
 - **A plan brought back without its task.** A task the new rows still rest on is added as you approved it, and so is
   the task of a step laid out again alone. One that nothing rests on stays as it is.
 - **What still goes back.** What would count as a pass is never guessed: a command check with no command or one over two
   lines, a path rule with no path of the project, a contract naming no step. A row too long to read goes back too.
+- **Words another plan has.** A task or a step in the words of another plan, approved or waiting in the picker, goes
+  back before you see it. Your frame holds each such row once, so your OK could not have written it.
 - **Never after your OK.** You approve the plan as the picker shows it, and nothing in it is mended from then on.
 
 ---

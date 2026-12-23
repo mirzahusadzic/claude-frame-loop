@@ -451,6 +451,7 @@ a list of one or more lines of words
 a list
 a list of one or more
 words no other claim here has
+words no other plan has, approved or waiting
 «It is not so that » and the claim
 the number 2
 "" for the root, or a folder's path from it
@@ -516,6 +517,7 @@ its check is now of the kind {how}
 its check is read without {names}, of no use to it
 checked in one go, no longer to be opened
 its path is now {path}
+sent twice, kept once
 its id is now {id}
 now rests on {link}
 no longer rests on {id}, a name nothing here has
@@ -557,7 +559,7 @@ frame-loop: check off · commands still run
 frame-loop: Git filters · trusted · snapshots run them
 on
 off
-usage: hooks/hand.sh propose <file> [--again] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
+usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
 frame-loop: approvals and switch · kept by an earlier release · start afresh · check off
 ````
 

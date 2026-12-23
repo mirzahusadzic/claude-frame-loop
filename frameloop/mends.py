@@ -29,11 +29,13 @@ USES = {  # what each kind of check that runs holds beside its words; it is chec
     "contract": ("command", *ledger.CONTRACT_KEYS),
 }
 
+UNSAID = {"how": "seen", "words": words.READ_ASK}  # the check of work sent with none, asked of the person
 
-def mended(project: Path, draft: dict, held: Optional[dict] = None) -> tuple[dict, list[str]]:
+
+def mended(project: Path, draft: dict, held: Optional[dict] = None, once: bool = True) -> tuple[dict, list[str]]:
     """A draft with its small mistakes mended, and the line that tells each; `held` is the plan of the frame that a
     draft with a reason brings back. Rows stand in the order they were sent, any made here after them, so the form
-    names a row by the place the agent gave it."""
+    names a row by the place the agent gave it; one sent twice is kept once, but without `once`."""
     told: list = []
     out = _fields(draft, (*ledger.DRAFT_KEYS, *ledger.PAIRS), str(draft.get("title")), told)
     rows = out.get("items")
@@ -45,10 +47,13 @@ def mended(project: Path, draft: dict, held: Optional[dict] = None) -> tuple[dic
     if bare:  # no row, or one with no words: the plan goes back, and names these alone, the rest of it mended
         ids = {n: each.get("id") if isinstance(each, dict) else None for n, each in bare.items()}
         whole = [{"id": ids[n], "words": f"{n}"} if n in bare else each for n, each in enumerate(rows)]
-        out, _ = mended(project, {**out, "items": whole}, held)
+        out, _ = mended(project, {**out, "items": whole}, held, once=False)
         return {**out, "items": [bare.get(n, row) for n, row in enumerate(out["items"])]}, []
     rows, commands = map(list, zip(*(_row(project, each, told) for each in rows))) if rows else ([], [])
+    rows, commands, again = _once(rows, commands, told) if once else (rows, commands, [])
     rows, names = _idents(rows, told)
+    for sent, n in again:  # what names a row sent twice names the one that was kept
+        names[sent] = list(dict.fromkeys([*names.get(sent, []), rows[n]["id"]]))
     find = _finder(rows, names)
     rows = _with_tasks(_as_served(rows, out.get("order"), find, held), find, draft.get("reason"), held, told)
     find = _finder(rows, {**{row["id"]: [row["id"]] for row in rows}, **names})
@@ -305,7 +310,7 @@ def _unchecked(row: dict, told: list) -> dict:
     if said or full["provenance"] != "proposed" or full["opening"] or full["role"] == "unknown":
         return row
     told.append(words.mended(row["words"], "unchecked"))
-    return {**row, "check": {"how": "seen", "words": words.READ_ASK}}
+    return {**row, "check": UNSAID}
 
 
 def _how(check: dict) -> Optional[str]:
@@ -413,6 +418,75 @@ def _key(sent) -> Optional[str]:
     return str(sent) if isinstance(sent, (str, int)) and not isinstance(sent, bool) else None
 
 
+def _once(rows: list, commands: list, told: list) -> tuple[list, list, list]:
+    """The rows with each sent twice kept once, the command beside each, and each id a row left out was sent under
+    with the place of the one kept. What was found gives way to a task or work in its words, and a row to one that asks
+    the person more (`_asks`), so nothing is built unasked for having been sent twice. Two rows whose checks differ both
+    stay, for the form to name: which of them is meant is the agent's to say. One sent with no check takes the check of
+    the other, and asks whether reading is enough only where reading is all that stands."""
+    out, beside, places, again, bare = [], [], {}, [], set()
+    for row, command in zip(rows, commands):
+        unsaid = (row.get("check") or None) == UNSAID
+        row = {**row, "check": None} if unsaid else row
+        n = next((n for n in places.get(row["words"], []) if _alike(out[n], beside[n], row, command)), None)
+        if n is None:
+            n = len(out)
+            places.setdefault(row["words"], []).append(n)
+            out.append(row)
+            beside.append(command)
+        else:
+            kept, left = (row, out[n]) if _asks(row) > _asks(out[n]) else (out[n], row)
+            told.append(words.mended(row["words"], "once"))
+            again += [(_key(each["id"]), n) for each in (kept, left) if _key(each.get("id")) is not None]
+            check = kept.get("check") or left.get("check")
+            out[n] = {**kept, **({"check": check} if check else {})}
+            if _kind(left) != "found" or _kind(kept) != "task":  # a task rests on nothing the agent found
+                rests = [one for sent in (kept, left) for one in _listed(sent.get("rests"))]
+                out[n] = {**out[n], "rests": [one for k, one in enumerate(rests) if one not in rests[:k]]}
+            beside[n] = beside[n] or command
+        if unsaid:
+            bare.add(n)
+    for n in bare:
+        if _open(out[n]) or _runs(out[n]):  # another question stands, or a check that says how: no word of this one
+            line = words.mended(out[n]["words"], "unchecked")
+            told[:] = [each for each in told if each != line]
+        else:
+            out[n] = {**out[n], "check": UNSAID}
+    return out, beside, again
+
+
+def _asks(row: dict) -> tuple:
+    """How much a row asks of the person, against another in its words: work or a task before what was found, then that
+    it stays open, a risk, or, of what was found, to leave it for later."""
+    theirs = row.get("provenance") == "declared"
+    return _kind(row) != "found", row.get("opening") is True, row.get("role") == "unknown", theirs
+
+
+def _open(row: dict) -> bool:
+    """Whether a row asks the person to leave it open or to take it as a risk."""
+    return row.get("opening") is True or row.get("role") == "unknown"
+
+
+def _runs(row: dict) -> bool:
+    """Whether a row has a check that is no reading of the change."""
+    check = row.get("check")
+    return bool(check) and not (isinstance(check, dict) and _how(check) == "seen")
+
+
+def _alike(row: dict, command, other: dict, beside) -> bool:
+    """Whether two rows in the same words are one sent twice: one of them only found, or both of a kind and checked
+    alike, or one of them with no check to tell them apart. A row left open or a risk is never one with a row that
+    is run or asked, as the one that stayed could not say both."""
+    if "found" in (_kind(row), _kind(other)):
+        return True
+    if _open(row) != _open(other) and (_runs(row) or _runs(other)):
+        return False
+    said = [each["check"] for each in (row, other) if each.get("check")]
+    checks = [{"words": row["words"], **each} if isinstance(each, dict) else each for each in said]
+    runs = {each for each in (command, beside) if each is not None}
+    return _kind(row) == _kind(other) and checks[1:] in ([], checks[:1]) and len(runs) < 2
+
+
 def _idents(rows: list, told: list) -> tuple[list, dict]:
     """The rows, each under an id in its form that no other has, and by each id sent the ids that stand for it now: an
     id given to two rows names them both."""
@@ -467,7 +541,7 @@ def _rests(project: Path, row: dict, find, told: list) -> dict:
         links = _links(project, one, find)
         others = [ref for ref in links if ref.get("id") != row["id"]]
         if not links:
-            name = one.get("id", one) if isinstance(one, dict) else one
+            name = (one.get("id") or str(one.get("words") or "").strip() or one) if isinstance(one, dict) else one
             told.append(words.mended(row["words"], "nothing", id=str(name)))
         elif not others:
             told.append(words.mended(row["words"], "itself"))

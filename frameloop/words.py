@@ -663,6 +663,7 @@ EXPECTED = {
     "list": "a list",
     "claims": "a list of one or more",  # a frame file's claims, and a ledger's items
     "unique": "words no other claim here has",
+    "unshared": "words no other plan has, approved or waiting",
     "reversed": "«It is not so that » and the claim",
     "version": "the number 2",
     "place": '"" for the root, or a folder\'s path from it',
@@ -751,6 +752,7 @@ MENDS = {
     "unused": "its check is read without {names}, of no use to it",
     "one-go": "checked in one go, no longer to be opened",
     "path": "its path is now {path}",
+    "once": "sent twice, kept once",
     "id": "its id is now {id}",
     "rests": "now rests on {link}",
     "nothing": "no longer rests on {id}, a name nothing here has",
@@ -849,7 +851,7 @@ OFF = "off"
 # The command line's usage, one line naming every verb, printed where it is given words it does not take; who may call
 # which is said by each refusal itself.
 USAGE = (
-    "usage: hooks/hand.sh propose <file> [--again] | amend <file> | approve <proposal> --ticked 0,2 "
+    "usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 "
     "--shown <digest> "
     "| show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | status | where "
     "| line <session id> "

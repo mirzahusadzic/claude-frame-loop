@@ -18,7 +18,7 @@ from reviewed import FINDS, KEEPS, ONE, planned
 from scene import Scene, by_command, declared, entry, lay, on_item
 from test_footprint import handle_for
 
-from frameloop import approval, claims, hooks, host, ledger, machine, proposal, work
+from frameloop import approval, claims, hooks, host, ledger, machine, proposal, words, work
 
 CALLS = itertools.count()
 EARLIER = {"GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"}  # git's log of HEAD keeps whole seconds, and no call is so old
@@ -1265,6 +1265,130 @@ def drafted(*rows, order=((SORTED, ("S1",)),), first=ORDER) -> dict:
     """A plan of one task and the row that serves it, and `rows` beside them."""
     seen = entry("S1", OLDEST if first == ORDER else DATED, rests=[on_item("T1")])
     return lay([declared("T1", first), seen, *rows], [(said, list(carries)) for said, carries in order])
+
+
+class SlipTests(unittest.TestCase):
+    """The last slips of a plan cost no second try: a row sent twice is kept once, a link to a row that is not there is
+    dropped, each told in its line, and a step in another plan's words is told as it is sent, never at the OK."""
+
+    def setUp(self):
+        self.scene = Scene(self)
+
+    def kept(self, sent) -> tuple[dict, list]:
+        """The plan `propose` kept of a draft, and the lines under its answer."""
+        said = self.scene.propose(sent, current=True)
+        self.assertEqual(said["faults"], [])
+        return self.scene.by_hand("show", said["id"])[1]["proposal"], said["said"].splitlines()[1:]
+
+    def approve(self, held) -> str:
+        whole = ",".join(str(n) for n in range(len(held["items"])))
+        return self.scene.approving(held["id"], "--ticked", whole)[1]["said"]
+
+    def test_a_row_sent_twice_is_kept_once(self):
+        whole = [ORDER, SORTED]
+        task, row = declared("T2", ORDER), entry("S2", OLDEST, rests=[on_item("T1")])
+        found = {"id": "F1", "kind": "found", "words": OLDEST}
+        for name, sent, said in (
+            ("under another id", drafted(row, order=[(SORTED, ("S1", "S2"))]), OLDEST),
+            ("under the same id", drafted({**row, "id": "S1"}), OLDEST),
+            ("in no step", drafted(row), OLDEST),
+            ("a task", drafted(task), ORDER),
+            ("what was found beside the row", drafted(found), OLDEST),
+        ):
+            with self.subTest(name):
+                held, told = self.kept(sent)
+                self.assertEqual(told, [f"frame-loop: propose · mended «{said}» · sent twice, kept once"])
+                self.assertEqual([item["words"] for item in held["items"]], whole)
+                self.assertEqual([part["words"] for part in held["items"][1]["ledger"]["parts"]], [OLDEST])
+
+    def test_what_a_row_sent_twice_carried_stays_with_the_one_kept(self):
+        second = entry("S2", DATED, rests=[on_item("T2")])  # rests on the task that goes, by its id
+        rests = [{"kind": "external", "words": "What the page says."}]
+        twin = entry("S3", OLDEST, rests=rests)
+        order = [(SORTED, ("S1",)), (SHOWN, ("S2", "S3"))]
+        held, told = self.kept(drafted(declared("T2", ORDER), second, twin, order=order))
+        first, *steps = held["items"]
+        self.assertEqual(first["words"], ORDER)
+        parts = {part["words"]: part for step in steps for part in step["ledger"]["parts"]}
+        self.assertEqual(set(parts), {OLDEST, DATED})
+        self.assertEqual(parts[OLDEST]["rests"], [on_item("T1"), *rests])  # both its links
+        self.assertEqual(parts[DATED]["rests"], [on_item("T1")])  # the task kept
+        self.assertEqual([line for line in told if "sent twice" in line and ORDER in line][1:], [])
+
+    def test_a_row_sent_twice_asks_what_either_asked_whichever_came_first(self):
+        risk = entry("S2", OLDEST, None, [on_item("T1")], role="unknown", provenance="unverified", status="unknown")
+        stays = entry("S2", OLDEST, None, [on_item("T1")], opening=True)
+        unsaid = entry("S2", OLDEST, None, [on_item("T1")])
+        row = entry("S1", OLDEST, rests=[on_item("T1")])
+        others = ("a risk", risk, "risk"), ("left open", stays, "opening"), ("no check", unsaid, words.READ_ASK)
+        for name, other, ask in others:
+            for sent in ([row, other], [other, row]):
+                with self.subTest(name, first=sent[0]["id"]):
+                    draft = drafted(order=[(SORTED, ("S1", "S2"))])
+                    held, told = self.kept({**draft, "items": [draft["items"][0], *sent]})
+                    (part,) = held["items"][1]["ledger"]["parts"]
+                    self.assertEqual((part["ask"], part["check"]["how"]), (ask, "seen"))  # asked, and read all the same
+                    self.assertEqual(sum("sent twice, kept once" in line for line in told), 1)
+        said, sources = "Notes hold no date.", ((1, "declared"), (2, "source_supported"))
+        theirs, own = ({"id": f"F{n}", "kind": "found", "words": said, "provenance": of} for n, of in sources)
+        for sent in ([theirs, own], [own, theirs]):
+            with self.subTest("what was found", first=sent[0]["id"]):
+                held, _ = self.kept(drafted(*sent))
+                self.assertEqual([each["provenance"] for each in held["found"]], ["declared"])  # theirs to put off
+
+    def test_a_row_sent_twice_loses_neither_what_runs_nor_what_it_asks(self):
+        base = OLDEST, None, [on_item("T1")]
+        bare = entry("S2", *base)
+        risk = entry("S2", *base, role="unknown", provenance="unverified", status="unknown")
+        stays = entry("S2", *base, opening=True)
+        run = entry("S1", OLDEST, by_command(OLDEST, "true"), [on_item("T1")])
+        asked = entry("S1", OLDEST, {"how": "person", "words": "Is the oldest first?"}, [on_item("T1")])
+        unasked = "no check named"
+        for name, one, other, asks, runs in (
+            ("no check, then a command", bare, run, [], ["true"]),  # the row says how it is checked, so nothing to ask
+            ("no check, and one that asks", bare, asked, ["Is the oldest first?"], []),
+            ("no check, and a risk", bare, {**risk, "id": "S1"}, ["risk"], []),
+            ("no check, and one left open", bare, {**stays, "id": "S1"}, ["opening"], []),
+            ("a risk, and a command", risk, run, ["risk"], ["true"]),
+            ("left open, and a command", stays, run, ["opening"], ["true"]),
+        ):
+            for sent in ([one, other], [other, one]):
+                with self.subTest(name, first=sent[0]["id"]):
+                    draft = drafted(order=[(SORTED, ("S1", "S2"))])
+                    held, told = self.kept({**draft, "items": [draft["items"][0], *sent]})
+                    parts = held["items"][1]["ledger"].get("parts", [])
+                    self.assertEqual([part["ask"] for part in parts], asks)
+                    self.assertEqual([hold["command"] for hold in held["holds"]], runs)
+                    self.assertFalse([line for line in told if unasked in line])  # told only where it is asked
+
+    def test_rows_in_the_same_words_that_are_checked_otherwise_are_never_joined(self):
+        asked = entry("S2", OLDEST, {"how": "person", "words": "Is the oldest first?"}, [on_item("T1")])
+        said = self.scene.propose(drafted(asked), current=True)
+        self.assertIsNone(said["id"])  # which of the two checks is meant is the agent's to say
+        run = [entry(f"C{n}", OLDEST, by_command(OLDEST, f"test -d {n}"), [on_item("T1")]) for n in (1, 2)]
+        held, _ = self.kept(drafted(*run, order=[(SORTED, ("S1", "C1", "C2"))]))
+        self.assertEqual([hold["command"] for hold in held["holds"]], ["test -d 1", "test -d 2"])
+
+    def test_a_link_to_a_row_that_is_not_there_is_dropped_and_told(self):
+        named = "An older task."
+        for link, name in ((on_item("T9"), "T9"), ("T9", "T9"), ({"kind": "item", "words": named}, named)):
+            with self.subTest(link=link):
+                sent = drafted()
+                sent["items"][1]["rests"].append(link)
+                held, told = self.kept(sent)
+                self.assertEqual(
+                    told,
+                    [f"frame-loop: propose · mended «{OLDEST}» · no longer rests on {name}, a name nothing here has"],
+                )
+                self.assertEqual(held["ledger"]["items"][1]["rests"], [on_item("T1")])
+
+    def test_a_step_in_the_words_of_another_plan_is_told_as_it_is_sent(self):
+        fault = (
+            f'frame-loop: propose · `order[0].words` · words no other plan has, approved or waiting · got "{SORTED}"'
+        )
+        self.approve(self.kept(drafted())[0])
+        self.scene.hook("UserPromptSubmit", prompt="And the dates.")
+        self.assertEqual(self.scene.propose(drafted(first=DATES), current=True)["faults"], [fault])
 
 
 if __name__ == "__main__":

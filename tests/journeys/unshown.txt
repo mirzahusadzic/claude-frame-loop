@@ -238,6 +238,7 @@ a list of one or more lines of words · unassigned
 a list · test_ledger.PromptTests
 a list of one or more · unassigned
 words no other claim here has · unassigned
+words no other plan has, approved or waiting · test_passage.SlipTests
 «It is not so that » and the claim · unassigned
 the number 2 · unassigned
 "" for the root, or a folder's path from it · unassigned
@@ -298,6 +299,7 @@ its check is now of the kind {how} · unassigned
 its check is read without {names}, of no use to it · unassigned
 checked in one go, no longer to be opened · unassigned
 its path is now {path} · unassigned
+sent twice, kept once · test_passage.SlipTests
 its id is now {id} · unassigned
 now rests on {link} · unassigned
 no longer rests on {id}, a name nothing here has · unassigned

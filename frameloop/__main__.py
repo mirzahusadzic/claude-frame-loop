@@ -71,6 +71,8 @@ def main(argv: list[str]) -> int:
 def _main(argv: list[str]) -> int:
     if argv[:1] == ["propose"] and (len(argv) == 2 or argv[2:] == ["--again"]):  # an older band's flag, read as none
         return propose(Path(argv[1]))
+    if argv[:1] == ["propose"] and len(argv) == 4 and argv[2] == "--waiting":
+        return propose(Path(argv[1]), _ids(argv[3]))
     if argv[:1] == ["amend"] and len(argv) == 2:
         return amend(Path(argv[1]))
     picked = _picked(argv[2:]) if len(argv) >= 2 and argv[0] == "approve" else None
@@ -127,10 +129,10 @@ def contract(verb: str, file: Path) -> int:
     return 0
 
 
-def propose(file: Path) -> int:
+def propose(file: Path, waiting=()) -> int:
     """Keeps a proposal in its form, on its first send: what the tool can mend it mends and tells, and nothing it could
     keep is sent back. A draft with no kind is the band's draft of a ledger, from which the proposal is built
-    (`_laid`)."""
+    (`_laid`). `waiting`, the ids of the proposals the picker holds beside it."""
     project, refused = _project()
     if refused is not None:
         return _answer({"id": None, "path": None, "faults": [], "said": refused}, 1)
@@ -142,17 +144,18 @@ def propose(file: Path) -> int:
         found = [words.proposal_not_json(str(file))]
     else:
         if isinstance(held, dict) and "kind" not in held:
-            return _laid(project, held)
+            return _laid(project, held, waiting)
         closing = isinstance(held, dict) and held.get("kind") in (proposal.CLOSE, proposal.TAKE)
         found = proposal.faults(held) or ([] if closing else _reason(project, held))
         if not found and closing:
             found = [words.NOT_PROPOSED]
         if not found:  # in its form it is a plan sent whole (`proposal.KINDS`), and meets every guard its ledger does
-            return _laid(project, {**held[proposal.LEDGER], "title": held["title"], "reason": held["reason"]})
+            sent = {**held[proposal.LEDGER], "title": held["title"], "reason": held["reason"]}
+            return _laid(project, sent, waiting)
     return _answer({"id": None, "path": None, "faults": found, "said": words.NOT_PROPOSED}, 1)
 
 
-def _laid(project: Path, draft: dict) -> int:
+def _laid(project: Path, draft: dict, waiting=()) -> int:
     """A ledger the session sent through the band, its request less every line no message of the person's holds or an
     approval has finished; with none left the plan is laid out all the same, and the picker asks each of its tasks. A
     plan brought back with a reason is laid out under the request it was approved under (`_asked_before`).
@@ -177,10 +180,11 @@ def _laid(project: Path, draft: dict) -> int:
         # one call: a whole answer is built at once, and a fault comes back with the prompt it was not shown
         _RULES.update(rules=f"{lay['lay']}\n\n{words.LAY_ANSWER}", laid=lay["laid"])
         try:
-            return _built(project, {**draft, "laid": lay["laid"]}, told=told)  # laid out under the request as it stands
+            # laid out under the request as it stands
+            return _built(project, {**draft, "laid": lay["laid"]}, told=told, waiting=waiting)
         finally:
             _RULES.clear()
-    return _built(project, draft, told=told)
+    return _built(project, draft, told=told, waiting=waiting)
 
 
 def _asked_before(project: Path, reason) -> Optional[str]:
@@ -218,10 +222,11 @@ def _expanded(project: Path, draft, root: Optional[dict]):
     return ledger.expanded(draft, claims.without(root, set(hooks.finished(hooks.see_anyway(project)))))
 
 
-def _built(project: Path, draft: dict, more: Optional[dict] = None, told=()) -> int:
+def _built(project: Path, draft: dict, more: Optional[dict] = None, told=(), waiting=()) -> int:
     """A ledger whose request stands, mended of its small mistakes, held to its form, and the proposal it builds kept
     as any proposal is, with the ledger in it, and `more` beside it, as an amend keeps its own. What was mended, `told`
-    before and here, comes under the answer's sentence."""
+    before and here, comes under the answer's sentence. It is held to the plans `waiting` in the picker too, as one of
+    them approved first would hold its words."""
     tree = claims.load(project)
     root = tree.frames.get("")
     told = list(told)
@@ -286,7 +291,11 @@ def _built(project: Path, draft: dict, more: Optional[dict] = None, told=()) -> 
         # never offered where the writer would refuse it, with the finished plans the approval would retire
         found = (
             found
-            or ledger.words_once(claims.without(root, gone) if root is not None else None, held)  # by the item's name
+            or ledger.words_once(
+                claims.without(root, gone) if root is not None else None,
+                held,  # by the item's name, or the step's
+                [each[0] for each in (proposal.read(machine.folder(project), ident) for ident in waiting) if each],
+            )
             or proposal.left_out(project, held, finished)
         )
     if found:
@@ -957,6 +966,11 @@ def _during(verb: str, tool: str) -> str:
     return words.in_hook(verb) if tool == watch.COMMAND else words.during_call(verb, tool)
 
 
+def _ids(listed: str) -> list[str]:
+    """The ids of the proposals a picker holds, from their comma list."""
+    return [each for each in listed.split(",") if each]
+
+
 def _waits(rest: list[str]) -> Optional[tuple]:
     """`--session <id> --waiting <ids>`, the proposals a session's picker holds as a comma list of ids, or nothing:
     () for nothing, (session, ids) for both, None where they are not so."""
@@ -969,7 +983,7 @@ def _waits(rest: list[str]) -> Optional[tuple]:
         or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", given["--session"])
     ):
         return None
-    ids = [each for each in given["--waiting"].split(",") if each]
+    ids = _ids(given["--waiting"])
     return (given["--session"], ids) if all(each.isdigit() for each in ids) else None
 
 
