@@ -538,7 +538,9 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
     own result, so the agent names their piece next: a carry lasts until its `done` or the next carry. Kept by two
     snapshots, the work as it was but for what the session's calls out changed themselves, and as it is
     (`work.by_calls`), a call that failed too; what another hand changed meanwhile is so no piece's, and is told at
-    the turn's end. Nothing for a call that changes nothing, with no plan, or where no snapshot can be had."""
+    the turn's end. Under a carry that began with a split step's lines still in the work, each call's work is kept too,
+    with nothing told, so what is set aside there is known as made again. Nothing for a call that changes nothing,
+    with no plan, or where no snapshot can be had."""
     if event["hook_event_name"] not in ("PostToolUse", "PostToolUseFailure") or event.get("tool_name") not in EDITS:
         return []
     root, filed = claims.load(project).frames.get(""), approval.read(where)
@@ -554,10 +556,11 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
     ]
     if not planned or not mine:
         return []
-    marks = [row for row in mine if row.get("event") == "marker"]
-    if marks[-1].get("verb") == "carries" if marks else piece.carried_on(rows, session) is not None:
-        return []  # a carry this turn, or one an earlier turn left standing
-    since, was = watch.since(where, session, _call(event), EDITS), mine[-1]["tree"]
+    carry = piece.last_carry(rows, session)  # this turn's, or one an earlier turn left standing
+    if carry is not None and not carry.get("split"):
+        return []
+    since = watch.since(where, session, _call(event), EDITS) if carry is None else None
+    was = mine[-1]["tree"]
     try:
         now = work.snapshot(project, where)
         paths = work.changed(project, where, was, now)
@@ -703,7 +706,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             the last done's tree has that done's address, even where the other turn's own ownership no longer shows it:
             the same work has not moved, so its commands need not run again."""
             owners, strayed = (
-                piece.turn_owners(project, where, held, rows, session, now) if _pieced(seen) else (None, ())
+                piece.turn_owners(project, where, held, rows, session, now, seen.tree) if _pieced(seen) else (None, ())
             )
             addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners)
             taken_in = {} if owners is None else owners.adopted
@@ -1248,7 +1251,16 @@ def _window(project: Path, where: Path, session: str, verb: str, said: str) -> d
         tree = work.snapshot(project, where)
     except (work.Filters, work.GitFailed, OSError):
         return {}
-    return {"session": session, "verb": verb, "place": named.get("place"), "claim": named.get("claim"), "tree": tree}
+    window = {"session": session, "verb": verb, "place": named.get("place"), "claim": named.get("claim"), "tree": tree}
+    return {**window, "split": True} if verb == "carries" and _split_left(project, where, tree) else window
+
+
+def _split_left(project: Path, where: Path, now: str) -> bool:
+    """Whether the work at the snapshot `now` still holds a line of a step a split took out of its plan."""
+    tree = claims.load(project)
+    if "" not in tree.frames or not claims.dropped_steps(project, tree.frames[""]):
+        return False
+    return bool(piece.dropped(project, piece.owners_at(project, where, now) or {}, tree))
 
 
 def owed_pieces(tree: claims.Tree, where: Path) -> list[str]:

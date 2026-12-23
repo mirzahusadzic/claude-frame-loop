@@ -219,7 +219,19 @@ def retired_rows(project: Path) -> tuple[set, list]:
 def retired_steps(project: Path) -> set:
     """The id of every step of the plans retired beside the root's frame."""
     rows = (each for held in _retired(project) for each in held["claims"] if isinstance(each, dict))
-    return {row_id("", each) for each in rows if each.get("owner") == "work" and shows(each.get("words"))}
+    return {row_id("", each) for each in rows if _a_step(each)}
+
+
+def dropped_steps(project: Path, frame: dict) -> set:
+    """The id of every step taken out of a plan that still stands in the frame, as by a split."""
+    stands = plans(frame)
+    rows = (each for held in _retired(project) for each in held["claims"] if isinstance(each, dict))
+    dropped = {row_id("", each) for each in rows if _a_step(each) and plan_of(each) in stands}
+    return dropped - {row_id("", each) for each in frame["claims"]}
+
+
+def _a_step(row: dict) -> bool:
+    return row.get("owner") == "work" and shows(row.get("words"))
 
 
 def _retired(project: Path):

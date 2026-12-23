@@ -560,7 +560,8 @@ def _woven(old: list, olds: list, windows: list, mine: frozenset) -> list:
     """A file's lines before the pieces `mine` changed it, all else as the last window leaves it. Each line is followed
     from window to window with whose window put it in and whose took it out, so what another took out is in neither
     side, and what they took out is theirs whoever wrote it. A line of the project's own or theirs that another took
-    out and they put back as it was is no change, nor is one they took out and another put back."""
+    out and they put back as it was is no change, nor is one they took out and another put back. One of another's that
+    they took out and made again is theirs, so it stands after alone."""
     first = [[line, None, None] for line in old]  # each line, whose window put it in, whose took it out
     found = there = list(first)
     for owner, new in windows:
@@ -584,6 +585,8 @@ def _woven(old: list, olds: list, windows: list, mine: frozenset) -> list:
                 now[1] = None
             elif was[2] in mine and now[1] not in mine:
                 was[2] = now[1]  # they took it out and another put it back as it was: no change of theirs
+            elif was[2] in mine and tag is not None and tag not in mine:
+                was[2] = tag
     return [line for line, put, took in found if put not in mine and (took is None or took in mine)]
 
 
@@ -960,8 +963,31 @@ def _kept_owners(held: work.Chain, upto: int) -> tuple[Optional[str], Owners]:
 def carried_on(rows: list, session: str) -> Optional[str]:
     """The piece a session's last marker in `rows` carries, where that marker carries and no done came after it: a
     carry lasts into the session's next turns until its done or the next carry. None otherwise."""
+    mark = last_carry(rows, session)
+    return mark.get("claim") if mark else None
+
+
+def last_carry(rows: list, session: str) -> Optional[dict]:
+    """The row of a session's last marker, where it carries (`carried_on`)."""
     marks = [row for row in rows if row.get("session") == session and row.get("event") == "marker"]
-    return marks[-1].get("claim") if marks and marks[-1].get("verb") == "carries" else None
+    return marks[-1] if marks and marks[-1].get("verb") == "carries" else None
+
+
+def dropped(project: Path, owners: dict, tree: claims.Tree) -> frozenset:
+    """The steps a split took out of a plan that still stands (`claims.dropped_steps`) whose lines stand yet: what is
+    made again of them is the step's that makes it."""
+    tags = {tag for held in owners.values() for tag in _makers(held) if not _nobody(tag)}
+    strange = tags - {cid for _, cid in of(tree)}
+    if not strange or "" not in tree.frames:
+        return frozenset()
+    return frozenset(strange & claims.dropped_steps(project, tree.frames[""]))
+
+
+def _makers(tags) -> set:
+    """Whose lines a path holds, one held whole by whose window last changed it; none where that is not known."""
+    if isinstance(tags, work.Whole):
+        return {tags.by}
+    return set() if tags == work.UNREAD else set(tags)
 
 
 def waiting(rows: list, session: str, boundary: Optional[int], claim: Optional[str], tree: Optional[str]) -> list:
@@ -1010,7 +1036,15 @@ def _marks(row: dict, session: str) -> bool:
     return row.get("event") == "marker" and row.get("session") == session and isinstance(row.get("tree"), str)
 
 
-def turn_owners(project: Path, where: Path, held: work.Chain, rows: list, session: str, now: str) -> tuple:
+def turn_owners(
+    project: Path,
+    where: Path,
+    held: work.Chain,
+    rows: list,
+    session: str,
+    now: str,
+    stands: Optional[claims.Tree] = None,
+) -> tuple:
     """The owner of each line of the work as this turn's end leaves it: from the owners the last turn's end kept,
     each stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries`
     marker of this session's to its next marker, a carry an earlier turn left standing holding the turn's start
@@ -1019,7 +1053,8 @@ def turn_owners(project: Path, where: Path, held: work.Chain, rows: list, sessio
     before approval stays UNSAID. What the session's own calls changed while no piece was carried is the piece's that
     its next marker names (`waiting`), an earlier turn's too, read again from where that turn began, which `adopted`
     keeps with the piece; what else changed then, as by another hand, is UNSAID: no piece takes a line it did not
-    carry or make. A marker bounds a window by the snapshot it kept (`hooks._window`).
+    carry or make. In the plans as they stand, `stands`, a line of a step split off is the piece's that made it again
+    (`_less`). A marker bounds a window by the snapshot it kept (`hooks._window`).
     With them the windows walked (`Owners`), and each path that still holds work no piece took: work outside the
     plan."""
     boundary = watch.request_boundary(where)
@@ -1039,27 +1074,60 @@ def turn_owners(project: Path, where: Path, held: work.Chain, rows: list, sessio
         strayed |= set(paths)
         tree = base
     mine = mine[mine.index(start[0]) + 1 :] if start else mine
-    for owner, after in _stretches(mine, carried_on(rows[: last + 1], session) or UNSAID, boundary, tree, now):
-        owners, paths = _followed(project, where, owners, tree, after, owner)
-        strayed |= set(paths) if _nobody(owner) else set()
-        tree = after
+    gone = dropped(project, owners, stands) if stands is not None else frozenset()
+    for owner, after, over in _stretches(mine, carried_on(rows[: last + 1], session) or UNSAID, boundary, tree, now):
+        less = _less(project, where, owners, tree, over, gone) if gone and not _nobody(owner) else tree
+        for left in dict.fromkeys((less, after)):
+            owners, paths = _followed(project, where, owners, tree, left, owner)
+            strayed |= set(paths) if _nobody(owner) else set()
+            tree = left
     owners.adopted = adopted
     return owners, frozenset(path for path in strayed if outside(owners, path))
 
 
+def _less(project: Path, where: Path, owners: Owners, tree: str, over: tuple, gone: frozenset) -> str:
+    """The work at `tree` less each line of the steps `gone` that was out at one of the trees `over`: what one stretch
+    set aside of them, so that what it made again is its own, and every other line stays as it stood."""
+    files: dict = {}
+    paths = sorted(path for path, tags in owners.items() if over and _makers(tags) & gone)
+    there = work.entries(project, where, tree, paths) if paths else {}
+    for path in (path for path in paths if path in there):
+        tags, old = owners[path], work.lines(project, where, tree, path)
+        if isinstance(tags, work.Whole):
+            if any(work.entries(project, where, each, [path]).get(path) != there[path] for each in over):
+                files[path] = None
+            continue
+        if old == work.UNREAD or len(old) != len(tags):
+            continue
+        texts = [text for text in (work.lines(project, where, each, path) for each in over) if text != work.UNREAD]
+        out = {
+            n
+            for text in texts
+            for kind, i1, i2, _, _ in difflib.SequenceMatcher(None, old, text, autojunk=False).get_opcodes()
+            for n in (range(i1, i2) if kind != "equal" else ())
+            if tags[n] in gone
+        }
+        if out:
+            left = "".join(line for n, line in enumerate(old) if n not in out)
+            files[path] = (there[path][0], work.blob(project, where, left)) if left else None
+    return work.rewritten(project, where, tree, files)
+
+
 def _stretches(mine: list, owner: str, boundary: Optional[int], tree: str, now: str) -> list:
-    """The stretches of the work from `tree` to `now` by a session's rows, each (whose, the tree it left). A piece's
-    runs from its `carries` to the next marker, `owner`'s until the first. What the session's own calls changed while
-    none was carried is the next piece's named (`_named_next`), and the rest UNSAID. Two in a row of one piece are one,
-    so what it put away and brought back is no change."""
+    """The stretches of the work from `tree` to `now` by a session's rows, each (whose, the tree it left, the trees it
+    went over). A piece's runs from its `carries` to the next marker, `owner`'s until the first. What the session's own
+    calls changed while none was carried is the next piece's named (`_named_next`), and the rest UNSAID. Two in a row
+    of one piece are one, so what it put away and brought back is no change."""
     found: list = []
 
     def until(after: str, whose: str) -> None:
         if after == (found[-1][1] if found else tree):
             return
+        over = ()
         if found and found[-1][0] == whose:
-            found.pop()
-        found.append((whose, after))
+            _, left, before = found.pop()
+            over = (*before, left)
+        found.append((whose, after, over))
 
     for n, row in enumerate(mine):
         if row.get("event") == "marker":
@@ -1068,6 +1136,8 @@ def _stretches(mine: list, owner: str, boundary: Optional[int], tree: str, now: 
         elif owner == UNSAID and isinstance(row.get("from"), str) and watch.after(row, boundary):
             until(row["from"], UNSAID)  # another hand's, before the call that made the rest
             until(row["tree"], _named_next(mine[n + 1 :]))
+        elif owner != UNSAID and row.get("event") == "stray":
+            until(row["tree"], owner)
     until(now, owner)
     return found
 

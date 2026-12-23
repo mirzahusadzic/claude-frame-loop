@@ -464,6 +464,8 @@ These keep [a review given way to a command](docs/proposing.md#when-the-check-fi
 These keep [a piece too large to review](docs/proposing.md#a-piece-too-large-to-review): a change past `review.LIMIT_BYTES` is never sent, and the step stays open until the person settles it.
 
 - **A step split.** A reason about one step held as too large (`hooks.too_large`), with the task it serves and smaller steps, is a split (`proposal.splits`), asked in one row by the band (`LABELS.splitStep`). Its approval takes out that step and its commands alone, into `.frame/retired/` (`proposal.split_off`).
+- **Its edits made again.** A line of a step taken out of a plan that still stands (`claims.dropped_steps`) is the smaller step's that set it aside and made it again (`piece._less`). It goes line by line, so a sibling's put away with it stays the sibling's.
+- **Set aside under the carry.** A carry that begins with such a line in the work marks its row `split`, and each call under it keeps a `stray` row with nothing told (`hooks._split_left`). So what is set aside there counts as what is set aside before it.
 - **A step accepted.** The reason alone about such a step asks `words.ACCEPT_ASK`, and its yes writes the step closed by the person with the ground `words.ACCEPTED`. By that ground it is told «not reviewed», never closed or passed (`recoil.accepted`), and its plan may finish.
 
 #### Contracts between pieces
