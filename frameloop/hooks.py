@@ -360,7 +360,8 @@ def told(seen: Seen, whole: bool = False) -> str:
     for place in sorted(seen.tree.frames):
         lines += _place_told(seen, place, handles)
     for place in sorted(set(seen.sets) - set(seen.tree.frames)):  # a place the person ticked whose file is gone
-        lines += [words.at(place), *_drift_told(seen, place)]
+        drift = _drift_told(seen, place)  # none where a plan finished elsewhere held every row they ticked
+        lines += [words.at(place), *drift] if drift else []
     lines += [words.approved_apart(claims.file_of(""), len(seen.apart))] if seen.apart else []
     lines += [words.cannot_read(seen.shut)] if seen.shut else []
     if recoil.ready(seen.tree, seen.ticks, seen.shown, seen.sets, seen.failing):

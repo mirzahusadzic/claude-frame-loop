@@ -362,15 +362,16 @@ def place_of(project: Path, path: Path) -> Optional[str]:
 
 def load(project: Path, instead: Optional[dict] = None) -> Tree:
     """The tree as the frame files stand; with `instead`, as it would stand were those frames written at their
-    places, which is how the writer sees before it writes that every file it makes would be taken."""
+    places, which is how the writer sees before it writes that every file it makes would be taken. A file taken with
+    no row in it, as another client leaves it once its last plan is finished, stands as no file does."""
     tree, instead = Tree(), instead or {}
     found = {place_of(project, path): path for path in frame_files(project)}
     for place in sorted(set(found) | set(instead)):
         frame, fault = _written(instead[place], place) if place in instead else _read(project, found[place], place)
-        if fault is None:
-            tree.frames[place] = frame
-        else:
+        if fault is not None:
             tree.faults[place] = fault
+        elif frame["claims"]:
+            tree.frames[place] = frame
     return tree
 
 
@@ -647,7 +648,9 @@ def _form(frame, place: str) -> None:
     # A frame of pieces stands at the root alone, for now.
     need(type(version) is int and version == PIECES and place == "", "version", "version", version)
     need(is_place(frame["place"]), "place", "place", frame["place"])
-    need(isinstance(frame["claims"], list) and len(frame["claims"]) > 0, "claims", "claims", frame["claims"])
+    empty = not (frame["claims"] or frame["holds"] or frame.get(FOUND))  # a file whose last plan has left it is taken
+    held = isinstance(frame["claims"], list) and (empty or len(frame["claims"]) > 0)  # a hold or note alone is not
+    need(held, "claims", "claims", frame["claims"])
     seen = set()
     for n, claim in enumerate(frame["claims"]):
         check_claim(claim, f"claims[{n}]", place)
