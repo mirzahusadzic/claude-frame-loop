@@ -12,7 +12,7 @@ These hold for every change.
 
 | Rule | Detail |
 | --- | --- |
-| Standard library | Python 3.9 or later, nothing installed; the band is TypeScript the host loads, with no package. `host.py` alone branches on the system, and no module opens a connection: a model is reached through the `claude` command alone ([nothing beyond them](docs/setup.md#n41)). |
+| Standard library | Python 3.9 or later, nothing installed; the band is TypeScript the host loads, with no package. `host.py` alone branches on the system. No module opens a connection but `router.py`, to the person's own model router on this computer; every other model is reached through the `claude` command ([nothing beyond them](docs/setup.md#n41)). |
 | Every system | macOS and Linux keep their POSIX forms; Windows uses its account profile, byte locks, reparse-point-safe handles, ACLs and system tools. The pages promise macOS and Linux alone, as the pipeline runs on no Windows ([where it runs](docs/setup.md#n43)). |
 | House rules | Ruff 0.17.4 reads the Python as 3.9, with lines at 120 and `E`, `W`, `F`, `I` and `B` selected (`ruff.toml`). Branch coverage of `frameloop/` stays at 100%, the hooks' own processes included (`.coveragerc`). |
 | No settings | No name of the environment is read as a setting but three: `machine.PIN`, `machine.IN_HOOK` and `CLAUDE_RECOIL` in `history.keeping`, and the host's `CLAUDE_PROJECT_DIR` is read as its contract (`hooks._host_project`). The rest passes to Git children as it is, less Git's pointer names (`work._git_env`). |
@@ -23,7 +23,7 @@ These hold for every change.
 | The person's own hand | Ticks, the switch and filter trust are written only through `hooks/hand.sh`, at the person's press or typed command; no hook calls the writers. |
 | Deletes | The tool deletes only files it named itself in the machine folder, and nothing recursive, in code or in tests; an approval deletes its own journal once the watch seals it, or recovery finds it cannot finish or was not sealed. |
 | No write through a link | Every folder on the way is held open while it is used, so a folder swapped for a link is not followed. |
-| No model in a test | `tests/bin` holds a `claude` that calls nothing, and the pin stops any other child of that name. |
+| No model in a test | `tests/bin` holds a `claude` that calls nothing, and the pin stops any other child of that name and a connection to the model router's own port. |
 | One rule for an answer | What stands for a row is read through `steps.answered` alone: the kept review at its step's address, or a pass an older release kept there. |
 | Tests stay home | Tests write only into temporary folders, this repository and a home pinned by `tests/pinned_home.py`. |
 | A test with every change | A change in behaviour comes with a test that fails on the old code and passes after. |
@@ -192,6 +192,7 @@ These keep [an on or off typed while a call is out](docs/checking.md#n25) until 
 These keep [what leaves the machine](docs/trust.md#what-leaves-your-machine), [what is cut](docs/trust.md#n36), [the reviewer with nothing loaded](docs/trust.md#n37), [where the review goes](docs/trust.md#n38) and [what is kept](docs/checking.md#n20). One model is asked, and it is sent both what changed and the rows, so the pages say so and no page says the two are kept apart.
 
 - **The reviewer** is sent a finished step's words, each of its rows' own words and the step's own code change (`review.request`), and nothing of the session. It runs as the person's `claude -p` in `writer/`, where every hook stands aside, with no tools, servers, settings or saved session (`review.bare`).
+- **A reviewer the person named** is sent the same request and nothing more, by the router at `router.HOST` and `router.PORT` on this computer, which sends it to that model's provider. Each call tells the router to use no model or endpoint that trains on it, and an `anthropic/` model to go to no other provider (`router.headers`).
 - **What is left out.** Tests, documents, files marked `linguist-generated` in the snapshot the step left (`work.marked`) and files named as keys never reach a request (`review._sent`, `intent.kind`). Nor does a row the person closed.
 - **What git hides.** A path a snapshot's list holds (`work.hidden`), or one the person's own rules hide as they stand now (`work.hides`), is not sent, so a list gone or rewritten sends nothing more. A file past a link or in a submodule is held to each of those rules but a `.gitignore`'s, and where git cannot say, the step reads not reviewed.
 - **The cut comes first.** `screen.cut` takes out each stretch holding a known secret (`review._file`), and `screen.secret_in` sends nothing where one remains in the request.
@@ -488,6 +489,7 @@ These keep [the reviewer](docs/checking.md#who-does-what) and [what it is given]
 - **When no call is made.** A change with no code, one past `review.LIMIT_BYTES`, one with a secret still in it, one git cannot show, or a step that owns no line now (`review._review`). Each is kept with its reason, and only the change too large holds the step open.
 - **Who answers.** The session's own model and effort, as the turn's end event names them (`review.reviewer`), each held to `review.NAMED` so none reads as an option. Where the API answers 404 for that model, the second try names none, so the person's default answers.
 - **The call** is the person's own `claude -p` with `--tools`, `--safe-mode`, `--setting-sources`, `--settings`, `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence` and `--max-turns 1` (`review.bare`). On Windows a batch file runs through its PowerShell script, or not (`host.program`).
+- **A model the person named** is asked first, through a child that runs `router.py` alone, so the time and an off end it as they end `claude` (`review._routed`). It is asked again only where that may mend it, else the session's own Claude is asked as with none named, and the record given back says why under `instead`, which is never kept.
 - **Asked twice at most.** A call that fails, or an answer without a yes or no for each row, is asked once more, then kept as not reviewed (`review._asked`). One with no time left, or stopped, is no failure and is owed or let go as [what runs now](#what-runs-now) says.
 - **Never the turn's end.** A review that breaks is kept as not reviewed with what broke (`review.step`), and a link on the way or a lock not had leaves it owed.
 - **Nothing beside it.** No rule here filters the sentence, asks again for a firmer answer, or lets a second call outvote the first. The answer is told as it came, one line and inert (`words.sentence`).
@@ -662,7 +664,7 @@ What the hooks write for the band at each event, and what `line` answers from it
 - **The live file** is the hooks' own write at each event (`machine.set_live`): `line`, `tension`, `flags`, `alert` with `checked`, `at` and `watch`, with `spent` and `unapproved` kept through every write.
 - **The run's fields.** While a run goes on it holds `now`: `said`, `began`, `at`, `until`, `pid`, `calls` and `tokens`.
 - **Its line** is the last turn's end's own (`hooks._said`), so no other event's sentence or other hand's line is carried on.
-- **A plan's parts** (`hooks._parts`) tell the band the root is a plan, so it counts tasks; it names no piece or part, and says the switch once where work waits on it (`LABELS.offWaits`).
+- **A plan's parts** (`hooks._parts`) tell the band the root is a plan, so it counts tasks; it names no piece or part, and says the switch once where work waits on it (`LABELS.checkOff`).
 - **Its flags** are `hooks.FLAGS`.
 - **A standing fault** reaches the person's message once, where it first shows or its words change, kept under the turn row's `standing` (`hooks._standing`, `hooks._fresh`). The session is told it every time, and the live file keeps it under `faults` for `/frame-loop`.
 - **The alert** is the first thing an event told that the tool could not do or another hand did, else a turn that declared no piece. A start and a prompt set it anew, a turn's end keeps one a turn's end set (`checked`); a call that told nothing leaves it, but `line` drops another hand's switch once the person's own stands since (`words.foreign_switch`, `watch.switched_since`).
@@ -778,6 +780,7 @@ Which file holds what, and the names to look for.
 | `frameloop/intent.py` | A path's kind, test, doc or code, by its folder, name and ending. |
 | `frameloop/steps.py` | The handles, what the session declares, what stands for each row of a step, what is owed, and each turn's end's reviews. |
 | `frameloop/review.py` | The review: a step's change numbered, the one request, its call, and its record. |
+| `frameloop/router.py` | The person's own model router: its token, whether it can be asked, and one review asked of a model they named, run by itself as a child. |
 | `frameloop/history.py` | The history for Crossings: a row for each answer of a review made now while the person's recoil keeps it, the newest `ROWS`, never read back. |
 | `frameloop/machine.py` | The machine folder: the pinned home, the copies of the person's word, and every record. |
 | `frameloop/now.py` | What runs now, its model calls and tokens, and the session's `spent`. |
@@ -801,6 +804,7 @@ Which file holds what, and the names to look for.
 | `tests/node/`, `tests/band.test.tsx` | The band's plain tests, and its shell under the host's kit. |
 | `tests/journeys/`, `tests/journey.py`, `tests/test_journeys.py`, `tests/journeys.test.tsx` | The journeys: each storyboard, the walk through the real hooks and command line that holds what they show and makes the record, and the kit's replay of that record against the band. |
 | `tests/review/case.json` | The made-up case that pins a review's request to the byte. |
+| `tests/routed.py` | A stand-in for the person's model router, on a port of its own, for the tests of a review asked through it. |
 | `tests/reviewed.py` | A plan of two steps and the reviewer's answers, for the tests of a turn's end. |
 | `tests/midturn.py` | A turn the hooks of v0.3.6 left open, as `tests/records/mid-turn` keeps it, for the tests of an update and of an older miss. |
 | `scripts/` | `told.py`, `coverage.sh`, `reviews.py`, `reach.py` and `make-light.py`, as Commands gives them. |

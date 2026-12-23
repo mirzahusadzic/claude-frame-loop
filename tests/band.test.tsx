@@ -1073,12 +1073,12 @@ test('/frame-loop on asks the line again, so the band says no more that the chec
   const live = { line: 'Two open.', tension: { open: 2 }, flags: { off: 2 }, at: 1 }
   const { seen, clock } = await world($, on, { check: 'off', files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
   await clock.advance(1000)
-  expect((await peek($)).text).toContain(LABELS.offWaits)
+  expect((await peek($)).text).toContain(LABELS.checkOff)
   await $.command.run(typed('on'))
   const since = seen.ran.slice(seen.ran.findIndex(each => each[1] === 'switch'))
   expect(since.some(each => each[1] === 'line')).toBe(true) // the switch wrote no live file: asked again all the same
   await clock.advance(1000)
-  expect((await peek($)).text).not.toContain(LABELS.offWaits)
+  expect((await peek($)).text).not.toContain(LABELS.checkOff)
 })
 
 // What runs, as the hooks write it into the live file while a check goes on.

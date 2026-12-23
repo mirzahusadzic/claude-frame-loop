@@ -92,7 +92,7 @@ export const lineOf = (text: string): Line => {
 }
 
 const total = (l: Line) => l.counts.reduce((a, b) => a + b, 0)
-const counted = (k: number, [one, many]: readonly [string, string]) => `${k} ${k === 1 ? one : many}`
+const counted = (k: number, [one, many = one]: readonly [string, string?]) => `${k} ${k === 1 ? one : many}`
 // A plan whose every task is settled, passed or closed by the person: none of it open.
 const settled = (l: Line) => total(l) > 0 && (l.counts[0] ?? 0) === 0
 const UNPLANNED = FLAGS.indexOf('unplanned')
@@ -148,7 +148,7 @@ export const tensionText = (l: Line): string[] => {
 }
 // Each flag counted, but the switch, said once where work waits on it: the person reads tasks, never pieces.
 const flagsText = (l: Line): string[] =>
-  FLAGS.flatMap((k, i) => (!l.flags[i] ? [] : k === 'off' ? [LABELS.offWaits] : [counted(l.flags[i] ?? 0, LABELS.flags[k])]))
+  FLAGS.flatMap((k, i) => (!l.flags[i] ? [] : k === 'off' ? [LABELS.checkOff] : [counted(l.flags[i] ?? 0, LABELS.flags[k])]))
 // The whole summary /frame-loop gives: its name; the tree's tension, in a plan its tasks; what needs the person's
 // eye; and what the checks of this session spent where they spent anything beside a plan's rows. The band at rest draws
 // only `restFlags`.
@@ -204,7 +204,7 @@ export const commandText = (l: Line, seconds: number, held = false) => {
 
 // No plan yet, and what to do; then the check where `line` said it is off, as the usage after it says how to turn it
 // on. Its being on bears nothing to do, so it is not said.
-const noPlanText = (l: Line) => [LABELS.name, LABELS.noPlan, ...(l.check === false ? [LABELS.offWaits] : [])].join(' · ')
+const noPlanText = (l: Line) => [LABELS.name, LABELS.noPlan, ...(l.check === false ? [LABELS.checkOff] : [])].join(' · ')
 
 const WINDOWS_NAMES = new Set([
   'con', 'prn', 'aux', 'nul', 'clock$',

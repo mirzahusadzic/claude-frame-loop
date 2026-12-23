@@ -17,11 +17,12 @@ import hashlib
 import json
 import re
 import shutil
+import sys
 import time
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple, Optional
 
-from frameloop import claims, intent, machine, piece, screen, watch, words, work
+from frameloop import claims, intent, machine, piece, router, screen, watch, words, work
 from frameloop import now as running
 
 VERSION = 1  # the form of a review's record
@@ -262,16 +263,30 @@ def reviewer(event: dict) -> tuple[Optional[str], Optional[str]]:
     return model, level
 
 
-def step(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, who: tuple, deadline: float) -> tuple:
+def step(
+    project: Path,
+    where: Path,
+    held: work.Chain,
+    cid: str,
+    asked: Step,
+    who: tuple,
+    deadline: float,
+    named: Optional[router.Named] = None,
+) -> tuple:
     """One step's review made and kept: its record, or why it could not be asked now, which the next turn's end is
-    owed; and what it took, as (model calls, tokens). A review that breaks is kept as not reviewed with what broke."""
+    owed; and what it took, as (model calls, tokens). A review that breaks is kept as not reviewed with what broke.
+    `named`, the model the person named to review, is asked first; where it gave no answer, the record given back says
+    under `instead` which it was and why, for this turn's end alone: none of that is kept."""
     try:
         machine.folders((where / name_of(asked)).parent)  # a link on the way is found before any call is paid for
-        found, why, took = _review(project, where, held, cid, asked, who, deadline)
+        found, why, took = _review(project, where, held, cid, asked, who, deadline, named)
         if why is not None:
             return None, why, took
+        instead = found.pop("instead", None)
         record = _keep(where, asked, found)
-        return record, None if record else words.READING_LOCKED, took
+        if record is None:
+            return None, words.READING_LOCKED, took
+        return {**record, **({"instead": instead} if instead else {})}, None, took
     except machine.Linked:
         return None, words.MACHINE_LINKED, (0, 0)
     except Exception as broke:  # nothing of a review is worth the turn's end
@@ -279,7 +294,7 @@ def step(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, wh
         return _keep(where, asked, found) or {"rows": [{"words": said} for said in asked.rows], **found}, None, (0, 0)
 
 
-def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, who: tuple, deadline: float) -> tuple:
+def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, who: tuple, deadline, named) -> tuple:
     """What a review of the step gives for its record: its answers, or why there is none that asking again as it
     stands could mend; or, apart, why it could not be asked now; and what it took."""
     try:
@@ -301,7 +316,7 @@ def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step,
     secret = screen.secret_in(sent["prompt"])
     if secret:
         return {**more, "why": words.secret(secret)}, None, (0, 0)
-    spent, why = _asked(where, sent, who, deadline)
+    spent, why = _asked(where, sent, who, deadline, named)
     return {**more, **spent}, why, (spent["tries"], sum(spent["tokens"].values()))
 
 
@@ -373,15 +388,26 @@ def _keep(where: Path, asked: Step, found: dict) -> Optional[dict]:
 # The call.
 
 
-def _asked(where: Path, asked: dict, who: tuple, deadline: float) -> tuple[dict, Optional[str]]:
+def _asked(
+    where: Path, asked: dict, who: tuple, deadline: float, named: Optional[router.Named] = None
+) -> tuple[dict, Optional[str]]:
     """The review's call, made once more for the whole step where it failed or its answer lacks a yes or no; where the
-    first says the account has no such model, the second names none, so the person's own default answers. Gives each
-    row's answer or why there is none, with who answered and what it took; and, apart, why it could not be asked in
-    the time it had, or was stopped, which is no failure of it."""
+    first says the account has no such model, the second names none, so the person's own default answers. A model the
+    person `named` is asked first, at their router, and where it gave no answer the session's own Claude is, as with
+    none named. Gives each row's answer or why there is none, with who answered and what it took; and, apart, why it
+    could not be asked in the time it had, or was stopped, which is no failure of it."""
     (model, effort), began, why = who, time.monotonic(), None
     spent = {"tries": 0, "model": model, "effort": effort, "served": None, "cost_usd": 0}
     spent["tokens"] = dict.fromkeys(USAGE, 0)
-    while spent["tries"] < TRIES:
+    if named is not None:
+        spent.update(named._asdict())
+        answers, instead, later = _routed(where, asked, named, spent, deadline)
+        if answers is not None:
+            return {**spent, "seconds": round(time.monotonic() - began, 1), "answers": answers}, None
+        if later is not None:
+            return spent, later
+        spent.update(model=model, effort=effort, served=None, instead=(named.model, instead))
+    for _ in range(TRIES):
         left = min(CALL_SECONDS, deadline - time.monotonic())
         if left <= 0:
             return spent, why or words.NO_TIME
@@ -402,6 +428,47 @@ def _asked(where: Path, asked: dict, who: tuple, deadline: float) -> tuple[dict,
         why = words.REVIEW_LATE if code is None else words.REVIEW_SILENT if failed else words.REVIEW_UNANSWERED
         model = None if said.get("api_error_status") == NO_MODEL else model
     return {**spent, "seconds": round(time.monotonic() - began, 1), "why": why}, None
+
+
+def _routed(where: Path, asked: dict, named: router.Named, spent: dict, deadline: float) -> tuple:
+    """The review asked of the model the person named, at their router: each row's answer; or why it gave none, so the
+    session's own Claude is asked in its place; or, apart, why none may be asked now. It is asked once more only where
+    that may mend it: an answer cut short or out of its form, or a provider that failed. A refusal, a router that is
+    not there and an answer that did not come in time go to Claude at once."""
+    why = router.unready(machine.home_of(where))
+    if why is not None:
+        return None, words.routed(why), None
+    for _ in range(TRIES):
+        left = min(router.CALL_SECONDS, deadline - time.monotonic())
+        if left <= 0:
+            return None, None, words.NO_TIME
+        code, said = _route(where, asked, named, left)
+        if running.halted():  # switched off before it or while it ran
+            return None, None, running.stopped_why()
+        spent["tries"] += 1
+        _add(spent, said)
+        if code is None:
+            return (None, None, words.NO_TIME) if left < router.CALL_SECONDS else (None, words.routed("late"), None)
+        failed = code != 0 or bool(said.get("is_error"))
+        answers = None if failed else _answers(said.get("structured_output"), asked)
+        if answers is not None:
+            return answers, None, None
+        why = words.routed(said.get("why", "cut"), said.get("what", "")) if failed else words.REVIEW_UNANSWERED
+        if failed and not said.get("again"):
+            break
+    return None, why, None
+
+
+def _route(where: Path, asked: dict, named: router.Named, seconds: float) -> tuple:
+    """One call to the person's router, by a child of this Python that asks it alone, so the time and the person's off
+    end it as they end `claude`: how it ended, None where it did not in time, and what it answered."""
+    if running.halted():
+        return None, {}
+    running.called()
+    command = [sys.executable, "-I", router.__file__]
+    given = router.order(machine.home_of(where), named, asked, seconds)
+    code, out = work.ask(command, machine.folders(where / RUNS_IN), seconds, given=given)
+    return code, _said(out)
 
 
 def _call(where: Path, asked: dict, model: Optional[str], effort: Optional[str], seconds: float) -> tuple:

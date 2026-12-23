@@ -286,6 +286,7 @@ git
 line
 review
 claude
+router
 not carried
 spent
 off
@@ -297,6 +298,7 @@ not installed
 gave no answer in time
 gave no answer
 failed
+refused
 taken over by {pieces}
 holds no code
 ````
@@ -721,8 +723,6 @@ closed by you
 not reviewed
 settled
 of
-check off
-open again
 open again
 file outside the plan
 files outside the plan

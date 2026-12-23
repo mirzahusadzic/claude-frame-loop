@@ -50,7 +50,7 @@ test('the resting line is short, holds no file name, no naught, and no sentence 
   assert.doesNotMatch(drawn, /(^|\s)0 (?!of )/)
   assert.doesNotMatch(drawn, /changed in|held|bears on/)
   const all = restText(lineOf(live('', { open: 1, fulfilled: 2, rest: 1 }, { flags: { off: 2, opened: 1, outside: 4, failing: 2 } })))
-  for (const piece of [LABELS.offWaits, `1 ${LABELS.flags.opened[0]}`, `4 ${LABELS.flags.outside[1]}`, `2 ${LABELS.flags.failing[1]}`])
+  for (const piece of [LABELS.checkOff, `1 ${LABELS.flags.opened[0]}`, `4 ${LABELS.flags.outside[1]}`, `2 ${LABELS.flags.failing[1]}`])
     assert.ok(all.includes(` · ${piece}`), piece)
 })
 
@@ -262,7 +262,7 @@ test('a line is never drawn with the word ready, whatever a file says', () => {
 
 test('each flag the band counts says its count with its own noun, one or more', () => {
   const at = (flags: Record<string, number>) => restText(lineOf(live('', { open: 1 }, { flags })))
-  assert.equal(at({ off: 1 }), `${LABELS.name} · 1 open · ${LABELS.offWaits}`) // the switch, said once and never counted
+  assert.equal(at({ off: 1 }), `${LABELS.name} · 1 open · ${LABELS.checkOff}`) // the switch, said once and never counted
   assert.ok(at({ outside: 1 }).endsWith(' · 1 file outside the plan'), at({ outside: 1 }))
   assert.ok(at({ unlike: 1 }).endsWith(' · 1 file not as approved'), at({ unlike: 1 }))
   assert.ok(at({ unlike: 2 }).endsWith(' · 2 files not as approved'), at({ unlike: 2 }))
@@ -279,7 +279,7 @@ test('the check as `line` answered it reaches the bare command through the band\
   const answer = { line: '', tension: {}, flags: {}, alert: null, now: null, spent: '', check: false }
   const l = lineOf(lineOfRan({ exitCode: 0, stdout: JSON.stringify(answer), stderr: '' }))
   assert.equal(l.check, false)
-  assert.ok(answered(commandText(l, 0)).includes(LABELS.offWaits)) // the switch off, said where there is no plan
+  assert.ok(answered(commandText(l, 0)).includes(LABELS.checkOff)) // the switch off, said where there is no plan
 })
 
 test('an alert of several lines keeps its lines apart, each made safe to draw', () => {
@@ -345,7 +345,7 @@ test('warnings, failures, open again, files outside the plan and the check off s
   const l = lineOf(live(TURN, { open: 0, fulfilled: 3, rest: 0 }, { ...PARTS, flags, alert: 'frame-loop: holds · another hand wrote it' }))
   assert.equal(isQuiet(l), false)
   assert.equal(alertOf(l), 'frame-loop: holds · another hand wrote it')
-  for (const piece of [LABELS.offWaits, `1 ${LABELS.flags.opened[0]}`, `2 ${LABELS.flags.outside[1]}`, `1 ${LABELS.flags.failing[0]}`, `1 ${LABELS.flags.leftout[0]}`, `1 ${LABELS.flags.unlike[0]}`]) {
+  for (const piece of [LABELS.checkOff, `1 ${LABELS.flags.opened[0]}`, `2 ${LABELS.flags.outside[1]}`, `1 ${LABELS.flags.failing[0]}`, `1 ${LABELS.flags.leftout[0]}`, `1 ${LABELS.flags.unlike[0]}`]) {
     assert.ok(restFlags(l).includes(piece), piece)
   }
 })

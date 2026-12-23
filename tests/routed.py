@@ -1,0 +1,92 @@
+"""A stand-in for the person's own model router, for the tests of a review asked through it: it listens on this
+computer at a port of its own, answers as a test tells it, and keeps each request it got. The pinned home holds the
+router's own file with a made-up token while it runs, and no test reaches the real one: without that file nothing is
+ever sent, and the guard stops a connection to its port."""
+
+import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest import mock
+
+from frameloop import router
+
+TOKEN = "ab" * 32  # the form of the router's token, and none
+SERVED = "a-routed-model"
+MODEL = "openrouter/made-up/large"
+CLAUDE = "anthropic/claude-made-up"
+FIT = {"ok": True, "clientAuth": True, "capabilities": {"dataPolicies": ["deny"]}}
+USED = {"input_tokens": 100, "output_tokens": 10, "input_tokens_details": {"cached_tokens": 40}, "cost": 0.02}
+
+
+def message(text):
+    return {"type": "message", "content": [{"type": "output_text", "text": text}]}
+
+
+def verdicts(given, verdict="yes", sentence="The line changes the work."):
+    """An answer in its form to a request: one verdict for every row it asks about."""
+    rows = [each["id"] for each in json.loads(given["input"])["items"]]
+    return json.dumps({"items": {name: {"lines": [1], "sentence": sentence, "verdict": verdict} for name in rows}})
+
+
+def ended(kind, *events, **more):
+    """A stream's bytes: the events before its last, then that one with its response."""
+    last = {"type": f"response.{kind}", "response": {"model": SERVED, "usage": USED, **more}}
+    return b"".join(b"data: " + json.dumps(each).encode() + b"\n\n" for each in [*events, last])
+
+
+class Router:
+    """The stand-in: `answers` answers each review in turn, the last one every review after it. A yes or a no is said
+    of every row; bytes are the stream itself; a (status, body) pair is a reply that is no stream; a dict holds the
+    headers of a refusal the router words itself; and a function is given the request."""
+
+    def __init__(self, test, *answers, health=FIT, models=(), held=TOKEN):
+        self.answers, self.health, self.models = list(answers) or ["yes"], health, models
+        self.asked, self.paths = [], []
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
+        self.server.daemon_threads, self.server.block_on_close = True, False
+        self.server.handle_error = lambda *_: None  # a caller that hung up, as one stopped does
+        threading.Thread(target=self.server.serve_forever, args=(0.02,), daemon=True).start()
+        test.addCleanup(self.server.server_close)
+        test.addCleanup(self.server.shutdown)
+        port = mock.patch.object(router, "PORT", self.server.server_address[1])
+        port.start()
+        test.addCleanup(port.stop)
+        self.file = pinned_home.HOME.joinpath(*router.KEYS)
+        self.file.parent.mkdir(parents=True, exist_ok=True)
+        self.file.write_text(f"OPENROUTER_API_KEY=made-up\n{f'CODEX_ROUTER_TOKEN={held}' if held else ''}\n", "utf-8")
+        test.addCleanup(self.file.unlink, missing_ok=True)
+
+    def _handler(self):
+        stand_in = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def reply(self, status, data, **headers):
+                self.send_response(status)
+                for name, value in headers.items():
+                    self.send_header(name.replace("_", "-"), value)
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                stand_in.paths.append((self.path, self.headers.get("X-Codex-Router-Token")))
+                said = stand_in.health if self.path == "/health" else {"object": "list", "data": list(stand_in.models)}
+                self.reply(200, said if isinstance(said, bytes) else json.dumps(said).encode())
+
+            def do_POST(self):
+                given = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                stand_in.asked.append((self.path, dict(self.headers.items()), given))
+                said = stand_in.answers[min(len(stand_in.asked), len(stand_in.answers)) - 1]
+                said = said(given) if callable(said) else said
+                if said in ("yes", "no"):
+                    said = ended("completed", output=[message(verdicts(given, said))])
+                if isinstance(said, dict):
+                    return self.reply(200, ended("completed", output=[message("[router diagnostic] Made up.")]), **said)
+                status, data = said if isinstance(said, tuple) else (200, said)
+                return self.reply(status, data if isinstance(data, bytes) else json.dumps(data).encode())
+
+        return Handler

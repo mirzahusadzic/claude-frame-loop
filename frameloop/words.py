@@ -77,6 +77,7 @@ WHO = {
     "line": "line",
     "review": "review",
     "claude": "claude",
+    "router": "router",
 }
 FOUND = {
     "none": "not carried",
@@ -90,6 +91,7 @@ FOUND = {
     "late": "gave no answer in time",
     "silent": "gave no answer",
     "failed": "failed",
+    "refused": "refused",
     "taken": "taken over by {pieces}",
     "uncoded": "holds no code",
 }
@@ -457,6 +459,16 @@ REVIEW_LATE = _said("review", "late")
 REVIEW_SILENT = _said("review", "silent")
 REVIEW_UNANSWERED = _said("review", "failed", "a row with no yes or no")
 REVIEW_BROKEN = _said("review", "failed", "{error}")
+# Why a model the person named gave no review at their router, by the name the call gives it (`router.ask`).
+ROUTED = {
+    "missing": _said("router", "missing"),
+    "away": _said("router", "silent"),
+    "unfit": _said("review", "withheld", "a router with no deny policy"),
+    "late": _said("router", "late"),
+    "cut": _said("router", "failed", "answer cut short"),
+    "failed": _said("router", "failed"),
+    "refused": _said("router", "refused"),
+}
 # The names built from the lists' words (`_said`): no sentence of their own, as the page tells the lists.
 COMPOSED = frozenset(
     {
@@ -1285,6 +1297,11 @@ def failed_check(why: str) -> bool:
     the next turn's end, and not for want of a tick, the switch, a piece's done or any work, nor stopped, nor for
     lines later work took over or a file nobody can read, told in a line of its own."""
     return why not in NOT_READ and why not in (NO_WORK, STOPPED, SHUT_WHY) and not taken(why)
+
+
+def routed(why: str, what: str = "") -> str:
+    """Why a model the person named gave no review, with the code or the name their router gave for it."""
+    return DATA.format(said=ROUTED[why], data=inert(what)) if what else ROUTED[why]
 
 
 def taken_over(pieces: list[str]) -> str:

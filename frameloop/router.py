@@ -1,0 +1,234 @@
+"""The person's own model router, on this computer alone: a review asked of a model they named, and frame-loop's one
+way to a model beside the `claude` command. A review runs this file by itself, as a child, so its time and the
+person's off end it as they end `claude`, and the router then cancels it at the provider. So it imports nothing of
+frame-loop's: what to ask comes on its input, and its answer goes out as one JSON object in the form `claude -p`
+gives. The router's token is read here and sent to the router alone, never told, logged or kept."""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import uuid
+from pathlib import Path
+from typing import NamedTuple, Optional
+
+HOST, PORT = "127.0.0.1", 18766  # the router's one address: no name to look up, no proxy, and no other computer
+KEYS = (".codex", "unified-router", "openrouter.env")  # the router's own file in the home, by its folders
+TOKEN = re.compile(r"CODEX_ROUTER_TOKEN=([a-f0-9]{64})")  # the one line of it read: the others hold providers' keys
+CALL_SECONDS = 120  # one call's own bound, or the turn's time left where that is shorter
+READY_SECONDS = 3  # what the router, on this computer, has to say that it is there
+OUTPUT_TOKENS = 16_000  # what an answer may take, its thinking with it
+REPLY_BYTES = 10 << 20  # what is read of a reply, and of a refusal its first ERROR_BYTES
+ERROR_BYTES = 64 << 10
+DENY = "deny"  # the router's data policy that keeps a request off every model and endpoint that trains on it
+CLAUDE = "anthropic/"  # a Claude model on the person's own API key
+ENDS = ("response.completed", "response.incomplete", "response.failed")
+AGAIN = ("server_error", "schema_enforcement_failed")  # failures of a stream that asking again may mend
+DIAGNOSTIC = re.compile(
+    r"\[router\sdiagnostic\]"
+)  # how the router's own refusal begins where it stands in an answer's place
+
+
+class Named(NamedTuple):
+    """The model the person named to review, by the router's own name for it, and how hard it thinks where they said."""
+
+    model: str
+    effort: Optional[str] = None
+
+
+def token(home: Path) -> Optional[str]:
+    """The router's own token, from the one line of its file that holds it; None where there is none."""
+    try:
+        with home.joinpath(*KEYS).open(encoding="utf-8", errors="replace") as lines:
+            found = (TOKEN.fullmatch(line.rstrip("\r\n")) for line in lines)
+            return next((each[1] for each in found if each), None)
+    except OSError:
+        return None
+
+
+def unready(home: Path) -> Optional[str]:
+    """Why the router can be asked nothing now, before anything is sent to it: `missing` with no token, `away` where
+    it gives no answer, `unfit` where it does not keep a request off models that train on it. None where it can."""
+    if token(home) is None:
+        return "missing"
+    try:
+        said = _got("/health")
+    except (*_broken(), ValueError):
+        return "away"
+    able = said.get("capabilities") if isinstance(said, dict) else None
+    policies = able.get("dataPolicies") if isinstance(able, dict) else None
+    fit = isinstance(policies, list) and DENY in policies and said.get("ok") is True and said.get("clientAuth") is True
+    return None if fit else "unfit"
+
+
+def order(home: Path, named: Named, asked: dict, seconds: float) -> bytes:
+    """What the child is told on its input: where the router is, the model named, and the review's own request."""
+    said = {name: asked[name] for name in ("instructions", "prompt", "schema")}
+    return json.dumps({"home": str(home), "port": PORT, "seconds": seconds, **named._asdict(), **said}).encode("utf-8")
+
+
+def body(given: dict) -> dict:
+    """The request a model named gets: the instruction, the rows with the change, and the answer's form, each as
+    Claude gets it; streamed, kept by nobody, and under a cache key of its own."""
+    effort = {"reasoning": {"effort": given["effort"]}} if given["effort"] else {}
+    form = {"type": "json_schema", "name": "review", "strict": True, "schema": given["schema"]}
+    return {
+        "model": given["model"],
+        "instructions": given["instructions"],
+        "input": given["prompt"],
+        "text": {"format": form},
+        **effort,
+        "max_output_tokens": OUTPUT_TOKENS,
+        "prompt_cache_key": uuid.uuid4().hex,
+        "store": False,
+        "stream": True,
+    }
+
+
+def headers(given: dict, held: str) -> dict:
+    """What tells the router how to send it: never to a model or an endpoint that trains on it, with no cache of its
+    own, saying who answered; and a Claude model on the person's own API key goes to no other provider."""
+    stays = {"X-Codex-Router-Fallback": "none"} if given["model"].startswith(CLAUDE) else {}
+    return {
+        "Content-Type": "application/json",
+        "X-Codex-Router-Token": held,
+        "X-Codex-Router-Data-Policy": DENY,
+        "X-Codex-Router-Prompt-Cache": "none",
+        "X-Codex-Router-Report": "provider",
+        **stays,
+    }
+
+
+def ask(given: dict) -> dict:
+    """One review asked of the router: its answer in the form `claude -p` gives, or why there is none, with `again`
+    where asking once more may mend it."""
+    held = token(Path(given["home"]))
+    if held is None:
+        return _none("missing")
+    line = _line(given["port"], given["seconds"] + READY_SECONDS)  # its caller ends it at its time
+    try:
+        line.request("POST", "/v1/responses", json.dumps(body(given)).encode("utf-8"), headers(given, held))
+        reply = line.getresponse()
+        named = reply.getheader("X-Codex-Router-Diagnostic")  # looked at first: such a stream ends as any other does
+        if named:
+            return _none("refused", named)
+        return _answer(*_stream(reply)) if reply.status == 200 else _refusal(reply.status, reply.read(ERROR_BYTES))
+    except ConnectionRefusedError:
+        return _none("away")
+    except _broken():
+        return _none("cut", again=True)
+    finally:
+        line.close()
+
+
+def _line(port: int, seconds: float):
+    from http.client import HTTPConnection  # at its first use: most of what loads this module asks the router nothing
+
+    return HTTPConnection(HOST, port, timeout=seconds)
+
+
+def _broken() -> tuple:
+    """What a connection that breaks, or a reply that is no reply, raises."""
+    from http.client import HTTPException
+
+    return OSError, HTTPException
+
+
+def _got(path: str):
+    """What one of the router's own addresses that need no token answers, as JSON."""
+    line = _line(PORT, READY_SECONDS)
+    try:
+        line.request("GET", path)
+        return json.loads(line.getresponse().read(ERROR_BYTES))
+    finally:
+        line.close()
+
+
+def _none(why: str, what: str = "", again: bool = False) -> dict:
+    """No answer, why by its name in words.ROUTED, with the code or the name the router gave for it in one plain run."""
+    return {"is_error": True, "why": why, "what": " ".join(re.findall(r"[\w.-]+", what))[:64], "again": again}
+
+
+def _refusal(status: int, raw: bytes) -> dict:
+    """A reply that is no stream, by its status and the code it names. One the provider failed at may be mended by
+    asking again; one refused for good, or sent away for now, is not."""
+    try:
+        held = json.loads(raw).get("error")
+    except (ValueError, AttributeError):
+        held = None
+    held = held if isinstance(held, dict) else {}
+    named = next((held[key] for key in ("reason", "code", "type") if isinstance(held.get(key), str)), "")
+    failed = status >= 500 and status != 503 and not held.get("code")
+    return _none("failed" if failed else "refused", f"{status} {named}", again=failed)
+
+
+def _stream(reply) -> tuple:
+    """The event a stream ended in, its type and its response, and each whole item given on the way; no type where it
+    broke off, or went past REPLY_BYTES, before its end."""
+    items, held, left = [], [], REPLY_BYTES
+    while left > 0:
+        line = reply.readline(left)
+        left -= len(line)
+        if line.startswith(b"data:"):
+            held.append(line[5:].strip())
+        elif held and not line.strip():
+            event, held = _event(b"\n".join(held)), []
+            if event.get("type") == "response.output_item.done":
+                items.append(event.get("item"))
+            if event.get("type") in ENDS:
+                said = event.get("response")
+                return event["type"], said if isinstance(said, dict) else {}, items
+        if not line:
+            break
+    return None, {}, items
+
+
+def _event(raw: bytes) -> dict:
+    try:
+        said = json.loads(raw)
+    except ValueError:
+        return {}
+    return said if isinstance(said, dict) else {}
+
+
+def _answer(end: Optional[str], said: dict, items: list) -> dict:
+    """What a stream that ended came to: the answer as JSON, held to its form by the review as any other's is, with
+    the model that gave it and what it took."""
+    used = said.get("usage") if isinstance(said.get("usage"), dict) else {}
+    took = {"usage": _usage(used), "total_cost_usd": used.get("cost"), "model": said.get("model")}
+    if end == "response.failed":
+        error = said.get("error")
+        code = str(error.get("code") or "") if isinstance(error, dict) else ""
+        return {**_none("failed" if code in AGAIN else "refused", code, again=code in AGAIN), **took}
+    if end != "response.completed":
+        return {**_none("cut", again=True), **took}
+    text = _text(said.get("output") or items)
+    if DIAGNOSTIC.match(text):
+        return {**_none("refused"), **took}
+    return {"structured_output": _event(text.encode("utf-8")), **took}
+
+
+def _text(output) -> str:
+    """The text of an answer's last message."""
+    messages = [each for each in output if isinstance(each, dict) and each.get("type") == "message"]
+    held = messages[-1].get("content") if messages else None
+    parts = [each.get("text") for each in held or [] if isinstance(each, dict) and each.get("type") == "output_text"]
+    return "".join(each for each in parts if isinstance(each, str)).strip()
+
+
+def _usage(held: dict) -> dict:
+    """The tokens an answer took, by the names `claude -p` gives them: what was read from a cache apart."""
+    details = held.get("input_tokens_details")
+    cached = details.get("cached_tokens") if isinstance(details, dict) else 0
+    read, wrote = held.get("input_tokens"), held.get("output_tokens")
+    cached = cached if type(cached) is int and type(read) is int and 0 <= cached <= read else 0
+    return {
+        "input_tokens": read - cached if type(read) is int else 0,
+        "cache_read_input_tokens": cached,
+        "output_tokens": wrote if type(wrote) is int else 0,
+    }
+
+
+if __name__ == "__main__":
+    print(json.dumps(ask(json.load(sys.stdin))))

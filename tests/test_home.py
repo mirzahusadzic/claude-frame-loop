@@ -19,7 +19,7 @@ import launch
 import link
 from scene import Scene, claim, frame
 
-from frameloop import claims, hooks, host, machine, words
+from frameloop import claims, hooks, host, machine, router, words
 
 TESTS = Path(__file__).resolve().parent
 RUN = TESTS.parent / "hooks" / "run.sh"
@@ -231,6 +231,12 @@ class HomeTests(unittest.TestCase):
     def test_a_child_started_without_the_pin_fails_the_test(self):
         with self.assertRaises(pinned_home.Reached):
             subprocess.run(["true"], env={"PATH": os.environ["PATH"]})
+
+    def test_a_connection_to_the_persons_own_model_router_fails_the_test(self):
+        self.assertEqual(pinned_home.ROUTER, router.PORT)
+        # Told to the guard as Python tells it, so that even a guard that let the step through would reach nothing.
+        with self.assertRaises(pinned_home.Reached):
+            sys.audit("socket.connect", None, (router.HOST, router.PORT))
 
     def test_a_claude_that_is_no_stand_in_and_any_gadfly_fail_the_test(self):
         self.assertEqual(Path(shutil.which("claude")).parent, pinned_home.FAKES)

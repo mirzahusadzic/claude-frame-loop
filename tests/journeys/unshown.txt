@@ -149,6 +149,7 @@ git · unassigned
 line · unassigned
 review · test_review_turn.ReviewTests
 claude · unassigned
+router · unassigned
 not carried · unassigned
 spent · unassigned
 OFF · unassigned
@@ -159,6 +160,7 @@ held back · unassigned
 not installed · unassigned
 gave no answer in time · unassigned
 gave no answer · unassigned
+refused · unassigned
 taken over by {pieces} · test_outside.TakenOverTests
 holds no code · test_review_turn.ReviewTests
 SECRET_API_KEY · test_screen.KindTests

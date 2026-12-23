@@ -359,7 +359,8 @@ class HandTests(unittest.TestCase):
         self.assertEqual(counts, (0, 0, 0, 0))
 
     def test_no_module_opens_a_connection_of_its_own(self):
-        """Every model is reached through a program frame-loop runs, `claude`, never by a socket."""
+        """Every model is reached through a program frame-loop runs, `claude`, but the one the person names, which its
+        own module asks of the router on this computer (tests/test_router_review.py)."""
         network = {"socket", "ssl", "http", "urllib", "ftplib", "smtplib", "asyncio", "socketserver", "xmlrpc"}
         for path in sorted((ROOT / "frameloop").glob("*.py")):
             tree = ast.parse(path.read_text("utf-8"))
@@ -373,7 +374,7 @@ class HandTests(unittest.TestCase):
                 (node.module or "").split(".")[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
             }
             with self.subTest(module=path.name):
-                self.assertEqual(imported & network, set())
+                self.assertEqual(imported & network, {"http"} if path.name == "router.py" else set())
 
     def test_nothing_but_the_test_pin_and_the_hooks_mark_is_read_from_the_environment(self):
         found = {}

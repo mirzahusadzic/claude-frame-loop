@@ -136,9 +136,9 @@ class WordsTests(unittest.TestCase):
             key: [told.joined(piece) for piece in re.findall(told.QUOTED, body)]
             for key, body in re.findall(r"(\w+): \[([^\]]*)\]", flags)
         }
-        self.assertEqual(found["opened"], [words.NOT_READ_OPENED.split("{n} of them ", 1)[1]] * 2)
+        self.assertEqual(found["opened"], [words.NOT_READ_OPENED.split("{n} of them ", 1)[1]])
         why = words.NOT_READ_OFF.split(", ", 1)[1]  # the turn's reason, which the band says once and never counts
-        self.assertEqual(re.search(r"offWaits: '([^']*)'", source).group(1), why)
+        self.assertEqual(re.search(r"checkOff: '([^']*)'", source).group(1), why)
         self.assertEqual({*found, "off"}, set(hooks.FLAGS))  # the band says the flags the hooks write, and no other
 
     def test_a_firm_no_is_told_by_its_state_alone_never_as_a_change_against_a_row(self):

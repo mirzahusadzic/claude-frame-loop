@@ -5,7 +5,7 @@ export const LABELS = {
   name: 'frame-loop',
   // The picker's header: the state, then the rows counted and what is left for the person.
   pick: 'pick',
-  checkOff: 'check off',
+  checkOff: 'check off', // in the header, and said once, never counted, wherever work waits on the switch
   checkNext: 'check on from next prompt', // switched on by the person, until a prompt takes it
   tasks: ['task', 'tasks'],
   commands: ['command', 'commands'],
@@ -147,9 +147,8 @@ export const LABELS = {
   // The band at rest: the tree's tension with its total, "1 of 6 passed", then what needs the person's eye, each
   // counted, as one and as many, then what the checks of this session spent.
   of: 'of',
-  offWaits: 'check off', // said once, never counted, where work waits on the switch
   flags: {
-    opened: ['open again', 'open again'],
+    opened: ['open again'], // one or many alike
     outside: ['file outside the plan', 'files outside the plan'],
     unplanned: ['file changed outside a task', 'files changed outside a task'], // every task settled as it changed
     unlinked: ['file’s changes weren’t linked to a task', 'files’ changes weren’t linked to a task'], // a task open

@@ -11,8 +11,8 @@ under ~/Library/Caches). That is the interpreter's own cache, written for every 
 children write there too, unseen by this guard.
 
 The stand-ins in tests/bin come first on every test's PATH: a `claude` that calls no model. The guard
-stops any child named claude or gadfly that is not one of them, so no test reaches a real model, a real Gadfly or the
-router, even where the person has them installed.
+stops any child named claude or gadfly that is not one of them, and a connection to the model router's own port, so no
+test reaches a real model, a real Gadfly or the router, even where the person has them installed.
 """
 
 import os
@@ -71,6 +71,7 @@ EVENTS = {
 
 FAKES = TESTS / "bin"
 STOPPED = ("claude", "gadfly")
+ROUTER = 18766  # router.PORT: a test puts a stand-in's own port in its place (tests/routed.py)
 
 
 class Reached(BaseException):
@@ -144,6 +145,8 @@ def _writes(event: str, args: tuple) -> bool:
 
 
 def _audit(event: str, args: tuple) -> None:
+    if event == "socket.connect" and isinstance(args[1], tuple) and args[1][1] == ROUTER:
+        raise Reached("the person's own model router")
     if event == "subprocess.Popen":
         env = args[3] if len(args) > 3 else None
         if env is not None and not any(os.fsdecode(key) == PIN for key in env):
