@@ -976,35 +976,39 @@ def hides(project: Path, paths, bare: Path) -> set[str]:
     """The paths a rule the repository does not hold hides as Git's rules stand now: a line of .git/info/exclude or of
     the person's own excludes file, or a .gitignore git does not track. A path git tracks is hidden by none. What
     `hidden` keeps may be gone or another hand's, so what leaves the machine is held to this too. Git answers for none
-    where one path lies past a link, so those are asked of it apart, from the empty folder `bare`, where no link is."""
+    where one path lies past a link or in a submodule, so those are asked of it apart, from the empty folder `bare` and
+    with no index, where neither is: by every rule but those of a .gitignore."""
     if not paths:
         return set()
-    linked = {project: False}  # each folder looked at once
+    held = [line.partition("\t") for line in _must(git(project, "ls-files", "-s", "-z")).split("\0") if line]
+    kept = {path for _, _, path in held}
+    apart = {project / path: True for mode, _, path in held if mode.startswith(GITLINK)}
+    apart[project] = False
 
-    def past(folder: Path) -> bool:
-        if folder not in linked:
-            linked[folder] = past(folder.parent) or os.path.islink(folder)
-        return linked[folder]
+    def past(folder: Path) -> bool:  # each folder looked at once
+        if folder not in apart:
+            apart[folder] = past(folder.parent) or os.path.islink(folder)
+        return apart[folder]
 
-    kept = set(_must(git(project, "ls-files", "-z")).split("\0"))
     far = {path for path in paths if past((project / path).parent)}
     found = _ruled(project, [path for path in paths if path not in far], None, kept)
     if far:
         home = _must(git(project, "rev-parse", "--absolute-git-dir")).rstrip("\n")
-        apart = {"GIT_DIR": home, "GIT_WORK_TREE": str(bare), "GIT_INDEX_FILE": str(bare / "index")}
-        found |= _ruled(bare, sorted(far), apart, kept)
+        there = {"GIT_DIR": home, "GIT_WORK_TREE": str(bare), "GIT_INDEX_FILE": str(bare / "index")}
+        found |= _ruled(bare, sorted(far), there, kept)
     return found - kept
 
 
 def _ruled(at: Path, paths: list, more: Optional[dict], kept: set) -> set[str]:
-    """The paths a rule in none of the files `kept` hides, as git answers from the folder `at`, every one at once."""
-    given = "".join(f"{path}\0" for path in paths).encode("utf-8", "surrogateescape")
+    """The paths a rule in none of the files `kept` hides, as git answers from the folder `at`, every one at once, each
+    given from there, so git reads none of its own signs in a name."""
+    given = "".join(f"./{path}\0" for path in paths).encode("utf-8", "surrogateescape")
     code, out = _ran_git(("check-ignore", "-v", "-z", "--stdin"), at, more, given) if paths else (0, b"")
     if code not in (0, 1):
         raise GitFailed(_LAST[0])
     fields = out.decode("utf-8", "surrogateescape").split("\0")
     ruled = zip(fields[0::4], fields[2::4], fields[3::4])  # the file of the rule that decides, the rule, the path
-    return {path for source, rule, path in ruled if source not in kept and not rule.startswith("!")}
+    return {path[2:] for source, rule, path in ruled if source not in kept and not rule.startswith("!")}
 
 
 def marked(project: Path, where: Path, tree: str, name: str, paths) -> set[str]:

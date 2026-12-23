@@ -117,13 +117,41 @@ class LateReviewTests(unittest.TestCase):
         self.assertEqual(hidden, {"vendor/mine.py", "vendor/inner/mine.py", "mine.py"})  # git tracks the kept one
         self.assertEqual(asked.count("check-ignore"), 2)
 
+    def test_a_step_that_made_a_folder_another_repository_is_reviewed(self):
+        scene = planned(self)
+        for name in ("one.py", "mine.py"):
+            scene.write(f"vendor/{name}", "x = 1\n")
+        scene.commit()
+        scene.ended()
+        prompted(scene)
+        mark(scene, f"carries {handle_for(scene, KEEPS)}")
+        edit(scene, FILES[KEEPS], "KEPT = 1\n")
+
+        def replaced():  # by a repository of its own, which the project's index holds as a submodule
+            scene.git("rm", "-rq", "vendor")
+            (scene.project / "vendor").mkdir()
+            for args in (("init", "-q"), ("commit", "-q", "--allow-empty", "-m", "Theirs")):
+                scene.git(*args, cwd=scene.project / "vendor")
+            scene.git("add", "vendor")
+
+        scene.call(replaced)
+        mark(scene, f"done {handle_for(scene, KEEPS)}")
+        scene.ended()
+        self.assertEqual(scene.standing("", KEEPS).tension, "fulfilled")
+        (scene.project / ".git" / "info" / "exclude").write_text("mine.py\n", "utf-8")
+        paths = ["vendor/one.py", "vendor/mine.py", "a.py"]
+        self.assertEqual(work.hides(scene.project, paths, self.bare(scene)), {"vendor/mine.py"})
+
+    def test_a_file_named_with_gits_own_signs_is_asked_about_by_its_name(self):
+        scene = planned(self, on=False)
+        (scene.project / ".git" / "info" / "exclude").write_text("*z.py\n", "utf-8")
+        paths = [":!z.py", ":(glob)y.py", ":(top)z.py", "-x.py", "a.py"]
+        self.assertEqual(work.hides(scene.project, paths, self.bare(scene)), {":!z.py", ":(top)z.py"})
+
     def test_where_git_cannot_say_what_is_hidden_no_answer_is_made_up(self):
         scene = planned(self, on=False)
-        scene.commit()
-        head = scene.git("rev-parse", "HEAD").strip()
-        scene.git("update-index", "--add", "--cacheinfo", f"160000,{head},inner")  # another repository's, not here
         with self.assertRaises(work.GitFailed):
-            work.hides(scene.project, ["inner/a.py", "a.py"], self.bare(scene))
+            work.hides(scene.project, ["../outside.py", "a.py"], self.bare(scene))
 
 
 if __name__ == "__main__":
