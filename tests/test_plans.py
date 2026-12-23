@@ -912,7 +912,7 @@ class ClosingReasonOnlyTests(unittest.TestCase):
                 path.write_text(json.dumps(held, ensure_ascii=False, indent=1) + "\n", "utf-8")
                 ticked = ",".join(map(str, range(len(shown["proposal"]["items"]))))
                 code, said = scene.approving(kept["id"], "--ticked", ticked)
-                self.assertEqual((code, said["said"]), (1, words.UNWRITTEN))
+                self.assertEqual((code, said["said"]), (1, words.CLOSE_STALE))
                 self.assertEqual(json.loads(path.read_text("utf-8")), held)
 
     def test_pieces_with_the_named_task_left_out_leave_it_as_approved(self):

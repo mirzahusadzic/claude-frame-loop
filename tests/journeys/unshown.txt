@@ -274,9 +274,9 @@ a declared commitment rests on no proposed work · unassigned
 a step's number, from 1 · unassigned
 the pairs of facts as the release before kept them · unassigned
 true only where it cannot be checked in one go · unassigned
-"command", "seen", "person" or "untouched" · unassigned
-a command only where it is checked by a command · unassigned
-paths only for a path rule · unassigned
+"command", "seen", "person", "untouched" or "contract" · unassigned
+a command where one checks it, and only there · unassigned
+paths for a path rule, and only there · unassigned
 false for a command or a path rule · unassigned
 how it is checked, unless it needs opening · unassigned
 a list of one step or more · unassigned
@@ -342,6 +342,7 @@ no digests shown · test_proposal.ShownTests
 proposal {id} changed after shown · shown again · test_proposal.ShownTests
 would be left out · {fault} · test_proposal.BoundTests
 what it names is no longer in the plan · unassigned
+what it closes changed after shown · unassigned
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 watch.lock cannot be opened for writing · test_cli_edges.CliEdgeTests

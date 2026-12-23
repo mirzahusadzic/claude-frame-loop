@@ -105,9 +105,10 @@ def _main(argv: list[str]) -> int:
 def contract(verb: str, file: Path) -> int:
     """The shared contract on one frame file, wherever it lies, with no project and nothing written: `check` answers
     whether every client takes it, `{"ok", "fault"}` on one line, exiting 1 where not; `canon` prints its canonical
-    text, or exits 1 with the reason on stderr where the file holds no JSON."""
+    text, or exits 1 with the reason on stderr where the file holds no JSON or is past the bound, read no further."""
     try:
-        data = file.read_bytes()
+        with file.open("rb") as held:
+            data = held.read(claims.FRAME_BYTES + 1)
     except OSError:
         data = b""
         fault = words.UNREADABLE
@@ -117,10 +118,12 @@ def contract(verb: str, file: Path) -> int:
         print(json.dumps({"ok": fault is None, "fault": fault}, ensure_ascii=False))
         return 0 if fault is None else 1
     try:
+        if len(data) > claims.FRAME_BYTES:
+            raise ValueError(fault)
         frame = claims.strict(data.decode("utf-8"))
         json.dumps(frame, allow_nan=False)
-        out = claims.canonical(frame).encode("utf-8")
-    except (ValueError, RecursionError):  # no file, no UTF-8 text or no JSON: a frame in no form has a text still
+        out = claims.rewritten(frame).encode("utf-8")
+    except (ValueError, RecursionError):  # none, cut, no UTF-8 text or no JSON: a frame in no form has a text still
         print(fault or words.NOT_JSON, file=sys.stderr)
         return 1
     sys.stdout.flush()
@@ -684,7 +687,7 @@ def show(ref: str) -> int:
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
-        return _answer({"proposal": None, "said": refused or words.no_proposal(ref)}, 1)
+        return _answer({"proposal": None, "said": refused or words.nothing_to_show(ref)}, 1)
     where = machine.folder(project)
     return _answer(
         {

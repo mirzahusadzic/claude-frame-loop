@@ -299,7 +299,7 @@ def _paired(held) -> bool:
     if not isinstance(facts, dict) or not isinstance(pairs, list) or not 0 < len(pairs) <= PAIRS_MOST:
         return False
     for label, fact in facts.items():
-        if not isinstance(fact, str) or hashlib.sha256(fact.encode("utf-8")).hexdigest()[:12] != label:
+        if not claims.is_text(fact) or hashlib.sha256(fact.encode("utf-8")).hexdigest()[:12] != label:
             return False
     whole = {"support", "contrary"}
     for pair in pairs:
@@ -1165,7 +1165,8 @@ READ = ("seen", "person")  # the parts a piece's done reads, each one claim; the
 
 def _items(frame: dict) -> dict:
     """In a frame of pieces, each item by its id: each row above, each part of a piece, each command and each item
-    found, by the labels the frame keeps."""
+    found, by the labels the frame keeps. One found under the id of another, as only another hand writes it, takes the
+    place of none, so the work under a task stays under it."""
     by_id: dict = {}
     for claim in frame["claims"]:
         labels = claim.get("ledger") or {}
@@ -1173,9 +1174,12 @@ def _items(frame: dict) -> dict:
             by_id[labels["id"]] = labels
         for part in labels.get("parts") or []:
             by_id[part["id"]] = part
-    for each in [*((hold.get("ledger") or {}) for hold in frame["holds"]), *(frame.get(claims.FOUND) or [])]:
+    for each in ((hold.get("ledger") or {}) for hold in frame["holds"]):
         if "id" in each:
             by_id[each["id"]] = each
+    for each in frame.get(claims.FOUND) or []:
+        if "id" in each:
+            by_id.setdefault(each["id"], each)
     return by_id
 
 

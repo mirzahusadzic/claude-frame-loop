@@ -448,6 +448,11 @@ def _set_aside(frame):
     return {key: value for key, value in frame.items() if not (key in SET_ASIDE and value == SET_ASIDE[key])}
 
 
+def rewritten(frame) -> str:
+    """The canonical text a frame is written back in, as this release reads it."""
+    return canonical(_set_aside(frame))
+
+
 def _structure(frame: dict) -> Optional[tuple[str, dict]]:
     """The first way a frame file in its form does not hang together, as a sentence and its slots: a row above the
     pieces, owned by them, narrows nothing, and nothing is put with it."""

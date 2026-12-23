@@ -1337,12 +1337,12 @@ def _closed_frame(frame: dict, proposal: dict) -> dict:
     def ground(said: str) -> str:
         return (words.ACCEPTED if said in taken else words.RECOIL_DISMISSED).format(words=why)
 
-    if not all(stands(item) for item in proposal["items"]):
-        raise Refused(words.UNWRITTEN)
-    if any(each not in frame["holds"] for each in proposal["holds"]) or any(
-        each not in frame.get(claims.FOUND, []) for each in proposal.get("found", [])
+    if (
+        not all(stands(item) for item in proposal["items"])
+        or any(each not in frame["holds"] for each in proposal["holds"])
+        or any(each not in frame.get(claims.FOUND, []) for each in proposal.get("found", []))
     ):
-        raise Refused(words.UNWRITTEN)
+        raise Refused(words.CLOSE_STALE)
     why = words.unseparated(proposal["reason"]["words"])
     named = set(abouts(proposal["reason"]))
     taken = {item["words"] for item in proposal["items"] if item.get(ASK) == words.ACCEPT_ASK}  # without a review

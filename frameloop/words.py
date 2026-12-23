@@ -461,7 +461,7 @@ REVIEW_BROKEN = _said("review", "failed", "{error}")
 COMPOSED = frozenset(
     {
         *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "UNWRITTEN", "NOT_SHOWN"),
-        "AMEND_STALE",
+        *("AMEND_STALE", "CLOSE_STALE"),
         *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED", "HAND_UNOPENED"),
         *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_FAILED", "MARKER_UNWATCHED", "MARKER_NOT_ALONE"),
         *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
@@ -666,9 +666,9 @@ EXPECTED = {
     "step-number": "a step's number, from 1",
     "pair-set": "the pairs of facts as the release before kept them",
     "opening": "true only where it cannot be checked in one go",
-    "how": '"command", "seen", "person" or "untouched"',
-    "check-command": "a command only where it is checked by a command",
-    "check-paths": "paths only for a path rule",
+    "how": '"command", "seen", "person", "untouched" or "contract"',
+    "check-command": "a command where one checks it, and only there",
+    "check-paths": "paths for a path rule, and only there",
     "opening-run": "false for a command or a path rule",
     "checked": "how it is checked, unless it needs opening",
     "order": "a list of one step or more",
@@ -784,12 +784,14 @@ APPROVE_WHY = {
     "changed": "proposal {id} changed after shown · shown again",
     "left-out": "would be left out · {fault}",
     "amended": "what it names is no longer in the plan",
+    "closing": "what it closes changed after shown",
 }
 FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])
 PIECE_WHOLE = APPROVE_REFUSED.format(why=APPROVE_WHY["whole"])
 NO_PROPOSAL = APPROVE_REFUSED.format(why=APPROVE_WHY["none"])
 UNWRITTEN = APPROVE_REFUSED.format(why=APPROVE_WHY["unwritten"])
 AMEND_STALE = APPROVE_REFUSED.format(why=APPROVE_WHY["amended"])
+CLOSE_STALE = APPROVE_REFUSED.format(why=APPROVE_WHY["closing"])
 NOT_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["unshown"])
 CHANGED_SINCE_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["changed"])
 NOT_TAKEN = APPROVE_REFUSED.format(why=APPROVE_WHY["left-out"])
@@ -828,7 +830,7 @@ RESTORED = "frame-loop: {things} · put back"
 FAULTS += (RESTORED, WORD_SET_ASIDE)
 FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, UNWRITTEN, NOT_SHOWN)
 FAULTS += (CHANGED_SINCE_SHOWN, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED, HAND_UNOPENED)
-FAULTS += (AMEND_STALE,)
+FAULTS += (AMEND_STALE, CLOSE_STALE)
 FAULTS += (NOT_TAKEN,)
 
 # The review of a finished step: the one paragraph its answers were measured with, word for word.
@@ -2032,6 +2034,10 @@ def carries_ambiguous(name: str, said: list[str]) -> str:
 
 def no_proposal(name: str) -> str:
     return NO_PROPOSAL.format(id=name)
+
+
+def nothing_to_show(name: str) -> str:
+    return HAND_REFUSED.format(verb="show", why=APPROVE_WHY["none"].format(id=name))
 
 
 def not_taken(fault_said: str) -> str:

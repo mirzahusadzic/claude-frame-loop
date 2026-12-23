@@ -79,8 +79,8 @@ export const rowsOf = (o: Open): RowView[] => {
     const lead = cells(/^\s*(?:\d+[a-z]?\s+)?/.exec(text)?.[0] ?? '') // a row's number, or a piece's indent
     return { id, text, status, notes, details, hang: label >= 0 && label < 24 ? label + 2 : Math.max(2, lead), ...(before ? { before } : {}) }
   }
-  // an amend: one row, the row checked by a command in place of the review, with the command and the check's words
-  // under it, the command first, so a changed command is another answer (`answerKey`) and asks yes again
+  // an amend: one row, the row checked by a command in place of the review, with the command under it, so a changed
+  // command is another answer (`answerKey`) and asks yes again
   if (p.amend) {
     const notes = [`${LABELS.detailCommand}${shown(p.amend.command)}`]
     return [row('amend', `${LABELS.amendRow}${withAsk(shown(p.amend.words), LABELS.isOk)}`, notes, [], true)]

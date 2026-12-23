@@ -480,9 +480,9 @@ a declared commitment rests on no proposed work
 a step's number, from 1
 the pairs of facts as the release before kept them
 true only where it cannot be checked in one go
-"command", "seen", "person" or "untouched"
-a command only where it is checked by a command
-paths only for a path rule
+"command", "seen", "person", "untouched" or "contract"
+a command where one checks it, and only there
+paths for a path rule, and only there
 false for a command or a path rule
 how it is checked, unless it needs opening
 a list of one step or more
@@ -567,6 +567,7 @@ no digests shown
 proposal {id} changed after shown · shown again
 would be left out · {fault}
 what it names is no longer in the plan
+what it closes changed after shown
 ````
 
 ### Names: why the person's own hand is refused

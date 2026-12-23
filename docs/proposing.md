@@ -76,7 +76,7 @@ frame-loop keeps your words as you sent them, as the request any plan must answe
 | --- | --- |
 | Its messages | Each one you sent since your last plan was approved or withdrawn, oldest first, but a change sent while the picker is open. |
 | How much | Your newest twenty messages or 4 KB, your newest message always whole, and how many earlier ones were left out. |
-| A paste | A message of more than ten lines is kept as its first line and how many lines it held. |
+| A paste | A message of more than ten lines, blank ones aside, is kept as its first line and how many lines it held. |
 | Too much to keep | A request that would make the kept proposal larger than its read limit is sent back, never kept where the picker cannot open it. |
 | A plan brought back | It is laid out under the request it was approved under, never a line you typed since. |
 
@@ -131,9 +131,9 @@ opens, and the agent is told each mend in a line: the row, and what it is now.
 
 - **What is mended.** An id, a link, a label or a field in the wrong form, words over two lines, and the order of the
   steps. A check is read by what it holds, so one with a command is a command.
-- **Nothing is lost without a word.** A row in no step gets a step of its own, and a command set beside a reviewed row
-  becomes a check of its own. Rows you approved whose words are gone are asked of you, in one question, and the agent is
-  told which commands and path rules leave.
+- **Nothing is lost without a word.** A row in no step gets a step of its own, or goes with the last step where its words
+  are taken, and a command set beside a reviewed row becomes a check of its own. Rows you approved whose words are gone
+  are asked of you, in one question, and the agent is told which commands and path rules leave.
 - **Sent twice, kept once.** A row that comes twice in the same words, with one check between them, is one row with
   that check and all that either rested on. A link to a row that is not there is dropped, and its other links stay.
 - **A reason finds its row.** The agent may name the row by words that differ in form alone, or by its number, handle or
@@ -314,8 +314,8 @@ the check found, and the row or part it is about. The picker shows the reason ab
   risk as you approve the plan.
 - **A review given way to a command.** Where a command can show a row the review answers for, the agent sends `amend`
   with that check's handle, a reason and the command, and frame-loop rebuilds the plan around that one change. The
-  picker asks it as one row in Decide, the command and the check it replaces under it, and once you approve it the row's
-  step needs its done again.
+  picker asks it as one row in Decide, with the command under it, and once you approve it the row's step needs its done
+  again.
 - **Where its plan changed meanwhile.** OK then writes nothing: the change is built again on the plan as it stands, and
   the picker asks you anew.
 - <a id="n9"></a>**A mismatch is settled by you, never waved through by the agent.** The agent can fix the work, or bring
