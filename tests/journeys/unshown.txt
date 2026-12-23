@@ -344,6 +344,7 @@ proposal {id} changed after shown · shown again · test_proposal.ShownTests
 would be left out · {fault} · test_proposal.BoundTests
 what it names is no longer in the plan · unassigned
 what it closes changed after shown · unassigned
+a plan in the frame changed meanwhile · unassigned
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 watch.lock cannot be opened for writing · test_cli_edges.CliEdgeTests

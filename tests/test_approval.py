@@ -72,7 +72,7 @@ class ApprovalTests(unittest.TestCase):
         ):
             code = command.approve(kept, [0], shown["shown"])
         self.assertEqual(code, 1)
-        self.assertEqual(json.loads(out.getvalue())["said"], words.UNWRITTEN)
+        self.assertEqual(json.loads(out.getvalue())["said"], words.FRAME_MOVED)
         self.assertIn(old, [row["words"] for row in claims.load(scene.project).frames[""]["claims"]])
 
     def test_a_claim_arriving_in_a_file_with_no_approval_here_is_never_read_as_the_persons(self):

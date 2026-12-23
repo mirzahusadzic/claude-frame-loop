@@ -461,7 +461,7 @@ REVIEW_BROKEN = _said("review", "failed", "{error}")
 COMPOSED = frozenset(
     {
         *("FRAME_FULL", "PIECE_WHOLE", "NO_PROPOSAL", "UNWRITTEN", "NOT_SHOWN"),
-        *("AMEND_STALE", "CLOSE_STALE"),
+        *("AMEND_STALE", "CLOSE_STALE", "FRAME_MOVED"),
         *("CHANGED_SINCE_SHOWN", "NOT_TAKEN", "IN_HOOK", "DURING_CALL", "HAND_LOCKED", "HAND_UNOPENED"),
         *("CARRIES_UNKNOWN", "CARRIES_AMBIGUOUS", "MARKER_FAILED", "MARKER_UNWATCHED", "MARKER_NOT_ALONE"),
         *("NOT_READ_OFF", "NOT_READ_OPENED", "NOT_READ_UNTICKED", "NOT_READ_UNDONE", "NOT_READ_WHY"),
@@ -786,6 +786,7 @@ APPROVE_WHY = {
     "left-out": "would be left out · {fault}",
     "amended": "what it names is no longer in the plan",
     "closing": "what it closes changed after shown",
+    "moved": "a plan in the frame changed meanwhile",
 }
 FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])
 PIECE_WHOLE = APPROVE_REFUSED.format(why=APPROVE_WHY["whole"])
@@ -793,6 +794,7 @@ NO_PROPOSAL = APPROVE_REFUSED.format(why=APPROVE_WHY["none"])
 UNWRITTEN = APPROVE_REFUSED.format(why=APPROVE_WHY["unwritten"])
 AMEND_STALE = APPROVE_REFUSED.format(why=APPROVE_WHY["amended"])
 CLOSE_STALE = APPROVE_REFUSED.format(why=APPROVE_WHY["closing"])
+FRAME_MOVED = APPROVE_REFUSED.format(why=APPROVE_WHY["moved"])
 NOT_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["unshown"])
 CHANGED_SINCE_SHOWN = APPROVE_REFUSED.format(why=APPROVE_WHY["changed"])
 NOT_TAKEN = APPROVE_REFUSED.format(why=APPROVE_WHY["left-out"])
@@ -831,7 +833,7 @@ RESTORED = "frame-loop: {things} · put back"
 FAULTS += (RESTORED, WORD_SET_ASIDE)
 FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, UNWRITTEN, NOT_SHOWN)
 FAULTS += (CHANGED_SINCE_SHOWN, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED, HAND_UNOPENED)
-FAULTS += (AMEND_STALE, CLOSE_STALE)
+FAULTS += (AMEND_STALE, CLOSE_STALE, FRAME_MOVED)
 FAULTS += (NOT_TAKEN,)
 
 # The review of a finished step: the one paragraph its answers were measured with, word for word.

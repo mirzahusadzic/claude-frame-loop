@@ -359,7 +359,7 @@ def _written(
         if place in tree.faults and not earlier:
             raise Refused(words.not_taken(tree.faults[place]))
         if not _finished_still(tree, place, finished, finished_from):
-            raise Refused(words.UNWRITTEN)
+            raise Refused(words.FRAME_MOVED)
         record = approval.read(where)  # the plans approved elsewhere wait apart, and count toward no limit
         waiting = approval.unnamed(tree.frames.get(""), record.ticks, record.sets) if record.fault is None else set()
         frames, after, leaving = _framed(project, tree, proposal, items, plan, set(finished), waiting, beside)
@@ -370,7 +370,7 @@ def _written(
             raise Refused(words.not_taken(now.faults[place]))
         tree = now
     else:  # changed each time it was read: nothing written
-        raise Refused(words.UNWRITTEN)
+        raise Refused(words.FRAME_MOVED)
     before = approval.read(where)
     # drift as the turn's end tells it: a plan either tool retired gone from the sets, and each plan that waits apart,
     # as approved elsewhere, left out of the frame, the one this approval takes on among them

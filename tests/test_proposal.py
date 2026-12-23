@@ -465,7 +465,7 @@ class BoundTests(unittest.TestCase):
         rows = [each["words"] for each in claims.load(scene.project).frames[""]["claims"]]
         self.assertEqual((C in rows, "Notes can be exported." in rows, len(built)), (True, True, 2))  # built anew
         for changes, broken, said in (
-            (proposal_.AGAIN, False, words.UNWRITTEN),  # a frame that will not hold still: nothing written
+            (proposal_.AGAIN, False, words.FRAME_MOVED),  # a frame that will not hold still: nothing written
             (1, True, None),  # left out by another hand meanwhile: never written over
         ):
             with self.subTest(broken=broken):

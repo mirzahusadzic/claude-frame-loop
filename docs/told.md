@@ -569,6 +569,7 @@ proposal {id} changed after shown · shown again
 would be left out · {fault}
 what it names is no longer in the plan
 what it closes changed after shown
+a plan in the frame changed meanwhile
 ````
 
 ### Names: why the person's own hand is refused
