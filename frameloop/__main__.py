@@ -39,6 +39,7 @@ from frameloop import (
     host,
     ledger,
     lens,
+    limits,
     machine,
     mends,
     once,
@@ -719,7 +720,8 @@ def show(ref: str) -> int:
     plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; `revision`, for a plan
     laid out again, the checks it held before and what it adds, revises and carries; `beside`, for a new plan past
     the open ones, each plan open now by its first task; `filters`, each Git filter command the person has not
-    answered for; and `lenses`, each lens the person may tick for it."""
+    answered for; `lenses`, each lens the person may tick for it; and `ticked`, what the picker says of the calls the
+    ticks take."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
@@ -737,6 +739,7 @@ def show(ref: str) -> int:
             "filters": _filters_to_ask(project, where, held[0]),
             "reviewer": _reviewer_told(where),
             "lenses": _lenses_told(where, held[0]),
+            "ticked": _ticked_told(project, held[0]),
         },
         0,
     )
@@ -797,28 +800,76 @@ def _plan_of(held: tuple) -> str:
 
 
 def _lensed(held: dict) -> bool:
-    """Whether the picker offers the lenses with a proposal: a plan of work, never one check amended nor a close."""
-    return held.get("kind") == "piece" and proposal.AMEND not in held and bool(lens.OFFERED)
+    """Whether the picker offers the lenses with a proposal: a plan of work, one taken on too, as nobody ticked any for
+    it here; never one check amended nor a close."""
+    return held.get("kind") in ("piece", proposal.TAKE) and proposal.AMEND not in held and bool(lens.OFFERED)
 
 
 def _lenses_told(where: Path, held: dict) -> list[dict]:
     """Each lens the picker offers with a plan, by its name, with the question it asks, whether it is ticked, and who
-    reviews it and gets the code where that is a call more: None for one that goes with the rows. Last the tick that
-    lets them read documents too, with what that is worth."""
+    reviews it: `who`, one word that tells reviewers apart, `once` where they are asked once a step, and `by`, who gets
+    the code where that is a call more, None for one that goes with the rows, with `papers`, the same where the
+    documents go too. Last the tick that lets them read documents, with what that is worth."""
     if not _lensed(held):
         return []
-    on, own = lens.starts(machine.lenses(where), held.get("plan")), lens.own(*machine.arranged(where))
-    offered = [
-        {
-            "name": name,
-            "asks": words.LENS_ASKS[name],
-            "on": name in on,
-            "by": words.reviewer_offered(*own[name]) if name in own else None,
-        }
-        for name in (lens.SCOPE, *lens.OFFERED)
-    ]
+    who, asked = machine.arranged(where)
+    on, own = lens.starts(machine.lenses(where), held.get("plan")), lens.own(who, asked)
+    offered = []
+    for name in (lens.SCOPE, *lens.OFFERED):
+        named, terms = own.get(name, lens.Own(who[router.ROLE]))
+        said = (
+            [_asked_of(where, held, name, own[name], papers) for papers in (False, True)] if name in own else [None] * 2
+        )
+        offered.append(
+            {
+                "name": name,
+                "asks": words.LENS_ASKS[name],
+                "on": name in on,
+                "by": said[0],
+                "papers": said[1],
+                "who": " ".join(filter(None, named or ())),
+                "once": terms.once,
+            }
+        )
     papers = {"asks": words.LENS_ASKS[lens.DOCUMENTS], "on": lens.DOCUMENTS in on, "note": words.PAPERS["note"]}
     return [*offered, {"name": lens.DOCUMENTS, **papers}]
+
+
+def _asked_of(where: Path, held: dict, name: str, own: lens.Own, papers: bool) -> str:
+    """A lens's own reviewer as the picker names them, with the most a call can cost where the router's price and the
+    person's limits bound it, and what is left of their money for a plan that spent some of it."""
+    named, terms = own
+    price = router.prices(machine.home_of(where)).get(named.model) if named and named.routed and terms.reads else None
+    most, left = limits.ahead(terms, named, price), None
+    if terms.usd is not None and held.get("plan"):
+        whole = round(terms.usd * limits.PICO)
+        by = named and named.model, named and named.effort
+        with contextlib.suppress(once.Unsure):
+            rest = once.left(
+                once.kept(where, every=True), once.Attempt(held["plan"], "", "", *by, (name,), "", ""), whole
+            )
+            left = rest / limits.PICO if rest != whole else None
+    return words.reviewer_asked(named, terms, papers, None if most is None else most / limits.PICO, left)
+
+
+def _ticked_told(project: Path, held: dict) -> dict:
+    """What the picker says of the calls the ticks take, a line each for the band to set the numbers and the lenses in:
+    `fresh` only for a plan laid out again with steps it did not have, and `elsewhere`, a question, only for one that
+    was approved elsewhere, whose looks there nobody here knows."""
+    if not _lensed(held):
+        return {}
+    said = {name: words.TICKED[name] for name in ("plan", "again", "papers", "later")}
+    if held["kind"] == proposal.TAKE:
+        said["elsewhere"] = words.TICKED["elsewhere"]
+    root = claims.load(project).frames.get("") if held.get("plan") else None
+    before = claims.only(root, held["plan"]) if root is not None else None
+    fresh = {*_steps(held["items"])} - {*_steps(before["claims"])} if before else ()
+    return {**said, **({"fresh": words.TICKED["fresh"].format(n=len(fresh))} if fresh else {})}
+
+
+def _steps(rows: list) -> list[str]:
+    """The words of each step among a plan's rows, by which a step is the same one when its plan is laid out again."""
+    return [each["words"] for each in rows if each["owner"] == "work" and each["narrows"] is None]
 
 
 def check_on(where: Path) -> bool:

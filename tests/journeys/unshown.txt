@@ -354,15 +354,69 @@ this session's own model · unassigned
 the provider the router picks · unassigned
 as Scope · test_lens_reviewer.LensChosenTests
 no call of its own · test_lens_reviewer.LensChosenTests
+asked · unassigned
+every revision · unassigned
+once per step · unassigned
+the record of who was asked is changed or gone · unassigned
+not asked yet · unassigned
+each row has to pass first · unassigned
+each command has to hold first · unassigned
+not asked · unassigned
+its reviewer was asked about this step before · unassigned
+asked once and gave no answer · unassigned
+saw an earlier version only · unassigned
+version {version} · unassigned
+reads at most {n} tokens · unassigned
+writes at most {n} tokens · unassigned
+costs at most {n} for a plan · unassigned
+tokens in · unassigned
+tokens out · unassigned
+money for a plan · unassigned
+no limit · unassigned
+needs about {n} tokens, {limit} allowed · unassigned
+needs about {n} tokens · unassigned
+costs up to {usd} · unassigned
+costs up to {usd}, {left} left of {limit} · unassigned
+{left} left · unassigned
+up to {usd} a call · unassigned
+the most it costs is not known · unassigned
+${n} · unassigned
+again · unassigned
+no reviewer asked once per step has been asked yet · unassigned
+`/frame-loop again <name>` gives one more attempt · unassigned
+`/frame-loop again record` begins a new one, with nobody asked yet · unassigned
+one more attempt · unassigned
+at the next turn's end its step passes · unassigned
+a new record · unassigned
+no attempt by that name · unassigned
+everyday · Astra reviews, and every lens goes with it · unassigned
+sensitive data · Opus reviews, and Cyber looks at security once per step · unassigned
+infrastructure · Astra reviews, and Opus looks at concurrency and failures once per step · unassigned
+economy · Flash reviews, and every lens goes in its call · unassigned
+pre-release · Astra reviews, Cyber and Opus look once at security and failures, each limited · unassigned
+recipe · unassigned
+no {models} at the router · unassigned
 does it do what your plan says · test_lens_ticks.LensTicksTests
 can it harm, or leak user data · test_lens_ticks.LensTicksTests
 does it repeat what grows or costs · test_lens_ticks.LensTicksTests
 can two things at once break it · test_lens_ticks.LensTicksTests
 old data, or stopping halfway · test_lens_ticks.LensTicksTests
+the lenses read changed documents too · unassigned
 Does a changed line let someone read, change or run what they should not, or newly log, store or send a secret or personal data? · test_lens_request.LensRequestTests
 Does a changed line repeat work that grows with the data, or make a slow or paid call more often than its result needs? · test_lens_request.LensRequestTests
 Do the changed lines show two runs at once, as two requests, workers, threads or processes, where one spoils or undoes what the other did? · test_lens_request.LensRequestTests
 Does a changed line lose or spoil something a person keeps, where a call fails, a run stops halfway, or data of an earlier version is read? · test_lens_request.LensRequestTests
+LENS_DOCUMENTS · unassigned
+nothing else reads a document here · how well they do is not measured yet · unassigned
+design finding · unassigned
+code · unassigned
+code and documents · unassigned
+up to {n} for the plan, each step done once, each call answered at once · unassigned
+{n} each time a step is done again · unassigned
+up to one more for a step that changes documents · unassigned
+the same reviewer sees each later version for {lenses} · unassigned
+steps new or in other words · {n}, each with one look more · unassigned
+{lenses} · one look at each step here, whatever was sent elsewhere. · unassigned
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 watch.lock cannot be opened for writing · test_cli_edges.CliEdgeTests
@@ -449,9 +503,9 @@ command{s} or rule{s} failed · unassigned
 frame file{s} left out · unassigned
 file{s} not as approved · unassigned
 ended · no answer · band.test.tsx › a line that tells a failure or an alert wraps whole, and is never cut at its end
-/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings · unassigned
+/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings · /frame-loop again · unassigned
 no plan · line.spec.ts › /frame-loop never answers with the tool’s name alone, whatever state its line is in
-frame-loop: on, off and settings · refused · the person’s alone · unassigned
+frame-loop: on, off, settings and again · refused · the person’s alone · unassigned
 could not run · python.spec.ts › switch: its sentence, the sentence it refused with, or why it could not run
 exit code · python.spec.ts › propose: faults go back as the answer; a stored one by its id; a refusal by its sentence; else a failure
 The frame here and its tension; on or off switches the check, settings picks who reviews · unassigned

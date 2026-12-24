@@ -97,6 +97,7 @@ class WordsTests(unittest.TestCase):
             *words.LENSES.values(),
             *words.LENS_ASKS.values(),
             *words.PAPERS.values(),
+            *words.TICKED.values(),
             *words.MARKER_WHY.values(),
             *words.NOT_READ_STATES.values(),
         ]

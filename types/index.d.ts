@@ -55,9 +55,10 @@ export type Proposal = {
 // the checks, and the lenses.
 export type Group = 'decide' | 'work' | 'found' | 'checks' | 'lenses'
 // What a review may look for, by its name: the question it asks, whether the person ticked it, and who reviews it, who
-// gets the code and who pays, where it has a reviewer of its own and so takes a call more. Last among them stands the
+// gets the code and who pays, where it has a reviewer of its own and so takes a call more; `papers`, the same where the
+// documents go too; `who`, which tells one reviewer from another; `once`, asked once a step. Last among them stands the
 // tick that lets the lenses read documents too, which is no lens, with what the person should know of it as its `note`.
-export type Lens = { name: string; asks: string; on: boolean; by?: string; note?: string }
+export type Lens = { name: string; asks: string; on: boolean; by?: string; papers?: string; who?: string; once?: true; note?: string }
 export type Open = {
   id: string
   proposal: Proposal
@@ -74,6 +75,9 @@ export type Open = {
   reviewer?: string
   // the lenses the person may tick for this plan, `scope`, its own rows, the first; none where the plan offers none
   lenses?: Lens[]
+  // what the picker says of the calls the ticks take, by its name, as `show` words it, for the numbers and the lenses to
+  // be set in as the ticks change: `elsewhere` a question, only for a plan that was approved elsewhere
+  ticked?: Record<string, string>
   // the person pressed the last tick left, which stays: the tab says so until they move
   lastLens?: boolean
   // for a plan laid out again, the checks its plan held before and what it adds, revises and carries; none for a new plan

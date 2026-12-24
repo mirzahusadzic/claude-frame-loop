@@ -33,7 +33,19 @@ SECOND_TASK = "Every note keeps its tags."
 THIRD_TASK = "The list can be searched."
 ASK = ledger.EXTRA  # what the picker asks of work no task needs
 # all the picker is given of a plan
-SHOWN = ("proposal", "shown", "check", "settled", "leaves", "revision", "beside", "filters", "reviewer", "lenses")
+SHOWN = (
+    "proposal",
+    "shown",
+    "check",
+    "settled",
+    "leaves",
+    "revision",
+    "beside",
+    "filters",
+    "reviewer",
+    "lenses",
+    "ticked",
+)
 
 
 def row(scene, said, place=""):

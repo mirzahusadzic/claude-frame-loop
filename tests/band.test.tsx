@@ -54,6 +54,7 @@ type Given = {
   check?: 'on' | 'off'; drop?: boolean; narrow?: boolean
   beside?: string[] // the plans open already, as `show` reads them now: an approval said yes to fewer is refused
   filters?: string[] // the Git filters nobody answered for, as `show` reads them now: a yes to others is refused
+  limits?: unknown[] // what a lens's own reviewer may be held to, as the verb `reviewer` offers it
   gate?: boolean // the Python side gives the prompt for a request before it keeps a ledger, as `propose` does
   refusing?: string // `propose` refuses with this sentence
   aside?: string // `where` refuses with this sentence, as outside a git repository

@@ -4,7 +4,7 @@
 // and glyphs alone; a tone only repeats them (`plain` is the screen with every tone taken away).
 import type { Found, Group, Hold, Item, Lens, Open, Proposal } from '../../types'
 import { cells, cellsOf, chars, padTo, tailIn } from './cells'
-import { lensesOn } from './frameloop'
+import { DOCUMENTS, lensesOn, SCOPE } from './frameloop'
 import { LABELS, many } from './labels'
 
 // A text from a file, made harmless: one row whatever it holds. A line break is shown as a mark in
@@ -45,6 +45,7 @@ export type RowView = {
   leave?: string[] // the rows a plan leaves out, all of them behind its one question
   beside?: string[] // the plans open already, behind the one question that adds this plan to them
   filters?: string[] // the Git filters behind the one question whether they may run: a no answers it, and builds
+  elsewhere?: true // the question of a lens asked once in a plan approved elsewhere: a no answers it, and builds
   split?: true // the row that asks to split a step too large to review
   read?: true // work with no check, asked whether reading the change is enough for it
   later?: string // what the person asked for that nothing here is planned for, left for later at their yes
@@ -63,8 +64,11 @@ export const quotes = (asked: string, words: string): boolean => !!plainOf(words
 const theirs = (p: Proposal, f: Found) => f.declared && (p.asked === undefined || quotes(p.asked, f.words))
 // The rows the person said no to, with n: none in a state from before n was a key.
 export const declinedOf = (o: Open): string[] => o.declined ?? []
-// Those OK sends back as their change: every no but the one to Git filters, which is their answer and builds the plan.
-export const noesOf = (o: Open): string[] => declinedOf(o).filter(id => id !== 'g0')
+// Those OK sends back as their change: every no but the one to Git filters or to a lens asked once in a plan approved
+// elsewhere, each of which is their answer and builds the plan.
+export const noesOf = (o: Open): string[] => declinedOf(o).filter(id => id !== 'g0' && id !== 'e0')
+// Whether a no to the row is an answer, which the approval carries out and the session is not told.
+export const isAnswer = (r: RowView) => !!r.filters || !!r.elsewhere
 
 // A proposal of pieces as the person reads it: each task they asked for, numbered; under it, each piece of the work
 // that rests on it, in the order of work, with its parts and commands under its details,
@@ -196,6 +200,9 @@ export const rowsOf = (o: Open): RowView[] => {
   // Git filters the person never answered for: whether they may run, each with what it runs under d
   const filters = (o.filters ?? []).map(shown)
   if (filters.length) rows.push({ ...row('g0', LABELS.gitFilters, [], filters, true), filters })
+  // a plan approved elsewhere: whether each lens asked once a step may look here, as nobody here knows who looked there
+  const looks = o.ticked?.elsewhere ? lensesOn(o.lenses).filter(l => l.once) : []
+  if (looks.length) rows.push({ ...row('e0', withAsk(o.ticked!.elsewhere!.replace('{lenses}', namesOf(looks)), LABELS.isOk), [], [], true), elsewhere: true as const })
   return rows
 }
 // What a contract joins: its provider, then the pieces that use it.
@@ -232,7 +239,7 @@ export const isRisk = (r: RowView) => !!r.risk
 export const isLeave = (r: RowView) => !!r.leave
 // What the person takes on by approving, under its own heading in Decide: a step split, a risk, the rows left out, one
 // plan more, Git filters run as them
-const takes = (r: RowView) => !!r.split || isRisk(r) || isLeave(r) || !!r.beside || !!r.filters
+const takes = (r: RowView) => !!r.split || isRisk(r) || isLeave(r) || !!r.beside || isAnswer(r)
 // The group a proposal opens on: Decide where there is anything to answer, Work where there is not, so no plan is
 // approved without a task seen.
 export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => r.status === 'Review') ? 'decide' : 'work')
@@ -244,7 +251,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   if (p.amend && g !== 'decide') return [] // an amend is its one row in Decide: nothing else of the plan changes
   if (g === 'decide') {
     const asks = rowsOf(o).filter(r => r.status !== '')
-    return [...asks.filter(r => !takes(r)), ...asks.filter(r => !!r.split), ...asks.filter(isRisk), ...asks.filter(isLeave), ...asks.filter(r => !!r.beside || !!r.filters)]
+    return [...asks.filter(r => !takes(r)), ...asks.filter(r => !!r.split), ...asks.filter(isRisk), ...asks.filter(isLeave), ...asks.filter(r => !!r.beside || isAnswer(r))]
   }
   if (g === 'work') return rowsOf(o).filter(r => /^[cw]\d+$/.test(r.id))
   const plain = (id: string, text: string, details: string[] = []): RowView => ({ id, text, status: '', notes: [], details, hang: 2 })
@@ -253,7 +260,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
     const wide = Math.max(0, ...all.map(l => cells(nameOf(l))))
     return all.map((l, i) => ({
       ...plain(`l${i}`, `${l.on ? LABELS.ticked : LABELS.unticked} ${nameOf(l)}${padTo(nameOf(l), wide)}   ${shown(l.asks)}`),
-      lens: l.name, hang: cells(LABELS.ticked) + wide + 4, notes: [...(l.by ? [`${LABELS.reviewer} · ${shown(l.by)}`] : []), ...(l.note ? [shown(l.note)] : [])],
+      lens: l.name, hang: cells(LABELS.ticked) + wide + 4, notes: [...(l.by ? [`${LABELS.reviewer} · ${askedOf(o, l)}`] : []), ...(l.note ? [shown(l.note)] : [])],
     }))
   }
   if (g === 'found') { // no kind word, as the group says it, but for what the person said; the files under d whole
@@ -268,8 +275,38 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   ...(declinedOf(o).includes(`h${i}`) ? { status: 'No' as const } : {}) }))
 }
 // The model calls a finished step takes: one for all that goes to whoever reviews the plan's rows, and one more for each
-// other reviewer of a lens ticked.
-export const callsOf = (o: Open): number => new Set(lensesOn(o.lenses).map(l => l.by ?? '')).size
+// other reviewer of a lens ticked, two where one is asked once a step of some and at every version of others.
+const callsFor = (lenses: Lens[]): number => new Set(lenses.map(l => (l.by ? `${l.who ?? l.by}\n${!!l.once}` : ''))).size
+export const callsOf = (o: Open): number => callsFor(lensesOn(o.lenses))
+// What the ticks may take past that, a line each: the call more of a step that changes documents, where a lens that goes
+// with the rows reads those apart from them; the whole plan's calls, and those of a step done again, which a reviewer
+// asked once a step has no part in.
+export const mostOf = (o: Open): string[] => {
+  const on = lensesOn(o.lenses)
+  const apart = reads(o) && on.some(l => l.name === SCOPE) && on.some(l => l.name !== SCOPE && !l.by) ? 1 : 0
+  const again = callsFor(on.filter(l => !l.once)) + apart
+  const { plan, papers, again: each } = o.ticked ?? {}
+  const steps = groupCount(o, 'work')
+  return [...(apart && papers ? [papers] : []), ...(steps && plan ? [plan.replace('{n}', String((callsOf(o) + apart) * steps))] : []),
+    ...(each && on.some(l => l.once) ? [each.replace('{n}', String(again))] : [])]
+}
+// Whether the lenses ticked read what documents changed too.
+const reads = (o: Open): boolean => (o.lenses ?? []).some(l => l.name === DOCUMENTS && l.on)
+const namesOf = (lenses: Lens[]): string => lenses.map(nameOf).join(', ')
+// Who a lens is sent to as the ticks stand: with what of the change, how often and at what limits, and where that
+// reviewer sees each later version for others all the same, which.
+const askedOf = (o: Open, l: Lens): string => {
+  const also = l.once ? lensesOn(o.lenses).filter(x => !x.once && x.who !== undefined && x.who === l.who) : []
+  return [shown((reads(o) ? l.papers : l.by) ?? l.by!), ...(also.length && o.ticked?.later ? [o.ticked.later.replace('{lenses}', namesOf(also))] : [])].join(' · ')
+}
+// Each reviewer asked once a step as the ticks stand, by the lenses it looks for, a line each, drawn right above OK, so no
+// plan is approved without them seen; and for a plan laid out again, its steps that bring them a look more.
+export const onceOf = (o: Open): string[] => {
+  const by = new Map<string, Lens[]>()
+  for (const l of lensesOn(o.lenses).filter(l => l.once)) by.set(askedOf(o, l), [...(by.get(askedOf(o, l)) ?? []), l])
+  const said = [...by].map(([text, lenses]) => `${namesOf(lenses)} · ${text}`)
+  return said.length && o.ticked?.fresh ? [...said, o.ticked.fresh] : said
+}
 // A lens by its name, as the row says it.
 export const nameOf = (l: { name: string }): string => shown(`${l.name.charAt(0).toUpperCase()}${l.name.slice(1)}`)
 // The number the bar gives a group: Decide what is left to answer, falling as the person answers; Work its pieces, an
@@ -574,8 +611,14 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     input(r.id)
   }
   if (shownGroup === 'lenses') { // what the ticks cost, counted as they are set, and why the last one stays
-    lines.push({ kind: 'lens', segs: [{ text: `   ${many(callsOf(o), LABELS.lensCalls)}`, tone: 'dim' }] })
+    for (const said of [many(callsOf(o), LABELS.lensCalls), ...mostOf(o)]) {
+      for (const piece of wrap(said, w - 4)) lines.push({ kind: 'lens', segs: [{ text: `   ${piece}`, tone: 'dim' }] })
+    }
     if (o.lastLens) lines.push({ kind: 'lens', segs: [{ text: `   ${LABELS.lastLens}` }] })
+  }
+  // whoever is asked once a step stands where the plan is approved, in the tab Lenses under its own row
+  for (const said of okShown(o) && shownGroup !== 'lenses' ? onceOf(o) : []) {
+    wrap(said, w - 4, w - 6).forEach((piece, i) => lines.push({ kind: 'lens', segs: [{ text: `   ${i ? '  ' : ''}${piece}` }] }))
   }
   if (okShown(o)) {
     const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : noesOf(o).length ? LABELS.okDecline : LABELS.ok

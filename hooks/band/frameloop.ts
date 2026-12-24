@@ -44,7 +44,13 @@ export const approveArgs = (o: Open): string[] =>
   [o.id, '--ticked', o.proposal.items.map((_, i) => String(i)).join(','), '--shown', o.shown,
     ...(o.beside?.length && o.answered.includes('b0') ? ['--beside', String(o.beside.length)] : []),
     ...(o.filters?.length ? ['--filters', o.declined?.includes('g0') ? 'off' : JSON.stringify(o.filters)] : []),
-    ...(o.lenses?.length ? ['--lenses', o.lenses.filter(l => l.on).map(l => l.name).join(',')] : [])]
+    ...(o.lenses?.length ? ['--lenses', ticksOf(o).join(',')] : [])]
+// The ticks the approval keeps: those on screen, less each lens asked once a step where the person said no to that for a
+// plan approved elsewhere; Scope where that leaves none.
+const ticksOf = (o: Open): string[] => {
+  const on = o.lenses!.filter(l => l.on && !(l.once && o.declined?.includes('e0')))
+  return [...(lensesOn(on).length ? [] : [SCOPE]), ...on.map(l => l.name)]
+}
 
 // A proposal as `show` answers it, with the digest it was shown by, the switch of the check as it read it, and each
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
@@ -53,8 +59,8 @@ export const approveArgs = (o: Open): string[] =>
 // added to, each by its first task, where they are asked about it; `filters`: each Git filter they never answered for;
 // `reviewer`: who the person chose to review, who gets the code and who pays, '' where the default reviews; `lenses`:
 // what its reviews may look for, each ticked or not, with who reviews it where that is a call more; none where the plan
-// offers none
-export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; reviewer: string; lenses: Lens[]; revision?: Revision }
+// offers none; `ticked`: what the picker says of the calls those take
+export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; reviewer: string; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
 export const revisionOf = (x: unknown): Revision | undefined => {
@@ -68,16 +74,20 @@ export const settledOf = (x: unknown): string[] =>
     .map(([words, question]) => `${words}\n${question}`)
 export const wordsOf = (x: unknown): string[] => list(x).filter((each): each is string => typeof each === 'string')
 const lensesOf = (x: unknown): Lens[] => list(x).map(obj).filter(l => typeof l.name === 'string' && typeof l.asks === 'string')
-  .map(l => ({ name: l.name as string, asks: l.asks as string, on: l.on === true, ...(typeof l.by === 'string' ? { by: l.by } : {}), ...(typeof l.note === 'string' ? { note: l.note } : {}) }))
+  .map(l => ({ name: l.name as string, asks: l.asks as string, on: l.on === true, ...(typeof l.by === 'string' ? { by: l.by } : {}),
+    ...(typeof l.papers === 'string' ? { papers: l.papers } : {}), ...(typeof l.who === 'string' ? { who: l.who } : {}), ...(l.once === true ? { once: true as const } : {}), ...(typeof l.note === 'string' ? { note: l.note } : {}) }))
 // The tick that lets the lenses read documents too: it stands with them, and is none of them.
-const DOCUMENTS = 'documents'
+export const DOCUMENTS = 'documents'
+export const SCOPE = 'scope' // the lens whose rows are the plan's own
 export const lensesOn = (lenses: Lens[] = []): Lens[] => lenses.filter(l => l.on && l.name !== DOCUMENTS)
+const tickedOf = (x: unknown): Record<string, string> =>
+  Object.fromEntries(Object.entries(obj(x)).filter((each): each is [string, string] => typeof each[1] === 'string'))
 export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
   return proposal && typeof out?.shown === 'string'
     ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside), filters: wordsOf(out.filters), reviewer: typeof out.reviewer === 'string' ? out.reviewer : '',
-      lenses: lensesOf(out.lenses), ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
+      lenses: lensesOf(out.lenses), ticked: tickedOf(out.ticked), ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }
 // The digest a proposal would be shown by now, from its text: the band reads it each second and asks `show` again

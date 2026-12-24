@@ -553,8 +553,8 @@ frame-loop: check on
 frame-loop: check off · commands still run
 frame-loop: Git filters · trusted · snapshots run them
 frame-loop: reviewer · {who}
-code to Anthropic · your Claude sign-in pays
-code to {who} · your router pays
+{what} to Anthropic · your Claude sign-in pays
+{what} to {who} · your router pays
 on
 off
 usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> [--lenses <names>] | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [<lens>] [scope|session|<model> [<effort>] [once] [reads <tokens>] [writes <tokens>] [usd <dollars>] [--given <seconds>]] | again [<name>|record yes [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
@@ -618,6 +618,8 @@ needs about {n} tokens, {limit} allowed
 needs about {n} tokens
 costs up to {usd}
 costs up to {usd}, {left} left of {limit}
+{left} left
+up to {usd} a call
 the most it costs is not known
 ${n}
 ````
@@ -673,6 +675,19 @@ The documents field holds the lines the change adds to documents or takes out of
 ````text
 nothing else reads a document here · how well they do is not measured yet
 design finding
+code
+code and documents
+````
+
+### Names: what the picker says of the reviewers a plan's lenses are sent to
+
+````text
+up to {n} for the plan, each step done once, each call answered at once
+{n} each time a step is done again
+up to one more for a step that changes documents
+the same reviewer sees each later version for {lenses}
+steps new or in other words · {n}, each with one look more
+{lenses} · one look at each step here, whatever was sent elsewhere.
 ````
 
 ### Names: why the person's own hand is refused

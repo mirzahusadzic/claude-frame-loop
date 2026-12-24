@@ -898,11 +898,13 @@ LIMITS = {
     "needs": "needs about {n} tokens",
     "most": "costs up to {usd}",
     "left": "costs up to {usd}, {left} left of {limit}",
+    "rest": "{left} left",
+    "call": "up to {usd} a call",
     "unpriced": "the most it costs is not known",
     "dollars": "${n}",
 }
-REVIEWER_OWN = "code to Anthropic · your Claude sign-in pays"
-REVIEWER_ROUTED = "code to {who} · your router pays"
+REVIEWER_OWN = "{what} to Anthropic · your Claude sign-in pays"
+REVIEWER_ROUTED = "{what} to {who} · your router pays"
 ON = "on"
 OFF = "off"
 # The command line's usage, one line naming every verb, printed where it is given words it does not take; who may call
@@ -964,6 +966,18 @@ LENS_ASKS = {
 PAPERS = {
     "note": "nothing else reads a document here · how well they do is not measured yet",
     "design": "design finding",
+    "code": "code",
+    "both": "code and documents",
+}
+# What the picker says of the reviewers a plan's lenses are sent to, before it is approved: how many calls they take,
+# and of one asked once a step, who else sees its mend. The band sets the numbers and lenses in, as the ticks change.
+TICKED = {
+    "plan": "up to {n} for the plan, each step done once, each call answered at once",
+    "again": "{n} each time a step is done again",
+    "papers": "up to one more for a step that changes documents",
+    "later": "the same reviewer sees each later version for {lenses}",
+    "fresh": "steps new or in other words · {n}, each with one look more",
+    "elsewhere": "{lenses} · one look at each step here, whatever was sent elsewhere.",
 }
 SCOPE_OFF = "scope off"  # why a row was asked about by no review: the person ticked other lenses alone
 # A lens beside the tasks at a turn's end: its mark, and what it says where it found nothing. It read one step's change,
@@ -1258,6 +1272,7 @@ TOLD = (
     ("Names: what each lens looks for", tuple(LENS_ASKS.values())),
     ("Names: what each lens asks the model that reviews", (*LENSES.values(), LENS_DOCUMENTS)),
     ("Names: what is said where the lenses read documents too", tuple(PAPERS.values())),
+    ("Names: what the picker says of the reviewers a plan's lenses are sent to", tuple(TICKED.values())),
     ("Names: why the person's own hand is refused", tuple(HAND_WHY.values())),
     ("Names: what the person's own answer waits for", tuple(HAND_WAITS.values())),
     (
@@ -2459,16 +2474,26 @@ def reviewer_offered(named, terms=None) -> str:
     return SEP.join([reviewer(named, None, terms), reviewer_costs(named)])
 
 
-def reviewer_costs(named) -> str:
-    """Who gets the code and who pays for the review: for one of the router's the maker its name gives, and where it
-    gives none, whoever the router picks; and that a lens reviewed as Scope is takes no call more."""
+def reviewer_asked(named, terms, papers: bool, most: Optional[float], left: Optional[float]) -> str:
+    """A lens's own reviewer as the picker names them before a plan is approved: as they are offered, with what is sent
+    to them, the most one call can cost and what is left of their money for the plan, where either is known."""
+    more = [] if most is None else [LIMITS["call"].format(usd=dollars(most))]
+    more += [] if left is None else [LIMITS["rest"].format(left=dollars(max(left, 0), down=True))]
+    return SEP.join([reviewer(named, None, terms), *more, reviewer_costs(named, papers)])
+
+
+def reviewer_costs(named, papers: bool = False) -> str:
+    """Who gets the code, and with `papers` the documents, and who pays for the review: for one of the router's the
+    maker its name gives, and where it gives none, whoever the router picks; and that a lens reviewed as Scope is takes
+    no call more."""
     from frameloop import router
 
+    what = PAPERS["both" if papers else "code"]
     if named == router.AS_SCOPE:
         return REVIEWERS["alone"]
     if named is None or not named.routed:
-        return REVIEWER_OWN
-    return REVIEWER_ROUTED.format(who=router.maker(named.model) or REVIEWERS["sent"])
+        return REVIEWER_OWN.format(what=what)
+    return REVIEWER_ROUTED.format(what=what, who=router.maker(named.model) or REVIEWERS["sent"])
 
 
 # The band's own fold of the person's request (hooks/band/frameloop.ts, labels `pastedLines` and `earlierLeftOut`),

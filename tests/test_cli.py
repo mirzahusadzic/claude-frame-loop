@@ -438,6 +438,7 @@ class CheckTests(unittest.TestCase):
             "revision",
             "settled",
             "shown",
+            "ticked",
         ]
         self.assertEqual((code, sorted(shown)), (0, given))
         self.assertEqual((shown["shown"], shown["check"]), (hashlib.sha256(raw).hexdigest(), "on"))

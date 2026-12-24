@@ -37,7 +37,18 @@ def most(asked: dict, terms, named: Optional[router.Named], price: Optional[dict
     dearest price it may be read at, and the whole of the answer's limit. None where nothing bounds it."""
     if named is None or not named.routed or price is None:
         return None
-    sent = size(asked)
+    return _most(size(asked), terms, price)
+
+
+def ahead(terms, named: Optional[router.Named], price: Optional[dict]) -> Optional[int]:
+    """The most any call can cost before one is made, as `most` gives it: only where the tokens it reads are limited
+    too."""
+    if terms.reads is None or named is None or not named.routed or price is None:
+        return None
+    return _most(terms.reads * BYTES_A_TOKEN, terms, price)
+
+
+def _most(sent: int, terms, price: dict) -> int:
     rates = [price, *(each for each in price.get("longPrompts", []) if sent >= each["fromInputTokens"])]
     reads = max(each.get(name, 0) for each in rates for name in ("input", "cacheWrite"))
     writes = max(each["output"] for each in rates)
