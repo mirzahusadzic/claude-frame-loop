@@ -16,7 +16,7 @@ from frameloop import router, words
 
 SCOPE = "scope"  # the review of the plan's own rows, a tick like the others
 NAMES = tuple(words.LENSES)  # every other lens, in the order they are asked and told
-OFFERED = ("security", "concurrency", "failures")  # those the person may tick, each having passed its test
+OFFERED = ("security", "concurrency", "failures")  # those the person may tick
 ONCE = "once"  # said after a lens's own reviewer: asked once a step
 # And what it may use, each said after its name: tokens it reads, tokens it writes, and dollars for the plan.
 LIMITS = {"reads": (1_000, 1_000_000), "writes": (4_000, 128_000), "usd": (0.01, 1_000)}
