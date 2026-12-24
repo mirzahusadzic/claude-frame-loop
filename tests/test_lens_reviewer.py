@@ -86,7 +86,7 @@ class LensChosenTests(unittest.TestCase):
             [each["said"] for each in said["lenses"]][:2], [said["said"], words.reviewer_set("scope", FIRST)]
         )
         same = {"model": "scope", "who": "as Scope", "said": "as Scope · no call of its own", "efforts": []}
-        self.assertEqual((said["same"], said["at"]), (same, "{model} at {effort}"))
+        self.assertEqual((said["same"], said["at"]), ({**same, "priced": False}, "{model} at {effort}"))
         self.assertIn("claude-made-up", [each["model"] for each in said["choices"]])  # one of theirs is always offered
 
     def test_what_is_no_choice_for_a_lens_is_refused(self):
@@ -243,7 +243,7 @@ class LensAskedTests(unittest.TestCase):
     def test_the_picker_is_given_who_reviews_a_lens_only_where_it_makes_a_call_more(self):
         scene = self.scene(SCOPE, **{FIRST: NAMED, SECOND: DEFAULT})
         kept = sorted((scene.where / "proposals").glob("*.json"))[0].stem
-        said = {each["name"]: each["by"] for each in scene.by_hand("show", kept)[1]["lenses"]}
+        said = {each["name"]: each["by"] for each in scene.by_hand("show", kept)[1]["lenses"] if "by" in each}
         self.assertEqual(said, {SCOPE: None, FIRST: words.reviewer_offered(NAMED), SECOND: None, THIRD: None})
 
 
@@ -267,8 +267,8 @@ class LensTimeTests(Asked):
         self.scene.fakes(claude={"reviews": ["yes"]})
         real = review._asked
 
-        def late(where, asked, who, deadline, named=None, alone=False):
-            return real(where, asked, who, time.monotonic() if alone else deadline, named, alone)
+        def late(where, asked, who, deadline, named=None, alone=False, *more):
+            return real(where, asked, who, time.monotonic() if alone else deadline, named, alone, *more)
 
         with mock.patch.object(review, "_asked", late):
             held, why, took = self.made(True)

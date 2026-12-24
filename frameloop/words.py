@@ -8,6 +8,7 @@ scripts/told.py prints that as docs/told.md.
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Optional
 
@@ -863,6 +864,20 @@ ONCE = {
     "first": "saw the first version only",
     "version": "version {version}",
 }
+# What a lens's own reviewer may use, as the person set it, and why a call past it was not made.
+LIMITS = {
+    "reads": "reads at most {n} tokens",
+    "writes": "writes at most {n} tokens",
+    "usd": "costs at most {n} for a plan",
+    "in": "tokens in",
+    "out": "tokens out",
+    "money": "money for a plan",
+    "none": "no limit",
+    "tokens": "needs about {n} tokens, {limit} allowed",
+    "left": "costs up to {usd}, {left} left of {limit}",
+    "unpriced": "the most it costs is not known",
+    "dollars": "${n}",
+}
 REVIEWER_OWN = "code to Anthropic · your Claude sign-in pays"
 REVIEWER_ROUTED = "code to {who} · your router pays"
 ON = "on"
@@ -873,7 +888,8 @@ USAGE = (
     "usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 "
     "--shown <digest> [--lenses <names>] "
     "| show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] "
-    "| reviewer [<lens>] [scope|session|<model> [<effort>] [once] [--given <seconds>]] | status | where "
+    "| reviewer [<lens>] [scope|session|<model> [<effort>] [once] "
+    "[reads <tokens>] [writes <tokens>] [usd <dollars>] [--given <seconds>]] | status | where "
     "| line <session id> "
     "| look [--session <id> --waiting <ids>] | contract check|canon <frame file>"
 )
@@ -1212,6 +1228,7 @@ TOLD = (
     ("Names: why approve writes nothing", tuple(APPROVE_WHY.values())),
     ("Names: who reviews", tuple(REVIEWERS.values())),
     ("Names: where a reviewer asked once per step stands, and why it was not asked", tuple(ONCE.values())),
+    ("Names: what a lens's own reviewer may use, and why it was not asked", tuple(LIMITS.values())),
     ("Names: what each lens looks for", tuple(LENS_ASKS.values())),
     ("Names: what each lens asks the model that reviews", (*LENSES.values(), LENS_DOCUMENTS)),
     ("Names: what is said where the lenses read documents too", tuple(PAPERS.values())),
@@ -2306,11 +2323,39 @@ def reviewer(named, name: Optional[str] = None, terms=None) -> str:
     by its `terms` (lens.Terms), where the person said."""
     from frameloop import router
 
-    if name is not None or (terms and terms.once):
-        return SEP.join(filter(None, [name, reviewer(named), REVIEWERS["once"] if terms and terms.once else None]))
+    if name is not None or terms:
+        return SEP.join(filter(None, [name, reviewer(named), *(terms_said(terms) if terms else [])]))
     if named is None or named == router.AS_SCOPE:
         return REVIEWERS["session" if named is None else "scope"]
     return REVIEWERS["effort"].format(**named._asdict()) if named.effort else named.model
+
+
+def terms_said(terms) -> list[str]:
+    """How a lens's own reviewer is asked and what it may use (lens.Terms), a piece each: nothing for one as ever."""
+    said = [REVIEWERS["once"]] if terms.once else []
+    held = {name: getattr(terms, name) for name in ("reads", "writes", "usd")}
+    return said + [LIMITS[name].format(n=limit_said(name, n)) for name, n in held.items() if n is not None]
+
+
+def limit_said(name: str, n: float) -> str:
+    """How much a limit of that name (lens.LIMITS) allows: dollars and cents, or tokens."""
+    return dollars(n) if name == "usd" else f"{n:,}"
+
+
+def dollars(n: float, down: bool = False) -> str:
+    """An amount of money, in dollars and whole cents: up to the next cent, or `down` to the last for what is left."""
+    cents = round(n * 100, 6)
+    return LIMITS["dollars"].format(n=f"{(math.floor if down else math.ceil)(cents) / 100:.2f}")
+
+
+def over_tokens(needs: int, limit: int) -> str:
+    """Why a request past its reviewer's limit was not sent: what it needs, and what is allowed."""
+    return LIMITS["tokens"].format(n=f"{math.ceil(needs / 100) * 100:,}", limit=f"{limit:,}")
+
+
+def over_money(most: float, left: float, limit: float) -> str:
+    """Why a call that may cost more than what is left of its reviewer's money for the plan was not made."""
+    return LIMITS["left"].format(usd=dollars(most), left=dollars(max(left, 0), down=True), limit=dollars(limit))
 
 
 def reviewer_set(named, name: Optional[str] = None, terms=None) -> str:

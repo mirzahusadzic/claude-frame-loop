@@ -18,6 +18,8 @@ SCOPE = "scope"  # the review of the plan's own rows, a tick like the others
 NAMES = tuple(words.LENSES)  # every other lens, in the order they are asked and told
 OFFERED = ("security", "concurrency", "failures")  # those the person may tick, each having passed its test
 ONCE = "once"  # said after a lens's own reviewer: asked once a step
+# And what it may use, each said after its name: tokens it reads, tokens it writes, and dollars for the plan.
+LIMITS = {"reads": (1_000, 1_000_000), "writes": (4_000, 128_000), "usd": (0.01, 1_000)}
 DOCUMENTS = "documents"  # ticked beside the lenses, for one plan: they read what its steps change in documents too
 START = (SCOPE,)  # what is ticked until the person says otherwise
 MORE_TOKENS = 300  # what an answer may be longer for each lens
@@ -33,9 +35,14 @@ NAMED = re.compile(r'(?:---|\+\+\+)\x20"?[ab]/(.*?)"?')  # a side of a file's ch
 
 
 class Terms(NamedTuple):
-    """How a lens's own reviewer is asked: at every version of a step, or `once` a step."""
+    """How a lens's own reviewer is asked: at every version of a step, or `once` a step; and what it may use, None for
+    no limit of the person's: the tokens it `reads` in one request, those it `writes` in one answer, and the dollars
+    (`usd`) its calls may cost for one plan."""
 
     once: bool = False
+    reads: Optional[int] = None
+    writes: Optional[int] = None
+    usd: Optional[float] = None
 
     def kept(self) -> dict:
         """What of it a choice is kept with: nothing where all is as it was before there was a choice."""
@@ -115,14 +122,37 @@ def asked(names) -> list[dict]:
 def terms(raw: bytes) -> dict:
     """How each lens's own reviewer is asked by a kept text of the choices, by lens: those alone it says more of."""
     held = {name: said for name, said in router.object_of(raw).items() if name in NAMES and isinstance(said, dict)}
-    found = {name: Terms(once=said.get("once") is True) for name, said in held.items()}
+    found = {
+        name: Terms(said.get(ONCE) is True, *(_limit(n, said.get(n)) for n in LIMITS)) for name, said in held.items()
+    }
     return {name: each for name, each in found.items() if each != AS_EVER}
 
 
 def said_terms(said: list) -> Optional[Terms]:
-    """How a lens's own reviewer is asked as the verb takes it, by the words after that reviewer; None where one is no
-    word it takes."""
-    return Terms(once=bool(said)) if said in ([], [ONCE]) else None
+    """How a lens's own reviewer is asked as the verb takes it, by the words after that reviewer: `once`, and each limit
+    after its name. None where one is no word it takes, or said twice."""
+    left = said[1:] if said[:1] == [ONCE] else said
+    pairs = list(zip(left[::2], left[1::2]))
+    held = {name: _limit(name, _number(value)) for name, value in pairs if name in LIMITS}
+    if len(held) * 2 != len(left) or None in held.values():
+        return None
+    return Terms(once=left is not said, **held)
+
+
+def _limit(name: str, value) -> Optional[float]:
+    """A limit in its form, None for any other: a whole number of tokens, or dollars and cents, within its bounds."""
+    least, most = LIMITS[name]
+    if type(value) not in ((int, float) if name == "usd" else (int,)) or not least <= value <= most:
+        return None
+    return round(value, 2) if name == "usd" else value
+
+
+def _number(said: str):
+    """The number some words hold, None where they hold none."""
+    try:
+        return int(said) if said.isdecimal() else float(said)
+    except ValueError:
+        return None
 
 
 def own(choices: dict, asked: Optional[dict] = None) -> dict:

@@ -146,3 +146,43 @@ test('a lens asked once opens so, and is every revision again at a pick', () => 
   assert.deepEqual([settingsScreen(s).often, saves(s)], ['once', [{ of: 'failures', to: 'session once' }]])
   assert.deepEqual(saves(picked(s, { often: 'every' })), [{ of: 'failures', to: 'session' }])
 })
+
+const amounts = (...of: [string, string][]) => of.map(([value, said]) => ({ value, said, whole: `at most ${said}` }))
+const LIMITS = [
+  { name: 'reads', asked: 'tokens in', none: 'no limit', offers: amounts(['16000', '16,000'], ['32000', '32,000']) },
+  { name: 'writes', asked: 'tokens out', none: 'no limit', offers: amounts(['8000', '8,000']) },
+  { name: 'usd', asked: 'money for a plan', none: 'no limit', offers: amounts(['0.5', '$0.50'], ['5', '$5.00']) },
+]
+const PRICED = { often: OFTEN, limits: LIMITS, choices: [choice('opus'), choice(null, []), { ...choice(ROUTED), priced: true }] }
+const lists = (s: Offer) => settingsScreen(s).limits.map(l => [l.asked, l.value])
+
+test('each limit is picked beside a reviewer of a lens’s own, and Save writes it after its name', () => {
+  const s = picked(opened(PRICED), { of: 'concurrency' })
+  assert.deepEqual(lists(s), [['tokens in', '-'], ['tokens out', '-'], ['money for a plan', '-']])
+  assert.deepEqual(settingsScreen(s).limits[1]?.options.map(o => o.label), ['no limit', '8,000'])
+  const held = [{ often: 'once' }, { limit: 'usd', to: '5' }, { limit: 'reads', to: '16000' }].reduce((at, to) => picked(at, to), s)
+  assert.deepEqual(saves(held), [{ of: 'concurrency', to: `${ROUTED} once reads 16000 usd 5` }])
+  assert.ok(rows(held)[2]?.endsWith(` → ${ROUTED} · once per step · at most 16,000 · at most $5.00`), rows(held)[2])
+  assert.deepEqual(saves(picked(held, { limit: 'usd', to: '-' })), [{ of: 'concurrency', to: `${ROUTED} once reads 16000` }])
+  assert.equal(picked(s, { limit: 'reads', to: '17' }), s)
+  assert.equal(picked(s, { limit: 'calls', to: '-' }), s)
+})
+
+test('money is offered only for a reviewer whose price bounds a call, and none of it goes to another', () => {
+  const s = picked(opened(PRICED), { of: 'concurrency' })
+  const held = picked(picked(s, { limit: 'usd', to: '5' }), { limit: 'writes', to: '8000' })
+  const other = picked(held, { model: 'opus' })
+  assert.deepEqual(lists(other), [['tokens in', '-'], ['tokens out', '8000']])
+  assert.deepEqual(saves(other), [{ of: 'concurrency', to: 'opus writes 8000' }])
+  assert.equal(picked(other, { limit: 'usd', to: '5' }), other)
+  assert.deepEqual([lists(opened(PRICED)), lists(picked(held, { model: 'scope' }))], [[], []]) // the plan's rows have none
+})
+
+test('a limit set before opens so, and one of money stays where the router tells no price now', () => {
+  const asked = { ...lens('failures', { model: ROUTED, effort: null }, `${ROUTED} · costs at most $5.00 for a plan`), usd: 5, reads: 16000 }
+  const choices = [choice('opus'), choice(ROUTED)]
+  const s = picked(opened({ ...PRICED, choices, lenses: [lens('scope', 'opus', 'opus'), asked] }), { of: 'failures' })
+  assert.deepEqual(lists(s), [['tokens in', '16000'], ['tokens out', '-'], ['money for a plan', '5']])
+  assert.deepEqual(saves(s), [{ of: 'failures', to: `${ROUTED} reads 16000 usd 5` }])
+  assert.deepEqual(saves(picked(s, { often: 'once' })), [{ of: 'failures', to: `${ROUTED} once reads 16000 usd 5` }])
+})

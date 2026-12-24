@@ -2,10 +2,12 @@
 """A stand-in for the person's own `claude -p`, first on the tests' PATH: it calls no model.
 
 It keeps each call it is given (its arguments, its folder, what came on its input, its process id and what it is told
-of asking again) in the file FAKE_LOG names, and answers a review as the scenario FAKE_CLAUDE names says, a JSON file. `reviews` answers a call in
-turn, counted from the calls FAKE_LOG already holds, the last one every call after it: a yes or a no is said of every
-row, and an object is the call's whole answer, its `exit` the code it ends with. `no` lists the words of rows answered
-no where a call says yes, `found` holds what a lens says by its name, each other lens finding nothing, `sleep` is how long each call takes, and `wait` a file each call waits for, a minute at most.
+of asking again and of an answer's length) in the file FAKE_LOG names, and answers a review as the scenario FAKE_CLAUDE
+names says, a JSON file. `reviews` answers a call in turn, counted from the calls FAKE_LOG already holds, the last one
+every call after it: a yes or a no is said of every row, and an object is the call's whole answer, its `exit` the code
+it ends with. `no` lists the words of rows answered no where a call says yes, `found` holds what a lens says by its
+name, each other lens finding nothing, `sleep` is how long each call takes, and `wait` a file each call waits for, a
+minute at most.
 With no scenario it says yes to every row.
 """
 
@@ -20,7 +22,8 @@ except ImportError:  # Windows: one write each, with no lock
     fcntl = None
 
 
-ONCE = ("CLAUDE_CODE_MAX_RETRIES", "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK")  # what keeps a call to one request
+# What keeps a call to one request, and an answer to its length.
+ONCE = ("CLAUDE_CODE_MAX_RETRIES", "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK", "CLAUDE_CODE_MAX_OUTPUT_TOKENS")
 
 
 def logged(record: str) -> None:

@@ -22,7 +22,7 @@ import time
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple, Optional
 
-from frameloop import claims, intent, lens, machine, once, piece, router, screen, watch, words, work
+from frameloop import claims, intent, lens, limits, machine, once, piece, router, screen, watch, words, work
 from frameloop import now as running
 
 VERSION = 1  # the form of a review's record
@@ -277,8 +277,8 @@ class Step(NamedTuple):
     """A finished step as it is reviewed: its plan, its words, its address, the words of each row asked about, each
     step's words by its claim id, to name one that took its lines over, the lenses ticked, whether Scope is, so the
     rows are answered, what was asked for where lenses are asked with no row, each of its rows or what its commands
-    show, the lenses with a reviewer of their own, by who (`lens.apart`), and whether the lenses read what it changed
-    in documents too."""
+    show, the lenses with a reviewer of their own, by who (`lens.apart`), whether the lenses read what it changed in
+    documents too, and the plans open now, whose calls written down are never let go."""
 
     plan: str
     words: str
@@ -290,6 +290,7 @@ class Step(NamedTuple):
     shown: tuple = ()
     apart: tuple = ()
     documents: bool = False
+    plans: tuple = ()
 
 
 class Sent(NamedTuple):
@@ -394,8 +395,10 @@ def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step,
         if sent.shut:
             said.update({name: {"why": sent.shut, **({"by": by} if by else {})} for name in names})
             continue
-        to = own.who if own else named
-        spent, late = _once(where, asked, sent, names, False, who, deadline, to, alone=own is not None)
+        if own:
+            spent, late, _ = _own_call(where, asked, sent, names, own, cid, who, deadline)
+        else:
+            spent, late = _once(where, asked, sent, names, False, who, deadline, named)
         whose = {"by": {**by, "served": spent["served"]}} if by else {}
         told = spent.get("lenses") or {name: {"why": late or spent["why"]} for name in names}
         said.update({name: {**answer, **whose} for name, answer in told.items()})
@@ -407,7 +410,7 @@ def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step,
     return {**kept, **({"lenses": said} if said else {})}, why, (found["tries"], sum(found["tokens"].values()))
 
 
-def _once(where, asked: Step, held: Sent, names, scope: bool, who: tuple, deadline, named, alone=False) -> tuple:
+def _once(where, asked: Step, held: Sent, names, scope: bool, who: tuple, deadline, named) -> tuple:
     """One call of a step's review, about its rows with `scope` and the lenses in `names`: what `_asked` gives, with
     what each of those lenses came to where it was answered. None is made where a secret is still in it."""
     papers = "" if scope else held.papers
@@ -415,62 +418,84 @@ def _once(where, asked: Step, held: Sent, names, scope: bool, who: tuple, deadli
     secret = screen.secret_in(sent["prompt"])
     if secret:
         return {**_spent(None, None), "why": words.secret(secret)}, None
-    spent, why = _asked(where, sent, who, deadline, named, alone)
+    spent, why = _asked(where, sent, who, deadline, named)
     found = spent.pop("found", None)
     answered = names and why is None and "why" not in spent
     return {**spent, **({"lenses": lens.answers(found, names, held.patch, papers)} if answered else {})}, why
 
 
+def _own_call(where, asked: Step, held: Sent, names, own: lens.Own, cid: str, who: tuple, deadline) -> tuple:
+    """One call to a lens's own reviewer, held to what the person lets it use before it is sent: what `_once` gives, and
+    the id it is written down under. It is written down where it is the one attempt at its step or its money is
+    limited, the most it can cost set aside with it, and then no layer under it asks twice; and it is settled by what
+    its answer says it took. What keeps it from being sent spends nothing."""
+    named, (_, terms) = own.who, own
+    none = _spent(named and named.model, named and named.effort)
+    sent = request(asked.words, asked.shown or asked.rows, held.patch, names, False, held.papers)
+    secret, limited = screen.secret_in(sent["prompt"]), terms.usd is not None
+    price, most, why = None, None, words.secret(secret) if secret else limits.over(sent, terms)
+    if why is None and (terms.once or limited):
+        why = _unable(where, named, deadline)
+    if why is None and limited:
+        price = router.prices(machine.home_of(where)).get(named.model) if named and named.routed else None
+        most = limits.most(sent, terms, named, price)
+        why = words.LIMITS["unpriced"] if most is None else None
+    if why is not None:
+        late = why if why in (words.NO_TIME, words.STOPPED, words.STOPPED_OTHER) else None
+        return {**none, "why": why}, late, None
+    ident = None
+    if terms.once or limited:
+        by = named and named.model, named and named.effort
+        call = once.Attempt(asked.plan, cid, asked.words, *by, names, asked.address, held.digest(), terms.once, most)
+        whole = round(terms.usd * limits.PICO) if limited else None
+        try:
+            ident = once.begin(where, call, time.time(), asked.plans, whole)
+        except once.Over as over:
+            why = words.over_money(most / limits.PICO, over.args[0] / limits.PICO, terms.usd)
+        except once.Unsure:
+            why = words.ONCE["unsure"]
+        if why is not None:
+            return {**none, "why": why}, None, None
+    took, late = _asked(where, sent, who, deadline, named, True, ident is not None, terms)
+    found = took.pop("found", None)
+    if late is None and "why" not in took:
+        took["lenses"] = lens.answers(found, names, held.patch, held.papers)
+    if ident is not None and not took["tries"] and not running.halted():  # it never left this computer
+        once.unsent(where, ident)
+        return took, late, None
+    if ident is not None:
+        kept = {name: took[name] for name in ("effort", "served", "seconds", "tokens", "cost_usd") if name in took}
+        cost = limits.paid(took, price) if limited else None
+        answers = took.get("lenses") or {"why": late or took["why"]}
+        once.settle(where, ident, {**kept, **({} if cost is None else {"cost": cost}), "answers": answers})
+    return took, late, ident
+
+
 def at_once(
-    project: Path, where: Path, held: work.Chain, cid: str, asked: Step, own: lens.Own, who: tuple, deadline, plans
+    project: Path, where: Path, held: work.Chain, cid: str, asked: Step, own: lens.Own, who: tuple, deadline
 ) -> tuple[list, tuple]:
     """A step's change asked of a lens's own reviewer the one time it has there, about `asked.lenses`: what each of them
     came to, as `lenses` gives a record's, and what it took, as (model calls, tokens). The attempt is written down
     before it is sent (`once.begin`), and spent from then on: no answer, one out of its form or a call cut short is
     never asked again. What keeps it from being sent spends nothing."""
-    spent = _spent(None, None)
+    spent, attempt, left = _spent(None, None), None, {}
     try:
         machine.folders(where / RUNS_IN)  # a link on the way is found before any call is paid for
-        found, left = _at_once(project, where, held, cid, asked, own, who, deadline, plans, spent)
+        sent = _patched(project, where, held, cid, asked)
+        left = sent.kept.get("left", {})
+        why = sent.shut or (None if sent.patch or sent.papers else sent.kept["why"])
+        if why is None:
+            spent, why, attempt = _own_call(where, asked, sent, asked.lenses, own, cid, who, deadline)
+        why = why or spent.get("why")
     except machine.Linked:
-        found, left = {"why": words.MACHINE_LINKED}, {}
-    except once.Unsure:
-        found, left = {"why": words.ONCE["unsure"]}, {}
+        why = words.MACHINE_LINKED
     except Exception as broke:  # nothing of a review is worth the turn's end
-        found, left = {"why": words.REVIEW_BROKEN.format(error=type(broke).__name__)}, {}
-    by = {"model": own.who and own.who.model, "effort": own.who and own.who.effort, "served": spent["served"]}
-    back = sum(1 for why in left.values() if why in PRIVATE)
-    held = {"attempt": spent["attempt"]} if "attempt" in spent else {}
-    said = [(name, {**found.get(name, found), "by": by, **held}, back) for name in asked.lenses]
+        why = words.REVIEW_BROKEN.format(error=type(broke).__name__)
+    by = {"by": {"model": own.who and own.who.model, "effort": own.who and own.who.effort, "served": spent["served"]}}
+    by.update({"attempt": attempt} if attempt else {})
+    found, back = {"why": why} if why else spent["lenses"], sum(1 for each in left.values() if each in PRIVATE)
+    said = [(name, {**found.get(name, found), **by}, back) for name in asked.lenses]
     return said, (spent["tries"], sum(spent["tokens"].values()))
-
-
-def _at_once(project, where, held, cid, asked: Step, own: lens.Own, who, deadline, plans, spent: dict) -> tuple:
-    """What the one call gives, by lens, or why there is none; with the files left out of it."""
-    change_ = _patched(project, where, held, cid, asked)
-    left = change_.kept.get("left", {})
-    if change_.shut or not (change_.patch or change_.papers):
-        return {"why": change_.shut or change_.kept["why"]}, left
-    sent = request(asked.words, asked.shown, change_.patch, asked.lenses, False, change_.papers)
-    secret = screen.secret_in(sent["prompt"])
-    why = words.secret(secret) if secret else _unable(where, own.who, deadline)
-    if why is not None:
-        return {"why": why}, left
-    named = own.who and own.who.model, own.who and own.who.effort
-    attempt = once.Attempt(asked.plan, cid, asked.words, *named, asked.lenses, asked.address, change_.digest())
-    ident = once.begin(where, attempt, time.time(), plans)
-    spent["attempt"] = ident
-    took, why = _asked(where, sent, who, deadline, own.who, alone=True, once=True)
-    spent.update({name: took[name] for name in spent if name in took})
-    if not took["tries"] and not running.halted():  # it never left this computer
-        once.unsent(where, ident)
-        del spent["attempt"]
-        return {"why": why or took["why"]}, left
-    why = why or took.get("why")
-    found = {"why": why} if why else lens.answers(took["found"], asked.lenses, change_.patch, change_.papers)
-    kept = {name: took[name] for name in ("served", "seconds", "tokens", "cost_usd") if name in took}
-    once.settle(where, ident, {**kept, "effort": took["effort"], "answers": found})
-    return found, left
 
 
 def _unable(where: Path, named: Optional[router.Named], deadline: float) -> Optional[str]:
@@ -598,6 +623,7 @@ def _asked(
     named: Optional[router.Named] = None,
     alone: bool = False,
     once: bool = False,
+    terms: lens.Terms = lens.AS_EVER,
 ) -> tuple[dict, Optional[str]]:
     """The review's call, made once more for the whole step where it failed or its answer lacks a yes or no; where the
     first says the account has no such model, the second names none, so the person's own default answers. A model of
@@ -605,14 +631,15 @@ def _asked(
     with none named. A Claude model they named is asked in the session's place, and where their account has no such
     model the session's own is, as often as it ever is. With `alone`, as for a lens with a reviewer of its own, nobody
     is asked in the place of the one named; with `once`, one call is made whatever comes of it, and no layer under it
-    asks again. Gives each row's answer or why there is none, with who answered and what it
-    took; and, apart, why it could not be asked in the time it had, or was stopped, which is no failure of it."""
+    asks again; and its answer is held to the length its `terms` allow. Gives each row's answer or why there is none,
+    with who answered and what it took; and, apart, why it could not be asked in the time it had, or was stopped, which
+    is no failure of it."""
     own = named if named is not None and not named.routed else None
     (model, effort), began, why, tries = own or who, time.monotonic(), None, 1 if once else TRIES
     spent = _spent(model, effort)
     if named is not None and named.routed:
         spent.update(named._asdict())
-        answers, instead, later = _routed(where, asked, named, spent, deadline, once)
+        answers, instead, later = _routed(where, asked, named, spent, deadline, once, terms)
         if answers is not None:
             return {**spent, "seconds": round(time.monotonic() - began, 1), "answers": answers}, None
         if later is not None:
@@ -627,7 +654,7 @@ def _asked(
         if shutil.which("claude") is None:
             why = words.NO_CLAUDE
             break
-        code, said = _call(where, asked, model, effort, left, once)
+        code, said = _call(where, asked, model, effort, left, once, terms)
         if running.halted():  # switched off before it or while it ran
             return spent, running.stopped_why()
         spent["tries"] += 1
@@ -654,7 +681,7 @@ def _asked(
     return {**spent, "seconds": round(time.monotonic() - began, 1), "why": why}, None
 
 
-def _routed(where: Path, asked: dict, named: router.Named, spent: dict, deadline: float, once: bool = False) -> tuple:
+def _routed(where: Path, asked: dict, named: router.Named, spent: dict, deadline, once: bool, terms) -> tuple:
     """The review asked of the model the person named, at their router: each row's answer; or why it gave none, so the
     session's own Claude is asked in its place; or, apart, why none may be asked now. It is asked once more only where
     that may mend it: an answer cut short or out of its form, or a provider that failed. A refusal, a router that is
@@ -666,7 +693,7 @@ def _routed(where: Path, asked: dict, named: router.Named, spent: dict, deadline
         left = min(router.CALL_SECONDS, deadline - time.monotonic())
         if left <= 0:
             return None, None, words.NO_TIME
-        code, said = _route(where, asked, named, left, once)
+        code, said = _route(where, asked, named, left, once, terms)
         if running.halted():  # switched off before it or while it ran
             return None, None, running.stopped_why()
         spent["tries"] += 0 if once and said.get("why") in router.UNSENT else 1
@@ -683,19 +710,21 @@ def _routed(where: Path, asked: dict, named: router.Named, spent: dict, deadline
     return None, why, None
 
 
-def _route(where: Path, asked: dict, named: router.Named, seconds: float, once: bool) -> tuple:
+def _route(where: Path, asked: dict, named: router.Named, seconds: float, once: bool, terms: lens.Terms) -> tuple:
     """One call to the person's router, by a child of this Python that asks it alone, so the time and the person's off
     end it as they end `claude`: how it ended, None where it did not in time, and what it answered."""
     if running.halted():
         return None, {}
     running.called()
     command = [sys.executable, "-I", router.__file__]
-    given = router.order(machine.home_of(where), named, asked, seconds, once)
+    given = router.order(machine.home_of(where), named, asked, seconds, once, terms.writes)
     code, out = work.ask(command, machine.folders(where / RUNS_IN), seconds, given=given)
     return code, _said(out)
 
 
-def _call(where: Path, asked: dict, model: Optional[str], effort: Optional[str], seconds: float, once: bool) -> tuple:
+def _call(
+    where: Path, asked: dict, model: Optional[str], effort: Optional[str], seconds: float, once: bool, terms: lens.Terms
+) -> tuple:
     """One call to the person's own Claude: how it ended, None where it did not in time, and what it answered. The
     request is its input alone, as it was measured, with nothing said beside it. None is made once the check is off."""
     if running.halted():
@@ -706,7 +735,8 @@ def _call(where: Path, asked: dict, model: Optional[str], effort: Optional[str],
     running.called()
     folder = machine.folders(where / RUNS_IN)
     given = asked["prompt"].encode("utf-8")
-    code, out = work.ask(command, folder, seconds, given=given, more=ONCE if once else None)
+    more = {**(ONCE if once else {}), **limits.cap(terms)}
+    code, out = work.ask(command, folder, seconds, given=given, more=more or None)
     return code, _said(out)
 
 

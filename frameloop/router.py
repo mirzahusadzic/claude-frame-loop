@@ -27,6 +27,8 @@ ROLE = "review"  # the check a choice of a reviewer is kept under: the plan's ow
 AS_SCOPE = "scope"  # who reviews a lens until the person gives it another: whoever reviews the rows, in one call
 TOKEN = re.compile(r"CODEX_ROUTER_TOKEN=([a-f0-9]{64})")  # the one line of it read: the others hold providers' keys
 CALL_SECONDS = 120  # one call's own bound, or the turn's time left where that is shorter
+PRICES = "prices-v1"  # what the router's prices mean, as it says it itself
+PRICES_SECONDS = 20  # it may read the list of them first
 READY_SECONDS = 3  # what the router, on this computer, has to say that it is there
 OUTPUT_TOKENS = 16_000  # what an answer may take, its thinking with it
 REPLY_BYTES = 10 << 20  # what is read of a reply, and of a refusal its first ERROR_BYTES
@@ -151,10 +153,40 @@ def served(home: Path) -> tuple[list, Optional[str]]:
     return names, None if names else "failed"
 
 
-def order(home: Path, named: Named, asked: dict, seconds: float, once: bool = False) -> bytes:
-    """What the child is told on its input: where the router is, the model named, and the review's own request, and
-    whether it may go out `once` alone."""
-    said = {**{name: asked[name] for name in ("instructions", "prompt", "schema")}, "once": once}
+def prices(home: Path) -> dict:
+    """What a token of each model costs, in whole picodollars by the router's own list, only where that bounds a call:
+    on the provider's own API, where a request goes to nobody else, and the answer's limit holds its thinking too.
+    Nothing where the router tells no prices."""
+    held = token(home)
+    try:
+        if held is None or _got("/health")["capabilities"].get("modelPrices") != PRICES:
+            return {}
+        listed = _got("/v1/prices", {"X-Codex-Router-Token": held}, PRICES_SECONDS)["data"]
+        return {each["id"]: each["price"] for each in listed if _bounded(each)}
+    except (*_broken(), ValueError, AttributeError, TypeError, KeyError):
+        return {}
+
+
+def _bounded(said) -> bool:
+    """Whether a model's listed price, in its whole form, is the most a call of it can cost."""
+    try:
+        price = said["price"]
+        longer = price.get("longPrompts", [])
+        rates = [{name: n for name, n in price.items() if name != "longPrompts"}, *longer]
+        formed = all(type(n) is int and n >= 0 for each in rates for n in each.values())
+        whole = all({"input", "output"} <= each.keys() for each in rates)
+        tiers = all("fromInputTokens" in each for each in longer)
+        return formed and whole and tiers and (said["basis"], said["outputLimit"]) == ("own-api", "includes-reasoning")
+    except (AttributeError, TypeError, KeyError):
+        return False
+
+
+def order(
+    home: Path, named: Named, asked: dict, seconds: float, once: bool = False, writes: Optional[int] = None
+) -> bytes:
+    """What the child is told on its input: where the router is, the model named, and the review's own request, whether
+    it may go out `once` alone, and what its answer may take where the person set that."""
+    said = {**{name: asked[name] for name in ("instructions", "prompt", "schema")}, "once": once, "writes": writes}
     return json.dumps({"home": str(home), "port": PORT, "seconds": seconds, **named._asdict(), **said}).encode("utf-8")
 
 
@@ -169,7 +201,7 @@ def body(given: dict) -> dict:
         "input": given["prompt"],
         "text": {"format": form},
         **effort,
-        "max_output_tokens": OUTPUT_TOKENS,
+        "max_output_tokens": given.get("writes") or OUTPUT_TOKENS,
         "prompt_cache_key": uuid.uuid4().hex,
         "store": False,
         "stream": True,
@@ -229,9 +261,9 @@ def _broken() -> tuple:
     return OSError, HTTPException
 
 
-def _got(path: str, held: Optional[dict] = None):
+def _got(path: str, held: Optional[dict] = None, seconds: float = READY_SECONDS):
     """What one of the router's own addresses answers, as JSON, with its token in `held` where it asks for one."""
-    line = _line(PORT, READY_SECONDS)
+    line = _line(PORT, seconds)
     try:
         line.request("GET", path, headers=held or {})
         reply = line.getresponse()

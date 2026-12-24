@@ -9,7 +9,8 @@ sentence under "said", but `where`, whose folder is no sentence.
     python3 -m frameloop show <proposal id or path>
     python3 -m frameloop switch on|off [--given <seconds>]
     python3 -m frameloop filters on|off [--given <seconds>]
-    python3 -m frameloop reviewer [<lens>] [scope|session|<model> [<effort>] [once] [--given <seconds>]]
+    python3 -m frameloop reviewer [<lens>] [scope|session|<model> [<effort>] [once] [reads <tokens>]
+        [writes <tokens>] [usd <dollars>] [--given <seconds>]]
     python3 -m frameloop status
     python3 -m frameloop where
     python3 -m frameloop look [--session <session id> --waiting <proposal ids>] < <the person's word>
@@ -48,6 +49,13 @@ from frameloop import (
     work,
 )
 
+# What the settings pane offers a lens's own reviewer to be held to, beside no limit: by the name the verb takes, what
+# it is of (words.LIMITS), and the amounts.
+OFFERS = {
+    "reads": ("in", (16_000, 32_000, 64_000, 128_000)),
+    "writes": ("out", (8_000, 16_000, 32_000, 64_000)),
+    "usd": ("money", (0.5, 1, 2, 5, 10, 20)),
+}
 HAND_SECONDS = 1.0  # how long the person's answer waits at a terminal before it is tried again
 RUN_COUNTS = ("tokens", "calls")  # what a run under `now` counts of its spend
 
@@ -828,12 +836,14 @@ def _reviewer(argv: list[str]) -> Optional[tuple]:
     at = argv.index("--given") if "--given" in argv else len(argv)
     said, given = argv[:at], _given(argv[at:])
     name = said.pop(0) if said and said[0] in lens.OFFERED else None
-    end = said.index(lens.ONCE) if lens.ONCE in said else len(said)
+    end = next((at for at, word in enumerate(said) if word in (lens.ONCE, *lens.LIMITS)), len(said))
     said, terms = said[:end], lens.said_terms(said[end:])
     named = router.chosen(*said) if len(said) in (1, 2) else None
     if name and said == [router.AS_SCOPE] and terms == lens.AS_EVER:
         named = router.AS_SCOPE
     if given is None or terms is None or not (named or said == ["session"]) or not (name or terms == lens.AS_EVER):
+        return None
+    if terms.usd is not None and not getattr(named, "routed", False):  # no price is told on the person's own sign-in
         return None
     return named, name, terms, *given
 
@@ -862,7 +872,7 @@ def reviewer(named, name: Optional[str] = None, terms: lens.Terms = lens.AS_EVER
     where, kept = _by_hand("reviewer", words.reviewer(named, name, terms), write, given)
     if kept is not None:
         named, terms = _reviews(*machine.arranged(where), name) if where is not None else (None, lens.AS_EVER)
-    of = {"lens": name, lens.ONCE: terms.once} if name else {}
+    of = {"lens": name, lens.ONCE: terms.once, **terms.kept()} if name else {}
     said = {**_named(named), **of, "said": words.reviewer_set(named, name, terms)}
     return _answer({**said, **(kept or {})}, 1 if kept else 0)
 
@@ -883,6 +893,7 @@ def reviewer_named() -> int:
         return _answer({**_named(None), "said": refused}, 1)
     where = machine.folder(project)
     (who, asked), (served, why) = machine.arranged(where), router.served(machine.home_of(where))
+    priced = router.prices(machine.home_of(where)) if served else {}
     own = [each.model for each in who.values() if each and not each.routed]
     offered = [*map(router.Named, dict.fromkeys([*(m for m in own if m not in router.OFFERED), *router.OFFERED]))]
     offered += [None, *map(router.Named, served)]
@@ -891,26 +902,48 @@ def reviewer_named() -> int:
             "name": name or lens.SCOPE,
             **_named(now),
             lens.ONCE: terms.once,
+            **terms.kept(),
             "who": words.reviewer(now, None, terms),
             "said": words.reviewer_set(now, name, terms),
         }
         for name, (now, terms) in ((name, _reviews(who, asked, name)) for name in (None, *lens.OFFERED))
     ]
     said = {"said": lenses[0]["said"], "router": why and words.routed(why), "at": words.REVIEWERS["effort"]}
-    said.update(same=_choice(router.AS_SCOPE), choices=[_choice(each) for each in offered], lenses=lenses)
+    said.update(same=_choice(router.AS_SCOPE), choices=[_choice(each, priced) for each in offered], lenses=lenses)
     said.update(often={each: words.REVIEWERS[each] for each in ("asked", "every", lens.ONCE)})
+    said.update(limits=_limits(asked.values()))
     return _answer({**_named(who[router.ROLE]), **said}, 0)
 
 
-def _choice(named) -> dict:
-    """One choice of reviewer for the settings pane: its model, its name, who gets the code and who pays, and how hard
-    it may be told to think."""
+def _limits(asked) -> list[dict]:
+    """What a lens's own reviewer may be held to, for the settings pane to offer: each limit by its name, what it is of,
+    the words for none, and what may be picked, those the person set by hand among them."""
+    found = []
+    for name, (label, offers) in OFFERS.items():
+        every = sorted({*offers, *(getattr(each, name) for each in asked)} - {None})
+        said = [
+            {
+                "value": f"{n:g}" if name == "usd" else str(n),
+                "said": words.limit_said(name, n),
+                "whole": words.terms_said(lens.AS_EVER._replace(**{name: n}))[0],
+            }
+            for n in every
+        ]
+        found.append({"name": name, "asked": words.LIMITS[label], "none": words.LIMITS["none"], "offers": said})
+    return found
+
+
+def _choice(named, priced=()) -> dict:
+    """One choice of reviewer for the settings pane: its model, its name, who gets the code and who pays, how hard it
+    may be told to think, and whether its calls can be held to an amount of money, as only one can whose price the
+    router tells (`router.prices`)."""
     model, efforts = (named.model, named.efforts) if isinstance(named, router.Named) else (named, ())
     return {
         "model": model,
         "who": words.reviewer(named),
         "said": words.reviewer_offered(named),
         "efforts": list(efforts),
+        "priced": model in priced,
     }
 
 

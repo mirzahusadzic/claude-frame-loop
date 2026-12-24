@@ -1163,9 +1163,9 @@ export const register: Register = on => {
     )
   })
 
-  // The settings pane: each lens with who reviews it, a press to pick another for it, the host's own two lists to pick
-  // from, and Save. A pick changes the pane alone, and esc closes it with who reviews as it was. Save has no letter of its own: a list that holds the keys takes every
-  // letter, so one drawn beside it would do nothing there.
+  // The settings pane: each lens with who reviews it, a press to pick another for it, the host's own lists to pick
+  // from, and Save. A pick changes the pane alone, and esc closes it with who reviews as it was. Save has no letter of
+  // its own: a list that holds the keys takes every letter, so one drawn beside it would do nothing there.
   on('ui.render', { component: 'Pane', requestId: SETTINGS }, async ($, e) => {
     const s = await read($, settings)
     const { Box, Button, Select, Text } = $.ui.resolve(e)
@@ -1183,6 +1183,9 @@ export const register: Register = on => {
         {sc.whole ? <Text key="whole" wrap="wrap">{sc.whole}</Text> : null}
         {sc.efforts.length ? <Select key="effort" label={LABELS.thinks} options={sc.efforts} value={sc.effort} onSelect={effort => pick({ effort })} /> : null}
         {sc.oftens.length ? <Select key="often" label={sc.asked} options={sc.oftens} value={sc.often} onSelect={often => pick({ often })} /> : null}
+        {sc.limits.map(l => (
+          <Select key={`limit-${l.name}`} label={l.asked} options={l.options} value={l.value} onSelect={to => pick({ limit: l.name, to })} />
+        ))}
         {sc.refused ? <Text key="refused" color="warning" wrap="wrap">{sc.refused}</Text> : null}
         {sc.saves ? <Button key="save" onPress={() => void settingsSaved($)}>{LABELS.save}</Button> : null}
         <Text key="keys" dimColor>{sc.keys}</Text>

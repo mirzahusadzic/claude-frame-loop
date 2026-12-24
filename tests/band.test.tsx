@@ -184,6 +184,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
         ({ name, reviewer: by, who: whoOf(by), said: said(by, name === 'scope' ? '' : name) }))
       return ok({ reviewer: seen.reviewer, said: said(seen.reviewer), router: given.router ?? null, choices: CHOICES,
         at: '{model} at {effort}', often: OFTEN, same: { model: 'scope', who: 'as Scope', said: 'as Scope · no call of its own', efforts: [] },
+        limits: given.limits ?? [],
         lenses: given.lenses ? lenses : lenses.slice(0, 1) })
     }
     if (verb === 'filters') return ok({ filters: args[0], said: 'Git filters are not trusted.' })
@@ -1402,6 +1403,24 @@ test('how often a lens is asked is a third list of the pane, once it has a revie
   await ui.press({ key: 'save' })
   await clock.settle()
   expect(chosen(seen)).toEqual([['security', 'openrouter/made-up/large', 'once']])
+  await ui.unmount()
+})
+
+test('each limit of a lens is a list of the pane, once it has a reviewer of its own', async ($, on) => {
+  const limits = [{ name: 'reads', asked: 'tokens in', none: 'no limit', offers: [{ value: '16000', said: '16,000', whole: 'reads at most 16,000 tokens' }] }]
+  const { seen, clock } = await world($, on, { lenses: TWO_LENSES, limits })
+  await $.command.run(typed('settings'))
+  const { ui, drawn } = await settingsPane($)
+  await ui.press({ key: 'lens-security' })
+  await clock.settle()
+  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  const list = (await drawn()).lists.at(-1)
+  expect([list.label, list.value, list.options.map((o: any) => o.label)]).toEqual(['tokens in', '-', ['no limit', '16,000']])
+  await ui.select({ key: 'limit-reads', value: '16000' })
+  expect((await drawn()).text).toContain('as Scope → openrouter/made-up/large · reads at most 16,000 tokens')
+  await ui.press({ key: 'save' })
+  await clock.settle()
+  expect(chosen(seen)).toEqual([['security', 'openrouter/made-up/large', 'reads', '16000']])
   await ui.unmount()
 })
 

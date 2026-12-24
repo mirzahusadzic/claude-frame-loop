@@ -457,8 +457,7 @@ def _judged(
             seen = [*seen, *((name, {"why": words.SHUT_WHY}, 0) for name in names)]
             continue
         step = _step(tree, ticks, place, cid, address, mine, names, looks.documents)
-        who, open_ = review.reviewer(event), {plan for each in tree.frames.values() for plan in claims.plans(each)}
-        more, spent = review.at_once(project, where, held, cid, step, own, who, deadline, open_)
+        more, spent = review.at_once(project, where, held, cid, step, own, review.reviewer(event), deadline)
         seen, took = [*seen, *more], (took[0] + spent[0], took[1] + spent[1])
     return said, took, by, seen
 
@@ -519,7 +518,12 @@ def _step(tree, ticks: set, place: str, cid: str, address: str, mine: list, name
     shown = every or tuple(hold["words"] for hold in found["holds"])
     called = {key[1]: each["words"] for key, each in piece.of(tree).items() if key[0] == place}
     plan = claims.plan_of(found["rows"][0])
-    return review.Step(plan, found["words"], address, (), called, names, False, shown, (), papers)
+    return review.Step(plan, found["words"], address, (), called, names, False, shown, (), papers, _open_plans(tree))
+
+
+def _open_plans(tree: claims.Tree) -> tuple:
+    """The plans of the frame now, whose calls written down are never let go."""
+    return tuple({plan for each in tree.frames.values() for plan in claims.plans(each)})
 
 
 def _looks_alone(project, where, tree, ticks, held, place, cid, address, mine, event, deadline) -> tuple:
@@ -586,7 +590,7 @@ def _reviewed(
     named, apart = who[router.ROLE], lens.apart(looks, who, asked)
     beside = tuple(name for name in looks if not any(name in names_ for _, names_ in apart))
     rows = tuple(wanted if scope else every)
-    step = review.Step(plan, names[cid], address, rows, names, beside, scope, shown, apart, papers)
+    step = review.Step(plan, names[cid], address, rows, names, beside, scope, shown, apart, papers, _open_plans(tree))
     record, why, took = review.step(project, where, held, cid, step, review.reviewer(event), deadline, named)
     found = {row: Said(*review.said(record, row)) if record else Said("unread", why) for row in wanted}
     given = {row: each.outcome for row, each in found.items() if each.outcome in ("rests", "gap")}
@@ -656,7 +660,7 @@ def _attempts(where: Path, plan: str, cid: str, groups: list) -> tuple[tuple, tu
         held = once.kept(where) if groups else []
     except once.Unsure:
         held = []
-    found = [(each, once.spent(held, plan, cid, each[0].who and each[0].who.model)) for each in groups]
+    found = [(each, once.spent(held, plan, cid, each[0].who and each[0].who.model, each[1])) for each in groups]
     return (
         tuple(each for each, attempt in found if attempt is None),
         tuple((attempt, names) for (_, names), attempt in found if attempt is not None),

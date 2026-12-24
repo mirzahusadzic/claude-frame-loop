@@ -10,7 +10,7 @@ import os
 import unittest
 from unittest import mock
 
-from routed import CLAUDE, FIT, MODEL, TOKEN, Router
+from routed import CLAUDE, FIT, MODEL, TOKEN, Router, priced
 from scene import Scene
 
 from frameloop import __main__ as command
@@ -47,6 +47,15 @@ class ReviewerChoicesTests(unittest.TestCase):
         self.assertEqual(said[None], f"this session's own model · {own}")
         self.assertEqual(said[MODEL], f"{MODEL} · code to made-up · your router pays")
         self.assertEqual(said[CLAUDE], f"{CLAUDE} · code to anthropic · your router pays")
+
+    def test_only_a_model_whose_price_bounds_a_call_can_be_held_to_money(self):
+        price = {"input": 1, "output": 2}
+        for prices, held in (([priced(MODEL, price), priced(CLAUDE, price, basis="endpoint")], [MODEL]), (None, [])):
+            with self.subTest(prices=prices):
+                Router(self, models=SERVED, prices=prices)
+                said = self.shown(Scene(self))
+                self.assertEqual([each["model"] for each in said["choices"] if each["priced"]], held)
+                self.assertFalse(said["same"]["priced"])
 
     def test_each_choice_says_how_hard_it_may_be_told_to_think(self):
         Router(self, models=SERVED)

@@ -22,6 +22,11 @@ DENIED = b'{"error": {"message": "Invalid or missing router token; made up"}}'
 USED = {"input_tokens": 100, "output_tokens": 10, "input_tokens_details": {"cached_tokens": 40}, "cost": 0.02}
 
 
+def priced(model, price, **more):
+    """A model's price as the router lists it: by default one that is the most a call of it can cost."""
+    return {"id": model, "price": price, "basis": "own-api", "outputLimit": "includes-reasoning", **more}
+
+
 def message(text):
     return {"type": "message", "content": [{"type": "output_text", "text": text}]}
 
@@ -46,8 +51,10 @@ class Router:
     headers of a refusal the router words itself; and a function is given the request, and may yield its stream piece
     by piece."""
 
-    def __init__(self, test, *answers, health=FIT, models=(), held=TOKEN):
-        self.answers, self.health, self.models = list(answers) or ["yes"], health, models
+    def __init__(self, test, *answers, health=FIT, models=(), held=TOKEN, prices=None):
+        self.answers, self.models, self.prices = list(answers) or ["yes"], models, prices
+        able = {"capabilities": {**FIT["capabilities"], "modelPrices": router.PRICES}}  # one that tells its prices
+        self.health = health if prices is None else {**health, **able}
         self.asked, self.paths, self.listed = [], [], None  # `listed`: the list of models by its very bytes
         self.token = held  # the one it takes, where a test gives its file another
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
@@ -83,6 +90,7 @@ class Router:
                 if self.path != "/health" and self.headers.get("X-Codex-Router-Token") != stand_in.token:
                     return self.reply(401, DENIED)  # as the router words it, with a message and no code
                 listed = stand_in.listed or {"object": "list", "data": list(stand_in.models)}
+                listed = {"data": stand_in.prices} if self.path == "/v1/prices" else listed
                 said = stand_in.health if self.path == "/health" else listed
                 return self.reply(200, said if isinstance(said, bytes) else json.dumps(said).encode())
 

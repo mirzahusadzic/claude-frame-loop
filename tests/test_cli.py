@@ -391,6 +391,9 @@ class HandTests(unittest.TestCase):
                     # handed on to git, less what would point it at another repository: no setting is read
                     "return {**{name: value for name, value in os.environ.items() if name not in ELSEWHERE}, "
                     "**(more or {})}",
+                    # handed on to a one-time call of `claude`, with what stops it asking twice: no setting is read
+                    "return _spawn(command, cwd, seconds, {**os.environ, **more} if more else None, given, "
+                    "stoppable=True)",
                     "if os.environ.get(machine.IN_HOOK):",
                     # the person's recoil, read by the history alone: whether it keeps a row for Crossings
                     "return os.environ.get(RECOIL_SETTING) in KEEPING",
