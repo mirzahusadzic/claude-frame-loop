@@ -344,6 +344,18 @@ def frame_told(project: Optional[Path]) -> str:
     return told(see(project), whole=True)
 
 
+def again_told(project: Path) -> str:
+    """What the person sees with `again`: each step a lens's own reviewer was asked about once, by the name that gives
+    it one more, and what one more would take."""
+    seen = see(project)
+    try:
+        once.kept(seen.where)
+    except once.Unsure:
+        return words.again_unsure()
+    held = work.chain(project, seen.where)
+    return words.again_told(steps.again(project, seen.where, seen.tree, seen.ticks, held) if held.snaps else [])
+
+
 def _trust(looked: Optional[watch.Looked], where: Path) -> watch.Trust:
     """What counts as the person's at this event: what the watch took; where it could not look, what it took before
     alone, so a lock held cannot make a write count early."""
@@ -1299,7 +1311,7 @@ def _split_left(project: Path, where: Path, now: str) -> bool:
 def owed_pieces(tree: claims.Tree, where: Path) -> list[str]:
     """The steps the last turn's end owes a review, done with the check off or not asked in time, by their words, in
     the plan's order."""
-    owed = steps.owed_of(_recorded(where))
+    owed = steps.owed_of(_recorded(where)) | steps.given_again(where, tree)
     return [
         each["words"]
         for (place, _), each in piece.of(tree).items()
@@ -1963,7 +1975,10 @@ def _attempts(seen: Seen) -> dict:
     for attempt in held:
         key = ("", attempt["step"])
         moved = getattr(seen.pieces.get(key), "address", None) != attempt["address"]
-        by = {"by": {name: attempt.get(name) for name in ("model", "effort")}, **({"first": True} if moved else {})}
+        by = {
+            "by": {name: attempt.get(name) for name in ("model", "effort")},
+            **({"first": once.saw(attempt)} if moved else {}),
+        }
         looked = [(name, {**once.said(attempt, name), **by}, 0) for name in attempt["lenses"]]
         found.setdefault(key, []).extend(words.once_kept(looked))
     return found

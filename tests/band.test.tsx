@@ -188,6 +188,11 @@ const world = async ($: any, on: any, given: Given = {}) => {
         lenses: given.lenses ? lenses : lenses.slice(0, 1) })
     }
     if (verb === 'filters') return ok({ filters: args[0], said: 'Git filters are not trusted.' })
+    if (verb === 'again') {
+      const waits = args.length ? given.calls?.() : ''
+      if (waits) return ok({ said: 'frame-loop: again · refused · a Bash call is out', busy: true, waits }, 1)
+      return ok({ said: args.length ? 'frame-loop: again · one more attempt · security' : 'frame-loop: again · how\n  3fa2c1 · security' })
+    }
     if (verb === 'stop') return ok({ stopping: true }) // the person's off, asked of the check behind the prompt
     if (verb === 'switch') {
       const waits = given.calls?.() // what keeps the person's hand from writing now, as `_by_hand` says it
@@ -1424,6 +1429,19 @@ test('each limit of a lens is a list of the pane, once it has a reviewer of its 
   await ui.unmount()
 })
 
+test('one more attempt is given by the name the list tells, and one typed while a call is out waits for it', async ($, on) => {
+  let out = 1
+  const { seen, clock } = await world($, on, { calls: () => (out-- > 0 ? 'frame-loop: again · one more attempt waits' : '') })
+  const asked = () => seen.ran.filter((a: string[]) => a[1] === 'again').map((a: string[]) => a.slice(1))
+  expect((await $.command.run(typed('again'))).text).toBe('again · how\n  3fa2c1 · security')
+  expect((await $.command.run(typed('again 3fa2c1'))).text).toBe('again · one more attempt waits')
+  await clock.advance(5000)
+  await clock.settle()
+  expect(asked().slice(0, 2)).toEqual([['again'], ['again', '3fa2c1', 'yes']])
+  expect(asked()[2]?.slice(0, 4)).toEqual(['again', '3fa2c1', 'yes', '--given'])
+  expect(seen.logs.at(-1)).toBe('again · one more attempt · security')
+})
+
 test('two reviewers saved while a call is out each wait, and neither drops the other', async ($, on) => {
   let out = 4
   const { seen, clock } = await world($, on, { lenses: TWO_LENSES, calls: () => (out-- > 0 ? 'frame-loop: reviewer · waits' : '') })
@@ -2301,7 +2319,7 @@ test('the /frame-loop command says what it does where the host lists it', async 
   const command = seen.commands.find((c: any) => c.name === 'frame-loop')
   expect(command?.description).toBe(LABELS.command)
   expect(LABELS.command).toBe('The frame here and its tension; on or off switches the check, settings picks who reviews')
-  expect(command?.argumentHint).toBe('[on|off|settings]')
+  expect(command?.argumentHint).toBe('[on|off|settings|again]')
 })
 
 // A block a turn's end placed in the transcript, as the terminal is handed its row to draw: the tree, and each of its

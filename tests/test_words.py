@@ -91,6 +91,7 @@ class WordsTests(unittest.TestCase):
             *words.REVIEWERS.values(),
             *words.ONCE.values(),
             *words.LIMITS.values(),
+            *words.AGAIN.values(),
             *words.LENSES.values(),
             *words.LENS_ASKS.values(),
             *words.PAPERS.values(),

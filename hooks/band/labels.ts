@@ -162,10 +162,10 @@ export const LABELS = {
   // While a run goes on: a frame of the spinner each second, how long it has run, and what it spends.
   spinner: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
   ended: 'ended · no answer',
-  usage: '/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings',
+  usage: '/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings · /frame-loop again',
   // /frame-loop with nothing else to say and no proposal held: what is so, then the check where off.
   noPlan: 'no plan',
-  personOnly: 'frame-loop: on, off and settings · refused · the person’s alone',
+  personOnly: 'frame-loop: on, off, settings and again · refused · the person’s alone',
   cannotRun: 'could not run',
   exitCode: 'exit code',
   command: 'The frame here and its tension; on or off switches the check, settings picks who reviews',

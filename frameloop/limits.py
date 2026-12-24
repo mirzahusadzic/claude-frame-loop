@@ -20,10 +20,15 @@ def size(asked: dict) -> int:
     return sum(len(text.encode("utf-8")) for text in (asked["instructions"], asked["prompt"], form))
 
 
+def about(asked: dict) -> int:
+    """The tokens a request is told to need."""
+    return -(-size(asked) // BYTES_A_TOKEN)
+
+
 def over(asked: dict, terms) -> Optional[str]:
     """Why a request is past the tokens its reviewer may read, with what it needs and what is allowed; None where it is
     not."""
-    needs = -(-size(asked) // BYTES_A_TOKEN)
+    needs = about(asked)
     return words.over_tokens(needs, terms.reads) if terms.reads is not None and needs > terms.reads else None
 
 

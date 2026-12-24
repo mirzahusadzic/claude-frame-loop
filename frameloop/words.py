@@ -862,7 +862,20 @@ ONCE = {
     "had": "its reviewer was asked about this step before",
     "lost": "asked once and gave no answer",
     "first": "saw the first version only",
+    "earlier": "saw an earlier version only",
     "version": "version {version}",
+}
+AGAIN_CHARS = 6  # how much of an attempt's id names it to the person
+# One more attempt of a lens's own reviewer, which the person alone gives (once.give).
+AGAIN = {
+    "verb": "again",
+    "none": "no reviewer asked once per step has been asked yet",
+    "how": "`/frame-loop again <name>` gives one more attempt",
+    "anew": "`/frame-loop again record` begins a new one, with nobody asked yet",
+    "given": "one more attempt",
+    "when": "at the next turn's end its step passes",
+    "begun": "a new record",
+    "unknown": "no attempt by that name",
 }
 # What a lens's own reviewer may use, as the person set it, and why a call past it was not made.
 LIMITS = {
@@ -874,6 +887,8 @@ LIMITS = {
     "money": "money for a plan",
     "none": "no limit",
     "tokens": "needs about {n} tokens, {limit} allowed",
+    "needs": "needs about {n} tokens",
+    "most": "costs up to {usd}",
     "left": "costs up to {usd}, {left} left of {limit}",
     "unpriced": "the most it costs is not known",
     "dollars": "${n}",
@@ -889,7 +904,8 @@ USAGE = (
     "--shown <digest> [--lenses <names>] "
     "| show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] "
     "| reviewer [<lens>] [scope|session|<model> [<effort>] [once] "
-    "[reads <tokens>] [writes <tokens>] [usd <dollars>] [--given <seconds>]] | status | where "
+    "[reads <tokens>] [writes <tokens>] [usd <dollars>] [--given <seconds>]] "
+    "| again [<name>|record yes [--given <seconds>]] | status | where "
     "| line <session id> "
     "| look [--session <id> --waiting <ids>] | contract check|canon <frame file>"
 )
@@ -1229,6 +1245,7 @@ TOLD = (
     ("Names: who reviews", tuple(REVIEWERS.values())),
     ("Names: where a reviewer asked once per step stands, and why it was not asked", tuple(ONCE.values())),
     ("Names: what a lens's own reviewer may use, and why it was not asked", tuple(LIMITS.values())),
+    ("Names: one more attempt of a reviewer asked once per step", tuple(AGAIN.values())),
     ("Names: what each lens looks for", tuple(LENS_ASKS.values())),
     ("Names: what each lens asks the model that reviews", (*LENSES.values(), LENS_DOCUMENTS)),
     ("Names: what is said where the lenses read documents too", tuple(PAPERS.values())),
@@ -2043,6 +2060,37 @@ def pieces_block(
     return "\n".join([_laid(SEP.join(head), [], found), *split, *([BLOCK_GOES_ON] if held_open else [])])
 
 
+def again_unsure() -> str:
+    """Why no more attempt can be given: the record of who was asked is no hook's own, and what begins it again."""
+    return FAULT.format(thing=AGAIN["verb"], reason=SEP.join([ONCE["unsure"], AGAIN["anew"]]))
+
+
+def again_told(held: list) -> str:
+    """Each step a lens's own reviewer was asked about once (steps.again), two lines each: the name that gives it one
+    more, the lenses and the step; then who, which version it saw and what one more would take."""
+    if not held:
+        return FAULT.format(thing=AGAIN["verb"], reason=AGAIN["none"])
+    lines = [FAULT.format(thing=AGAIN["verb"], reason=AGAIN["how"])]
+    for attempt, step, names, who, takes in held:
+        name = attempt["id"][:AGAIN_CHARS]
+        lines.append(f"  {SEP.join([name, listed(list(names)), inert(step)])}")
+        lines.append(f"  {' ' * len(name)}   {SEP.join([reviewer(who), *takes])}")
+    return "\n".join(lines)
+
+
+def again_given(attempt: Optional[dict]) -> str:
+    """The answer to one more attempt given, by the attempt it is in the place of; or to the record begun again."""
+    if attempt is None:
+        return FAULT.format(thing=AGAIN["verb"], reason=AGAIN["begun"])
+    said = [AGAIN["given"], listed(list(attempt["lenses"])), inert(attempt["words"]), AGAIN["when"]]
+    return FAULT.format(thing=AGAIN["verb"], reason=SEP.join(said))
+
+
+def again_unknown() -> str:
+    """No attempt is kept by the name the person gave."""
+    return FAULT.format(thing=AGAIN["verb"], reason=SEP.join([AGAIN["unknown"], AGAIN["how"]]))
+
+
 _LENS_UNREAD = {"why", "waits", "unasked", "first"}  # what an answer holds where the lens read nothing now
 
 
@@ -2062,7 +2110,7 @@ def lens_lines(looked: list) -> list[tuple]:
         who = [_lens_by(said["by"])] if "by" in said else []
         held = [*who, *([f"{back} {_many(back, FILE)} {FOUND['withheld']}"] if back else [])]
         if "sentence" in said:
-            first = [ONCE["first"]] if "first" in said else []
+            first = [said["first"]] if "first" in said else []
             told = [sentence(said["sentence"]), listed(said["at"]), *first, *held]
             told = [PAPERS["design"], *told] if "design" in said else told
             line = name, told[0], told[1:]
@@ -2073,7 +2121,7 @@ def lens_lines(looked: list) -> list[tuple]:
         elif "waits" in said or "unasked" in said:
             line = name, ONCE["waits" if "waits" in said else "not"], [said.get("waits") or said["unasked"], *who]
         elif "first" in said:
-            line = name, ONCE["first"], who
+            line = name, said["first"], who
         elif any(name == each[0] for each in found):
             continue
         else:
@@ -2353,6 +2401,16 @@ def over_tokens(needs: int, limit: int) -> str:
     return LIMITS["tokens"].format(n=f"{math.ceil(needs / 100) * 100:,}", limit=f"{limit:,}")
 
 
+def needs_tokens(needs: int) -> str:
+    """What a request needs of a reviewer to read, in tokens, up to the next hundred."""
+    return LIMITS["needs"].format(n=f"{math.ceil(needs / 100) * 100:,}")
+
+
+def up_to(most: float) -> str:
+    """The most a call can cost."""
+    return LIMITS["most"].format(usd=dollars(most))
+
+
 def over_money(most: float, left: float, limit: float) -> str:
     """Why a call that may cost more than what is left of its reviewer's money for the plan was not made."""
     return LIMITS["left"].format(usd=dollars(most), left=dollars(max(left, 0), down=True), limit=dollars(limit))
@@ -2362,7 +2420,7 @@ def reviewer_set(named, name: Optional[str] = None, terms=None) -> str:
     """The answer to a choice of reviewer, for the rows or for the lens of that `name`: who reviews now, and for one of
     the router's who gets the code."""
     said = REVIEWER_SET.format(who=reviewer(named, name, terms))
-    return SEP.join([said, _reviewer_costs(named)]) if getattr(named, "routed", False) else said
+    return SEP.join([said, reviewer_costs(named)]) if getattr(named, "routed", False) else said
 
 
 def reviewed_by(record: Optional[dict], named) -> Optional[str]:
@@ -2382,10 +2440,10 @@ def reviewed_by(record: Optional[dict], named) -> Optional[str]:
 def reviewer_offered(named, terms=None) -> str:
     """One choice of reviewer as the settings pane offers it: its name, who gets the code and who pays; and one a lens
     has, how it is asked by its `terms`."""
-    return SEP.join([reviewer(named, None, terms), _reviewer_costs(named)])
+    return SEP.join([reviewer(named, None, terms), reviewer_costs(named)])
 
 
-def _reviewer_costs(named) -> str:
+def reviewer_costs(named) -> str:
     """Who gets the code and who pays for the review: for one of the router's the maker its name gives, and where it
     gives none, whoever the router picks; and that a lens reviewed as Scope is takes no call more."""
     from frameloop import router

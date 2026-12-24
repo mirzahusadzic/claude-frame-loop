@@ -221,11 +221,14 @@ export const isPlain = (id: string, windows = false) =>
   /^[A-Za-z0-9_-]{1,128}$/.test(id) &&
   (!windows || (id === id.toLowerCase() && !WINDOWS_NAMES.has(id)))
 
-export type Command = { kind: 'show' } | { kind: 'settings' } | { kind: 'switch'; to: 'on' | 'off' } | { kind: 'say'; text: string }
+export type Command = { kind: 'show' } | { kind: 'settings' } | { kind: 'switch'; to: 'on' | 'off' } | { kind: 'again'; of: string } | { kind: 'say'; text: string }
+const MORE = /^again(?:\s+([0-9a-z]+))?$/ // one more attempt of a reviewer asked once a step: with no name, what there is to give
 export const commandOf = (args: string, isPerson: boolean): Command => {
   const a = args.trim().toLowerCase()
   if (a === '') return { kind: 'show' }
-  if (a !== 'on' && a !== 'off' && a !== 'settings') return { kind: 'say', text: LABELS.usage }
+  const more = MORE.exec(a)
+  if (a !== 'on' && a !== 'off' && a !== 'settings' && !more) return { kind: 'say', text: LABELS.usage }
   if (!isPerson) return { kind: 'say', text: LABELS.personOnly }
-  return a === 'settings' ? { kind: 'settings' } : { kind: 'switch', to: a }
+  if (more) return { kind: 'again', of: more[1] ?? '' }
+  return a === 'settings' ? { kind: 'settings' } : { kind: 'switch', to: a as 'on' | 'off' }
 }

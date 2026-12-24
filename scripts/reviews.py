@@ -42,7 +42,7 @@ def main(argv: list) -> int:
             print(words.reviews_row(row)) if "verdict" in row else None
         for line in words.reviews_lenses(review.lenses(held)):
             print(line)
-    for attempt in asked:
+    for attempt in (each for each in asked if each["once"]):
         print(words.once_head(attempt))
         for line in words.reviews_lenses([(name, once.said(attempt, name), 0) for name in attempt["lenses"]]):
             print(line)

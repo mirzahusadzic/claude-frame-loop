@@ -64,7 +64,7 @@ const blocks = atom({ plugin: 'frame-loop', key: 'blocks' } as const, {} as Reco
 // The person's answers that wait to be written, kept by the host so a reload of the module takes them up again.
 const answers = atom({ plugin: 'frame-loop', key: 'answers' } as const, {} as Record<string, Answer>, { shape: 'answers-1' })
 // The settings pane as the person has it open, their picks kept through a reload of this module.
-const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-3' })
+const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-4' })
 // The blocks this module placed, read by its render at once; and the module's load, so an id is never one placed
 // before a reload, whose row stands still.
 const placedHere = { rows: new Map<string, string[]>(), size_: 0 }
@@ -751,7 +751,7 @@ export const register: Register = on => {
     const withdrawSchema = { type: 'object', properties: { id: { type: 'string', description: LABELS.withdrawId } }, required: ['id'] } as const
     await $.tool.register({ name: 'withdraw', description: LABELS.withdrawTool, inputSchema: withdrawSchema, isDeferred: false }).catch(() => undefined)
     await $.tool.register({ name: 'amend', description: LABELS.amendTool, inputSchema: AMEND_SCHEMA, isDeferred: false }).catch(() => undefined)
-    await $.command.register({ name: 'frame-loop', description: LABELS.command, argumentHint: '[on|off|settings]' })
+    await $.command.register({ name: 'frame-loop', description: LABELS.command, argumentHint: '[on|off|settings|again]' })
     $.clock.every(1000, () => tick($))
     void takenUp($).catch(() => undefined)
     return next(e)
@@ -898,6 +898,11 @@ export const register: Register = on => {
     if (c.kind === 'say') return { text: answered(c.text) }
     if (!(await where($))) return { text: answered(whyNot) }
     if (c.kind === 'settings') return { text: answered(await settingsOpen($)) }
+    if (c.kind === 'again') { // one more attempt of a reviewer asked once a step: what there is, or the one they name
+      const verb = ['again', c.of].filter(Boolean).join(' ')
+      const ran = c.of ? await handed($, verb, 'yes') : await run($, 'again', [], 30000)
+      return { text: answered(waitFor(ran) || saidOf(ran, 'again')) }
+    }
     if (c.kind === 'switch') {
       if (checking && c.to === 'off') { // a check runs behind the prompt: it stops first, then the switch is theirs
         stoppedHere = true

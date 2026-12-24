@@ -5,7 +5,9 @@ step, known by the step's own id, so a mend, a restart or another session never 
 Each call of a reviewer whose money the person limited is written down here too, asked once or not, with the most it
 can cost: set aside before it is sent, and settled by what its answer says it took.
 
-The record counts only while the watch vouches for it. Where it cannot be trusted or written, nothing is sent."""
+The record counts only while the watch vouches for it. Where it cannot be trusted or written, nothing is sent.
+
+Only the person's own hand gives a reviewer one more attempt at a step (`give`), or begins the record again."""
 
 import json
 import uuid
@@ -17,6 +19,7 @@ from frameloop import claims, machine, watch, words
 FILE = machine.ATTEMPTS
 VERSION = 1  # the form of the record
 KEEP = 512  # the attempts kept of plans that are no longer open, the newest; one of an open plan is never let go
+ANEW = "record"  # what the person names to begin the record again, and no attempt's id
 TRIES = 3  # tries at a write, each a wait for the watch's lock
 
 
@@ -26,6 +29,10 @@ class Unsure(Exception):
 
 class Over(Exception):
     """The most a call can cost is past what is left of its reviewer's money for the plan, given as what is left."""
+
+
+class Unknown(Exception):
+    """No attempt is kept by that name, or the person gave one more in its place before."""
 
 
 class Attempt(NamedTuple):
@@ -46,9 +53,9 @@ class Attempt(NamedTuple):
     most: Optional[int] = None
 
 
-def kept(where: Path) -> list[dict]:
-    """Every one-time attempt written down, the oldest first; Unsure as `_held` has it."""
-    return [each for each in _held(where) if each["once"]]
+def kept(where: Path, every: bool = False) -> list[dict]:
+    """Every one-time attempt written down, the oldest first, or with `every` each call; Unsure as `_held` has it."""
+    return [each for each in _held(where) if every or each["once"]]
 
 
 def _held(where: Path) -> list[dict]:
@@ -67,9 +74,60 @@ def _held(where: Path) -> list[dict]:
 
 def spent(held: list, plan: str, step: str, model: Optional[str], names) -> Optional[dict]:
     """The attempt of `held` a reviewer had at a step about any of these lenses, the newest; None where it has had
-    none. One it had about others alone, asked by other terms, is not theirs."""
+    none, or the person gave one more in its place. One it had about others alone, asked by other terms, is not
+    theirs."""
+    return next((a for a in reversed(_theirs(held, plan, step, model, names)) if "again" not in a), None)
+
+
+def _theirs(held: list, plan: str, step: str, model: Optional[str], names) -> list[dict]:
     mine = [a for a in held if a["once"] and (a["plan"], a["step"], a["model"]) == (plan, step, model)]
-    return next((a for a in reversed(mine) if {*a["lenses"]} & {*names}), None)
+    return [a for a in mine if {*a["lenses"]} & {*names}]
+
+
+def given(held: list) -> list[dict]:
+    """The attempts of `held` the person gave one more in the place of, which no turn's end has tried to make yet."""
+    return [a for a in held if a.get("again") and not a.get("tried")]
+
+
+def tried(where: Path, plan: str, step: str, model: Optional[str], names) -> None:
+    """The one more attempt the person gave there was tried at a turn's end: one that could not be sent is still theirs,
+    and goes out at the step's next done, so no turn's end after this one tells why again."""
+    try:
+        idents = {a["id"] for a in _theirs(given(_held(where)), plan, step, model, names)}
+    except Unsure:
+        return
+    if idents:
+        _again(where, lambda held: [{**each, "tried": True} if each["id"] in idents else each for each in held])
+
+
+def give(where: Path, name: str, strict: bool = False, given: Optional[float] = None) -> None:
+    """The person's own hand gives a reviewer one more attempt at a step, in the place of the attempt whose id begins
+    with `name`: Unknown where there is none, or more than one. `strict` and `given` as for the switch."""
+
+    def write():
+        held = _held(where)
+        mine = [a["id"] for a in held if a["once"] and "again" not in a and a["id"].startswith(name)]
+        if len(mine) != 1:
+            raise Unknown
+        _keep(where, [{**each, "again": True} if each["id"] in mine else each for each in held])
+        return watch.Wrote(None, [FILE])
+
+    watch.hand(where, write, strict=strict, answer=FILE, given=given, of=name)
+
+
+def anew(where: Path, strict: bool = False, given: Optional[float] = None) -> None:
+    """The person's own hand begins the record again, where it can no longer be trusted: every reviewer may then be
+    asked once a step as if never asked, and each amount of money is whole. Unknown where it stands as it was left."""
+
+    def write():
+        try:
+            _held(where)
+        except Unsure:
+            _keep(where, [])
+            return watch.Wrote(None, [FILE])
+        raise Unknown
+
+    watch.hand(where, write, strict=strict, answer=FILE, given=given, of=ANEW)
 
 
 def said(attempt: dict, name: str) -> dict:
@@ -102,7 +160,8 @@ def begin(where: Path, asked: Attempt, at: float, plans=(), limit: Optional[int]
         if limit is not None and asked.most > left(held, asked, limit):
             raise Over(left(held, asked, limit))
         old = [each["id"] for each in held if each["plan"] not in plans][:-KEEP]
-        said = {**asked._asdict(), "lenses": list(asked.lenses)}
+        before = _theirs(held, asked.plan, asked.step, asked.model, asked.lenses) if asked.once else ()
+        said = {**asked._asdict(), "lenses": list(asked.lenses), "nth": len(before) + 1}
         return [*(each for each in held if each["id"] not in old), {"id": ident, "at": at, **said}]
 
     _written(where, added)
@@ -126,6 +185,16 @@ def unsent(where: Path, ident: str) -> bool:
     return _again(where, lambda held: [each for each in held if each["id"] != ident])
 
 
+def saw(attempt: dict) -> str:
+    """Which version of its step an attempt saw, where the step is another now: the first, or for one more the person
+    gave an earlier one."""
+    return words.ONCE["first" if attempt["nth"] == 1 else "earlier"]
+
+
+def _keep(where: Path, attempts: list) -> None:
+    machine.keep_json(where / FILE, {"version": VERSION, "attempts": attempts})
+
+
 def _again(where: Path, change) -> bool:
     for _ in range(TRIES):
         try:
@@ -141,7 +210,7 @@ def _written(where: Path, change) -> None:
     looked at again: only a write the watch recorded as the hook's own counts."""
 
     def write():
-        machine.keep_json(where / FILE, {"version": VERSION, "attempts": change(_held(where))})
+        _keep(where, change(_held(where)))
 
     try:
         done = watch.kept(where, (FILE,), write, optional=True)

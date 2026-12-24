@@ -366,7 +366,7 @@ def turn(
     turn's end is owed, and reviewed now where it is still as it was done; one this turn's end cannot ask either, as
     when another holds the lock, stays owed with why. `papers` are the steps done whose work is documents alone, which
     no row is asked about: only the lenses read them, where the person ticked that."""
-    owed = owed_of(rows)
+    owed = owed_of(rows) | given_again(where, tree)
     try:
         with machine.waited(where, machine.READING_LOCK, deadline - review.SPARE_SECONDS, running.waiting):
             running.resumed()  # what the run does, as it began, where it waited for the lock
@@ -402,6 +402,9 @@ def _turn(
     in_turn = {place for place in tree.frames if began is not None and work.changes(project, where, held, began, place)}
     steps: dict = {}
     ready = due(project, where, tree, held, owed, judge)
+    if owed:  # one more attempt the person gave at a step of documents alone, which no row is asked about
+        still = piece.owed(project, where, tree, held, owed)
+        papers = {**papers, **{key: at for key, at in still.items() if key not in ready}}
     alone = _open(tree, ticks, {key: at for key, at in papers.items() if _papered(where, piece.of(tree)[key])})
     looks = [*_to_look(where, tree, ticks, ready), *_unread(where, alone)]
     for place, claim, address, cid in [*_to_judge(tree, ticks, ready), *looks]:
@@ -458,6 +461,8 @@ def _judged(
             continue
         step = _step(tree, ticks, place, cid, address, mine, names, looks.documents)
         more, spent = review.at_once(project, where, held, cid, step, own, review.reviewer(event), deadline)
+        if not any(said.get("why") in review.LATER for _, said, _ in more):  # else it is still to be tried
+            once.tried(where, looks.plan, cid, own.who and own.who.model, names)
         seen, took = [*seen, *more], (took[0] + spent[0], took[1] + spent[1])
     return said, took, by, seen
 
@@ -481,7 +486,7 @@ def _seen_once(had: tuple, address: str) -> list[tuple]:
     for attempt, names in had:
         moved, new = attempt["address"] != address, not attempt.get("told")
         by = {"by": {name: attempt.get(name) for name in ("model", "effort")}}
-        mark = {**by, **({"attempt": attempt["id"]} if new else {}), **({"first": True} if moved else {})}
+        mark = {**by, **({"attempt": attempt["id"]} if new else {}), **({"first": once.saw(attempt)} if moved else {})}
         for name in names if moved or new else ():
             said = once.said(attempt, name)
             if not new and "unasked" not in said:  # its answer was told: which version it saw is all that is left
@@ -665,6 +670,33 @@ def _attempts(where: Path, plan: str, cid: str, groups: list) -> tuple[tuple, tu
         tuple(each for each, attempt in found if attempt is None),
         tuple((attempt, names) for (_, names), attempt in found if attempt is not None),
     )
+
+
+def given_again(where: Path, tree: claims.Tree) -> set:
+    """The rows, by (place, row id), of each step at which the person gave a lens's own reviewer one more attempt that
+    no turn's end has tried to make yet: they are looked at again at the next, where nothing but it is asked."""
+    try:
+        cids = {each["step"] for each in once.given(once.kept(where))}
+    except once.Unsure:
+        return set()
+    found = piece.of(tree) if cids else {}
+    return {(at, claims.row_id(at, row)) for (at, cid), each in found.items() if cid in cids for row in each["rows"]}
+
+
+def again(project: Path, where: Path, tree: claims.Tree, ticks: set, held: work.Chain) -> list[tuple]:
+    """Each attempt a lens's own reviewer had at an open step of the person's, for them to give one more, as (its
+    record, the step's words, the lenses it would be asked about, who, and what one more would take as the step
+    stands)."""
+    found = []
+    for (place, cid), each in sorted(piece.of(tree).items()):
+        mine = [claim for _, claim, _, _ in _open(tree, ticks, {(place, cid): ""})]
+        looks = _lenses(where, mine[0], "", cid) if mine else None
+        for attempt, names in looks.had if looks else ():
+            own = lens.apart(names, *machine.arranged(where))[0][0]
+            step = _step(tree, ticks, place, cid, "", mine, names, looks.documents)
+            takes = review.forecast(project, where, held, cid, step, own)
+            found.append((attempt, each["words"], names, own.who, takes))
+    return found
 
 
 def _none_read(found: list, why: str) -> tuple[dict, list]:

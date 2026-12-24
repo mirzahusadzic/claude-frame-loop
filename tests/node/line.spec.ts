@@ -249,6 +249,13 @@ test('/frame-loop on and off switch only by the person’s hand', () => {
   assert.deepEqual(commandOf('review', true), { kind: 'say', text: LABELS.usage })
 })
 
+test('/frame-loop again gives one more attempt by its name, and only by the person’s hand', () => {
+  assert.deepEqual(commandOf('again', true), { kind: 'again', of: '' })
+  assert.deepEqual(commandOf(' again  3FA2c1 ', true), { kind: 'again', of: '3fa2c1' })
+  assert.deepEqual(commandOf('again 3fa2c1', false), { kind: 'say', text: LABELS.personOnly })
+  for (const said of ['again 3fa2c1 yes', 'again --given', 'againx', 'again;x']) assert.deepEqual(commandOf(said, true), { kind: 'say', text: LABELS.usage })
+})
+
 test('a session id names a file only when it is plain', () => {
   assert.equal(isPlain('5d608460-dcb6-f138'), true)
   for (const id of ['', '../escape', 'a/b', 'a.json', 'x'.repeat(129)]) assert.equal(isPlain(id), false, id)

@@ -557,7 +557,7 @@ code to Anthropic · your Claude sign-in pays
 code to {who} · your router pays
 on
 off
-usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> [--lenses <names>] | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [<lens>] [scope|session|<model> [<effort>] [once] [reads <tokens>] [writes <tokens>] [usd <dollars>] [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
+usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> [--lenses <names>] | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [<lens>] [scope|session|<model> [<effort>] [once] [reads <tokens>] [writes <tokens>] [usd <dollars>] [--given <seconds>]] | again [<name>|record yes [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
 frame-loop: approvals and switch · kept by an earlier release · start afresh · check off
 ````
 
@@ -601,6 +601,7 @@ not asked
 its reviewer was asked about this step before
 asked once and gave no answer
 saw the first version only
+saw an earlier version only
 version {version}
 ````
 
@@ -615,9 +616,24 @@ tokens out
 money for a plan
 no limit
 needs about {n} tokens, {limit} allowed
+needs about {n} tokens
+costs up to {usd}
 costs up to {usd}, {left} left of {limit}
 the most it costs is not known
 ${n}
+````
+
+### Names: one more attempt of a reviewer asked once per step
+
+````text
+again
+no reviewer asked once per step has been asked yet
+`/frame-loop again <name>` gives one more attempt
+`/frame-loop again record` begins a new one, with nobody asked yet
+one more attempt
+at the next turn's end its step passes
+a new record
+no attempt by that name
 ````
 
 ### Names: what each lens looks for
@@ -808,9 +824,9 @@ command{s} or rule{s} failed
 frame file{s} left out
 file{s} not as approved
 ended · no answer
-/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings
+/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings · /frame-loop again
 no plan
-frame-loop: on, off and settings · refused · the person’s alone
+frame-loop: on, off, settings and again · refused · the person’s alone
 could not run
 exit code
 The frame here and its tension; on or off switches the check, settings picks who reviews

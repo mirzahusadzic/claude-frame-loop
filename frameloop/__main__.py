@@ -9,6 +9,7 @@ sentence under "said", but `where`, whose folder is no sentence.
     python3 -m frameloop show <proposal id or path>
     python3 -m frameloop switch on|off [--given <seconds>]
     python3 -m frameloop filters on|off [--given <seconds>]
+    python3 -m frameloop again [<name>|record yes [--given <seconds>]]
     python3 -m frameloop reviewer [<lens>] [scope|session|<model> [<effort>] [once] [reads <tokens>]
         [writes <tokens>] [usd <dollars>] [--given <seconds>]]
     python3 -m frameloop status
@@ -40,6 +41,7 @@ from frameloop import (
     lens,
     machine,
     mends,
+    once,
     piece,
     proposal,
     router,
@@ -98,6 +100,12 @@ def _main(argv: list[str]) -> int:
     picked = _reviewer(argv[1:]) if argv[:1] == ["reviewer"] else None
     if picked is not None:
         return reviewer(*picked)
+    if argv == [words.AGAIN["verb"]]:
+        project, refused = _project()
+        return _answer({"said": refused or hooks.again_told(project)}, 1 if refused else 0)
+    given = _given(argv[3:]) if argv[:1] == [words.AGAIN["verb"]] and argv[2:3] == ["yes"] else None
+    if given is not None and re.fullmatch(rf"{once.ANEW}|[0-9a-f]{{{words.AGAIN_CHARS},32}}", argv[1]):
+        return again(argv[1], *given)
     if argv == ["status"]:
         project, refused = _project()
         print(refused or hooks.frame_told(project))
@@ -875,6 +883,26 @@ def reviewer(named, name: Optional[str] = None, terms: lens.Terms = lens.AS_EVER
     of = {"lens": name, lens.ONCE: terms.once, **terms.kept()} if name else {}
     said = {**_named(named), **of, "said": words.reviewer_set(named, name, terms)}
     return _answer({**said, **(kept or {})}, 1 if kept else 0)
+
+
+def again(name: str, given: Optional[float] = None) -> int:
+    """The person's own hand gives a lens's own reviewer one more attempt at one step, by the name `again` told, or
+    begins the record of the attempts again where it can no longer be trusted."""
+    project, _ = _project()
+    where = machine.folder(project) if project is not None else None
+    attempt = None
+    if name != once.ANEW and where is not None:
+        with contextlib.suppress(once.Unsure):
+            attempt = next((each for each in once.kept(where) if each["id"].startswith(name)), None)
+    write = once.anew if name == once.ANEW else partial(once.give, name=name)
+    answer = words.AGAIN["begun" if name == once.ANEW else "given"]
+    try:
+        _, kept = _by_hand(words.AGAIN["verb"], answer, write, given)
+    except once.Unknown:
+        return _answer({"said": words.again_unknown()}, 1)
+    except once.Unsure:
+        return _answer({"said": words.again_unsure()}, 1)
+    return _answer({"said": words.again_given(attempt), **(kept or {})}, 1 if kept else 0)
 
 
 def _reviews(who: dict, asked: dict, name: Optional[str]) -> tuple:

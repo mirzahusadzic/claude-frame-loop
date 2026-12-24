@@ -35,6 +35,7 @@ TRIES = 2  # a call that failed is made once more, and no more
 # What Claude Code is told where a request may go out once alone: it asks the API again by itself where a call failed,
 # and once more, whole, where an answer broke off as it came.
 ONCE = {"CLAUDE_CODE_MAX_RETRIES": "0", "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK": "1"}
+LATER = (words.NO_TIME, words.STOPPED, words.STOPPED_OTHER)  # why a call was not made that a later turn's end may make
 NO_MODEL = 404  # what the API answers for a model the account does not have
 USAGE = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
 NAMED = re.compile(r"[A-Za-z0-9][\w.:/@\[\]-]{0,127}")  # a model or an effort, never an option of the command
@@ -441,7 +442,7 @@ def _own_call(where, asked: Step, held: Sent, names, own: lens.Own, cid: str, wh
         most = limits.most(sent, terms, named, price)
         why = words.LIMITS["unpriced"] if most is None else None
     if why is not None:
-        late = why if why in (words.NO_TIME, words.STOPPED, words.STOPPED_OTHER) else None
+        late = why if why in LATER else None
         return {**none, "why": why}, late, None
     ident = None
     if terms.once or limited:
@@ -496,6 +497,29 @@ def at_once(
     found, back = {"why": why} if why else spent["lenses"], sum(1 for each in left.values() if each in PRIVATE)
     said = [(name, {**found.get(name, found), **by}, back) for name in asked.lenses]
     return said, (spent["tries"], sum(spent["tokens"].values()))
+
+
+def forecast(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, own: lens.Own) -> list[str]:
+    """What one more call to a lens's own reviewer would take as the step stands now, as pieces of a line, with nothing
+    asked: why it would not be sent, or what it reads, the most it can cost and what is left of its money for the plan;
+    or, where no price bounds it, who pays."""
+    (named, terms), change_ = own, _patched(project, where, held, cid, asked)
+    why = change_.shut or (None if change_.patch or change_.papers else change_.kept["why"])
+    if why is not None:
+        return [why]
+    sent = request(asked.words, asked.shown, change_.patch, asked.lenses, False, change_.papers)
+    why = limits.over(sent, terms)
+    if why is not None:
+        return [why]
+    price = router.prices(machine.home_of(where)).get(named.model) if named and named.routed else None
+    most, reads = limits.most(sent, terms, named, price), words.needs_tokens(limits.about(sent))
+    if most is None:
+        return [reads, words.LIMITS["unpriced"], words.reviewer_costs(named)]
+    if terms.usd is None:
+        return [reads, words.up_to(most / limits.PICO)]
+    call = once.Attempt(asked.plan, cid, "", named.model, named.effort, asked.lenses, "", "")
+    left = once.left(once.kept(where, every=True), call, round(terms.usd * limits.PICO))
+    return [reads, words.over_money(most / limits.PICO, left / limits.PICO, terms.usd)]
 
 
 def _unable(where: Path, named: Optional[router.Named], deadline: float) -> Optional[str]:
