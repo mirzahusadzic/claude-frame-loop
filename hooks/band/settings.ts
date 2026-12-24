@@ -15,16 +15,18 @@ export const EVERY = 'every' // how often a lens's own reviewer is asked: at eve
 export const ONCE = 'once' // or once a step, as the verb takes it after the reviewer
 export const NONE = '-' // no limit: a value of its list, and no amount
 const MONEY = 'usd' // the limit only a reviewer takes whose price bounds what a call costs
+export const LIST_IN = '  ' // how far a model stands in from the head of its group
 const LIST_CELLS = 4 // what the host draws around the row its list shows: a margin, and the mark of the list
 export type Pick = { of: string } | { model: string } | { effort: string } | { often: string } | { limit: string; to: string } | { recipe: string }
-const NOBODY: Choice = { model: '', who: '', said: '', efforts: [], priced: false }
-export const UNASKED: Offer = { router: '', at: '', same: NOBODY, often: {}, limits: [], recipe: '', recipes: [], choices: [], lenses: [], of: SCOPE, refused: '' }
+const NOBODY: Choice = { model: '', who: '', costs: '', said: '', efforts: [], priced: false }
+export const UNASKED: Offer = { router: '', at: '', same: NOBODY, often: {}, limits: [], recipe: '', recipes: [], choices: [], lenses: [], of: SCOPE, refused: '', list: false }
 export type Option = { value: string; label: string }
+export type Group = { head: string; rows: { value: string; text: string; on: boolean }[] }
 
 const modelOf = (x: unknown): string => (x === null ? SESSION : typeof x === 'string' ? x : '')
 const choiceOf = (x: unknown): Choice => {
   const c = obj(x)
-  return { model: modelOf(c.model), who: str(c.who), said: str(c.said), efforts: list(c.efforts).map(str).filter(Boolean), priced: c.priced === true }
+  return { model: modelOf(c.model), who: str(c.who), costs: str(c.costs), said: str(c.said), efforts: list(c.efforts).map(str).filter(Boolean), priced: c.priced === true }
 }
 const limitOf = (x: unknown): Limit => {
   const l = obj(x)
@@ -90,8 +92,9 @@ const same = (a: Offer, b: Offer): boolean => a.lenses.every((l, n) => wordsOf(a
 
 // A lens to pick for, a pick for it in one of the lists, or a recipe for all of them, on screen alone. An effort the model picked does not
 // take is left to the model, how often it is asked and its limits are picked only for a reviewer of its own, and one
-// that cannot be held to an amount of money keeps none of another's.
-export const picked = (s: Offer, to: Pick): Offer => {
+// that cannot be held to an amount of money keeps none of another's. Any pick closes the list of models.
+export const picked = (held: Offer, to: Pick): Offer => {
+  const s = held.list ? { ...held, list: false } : held
   if ('of' in to) return s.lenses.some(l => l.name === to.of) ? { ...s, of: to.of, refused: '' } : s
   if ('recipe' in to) {
     const r = s.recipes.find(each => each.name === to.recipe)
@@ -113,6 +116,8 @@ export const picked = (s: Offer, to: Pick): Offer => {
   return { ...s, refused: '', lenses: s.lenses.map(l => (l === mine ? look : l)) }
 }
 export const refusedOf = (s: Offer, said: string): Offer => ({ ...s, refused: said })
+// The list of models opened, or closed with nothing picked.
+export const listed = (s: Offer, list: boolean): Offer => (s.list === list ? s : { ...s, list })
 
 // What Save gives the person's own hand, a lens each, '' for the plan's rows: each reviewer they changed, or where they
 // changed none the one shown, so Save still says who reviews; none where nothing is picked.
@@ -137,23 +142,51 @@ const rowOf = (s: Offer, l: Look, wide: number, width: number): string => {
   return `${lead}${wrap(now, width - cells(lead) - 1).join(`\n${' '.repeat(cells(lead))}`)}`
 }
 
+// Every model at once, a row each under who gets the code and who pays, the groups in the order they are offered.
+const groupsOf = (s: Offer): Group[] => {
+  const groups = new Map<string, Group['rows']>()
+  for (const c of offers(s)) {
+    const on = c.model === lookOf(s)?.model
+    const row = { value: c.model, text: `${on ? LABELS.cursor : ' '} ${shown(c.who)}`, on }
+    groups.set(shown(c.costs), [...(groups.get(shown(c.costs)) ?? []), row])
+  }
+  return [...groups].map(([head, rows]) => ({ head, rows }))
+}
+const reviewerOf = (s: Offer): string =>
+  `${LABELS.reviewer}: ${shown(offered(s, lookOf(s)?.model)?.said ?? '')} ${s.list ? LABELS.folds : LABELS.unfolds}`
+// The most rows the pane takes in a width, each text wrapped as the host wraps it: with its list of models open, where
+// it draws nothing else to pick, or closed, a row each list, Save and the keys.
+export const settingsRows = (s: Offer, width: number): number => {
+  const tall = (texts: string[]) => texts.flatMap(x => x.split('\n')).reduce((n, x) => n + wrap(x, Math.max(1, width - 1)).length, 0)
+  const at = settingsScreen(s, width)
+  const top = tall([at.now, ...at.lenses.map(l => l.text), ...[at.router].filter(Boolean), reviewerOf(s)])
+  const list = tall(groupsOf(s).flatMap(g => [g.head, ...g.rows.map(r => `${LIST_IN}${r.text}`)]))
+  const rest = tall([at.refused].filter(Boolean)) + [at.efforts, at.oftens, at.recipes].filter(each => each.length).length + s.limits.length + 1
+  return top + Math.max(list, rest) + tall([at.keys])
+}
+
 // What is drawn: who reviews the lens shown, which is so until Save; a row for each lens, where there is more than the
 // plan's rows; the lists, the second only for a model that is told how hard to think, and only for a lens with a
-// reviewer of its own how often it is asked and each of its limits; the model picked whole, where the host's list has
-// to cut its line in a pane `width` cells wide, since its end says who gets the code and who pays; why the router
-// offers nothing; the recipes, the one the picks are now shown; why the last Save was refused; and the keys that act in
-// every state.
-export const settingsScreen = (s: Offer, width = Infinity) => {
+// reviewer of its own how often it is asked and each of its limits; why the router offers nothing; the recipes, the one
+// the picks are now shown; why the last Save was refused; and the keys that act in every state. Where the pane has the
+// `rows` for every model at once (`full`), the models are the pane's own list: who is picked, and under it while it is
+// open each model in its group. Else they are the host's list, which shows a few and scrolls, and the model picked
+// stands whole under it where it has to cut its line in a pane `width` cells wide, since its end says who pays.
+export const settingsScreen = (s: Offer, width = Infinity, rows = 0) => {
   const mine = lookOf(s)
   const at = offered(s, mine?.model)
   const efforts = at?.efforts ?? []
   const said = shown(at?.said ?? '')
   const wide = Math.max(0, ...s.lenses.map(l => cells(nameOf(l))))
+  const full = rows > 0 && rows >= settingsRows(s, width)
   const { tab, next, enter, change, esc, close } = LABELS.keys
   return {
     now: `${shown(answered(mine?.said ?? ''))} · ${LABELS.here}`,
     lenses: s.lenses.length > 1 ? s.lenses.map(l => ({ name: l.name, on: l === mine, text: rowOf(s, l, wide, width) })) : [],
     router: shown(s.router),
+    full,
+    reviewer: reviewerOf(s),
+    groups: full && s.list ? groupsOf(s) : [],
     models: offers(s).map((c): Option => ({ value: c.model, label: shown(c.said) })),
     model: mine?.model || undefined,
     whole: cells(`${LABELS.reviewer}: ${said}`) + LIST_CELLS > width ? said : '',

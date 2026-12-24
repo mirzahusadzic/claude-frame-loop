@@ -81,9 +81,9 @@ const ok = (out: unknown, exitCode = 0): { value: Ran } => ({ value: { exitCode,
 // What the verb with no words offers the settings pane: Claude's own, the session's and one of the router's.
 const OFTEN = { asked: 'asked', every: 'every revision', once: 'once per step' }
 const CHOICES = [
-  { model: 'opus', who: 'opus', said: 'opus · code to Anthropic · your Claude sign-in pays', efforts: ['low', 'medium', 'high'] },
-  { model: null, who: 'this session’s own model', said: 'this session’s own model · code to Anthropic · your Claude sign-in pays', efforts: [] },
-  { model: 'openrouter/made-up/large', who: 'openrouter/made-up/large', said: 'openrouter/made-up/large · code to made-up · your router pays', efforts: ['low', 'medium', 'high'] },
+  { model: 'opus', who: 'opus', costs: 'code to Anthropic · your Claude sign-in pays', said: 'opus · code to Anthropic · your Claude sign-in pays', efforts: ['low', 'medium', 'high'] },
+  { model: null, who: 'this session’s own model', costs: 'code to Anthropic · your Claude sign-in pays', said: 'this session’s own model · code to Anthropic · your Claude sign-in pays', efforts: [] },
+  { model: 'openrouter/made-up/large', who: 'openrouter/made-up/large', costs: 'code to made-up · your router pays', said: 'openrouter/made-up/large · code to made-up · your router pays', efforts: ['low', 'medium', 'high'] },
 ]
 
 // Who reviews as `show` and `line` answer it: none for the default.
@@ -184,7 +184,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const lenses = [['scope', seen.reviewer], ['security', seen.security]].map(([name, by]: any) =>
         ({ name, reviewer: by, who: whoOf(by), said: said(by, name === 'scope' ? '' : name) }))
       return ok({ reviewer: seen.reviewer, said: said(seen.reviewer), router: given.router ?? null, choices: CHOICES,
-        at: '{model} at {effort}', often: OFTEN, same: { model: 'scope', who: 'as Scope', said: 'as Scope · no call of its own', efforts: [] },
+        at: '{model} at {effort}', often: OFTEN, same: { model: 'scope', who: 'as Scope', costs: 'no call of its own', said: 'as Scope · no call of its own', efforts: [] },
         limits: given.limits ?? [],
         lenses: given.lenses ? lenses : lenses.slice(0, 1) })
     }
@@ -1242,6 +1242,11 @@ const settingsPane = async ($: any, props: Record<string, unknown> = {}) => {
   }
   return { ui, drawn }
 }
+// A model picked in the pane's own list: the row that opens it, then the model's.
+const pickModel = async (ui: any, model: string) => {
+  await ui.press({ key: 'model' })
+  await ui.press({ key: `model-${model}` })
+}
 const chosen = (seen: any) => seen.ran.filter((a: string[]) => a[1] === 'reviewer' && a.length > 2).map((a: string[]) => a.slice(2))
 
 test('/frame-loop settings opens a pane of who reviews and who could, and only Save changes it', async ($, on) => {
@@ -1252,13 +1257,15 @@ test('/frame-loop settings opens a pane of who reviews and who could, and only S
   const { ui, drawn } = await settingsPane($)
   const first = await drawn()
   expect(first.text).toContain(said_)
+  expect(flat(first.parts.model)).toBe(`${LABELS.reviewer}: ${CHOICES[0]?.said} ${LABELS.unfolds}`)
   expect(first.lists.map((l: any) => [l.label, l.value, l.options.map((o: any) => o.value)])).toEqual([
-    [LABELS.reviewer, 'opus', ['opus', 'session', 'openrouter/made-up/large']], [LABELS.thinks, 'medium', ['-', 'low', 'medium', 'high']]])
-  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+    [LABELS.thinks, 'medium', ['-', 'low', 'medium', 'high']]])
+  await pickModel(ui, 'openrouter/made-up/large')
   await ui.select({ key: 'effort', value: 'high' })
   await clock.settle()
   const then = await drawn()
-  expect(then.lists.map((l: any) => l.value)).toEqual(['openrouter/made-up/large', 'high'])
+  expect(flat(then.parts.model)).toBe(`${LABELS.reviewer}: ${CHOICES[2]?.said} ${LABELS.unfolds}`)
+  expect(then.lists.map((l: any) => l.value)).toEqual(['high'])
   expect(then.text).toContain(said_) // who reviews is as it was, on screen and by the hand
   expect(chosen(seen)).toEqual([])
   expect(then.parts.save?.props?.hotkey).toBeUndefined() // the host gives a list that holds the keys every letter
@@ -1271,11 +1278,43 @@ test('/frame-loop settings opens a pane of who reviews and who could, and only S
   expect(seen.opened.length).toBe(1)
 })
 
+test('the list of models shows every one at once, in groups, and nothing else to pick under it', async ($, on) => {
+  const { seen, clock } = await world($, on)
+  await $.command.run(typed('settings'))
+  const { ui, drawn } = await settingsPane($)
+  await ui.press({ key: 'model' })
+  await clock.settle()
+  const open = await drawn()
+  expect((open.tree.children ?? []).filter(Boolean).map((child: any) => child.type)).toEqual(['Text', 'Button', 'Box', 'Box', 'Text']) // no list, no Save
+  expect(open.text).toContain(`${LABELS.folds}`)
+  const [own, routed] = (open.tree.children ?? []).filter((child: any) => child?.type === 'Box').map((g: any) => g.children.map(flat))
+  expect(own).toEqual([CHOICES[0]?.costs, `  ${LABELS.cursor} opus`, '    this session’s own model'])
+  expect(routed).toEqual([CHOICES[2]?.costs, '    openrouter/made-up/large'])
+  expect(seen.focused.at(-1)).toMatchObject({ requestId: 'settings', element: 'model-opus' }) // the keys go to the one picked
+  await ui.press({ key: 'model' }) // pressed again it closes with nothing picked
+  await clock.settle()
+  expect((await drawn()).text).toContain(`${CHOICES[0]?.said} ${LABELS.unfolds}`)
+  expect(seen.focused.at(-1)).toMatchObject({ requestId: 'settings', element: 'model' })
+  expect([chosen(seen), seen.closed]).toEqual([[], 0])
+  await ui.unmount()
+})
+
+test('a pane too short for every model keeps the host’s list, which scrolls', async ($, on) => {
+  await world($, on)
+  await $.command.run(typed('settings'))
+  const { ui, drawn } = await settingsPane($, { scroll: { offset: 0, bodyRows: 7 } })
+  const at = await drawn()
+  expect(at.lists.map((l: any) => [l.label, l.value, l.options.length])).toEqual([[LABELS.reviewer, 'opus', 3], [LABELS.thinks, 'medium', 4]])
+  await ui.select({ key: 'model', value: 'session' })
+  expect((await drawn()).lists[0].value).toBe('session')
+  await ui.unmount()
+})
+
 test('in a narrow pane the model picked stands whole under the list that cuts it', async ($, on) => {
   await world($, on)
   await $.command.run(typed('settings'))
   const lines = async (bodyColumns: number) => {
-    const { ui, drawn } = await settingsPane($, { bodyColumns })
+    const { ui, drawn } = await settingsPane($, { bodyColumns, scroll: { offset: 0, bodyRows: 7 } })
     const { tree } = await drawn()
     await ui.unmount()
     return (tree.children ?? []).filter((child: any) => child?.type === 'Text').map((child: any) => [flat(child), child.props.wrap])
@@ -1293,10 +1332,10 @@ test('with no router the settings pane says so, and a choice it does not offer n
   const first = await drawn()
   expect(first.text).toContain('router not installed')
   expect(first.text).toContain('openrouter/made-up/gone at high')
-  expect(first.lists.length).toBe(1)
+  expect(first.lists.length).toBe(0)
   expect(first.text).not.toContain(LABELS.save)
-  await ui.select({ key: 'model', value: 'session' })
-  expect((await drawn()).lists.length).toBe(1) // the session's own thinks as the session does
+  await pickModel(ui, 'session')
+  expect((await drawn()).lists.length).toBe(0) // the session's own thinks as the session does
   await ui.press({ key: 'save' })
   expect(chosen(seen)).toEqual([['session']])
   await ui.unmount()
@@ -1310,7 +1349,7 @@ test('a Save refused for good stands in the pane with the pick kept', async ($, 
   await ui.press({ key: 'save' })
   const then = await drawn()
   expect(then.text).toContain('reviewer · refused · inside a hook')
-  expect([then.lists[1].value, seen.closed]).toEqual(['low', 0])
+  expect([then.lists[0].value, seen.closed]).toEqual(['low', 0])
   await ui.unmount()
 })
 
@@ -1339,7 +1378,7 @@ test('a picker open names the reviewer they save, and /frame-loop tells it', asy
   expect((await look($)).text).not.toContain(`${LABELS.reviewer} · `) // the default is never named
   await $.command.run(typed('settings'))
   const { ui } = await settingsPane($)
-  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  await pickModel(ui, 'openrouter/made-up/large')
   await ui.press({ key: 'save' })
   await clock.settle()
   const who = `${LABELS.reviewer} · openrouter/made-up/large · code to made-up`
@@ -1357,7 +1396,7 @@ test('a picker open names the reviewer once a Save that waited for a call is wri
   await propose(QUIET)
   await $.command.run(typed('settings'))
   const { ui } = await settingsPane($)
-  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  await pickModel(ui, 'openrouter/made-up/large')
   await ui.press({ key: 'save' })
   await clock.settle()
   expect((await look($)).text).not.toContain('code to made-up')
@@ -1375,15 +1414,14 @@ test('the settings pane has a row for each lens, and one Save writes each review
   const first = await drawn()
   expect(flat(first.parts['lens-scope'])).toBe(`${LABELS.cursor} Scope      opus at medium`)
   expect(flat(first.parts['lens-security'])).toBe('  Security   as Scope')
-  expect([first.parts['lens-scope'].props.autoFocus, first.lists[0].autoFocus]).toEqual([true, undefined])
+  expect([first.parts['lens-scope'].props.autoFocus, first.parts.model.props.autoFocus]).toEqual([true, undefined])
   await ui.select({ key: 'effort', value: 'low' })
   await ui.press({ key: 'lens-security' })
   await clock.settle()
   const then = await drawn()
-  expect(then.lists.map((l: any) => [l.label, l.value, l.options.map((o: any) => o.value)])).toEqual([
-    [LABELS.reviewer, 'scope', ['scope', 'opus', 'session', 'openrouter/made-up/large']]]) // it thinks as Scope's does
+  expect([flat(then.parts.model), then.lists]).toEqual([`${LABELS.reviewer}: as Scope · no call of its own ${LABELS.unfolds}`, []]) // it thinks as Scope's does
   expect(seen.focused.at(-1)).toMatchObject({ requestId: 'settings', element: 'model' }) // the keys go on to its list
-  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  await pickModel(ui, 'openrouter/made-up/large')
   expect((await drawn()).text).toContain('as Scope → openrouter/made-up/large')
   expect(chosen(seen)).toEqual([])
   await ui.press({ key: 'save' })
@@ -1400,8 +1438,8 @@ test('how often a lens is asked is a third list of the pane, once it has a revie
   await ui.press({ key: 'lens-security' })
   await clock.settle()
   const labels = async () => (await drawn()).lists.map((l: any) => l.label)
-  expect(await labels()).toEqual([LABELS.reviewer]) // as Scope: asked with the plan's rows
-  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  expect(await labels()).toEqual([]) // as Scope: asked with the plan's rows
+  await pickModel(ui, 'openrouter/made-up/large')
   const list = (await drawn()).lists.at(-1)
   expect([list.label, list.value, list.options.map((o: any) => o.label)]).toEqual(['asked', 'every', ['every revision', 'once per step']])
   await ui.select({ key: 'often', value: 'once' })
@@ -1419,7 +1457,7 @@ test('each limit of a lens is a list of the pane, once it has a reviewer of its 
   const { ui, drawn } = await settingsPane($)
   await ui.press({ key: 'lens-security' })
   await clock.settle()
-  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  await pickModel(ui, 'openrouter/made-up/large')
   const list = (await drawn()).lists.at(-1)
   expect([list.label, list.value, list.options.map((o: any) => o.label)]).toEqual(['tokens in', '-', ['no limit', '16,000']])
   await ui.select({ key: 'limit-reads', value: '16000' })
@@ -1451,7 +1489,7 @@ test('two reviewers saved while a call is out each wait, and neither drops the o
   const { ui } = await settingsPane($)
   await ui.select({ key: 'effort', value: 'low' })
   await ui.press({ key: 'lens-security' })
-  await ui.select({ key: 'model', value: 'session' })
+  await pickModel(ui, 'session')
   await ui.press({ key: 'save' })
   await clock.settle()
   expect([seen.reviewer, seen.security]).toEqual([{ model: 'opus', effort: 'medium' }, 'scope'])
@@ -1471,7 +1509,7 @@ test('a picker open names who reviews a lens as they save it, with the call it a
   await $.command.run(typed('settings'))
   const { ui } = await settingsPane($)
   await ui.press({ key: 'lens-security' })
-  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  await pickModel(ui, 'openrouter/made-up/large')
   await ui.press({ key: 'save' })
   await clock.settle()
   const { text } = await look($)

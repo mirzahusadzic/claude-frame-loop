@@ -74,6 +74,9 @@ press Save.
 | this session's own model | Anthropic | your Claude sign-in |
 | a model your router serves | the provider your router sends it to | your router's account |
 
+- **The list of models** opens at enter on the reviewer's row. It shows every model at once, in groups by who gets the
+  code and who pays, and esc closes it with nothing picked.
+- **With little room,** as in a narrow terminal, the pane shows a few models and scrolls through the rest.
 - **How hard it thinks.** The pane's second list sets it, or leaves it to the model. The session's own model thinks as hard
   as your session does.
 - **It counts from the next review,** in plans already open too. The choice is for this project alone, and each

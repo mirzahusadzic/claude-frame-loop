@@ -1022,6 +1022,7 @@ def _choice(named, priced=()) -> dict:
     return {
         "model": model,
         "who": words.reviewer(named),
+        "costs": words.reviewer_costs(named),
         "said": words.reviewer_offered(named),
         "efforts": list(efforts),
         "priced": model in priced,

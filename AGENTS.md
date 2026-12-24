@@ -771,7 +771,9 @@ These keep [the picker and its keys](docs/proposing.md#the-picker) and [a change
 
 - **The settings pane** is a pane of its own beside the picker's, by `/frame-loop settings` and the person's hand alone (`band.tsx`'s `settingsOpen`). Pure functions hold it (`settings.ts`), a row for each lens, and how often and at what limits it is asked only for one with a reviewer of its own.
 - **Nothing before Save.** A pick changes the pane alone, and only Save asks the verb `reviewer`, once for each lens changed.
-- **A picked model's line** stands whole under the pane's list where the host has to cut it (`settingsScreen`'s `whole`), as its end says who gets the code and who pays.
+- **Every model at once,** where the pane has the rows for them (`settingsRows`), in a list of its own, a Button a row, since the host's shows about nine at any height. While it is open nothing else stands under it, so the arrows meet no list of the host's.
+- **Esc in that list** closes it alone, as `settingsFolded` opens the pane again to take the keys back (`ui.close`), and a pick or another lens closes it too.
+- **Where the rows are too few,** as inline, where the host gives a pane about a third of the terminal whatever `rows` it asks, the models are the host's list. The one picked then stands whole under it where the host has to cut its line (`settingsScreen`'s `whole`), as its end says who pays.
 - **A reviewer the person chose is named** under the picker's header, last in `/frame-loop`'s answer, and last in a turn's end's block where it answered, or where another did in its place and why (`words.reviewed_by`). The default (`router.DEFAULT`) is never named, as nobody chose it.
 - **The picker is pure.** `picker.ts` is `(state, event) -> (state, effects)`, `band.tsx` carries the effects out, and `view.ts` draws plain pieces, each made safe to draw (`view.paneScreen`).
 
@@ -902,7 +904,7 @@ Which file holds what, and the names to look for.
 | `hooks/band/view.ts` | What the picker shows: `paneScreen`, `groupRows`, `groupCount`, `groupsOf`, `fit`, `pageTo`, `heightOf`, `plain`. |
 | `hooks/band/cells.ts` | Text measured in a terminal's cells: `cells`, `chars`, `tailIn`, `padTo`, and the table `frameloop/cells.py` holds too. |
 | `hooks/band/line.ts` | The line above the prompt, and the `/frame-loop` command. |
-| `hooks/band/settings.ts` | The settings pane: who reviews each lens, how often and at what limits, the lists to pick from, the recipes, and the words Save gives the hand. |
+| `hooks/band/settings.ts` | The settings pane: who reviews each lens, how often and at what limits, the list of every model, the host's lists to pick from, the recipes, and the words Save gives the hand. |
 | `hooks/band/waits.ts` | The person's on, off, filters or reviewer answer that waits for a call to end, asked again until it is written. |
 | `hooks/band/frameloop.ts` | Each verb's arguments, and each answer and file read back. |
 | `hooks/band/labels.ts` | Every fixed word of the band, and the `propose` tool's schema. |
@@ -948,7 +950,7 @@ What is easy to get wrong, and what breaks when it is.
 | An older pass | A step digest must be made as the release before made it, `ledger.made_step` and `words.NOT_SO` byte for byte, or every row that passed there is asked again. `tests/records/` holds folders that release left. |
 | The groups' keys | The host gives a pane no left or right key, so the groups take the digits, as the numbered tabs of a terminal's tools, each a Button of the bar, which the host draws as `1: Decide`, its own colon. A row's number is a name and never a key, which a plain test holds. |
 | The keyboard and the pane | The host grants `focus` only while the prompt has the keys over an empty composer, so a pane opened from a press, from ctrl+x tab or over text in the prompt opens without them (`seat` `unheld`). A typed `/frame-loop` opens it with them, and a key that is no hotkey hands them to the prompt with no event (`Pane.isFocused`). |
-| A list and letters | A host's `Select` that holds the keys takes every letter, past any hotkey and any `ui.key` hook. So the settings pane draws no letter: Save is a Button on the tab ring. |
+| A list and letters | A host's `Select` opens as the ring lands on it, and takes the arrows and every letter, past any hotkey and any `ui.key` hook. So the settings pane draws no letter: Save is a Button on the tab ring. |
 | A type's name | A name in `declare module 'claude-code'` is the host's own first, so a type of ours called `Settings` read as the host's there. Name it otherwise. |
 | The ring | A `$.ui.focus` asked inside a `ui.focus` hook does not land, so `ringTo` asks again after `$.clock.sleep(60)`. The host keeps its place by position, so every `focus` effect waits for a drawing made after its event, and `h` or `d` takes the same road. |
 | A tall pane | The arrows move the host's ring only while the drawing fits the pane's body, else they raise `ui.scroll`. So `view.fit` never draws more than `bodyRows`, counting the wrapped header and keys line (`footPieces`), with the field typed in shown where a row is taller than the window, and the `ui.scroll` hook turns arrows, a wheel and page keys into moves. |

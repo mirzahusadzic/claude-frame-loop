@@ -85,7 +85,13 @@ class LensChosenTests(unittest.TestCase):
         self.assertEqual(
             [each["said"] for each in said["lenses"]][:2], [said["said"], words.reviewer_set("scope", FIRST)]
         )
-        same = {"model": "scope", "who": "as Scope", "said": "as Scope · no call of its own", "efforts": []}
+        same = {
+            "model": "scope",
+            "who": "as Scope",
+            "costs": "no call of its own",
+            "said": "as Scope · no call of its own",
+            "efforts": [],
+        }
         self.assertEqual((said["same"], said["at"]), ({**same, "priced": False}, "{model} at {effort}"))
         self.assertIn("claude-made-up", [each["model"] for each in said["choices"]])  # one of theirs is always offered
 

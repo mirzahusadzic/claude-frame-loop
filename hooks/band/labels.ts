@@ -28,12 +28,14 @@ export const LABELS = {
   takenOn: 'Approved elsewhere: ', // the lead of a take-on: a plan approved in another tool, nothing asked before
   build: 'I\'d build',
   check: 'Check',
-  // The status words at the right edge, and the marks of the path, the note and the cursor.
+  // The status words at the right edge, and the marks of the path, the note, the cursor and a list to open or close.
   review: 'Review',
   yes: 'Yes', // in small letters beside its key, as No is
   no: 'No', // a row the person said no to, with n: OK then sends it back as their change
   note: '↳ ',
   cursor: '❯',
+  unfolds: '▾',
+  folds: '▴',
   down: ' → ',
   ok: 'OK, build it',
   okDecline: 'OK, send back the rows marked no',
