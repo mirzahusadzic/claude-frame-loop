@@ -65,6 +65,7 @@ flowchart TD
    work changed beside its own lines, and for each contract joining one.
 4. **Pieces are reviewed**, with the check on. Each piece done whose commands held gets one call, which answers for each
    part of it seen in the work or settled by you, and for each lens you ticked but those with a reviewer of their own.
+   A reviewer asked once per step comes last, where every row passed.
 5. **Tasks stand by their pieces.** A task passes once every piece under it has, with no call of its own.
 6. **Path rules are held** against the change.
 7. **What does not hold goes back to the agent**, and you read the outcome in one block.
@@ -209,17 +210,51 @@ others look for a fault, and what one finds is its finding.
   once, in the same turn.
 - **What the agent does with it.** It is told to mend a finding where it judges it right, and the mend small and within
   what you asked. Else it is to change nothing for it and tell you why, and you decide.
-- **Once for each version.** A piece mended and declared done again is reviewed again, and its new answer takes the old
-  one's place. With nothing changed, a done asks no lens again that has answered.
+- **Once for each version.** A piece mended and declared done again is reviewed again, its new answer in the old one's
+  place, but never by a reviewer asked once per step. With nothing changed, a done asks no lens again that has answered.
 - **Nothing found** is said of this change alone, never as a word that the work is sound. Where files that git hides, or
   that may hold a key or a secret, were kept from the reviewer, the line counts them, as «1 file held back».
 - **No answer from a lens.** It reads "not reviewed" with the reason, and is asked again at the piece's next done. Your
   rows stand as they were answered.
-- **No code to read.** Where a piece changed tests or documents alone, each lens says «holds no code».
+- **No code to read.** Where a piece changed tests or documents alone, each lens says «holds no code», unless you let
+  the lenses read documents.
 - **A piece checked by commands alone** is reviewed for the lenses you ticked beside Scope, once its commands held. It
   passes by those commands, with Scope or without.
 - **Without Scope,** each row a review would answer reads "skipped", never passed. Commands still run and hold their
   pieces, and the plan can finish, but it is never told ready.
+
+#### A reviewer asked once per step
+
+A lens's own reviewer is asked at every version of a piece, or once per step, as you set it (see
+[setup](setup.md#how-often-and-at-what-limits)). Asked once per step, it gets one look at the piece, and the mend of
+what it found goes to the reviewer of your rows alone.
+
+- **After your rows pass.** It is asked once the piece's commands have held and each of its rows got a yes, in the same
+  check. Until then its lens reads «not asked yet», with why, and with Scope off the commands alone decide.
+- **Written down, then sent.** frame-loop writes the look down before it sends anything, with none of your code in it,
+  and asks once. So a call that failed, ran out of time or was cut off is spent, and only what never left costs nothing.
+- **What it found stays.** Its finding is kept with the look, by file, line and version, whatever the piece is mended to.
+  After a mend its line says «saw an earlier version only», so nothing reads as if it had seen the mend.
+- **One look for a lens, and for a reviewer.** A lens you give to another reviewer later gets no second look at that
+  piece. Nor does a reviewer that was there come back for another lens, as that would show it the mend.
+- **One more is yours alone to give.** `/frame-loop again` lists each look by a name, with what one more would read and
+  may cost. `/frame-loop again <name>` gives it, and it goes out at the next turn's end the piece passes.
+- **Where the record of looks was changed or is gone,** nobody is asked, as it no longer tells who was.
+  `/frame-loop again record` begins a new one, with nobody asked yet.
+
+#### Documents, for the lenses
+
+The last tick in the picker's Lenses lets every lens you ticked beside Scope read what a piece changed in documents
+too. It is off for each new plan, and your rows are never answered from a document.
+
+- **A design finding.** What a lens finds in a document is told as a «design finding». It says something of what the
+  document plans, and nothing of what the software does.
+- **A call apart.** Where a piece changed a document, a lens that goes with your rows is asked in a call of its own, so
+  no row is answered beside one. The picker counts that call.
+- **A piece of documents alone** is then read by the lenses you ticked, and by nothing else here. With the tick off it
+  takes no call, and no look of a reviewer asked once per step.
+- **Not measured yet.** The questions of the lenses were tried on code alone, so how well they do on documents is not
+  known. The picker says so beside the tick.
 
 #### What counts as a pass
 
@@ -304,6 +339,8 @@ Claude goes on with these.
   it the reviewer's sentence or the reason. Nothing stands under a task you closed.
 - **Then the lenses you ticked,** a line each under `◦`: a finding with its file and line, as `notes.py:37`, or
   «nothing found in this change». A lens with a reviewer of its own names it at the end of its line.
+- **A reviewer asked once per step** says there why it was not asked, or that it saw an earlier version only. Its lens is
+  never told as having read a version it did not see.
 - **Then the checks,** those that held in one count, and each that did not, whole.
 - **Who reviewed** stands after the checks, where you chose the reviewer, as «reviewer · sonnet at medium». Where
   another model answered in its place, the line says which and why, and that `/frame-loop settings` is where you pick.

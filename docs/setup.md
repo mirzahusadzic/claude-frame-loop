@@ -99,6 +99,44 @@ every reviewer you changed.
 - **Kept for the project,** as the reviewer of your rows is, and in every plan. It is asked only where its lens is
   ticked.
 
+#### How often, and at what limits
+
+For a lens with a reviewer of its own the pane has a few lists more: how often it is asked, and what it may use. Nothing
+is limited until you pick a limit. Each is held before a request leaves, so one past it is never sent and costs nothing.
+
+- **«every revision» or «once per step».** Every version of a piece goes to it, or one look and never the mend of what
+  it found (see [checking](checking.md#a-reviewer-asked-once-per-step)).
+- **Tokens in.** The whole request counts, at about one token for every two bytes. One too large is not sent, and nothing
+  is cut from it to make it fit.
+- **Tokens out.** This holds the answer with the thinking before it. Claude Code may go on with an answer up to three
+  times, so on your sign-in each one gets a quarter of it.
+- **Money for a plan.** The most a call can cost is set aside before it is sent, and settled by what its answer says it
+  took. With no answer it stays set aside, and a plan laid out again tells what is left.
+- **Where money can be limited.** Only for a model of your router's whose price bounds what a call costs. Your sign-in
+  tells no price before a call, so there the tokens alone can be held.
+- **Lenses that share a reviewer,** asked as often, share its call under the lowest limit of any of them.
+- **Past a limit,** the lens reads "not reviewed" with what the call needs and what you allow. Your plan can finish
+  without it.
+
+#### Recipes
+
+A recipe fills in the pane for you: who reviews your rows, and which lens has a reviewer of its own. Nothing changes until
+you press Save, and you can change any of it before.
+
+| Recipe | Reviews your rows | Asked once per step |
+| --- | --- | --- |
+| everyday | Astra | nobody |
+| sensitive data | Opus | Cyber, for Security |
+| infrastructure | Astra | Opus, for Concurrency and Failures |
+| economy | Flash | nobody |
+| pre-release | Astra | Cyber for Security and Opus for Failures, each with limits |
+
+- **Which model a name means.** Astra, Cyber and Flash are the newest of their kind your router serves. Opus is your own
+  sign-in's, but your router's in pre-release, where money can be limited.
+- **Where your router lacks one,** the recipe says which, and picking it changes nothing.
+- **Your ticks are the picker's.** A recipe ticks no lens: a reviewer it names is asked only where you tick its lens as
+  you approve a plan.
+
 #### A model router
 
 A router is optional. It lets a model of another company review, or a Claude model on an API key of your own. frame-loop
@@ -125,6 +163,8 @@ a lens. It spends your own Claude usage, or your router's account where you pick
 - **Two calls at most for one model.** A call that fails, or gives no yes or no for every row, is made once more. Where
   Claude is then asked in place of the reviewer you chose, it has two calls as well.
 - **A lens adds no call** while the reviewer of your rows reviews it too, though that call then takes a little more.
+- **A reviewer asked once per step** makes one call for a piece, however often the piece is mended.
+- **Documents** take up to one call more for a piece that changes one, where you let the lenses read them.
 - **A piece checked by commands alone** takes no call, until you tick a lens beside Scope.
 - **A task takes no call of its own.** It stands by the pieces under it.
 - **Told after.** After each check, the turn's line and the band tell what it spent (see [checking](checking.md#n27)).
@@ -164,6 +204,10 @@ list --json` gives the plugin's folder as its `installPath`.
   session's own model, and `reviewer` alone prints who reviews now and who could.
 - **`hooks/hand.sh reviewer <lens> <model> <effort>`** does the same for one lens, as `reviewer security opus high`.
   `reviewer security scope` gives it back to the reviewer of your rows.
+- **How a lens's own reviewer is asked** follows the model there, as `once`, `reads 32000`, `writes 16000` or `usd 2`,
+  each as in the pane. What you leave out is every revision, or no limit.
+- **`hooks/hand.sh again`** lists the looks reviewers asked once per step have had, and `again <name> yes` gives one more,
+  as `/frame-loop again <name>` does.
 - **`hooks/hand.sh where`** names the project's machine folder.
 - **Approving and switching are the picker's and `/frame-loop`'s.** `hooks/hand.sh approve` and `switch`, which the
   band calls, write them too where you run them yourself, outside a call; frame-loop puts back a write of your ticks

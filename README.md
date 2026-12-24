@@ -101,6 +101,7 @@ The check is off in a project until you switch it on there. The switch is yours:
 | `/frame-loop on` | Switches the check on for this project. |
 | `/frame-loop off` | Switches it off: nothing is read, and nothing is sent to a model. |
 | `/frame-loop settings` | Opens a pane where you choose who reviews your rows and each lens: Opus until you do. |
+| `/frame-loop again` | Lists each look a reviewer asked once per step has had, and gives one more by its name. |
 | `/frame-loop` | Shows where things stand, and brings back a picker you closed or one that waits. |
 
 With the check off, the picker still opens and you still approve plans. Your commands and path rules still run, but

@@ -239,15 +239,20 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
 - **`space` ticks one,** as enter or a press does. One always stays ticked, since `/frame-loop off` is what stops every
   review.
 - **They ask nothing of you.** No lens needs a yes or keeps OK waiting, and OK keeps the ticks with your approval.
-- **What they cost** stands under them, as «2 model calls for each finished step». Who makes each call, and when a lens
-  adds one, is yours to set (see [setup](setup.md#a-reviewer-for-each-lens)).
+- **The last tick** lets the lenses you ticked read documents too (see [checking](checking.md#documents-for-the-lenses)).
+  It is off for each new plan.
+- **What they cost** stands under them, as «2 model calls for each finished step», with the most the whole plan can take.
+  Who makes each call, and when a lens adds one, is yours to set (see [setup](setup.md#a-reviewer-for-each-lens)).
+- **Whoever is asked once per step** is named right above OK, and in Lenses under its lens: what is sent to whom, who
+  pays, and your limits. Where the same reviewer sees each later version for another lens all the same, that line says so.
+- **A step in other words is a new one.** In a plan laid out again, it brings such a reviewer one look more, and the
+  picker counts those steps.
 - **Your next plan** opens with Scope, and with the other lenses as you left them last.
 - **Once a plan is approved** its ticks stay, until the agent brings it back with a change for you to approve. That
   picker opens with the plan's own ticks, and you can change them there too.
 - **They count from the next review.** A piece already reviewed is not reviewed again for a lens you tick later, until
   its work changes and it is declared done again.
-- **Where there is nothing to tick.** The picker shows no Lenses where you only close rows, change one check or take on
-  a plan approved elsewhere.
+- **Where there is nothing to tick.** The picker shows no Lenses where you only close rows or change one check.
 
 #### Questions about the plan itself
 
@@ -370,6 +375,8 @@ A plan in the frame file that no approval on this machine holds waits apart, so 
   «frame-loop: .frame/frame.json · 1 plan approved elsewhere · waiting · not checked here».
 - **Taken on in one press.** Ask the agent to take it on: the picker shows the plan as it stands, and one press makes
   it yours here, with nothing in the file changed. Its work is then carried, done and checked as any plan's.
+- **What a review looks for** is yours to tick there, as for any plan. A reviewer asked once per step needs your yes,
+  since nobody here knows what it was sent elsewhere, and a no leaves it out and takes the plan on all the same.
 - **Only as you saw it.** Where the plan changed in the file after the picker showed it, your press approves nothing.
   The picker then shows the plan as it stands now, for you to press again.
 

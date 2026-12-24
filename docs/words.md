@@ -57,7 +57,11 @@ How the work is held to the plan, and who tells what.
 - **A lens.** One thing a review looks for in a piece's change, ticked by you as you approve a plan: Scope, which is
   your plan's own rows, Security, Concurrency or Failures ([lenses](checking.md#lenses)).
 - **A finding.** The fault a lens beside Scope tells of, one at most for a piece, with the lines it rests on. It fails
-  nothing ([lenses](checking.md#lenses)).
+  nothing, and one in a document is a design finding ([documents](checking.md#documents-for-the-lenses)).
+- **Once per step.** How often a lens's own reviewer may be asked: one look at each piece, and never at its mend
+  ([one look](checking.md#a-reviewer-asked-once-per-step)).
+- **A recipe.** A set of reviewers the settings pane fills in for you, to change and save or not
+  ([recipes](setup.md#recipes)).
 - **The router.** A program of yours on this computer that sends a review to a model of another company, where you
   choose one ([a model router](setup.md#a-model-router)).
 - **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass and it holds
