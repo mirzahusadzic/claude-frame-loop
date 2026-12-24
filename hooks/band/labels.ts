@@ -102,10 +102,18 @@ export const LABELS = {
     back: 'back, nothing sent',
     groups: '1–{n}', // the digits of the tabs shown
     groupsMeans: 'groups',
+    space: 'space',
+    tick: 'tick or untick',
   },
   // The picker's groups, in their order, by the digit that shows each: what the person must answer and take on by
-  // approving, the work, what the session found, and the checks.
-  groups: { decide: 'Decide', work: 'Work', found: 'Found', checks: 'Checks' },
+  // approving, the work, what the session found, the checks, and what the reviews look for.
+  groups: { decide: 'Decide', work: 'Work', found: 'Found', checks: 'Checks', lenses: 'Lenses' },
+  // What a review looks for, a row each with its tick; how many model calls a finished step then takes; and why the
+  // last tick stays.
+  ticked: '[x]',
+  unticked: '[ ]',
+  lensCalls: 'model call{s} for each finished step',
+  lastLens: 'One stays ticked. /frame-loop off stops all reviews.',
   decideAsks: 'To answer',
   decideTakes: 'You take on by approving',
   help: [
@@ -118,6 +126,7 @@ export const LABELS = {
       'change, and on OK it builds it',
     'o  build it, once nothing is left to review',
     'd  the details of the row: its pieces, their parts and their checks',
+    'space  tick or untick what a review looks for, in the tab Lenses',
     'h  this list; h again closes it',
     'esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it',
   ],

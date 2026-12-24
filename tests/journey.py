@@ -209,6 +209,7 @@ class Band:
         elif got and got.get("id"):
             code, shown = self.run("show", got["id"])
             self.open = {"id": got["id"], "shown": shown["shown"], "items": len(shown["proposal"]["items"])}
+            self.open["lenses"] = ",".join(each["name"] for each in shown["lenses"] if each["on"])
         self.hook("PostToolUse", **given, tool_response={})
         return got
 
@@ -220,7 +221,8 @@ class Band:
     def approve(self):
         ticked = ",".join(str(n) for n in range(self.open["items"]))
         self.look()  # first, so no other hand's change goes into the word with it
-        code, said = self.run("approve", self.open["id"], "--ticked", ticked, "--shown", self.open["shown"])
+        lenses = ["--lenses", self.open["lenses"]] if self.open["lenses"] else []
+        code, said = self.run("approve", self.open["id"], "--ticked", ticked, "--shown", self.open["shown"], *lenses)
         self.keep(said)
         self.fresh, self.open = True, None
         self.prompt(said["said"], composer=False)  # the approval's sentence, which the band submits as a prompt

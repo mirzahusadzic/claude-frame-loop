@@ -100,7 +100,7 @@ test('show answers the plan by its own digest and the switch of the check it rea
   const digest = await shownNow(JSON.stringify(proposal))
   assert.ok(/^[0-9a-f]{64}$/.test(digest), digest) // as the Python side's sha256 of the bytes: no examination beside it
   assert.deepEqual(shownOf(ran({ proposal, shown: digest, check: 'on', settled: [] }), '1'),
-    { proposal: proposalOf(proposal, '1'), shown: digest, check: 'on', settled: [], leaves: [], beside: [], filters: [], reviewer: '' })
+    { proposal: proposalOf(proposal, '1'), shown: digest, check: 'on', settled: [], leaves: [], beside: [], filters: [], reviewer: '', lenses: [] })
   assert.equal(shownOf(ran({ proposal, shown: digest }), '1')?.check, 'off') // anything else: off
   assert.equal(shownOf(ran({ proposal }), '1'), null) // no digest: not shown
 })

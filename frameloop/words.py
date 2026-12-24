@@ -354,8 +354,8 @@ BLOCK_NONE_PASSED = "none of {total} {tasks} passed"  # no count of naught leads
 BLOCK_OPEN_HEAD = "{count} {tasks} open"
 BLOCK_OPEN_AGAIN_HEAD = "{count} {tasks} open again"
 BLOCK_SOME = "{n} of {total}"
-TASK, TASKS = "task", "tasks"
-PIECE, PIECES = "piece", "pieces"  # as the band counts the pieces that wait on the switch
+TASK = "task{s}"  # counted, as FILE and PIECE are: the `{s}` is what more than one takes
+PIECE = "piece{s}"  # as the band counts the pieces that wait on the switch
 BLOCK_TASK = "{n}  {words}"
 BLOCK_EXTRA_TASK = "{n}  Extra: {words}"
 STATE_SKIPPED = "skipped"
@@ -429,7 +429,7 @@ CARRIES_IDLE = FAULT.format(thing="«{words}»", reason="carried · nothing chan
 # outside them. Each file keeps the line it was first told by, as its turn's row keeps it.
 OUTSIDE_PLAN = "frame-loop · {n} {files} changed outside a task"
 NOT_LINKED = "frame-loop · {n} {files} changes weren’t linked to a task"
-FILE_ONE, FILE_MANY = "file", "files"
+FILE = "file{s}"
 UNDECLARED_HOW = "frame-loop ·" + NEXT_ACT.format(state=NOT_CARRIED, act=dict(NEXT_ACTS)[NOT_CARRIED])[1:]
 # A piece declared done whose files a later change touched, or whose checks did not all hold, in the block's words;
 # and the files two pieces or more changed.
@@ -597,7 +597,7 @@ NOW_TURN = "checking this turn's work"
 NOW_REVIEW = "reviewing {n} of {total}"  # the finished steps a turn's end asks about, one after another
 NOW_WAITING = "waiting · another turn's check runs"
 NOW_MESSAGE_WAITS = "your message goes in after the commands"  # a prompt of theirs waits for them, said beside
-NOW_COMMAND, NOW_COMMANDS = "running 1 command", "running {n} commands"  # the person's, at a turn's end
+NOW_COMMANDS = "running {n} command{s}"  # the person's, at a turn's end
 # A run the live file still holds whose process no longer runs it, as `line` tells it, for the band to show in
 # place of its own words for a run that ended without a word: stopped before it finished, as when its hook was
 # stopped at the person's interrupt, or past the limit its hook is ended at.
@@ -612,8 +612,7 @@ SECONDS = "{n} s"
 MINUTES = "{n} m"
 MINUTES_SECONDS = "{m} m {n} s"
 SPENT_TOKENS = "{tokens} tokens"
-SPENT_CALLS = "{n} model calls"
-SPENT_CALLS_ONE = "1 model call"
+SPENT_CALLS = "{n} model call{s}"
 SPENT_BOTH = "{calls}, {tokens}"
 BLOCK_SHARE = "  {step} · {spend}"  # under a block, what the review of each of its steps took
 THOUSANDS = "k"
@@ -1025,8 +1024,7 @@ TOLD = (
             CARRIES_IDLE,
             OUTSIDE_PLAN,
             NOT_LINKED,
-            FILE_ONE,
-            FILE_MANY,
+            FILE,
             CLOSE_WAY,
             AMEND_WAY,
             PIECE_LINE,
@@ -1053,9 +1051,7 @@ TOLD = (
             BLOCK_OPEN_AGAIN_HEAD,
             BLOCK_SOME,
             TASK,
-            TASKS,
             PIECE,
-            PIECES,
             EXITED,
             BLOCK_TASK,
             BLOCK_EXTRA_TASK,
@@ -1118,11 +1114,11 @@ TOLD = (
     ),
     (
         "While a check runs, for the band",
-        (NOW_TURN, NOW_REVIEW, NOW_WAITING, NOW_MESSAGE_WAITS) + (NOW_COMMAND, NOW_COMMANDS, NOW_STOPPED, NOW_PAST),
+        (NOW_TURN, NOW_REVIEW, NOW_WAITING, NOW_MESSAGE_WAITS) + (NOW_COMMANDS, NOW_STOPPED, NOW_PAST),
     ),
     (
         "As a check ends: what it spent, told once",
-        (TOOK_READING, SECONDS, MINUTES, MINUTES_SECONDS, SPENT_TOKENS, SPENT_CALLS, SPENT_CALLS_ONE, SPENT_BOTH)
+        (TOOK_READING, SECONDS, MINUTES, MINUTES_SECONDS, SPENT_TOKENS, SPENT_CALLS, SPENT_BOTH)
         + (THOUSANDS, MILLIONS),
     ),
     (
@@ -1624,7 +1620,7 @@ def broke(error: Exception, thing: str = "hook") -> str:
 
 
 def now_commands(n: int) -> str:
-    return NOW_COMMAND if n == 1 else NOW_COMMANDS.format(n=n)
+    return _many(n, NOW_COMMANDS).format(n=n)
 
 
 def tokens(n: int) -> str:
@@ -1647,7 +1643,7 @@ def now_review(n: int, total: int) -> str:
 def spent_said(spent_tokens: int, calls: int) -> str:
     """What was spent, in one piece: the model calls and their tokens in short, each where it is known; nothing where
     it is naught, as the band draws no naught."""
-    made = "" if not calls else SPENT_CALLS_ONE if calls == 1 else SPENT_CALLS.format(n=calls)
+    made = _many(calls, SPENT_CALLS).format(n=calls) if calls else ""
     used = SPENT_TOKENS.format(tokens=tokens(spent_tokens)) if spent_tokens else ""
     return SPENT_BOTH.format(calls=made, tokens=used) if made and used else made or used
 
@@ -1900,8 +1896,9 @@ def files_named(paths: list) -> str:
     return ", ".join(inert(path) for path in paths)
 
 
-def _one(n: int, one: str, many: str) -> str:
-    return one if n == 1 else many
+def _many(n: int, said: str) -> str:
+    """A counted text for `n`: its `{s}` is an s but for one."""
+    return said.replace("{s}", "" if n == 1 else "s")
 
 
 # How a task of the person's stands at a turn's end: its mark and its state, one word for one thing.
@@ -1998,17 +1995,17 @@ def _tasks_head(tasks: list) -> str:
     unseen = sum(1 for each in tasks if each[3] == "unreviewed")
     more = [f"{unseen} {STATE_NOT_REVIEWED}"] if unseen else []
     if closed:
-        settled = f"{BLOCK_SOME.format(n=passed + closed, total=total)} {_one(total, TASK, TASKS)} {SETTLED}"
+        settled = f"{BLOCK_SOME.format(n=passed + closed, total=total)} {_many(total, TASK)} {SETTLED}"
         parts = [settled, *([f"{passed} {FULFILLED}"] if passed else []), BLOCK_CLOSED.format(n=closed)]
-        parts += [open_head.format(count=len(opened), tasks=_one(len(opened), TASK, TASKS))] if said_open else []
+        parts += [open_head.format(count=len(opened), tasks=_many(len(opened), TASK))] if said_open else []
         return SEP.join([*parts, *more])
     if unseen and unseen == total:
-        return f"{BLOCK_SOME.format(n=unseen, total=total)} {_one(total, TASK, TASKS)} {STATE_NOT_REVIEWED}"
+        return f"{BLOCK_SOME.format(n=unseen, total=total)} {_many(total, TASK)} {STATE_NOT_REVIEWED}"
     if not said_open:
         counted = BLOCK_TASKS_HEAD if passed else BLOCK_NONE_PASSED
-        return SEP.join([counted.format(passed=passed, total=total, tasks=_one(total, TASK, TASKS)), *more])
+        return SEP.join([counted.format(passed=passed, total=total, tasks=_many(total, TASK)), *more])
     count = str(len(opened)) if len(opened) == total else BLOCK_SOME.format(n=len(opened), total=total)
-    return SEP.join([open_head.format(count=count, tasks=_one(total, TASK, TASKS)), *more])
+    return SEP.join([open_head.format(count=count, tasks=_many(total, TASK)), *more])
 
 
 def piece_reopened(said: str, paths: list[str]) -> str:
@@ -2023,24 +2020,22 @@ def pieces_overlap(said: list[str], paths: list[str]) -> str:
 def whole_replaced(files: int, pieces: int) -> str:
     """Files held whole that a turn's change passed from a passed piece to another piece's window, and the passed
     pieces that held them, counted, each noun in the singular where one."""
-    return WHOLE_REPLACED.format(
-        n=files, files=_one(files, FILE_ONE, FILE_MANY), m=pieces, pieces=_one(pieces, PIECE, PIECES)
-    )
+    return WHOLE_REPLACED.format(n=files, files=_many(files, FILE), m=pieces, pieces=_many(pieces, PIECE))
 
 
 def commands_wrote(n: int) -> str:
     """The files a check's commands wrote at a turn's end, counted: theirs, read by no check."""
-    return COMMANDS_WROTE.format(n=n, files=_one(n, FILE_ONE, FILE_MANY))
+    return COMMANDS_WROTE.format(n=n, files=_many(n, FILE))
 
 
 def outside_plan(n: int) -> str:
     """Files changed while no piece was carried, this turn's or from before it: not checked, and no piece's."""
-    return OUTSIDE_PLAN.format(n=n, files=_one(n, FILE_ONE, FILE_MANY))
+    return OUTSIDE_PLAN.format(n=n, files=_many(n, FILE))
 
 
 def not_linked(n: int) -> str:
     """Files changed while no piece was carried and a task of the plan stood open, likely its work: not linked to it."""
-    return NOT_LINKED.format(n=n, files=_one(n, f"{FILE_ONE}’s", f"{FILE_MANY}’"))
+    return NOT_LINKED.format(n=n, files=_many(n, FILE) + ("’s" if n == 1 else "’"))
 
 
 def shell_elsewhere(folder: str, project: str) -> str:

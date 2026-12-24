@@ -51,9 +51,11 @@ export type Proposal = {
 // session answers it and the picker is
 // closed; `details` the row whose details are open; `help` the list of keys; `aside` the picker closed by esc, the
 // proposal waiting; `writing` and `failed` the writer's run and its refusal.
-// The picker's groups, which 1 to 4 move between: what the person must answer and take on, the work, what was found,
-// and the checks.
-export type Group = 'decide' | 'work' | 'found' | 'checks'
+// The picker's groups, which 1 to 5 move between: what the person must answer and take on, the work, what was found,
+// the checks, and the lenses.
+export type Group = 'decide' | 'work' | 'found' | 'checks' | 'lenses'
+// What a review may look for, by its name: the question it asks, and whether the person ticked it.
+export type Lens = { name: string; asks: string; on: boolean }
 export type Open = {
   id: string
   proposal: Proposal
@@ -68,6 +70,10 @@ export type Open = {
   filters?: string[]
   // who reviews, who gets the code and who pays, where the person chose one; none where the default reviews
   reviewer?: string
+  // the lenses the person may tick for this plan, `scope`, its own rows, the first; none where the plan offers none
+  lenses?: Lens[]
+  // the person pressed the last tick left, which stays: the tab says so until they move
+  lastLens?: boolean
   // for a plan laid out again, the checks its plan held before and what it adds, revises and carries; none for a new plan
   revision?: Revision
   cursor: string

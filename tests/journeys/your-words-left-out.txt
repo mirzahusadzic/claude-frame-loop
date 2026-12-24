@@ -5,12 +5,12 @@ you type      Notes are listed in the order they came. Nothing is ever deleted.
 the session   lays the request out
 the session   proposes a plan that makes no task of the second sentence
 you see        frame-loop · pick · shop
-               ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1
+               ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1    5: Lenses 1
                To answer
                ❯ Your words: Nothing is ever deleted.                                 │ Review
                    ↳ Nothing here is planned for it. Leave it for later?              │
                  OK, build it
-               y: yes · n: no · enter change · 1–4 groups · h: help · esc close
+               y: yes · n: no · enter change · 1–5 groups · h: help · esc close
 
 you press     y
 you press     o

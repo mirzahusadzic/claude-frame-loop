@@ -415,7 +415,7 @@ class PieceStateTests(unittest.TestCase):
         tasks = [(1, False, TASK_ONE, "off", words.BLOCK_SKIPPED, []), (2, True, Q, "off", words.BLOCK_SKIPPED, [])]
         holds = [("The list tests pass.", "held", "make test", (), False)]
         head = words.pieces_block(spent, tasks, holds).splitlines()[0]
-        open_ = words.BLOCK_OPEN_HEAD.format(count=2, tasks=words.TASKS)
+        open_ = words.BLOCK_OPEN_HEAD.format(count=2, tasks="tasks")
         self.assertEqual(head, words.SEP.join([words.BLOCK_NAME, open_, words.BLOCK_SKIPPED]))  # never «none passed»
 
     def test_a_check_that_touched_six_paths_names_five_and_counts_the_rest(self):

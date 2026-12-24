@@ -265,7 +265,6 @@ PERSON = (
     "TOOK_READING",
     "SPENT_TOKENS",
     "SPENT_CALLS",
-    "SPENT_CALLS_ONE",
     "CHANGED_SINCE_SHOWN",
     "SWITCHED",
 )
@@ -388,6 +387,7 @@ STATES = ("not run", "last run", "still run", "closed by you", " · set ", "kept
 ADVICE_LISTS = {
     "Names: the rules a proposal's field keeps": "rules a model mends a ledger by, measured with the propose prompt",
     "Names: what each lens asks the model that reviews": "questions to a model, measured as they are",
+    "Names: what each lens looks for": "each lens as the person ticks it, by the question it answers",
 }
 # Each entry said after an act that needs an exception, by name, and why.
 FACT_EXCEPTIONS = {

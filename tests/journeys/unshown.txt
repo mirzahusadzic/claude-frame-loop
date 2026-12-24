@@ -111,8 +111,7 @@ UNAPPROVED_PROPOSALS · test_waiting.WaitingTests
 READING_LOCKED · test_judged.JudgedOnceTests
 CARRIES_IDLE · test_faults.DeclarationTests
 OUTSIDE_PLAN · test_wording.WordingTests
-FILE_ONE · test_pieces.DeclaredTests
-FILE_MANY · test_pieces.DeclaredTests
+FILE · unassigned
 PIECE_LINE · test_footprint.FootprintTests
 PIECES_OVERLAP · unassigned
 WHOLE_REPLACED · test_footprint.ReplacedTests
@@ -129,9 +128,7 @@ BLOCK_REOPENED · test_rest.PieceStateTests
 BLOCK_OPEN_AGAIN_HEAD · unassigned
 BLOCK_SOME · unassigned
 TASK · test_rest.RestTests
-TASKS · test_rest.RestTests
 PIECE · test_words.WordsTests
-PIECES · test_words.WordsTests
 BLOCK_TASK · test_rest.RestTests
 BLOCK_EXTRA_TASK · unassigned
 BLOCK_CLOSED · test_judged.OneTurnTests
@@ -212,7 +209,6 @@ RESTORED · test_word.WordTests
 NOW_REVIEW · test_now.TurnTests
 NOW_WAITING · test_now.EndTests
 NOW_MESSAGE_WAITS · test_check_seen.WaitingTests
-NOW_COMMANDS · test_now.TurnTests
 NOW_STOPPED · test_now.LeftBehindTests
 NOW_PAST · test_now.LeftBehindTests
 MINUTES · test_now.SpentTests
@@ -423,6 +419,9 @@ h · view.spec.ts › h lists every key, wrapped under its first word, and there
 esc · band.test.tsx › h opens the key list; h again closes it on the same mark, whose enter approves, the ring asked for after each drawing
 back, nothing sent · band.test.tsx › a line left open under a row as the keyboard leaves the pane closes, nothing sent, and asks no keys back
 1–{n} · view.spec.ts › the last line shows only the keys that act at the cursor, and all of them fit one row of 81 columns
+[x] · unassigned
+model call{s} for each finished step · unassigned
+One stays ticked. /frame-loop off stops all reviews. · unassigned
 ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end · the-groups
 a digit  show the tab of that number, as the bar counts the tabs that hold anything · the-groups
 n  no: marks the row under the cursor no; OK then sends the rows marked no back as your change, and builds nothing · view.spec.ts › the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n

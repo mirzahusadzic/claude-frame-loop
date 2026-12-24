@@ -7,13 +7,13 @@
 // Effects are data the shell carries out: run the writer, read a waiting proposal back, submit the approval's
 // sentence, bring the pane's ring to the cursor or its open line, or tell the session one proposal took another's
 // place. Enter on a row opens one line under it with the keyboard in it.
-import type { About, Group, Open, Picker, Proposal } from '../../types'
+import type { About, Group, Lens, Open, Picker, Proposal } from '../../types'
 import { approveArgs } from './frameloop'
 import { LABELS } from './labels'
 import { answerKey, bare, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isOffered, noesOf, openCursor, rowsOf, stopsOf, toReview } from './view'
 import type { RowView } from './view'
 
-type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; beside?: string[]; filters?: string[]; reviewer?: string; revision?: Open['revision'] }
+type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; beside?: string[]; filters?: string[]; reviewer?: string; lenses?: Lens[]; revision?: Open['revision'] }
 export type Event =
   | ({ type: 'proposed' } & Shown) // stored, read back
   | { type: 'lost'; id: string } // a waiting proposal that could not be read back
@@ -38,6 +38,7 @@ export type Event =
   | { type: 'help' }
   | { type: 'approve' } // o, or enter on OK
   | { type: 'no' } // n: no to the row under the cursor
+  | { type: 'tick' } // space, or enter: the lens under the cursor ticked, or no more
   | { type: 'aside' } // the pane gone: closed for now, the proposal waiting with its answers
   | { type: 'closed' } // the person's close of the pane, by esc, its mark or its key
   | { type: 'resume' } // /frame-loop: the picker again
@@ -89,11 +90,17 @@ const takes = (now: About, was: About): boolean =>
   (now.check === undefined || now.check === was.check) && (now.rows === undefined || now.rows.some(row => was.rows?.includes(row)))
 // Whether two proposals are plans apart: the session's answer to a change of one is never the other.
 const apart = (now: About, was: About): boolean => now.kind === 'piece' && was.kind === 'piece' && (now.plan ?? '') !== (was.plan ?? '')
+// The lenses offered now, each ticked as the person left it on screen: the ticks are theirs, whatever plan comes in the
+// place of the one they were looking at.
+const ticksKept = (now: Lens[], was: Lens[] = []): Lens[] => {
+  const next = now.map(l => ({ ...l, on: was.find(w => w.name === l.name)?.on ?? l.on }))
+  return next.some(l => l.on) ? next : now
+}
 // A proposal opened: its rows as they stand, each answered before answered yes, the cursor on the first left.
 const opened = (e: Shown, previous?: Open): Open => {
   const kept = previous && !previous.proposal.amend && !e.proposal.amend ? keptOf(previous) : []
   const o: Open = {
-    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.beside?.length ? { beside: e.beside } : {}), ...(e.filters?.length ? { filters: e.filters } : {}), ...(e.reviewer ? { reviewer: e.reviewer } : {}), ...(e.revision ? { revision: e.revision } : {}), cursor: '', answered: [], kept,
+    id: e.id, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? [], leaves: e.leaves ?? [], ...(e.beside?.length ? { beside: e.beside } : {}), ...(e.filters?.length ? { filters: e.filters } : {}), ...(e.reviewer ? { reviewer: e.reviewer } : {}), ...(e.lenses?.length ? { lenses: ticksKept(e.lenses, previous?.lenses) } : {}), ...(e.revision ? { revision: e.revision } : {}), cursor: '', answered: [], kept,
     changing: '', typed: '', changed: '', details: '', help: false, aside: false, writing: false, failed: '',
   }
   const answered = previous && previous.answered.includes('amend') && sameAmend(previous.proposal, o.proposal)
@@ -192,7 +199,7 @@ export const step = (s: Picker, e: Event): Step => {
     case 'reshown': {
       if (e.id !== o.id || o.writing) return same_ // under the writer nothing changes: the write tells what it found
       // `show` answers what the plan revises, so none given is none: what was shown before is dropped, never kept stale
-      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, beside: e.beside ?? o.beside, filters: e.filters ?? o.filters, reviewer: e.reviewer ?? o.reviewer, revision: e.revision }
+      const next: Open = { ...o, proposal: e.proposal, shown: e.shown, check: e.check, settled: e.settled ?? o.settled, leaves: e.leaves ?? o.leaves, beside: e.beside ?? o.beside, filters: e.filters ?? o.filters, reviewer: e.reviewer ?? o.reviewer, lenses: e.lenses ? ticksKept(e.lenses, o.lenses) : o.lenses, revision: e.revision }
       if (e.shown !== o.shown || ((o.proposal.amend || e.proposal.amend) && !sameAmend(o.proposal, e.proposal))) {
         const fresh = { ...next, kept: next.proposal.amend || o.proposal.amend ? [] : next.kept, declined: keptNoes(o, next), answered: [], changing: '', typed: '', details: '' }
         const answered = keptAnswers(fresh)
@@ -267,12 +274,12 @@ export const step = (s: Picker, e: Event): Step => {
   switch (e.type) {
     case 'move': { // round again at either end, so no move takes the keyboard out of the picker
       const at = Math.max(0, stops.indexOf(o.cursor))
-      return set({ cursor: stops[(at + e.by + stops.length) % stops.length] ?? o.cursor, changing: '', typed: '' }, ring)
+      return set({ cursor: stops[(at + e.by + stops.length) % stops.length] ?? o.cursor, changing: '', typed: '', lastLens: false }, ring)
     }
     case 'go':
-      return stops.includes(e.stop) ? set({ cursor: e.stop, changing: '', typed: '' }, ring) : same_
+      return stops.includes(e.stop) ? set({ cursor: e.stop, changing: '', typed: '', lastLens: false }, ring) : same_
     case 'focus': // the ring moved to a stop of its own; off the line, it closes, nothing sent
-      return stops.includes(e.stop) ? set({ cursor: e.stop, changing: '', typed: '' }) : same_
+      return stops.includes(e.stop) ? set({ cursor: e.stop, changing: '', typed: '', lastLens: !!o.lastLens && e.stop === o.cursor }) : same_
     case 'yes': {
       if (row?.status === 'No') return set({ declined: declinedOf(o).filter(id => id !== row.id) }, ring) // the no taken back
       if (row?.status !== 'Review') return same_
@@ -282,20 +289,27 @@ export const step = (s: Picker, e: Event): Step => {
       const at = e.stop && stops.includes(e.stop) ? e.stop : o.cursor
       if (at === 'ok') return isOffered(o) ? step(s, { type: 'approve' }) : early(o)
       if (!stops.includes(at)) return same_
+      if (groupOf(o) === 'lenses') return step({ ...s, open: { ...o, cursor: at } }, { type: 'tick' })
       return set({ cursor: at, changing: at, typed: '', help: false }, [{ kind: 'focus', key: INPUT }])
     }
     case 'group': { // the group shown, the cursor on its first row to answer, else its first row, else OK; a group
       // that holds nothing is not in the bar, and its digit does nothing
       if (!groupsOf(o).includes(e.to)) return same_
       const shown = { ...o, group: e.to }
-      return set({ group: e.to, cursor: firstCursor(shown), details: '', changing: '', typed: '' }, ring)
+      return set({ group: e.to, cursor: firstCursor(shown), details: '', changing: '', typed: '', lastLens: false }, ring)
     }
     case 'details': // a row's details
       return stops.includes(o.cursor) && o.cursor !== 'ok' ? set({ details: o.details === o.cursor ? '' : o.cursor }, ring) : same_
     case 'help':
       return set({ help: !o.help }, ring)
+    case 'tick': { // the last one ticked stays, as a plan with none would read as one with nothing to look for
+      const lens = groupOf(o) === 'lenses' ? row?.lens : undefined
+      const lenses = (o.lenses ?? []).map(l => (l.name === lens ? { ...l, on: !l.on } : l))
+      if (!lens) return same_
+      return lenses.some(l => l.on) ? set({ lenses, lastLens: false }, ring) : set({ lastLens: true }, ring)
+    }
     case 'no': { // n: no to the row under the cursor, any but what was found; OK then sends the noes back
-      if (!row || groupOf(o) === 'found' || row.status === 'No') return same_
+      if (!row || row.lens || groupOf(o) === 'found' || row.status === 'No') return same_
       const declined = [...declinedOf(o), row.id]
       return row.filters ? onward({ declined }, row.id) : set({ declined }, ring) // a no to Git filters is an answer too
     }
@@ -324,10 +338,12 @@ const KEYS: Record<string, Event> = { y: { type: 'yes' }, n: { type: 'no' }, d: 
 export const paneKey = (s: Picker, key: string, since = Infinity): Event | null => {
   const o = s.open, k = key.toLowerCase()
   if (!o || o.aside || o.changed || o.changing) return null
-  const at = /^[1-4]$/.test(k) ? groupsOf(o)[Number(k) - 1] : undefined
-  if (!(k in KEYS) && !/^[1-4]$/.test(k)) return null
+  const digit = /^[1-5]$/.test(k)
+  const at = digit ? groupsOf(o)[Number(k) - 1] : undefined
+  const space = (k === ' ' || k === 'space') && groupOf(o) === 'lenses' // elsewhere it starts a line at the prompt
+  if (!(k in KEYS) && !digit && !space) return null
   if (o.writing || (o.help && k !== 'h') || (k === 'o' && since < TYPING_MS)) return { type: 'none' }
-  return KEYS[k] ?? (at ? { type: 'group', to: at } : { type: 'none' })
+  return KEYS[k] ?? (space ? { type: 'tick' } : at ? { type: 'group', to: at } : { type: 'none' })
 }
 
 // What the session is told beside the person's approval, in their voice: each question they said yes to, under its

@@ -2,7 +2,7 @@
 // row, each stop's lines as one Button of the host's, which its ring walks; where the whole is taller than the pane's
 // body, `fit` keeps the header and the last line and windows the rest around the cursor. Every state is told by words
 // and glyphs alone; a tone only repeats them (`plain` is the screen with every tone taken away).
-import type { Found, Group, Hold, Item, Open, Proposal } from '../../types'
+import type { Found, Group, Hold, Item, Lens, Open, Proposal } from '../../types'
 import { cells, cellsOf, chars, padTo, tailIn } from './cells'
 import { LABELS, many } from './labels'
 
@@ -29,7 +29,7 @@ export type Tone = 'accent' | 'dim' | 'bold'
 export type Seg = { text: string; tone?: Tone; cursor?: true }
 export type LineKind =
   | 'head' | 'unapproved' | 'reason' | 'blank' | 'table' | 'row' | 'note' | 'detail'
-  | 'input' | 'typed' | 'ok' | 'writer' | 'more' | 'groups' | 'heading' | 'reviewer'
+  | 'input' | 'typed' | 'ok' | 'writer' | 'more' | 'groups' | 'heading' | 'reviewer' | 'lens'
 // A key of the last line: those with a hotkey the shell draws as the host's Buttons, the rest as text.
 export type Key = { key: string; means: string; hotkey?: string }
 
@@ -48,6 +48,7 @@ export type RowView = {
   read?: true // work with no check, asked whether reading the change is enough for it
   later?: string // what the person asked for that nothing here is planned for, left for later at their yes
   own?: string // its own words, where the picker puts words of its own around them: what a yes or a no to it tells
+  lens?: string // the lens this row ticks, by its name
   of?: string // the words of the row a question of the session's own is about: two may be asked in the same words
 }
 
@@ -221,7 +222,7 @@ export const bare = (r: RowView): string => (r.id.startsWith('c') ? r.text.repla
 // The picker's groups, in their order, each shown by its digit, 1 up to the tabs shown, as a terminal's numbered tabs,
 // since the host gives a pane no left or right key. Decide opens first: only what the person must answer, and what
 // they take on by approving.
-export const GROUPS: readonly Group[] = ['decide', 'work', 'found', 'checks']
+export const GROUPS: readonly Group[] = ['decide', 'work', 'found', 'checks', 'lenses']
 // The group shown: Decide where none was chosen, or where the one chosen holds nothing now.
 export const groupOf = (o: Open): Group => (o.group && o.group !== 'decide' && groupRows(o, o.group).length ? o.group : 'decide')
 // A risk the person takes, which they answer yes as any question, drawn under «You take on by approving».
@@ -235,7 +236,8 @@ const takes = (r: RowView) => !!r.split || isRisk(r) || isLeave(r) || !!r.beside
 // approved without a task seen.
 export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => r.status === 'Review') ? 'decide' : 'work')
 // The rows of a group: in Decide each that asks; in Work each task and piece; in Found each thing the session found;
-// in Checks each check, its command or paths under its details.
+// in Checks each check, its command or paths under its details; in Lenses each lens with its tick, its name and what it
+// asks, in a column each.
 export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   const p = o.proposal
   if (p.amend && g !== 'decide') return [] // an amend is its one row in Decide: nothing else of the plan changes
@@ -245,6 +247,14 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   }
   if (g === 'work') return rowsOf(o).filter(r => /^[cw]\d+$/.test(r.id))
   const plain = (id: string, text: string, details: string[] = []): RowView => ({ id, text, status: '', notes: [], details, hang: 2 })
+  if (g === 'lenses') {
+    const all = o.lenses ?? []
+    const wide = Math.max(0, ...all.map(l => cells(nameOf(l))))
+    return all.map((l, i) => ({
+      ...plain(`l${i}`, `${l.on ? LABELS.ticked : LABELS.unticked} ${nameOf(l)}${padTo(nameOf(l), wide)}   ${shown(l.asks)}`),
+      lens: l.name, hang: cells(LABELS.ticked) + wide + 4,
+    }))
+  }
   if (g === 'found') { // no kind word, as the group says it, but for what the person said; the files under d whole
     return p.found.map((f, i) => ({
       ...plain(`f${i}`, `${theirs(p, f) ? LABELS.yourWords : ''}${shown(f.words)}`, f.paths.map(shown)),
@@ -256,12 +266,15 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
     : `${h.byCommand ? LABELS.detailCommand : ''}${shown(h.detail)}`]), notes: beforeOf(o, h),
   ...(declinedOf(o).includes(`h${i}`) ? { status: 'No' as const } : {}) }))
 }
+// A lens by its name, as the row says it.
+const nameOf = (l: Lens): string => shown(`${l.name.charAt(0).toUpperCase()}${l.name.slice(1)}`)
 // The number the bar gives a group: Decide what is left to answer, falling as the person answers; Work its pieces, an
-// extra one among them; the others their rows.
+// extra one among them; Lenses those ticked; the others their rows.
 export const groupCount = (o: Open, g: Group): number =>
   g === 'decide' ? groupRows(o, g).filter(r => r.status === 'Review').length
     : g === 'work' ? groupRows(o, g).filter(r => r.id.startsWith('w') || r.text.includes(LABELS.extra)).length
-      : groupRows(o, g).length
+      : g === 'lenses' ? (o.lenses ?? []).filter(l => l.on).length
+        : groupRows(o, g).length
 // The groups the bar holds, in their one order: Decide always, as OK stands there; each other only where it holds a row.
 export const groupsOf = (o: Open): Group[] => GROUPS.filter(g => g === 'decide' || groupRows(o, g).length > 0)
 
@@ -387,6 +400,7 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   if (o.cursor === 'ok') return [...build, ...(offered ? [{ key: LABELS.keys.enter, means: LABELS.keys.build }] : []), ...tail]
   const enter = (means: string): Key => ({ key: LABELS.keys.enter, means })
   const row = groupRows(o).find(r => r.id === o.cursor)
+  if (row?.lens) return [{ key: LABELS.keys.space, means: LABELS.keys.tick }, ...build, ...tail] // it takes no yes, no nor words
   const review = row?.status === 'Review'
   const yes: Key[] = review ? [{ key: 'y', means: LABELS.yes.toLowerCase(), hotkey: 'y' }] : []
   // n says no to any row but what was found, which is read by no one; y takes a no back
@@ -554,6 +568,10 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
       }
     }
     input(r.id)
+  }
+  if (shownGroup === 'lenses') { // what the ticks cost, counted as they are set, and why the last one stays
+    lines.push({ kind: 'lens', segs: [{ text: `   ${many(1, LABELS.lensCalls)}`, tone: 'dim' }] })
+    if (o.lastLens) lines.push({ kind: 'lens', segs: [{ text: `   ${LABELS.lastLens}` }] })
   }
   if (okShown(o)) {
     const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : noesOf(o).length ? LABELS.okDecline : LABELS.ok

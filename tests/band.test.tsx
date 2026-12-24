@@ -71,6 +71,7 @@ type Given = {
   locked?: number // this many looks with a word are refused, as a hook's write holds the watch's lock a moment
   router?: string // why the person’s router offers no model, nothing where it does
   refuses?: boolean // a choice of who reviews is refused for good, as inside a hook
+  lenses?: Record<string, unknown>[] // what the reviews of a plan may look for, as `show` answers it
 }
 // Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
 const pause = (ms: number) => new Promise<void>(done => (globalThis as any).setTimeout(done, ms))
@@ -155,7 +156,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
-      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [], reviewer: named(seen.reviewer) })
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [], reviewer: named(seen.reviewer), lenses: given.lenses ?? [] })
     }
     if (verb === 'approve') {
       if ((given.beside?.length ?? 0) > (args.includes('--beside') ? Number(args.at(-1)) : 0)) return ok({ written: [], approved: 0, said: 'The frame is full.' }, 1)
@@ -434,6 +435,32 @@ test('with the check off the picker opens at once, says so, and OK approves the 
   await shown_.ui.unmount()
   await clock.advance(CLOSING_SECONDS * 1000) // its time drawn: gone, with no prompt since
   expect((await peek($)).text).toBe('')
+})
+
+test('the lenses are ticked in a tab of their own, and go with the approval', async ($, on) => {
+  const lenses = [
+    { name: 'scope', asks: 'does it do what your plan says', on: true }, { name: 'security', asks: 'can it harm, or leak user data', on: false },
+    { name: 'failures', asks: 'old data, or stopping halfway', on: false },
+  ]
+  const { seen, propose, clock } = await world($, on, { lenses })
+  await propose(QUIET)
+  const first = await pane($)
+  await first.ui.press({ key: 'group-lenses' })
+  await clock.settle()
+  await first.ui.unmount()
+  const tab = await pane($)
+  expect(tab.lines.join('\n')).toContain('[ ] Security')
+  await tab.ui.press({ key: 'l1' })
+  await clock.settle()
+  await tab.ui.unmount()
+  const ticked = await pane($)
+  expect(ticked.lines.join('\n')).toContain('[x] Security')
+  expect(ticked.lines.join('\n')).toContain('Lenses 2')
+  await ticked.ui.press({ key: 'key-o' })
+  await clock.settle()
+  await ticked.ui.unmount()
+  const ran = seen.ran.find(a => a[1] === 'approve')!
+  expect(ran.slice(-2)).toEqual(['--lenses', 'scope,security'])
 })
 
 // An amend of the plan: its one seen check given way to a command, as `amend` keeps it beside the plan it rebuilds.

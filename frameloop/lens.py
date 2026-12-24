@@ -16,7 +16,7 @@ from frameloop import words
 
 SCOPE = "scope"  # the review of the plan's own rows, a tick like the others
 NAMES = tuple(words.LENSES)  # every other lens, in the order they are asked and told
-OFFERED = NAMES  # those the person may tick, each having passed its test
+OFFERED = ("security", "concurrency", "failures")  # those the person may tick, each having passed its test
 START = (SCOPE,)  # what is ticked until the person says otherwise
 MORE_TOKENS = 300  # what an answer may be longer for each lens
 ENTRY = {

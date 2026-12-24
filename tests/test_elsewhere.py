@@ -258,7 +258,7 @@ class HandOverTests(unittest.TestCase):
         retired_elsewhere(scene, mine)
         approved_there(self, scene)
         told = scene.person(lambda: scene.write("list.py", "notes = sorted(notes)\n"))
-        self.assertNotIn(words.BLOCK_NONE_PASSED.format(total=0, tasks=words.TASKS), told)
+        self.assertNotIn(words.BLOCK_NONE_PASSED.format(total=0, tasks="tasks"), told)
 
 
 class RetiredReadTests(unittest.TestCase):

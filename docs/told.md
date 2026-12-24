@@ -218,8 +218,7 @@ lock held
 frame-loop: «{words}» · carried · nothing changed
 frame-loop · {n} {files} changed outside a task
 frame-loop · {n} {files} changes weren’t linked to a task
-file
-files
+file{s}
 frame-loop: «{words}» · {state}
 frame-loop: «{words}» · to check it by a command, amend target {handle}
 frame-loop: piece «{words}» · {state} · {why}
@@ -254,10 +253,8 @@ none of {total} {tasks} passed
 {count} {tasks} open
 {count} {tasks} open again
 {n} of {total}
-task
-tasks
-piece
-pieces
+task{s}
+piece{s}
 exit {code}
 {n}  {words}
 {n}  Extra: {words}
@@ -396,8 +393,7 @@ checking this turn's work
 reviewing {n} of {total}
 waiting · another turn's check runs
 your message goes in after the commands
-running 1 command
-running {n} commands
+running {n} command{s}
 stopped before it finished
 ran past its time limit
 ````
@@ -410,8 +406,7 @@ the check took {took} for {spend}
 {n} m
 {m} m {n} s
 {tokens} tokens
-{n} model calls
-1 model call
+{n} model call{s}
 {calls}, {tokens}
 k
 m
@@ -716,10 +711,16 @@ close
 back, nothing sent
 1–{n}
 groups
+space
+tick or untick
 Decide
 Work
 Found
 Checks
+Lenses
+[x]
+model call{s} for each finished step
+One stays ticked. /frame-loop off stops all reviews.
 To answer
 You take on by approving
 ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end
@@ -730,6 +731,7 @@ n  no: marks the row under the cursor no; OK then sends the rows marked no back 
 enter  open a line under the row; enter in the empty line confirms a row under review, words send your change, and on OK it builds it
 o  build it, once nothing is left to review
 d  the details of the row: its pieces, their parts and their checks
+space  tick or untick what a review looks for, in the tab Lenses
 h  this list; h again closes it
 esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it
 a plan waits

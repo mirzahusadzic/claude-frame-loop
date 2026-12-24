@@ -704,10 +704,10 @@ How a plan is laid out in the pane, row by row, and what its rows ask.
 - **A plan as the person reads it.** A row a task, each piece under it, then each question a part puts (`view.rowsOf`); a piece resting on nothing asked is extra. The rows are built indexed by task, never tasks times pieces.
 - **A rest chain is walked once.** `frameloop.restingOn` keeps the first row above a single-successor chain, so later parts that enter it read the answer already found rather than walk the chain again.
 - **Where it opens.** On Decide where anything asks, else on Work with the cursor on OK (`view.firstGroup`, `view.openCursor`), so no plan is approved with no task seen, and one enter builds it.
-- **In four groups.** `view.groupRows` puts Decide, Work, Found and Checks in that order, the digits counting up the tabs shown with no gap, and Decide draws OK, as every group does once nothing is left to answer (`view.okShown`). The bar leaves out an empty group (`view.groupsOf`).
+- **In five groups.** `view.groupRows` puts Decide, Work, Found, Checks and Lenses in that order, the digits counting up the tabs shown with no gap, and Decide draws OK, as every group does once nothing is left to answer (`view.okShown`). The bar leaves out an empty group (`view.groupsOf`).
 - **Layer, role, provenance and status** decide no state, and the picker shows none of them. A row's tick covers its labels all the same (`claims.claim_tick`), so another hand's change to one unticks the row.
 - **What was found** stands in Found alone, and under `d` of each row that rests on it (`frameloop.proposalOf`). A declared item no task or work rests on, through what else was found too, asks whether to leave it for later, led by `Your words: ` only where its words stand whole in the request (`view.theirs`).
-- **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work and the rows elsewhere, with no naught (`view.groupCount`), and the closing line the tasks (`view.tasksOf`).
+- **Its counts.** The bar counts what is left to answer in Decide, the pieces in Work, the ticks in Lenses and the rows elsewhere, with no naught (`view.groupCount`), and the closing line the tasks (`view.tasksOf`).
 - **Answers kept.** A proposal that takes another's place keeps each `Yes` of that one alone, and each row marked no, whose words and question stand, without the picker's number in its key (`picker.keptKeys`, `keptNoes`). Rows that say the same are told apart by their place and their count, and an amend keeps either only of the same amend.
 - **A plan laid out again.** The rows whose words it leaves out, whatever has their ids now, ask one yes in Decide, a check whose words stay with what it ran (`view.rowsOf`, `proposal.leaving`). The header counts what it adds, revises and carries, and Checks marks a check the plan held in the same words Kept or with the one it replaces (`proposal.revision`, `view.beforeOf`).
 - **One line under a row.** Enter opens one `Input` (`Open.changing`): an empty Enter on a row under review answers yes, words go through the band's own submit, and esc or the ring moved off sends nothing.
@@ -730,6 +730,9 @@ How proposals wait, how one closes, and what the session and the band's line say
 What the picker does with each key the pane hears, and when OK builds.
 
 - **A row marked no.** n marks any row but what was found No (`declined`), and y takes it back. OK then submits the rows marked no, each in its own words alone, as the person's change, and builds nothing (`picker.declineText`, the band's `sendDeclined`), and a plan sent again about such a row is read as a fresh one (`__main__._fresh`).
+- **The lenses,** a row each with its tick, take no yes, no nor words, and never keep OK waiting; the tab says how many
+  calls a finished step takes. Space or a press ticks one, and the last tick stays (`Open.lastLens`).
+- **The ticks are the person's,** so they stay on screen whatever plan takes the open one's place (`picker.ticksKept`).
 - **An early OK** builds nothing while rows are still to answer, and how many are left stands under it until none is (`picker.ts`'s `early`, `LABELS.okLeft`).
 - **Its keys in every state.** The band's `ui.key` hook takes each of the picker's keys while the pane holds them and no change line is open (`picker.paneKey`). So one pressed while no Button draws it never hands the keys to the host's prompt.
 - **An o inside a word** does nothing, where it comes within `TYPING_MS` of another letter, so a word begun in the pane by mistake never approves a plan.
