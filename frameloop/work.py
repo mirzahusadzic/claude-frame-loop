@@ -179,14 +179,16 @@ def _spawn(
     return (None, b"") if halted else (child.returncode, out)
 
 
-def ask(command: list, cwd: Path, seconds: float, given: Optional[bytes] = None) -> tuple[Optional[int], bytes]:
+def ask(
+    command: list, cwd: Path, seconds: float, given: Optional[bytes] = None, more: Optional[dict] = None
+) -> tuple[Optional[int], bytes]:
     """A call to a model, run as git is and its output kept: no exit code where it did not finish in time or could not
     be started. Inside a run the person switched off, none is started, and one under way is stopped: no exit code
-    either, and `now.halted` says why."""
+    either, and `now.halted` says why. `more` goes into its environment beside what is there."""
     if now.halted():
         return None, b""
     try:
-        return _spawn(command, cwd, seconds, None, given, stoppable=True)
+        return _spawn(command, cwd, seconds, {**os.environ, **more} if more else None, given, stoppable=True)
     except GitMissing:
         return None, b""
 

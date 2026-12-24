@@ -53,9 +53,10 @@ PROPOSALS, LIVE, SESSIONS = "proposals", "live", "sessions"
 REVIEWS = "reviews"  # each finished step's review, by the step's address, a plan's own under its digest
 HISTORY = "recoil-v1.json"  # the newest outcomes for Crossings, by ids and labels: another shape takes another name
 ADDRESSES = "addresses.json"  # each done's address by the release before and this one, by the inputs that made them
+ATTEMPTS = "attempts.json"  # each time a lens's own reviewer was asked once at a step (`once`)
 SESSION_PROJECTS = 8  # the projects a session's record keeps, latest last
 ADDRESSES_KEEP = 4096  # the address pairs addresses.json keeps, newest last
-WATCHED = (approval.FILE, SWITCH, FILTERS, REVIEWER, LENSES, READINGS, LOG, LAST, SNAPSHOTS, STARTS)
+WATCHED = (approval.FILE, SWITCH, FILTERS, REVIEWER, LENSES, ATTEMPTS, READINGS, LOG, LAST, SNAPSHOTS, STARTS)
 OUTCOMES = ("rests", "gap", "silent", "doubt", "unread")
 RISES = ("failed", "late", "unstarted", "spent", "unknown")  # results that keep a check's place open until it holds
 LENS_BYTES = 64 << 10  # past what the plans of a full frame could tick
@@ -916,10 +917,10 @@ def _plan_digest(name: str) -> Optional[str]:
 
 def _hashes(where: Path, project: Path, plans=None) -> dict[str, str]:
     """The state of each file the watch keeps, by its path: the ticks, the switch, filter trust, the reviewer
-    named, the lenses ticked, the readings, the log, the last results, the snapshots and the starts (WATCHED); every
-    proposal, review and live file; each other plan's own readings and reviews; and every frame file of the project.
-    With plans given, only those plans' own records beside the flat ones; with none given, every own record on
-    disk."""
+    named, the lenses ticked, the attempts, the readings, the log, the last results, the snapshots and the starts
+    (WATCHED); every proposal, review and live file; each other plan's own readings and reviews; and every frame file
+    of the project. With plans given, only those plans' own records beside the flat ones; with none given, every own
+    record on disk."""
     joined = plans is None or "" in plans
     found = {name: _digest(where / name) for name in WATCHED if name != READINGS or joined}
     folders = (PROPOSALS, LIVE, *((REVIEWS,) if joined else ()))

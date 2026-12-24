@@ -851,6 +851,10 @@ REVIEWERS = {
     "every": "every revision",
     "once": "once per step",
 }
+# Why a lens's own reviewer that is asked once per step was not asked, or not asked again.
+ONCE = {
+    "unsure": "the record of who was asked is changed or gone",
+}
 REVIEWER_OWN = "code to Anthropic · your Claude sign-in pays"
 REVIEWER_ROUTED = "code to {who} · your router pays"
 ON = "on"
@@ -1187,6 +1191,7 @@ TOLD = (
     ),
     ("Names: why approve writes nothing", tuple(APPROVE_WHY.values())),
     ("Names: who reviews", tuple(REVIEWERS.values())),
+    ("Names: why a reviewer asked once per step was not asked", tuple(ONCE.values())),
     ("Names: what each lens looks for", tuple(LENS_ASKS.values())),
     ("Names: what each lens asks the model that reviews", tuple(LENSES.values())),
     ("Names: why the person's own hand is refused", tuple(HAND_WHY.values())),

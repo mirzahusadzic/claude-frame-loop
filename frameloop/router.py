@@ -34,6 +34,7 @@ ERROR_BYTES = 64 << 10
 DENY = "deny"  # the router's data policy that keeps a request off every model and endpoint that trains on it
 CLAUDE = "anthropic/"  # a Claude model on the person's own API key
 ENDS = ("response.completed", "response.incomplete", "response.failed")
+UNSENT = ("missing", "away")  # why no request ever left this computer: no token for it, or nobody at its port
 AGAIN = ("server_error", "schema_enforcement_failed")  # failures of a stream that asking again may mend
 DIAGNOSTIC = re.compile(
     r"\[router\sdiagnostic\]"
@@ -150,9 +151,10 @@ def served(home: Path) -> tuple[list, Optional[str]]:
     return names, None if names else "failed"
 
 
-def order(home: Path, named: Named, asked: dict, seconds: float) -> bytes:
-    """What the child is told on its input: where the router is, the model named, and the review's own request."""
-    said = {name: asked[name] for name in ("instructions", "prompt", "schema")}
+def order(home: Path, named: Named, asked: dict, seconds: float, once: bool = False) -> bytes:
+    """What the child is told on its input: where the router is, the model named, and the review's own request, and
+    whether it may go out `once` alone."""
+    said = {**{name: asked[name] for name in ("instructions", "prompt", "schema")}, "once": once}
     return json.dumps({"home": str(home), "port": PORT, "seconds": seconds, **named._asdict(), **said}).encode("utf-8")
 
 
@@ -176,8 +178,9 @@ def body(given: dict) -> dict:
 
 def headers(given: dict, held: str) -> dict:
     """What tells the router how to send it: never to a model or an endpoint that trains on it, with no cache of its
-    own, saying who answered; and a Claude model on the person's own API key goes to no other provider."""
-    stays = {"X-Codex-Router-Fallback": "none"} if given["model"].startswith(CLAUDE) else {}
+    own, saying who answered; and a Claude model on the person's own API key goes to no other provider, nor does a
+    request that may go out once alone."""
+    stays = {"X-Codex-Router-Fallback": "none"} if given.get("once") or given["model"].startswith(CLAUDE) else {}
     return {
         "Content-Type": "application/json",
         "X-Codex-Router-Token": held,

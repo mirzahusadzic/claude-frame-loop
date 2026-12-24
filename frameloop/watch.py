@@ -576,6 +576,15 @@ def own(where: Path, name: str, data: Optional[bytes] = None, strict: bool = Fal
     return found is not None and held[CONTENT].get(name) == found
 
 
+def as_left(where: Path, name: str, data: Optional[bytes]) -> bool:
+    """Whether a record is as the hooks' own writes left it: the very bytes of the last, or, with `data` None, not there
+    where none ever wrote it. One gone since, one another hand wrote and one with no sound watch beside it is not."""
+    event = _EVENT.get()
+    held, how = event.read(where) if event is not None else _read(where)
+    left = held.get(CONTENT, {}).get(name) if how == "ok" else None
+    return how == "ok" and left == (None if data is None else hashlib.sha256(data).hexdigest())
+
+
 def _answered_since(held: dict, answer: str, of: Optional[str], given: float) -> bool:
     """Whether the person's own hand wrote this answer, by its file and the lens it is `of`, in one they gave after
     `given`: by when they gave it, where it waited, else by when it was written."""
@@ -605,9 +614,10 @@ def switched_since(where: Path, at) -> bool:
 
 
 def _bytes_kept(name: str) -> bool:
-    """Whether the watch keeps the bytes a hook's write of this record left: a review, the addresses, the index, a
-    reading of an older release, holds.json, the chain's head, a session file and the history for Crossings."""
+    """Whether the watch keeps the bytes a hook's write of this record left: a review, the attempts, the addresses, the
+    index, a reading of an older release, holds.json, the chain's head, a session file and the history for Crossings."""
     return name in (
+        machine.ATTEMPTS,
         machine.HISTORY,
         machine.ADDRESSES,
         machine.INDEX,
