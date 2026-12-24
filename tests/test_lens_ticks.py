@@ -194,7 +194,7 @@ class LensReviewTests(unittest.TestCase):
         out, _ = ends(scene)
         (sent,) = self.asked(scene)
         self.assertEqual((sent["context"], "items" in sent, self.ids(sent)), ([SORTED, LISTED], False, [ONE]))
-        self.assertEqual(states(scene)[KEEPS], "unreviewed")
+        self.assertEqual(states(scene)[KEEPS], "skipped")
         self.assertNotIn("decision", out)  # it holds the turn no more than a step no review could answer for
         scene.done(KEEPS)
         ends(scene)

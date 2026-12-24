@@ -38,6 +38,8 @@ test('at rest in a plan, the tasks: those passed of all, and those open always s
   assert.equal(plan({ fulfilled: 1, unreviewed: 1 }, { passed: 1, total: 2, pieces: 0 }), 'frame-loop · 1 of 2 tasks passed · 1 not reviewed')
   assert.equal(plan({ open: 1, unreviewed: 1 }, { passed: 0, total: 2, pieces: 0 }), 'frame-loop · 1 task open · 1 not reviewed')
   assert.equal(plan({ unreviewed: 1 }, { passed: 0, total: 1, pieces: 0 }), 'frame-loop · 1 of 1 task not reviewed')
+  assert.equal(plan({ skipped: 2 }, { passed: 0, total: 2, pieces: 0 }), 'frame-loop · 2 of 2 tasks skipped')
+  assert.equal(plan({ fulfilled: 1, unreviewed: 1, skipped: 2 }, { passed: 1, total: 4, pieces: 0 }), 'frame-loop · 1 of 4 tasks passed · 1 not reviewed · 2 skipped')
   assert.equal(plan({ fulfilled: 1, rest: 1, unreviewed: 1 }, { passed: 1, total: 3, pieces: 0 }), 'frame-loop · 2 of 3 tasks settled · 1 passed · 1 closed by you · 1 not reviewed')
   for (const drawn of [plan({ open: 1, fulfilled: 1 }, { passed: 4, total: 5, pieces: 1 }), plan({ open: 2 }, null, { flags: { off: 2 } })])
     assert.doesNotMatch(drawn, /\bpieces?\b|\bparts?\b/)
@@ -120,7 +122,7 @@ test('a command answer leaves out the name the host puts before it, and only at 
 
 test('a count that is not a count reads as naught; a line with a break stays one line', () => {
   const l = lineOf(live('one\ntwo\u001b[31m', { open: '3', fulfilled: -2, rest: 1.7 }, { flags: { outside: 'x', off: Infinity } }))
-  assert.deepEqual([l.line, l.counts, l.flags], ['one ⏎ two�[31m', [0, 0, 1, 0], [0, 0, 0, 0, 0, 0, 0, 0]])
+  assert.deepEqual([l.line, l.counts, l.flags], ['one ⏎ two�[31m', [0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0]])
 })
 
 test('while a run goes on: a spinner frame that moves each second, what runs, what it spent so far and its seconds', () => {

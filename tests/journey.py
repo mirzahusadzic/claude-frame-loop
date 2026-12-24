@@ -27,7 +27,7 @@ from unittest import mock
 
 from scene import ROOT, Scene, by_command, declared, entry, lay, on_item
 
-from frameloop import claims, ledger, machine, proposal, steps, words
+from frameloop import claims, ledger, lens, machine, proposal, steps, words
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from told import band as told_band  # noqa: E402  (scripts/ on the path first)
@@ -47,7 +47,9 @@ TOOK = re.compile(
     "("
     + "|".join(
         (
-            re.escape(words.BLOCK_TASKS_HEAD.split("{tasks}")[1]) + r"(?: · \d+ not reviewed)?" + re.escape(words.SEP),
+            re.escape(words.BLOCK_TASKS_HEAD.split("{tasks}")[1])
+            + r"(?: · \d+ (?:not reviewed|skipped))*"
+            + re.escape(words.SEP),
             re.escape(words.TOOK_READING.split("{took}")[0]),
         )
     )
@@ -371,6 +373,8 @@ PARTS = (
     ),
     ("The export writes one file per note.", "An export keeps a file that is already there."),
 )
+# What a lens found in the second piece's work, at the line of its change that skips a file already there.
+SAME_NAME = "Two notes whose words make the same name leave as one file, and the second is lost with nothing said."
 # A row the person reads in plain words, its check worded as the finished change would tell it.
 CHECKED = {PARTS[0][2]: "README.md tells that the list keeps the order notes came in."}
 TWO_TASKS = """you type      /frame-loop on
@@ -381,10 +385,11 @@ you press     o
 """
 
 
-def _two_tasks(band, missing=(), failing=False, reviews=()):
+def _two_tasks(band, missing=(), failing=False, reviews=(), lenses=()):
     """The storyboards' plan, laid out, proposed and approved before their first frame, with the check on; the rows
     named in `missing` answered no by the stand-in reviewer and every other yes, or its calls answered as `reviews`
-    says, in turn. `failing`, the first piece's command fails, as the file it looks for is not there."""
+    says, in turn. `failing`, the first piece's command fails, as the file it looks for is not there. `lenses`, those
+    ticked for the plan beside Scope."""
     scene = band.scene
     for name in ("notes.py", "README.md"):
         scene.write(name, (NOTES / "before" / name).read_text("utf-8"))
@@ -420,6 +425,9 @@ def _two_tasks(band, missing=(), failing=False, reviews=()):
 
     def done(pieces=PIECES):
         tree, handles = claims.load(scene.project), steps.handles(claims.load(scene.project))
+        if lenses:
+            plan = tree.frames[""]["claims"][0]["plan"]
+            machine.set_lenses(scene.where, plan, (lens.SCOPE, *lenses), (plan,))
         listed = (
             (NOTES / "before" / "notes.py").read_text("utf-8").replace("notes.insert(0, text)", "notes.append(text)")
         )
@@ -437,6 +445,12 @@ def _two_tasks(band, missing=(), failing=False, reviews=()):
         backs = band.frames[-1].get("sent back", [])
         if len(backs) != 1 or not all(part in backs[0] for part in missing):
             return f"the session was sent back {len(backs)} times, not once with {list(missing)}: {backs}"
+        return None
+
+    def finding_back():
+        backs = band.frames[-1].get("sent back", [])
+        if len(backs) != 1 or SAME_NAME not in backs[0]:
+            return f"the session was sent back {len(backs)} times, not once with the finding: {backs}"
         return None
 
     def piece_back():
@@ -469,6 +483,7 @@ def _two_tasks(band, missing=(), failing=False, reviews=()):
             "declares both pieces done, with the check on": done,
             "declares the first piece done": lambda: done(PIECES[:1]),
             "is told the missing row once, in the same turn": Check(told_once),
+            "is told the finding once, in the same turn": Check(finding_back),
             "is sent nothing back": Check(nothing_back),
             "is sent the failed piece back once, in the same turn": Check(piece_back),
             "is told the check still failed": Check(still_failed),
@@ -607,6 +622,24 @@ def _finished_plan(band):
     }
 
 
+def _looked(rows, **found):
+    """A review's whole answer: yes for each of so many rows, and what each lens asked says, a pair or none."""
+    yes = {"lines": [1], "sentence": "The line changes the work.", "verdict": "yes"}
+    held = {name: dict(zip(("lines", "sentence"), said or ([], ""))) for name, said in found.items()}
+    return {
+        "structured_output": {"items": {f"I{n}": yes for n in range(1, rows + 1)}, "lenses": held},
+        "usage": {"input_tokens": 100, "output_tokens": 10},
+        "total_cost_usd": 0.01,
+    }
+
+
+def _lens_found(band):
+    """The storyboards' plan with two lenses ticked: both find nothing in the first piece, one finds something in the
+    second."""
+    found = (_looked(3, security=None, failures=None), _looked(2, security=None, failures=([15], SAME_NAME)))
+    return _two_tasks(band, reviews=found, lenses=("security", "failures"))
+
+
 JOURNEYS = {
     "a-first-plan": _first_plan,
     "the-groups": _groups,
@@ -617,6 +650,7 @@ JOURNEYS = {
     "a-command-failed": lambda band: _two_tasks(band, failing=True),
     "work-not-declared": _two_tasks,
     "a-step-not-reviewed": lambda band: _two_tasks(band, reviews=("yes", {"exit": 1}, {"exit": 1})),
+    "a-lens-found": _lens_found,
     "a-plan-finished": _finished_plan,
 }
 

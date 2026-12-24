@@ -53,7 +53,7 @@ class StartTests(unittest.TestCase):
     def test_a_session_start_tells_the_frame_its_tension_and_how_to_propose(self):
         scene = shop(Scene(self), on=False)
         told = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertEqual(told[0], words.HEAD_OFF)
+        self.assertEqual(told[0], words.head(False))
         self.assertEqual(told[-len(words.briefing()) :], words.briefing())  # what to do next, the markers, propose
         self.assertIn(words.at(""), told)
         self.assertIn(words.task_told(C, "off", words.BLOCK_SKIPPED), told)  # as the block tells it, check off
@@ -64,7 +64,7 @@ class StartTests(unittest.TestCase):
         scene = shop(Scene(self), holds=passing(C))
         scene.turn(lambda: scene.done(C))
         told = scene.hook("SessionStart", source="startup")["hookSpecificOutput"]["additionalContext"].splitlines()
-        self.assertEqual(told[0], words.HEAD_ON)
+        self.assertEqual(told[0], words.head(True))
         self.assertIn(words.claim("fulfilled", C, "fulfilled", False, {}), told)
         self.assertNotIn("no reader", told[0])
 
@@ -141,7 +141,7 @@ class SaysWhatItDoesTests(unittest.TestCase):
 
     def test_the_head_says_the_plan_and_the_switch_and_the_usage_is_one_line_naming_every_verb(self):
         self.assertEqual(
-            (words.HEAD_OFF, words.HEAD_ON), ("frame-loop · plan · check off", "frame-loop · plan · check on")
+            (words.head(False), words.head(True)), ("frame-loop · plan · check off", "frame-loop · plan · check on")
         )
         self.assertEqual(words.usage().splitlines(), [words.USAGE])
         for verb in ("propose", "approve", "show", "switch", "filters", "status", "where", "line", "look"):
@@ -1136,7 +1136,7 @@ class FailureTests(unittest.TestCase):
         event = json.dumps({"hook_event_name": "SessionStart", "cwd": str(scene.project), "session_id": "s"})
         code, out = launched(event, cwd=scene.project)
         self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out)["hookSpecificOutput"]["additionalContext"].splitlines()[0], words.HEAD_OFF)
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["additionalContext"].splitlines()[0], words.head(False))
 
 
 class InertTests(unittest.TestCase):

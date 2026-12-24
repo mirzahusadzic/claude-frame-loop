@@ -7,8 +7,7 @@ Every sentence frame-loop can say to a session, to the person, or to the models 
 ### As a session starts, and as the person asks for the status
 
 ````text
-frame-loop · plan · check off
-frame-loop · plan · check on
+frame-loop · plan · check {switch}
 frame-loop: this folder · not a git repository · frame-loop stands aside
 frame-loop: git · could not be run · frame-loop stands aside
 frame-loop: ~/.frame · inside this project · frame-loop stands aside
@@ -91,6 +90,7 @@ frame-loop · next acts
   not read, no review kept → declare the piece done again
   not read, next turn's end → nothing: it is reviewed at the next turn's end
   not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again
+  ◦ a lens, «what it found» → nothing failed: where it is right, mend it under that piece's carry and declare the piece done again; where it is not, say why in a sentence and leave it
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
   frame file, left out → mend the file by the rule named
   not as approved → propose the plan again
@@ -245,6 +245,7 @@ process left running
 open again
 not reviewed
 scope off
+nothing found in this change
   {step} · {spend}
 files changed after done ({files})
 frame-loop
@@ -298,7 +299,7 @@ gave no answer
 failed
 refused
 taken over by {pieces}
-holds no code
+no code to read
 ````
 
 ### Names: the kinds of secret
@@ -751,6 +752,7 @@ open
 passed
 closed by you
 not reviewed
+skipped
 settled
 of
 open again

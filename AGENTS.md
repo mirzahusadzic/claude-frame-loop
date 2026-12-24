@@ -126,6 +126,7 @@ These keep what [the block](docs/checking.md#n23) and [inert text](docs/trust.md
 | the check | the review |
 | checked | examined |
 | not reviewed | unverified, skipped |
+| skipped, for a row no review was asked about | not reviewed |
 | closed by you | put to rest |
 
 - **One word a state** in the block, the turn's line, the status and the band alike, with why after the row's words (`words.TENSIONS`, `words.TASK_STATES`).
@@ -414,7 +415,7 @@ A row of a piece stands with its piece at the address the work holds now, and is
 
 - **How a row stands.** With its piece, never by itself (`recoil.piece_standing`, from `steps.pieces_now`).
 - **Passed.** Its piece is done, every command held there, and each of its rows was answered yes at the address now. A piece with no step passes on its commands where it has one, and with the check off no row of a piece passes.
-- **Not reviewed.** Done and held, where no review could be made, it stands `unreviewed`: never passed, holding no turn, and settled for its plan (`recoil.SETTLED`). Work is never ready with one (`recoil.ready`).
+- **Not reviewed.** Done and held, where no review could be made, it stands `unreviewed`: never passed, holding no turn, and settled for its plan (`recoil.SETTLED`). Work is never ready with one (`recoil.ready`). A row no review was asked about, as Scope was off, stands `skipped` in the same way.
 - **Documents.** A piece done, not moved, its commands held there and its own work documents alone stands `documents`, never read and never passed, one that owns no line, as a commit alone, by what its turns changed (`piece.documents`). Like closed, it keeps no plan from finishing (`recoil.CLOSED`, `hooks.finished`), and the block, the band's counts and the open tasks leave it out.
 - **Closed whole.** A row whose every part the person closed, its piece with no command, stands closed by them however the work stands. With no snapshot, as with the check off, the ticks alone give it (`steps.closed_alone`).
 - **Spent.** A row of a piece whose every task it serves the person closed stands closed however its work moves (`recoil.spent`). Its commands run no more, it is reviewed and told open again no more, and what its commands gave keeps no plan from finishing (`piece.closed`, `hooks.finished`).
@@ -430,7 +431,7 @@ These keep [a task above its pieces](docs/checking.md#n21): the person's own com
 - **How it stands.** Passed where an item or more rests on it, at any depth, and each passed (`recoil.above`, `ledger.reach`); no model is asked, since the person approved those items as what the task needs.
 - **An item passed** is a part answered yes at its piece's done, or a command held there, the piece not moved since and no command of it failing (`recoil.holding`). A part that needs opening never passes, a risk taken holds nothing, and a part of a piece of documents alone holds nothing.
 - **Whole, where no item reaches it.** A task a piece rests on through no item of its own waits for every row of that piece.
-- **Not reviewed.** Where only rows no review could answer for, or a step accepted without one, keep it from passing, it stands `unreviewed`, never open and never passed.
+- **Not reviewed.** Where only rows no review could answer for, or a step accepted without one, keep it from passing, it stands `unreviewed`, never open and never passed. Where only rows skipped with Scope off do, it stands `skipped` (`recoil.above`).
 - **Documents alone.** A task whose every piece is documents alone stands `documents`, its status reads `words.DOCUMENTS`, and it is never told passed.
 - **A task with a check of its own.** An ask a step carries is its task and that piece's part or command at once, one id in two places, which the frame counts once (`claims`). It passes by that check and the rest of what rests on it.
 
@@ -442,7 +443,7 @@ These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch s
 - **How to settle,** each state the block can show, is told the session once as it starts (`words.NEXT_ACTS`), never at a stop.
 - **Only the turn's own act.** A turn holds open only where it changed the work, declared a piece done, or read now a check owed to it that does not pass (`hooks._owed_miss`). A carry, said or left standing, is no act, nor a miss kept from before (`hooks._holds_open`).
 - **What holds it open** (`hooks._recoil`): a row answered no now or a change too large to review, or an extra whose own command did not hold in that turn. So does a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept no of the review (`steps.MISSED`), or a broken contract.
-- **What was not reviewed** holds nothing open, since nothing in the work can mend it.
+- **What was not reviewed** holds nothing open, since nothing in the work can mend it, nor does what was skipped.
 - **With the check off,** only a piece, an extra or a contract whose command did not hold in that turn, since nothing a review said holds a turn open then.
 - **Settled in the picker.** The worker fixes the work, or proposes the plan again with the mismatch as its `reason`, displacing each row, piece, check and found item of its own plan it names again by its id (`proposal._displace`). A row in the words of work under no task it lays out again moves from that work's step, which leaves once nothing is left in it (`proposal._moved`).
 - **Its own plan's rows.** Its reason may name several rows of one plan (`ledger.abouts`), and it may give any id of its own plan new words or a new check, the picker asking each again (`ledger.taken`). An id of that work given other words is named anew, free in every plan, so that work stays whole (`ledger.stranded`, `ledger.kept_work`).
@@ -509,7 +510,19 @@ A lens is a question of its own a review answers beside the rows, or without the
 - **Ticked at the approval.** `show` gives the picker each lens offered, and `approve` keeps those ticked by the plan's id, just before the plan is written (`machine.set_lenses`). They are in no frame file, so no pull ticks a lens, and one another hand wrote counts for nothing (`watch.ANSWERS`).
 - **Where a plan starts.** A new plan opens with Scope and the others as last ticked, and a plan laid out again with its own (`lens.starts`). A close, a take-on and an amend offer none, and a plan approved with none given has Scope alone.
 - **Read as each review is asked** (`steps._lenses`), so a tick counts from the next one and asks nothing of a step already reviewed. A row is asked with Scope on alone, and the other lenses go with it.
-- **With Scope off** a row with no answer is kept as skipped, and is asked at its next done once Scope is ticked again (`steps.answered`). It stands as one no review could answer for, never passed.
+- **With Scope off** a row with no answer is kept as skipped, and is asked at its next done once Scope is ticked again (`steps.answered`). It stands `skipped`, never passed, and its commands run and hold it as ever (`recoil.UNANSWERED`).
+
+#### What a turn's end tells of the lenses
+
+What a lens found is told to the person and handed to the agent, once for each version of a step, and no row or task moves by it.
+
+- **A line a lens,** after the tasks (`words.lens_lines`): a finding first, in its own words with each `file:line` it rests on, then a lens that read nothing, with why, then one that found nothing. The last says so of this change alone, never that the work is sound, and only where that lens has no other line.
+- **Files held back.** A line says how many of the step's files were kept from the request as keys, hidden or holding a secret (`review.PRIVATE`), since that is where a secret is likeliest.
+- **No code to read.** A change with no code says so for each lens, and so does a step of documents alone, which no request is made for (`steps.unlooked`).
+- **A review that failed** is told by its step's own row, never again a line a lens (`hooks._looked`). With no such row, as with Scope off, each lens says «not reviewed» with why.
+- **The turn held open.** A finding of a review made now holds the turn open once, as a no does and by the same one turn (`hooks._recoil`, `hooks._found`), so the agent reads it in the block. Where the turn is not held, its next prompt tells it (`words.lens_told`).
+- **Once a version.** A lens is asked once at an address, so a step declared done again unchanged tells nothing of it again.
+- **A step its commands alone show** is read by the lenses ticked, with its commands' words as what was asked for (`steps._to_look`, `review.Step.shown`). It stands by its commands all the same.
 
 #### Notices and markers
 

@@ -27,7 +27,13 @@ class BandTests(unittest.TestCase):
     def test_each_hook_event_writes_the_bands_line_and_only_a_turns_end_its_sentence(self):
         scene = shop(Scene(self), holds=passing(C))
         scene.turn(lambda: scene.done(C))
-        tension = {"open": 1, "fulfilled": 1, "rest": 0, "unreviewed": 0}  # C done and passed, D not done: open
+        tension = {
+            "open": 1,
+            "fulfilled": 1,
+            "rest": 0,
+            "unreviewed": 0,
+            "skipped": 0,
+        }  # C done and passed, D not done: open
         ended = line(scene)["line"]  # the last turn's own line, which the events after it leave as it was
         self.assertTrue(ended)
         steps = [

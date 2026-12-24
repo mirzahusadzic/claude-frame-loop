@@ -14,7 +14,7 @@ export type Units = { seconds: string; minutes: string; both: string }
 // Files changed while a proposal waited in the picker and nothing of it was approved: the hooks' sentence for it,
 // how many files, and the proposals that waited.
 export type Unapproved = { said: string; files: number; proposals: string[] }
-// counts: open, fulfilled, rest, unreviewed; `line` the last sentence the hooks wrote, for /frame-loop alone; `spent`
+// counts: open, fulfilled, rest, unreviewed, skipped; `line` the last sentence the hooks wrote, for /frame-loop alone; `spent`
 // what the checks of this session spent so far, tokens and model calls
 // `plan`, where the root is a plan: its counts are then the person's tasks
 export type Line = {
@@ -25,7 +25,7 @@ export type Line = {
   tasks: string[] // each open task of the person's, as the block lists it, for /frame-loop
   reviewer: string // who the person chose to review, who gets the code and who pays; '' where the default reviews
 }
-const KEYS = ['open', 'fulfilled', 'rest', 'unreviewed'] as const
+const KEYS = ['open', 'fulfilled', 'rest', 'unreviewed', 'skipped'] as const
 // What needs the person's eye, each counted: pieces done that wait on the switch, rows a change opened, files nobody
 // asked for, and checks that did not hold.
 const FLAGS = ['off', 'opened', 'outside', 'unplanned', 'failing', 'leftout', 'unlike', 'unlinked'] as const
@@ -128,12 +128,15 @@ export const isQuiet = (l: Line) => l.now === null && !alertOf(l) && !restFlags(
 // the open ones are said where nothing else is. In a plan the counts are tasks, and the open ones always said: «1 of
 // 3 tasks passed · 2 open», or with none passed «2 tasks open». Where the person closed any, the total leads with
 // those settled, passed and closed together, then each part once: «8 of 8 tasks settled · 4 passed · 4 closed by
-// you», so no one takes the closed for passed. Those not reviewed come last, or alone where they are all.
+// you», so no one takes the closed for passed. Those not reviewed and those skipped come last, or alone where they are
+// all.
 export const tensionText = (l: Line): string[] => {
-  const [open = 0, fulfilled = 0, rest = 0, unseen = 0] = l.counts
+  const [open = 0, fulfilled = 0, rest = 0, unseen = 0, skipped = 0] = l.counts
   const tasks = (k: number) => (l.plan ? ` ${forms(LABELS.tasks)[k === 1 ? 0 : 1]}` : '')
-  const more = unseen ? [`${unseen} ${LABELS.counts.unreviewed}`] : []
-  if (unseen && unseen === total(l)) return [`${unseen} ${LABELS.of} ${unseen}${tasks(unseen)} ${LABELS.counts.unreviewed}`]
+  const last = ([[unseen, LABELS.counts.unreviewed], [skipped, LABELS.counts.skipped]] as const).filter(([k]) => k)
+  const all = last.find(([k]) => k === total(l))
+  if (all) return [`${all[0]} ${LABELS.of} ${all[0]}${tasks(all[0])} ${all[1]}`]
+  const more = last.map(([k, said]) => `${k} ${said}`)
   if (rest) return [
     `${fulfilled + rest} ${LABELS.of} ${total(l)}${tasks(total(l))} ${LABELS.counts.settled}`,
     ...(fulfilled ? [`${fulfilled} ${LABELS.counts.fulfilled}`] : []),

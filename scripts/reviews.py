@@ -3,8 +3,8 @@
     python3 scripts/reviews.py <project folder>
 
 Each review, the oldest first, starts with its step's words, who answered it and what it took, or why there is none.
-Each of its rows then follows with the review's answer, the row's words and the one sentence the review gives. It
-calls no model and writes nothing.
+Each of its rows then follows with the review's answer, the row's words and the one sentence the review gives, and
+each lens it asked with what that found. It calls no model and writes nothing.
 """
 
 import sys
@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from frameloop import host, machine, words, work  # noqa: E402  (after the source root is on the path)
+from frameloop import host, machine, review, words, work  # noqa: E402  (after the source root is on the path)
 
 
 def main(argv: list) -> int:
@@ -38,6 +38,8 @@ def main(argv: list) -> int:
         print(words.reviews_head(held))
         for row in held["rows"]:
             print(words.reviews_row(row)) if "verdict" in row else None
+        for line in words.reviews_lenses(review.lenses(held)):
+            print(line)
     return 0
 
 

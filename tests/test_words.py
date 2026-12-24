@@ -128,6 +128,7 @@ class WordsTests(unittest.TestCase):
                 "fulfilled": words.FULFILLED,
                 "rest": words.REST,
                 "unreviewed": words.STATE_NOT_REVIEWED,
+                "skipped": words.STATE_SKIPPED,
                 "settled": words.SETTLED,
             },
         )
@@ -165,7 +166,7 @@ class WordsTests(unittest.TestCase):
         ]
         self.assertEqual(sorted(value for value in made if made.count(value) > 1), [])
         for stale in ("no reader", "by hand", "not read", "already kept"):
-            self.assertNotIn(stale, words.HEAD_ON)
+            self.assertNotIn(stale, words.head(True))
 
     def test_one_thing_has_one_wording_wherever_it_is_said(self):
         labels = told.block(told.LABELS.read_text("utf-8"), "LABELS")
@@ -240,8 +241,7 @@ class WordsTests(unittest.TestCase):
 # notes under a row, what was extra, what the person approved, and the spend; and the band's own, but those the
 # session alone reads.
 PERSON = (
-    "HEAD_OFF",
-    "HEAD_ON",
+    "HEAD",
     "PROJECTS_HERE",
     "LAST_FAILED",
     "READY",

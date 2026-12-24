@@ -138,6 +138,7 @@
    "fulfilled": 0,
    "open": 2,
    "rest": 0,
+   "skipped": 0,
    "unreviewed": 0
   },
   "unapproved": null,

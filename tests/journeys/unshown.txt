@@ -2,8 +2,7 @@
 # or a named test that draws it. Before the test in vivo no sentence a person reads is unassigned; one
 # only a session or a command line reads may stay owed until after it.
 # `python3 tests/journey.py --unshown` makes it again, keeping each address.
-HEAD_OFF · test_hooks.StartTests
-HEAD_ON · test_hooks.SaysWhatItDoesTests
+HEAD · test_hooks.StartTests
 NOT_GIT · test_faults.StandAsideTests
 NO_GIT · test_faults.StandAsideTests
 MACHINE_INSIDE · test_home.HomeTests
@@ -42,6 +41,7 @@ NEXT_ACT · test_hooks.StartTests
   not read, no review kept → declare the piece done again · test_old_miss.OldMissTests
   not read, next turn's end → nothing: it is reviewed at the next turn's end · unassigned
   not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again · unassigned
+  ◦ a lens, «what it found» → nothing failed: where it is right, mend it under that piece's carry and declare the piece done again; where it is not, say why in a sentence and leave it · test_lens_told.LensGivenTests
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review · unassigned
   frame file, left out → mend the file by the rule named · test_hooks.StartTests
   not as approved → propose the plan again · test_hooks.StartTests
@@ -111,7 +111,7 @@ UNAPPROVED_PROPOSALS · test_waiting.WaitingTests
 READING_LOCKED · test_judged.JudgedOnceTests
 CARRIES_IDLE · test_faults.DeclarationTests
 OUTSIDE_PLAN · test_wording.WordingTests
-FILE · unassigned
+FILE · test_pieces.DeclaredTests
 PIECE_LINE · test_footprint.FootprintTests
 PIECES_OVERLAP · unassigned
 WHOLE_REPLACED · test_footprint.ReplacedTests
@@ -123,7 +123,7 @@ WHY_TIMED_OUT_AFTER · test_check_time.TimeToldTests
 WHY_NOT_STARTED · test_rest.PieceStateTests
 BLOCK_HOLD_TOUCHED · test_rest.PieceStateTests
 BLOCK_HOLD_LINGERS · test_rest.PieceStateTests
-SCOPE_OFF · unassigned
+SCOPE_OFF · test_lens_told.ScopeOffTests
 BLOCK_REOPENED · test_rest.PieceStateTests
 BLOCK_OPEN_AGAIN_HEAD · unassigned
 BLOCK_SOME · unassigned
@@ -160,7 +160,7 @@ gave no answer in time · unassigned
 gave no answer · unassigned
 refused · unassigned
 taken over by {pieces} · test_outside.TakenOverTests
-holds no code · test_review_turn.ReviewTests
+REVIEW_NO_CODE · test_lens_told.LensUnreadTests
 SECRET_API_KEY · test_screen.KindTests
 SECRET_AWS_KEY · test_screen.KindTests
 SECRET_AWS_SECRET · test_screen.KindTests
@@ -195,7 +195,7 @@ WATCHED_FRAME · test_approval.ApprovalTests
 WATCHED_PROPOSAL · test_hooks.WatchTests
 approvals · unassigned
 filter trust · unassigned
-lens ticks · unassigned
+lens ticks · test_lens_ticks.LensTicksTests
 WATCH_CHANGED · test_word.WordTests
 WATCH_LOST · test_word.WordTests
 WHEN_SINCE · test_approval.ApprovalTests
@@ -352,24 +352,24 @@ this session's own model · unassigned
 {model} at {effort} · unassigned
 {who} in place of {named} · {why} · set in /frame-loop settings · unassigned
 the provider the router picks · unassigned
-does it do what your plan says · unassigned
-can it harm, or leak user data · unassigned
-does it repeat what grows or costs · unassigned
-can two things at once break it · unassigned
-old data, or stopping halfway · unassigned
-Does a changed line let someone read, change or run what they should not, or newly log, store or send a secret or personal data? · unassigned
-Does a changed line repeat work that grows with the data, or make a slow or paid call more often than its result needs? · unassigned
-Do the changed lines show two runs at once, as two requests, workers, threads or processes, where one spoils or undoes what the other did? · unassigned
-Does a changed line lose or spoil something a person keeps, where a call fails, a run stops halfway, or data of an earlier version is read? · unassigned
+does it do what your plan says · test_lens_ticks.LensTicksTests
+can it harm, or leak user data · test_lens_ticks.LensTicksTests
+does it repeat what grows or costs · test_lens_ticks.LensTicksTests
+can two things at once break it · test_lens_ticks.LensTicksTests
+old data, or stopping halfway · test_lens_ticks.LensTicksTests
+Does a changed line let someone read, change or run what they should not, or newly log, store or send a secret or personal data? · test_lens_request.LensRequestTests
+Does a changed line repeat work that grows with the data, or make a slow or paid call more often than its result needs? · test_lens_request.LensRequestTests
+Do the changed lines show two runs at once, as two requests, workers, threads or processes, where one spoils or undoes what the other did? · test_lens_request.LensRequestTests
+Does a changed line lose or spoil something a person keeps, where a call fails, a run stops halfway, or data of an earlier version is read? · test_lens_request.LensRequestTests
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 watch.lock cannot be opened for writing · test_cli_edges.CliEdgeTests
 waits for a {tool} call to end · test_cli_edges.CliEdgeTests
 waits for a check to end · test_cli_edges.CliEdgeTests
 REVIEW_INSTRUCTION · unassigned
-LENS_LOOK · unassigned
-LENS_BESIDE · unassigned
-LENS_ALONE · unassigned
+LENS_LOOK · test_lens_request.LensRequestTests
+LENS_BESIDE · test_lens_request.LensRequestTests
+LENS_ALONE · test_lens_request.LensRequestTests
 check on from next prompt · view.spec.ts › switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt
 task{s} · unassigned
 command{s} · unassigned

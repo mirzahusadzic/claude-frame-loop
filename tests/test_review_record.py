@@ -82,6 +82,18 @@ class ReviewRecordTests(Asked):
         )
         self.assertEqual((state(scene.where), state(scene.project), len(scene.calls())), stood)
 
+    def test_a_review_lists_what_each_lens_said_after_its_rows(self):
+        asked = {"security": {"lines": [1], "sentence": SAID, "at": ["keep.py:1"]}, "failures": {}}
+        held = {"lenses": asked, "left": {".env": "key", "t.py": "test"}}
+        self.assertEqual(
+            words.reviews_lenses(review.lenses(held)),
+            [
+                f"  security · «{SAID}» · keep.py:1 · 1 file held back",
+                f"  failures · {words.LENS_NONE} · 1 file held back",
+            ],
+        )
+        self.assertEqual(words.reviews_lenses(review.lenses({"why": "Made up."})), [])
+
     def test_a_review_that_names_less_is_still_told_on_one_line(self):
         held = {"why": None, "step": "A step\nof two · lines.", "served": None, "model": None, "effort": None}
         held.update({"seconds": 61, "tokens": {"input_tokens": 0}, "tries": 1})

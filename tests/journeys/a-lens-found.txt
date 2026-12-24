@@ -1,0 +1,24 @@
+# A lens the person ticked found something in a finished step: every task passed, and the finding is told once.
+# The plan of two tasks is approved before the first frame, with Security and Failures ticked beside Scope.
+# shows: LENS_NONE, BLOCK_GOES_ON
+
+the session   declares both pieces done, with the check on
+
+you see       {spinner} frame-loop · running 1 command · {time}
+you see       {spinner} frame-loop · checking this turn's work · {spent so far, where any} · {time}
+you see       frame-loop · 2 of 2 tasks passed · {time} · {spent}
+                ✓ passed    1  Notes are listed in the order they came.
+                ✓ passed    2  Notes can be exported.
+                ◦ failures  «{what the lens found}» · notes.py:37
+                ◦ security  nothing found in this change
+                ✓ held      commands 1 of 1
+                The list keeps the order notes came in. · {spent}
+                Notes leave as files. · {spent}
+              Claude goes on with these.
+the session   is told the finding once, in the same turn
+at rest
+
+you type      thanks, later
+you see       nothing new
+the session   is sent nothing back
+at rest

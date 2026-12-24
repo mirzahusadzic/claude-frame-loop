@@ -13,12 +13,14 @@ from frameloop import approval, claims, ledger, words
 
 # Where nothing is open: passed, closed by the person, or documents alone, which settle by their commands unread.
 CLOSED = ("fulfilled", "rest", "documents")
-# Where the work is asked nothing more: closed, or not reviewed, which a plan may finish with and is never ready with.
-SETTLED = (*CLOSED, "unreviewed")
+# Where no answer came, as no review could give one, or none was asked with Scope off: never passed.
+UNANSWERED = ("unreviewed", "skipped")
+# Where the work is asked nothing more: closed, or unanswered, which a plan may finish with and is never ready with.
+SETTLED = (*CLOSED, *UNANSWERED)
 
 
 class Standing(NamedTuple):
-    tension: str  # open, unread, opened, fulfilled, unreviewed, rest, documents, or project: not the person's
+    tension: str  # open, unread, opened, fulfilled, unreviewed, skipped, rest, documents, or project: not the person's
     mismatch: bool  # an answer that stands goes against the claim's prediction
 
 
@@ -185,8 +187,8 @@ def _rests(row: dict) -> set:
 
 def _passed(place: str, frame: dict, row: dict, pieces: dict, answered: tuple) -> bool:
     """Whether every row of a piece passed, its own and those put with it, or settled as documents alone, or as not
-    reviewed where that is one of `answered`."""
-    settled = ("fulfilled", "documents", *(["unreviewed"] if "unreviewed" in answered else []))
+    reviewed or skipped where that is one of `answered`."""
+    settled = ("fulfilled", "documents", *answered)
     rows = [
         row,
         *(
@@ -206,7 +208,8 @@ def above(place: str, frame: dict, claim: dict, pieces: dict, reach: Optional[di
     """How a row above the pieces of a frame stands, by the pieces under it alone, as no model is asked about it:
     open until an item of the work or more rests on it, at any depth, and no piece holds it open (`holding`), each
     row or command resting on it passed, whatever else its piece holds; then fulfilled, or documents where every
-    piece under it is documents alone. Where only rows no review could answer for hold it, it is unreviewed."""
+    piece under it is documents alone. Where only rows no review was asked about hold it, it is skipped, and
+    unreviewed where only those and rows no review could answer for do."""
     ident = (claim.get("ledger") or {}).get("id")
     reach = reach if reach is not None else ledger.reach(frame)  # built once by a caller that asks for many
     resting = [
@@ -218,9 +221,10 @@ def above(place: str, frame: dict, claim: dict, pieces: dict, reach: Optional[di
     if not resting:
         return "open"
     if any(ident in holding(place, frame, each, pieces, reach) for each in resting):
-        given = ("rests", "unreviewed")
-        held = any(ident in holding(place, frame, each, pieces, reach, given) for each in resting)
-        return "open" if held else "unreviewed"
+        for tension, given in (("skipped", ("rests", "skipped")), ("unreviewed", ("rests", "skipped", "unreviewed"))):
+            if not any(ident in holding(place, frame, each, pieces, reach, given) for each in resting):
+                return tension
+        return "open"
     known = [pieces.get((place, claims.row_id(place, each))) for each in resting]
     return "documents" if all(now is not None and now.documents for now in known) else "fulfilled"
 
@@ -229,9 +233,9 @@ def piece_standing(now: Piece, claim: dict, on: bool) -> Standing:
     """A row of a piece, reviewed with its piece and never by itself: open where a command of its piece failed; opened
     where its piece moved since it was done; documents where its piece is done, its own work documents alone and its
     commands held, never reviewed and never passed; fulfilled where its piece is done, checked and every row of it
-    was answered yes at the address now, open where one was answered no or its change was too large to review, and
-    unreviewed where no review could be made; unread otherwise, and always with the check off but where a change
-    opened it."""
+    was answered yes at the address now, open where one was answered no or its change was too large to review,
+    unreviewed where no review could be made, and skipped where none was asked about it, as Scope was off; unread
+    otherwise, and always with the check off but where a change opened it."""
     if now.failing:
         return Standing("open", False)
     if now.moved:
@@ -246,8 +250,11 @@ def piece_standing(now: Piece, claim: dict, on: bool) -> Standing:
         return Standing("fulfilled" if on and now.done and now.checked and now.held else "unread", False)
     if not on or not now.done or not now.checked or now.answer is None or now.answer["outcome"] == "unread":
         return Standing("unread", False)
-    tension = {"rests": "fulfilled", "unreviewed": "unreviewed"}.get(now.answer["outcome"], "open")
-    return Standing(tension, tension not in ("unreviewed", claim["predicts"]))
+    given = now.answer["outcome"]
+    if given in UNANSWERED:
+        return Standing(given, False)
+    tension = "fulfilled" if given == "rests" else "open"
+    return Standing(tension, tension != claim["predicts"])
 
 
 def ready(

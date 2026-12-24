@@ -44,6 +44,7 @@ NEAR = ("--unified=3", "--inter-hunk-context=0")
 BARE = ("--unified=0", "--inter-hunk-context=0")
 KEYS = {"auth.json", "credentials", "id_rsa", ".netrc", ".ssh"}  # a file or folder that holds keys, by its name
 KEY_ENDINGS = (".pem", ".key")
+PRIVATE = ("key", "hidden", "secret")  # why a file, or a line of one, is held back from a request
 GENERATED = "linguist-generated"  # what a project marks a file a program made with: what makes it is told already
 RUST_TESTS = {"tests.rs", "test.rs"}  # Rust's own names for a file of tests, which no folder marks
 FILE_HEAD = re.compile(r"^diff\x20--git\x20(.*)$", re.M)  # where a file's change starts in git's own diff
@@ -256,8 +257,8 @@ def request(task: str, rows, text: str, lenses=(), scope: bool = True) -> dict:
 
 class Step(NamedTuple):
     """A finished step as it is reviewed: its plan, its words, its address, the words of each row asked about, each
-    step's words by its claim id, to name one that took its lines over, the lenses ticked, and whether Scope is, so the
-    rows are answered."""
+    step's words by its claim id, to name one that took its lines over, the lenses ticked, whether Scope is, so the
+    rows are answered, and what its commands show, for the lenses of a step with no row."""
 
     plan: str
     words: str
@@ -266,6 +267,7 @@ class Step(NamedTuple):
     names: Optional[dict] = None
     lenses: tuple = ()
     scope: bool = True
+    shown: tuple = ()
 
 
 def reviewer(event: dict) -> tuple[Optional[str], Optional[str]]:
@@ -324,7 +326,7 @@ def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step,
     patch, count = numbered(text)
     if not count:
         return {"why": words.REVIEW_NO_CODE, "left": left}, None, (0, 0)
-    sent = request(asked.words, asked.rows, patch, asked.lenses, asked.scope)
+    sent = request(asked.words, asked.rows or asked.shown, patch, asked.lenses, asked.scope)
     more = {"left": left, "lines": count, "patch": hashlib.sha256(patch.encode("utf-8")).hexdigest()}
     secret = screen.secret_in(sent["prompt"])
     if secret:
@@ -370,17 +372,24 @@ def _kept_in(where: Path, plan: str) -> Path:
 
 
 def said(held: Optional[dict], row: str) -> tuple[Optional[str], Optional[str]]:
-    """What a kept review says of a row, by the row's words, as (rests, gap, large or unreviewed, why): the
-    reviewer's sentence beside a no, and why there is no answer beside the last two; none of either where the row was
-    not asked about."""
+    """What a kept review says of a row, by the row's words, as (rests, gap, large, unreviewed or skipped, why): the
+    reviewer's sentence beside a no, and why there is no answer beside the last three; none of either where nothing
+    is kept of the row."""
     found = next((each for each in held["rows"] if each["words"] == row), None) if held else None
     if found is None:
         return None, None
     if "verdict" in found:
         return ("rests", None) if found["verdict"] == "yes" else ("gap", words.sentence(found["sentence"]))
     if "why" in found:  # not asked, as Scope was off
-        return "unreviewed", found["why"]
+        return "skipped", found["why"]
     return "large" if "large" in held else "unreviewed", held["why"]
+
+
+def lenses(held: dict) -> list[tuple]:
+    """What each lens a kept review asked said, as (its name, its answer, how many of the step's files were held back
+    from it)."""
+    back = sum(1 for why in held.get("left", {}).values() if why in PRIVATE)
+    return [(name, said, back) for name, said in held.get("lenses", {}).items()]
 
 
 def digest(where: Path, asked: Step) -> str:

@@ -25,8 +25,7 @@ STRAY = r"(?<![^\x00-\x7f\ufe00-\ufe0f])[\ufe00-\ufe0f]"
 _ESCAPED = re.compile(f"[\\\\{UNSHOWN}\u00b7\ud800-\udfff]|{STRAY}")
 
 # As a session starts, and as the person asks for the status: the plan and the switch; with no plan, NO_FRAME alone.
-HEAD_OFF = "frame-loop · plan · check off"
-HEAD_ON = "frame-loop · plan · check on"
+HEAD = "frame-loop · plan · check {switch}"
 # Where frame-loop stands aside, in the one shape of a fault (FAULT): the session as it starts, and the person where
 # /frame-loop asks.
 NOT_GIT = "frame-loop: this folder · not a git repository · frame-loop stands aside"
@@ -93,7 +92,7 @@ FOUND = {
     "failed": "failed",
     "refused": "refused",
     "taken": "taken over by {pieces}",
-    "uncoded": "holds no code",
+    "uncoded": "no code to read",
 }
 SAID = "{who} {found}"
 DATA = "{said} ({data})"
@@ -324,14 +323,16 @@ READING_LOCKED = "lock held"
 BLOCK_ROW = "  {mark} {state}{gap}{words}"
 BLOCK_WHY = "  {mark} {state}{gap}{words} · {why}"
 BLOCK_WHY_TWO = "  {mark} {state}{gap}{words} · {detail} · {why}"
-BLOCK_MARKS = {"rests": "✓", "gap": "✗", "unread": "!", "unreviewed": "!", "large": "·"}
+BLOCK_MARKS = {"rests": "✓", "gap": "✗", "unread": "!", "unreviewed": "!", "skipped": "–", "large": "·"}
 STATE_NOT_READ = "not read"
 STATE_NOT_REVIEWED = "not reviewed"  # a finished step no review could answer for: never passed, and holding nothing
+STATE_SKIPPED = "skipped"  # a row no review was asked about, or a task with the check off
 BLOCK_STATES = {
     "rests": FULFILLED,
     "gap": STATE_FAILED,
     "unread": STATE_NOT_READ,
     "unreviewed": STATE_NOT_REVIEWED,
+    "skipped": STATE_SKIPPED,
     "large": OPEN,
 }
 # A hold of the person's checked at this turn's end, as a row of the block: its words, then its command, or the paths
@@ -358,7 +359,6 @@ TASK = "task{s}"  # counted, as FILE and PIECE are: the `{s}` is what more than 
 PIECE = "piece{s}"  # as the band counts the pieces that wait on the switch
 BLOCK_TASK = "{n}  {words}"
 BLOCK_EXTRA_TASK = "{n}  Extra: {words}"
-STATE_SKIPPED = "skipped"
 BLOCK_SKIPPED = "check off"  # beside a task not read, as the check is off
 BLOCK_CLOSED = "{n} closed by you"  # in the head's count, the tasks the person closed: settled, not passed
 BLOCK_GOES_ON = "Claude goes on with these."  # under the block of a turn held open, in every state
@@ -393,6 +393,11 @@ NEXT_ACTS = (
     (f"not read, {NO_REVIEW_KEPT}", "declare the piece done again"),
     ("not read, next turn's end", "nothing: it is reviewed at the next turn's end"),
     ("not reviewed, <why>", "nothing: it never passed, and holds nothing; its next done asks again"),
+    (
+        "◦ a lens, «what it found»",
+        "nothing failed: where it is right, mend it under that piece's carry and declare the piece done again; where "
+        "it is not, say why in a sentence and leave it",
+    ),
     (
         "open, past the KB limit",
         "propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; "
@@ -452,7 +457,7 @@ MACHINE_LINKED = _said("records", "linked")
 GIT_UNSHOWN = _said("git", "unshown")
 SECRET = _said("line", "withheld", "{kind}")
 # Why a finished step was not reviewed, kept with its record.
-REVIEW_NO_CODE = _said("work", "uncoded")
+REVIEW_NO_CODE = FOUND["uncoded"]
 REVIEW_TOO_LARGE = "{size} KB of code, limit {limit} KB · split it, or accept it without a review"
 NO_CLAUDE = _said("claude", "missing")
 REVIEW_LATE = _said("review", "late")
@@ -896,6 +901,10 @@ LENS_ASKS = {
     "failures": "old data, or stopping halfway",
 }
 SCOPE_OFF = "scope off"  # why a row was asked about by no review: the person ticked other lenses alone
+# A lens beside the tasks at a turn's end: its mark, and what it says where it found nothing. It read one step's change,
+# so it never says that the work is sound.
+LENS_MARK = "◦"
+LENS_NONE = "nothing found in this change"
 LENS_LOOK = (
     "Read {lines} with its question. Report a finding only where you would send this change back for it alone: the "
     "changed lines themselves show the fault, it can come up in real use, where calls fail, runs overlap and callers "
@@ -919,6 +928,7 @@ TENSIONS = {
     "opened": STATE_OPEN_AGAIN,
     "fulfilled": FULFILLED,
     "unreviewed": STATE_NOT_REVIEWED,
+    "skipped": STATE_SKIPPED,
     "rest": REST,
     "documents": DOCUMENTS,
     "project": PROJECTS,
@@ -941,7 +951,7 @@ PAGE = (
 TOLD = (
     (
         "As a session starts, and as the person asks for the status",
-        (HEAD_OFF, HEAD_ON, NOT_GIT, NO_GIT, MACHINE_INSIDE, TICKS_UNREADABLE, SWITCH_UNREADABLE)
+        (HEAD, NOT_GIT, NO_GIT, MACHINE_INSIDE, TICKS_UNREADABLE, SWITCH_UNREADABLE)
         + (MINE_NOT_PLAIN, NO_FRAME, PLACE, ROOT, CLAIM, PROJECTS_HERE, CLAIM_CLOSED, MISMATCH, HOLD_COMMAND)
         + (HOLD_PATH, UNTOUCHED, UNLIKE, APPROVED_APART, HOLD_GONE, LAST_FAILED)
         + (
@@ -1042,6 +1052,7 @@ TOLD = (
             STATE_OPEN_AGAIN,
             STATE_NOT_REVIEWED,
             SCOPE_OFF,
+            LENS_NONE,
             BLOCK_SHARE,
             BLOCK_REOPENED,
             BLOCK_NAME,
@@ -1207,7 +1218,7 @@ def whose(persons: bool) -> str:
 
 
 def head(on: bool) -> str:
-    return HEAD_ON if on else HEAD_OFF
+    return HEAD.format(switch="on" if on else "off")
 
 
 def briefing() -> list[str]:
@@ -1315,7 +1326,7 @@ def turn(
     return SEP.join(pieces)
 
 
-COUNTED_ORDER = ("fulfilled", "open", "unreviewed", "rest")
+COUNTED_ORDER = ("fulfilled", "open", "unreviewed", "skipped", "rest")
 NOT_READ = {
     "off": NOT_READ_OFF,
     "opened": NOT_READ_OPENED,
@@ -1497,9 +1508,9 @@ def handle(handle: str) -> str:
 
 def read_line(said: str, outcome: str, predicts: str, told: Optional[str] = None) -> str:
     """A row's line: what the review answered, with its sentence, said against the row's prediction where it goes
-    against it; or, for a row not reviewed yet, why."""
-    if outcome == "unread":  # not read, and why, as the block's row says it
-        return SEP.join([READ.format(words=said, outcome=STATE_NOT_READ), told])
+    against it; or, for a row not reviewed yet or skipped, why."""
+    if outcome in ("unread", "skipped"):  # and why, as the block's row says it
+        return SEP.join([READ.format(words=said, outcome=BLOCK_STATES[outcome]), told])
     tension = "fulfilled" if outcome == "rests" else "open"
     against = [AGAINST_PREDICTION.format(predicts=TENSIONS[predicts])] if tension != predicts else []
     return SEP.join([READ.format(words=said, outcome=BLOCK_STATES[outcome]), *([told] if told else []), *against])
@@ -1676,6 +1687,11 @@ def reviews_head(held: dict) -> str:
     who = [inert(named) for named in (held["served"] or held["model"], held["effort"]) if named]
     took = (duration(held["seconds"]), spent_said(sum(held["tokens"].values()), held["tries"]))
     return REVIEWS_HEAD.format(step=inert(held["step"]), how=SEP.join((*who, *took)))
+
+
+def reviews_lenses(looked: list) -> list[str]:
+    """What each lens a review asked said, a line each, as a turn's end tells it."""
+    return [f"  {SEP.join([name, said, *facts])}" for name, said, facts in lens_lines(looked)]
 
 
 def reviews_row(row: dict) -> str:
@@ -1902,12 +1918,13 @@ def _many(n: int, said: str) -> str:
 
 
 # How a task of the person's stands at a turn's end: its mark and its state, one word for one thing.
-TASK_MARKS = {"rests": "✓", "failed": "✗", "open": "·", "unreviewed": "!", "off": "–", "rest": "–"}
+TASK_MARKS = {"rests": "✓", "failed": "✗", "open": "·", "unreviewed": "!", "skipped": "–", "off": "–", "rest": "–"}
 TASK_STATES = {
     "rests": FULFILLED,
     "failed": STATE_FAILED,
     "open": OPEN,
     "unreviewed": STATE_NOT_REVIEWED,
+    "skipped": STATE_SKIPPED,
     "off": STATE_SKIPPED,
     "rest": REST,
     "documents": DOCUMENTS,  # for the status alone: the block leaves a task of documents alone out
@@ -1925,18 +1942,19 @@ def pieces_block(
     unbought: bool = False,
     shares: list = (),
     by: list = (),
+    looked: list = (),
 ) -> str:
-    """What the person reads at a turn's end in a plan, and the session too where the turn is held open. The head
-    counts all their tasks, as `_tasks_head` says, with the time and the spend where anything was `read`. Then each of
-    `tasks` whose number is `listed`, every one where none is given, as (its number, whether it is an extra, its
-    words, its state, a detail or none, and the rows under it that did not hold as (outcome, words)), the state one of
-    TASK_STATES, a task the person closed on its line alone; then the checks that held as one count, and each that did
-    not as a row whole; and with `held_open`, that Claude goes on with these, else after each task failed
-    the person's way on. With the check `off`, the head says so, whatever failed; where it spent and `unbought` no row
-    of what it read passed, the head says that after the spend. What each of `shares`, a step's words with its calls
-    and tokens, took stands under them, only where two or more add up to all that was spent, and last who reviewed, a
-    line for each of `by`. A task of documents alone, never read, is neither listed nor counted. Nothing is cut, and
-    nothing padded after the words."""
+    """What the person reads at a turn's end in a plan, and the session too where the turn is held open. The head counts
+    all their tasks, as `_tasks_head` says, with the time and the spend where anything was `read`. Then each of `tasks`
+    whose number is `listed`, every one where none is given, as (its number, whether it is an extra, its words, its
+    state, a detail or none, and the rows under it that did not hold as (outcome, words)), the state one of TASK_STATES,
+    a task the person closed on its line alone; then what each lens of `looked` said (`lens_lines`); then the checks
+    that held as one count, and each that did not as a row whole; and with `held_open`, that Claude goes on with these,
+    else after each task failed the person's way on. With the check `off`, the head says so, whatever failed; where it
+    spent and `unbought` no row of what it read passed, the head says that after the spend. What each of `shares`, a
+    step's words with its calls and tokens, took stands under them, only where two or more add up to all that was spent,
+    and last who reviewed, a line for each of `by`. A task of documents alone, never read, is neither listed nor
+    counted. Nothing is cut, and nothing padded after the words."""
     tasks = [each for each in tasks if each[3] != "documents"]
     head = [BLOCK_NAME, *([_tasks_head(tasks)] if tasks else [])]  # no task here, as every plan waits apart: no count
     head += [BLOCK_SKIPPED] if off or any(each[3] == "off" for each in tasks) else []  # as the band says it, once
@@ -1950,6 +1968,7 @@ def pieces_block(
         found.append((TASK_MARKS[state], TASK_STATES[state], line, [*filter(None, [detail])]))
         under = under if state != "rest" else []  # closed by the person: what is under it no longer asks anything
         found += [(f"    {PIECE_MARKS[got]}", PIECE_STATES[got], words_, []) for got, words_ in under]
+    found += [(LENS_MARK, *each) for each in lens_lines(looked)]
     held = [each for each in holds if each[1] == "held" and not each[3] and not each[4]]
     if held:
         found.append((BLOCK_HOLD_MARKS["held"], STATE_HOLDS, BLOCK_CHECKS.format(n=len(held), m=len(holds)), []))
@@ -1959,6 +1978,34 @@ def pieces_block(
     split = [BLOCK_SHARE.format(step=said, spend=spent_said(used, calls)) for said, calls, used in told]
     split += [f"  {_unnamed(REVIEWER_SET.format(who=each))}" for each in by]
     return "\n".join([_laid(SEP.join(head), [], found), *split, *([BLOCK_GOES_ON] if held_open else [])])
+
+
+def lens_lines(looked: list) -> list[tuple]:
+    """What each lens said, as (its name, what it says, the facts after it), from `looked`, each as (its name, its
+    answer, how many files were held back from it): a finding first, in its own words with where it stands; then a
+    lens that read nothing, with why; then one that found nothing, only where it has no other line."""
+    ranked = sorted(looked, key=lambda each: 0 if "sentence" in each[1] else 1 if "why" in each[1] else 2)
+    found: list = []
+    for name, said, back in ranked:
+        held = [f"{back} {_many(back, FILE)} {FOUND['withheld']}"] if back else []
+        if "sentence" in said:
+            line = name, sentence(said["sentence"]), [listed(said["at"]), *held]
+        elif said.get("why") == REVIEW_NO_CODE:
+            line = name, REVIEW_NO_CODE, []
+        elif "why" in said:
+            line = name, STATE_NOT_REVIEWED, [said["why"]]
+        elif any(name == each[0] for each in found):
+            continue
+        else:
+            line = name, LENS_NONE, held
+        found += [line] if line not in found else []
+    return found
+
+
+def lens_told(looked: list) -> list[str]:
+    """Each finding of `looked` as the session alone is told it, a line each."""
+    given = lens_lines([each for each in looked if "sentence" in each[1]])
+    return [SEP.join([BLOCK_NAME, name, said, *facts]) for name, said, facts in given]
 
 
 def alerted(block: str, alerts: list[str]) -> str:
@@ -1985,22 +2032,22 @@ def _tasks_head(tasks: list) -> str:
     those open, a task skipped with the check off among them, open again where each of them is open since its files
     changed after it was done. Where they closed any, it leads with those settled of all, passed and closed together,
     then gives those passed, those closed, and those open where it would have said them, each once. Those not
-    reviewed come last, or alone where nothing else is to be said of any."""
+    reviewed and those skipped come last, or alone where nothing else is to be said of any."""
     passed, total = sum(1 for each in tasks if each[3] == "rests"), len(tasks)
     closed = sum(1 for each in tasks if each[3] == "rest")
     opened = [each for each in tasks if each[3] in ("open", "off")]  # one skipped with the check off is open too
     said_open = bool(opened) and not passed and not any(each[3] == "failed" for each in tasks)
     again = all(each[5] and all(got == "reopened" for got, _ in each[5]) for each in opened)
     open_head = BLOCK_OPEN_AGAIN_HEAD if again else BLOCK_OPEN_HEAD
-    unseen = sum(1 for each in tasks if each[3] == "unreviewed")
-    more = [f"{unseen} {STATE_NOT_REVIEWED}"] if unseen else []
+    unseen = {TASK_STATES[state]: sum(1 for each in tasks if each[3] == state) for state in ("unreviewed", "skipped")}
+    more = [f"{n} {state}" for state, n in unseen.items() if n]
     if closed:
         settled = f"{BLOCK_SOME.format(n=passed + closed, total=total)} {_many(total, TASK)} {SETTLED}"
         parts = [settled, *([f"{passed} {FULFILLED}"] if passed else []), BLOCK_CLOSED.format(n=closed)]
         parts += [open_head.format(count=len(opened), tasks=_many(len(opened), TASK))] if said_open else []
         return SEP.join([*parts, *more])
-    if unseen and unseen == total:
-        return f"{BLOCK_SOME.format(n=unseen, total=total)} {_many(total, TASK)} {STATE_NOT_REVIEWED}"
+    if total and total in unseen.values():
+        return f"{BLOCK_SOME.format(n=total, total=total)} {_many(total, TASK)} {max(unseen, key=unseen.get)}"
     if not said_open:
         counted = BLOCK_TASKS_HEAD if passed else BLOCK_NONE_PASSED
         return SEP.join([counted.format(passed=passed, total=total, tasks=_many(total, TASK)), *more])
