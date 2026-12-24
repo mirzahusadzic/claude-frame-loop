@@ -49,13 +49,15 @@ How the work is held to the plan, and who tells what.
   ([path rules](checking.md#n16)).
 - **A contract.** A command that joins a step whose work other steps use to those steps. It runs as any piece it joins
   is done, and where it fails, the pieces across it are open again until it holds ([what runs](checking.md#what-runs)).
-- **The review.** One fresh call to a model for each finished piece, with the check on. It reads the piece's
+- **The review.** A fresh call to a model for each finished piece, with the check on, and one more for each other
+  reviewer you gave a lens. It reads the piece's
   code change beside its rows, and answers yes or no for each ([the review](checking.md#the-review)).
 - **The reviewer.** The model that makes the review, seeing nothing of the conversation: Opus until you choose another
   ([who reviews](setup.md#who-reviews)).
-- **A lens.** Something a review looks for in a piece's change, ticked by you as you approve a plan: Scope, which is
-  your plan's own rows, Security, Concurrency or Failures. What a lens beside Scope finds is told, and fails nothing
-  ([lenses](checking.md#lenses)).
+- **A lens.** One thing a review looks for in a piece's change, ticked by you as you approve a plan: Scope, which is
+  your plan's own rows, Security, Concurrency or Failures ([lenses](checking.md#lenses)).
+- **A finding.** The fault a lens beside Scope tells of, one at most for a piece, with the lines it rests on. It fails
+  nothing ([lenses](checking.md#lenses)).
 - **The router.** A program of yours on this computer that sends a review to a model of another company, where you
   choose one ([a model router](setup.md#a-model-router)).
 - **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass and it holds

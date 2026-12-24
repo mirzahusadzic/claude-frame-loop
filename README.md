@@ -100,7 +100,7 @@ The check is off in a project until you switch it on there. The switch is yours:
 | --- | --- |
 | `/frame-loop on` | Switches the check on for this project. |
 | `/frame-loop off` | Switches it off: nothing is read, and nothing is sent to a model. |
-| `/frame-loop settings` | Opens a pane where you choose who reviews, and who reads each lens: Opus until you do. |
+| `/frame-loop settings` | Opens a pane where you choose who reviews your rows and each lens: Opus until you do. |
 | `/frame-loop` | Shows where things stand, and brings back a picker you closed or one that waits. |
 
 With the check off, the picker still opens and you still approve plans. Your commands and path rules still run, but
@@ -111,11 +111,12 @@ nothing is read and no row is said to pass.
 ### What leaves your computer, and what it cannot promise
 
 With the check off, frame-loop calls no model. With it on, your own `claude` command sends Anthropic each finished
-piece's words, its rows and its changed code, cut of anything that looks like a secret. So one model sees both your rows
-and the change (see [trust](docs/trust.md#what-leaves-your-machine)).
+piece's words, its rows and its changed code, cut of anything that looks like a secret. So whoever reviews sees both
+your rows and the change (see [trust](docs/trust.md#what-leaves-your-machine)).
 
 You can choose another reviewer, as a model your own router serves. Its provider then gets that text instead, on your
-router's account (see [setup](docs/setup.md#who-reviews)). A lens you give a reviewer of its own sends it there as well.
+router's account (see [setup](docs/setup.md#who-reviews)). Give a lens a reviewer of its own, and that one gets the same
+text too.
 
 What frame-loop cannot promise:
 

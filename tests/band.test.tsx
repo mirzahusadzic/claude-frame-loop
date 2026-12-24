@@ -1421,6 +1421,15 @@ test('a picker open names who reviews a lens as they save it, with the call it a
   await ui.unmount()
 })
 
+test('a key whose meaning a tight row leaves out leaves no gap where it stood', async ($, on) => {
+  const { propose } = await world($, on, { lenses: TWO_LENSES })
+  await propose(QUIET)
+  const rows = []
+  for (const bodyColumns of [48, 50, 52, 54, 56, 58]) rows.push((await look($, { bodyColumns })).lines.join(' '))
+  expect(rows.some(row => row.includes('· 1–3 · '))).toBe(true) // the tabs by their digits alone
+  expect(rows.filter(row => row.includes('1–3  ·'))).toEqual([])
+})
+
 test('/frame-loop on and off are the person’s own: run by anyone else, nothing switches', async ($, on) => {
   const { seen } = await world($, on)
   for (const kind of ['plugin', 'sdk', 'peer']) expect((await $.command.run(typed('on', kind))).text).toBe(LABELS.personOnly.replace(`${LABELS.name}: `, ''))

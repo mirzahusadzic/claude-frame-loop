@@ -232,7 +232,7 @@ class PagesTests(unittest.TestCase):
         self.assertIn("frame-loop checks neither", trust)  # whether a router's provider trains on it
         self.assertIn("So the same change may reach both companies", trust)
         self.assertIn("follows your plan and your privacy settings there, which frame-loop neither sets nor", trust)
-        self.assertIn("Your rows and the change both reach that one model", trust)  # said, as earlier pages denied it
+        self.assertIn("Your rows and the change both reach each model asked", trust)  # said, as earlier pages denied it
         self.assertIn("by Opus on your own sign-in or by a reviewer you name", check)
         self.assertEqual(router.DEFAULT, ("opus", "medium"))
         self.assertIn("Until you choose, Opus reviews each finished piece at medium effort", setup)

@@ -1144,7 +1144,7 @@ export const register: Register = on => {
                   ) : (
                     <Text key="k" dimColor>
                       <Text bold>{k.key}</Text>
-                      {` ${k.means}`}
+                      {k.means ? ` ${k.means}` : ''}
                     </Text>
                   )}
                   {dot ? <Text key="d" dimColor>{dot}</Text> : null}

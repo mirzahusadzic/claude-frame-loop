@@ -35,8 +35,8 @@ Where frame-loop records and checks, and cannot enforce.
   did not change. What depends on other files is better checked by a command.
 - **One answer.** A row stands on one yes or no, not on several askings. The reviewer is by default the same family of
   model that wrote the code, so it can miss what the agent missed. You can choose one of another family.
-- **A lens reads one piece at a time.** A fault that takes two pieces to see, as a value logged in one and filled with an
-  address in another, is seen by no lens. Nor is one that shows only in code the piece did not change.
+- **A lens reads one piece at a time.** A fault that takes two pieces to see, as a value logged in one and filled with
+  an address in another, is seen by no lens. Nor is one that shows only in code the piece did not change.
 - **A lens can be wrong both ways.** It is a model's judgement, so it can miss a fault or tell one that is none. That is
   why what it finds fails nothing (see [checking](checking.md#lenses)).
 - **256 KB of code a piece.** A larger change is not sent for review: it is split, or you accept it without one (see

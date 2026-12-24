@@ -106,15 +106,15 @@ never does.
 
 ### What leaves your machine
 
-With the check off, frame-loop calls no model, and nothing is sent to a model. With it on, it asks one reviewer: Opus on
-your own sign-in, or a reviewer you name (see [setup](setup.md#who-reviews)). Your rows and the change both reach that
-one model: earlier releases kept the two apart, and this one does not.
+With the check off, frame-loop calls no model, and nothing is sent to a model. With it on, it asks one reviewer, Opus on
+your own sign-in or one you name, and any other you gave a lens (see [setup](setup.md#who-reviews)). Your rows and the
+change both reach each model asked: earlier releases kept the two apart, and this one does not.
 
 - **What the reviewer is sent.** For each finished piece, its words, its rows in the words you approved, and the code
   the piece itself changed. That code goes with its files' names, its comments and the function around each change, or a
   few lines where that is long.
 - **What a lens adds.** Its question goes with the same text, and nothing more of your project. A piece its commands
-  alone show is sent too once you tick a lens beside Scope, with those commands in the words you approved.
+  alone show is sent too once you tick a lens beside Scope, with the words you approved for those commands.
 - **A lens with a reviewer of its own** sends that same text to that reviewer as well. So your code can reach a second
   company, where you pick a model of your router's for a lens alone.
 - **What Claude Code adds.** Each review by Claude also carries a few lines of Claude Code's own: the folder it runs in, your

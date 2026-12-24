@@ -43,9 +43,9 @@ Talk and questions get none, and nothing stops work done with no plan.
 A plan approved for a new request joins the plans before it in the same frame. Each row, check and found item carries
 the plan that wrote it, and only what the frame holds now is listed or read.
 
-- **A finished plan is retired whole.** Where every numbered row of a plan has passed, was not reviewed or is closed by
-  you, the next approval retires that plan whole into `.frame/retired/`, under a name made from its text. The line above
-  the prompt says how many it retired, and what is retired is kept but never read.
+- **A finished plan is retired whole.** Where every numbered row of a plan has passed, was not reviewed, was skipped
+  with Scope off or is closed by you, the next approval retires that plan whole into `.frame/retired/`, under a name
+  made from its text. The line above the prompt says how many it retired, and what is retired is kept but never read.
 - **Finished with the check off.** With the check off nothing passes, so a plan whose pieces are each declared done,
   with every command held, counts as finished too, though nothing of it is said to pass. Retired so, it is never read,
   even once you turn the check on.
@@ -241,10 +241,11 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
 - **They ask nothing of you.** No lens needs a yes or keeps OK waiting, and OK keeps the ticks with your approval.
 - **What they cost** stands under them, as «2 model calls for each finished step». Who makes each call, and when a lens
   adds one, is yours to set (see [setup](setup.md#a-reviewer-for-each-lens)).
-- **Your next plan** opens with Scope, and with the other lenses as you left them last. A plan laid out again opens with
-  its own ticks, so that is how you change them once a plan is approved.
-- **They count from the next review.** A piece already reviewed is not read again for a lens you tick later, until its
-  work changes and it is declared done again.
+- **Your next plan** opens with Scope, and with the other lenses as you left them last.
+- **Once a plan is approved** its ticks stay, until the agent brings it back with a change for you to approve. That
+  picker opens with the plan's own ticks, and you can change them there too.
+- **They count from the next review.** A piece already reviewed is not reviewed again for a lens you tick later, until
+  its work changes and it is declared done again.
 - **Where there is nothing to tick.** The picker shows no Lenses where you only close rows, change one check or take on
   a plan approved elsewhere.
 

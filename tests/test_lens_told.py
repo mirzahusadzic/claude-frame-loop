@@ -132,6 +132,15 @@ class LensGivenTests(unittest.TestCase):
         self.assertIn("«It grows.» · keep.py:2", out["systemMessage"])
         self.assertIn(f"frame-loop · {FIRST} · «It grows.» · keep.py:2", session_told(scene))  # so the prompt tells it
 
+    def test_a_finding_told_never_has_its_step_reviewed_again_while_another_stays_open(self):
+        scene = ticked(self, SCOPE, FIRST)
+        answers(scene, answer(YES, **{FIRST: FOUND}))
+        work(scene, KEEPS, "notes = []\n")
+        ends(scene)
+        for _ in range(3):  # turns that do nothing, each told what the one before found
+            session_told(scene)
+            self.assertEqual((lines(ends(scene)[1]), len(scene.calls()), states(scene)[KEEPS]), ([], 1, "fulfilled"))
+
     def test_a_finding_of_a_review_that_came_a_turn_late_holds_that_turn_open(self):
         scene = ticked(self, SCOPE, FIRST)
         answers(scene, answer(YES, **{FIRST: FOUND}))
