@@ -1187,8 +1187,8 @@ test('/frame-loop tells a standing fault of several lines a line a row, never ru
 })
 
 // The settings pane as drawn: its tree, each part of it by its key, and each line's text.
-const settingsPane = async ($: any) => {
-  const ui = await $.ui.mount({ ...PANE, requestId: 'settings', surface: 'terminal' })
+const settingsPane = async ($: any, props: Record<string, unknown> = {}) => {
+  const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, ...props }, requestId: 'settings', surface: 'terminal' })
   const drawn = async () => {
     const tree = await ui.drawn()
     const parts = Object.fromEntries((tree.children ?? []).filter(Boolean).map((child: any) => [child.key ?? child.props?.key ?? child.type, child]))
@@ -1223,6 +1223,20 @@ test('/frame-loop settings opens a pane of who reviews and who could, and only S
   await ui.unmount()
   for (const kind of ['plugin', 'sdk', 'peer']) expect((await $.command.run(typed('settings', kind))).text).toBe(answered(LABELS.personOnly))
   expect(seen.opened.length).toBe(1)
+})
+
+test('in a narrow pane the model picked stands whole under the list that cuts it', async ($, on) => {
+  await world($, on)
+  await $.command.run(typed('settings'))
+  const lines = async (bodyColumns: number) => {
+    const { ui, drawn } = await settingsPane($, { bodyColumns })
+    const { tree } = await drawn()
+    await ui.unmount()
+    return (tree.children ?? []).filter((child: any) => child?.type === 'Text').map((child: any) => [flat(child), child.props.wrap])
+  }
+  const whole = [CHOICES[0]?.said, 'wrap']
+  expect(await lines(96)).not.toContainEqual(whole)
+  expect(await lines(30)).toContainEqual(whole)
 })
 
 test('with no router the settings pane says so, and a choice it does not offer now leaves nothing to save', async ($, on) => {

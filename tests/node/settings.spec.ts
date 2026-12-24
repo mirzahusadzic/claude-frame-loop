@@ -88,3 +88,11 @@ test('a refusal stands in the pane until the next pick, and an answer with no ch
   assert.equal(settingsScreen(opened({ reviewer: null })).model, 'session')
   assert.deepEqual(settingsScreen(opened({ choices: [...OWN, { model: 3 }, null, OWN[0]] })).models.length, 4) // each once
 })
+
+test('where the list has to cut the model picked, its line stands whole under it, with who gets the code and who pays', () => {
+  const s = picked(opened(), { model: ROUTED })
+  const said = `${ROUTED} · code to made-up · your router pays`
+  assert.deepEqual([settingsScreen(s, 60).whole, settingsScreen(s, 96).whole], [said, ''])
+  assert.deepEqual([settingsScreen(opened(), 60).whole, settingsScreen(opened(), 96).whole], [OWN[0]?.said, ''])
+  assert.equal(settingsScreen({ ...s, model: '' }, 60).whole, '') // nothing picked, nothing to tell
+})

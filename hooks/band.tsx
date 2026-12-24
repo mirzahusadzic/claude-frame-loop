@@ -27,7 +27,7 @@ const FIELDS = ['title', 'items', 'order', 'reason'] // the ledger, as the sessi
 // The picker's pane: one, by this id, opened with the keyboard asked for, closed by esc as the person's own close.
 const PANE = 'picker'
 const SETTINGS = 'settings' // the settings pane, by its own id, so a picker open keeps its place beside it
-const SETTINGS_ROWS = 14 // the most it wants where inline: its lines, with one of its lists open
+const SETTINGS_ROWS = 16 // the most it wants where inline: its lines, with one of its lists open
 // The one tone of what needs the person: the host's own for its "auto mode on" label. Nothing else is coloured, and
 // every state is told by its words alone.
 const ACCENT = 'autoAccept'
@@ -1156,13 +1156,14 @@ export const register: Register = on => {
     const s = await read($, settings)
     const { Box, Button, Select, Text } = $.ui.resolve(e)
     if (!s.choices.length) return <Box />
-    const sc = settingsScreen(s)
+    const sc = settingsScreen(s, e.props.bodyColumns)
     const pick = (to: Pick) => void update($, settings, held => picked(held, to))
     return (
       <Box flexDirection="column" paddingLeft={1}>
         <Text key="now" bold wrap="wrap">{sc.now}</Text>
         {sc.router ? <Text key="router" color="warning" wrap="wrap">{sc.router}</Text> : null}
         <Select key="model" label={LABELS.reviewer} autoFocus options={sc.models} value={sc.model} onSelect={model => pick({ model })} />
+        {sc.whole ? <Text key="whole" wrap="wrap">{sc.whole}</Text> : null}
         {sc.efforts.length ? <Select key="effort" label={LABELS.thinks} options={sc.efforts} value={sc.effort} onSelect={effort => pick({ effort })} /> : null}
         {sc.refused ? <Text key="refused" color="warning" wrap="wrap">{sc.refused}</Text> : null}
         {sc.model ? <Button key="save" onPress={() => void settingsSaved($)}>{LABELS.save}</Button> : null}
