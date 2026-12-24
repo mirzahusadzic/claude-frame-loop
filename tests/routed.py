@@ -27,9 +27,11 @@ def message(text):
 
 
 def verdicts(given, verdict="yes", sentence="The line changes the work."):
-    """An answer in its form to a request: one verdict for every row it asks about."""
-    rows = [each["id"] for each in json.loads(given["input"])["items"]]
-    return json.dumps({"items": {name: {"lines": [1], "sentence": sentence, "verdict": verdict} for name in rows}})
+    """An answer in its form to a request: one verdict for every row it asks about, and no finding of any lens."""
+    data = json.loads(given["input"])
+    row, clean = {"lines": [1], "sentence": sentence, "verdict": verdict}, {"lines": [], "sentence": ""}
+    asked = {"items": row, "lenses": clean}
+    return json.dumps({name: {each["id"]: said for each in data[name]} for name, said in asked.items() if name in data})
 
 
 def ended(kind, *events, **more):

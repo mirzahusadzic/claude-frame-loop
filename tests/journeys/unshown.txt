@@ -354,12 +354,19 @@ this session's own model · unassigned
 {model} at {effort} · unassigned
 {who} in place of {named} · {why} · set in /frame-loop settings · unassigned
 the provider the router picks · unassigned
+Does a changed line let someone read, change or run what they should not, or newly log, store or send a secret or personal data? · unassigned
+Does a changed line repeat work that grows with the data, or make a slow or paid call more often than its result needs? · unassigned
+Does a changed line touch something that two runs can reach at once, so that one spoils or undoes what the other did? · unassigned
+Does a changed line lose or spoil something a person keeps, where a call fails, a run stops halfway, or data of an earlier version is read? · unassigned
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 watch.lock cannot be opened for writing · test_cli_edges.CliEdgeTests
 waits for a {tool} call to end · test_cli_edges.CliEdgeTests
 waits for a check to end · test_cli_edges.CliEdgeTests
 REVIEW_INSTRUCTION · unassigned
+LENS_LOOK · unassigned
+LENS_BESIDE · unassigned
+LENS_ALONE · unassigned
 check on from next prompt · view.spec.ts › switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt
 task{s} · unassigned
 command{s} · unassigned

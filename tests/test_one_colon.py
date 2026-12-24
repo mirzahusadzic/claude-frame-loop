@@ -13,7 +13,7 @@ from pathlib import Path
 from frameloop import claims, words
 
 ROOT = Path(__file__).resolve().parent.parent
-MODELS = "To the models the tool asks, never to a session or the person"  # the writer's and reader's prompts
+MODELS = "To the model that reviews, never to a session or the person"  # its words were measured as they are
 
 
 def told():

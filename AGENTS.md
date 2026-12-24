@@ -497,6 +497,16 @@ These keep [the reviewer](docs/checking.md#who-does-what) and [what it is given]
 - **Nothing beside it.** No rule here filters the sentence, asks again for a firmer answer, or lets a second call outvote the first. The answer is told as it came, one line and inert (`words.sentence`).
 - **What it took** stands in the person's block after the checks, a line a step, only where two or more were reviewed and add up to the head's spend (`words.BLOCK_SHARE`).
 
+#### The lenses
+
+A lens is a question of its own a review answers beside the rows, or without them, and what it finds fails nothing. The words of the questions, and of the paragraph that asks them, were measured on a Claude and an OpenAI model, and are not changed without measuring again.
+
+- **Asked in one call.** The lenses ticked stand in the data as `lenses`, each its name and question (`words.LENSES`), and their paragraph follows the instruction of the rows (`words.lenses_beside`). With Scope off there are no `items`: the rows' words go as `context`, under an instruction of their own (`words.lenses_alone`).
+- **Pinned to the byte.** `tests/review/lenses.json` holds one made-up change asked both ways. With no lens ticked but Scope, the request is the one `tests/review/case.json` pins.
+- **What a lens answers.** One finding, its lines and a sentence, or no line and an empty one. `lens.places` gives each numbered line its file and its line there, and the record keeps them under `lenses` as `at`.
+- **Out of form.** A sentence with no line, or a line the change has not, is no finding: that lens reads not reviewed, the rows stand, and no call is made again for it (`lens.answers`, `review._taken`).
+- **An earlier answer stays.** A lens not asked now keeps what it said at the same address (`review._keep`).
+
 #### Notices and markers
 
 These keep [the markers](docs/working.md#n11) of `carries` and `done` to the step they name.
@@ -735,7 +745,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `proposals/<id>.json` | A plan as `ledger.build` makes it: `id`, `kind` `piece`, `place` `""`, `title`, `items`, `holds`, `reason`, `found` and the `ledger` whole, with `plan` where laid out again, and for an amend `amend`: its target, the id it replaces and the one it gives, the row and its base. A take-on, `kind` `take`, keeps its `plan` and its `base`, and no ledger. Ids count up from 1. |
 | A ledger, in a plan | `ledger.KEYS`, an item `ledger.ITEM_KEYS` with values from `ledger.ROLES`, `ledger.PROVENANCE`, `ledger.STATUSES` and `ledger.CHECKS`; a step of the order holds `words` and `carries`. |
 | `readings.jsonl`, `readings/<digest>.jsonl` | What a release before this one's check gave, kept and never written now, a reading a line: claim, step, prediction, tree, outcome (`machine.OUTCOMES`), trials, and the evidence `runs` and `records`, the flat file holding the joined plan's and each other file its plan's (`machine.plan_folder`). Its passes alone are read (`steps._passed_before`), where the watch vouches for its bytes. |
-| `reviews/<address>.json`, `reviews/<digest>/<address>.json` | A step's review by its address, the flat folder holding the joined plan's and each other folder its plan's (`review.name_of`): `version` 1, `why` null or the reason there is none, the `step`, its `address` and its `rows`, each with its words and the review's `lines`, `sentence` and `verdict`. Beside them the files `left` out and why, how many `lines` were numbered, the `patch` as a digest alone, `large` in bytes where past the limit, and the `tries`, `model`, `effort`, `served`, `seconds`, `tokens` and `cost_usd`, null where a call told no price. A hook's own write, its bytes in the watch, and one another hand wrote answers nothing. |
+| `reviews/<address>.json`, `reviews/<digest>/<address>.json` | A step's review by its address, the flat folder holding the joined plan's and each other folder its plan's (`review.name_of`): `version` 1, `why` null or the reason there is none, the `step`, its `address` and its `rows`, each with its words and the review's `lines`, `sentence` and `verdict`; where lenses were asked, `lenses`, each by its name with its `lines`, `sentence` and `at`, empty where it found nothing, or its `why`. Beside them the files `left` out and why, how many `lines` were numbered, the `patch` as a digest alone, `large` in bytes where past the limit, and the `tries`, `model`, `effort`, `served`, `seconds`, `tokens` and `cost_usd`, null where a call told no price. A hook's own write, its bytes in the watch, and one another hand wrote answers nothing. |
 | `accounts/`, `runs/`, `stood.json`, `cache-rates.json`, `withhold.json` | What an earlier release's check left. Neither read, written, watched nor deleted now. |
 | `log.jsonl` | A JSON row a line: each prompt's snapshot, each turn's end with its line, the watch's head and `owed`, the `carries`, `done`, `marker` and `stray` rows, and `ended` where a turn's end began, with the rows it is about to review, its process and the cut turn's ends it took. Past 4 MiB it keeps its last 1 MiB. |
 | `snapshots`, `objects/` | The chain's newest commit, and the git store of every snapshot (`work.mark`). |
@@ -787,6 +797,7 @@ Which file holds what, and the names to look for.
 | `frameloop/intent.py` | A path's kind, test, doc or code, by its folder, name and ending. |
 | `frameloop/steps.py` | The handles, what the session declares, what stands for each row of a step, what is owed, and each turn's end's reviews. |
 | `frameloop/review.py` | The review: a step's change numbered, the one request, its call, and its record. |
+| `frameloop/lens.py` | The lenses: how a review asks them, the form of their answers, and where each numbered line of a change stands. |
 | `frameloop/router.py` | The person's own model router: its token, whether it can be asked, and one review asked of a model they named, run by itself as a child. |
 | `frameloop/history.py` | The history for Crossings: a row for each answer of a review made now while the person's recoil keeps it, the newest `ROWS`, never read back. |
 | `frameloop/machine.py` | The machine folder: the pinned home, the copies of the person's word, and every record. |
@@ -811,7 +822,7 @@ Which file holds what, and the names to look for.
 | `tests/pinned_home.py`, `tests/scene.py`, `tests/run.py` | The pinned home; a project scene; the suite in its order. |
 | `tests/node/`, `tests/band.test.tsx` | The band's plain tests, and its shell under the host's kit. |
 | `tests/journeys/`, `tests/journey.py`, `tests/test_journeys.py`, `tests/journeys.test.tsx` | The journeys: each storyboard, the walk through the real hooks and command line that holds what they show and makes the record, and the kit's replay of that record against the band. |
-| `tests/review/case.json` | The made-up case that pins a review's request to the byte. |
+| `tests/review/case.json`, `tests/review/lenses.json` | The made-up cases that pin a review's request to the byte, with Scope alone and with every lens. |
 | `tests/routed.py` | A stand-in for the person's model router, on a port of its own, for the tests of a review asked through it. |
 | `tests/reviewed.py` | A plan of two steps and the reviewer's answers, for the tests of a turn's end. |
 | `tests/midturn.py` | A turn the hooks of v0.3.6 left open, as `tests/records/mid-turn` keeps it, for the tests of an update and of an older miss. |

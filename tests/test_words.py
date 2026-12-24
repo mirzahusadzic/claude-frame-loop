@@ -89,6 +89,7 @@ class WordsTests(unittest.TestCase):
             *words.HAND_WHY.values(),
             *words.HAND_WAITS.values(),
             *words.REVIEWERS.values(),
+            *words.LENSES.values(),
             *words.MARKER_WHY.values(),
             *words.NOT_READ_STATES.values(),
         ]
@@ -385,6 +386,7 @@ STATES = ("not run", "last run", "still run", "closed by you", " · set ", "kept
 # Each list where advice or a condition is the point, by name, and why.
 ADVICE_LISTS = {
     "Names: the rules a proposal's field keeps": "rules a model mends a ledger by, measured with the propose prompt",
+    "Names: what each lens asks the model that reviews": "questions to a model, measured as they are",
 }
 # Each entry said after an act that needs an exception, by name, and why.
 FACT_EXCEPTIONS = {

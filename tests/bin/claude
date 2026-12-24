@@ -5,7 +5,7 @@ It keeps each call it is given (its arguments, its folder, what came on its inpu
 FAKE_LOG names, and answers a review as the scenario FAKE_CLAUDE names says, a JSON file. `reviews` answers a call in
 turn, counted from the calls FAKE_LOG already holds, the last one every call after it: a yes or a no is said of every
 row, and an object is the call's whole answer, its `exit` the code it ends with. `no` lists the words of rows answered
-no where a call says yes, `sleep` is how long each call takes, and `wait` a file each call waits for, a minute at most.
+no where a call says yes, `found` holds what a lens says by its name, each other lens finding nothing, `sleep` is how long each call takes, and `wait` a file each call waits for, a minute at most.
 With no scenario it says yes to every row.
 """
 
@@ -38,11 +38,14 @@ def answered(scenario, given, made):
     reviews = scenario.get("reviews") or ["yes"]
     said = reviews[min(made, len(reviews) - 1)]
     if isinstance(said, str):
-        rows = {}
-        for row in json.loads(given)["items"]:
+        rows, asked = {}, json.loads(given)
+        for row in asked.get("items", ()):
             verdict = "no" if row["item"] in scenario.get("no", ()) else said
             rows[row["id"]] = {"lines": [1], "sentence": "The line changes the work.", "verdict": verdict}
-        said = {"structured_output": {"items": rows}, "usage": {"input_tokens": 100, "output_tokens": 10},
+        found = {each["id"]: {"lines": [], "sentence": ""} for each in asked.get("lenses", ())}
+        found.update({name: {"lines": [1], "sentence": told} for name, told in scenario.get("found", {}).items() if name in found})
+        held = {**({"items": rows} if "items" in asked else {}), **({"lenses": found} if found else {})}
+        said = {"structured_output": held, "usage": {"input_tokens": 100, "output_tokens": 10},
                 "total_cost_usd": 0.01, "modelUsage": {"a-made-up-model": {"outputTokens": 10}}}
     print(json.dumps({"type": "result", "is_error": False, "result": "", **said}))
     return said.get("exit", 0)

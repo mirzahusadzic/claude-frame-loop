@@ -22,7 +22,7 @@ import time
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple, Optional
 
-from frameloop import claims, intent, machine, piece, router, screen, watch, words, work
+from frameloop import claims, intent, lens, machine, piece, router, screen, watch, words, work
 from frameloop import now as running
 
 VERSION = 1  # the form of a review's record
@@ -221,38 +221,51 @@ def numbered(text: str) -> tuple[str, int]:
     return "".join(found), count
 
 
-def request(task: str, rows, text: str) -> dict:
-    """What a review is asked: the step's words, each row's own, and its numbered change, in the measured form."""
+def request(task: str, rows, text: str, lenses=(), scope: bool = True) -> dict:
+    """What a review is asked: the step's words, each row's own, and its numbered change, in the measured form. Each
+    lens ticked has its question beside the rows; with Scope off the lenses stand alone, and the rows only say what
+    was asked for."""
     ids = [f"I{n}" for n in range(1, len(rows) + 1)]
-    data = {"task": task, "items": [{"id": name, "item": said} for name, said in zip(ids, rows)], "patch": text}
-    answers = {
-        "type": "object",
-        "additionalProperties": False,
-        "required": ids,
-        "properties": {name: ENTRY for name in ids},
-    }
+    data = {"task": task, "patch": text}
+    asked, instruction, room = {}, words.REVIEW_INSTRUCTION, min(600 * len(rows) + 1000, 8192)
+    if scope:
+        data["items"] = [{"id": name, "item": said} for name, said in zip(ids, rows)]
+        asked["items"] = {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ids,
+            "properties": {name: ENTRY for name in ids},
+        }
+    else:
+        data["context"], instruction, room = list(rows), words.lenses_alone(), 1000
+    if lenses:
+        data["lenses"], asked["lenses"] = lens.asked(lenses), lens.form(lenses)
+        instruction = f"{instruction} {words.lenses_beside()}" if scope else instruction
     return {
-        "instructions": words.REVIEW_INSTRUCTION,
+        "instructions": instruction,
         "prompt": json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True),
         "schema": {
             "type": "object",
             "additionalProperties": False,
-            "required": ["items"],
-            "properties": {"items": answers},
+            "required": list(asked),
+            "properties": asked,
         },
-        "max_output_tokens": min(600 * len(rows) + 1000, 8192),
+        "max_output_tokens": room + lens.MORE_TOKENS * len(data.get("lenses", ())),
     }
 
 
 class Step(NamedTuple):
-    """A finished step as it is reviewed: its plan, its words, its address, the words of each row asked about, and
-    each step's words by its claim id, to name one that took its lines over."""
+    """A finished step as it is reviewed: its plan, its words, its address, the words of each row asked about, each
+    step's words by its claim id, to name one that took its lines over, the lenses ticked, and whether Scope is, so the
+    rows are answered."""
 
     plan: str
     words: str
     address: str
     rows: tuple
     names: Optional[dict] = None
+    lenses: tuple = ()
+    scope: bool = True
 
 
 def reviewer(event: dict) -> tuple[Optional[str], Optional[str]]:
@@ -311,12 +324,15 @@ def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step,
     patch, count = numbered(text)
     if not count:
         return {"why": words.REVIEW_NO_CODE, "left": left}, None, (0, 0)
-    sent = request(asked.words, asked.rows, patch)
+    sent = request(asked.words, asked.rows, patch, asked.lenses, asked.scope)
     more = {"left": left, "lines": count, "patch": hashlib.sha256(patch.encode("utf-8")).hexdigest()}
     secret = screen.secret_in(sent["prompt"])
     if secret:
         return {**more, "why": words.secret(secret)}, None, (0, 0)
     spent, why = _asked(where, sent, who, deadline, named)
+    found = spent.pop("found", None)
+    if asked.lenses and "why" not in spent:
+        more["lenses"] = lens.answers(found, asked.lenses, patch)
     return {**more, **spent}, why, (spent["tries"], sum(spent["tokens"].values()))
 
 
@@ -373,11 +389,15 @@ def digest(where: Path, asked: Step) -> str:
 def _keep(where: Path, asked: Step, found: dict) -> Optional[dict]:
     """A review's record written as a hook's own, beside the answers kept there for rows not asked about now; None
     where the watch's lock cannot be had, so none is written that would count for nothing."""
-    answers = found.pop("answers", None) or [{}] * len(asked.rows)
-    before = (kept(where, asked.plan, asked.address) or {}).get("rows", [])
-    rows = [each for each in before if "verdict" in each and each["words"] not in asked.rows]
-    rows += [{"words": row, **answer} for row, answer in zip(asked.rows, answers)]
+    mine = asked.rows if asked.scope else ()  # with Scope off no row was asked about
+    answers = found.pop("answers", None) or [{}] * len(mine)
+    before = kept(where, asked.plan, asked.address) or {}
+    rows = [each for each in before.get("rows", []) if "verdict" in each and each["words"] not in mine]
+    rows += [{"words": row, **answer} for row, answer in zip(mine, answers)]
+    looked = {each["id"]: {"why": found.get("why")} for each in lens.asked(asked.lenses)}
+    looked = {**before.get("lenses", {}), **looked, **found.pop("lenses", {})}
     record = {"version": VERSION, "why": None, "step": asked.words, "address": asked.address, "rows": rows, **found}
+    record.update({"lenses": looked} if looked else {})
     name = name_of(asked)
     for _ in range(KEPT_TRIES):
         if watch.kept(where, (name,), lambda: machine.keep_json(where / name, record), optional=True):
@@ -423,7 +443,7 @@ def _asked(
         spent["tries"] += 1
         _add(spent, said)
         failed = code != 0 or bool(said.get("is_error"))
-        answers = None if failed else _answers(said.get("structured_output"), asked)
+        answers = None if failed else _taken(said.get("structured_output"), asked, spent)
         if answers is not None:
             return {**spent, "seconds": round(time.monotonic() - began, 1), "answers": answers}, None
         if code is None and left < CALL_SECONDS:  # cut short by the turn's end, not by its own bound
@@ -461,7 +481,7 @@ def _routed(where: Path, asked: dict, named: router.Named, spent: dict, deadline
         if code is None:
             return (None, None, words.NO_TIME) if left < router.CALL_SECONDS else (None, words.routed("late"), None)
         failed = code != 0 or bool(said.get("is_error"))
-        answers = None if failed else _answers(said.get("structured_output"), asked)
+        answers = None if failed else _taken(said.get("structured_output"), asked, spent)
         if answers is not None:
             return answers, None, None
         why = words.routed(said.get("why", "cut"), said.get("what", "")) if failed else words.REVIEW_UNANSWERED
@@ -545,10 +565,23 @@ def _said(out: bytes) -> dict:
     return said if isinstance(said, dict) else {}
 
 
+def _taken(said, asked: dict, spent: dict) -> Optional[list]:
+    """The answer for each row, or None as `_answers` gives it; and, kept beside what the review spent, what its lenses
+    said as it came, since one out of form takes nothing from the rows."""
+    answers = _answers(said, asked)
+    if answers is not None and "lenses" in asked["schema"]["properties"]:
+        spent["found"] = said.get("lenses")
+    return answers
+
+
 def _answers(said, asked: dict) -> Optional[list]:
-    """The answer for each row, in the rows' order, held to the form it was asked in; None where any is out of it."""
-    ids = asked["schema"]["properties"]["items"]["required"]
-    held = said.get("items") if isinstance(said, dict) and len(said) == 1 else None
+    """The answer for each row, in the rows' order, held to the form it was asked in; None where any is out of it. With
+    no row asked about, none, where the lenses are answered at all."""
+    form = asked["schema"]["properties"]
+    if "items" not in form:
+        return [] if isinstance(said, dict) and isinstance(said.get("lenses"), dict) else None
+    ids = form["items"]["required"]
+    held = said.get("items") if isinstance(said, dict) and set(said) <= set(form) else None
     if not isinstance(held, dict) or set(held) != set(ids):
         return None
     found = [held[name] for name in ids]
