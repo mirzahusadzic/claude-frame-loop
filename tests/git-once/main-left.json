@@ -1014,6 +1014,7 @@
    "pieces": 4,
    "total": 2
   },
+  "reviewer": null,
   "spent": "",
   "tasks": [
    "  · open  1  The clock prints the current year when run with --year.",
