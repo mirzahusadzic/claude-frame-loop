@@ -528,13 +528,10 @@ def _markers(command: str) -> list[tuple]:
 def _shell_elsewhere(event: dict, project: Path) -> list[str]:
     """A shell call made from a folder outside the project, told in its own result: what the session runs next there,
     a commit among it, lands in another repository or in none, out of the plan's sight. Nothing for a call made in
-    the project or below it, or one whose folder cannot be read."""
+    the project or below it."""
     if event.get("tool_name") != "Bash" or not isinstance(event.get("cwd"), str) or not event["cwd"]:
         return []
-    try:
-        shell, top = Path(event["cwd"]).resolve(), project.resolve()
-    except (OSError, RuntimeError):
-        return []
+    shell, top = Path(os.path.realpath(event["cwd"])), Path(os.path.realpath(project))
     return [] if shell == top or top in shell.parents else [words.shell_elsewhere(str(shell), str(top))]
 
 

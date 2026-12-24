@@ -55,11 +55,6 @@ def faults(proposal) -> list[str]:
     return []
 
 
-def every(proposal: dict) -> list[tuple[str, dict]]:
-    """Every claim of a proposal with its place, in the one order the picker numbers them: its items."""
-    return [(proposal["place"], item) for item in proposal["items"]]
-
-
 def abouts(reason: Optional[dict]) -> list[str]:
     """The tasks a reason names, as words: one, or a list of several; none where it names no valid list of them."""
     about = reason.get("about") if isinstance(reason, dict) else None
