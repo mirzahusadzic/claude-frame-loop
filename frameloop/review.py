@@ -388,7 +388,8 @@ def at_once(
         found, left = {"why": words.REVIEW_BROKEN.format(error=type(broke).__name__)}, {}
     by = {"model": own.who and own.who.model, "effort": own.who and own.who.effort, "served": spent["served"]}
     back = sum(1 for why in left.values() if why in PRIVATE)
-    said = [(name, {**found.get(name, found), "by": by}, back) for name in asked.lenses]
+    held = {"attempt": spent["attempt"]} if "attempt" in spent else {}
+    said = [(name, {**found.get(name, found), "by": by, **held}, back) for name in asked.lenses]
     return said, (spent["tries"], sum(spent["tokens"].values()))
 
 
@@ -403,12 +404,15 @@ def _at_once(project, where, held, cid, asked: Step, own: lens.Own, who, deadlin
     why = words.secret(secret) if secret else _unable(where, own.who, deadline)
     if why is not None:
         return {"why": why}, left
-    attempt = once.Attempt(asked.plan, cid, own.who and own.who.model, asked.lenses, asked.address, more["patch"])
+    named = own.who and own.who.model, own.who and own.who.effort
+    attempt = once.Attempt(asked.plan, cid, asked.words, *named, asked.lenses, asked.address, more["patch"])
     ident = once.begin(where, attempt, time.time(), plans)
+    spent["attempt"] = ident
     took, why = _asked(where, sent, who, deadline, own.who, alone=True, once=True)
-    spent.update({name: took[name] for name in spent})
+    spent.update({name: took[name] for name in spent if name in took})
     if not took["tries"] and not running.halted():  # it never left this computer
         once.unsent(where, ident)
+        del spent["attempt"]
         return {"why": why or took["why"]}, left
     why = why or took.get("why")
     found = {"why": why} if why else lens.answers(took["found"], asked.lenses, patch)

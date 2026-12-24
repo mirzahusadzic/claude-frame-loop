@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from frameloop import claims, machine, watch
+from frameloop import claims, machine, watch, words
 
 FILE = machine.ATTEMPTS
 VERSION = 1  # the form of the record
@@ -22,12 +22,15 @@ class Unsure(Exception):
 
 
 class Attempt(NamedTuple):
-    """One attempt before it is sent: its plan, its step by its own id, who is asked by the model's name, None for the
-    session's own, the lenses, the step's address and the digest of the change that is sent."""
+    """One attempt before it is sent: its plan, its step by its own id and by its words, who is asked by the model's
+    name and its effort, None for the session's own, the lenses, the step's address, which is the version that is seen,
+    and the digest of the change that is sent."""
 
     plan: str
     step: str
+    words: str
     model: Optional[str]
+    effort: Optional[str]
     lenses: tuple
     address: str
     patch: str
@@ -52,6 +55,15 @@ def spent(held: list, plan: str, step: str, model: Optional[str]) -> Optional[di
     return next((a for a in reversed(held) if (a["plan"], a["step"], a["model"]) == (plan, step, model)), None)
 
 
+def said(attempt: dict, name: str) -> dict:
+    """What an attempt says of a lens, as `lens.answers` gave it: a finding with its sentence and where it stands, in
+    the version the attempt saw; nothing in it where none was found; or why there is no answer."""
+    if name not in attempt["lenses"]:
+        return {"unasked": words.ONCE["had"]}
+    found = attempt.get("answers")
+    return found.get(name, found) if found is not None else {"why": words.ONCE["lost"]}
+
+
 def begin(where: Path, asked: Attempt, at: float, plans=()) -> str:
     """An attempt written down, before it is sent, by the id it is kept under. Unsure where the record cannot be trusted
     or written, or holds one of that reviewer at that step by now: then nothing may be sent. `plans` are those open."""
@@ -72,6 +84,12 @@ def settle(where: Path, ident: str, found: dict) -> bool:
     """What came of an attempt, kept with it; False where that could not be written, which leaves it as it was sent:
     spent, with no answer."""
     return _again(where, lambda held: [{**each, **found} if each["id"] == ident else each for each in held])
+
+
+def told(where: Path, idents) -> bool:
+    """The attempts whose answers a turn's end has told now, so none is told as new again: one cut before it was told
+    is told by the next."""
+    return _again(where, lambda held: [{**each, "told": True} if each["id"] in idents else each for each in held])
 
 
 def unsent(where: Path, ident: str) -> bool:

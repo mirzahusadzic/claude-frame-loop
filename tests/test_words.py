@@ -89,6 +89,7 @@ class WordsTests(unittest.TestCase):
             *words.HAND_WHY.values(),
             *words.HAND_WAITS.values(),
             *words.REVIEWERS.values(),
+            *words.ONCE.values(),
             *words.LENSES.values(),
             *words.LENS_ASKS.values(),
             *words.MARKER_WHY.values(),

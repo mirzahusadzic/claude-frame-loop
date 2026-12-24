@@ -4,7 +4,8 @@
 
 Each review, the oldest first, starts with its step's words, who answered it and what it took, or why there is none.
 Each of its rows then follows with the review's answer, the row's words and the one sentence the review gives, and
-each lens it asked with what that found. It calls no model and writes nothing.
+each lens it asked with what that found. The attempts of the reviewers asked once per step come last, each with the
+version it saw. It calls no model and writes nothing.
 """
 
 import sys
@@ -13,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from frameloop import host, machine, review, words, work  # noqa: E402  (after the source root is on the path)
+from frameloop import host, machine, once, review, words, work  # noqa: E402  (after the source root is on the path)
 
 
 def main(argv: list) -> int:
@@ -31,7 +32,8 @@ def main(argv: list) -> int:
     where = machine.folder(project)
     paths = [] if machine.held_by(project) else sorted((where / machine.REVIEWS).rglob("*.json"), key=_when)
     found = [held for held in (machine.read_json(where, path) for path in paths) if held]
-    if not found:
+    asked = [] if machine.held_by(project) else (machine.read_json(where, where / once.FILE) or {}).get("attempts", [])
+    if not (found or asked):
         print(words.REVIEWS_NONE.format(project=project))
         return 0
     for held in found:
@@ -39,6 +41,10 @@ def main(argv: list) -> int:
         for row in held["rows"]:
             print(words.reviews_row(row)) if "verdict" in row else None
         for line in words.reviews_lenses(review.lenses(held)):
+            print(line)
+    for attempt in asked:
+        print(words.once_head(attempt))
+        for line in words.reviews_lenses([(name, once.said(attempt, name), 0) for name in attempt["lenses"]]):
             print(line)
     return 0
 

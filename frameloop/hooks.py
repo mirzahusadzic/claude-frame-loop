@@ -31,7 +31,7 @@ class _Later:
 
 
 hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piece", "recoil"))
-proposal, review, steps = _Later("proposal"), _Later("review"), _Later("steps")
+proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("steps"), _Later("once")
 running = _Later("now")  # `now` is a snapshot's tree id here
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
@@ -358,8 +358,9 @@ def told(seen: Seen, whole: bool = False) -> str:
     first = words.head(seen.on) if planned else words.NO_FRAME.format(switch=words.ON if seen.on else words.OFF)
     lines = [first, *seen.noted, *seen.tree.faults.values()]
     handles = steps.handles(seen.tree)
+    kept = _attempts(seen) if whole else {}
     for place in sorted(seen.tree.frames):
-        lines += _place_told(seen, place, handles)
+        lines += _place_told(seen, place, handles, kept)
     for place in sorted(set(seen.sets) - set(seen.tree.frames)):  # a place the person ticked whose file is gone
         drift = _drift_told(seen, place)  # none where a plan finished elsewhere held every row they ticked
         lines += [words.at(place), *drift] if drift else []
@@ -841,8 +842,10 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 read, unread, block = steps.turn(
                     project, where, seen.tree, seen.ticks, held, event, session, deadline, rows, judge
                 )
+            failing_ = {key: {**mended, **addresses}[key[1]] for key in unjudged}  # a command of each did not hold
             block.setdefault("lenses", []).extend(steps.unlooked(where, seen.tree, documents))
-            read = [*read, *unjudged]
+            block["lenses"].extend(steps.waiting(where, seen.tree, failing_))
+            read = [*read, *unjudged.values()]
             took = run.spent()
             spend = [words.took_reading(took)] if took.calls else []
             # a check that could not run is a failure: told with its reason, and owed to the next turn's end
@@ -1034,6 +1037,9 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             }
 
         closed, late = _close(where, project, event, row)
+        told_ = {said["attempt"] for _, _, said, _ in block.get("lenses", ()) if "attempt" in said}
+        if told_:  # kept as told once the turn's row holds it, so one cut before then is told by the next
+            once.told(where, told_)
     # The person reads the check as a small block, a line a row; the session is told the full sentences at its next
     # prompt, from the turn's row, a channel the person never sees.
     text = text_of(late)
@@ -1504,11 +1510,11 @@ def _pieces_block(
     ]
     settled += _amend_ways(seen, parts)
     settled += [] if held_open else words.lens_told(looked)
-    read = bool(parts or rows or looked)
+    read = bool(parts or rows or any(words.lens_read(said) or "why" in said for _, said, _ in looked))
     # spent for none: no step reviewed passed, and no row of one either, as a step takes its worst row's
     passed = any(outcome == "rests" for _, outcome, _ in rows)
     passed = passed or any(got == "rests" for each in (parts or {}).values() for _, got, _ in each)
-    passed = passed or any("why" not in said for _, said, _ in looked)  # a lens that answered was worth its call
+    passed = passed or any(words.lens_read(said) for _, said, _ in looked)  # a lens that answered was worth its call
     unbought = bool(took.calls and rows) and not passed
     block = words.pieces_block(
         took,
@@ -1527,9 +1533,10 @@ def _pieces_block(
 
 
 def _looked(block: dict) -> list[tuple]:
-    """What the block tells of each lens a review asked now, as `words.lens_lines` takes it: none that has no answer
-    for the reason its step's own row gives, as the review of both failed. One with a reviewer of its own had a call of
-    its own, so it is told whatever became of the rows."""
+    """What the block tells of each lens a review asked now, and of each asked once a step that waits or saw another
+    version, as `words.lens_lines` takes it: none that has no answer for the reason its step's own row gives, as the
+    review of both failed. One with a reviewer of its own had a call of its own, so it is told whatever became of the
+    rows."""
     whys = {said: why for said, _, why in block["rows"]}
     return [
         (name, said, back)
@@ -1943,7 +1950,24 @@ def _unknown_lasts(project: Path, where: Path, trust: watch.Trust) -> None:
     watch.kept(where, (machine.LAST,), lambda: machine.keep_lasts(where, held))
 
 
-def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
+def _attempts(seen: Seen) -> dict:
+    """What each reviewer asked once a step said, by the step as `steps.handles` keys it: kept with its attempt, so it
+    stays to be read whatever the step was mended to since. Nothing where the record of that cannot be trusted."""
+    found: dict = {}
+    try:
+        held = once.kept(seen.where) if seen.tree.frames else []
+    except once.Unsure:
+        return found
+    for attempt in held:
+        key = ("", attempt["step"])
+        moved = getattr(seen.pieces.get(key), "address", None) != attempt["address"]
+        by = {"by": {name: attempt.get(name) for name in ("model", "effort")}, **({"first": True} if moved else {})}
+        looked = [(name, {**once.said(attempt, name), **by}, 0) for name in attempt["lenses"]]
+        found.setdefault(key, []).extend(words.once_kept(looked))
+    return found
+
+
+def _place_told(seen: Seen, place: str, handles: dict, attempts: dict) -> list[str]:
     frame = seen.tree.frames[place]
     lines, unticked = [words.at(place)], 0
     # in a root of pieces, a task the block says more of than open is told as the block tells it: its state, why, and
@@ -1967,6 +1991,7 @@ def _place_told(seen: Seen, place: str, handles: dict) -> list[str]:
             parts = getattr(seen.pieces.get(key), "parts", ()) if standing.tension == "open" else ()
             lines += [words.read_line(row, got, "fulfilled", told_) for row, got, told_ in parts if got == "gap"]
         lines += [words.handle(handles[key])] if key in handles else []
+        lines += attempts.get(key, [])
     if unticked:
         lines.append(words.projects_here(unticked, claims.file_of(place)))
     lines += [words.hold(each, approval.hold_is_persons(seen.ticks, place, each)) for each in frame["holds"]]

@@ -227,7 +227,7 @@ class OnceKeptTests(unittest.TestCase):
     """How long an attempt is kept."""
 
     def attempt(self, plan, step):
-        return once.Attempt(plan, step, MODEL, (FIRST,), "made-up", "made-up")
+        return once.Attempt(plan, step, KEEPS, MODEL, "high", (FIRST,), "made-up", "made-up")
 
     def test_the_oldest_of_plans_no_longer_open_go_and_none_of_an_open_one(self):
         from scene import Scene

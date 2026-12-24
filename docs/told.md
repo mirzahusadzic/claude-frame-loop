@@ -590,6 +590,20 @@ every revision
 once per step
 ````
 
+### Names: where a reviewer asked once per step stands, and why it was not asked
+
+````text
+the record of who was asked is changed or gone
+not asked yet
+each row has to pass first
+each command has to hold first
+not asked
+its reviewer was asked about this step before
+asked once and gave no answer
+saw the first version only
+version {version}
+````
+
 ### Names: what each lens looks for
 
 ````text

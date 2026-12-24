@@ -1247,20 +1247,18 @@ def kept(held: work.Chain) -> set:
     return {key for snap in held.snaps for key, result in snap.checked if result == "held"}
 
 
-def judged(
-    tree: claims.Tree, addresses: dict, checks: list[tuple], sets: Optional[dict] = None
-) -> tuple[dict, list[str]]:
+def judged(tree: claims.Tree, addresses: dict, checks: list[tuple], sets: Optional[dict] = None) -> tuple[dict, dict]:
     """Of the pieces declared done in this turn, by `addresses`, those to judge now, each by (place, claim id) with
-    its address: every command of it held. And for each other one, the line that says it is not judged."""
+    its address: every command of it held. And each other one, with the line that says it is not judged."""
     results = {check[4]: check[2] for check in checks}
-    judge, lines, built = {}, [], {}
+    judge, lines, built = {}, {}, {}
     for (place, cid), each in sorted(of(tree, sets).items()):
         if cid not in addresses or closed(tree, place, each, built):  # closed: read no more
             continue
         if all(results.get(claims.hold_tick(place, hold)) == "held" for hold in each["holds"]):
             judge[(place, cid)] = addresses[cid]
         else:
-            lines.append(words.piece_unjudged(each["words"]))
+            lines[(place, cid)] = words.piece_unjudged(each["words"])
     return judge, lines
 
 

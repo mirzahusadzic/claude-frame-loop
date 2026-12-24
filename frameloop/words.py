@@ -851,9 +851,17 @@ REVIEWERS = {
     "every": "every revision",
     "once": "once per step",
 }
-# Why a lens's own reviewer that is asked once per step was not asked, or not asked again.
+# A lens's own reviewer that is asked once per step: where it stands when it was not asked now, and why.
 ONCE = {
     "unsure": "the record of who was asked is changed or gone",
+    "waits": "not asked yet",
+    "rows": "each row has to pass first",
+    "commands": "each command has to hold first",
+    "not": "not asked",
+    "had": "its reviewer was asked about this step before",
+    "lost": "asked once and gave no answer",
+    "first": "saw the first version only",
+    "version": "version {version}",
 }
 REVIEWER_OWN = "code to Anthropic · your Claude sign-in pays"
 REVIEWER_ROUTED = "code to {who} · your router pays"
@@ -1191,7 +1199,7 @@ TOLD = (
     ),
     ("Names: why approve writes nothing", tuple(APPROVE_WHY.values())),
     ("Names: who reviews", tuple(REVIEWERS.values())),
-    ("Names: why a reviewer asked once per step was not asked", tuple(ONCE.values())),
+    ("Names: where a reviewer asked once per step stands, and why it was not asked", tuple(ONCE.values())),
     ("Names: what each lens looks for", tuple(LENS_ASKS.values())),
     ("Names: what each lens asks the model that reviews", tuple(LENSES.values())),
     ("Names: why the person's own hand is refused", tuple(HAND_WHY.values())),
@@ -1690,14 +1698,28 @@ def duration(seconds) -> str:
     return MINUTES_SECONDS.format(m=minutes, n=left) if left else MINUTES.format(n=minutes)
 
 
-def reviews_head(held: dict) -> str:
-    """One kept review: its step's words, then who answered it, at what effort and what it took, or why there is
-    none."""
+def reviews_head(held: dict, *more: str) -> str:
+    """One kept review: its step's words, with `more` after them, then who answered it, at what effort and what it took,
+    or why there is none."""
+    step = SEP.join([inert(held["step"]), *more])
     if held["why"]:
-        return REVIEWS_HEAD.format(step=inert(held["step"]), how=held["why"])
+        return REVIEWS_HEAD.format(step=step, how=held["why"])
     who = [inert(named) for named in (held["served"] or held["model"], held["effort"]) if named]
     took = (duration(held["seconds"]), spent_said(sum(held["tokens"].values()), held["tries"]))
-    return REVIEWS_HEAD.format(step=inert(held["step"]), how=SEP.join((*who, *took)))
+    return REVIEWS_HEAD.format(step=step, how=SEP.join((*who, *took)))
+
+
+def once_head(attempt: dict) -> str:
+    """One attempt of a reviewer asked once per step, as `reviews_head` tells a review: with the version it saw."""
+    answers = attempt.get("answers")
+    why = ONCE["lost"] if answers is None else answers.get("why")
+    version = ONCE["version"].format(version=attempt["address"][:12])
+    return reviews_head({**attempt, "step": attempt["words"], "why": why, "tries": 1}, REVIEWERS["once"], version)
+
+
+def once_kept(looked: list) -> list[str]:
+    """What a step's reviewers asked once said, a line each under the step where the frame is told whole."""
+    return [f"  {SEP.join([REVIEWERS['once'], name, said, *facts])}" for name, said, facts in lens_lines(looked)]
 
 
 def reviews_lenses(looked: list) -> list[str]:
@@ -1991,22 +2013,35 @@ def pieces_block(
     return "\n".join([_laid(SEP.join(head), [], found), *split, *([BLOCK_GOES_ON] if held_open else [])])
 
 
+_LENS_UNREAD = {"why", "waits", "unasked", "first"}  # what an answer holds where the lens read nothing now
+
+
+def lens_read(said: dict) -> bool:
+    """Whether a lens read the change now, whatever it found: not one that waits, was not asked or gave no answer."""
+    return not _LENS_UNREAD & said.keys()
+
+
 def lens_lines(looked: list) -> list[tuple]:
     """What each lens said, as (its name, what it says, the facts after it), from `looked`, each as (its name, its
     answer, how many files were held back from it): a finding first, in its own words with where it stands; then a
-    lens that read nothing, with why; then one that found nothing, only where it has no other line. A lens with a
-    reviewer of its own names it."""
-    ranked = sorted(looked, key=lambda each: 0 if "sentence" in each[1] else 1 if "why" in each[1] else 2)
+    lens that read nothing, with why, or that was asked once and saw the first version only; then one that found
+    nothing, only where it has no other line. A lens with a reviewer of its own names it."""
+    ranked = sorted(looked, key=lambda each: 0 if "sentence" in each[1] else 1 if _LENS_UNREAD & each[1].keys() else 2)
     found: list = []
     for name, said, back in ranked:
         who = [_lens_by(said["by"])] if "by" in said else []
         held = [*who, *([f"{back} {_many(back, FILE)} {FOUND['withheld']}"] if back else [])]
         if "sentence" in said:
-            line = name, sentence(said["sentence"]), [listed(said["at"]), *held]
+            first = [ONCE["first"]] if "first" in said else []
+            line = name, sentence(said["sentence"]), [listed(said["at"]), *first, *held]
         elif said.get("why") == REVIEW_NO_CODE:
             line = name, REVIEW_NO_CODE, []
         elif "why" in said:
             line = name, STATE_NOT_REVIEWED, [said["why"], *who]
+        elif "waits" in said or "unasked" in said:
+            line = name, ONCE["waits" if "waits" in said else "not"], [said.get("waits") or said["unasked"], *who]
+        elif "first" in said:
+            line = name, ONCE["first"], who
         elif any(name == each[0] for each in found):
             continue
         else:
