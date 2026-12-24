@@ -64,7 +64,7 @@ const blocks = atom({ plugin: 'frame-loop', key: 'blocks' } as const, {} as Reco
 // The person's answers that wait to be written, kept by the host so a reload of the module takes them up again.
 const answers = atom({ plugin: 'frame-loop', key: 'answers' } as const, {} as Record<string, Answer>, { shape: 'answers-1' })
 // The settings pane as the person has it open, their picks kept through a reload of this module.
-const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-2' })
+const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-3' })
 // The blocks this module placed, read by its render at once; and the module's load, so an id is never one placed
 // before a reload, whose row stands still.
 const placedHere = { rows: new Map<string, string[]>(), size_: 0 }
@@ -1182,6 +1182,7 @@ export const register: Register = on => {
         <Select key="model" label={LABELS.reviewer} autoFocus={!sc.lenses.length || undefined} options={sc.models} value={sc.model} onSelect={model => pick({ model })} />
         {sc.whole ? <Text key="whole" wrap="wrap">{sc.whole}</Text> : null}
         {sc.efforts.length ? <Select key="effort" label={LABELS.thinks} options={sc.efforts} value={sc.effort} onSelect={effort => pick({ effort })} /> : null}
+        {sc.oftens.length ? <Select key="often" label={sc.asked} options={sc.oftens} value={sc.often} onSelect={often => pick({ often })} /> : null}
         {sc.refused ? <Text key="refused" color="warning" wrap="wrap">{sc.refused}</Text> : null}
         {sc.saves ? <Button key="save" onPress={() => void settingsSaved($)}>{LABELS.save}</Button> : null}
         <Text key="keys" dimColor>{sc.keys}</Text>

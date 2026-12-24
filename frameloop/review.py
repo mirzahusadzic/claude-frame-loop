@@ -333,7 +333,7 @@ def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step,
     if beside:
         found, why = _once(where, asked, patch, asked.lenses, asked.scope, who, deadline, named)
     said, later = found.pop("lenses", {}), []
-    for each, names in asked.apart if why is None else ():
+    for (each, _), names in asked.apart if why is None else ():
         spent, late = _once(where, asked, patch, names, False, who, deadline, each, alone=True)
         by = {"model": each and each.model, "effort": each and each.effort, "served": spent["served"]}
         told = spent.get("lenses") or {name: {"why": late or spent["why"]} for name in names}

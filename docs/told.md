@@ -557,7 +557,7 @@ code to Anthropic · your Claude sign-in pays
 code to {who} · your router pays
 on
 off
-usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> [--lenses <names>] | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [<lens>] [scope|session|<model> [<effort>] [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
+usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> [--lenses <names>] | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [<lens>] [scope|session|<model> [<effort>] [once] [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
 frame-loop: approvals and switch · kept by an earlier release · start afresh · check off
 ````
 
@@ -585,6 +585,9 @@ this session's own model
 the provider the router picks
 as Scope
 no call of its own
+asked
+every revision
+once per step
 ````
 
 ### Names: what each lens looks for

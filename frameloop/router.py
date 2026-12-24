@@ -80,20 +80,24 @@ def maker(model: str) -> Optional[str]:
     return (found[1] or found[2]) if found else None
 
 
-def written(named: Optional[Named], lenses: Optional[dict] = None) -> str:
+def written(named: Optional[Named], lenses: Optional[dict] = None, terms: Optional[dict] = None) -> str:
     """The text the choices are kept as: the model named to review, or null for the session's own, and so for each lens
-    of `lenses`, those with a reviewer of their own."""
-    held = {ROLE: named, **(lenses or {})}
-    return json.dumps({check: each._asdict() if each else None for check, each in held.items()}, indent=1) + "\n"
+    of `lenses`, those with a reviewer of their own, beside it what `terms` says of how that one is asked."""
+    held = {}
+    for check, each in {ROLE: named, **(lenses or {})}.items():
+        asked = (terms or {}).get(check)
+        said = each._asdict() if each else {"model": None, "effort": None} if asked else None
+        held[check] = {**said, **asked} if asked else said
+    return json.dumps(held, indent=1) + "\n"
 
 
 def choices(raw: bytes) -> dict:
     """Who reviews by a kept text, by check, None for the session's own model: the plan's rows always, by the default
     where it names nobody for them, and each lens with a reviewer of its own. One in no form chooses nothing."""
     found = {ROLE: DEFAULT}
-    for check, said in _event(raw).items():
+    for check, said in object_of(raw).items():
         named = chosen(said.get("model"), said.get("effort")) if isinstance(said, dict) else None
-        if named or said is None:
+        if named or said is None or isinstance(said, dict) and said.get("model", "") is None:
             found[check] = named
     return found
 
@@ -266,7 +270,7 @@ def _stream(reply, until: float) -> tuple:
         if line.startswith(b"data:"):
             held.append(line[5:].strip())
         elif held and not line.strip():
-            event, held = _event(b"\n".join(held)), []
+            event, held = object_of(b"\n".join(held)), []
             if event.get("type") == "response.output_item.done":
                 items.append(event.get("item"))
             if event.get("type") in ENDS:
@@ -277,7 +281,7 @@ def _stream(reply, until: float) -> tuple:
     return None, {}, items
 
 
-def _event(raw: bytes) -> dict:
+def object_of(raw: bytes) -> dict:
     """The JSON object some bytes hold; an empty one where they hold none."""
     try:
         said = json.loads(raw)
@@ -304,7 +308,7 @@ def _answer(end: Optional[str], said: dict, items: list) -> dict:
     text = _text(said.get("output") or items)
     if DIAGNOSTIC.match(text):
         return {**_none("refused"), **took}
-    return {"structured_output": _event(text.encode("utf-8")), **took}
+    return {"structured_output": object_of(text.encode("utf-8")), **took}
 
 
 def _text(output) -> str:

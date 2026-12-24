@@ -78,6 +78,7 @@ const pause = (ms: number) => new Promise<void>(done => (globalThis as any).setT
 const ok = (out: unknown, exitCode = 0): { value: Ran } => ({ value: { exitCode, stdout: JSON.stringify(out), stderr: '' } })
 
 // What the verb with no words offers the settings pane: Claude's own, the session's and one of the router's.
+const OFTEN = { asked: 'asked', every: 'every revision', once: 'once per step' }
 const CHOICES = [
   { model: 'opus', who: 'opus', said: 'opus · code to Anthropic · your Claude sign-in pays', efforts: ['low', 'medium', 'high'] },
   { model: null, who: 'this session’s own model', said: 'this session’s own model · code to Anthropic · your Claude sign-in pays', efforts: [] },
@@ -182,7 +183,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const lenses = [['scope', seen.reviewer], ['security', seen.security]].map(([name, by]: any) =>
         ({ name, reviewer: by, who: whoOf(by), said: said(by, name === 'scope' ? '' : name) }))
       return ok({ reviewer: seen.reviewer, said: said(seen.reviewer), router: given.router ?? null, choices: CHOICES,
-        at: '{model} at {effort}', same: { model: 'scope', who: 'as Scope', said: 'as Scope · no call of its own', efforts: [] },
+        at: '{model} at {effort}', often: OFTEN, same: { model: 'scope', who: 'as Scope', said: 'as Scope · no call of its own', efforts: [] },
         lenses: given.lenses ? lenses : lenses.slice(0, 1) })
     }
     if (verb === 'filters') return ok({ filters: args[0], said: 'Git filters are not trusted.' })
@@ -1382,6 +1383,25 @@ test('the settings pane has a row for each lens, and one Save writes each review
   await clock.settle()
   expect(chosen(seen)).toEqual([['opus', 'low'], ['security', 'openrouter/made-up/large']])
   expect([seen.closed, seen.logs.slice(-2)]).toEqual([1, ['reviewer · opus at low', 'reviewer · security · openrouter/made-up/large']])
+  await ui.unmount()
+})
+
+test('how often a lens is asked is a third list of the pane, once it has a reviewer of its own', async ($, on) => {
+  const { seen, clock } = await world($, on, { lenses: TWO_LENSES })
+  await $.command.run(typed('settings'))
+  const { ui, drawn } = await settingsPane($)
+  await ui.press({ key: 'lens-security' })
+  await clock.settle()
+  const labels = async () => (await drawn()).lists.map((l: any) => l.label)
+  expect(await labels()).toEqual([LABELS.reviewer]) // as Scope: asked with the plan's rows
+  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  const list = (await drawn()).lists.at(-1)
+  expect([list.label, list.value, list.options.map((o: any) => o.label)]).toEqual(['asked', 'every', ['every revision', 'once per step']])
+  await ui.select({ key: 'often', value: 'once' })
+  expect((await drawn()).text).toContain('as Scope → openrouter/made-up/large · once per step')
+  await ui.press({ key: 'save' })
+  await clock.settle()
+  expect(chosen(seen)).toEqual([['security', 'openrouter/made-up/large', 'once']])
   await ui.unmount()
 })
 

@@ -24,6 +24,7 @@ SENTENCE = "The list is read again for each note."
 FOUND = {"lines": [1], "sentence": SENTENCE}
 SAID = f"«{SENTENCE}» · keep.py:1"
 WHO = f"{MODEL} at high"
+THEIRS = ((lens.Own(OTHER), (FIRST,)),)  # the first lens asked of a reviewer of its own
 
 
 def finds(name):
@@ -49,7 +50,7 @@ class LensChosenTests(unittest.TestCase):
         code, said = scene.by_hand("reviewer", FIRST, MODEL, "high")
         self.assertEqual(
             (code, said),
-            (0, {"lens": FIRST, "reviewer": NAMED._asdict(), "said": words.reviewer_set(NAMED, FIRST)}),
+            (0, {"lens": FIRST, "reviewer": NAMED._asdict(), "once": False, "said": words.reviewer_set(NAMED, FIRST)}),
         )
         self.assertTrue(said["said"].startswith(f"frame-loop: reviewer · {FIRST} · {WHO} · code to made-up"), said)
         self.assertEqual(self.by(scene), {router.ROLE: DEFAULT, FIRST: NAMED})
@@ -249,7 +250,7 @@ class LensAskedTests(unittest.TestCase):
 class LensTimeTests(Asked):
     """What a call that could not be made, or was told no price, leaves of a step's review."""
 
-    def made(self, scope, seconds=600, apart=((OTHER, (FIRST,)),), rows=ROWS):
+    def made(self, scope, seconds=600, apart=THEIRS, rows=ROWS):
         asked = review.Step(self.plan, KEEPS, "made-up", ROWS, scope=scope, shown=rows, apart=apart)
         until = time.monotonic() + seconds
         who, scene = ("a-session-model", "low"), self.scene

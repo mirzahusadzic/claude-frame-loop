@@ -117,3 +117,32 @@ test('`show` tells the picker who reviews a lens, only where it has one of its o
   const said = { exitCode: 0, stderr: '', stdout: JSON.stringify({ proposal: PIECES_FILE, shown: 'a', check: 'on', lenses }) }
   assert.deepEqual(shownOf(said, '1')?.lenses, [{ name: 'scope', asks: 'a', on: true }, { name: 'security', asks: 'b', on: false, by: BY }])
 })
+
+const OFTEN = { asked: 'asked', every: 'every revision', once: 'once per step' }
+const oftens = (s: Offer) => settingsScreen(s).oftens.map(o => o.label)
+
+test('how often is picked beside a reviewer of a lens’s own, and Save writes it with that reviewer', () => {
+  const s = picked(opened({ often: OFTEN }), { of: 'concurrency' })
+  assert.deepEqual([oftens(s), settingsScreen(s).often, settingsScreen(s).asked], [['every revision', 'once per step'], 'every', 'asked'])
+  const once = picked(s, { often: 'once' })
+  assert.ok(rows(once)[2]?.endsWith(`${ROUTED} → ${ROUTED} · once per step`), rows(once)[2])
+  assert.deepEqual(saves(once), [{ of: 'concurrency', to: `${ROUTED} once` }])
+  assert.deepEqual(saves(picked(once, { effort: 'high' })), [{ of: 'concurrency', to: `${ROUTED} high once` }])
+  assert.equal(picked(s, { often: 'twice' }), s)
+})
+
+test('how often is offered neither for Scope nor for a lens that goes with it', () => {
+  const s = opened({ often: OFTEN })
+  assert.deepEqual(oftens(s), [])
+  assert.equal(picked(s, { often: 'once' }), s)
+  assert.deepEqual(oftens(picked(s, { of: 'security' })), [])
+  const back = picked(picked(picked(s, { of: 'concurrency' }), { often: 'once' }), { model: 'scope' })
+  assert.deepEqual([oftens(back), saves(back)], [[], [{ of: 'concurrency', to: 'scope' }]])
+})
+
+test('a lens asked once opens so, and is every revision again at a pick', () => {
+  const asked = lens('failures', { model: null, effort: null }, 'this session’s own model · once per step')
+  const s = picked(opened({ often: OFTEN, lenses: [lens('scope', 'opus', 'opus'), { ...asked, once: true }] }), { of: 'failures' })
+  assert.deepEqual([settingsScreen(s).often, saves(s)], ['once', [{ of: 'failures', to: 'session once' }]])
+  assert.deepEqual(saves(picked(s, { often: 'every' })), [{ of: 'failures', to: 'session' }])
+})

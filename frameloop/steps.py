@@ -467,8 +467,8 @@ def _judged(
     names = {key[1]: each["words"] for key, each in piece.of(tree).items() if key[0] == place}
     every = [row for rows_ in said.values() for row in rows_]
     shown = tuple(every or (hold["words"] for hold in piece.of(tree)[(place, cid)]["holds"]))
-    who = machine.reviewers(where)  # read as each review is asked: one they name counts from the next, in any plan
-    named, apart = who[router.ROLE], lens.apart(looks, who)
+    who, asked = machine.arranged(where)  # read as each review is asked: what they choose counts from the next
+    named, apart = who[router.ROLE], lens.apart(looks, who, asked)
     beside = tuple(name for name in looks if not any(name in names_ for _, names_ in apart))
     step = review.Step(plan, names[cid], address, tuple(wanted if scope else every), names, beside, scope, shown, apart)
     record, why, took = review.step(project, where, held, cid, step, review.reviewer(event), deadline, named)

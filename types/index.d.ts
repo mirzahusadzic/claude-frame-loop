@@ -130,13 +130,13 @@ export type Answer = { to: string; at: number; root: string; folder: string }
 
 // The settings pane as the person has it open: why their router offers nothing, '' where it does; each model they may
 // pick, `session` the session's own, by its name, with what it says of itself and how hard it may be told to think;
-// `same`, the choice a lens has beside them, to go with the plan's rows; `at`, how a model and its effort read; each lens
+// `same`, the choice a lens has beside them, to go with the plan's rows; `at`, how a model and its effort read; `often`, the words for how often one is asked; each lens
 // of `lenses`, `scope` the plan's rows, the first; `of`, the lens whose reviewer the lists pick; and why Save was refused.
 export type Choice = { model: string; who: string; said: string; efforts: string[] }
-export type Offer = { router: string; at: string; same: Choice; choices: Choice[]; lenses: Look[]; of: string; refused: string }
+export type Offer = { router: string; at: string; often: Record<string, string>; same: Choice; choices: Choice[]; lenses: Look[]; of: string; refused: string }
 // A lens in the settings pane: who reviews it now, by name and as the Python side says it whole, and as the verb takes it
-// under `was`; and the model and the effort picked for it, on screen alone until Save.
-export type Look = { name: string; who: string; said: string; was: string; model: string; effort: string }
+// under `was`; and the model, the effort and how often it is asked picked for it, on screen alone until Save.
+export type Look = { name: string; who: string; said: string; was: string; model: string; effort: string; often: string }
 
 declare module 'claude-code' {
   interface PluginState {

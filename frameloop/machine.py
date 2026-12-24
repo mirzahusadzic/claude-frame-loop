@@ -180,37 +180,43 @@ def set_filters(where: Path, on: bool, strict: bool = False, given: Optional[flo
 
 
 def set_reviewer(
-    where: Path, named, strict: bool = False, given: Optional[float] = None, name: Optional[str] = None
+    where: Path, named, strict: bool = False, given: Optional[float] = None, name: Optional[str] = None, terms=None
 ) -> None:
     """The model the person named to review (router.Named), or None for the session's own, written only by their own
     hand; `given` as for the switch. With `name`, a lens's, who reviews that lens alone, or router.AS_SCOPE for whoever
-    reviews the rows; each other choice of theirs stands as it is."""
+    reviews the rows, and `terms` (lens.Terms), how that lens's own is asked; each other choice stands as it is."""
     from frameloop import router, watch
 
     def write():
-        held = {
-            **reviewers(where),
-            name or router.ROLE: named,
-        }  # read in the lock's hold: no choice made meanwhile goes
+        choices, asked = arranged(where)  # read in the lock's hold: no choice made meanwhile goes
+        held = {**choices, name or router.ROLE: named}
         rows = held.pop(router.ROLE)
         lenses = {each: said for each, said in held.items() if said != router.AS_SCOPE}
-        write_whole(where / REVIEWER, router.written(rows, lenses))
+        kept = {each: said.kept() for each, said in {**asked, **({name: terms} if name else {})}.items() if said}
+        write_whole(where / REVIEWER, router.written(rows, lenses, kept))
         return watch.Wrote(None, [REVIEWER])
 
     watch.hand(where, write, strict=strict, answer=REVIEWER, given=given, of=name)
 
 
-def reviewers(where: Path) -> dict:
-    """Who the person named to review (router.Named), by check, as `router.choices` gives them, read as each review is
-    asked, so one they name counts from the next review in any plan: only where the file holds the very bytes their own
-    hand left there. The default alone where they named none, or another hand wrote the file."""
-    from frameloop import router
+def arranged(where: Path) -> tuple[dict, dict]:
+    """Who the person named to review (router.Named), by check, as `router.choices` gives them, and how each lens's own
+    is asked (lens.Terms), in one read as each review is asked, so what they choose counts from the next review in any
+    plan: only where the file holds the very bytes their own hand left there. The default alone where they named none,
+    or another hand wrote the file."""
+    from frameloop import lens, router
 
     try:
         raw = mine(where, REVIEWER, 4096)
     except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
-        return {router.ROLE: router.DEFAULT}
-    return router.choices(raw) if vouched(where, REVIEWER, raw, fresh=True) else {router.ROLE: router.DEFAULT}
+        raw = b""
+    raw = raw if vouched(where, REVIEWER, raw, fresh=True) else b""
+    return router.choices(raw), lens.terms(raw)
+
+
+def reviewers(where: Path) -> dict:
+    """Who the person named to review alone, by check."""
+    return arranged(where)[0]
 
 
 def reviewer(where: Path):

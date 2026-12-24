@@ -847,6 +847,9 @@ REVIEWERS = {
     "sent": "the provider the router picks",
     "scope": "as Scope",
     "alone": "no call of its own",
+    "asked": "asked",
+    "every": "every revision",
+    "once": "once per step",
 }
 REVIEWER_OWN = "code to Anthropic · your Claude sign-in pays"
 REVIEWER_ROUTED = "code to {who} · your router pays"
@@ -858,7 +861,7 @@ USAGE = (
     "usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 "
     "--shown <digest> [--lenses <names>] "
     "| show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] "
-    "| reviewer [<lens>] [scope|session|<model> [<effort>] [--given <seconds>]] | status | where "
+    "| reviewer [<lens>] [scope|session|<model> [<effort>] [once] [--given <seconds>]] | status | where "
     "| line <session id> "
     "| look [--session <id> --waiting <ids>] | contract check|canon <frame file>"
 )
@@ -2241,22 +2244,23 @@ def lenses_alone() -> str:
     return LENS_ALONE.format(look=LENS_LOOK.format(lines="the changed lines", asker="the context"))
 
 
-def reviewer(named, name: Optional[str] = None) -> str:
+def reviewer(named, name: Optional[str] = None, terms=None) -> str:
     """Who reviews, by the model named (router.Named) and its effort, or the session's own where none is; for a lens by
-    its `name`, before who reviews it, and one that has none of its own as Scope."""
+    its `name`, before who reviews it, and one that has none of its own as Scope; and after it how that one is asked,
+    by its `terms` (lens.Terms), where the person said."""
     from frameloop import router
 
-    if name is not None:
-        return SEP.join([name, reviewer(named)])
+    if name is not None or (terms and terms.once):
+        return SEP.join(filter(None, [name, reviewer(named), REVIEWERS["once"] if terms and terms.once else None]))
     if named is None or named == router.AS_SCOPE:
         return REVIEWERS["session" if named is None else "scope"]
     return REVIEWERS["effort"].format(**named._asdict()) if named.effort else named.model
 
 
-def reviewer_set(named, name: Optional[str] = None) -> str:
+def reviewer_set(named, name: Optional[str] = None, terms=None) -> str:
     """The answer to a choice of reviewer, for the rows or for the lens of that `name`: who reviews now, and for one of
     the router's who gets the code."""
-    said = REVIEWER_SET.format(who=reviewer(named, name))
+    said = REVIEWER_SET.format(who=reviewer(named, name, terms))
     return SEP.join([said, _reviewer_costs(named)]) if getattr(named, "routed", False) else said
 
 
@@ -2274,9 +2278,10 @@ def reviewed_by(record: Optional[dict], named) -> Optional[str]:
     return None if named == router.DEFAULT else reviewer(named)
 
 
-def reviewer_offered(named) -> str:
-    """One choice of reviewer as the settings pane offers it: its name, who gets the code and who pays."""
-    return SEP.join([reviewer(named), _reviewer_costs(named)])
+def reviewer_offered(named, terms=None) -> str:
+    """One choice of reviewer as the settings pane offers it: its name, who gets the code and who pays; and one a lens
+    has, how it is asked by its `terms`."""
+    return SEP.join([reviewer(named, None, terms), _reviewer_costs(named)])
 
 
 def _reviewer_costs(named) -> str:

@@ -17,6 +17,7 @@ from frameloop import router, words
 SCOPE = "scope"  # the review of the plan's own rows, a tick like the others
 NAMES = tuple(words.LENSES)  # every other lens, in the order they are asked and told
 OFFERED = ("security", "concurrency", "failures")  # those the person may tick, each having passed its test
+ONCE = "once"  # said after a lens's own reviewer: asked once a step
 START = (SCOPE,)  # what is ticked until the person says otherwise
 MORE_TOKENS = 300  # what an answer may be longer for each lens
 ENTRY = {
@@ -28,6 +29,26 @@ ENTRY = {
 HUNK = re.compile(r"@@\x20-(\d+)\S*\x20\+(\d+)\S*\x20@@")  # where a hunk starts, before and after
 NUMBERED = re.compile(r"\[\d+\]\x20([+-])")  # a line the change adds or takes out, as a review numbers it
 NAMED = re.compile(r'(?:---|\+\+\+)\x20"?[ab]/(.*?)"?')  # a side of a file's change that is there, by its path
+
+
+class Terms(NamedTuple):
+    """How a lens's own reviewer is asked: at every version of a step, or `once` a step."""
+
+    once: bool = False
+
+    def kept(self) -> dict:
+        """What of it a choice is kept with: nothing where all is as it was before there was a choice."""
+        return {name: said for name, said in self._asdict().items() if said}
+
+
+AS_EVER = Terms()  # as every lens is asked until the person says otherwise
+
+
+class Own(NamedTuple):
+    """A reviewer of a lens's own: who (router.Named), None for the session's own model, and how it is asked."""
+
+    who: Optional[router.Named]
+    terms: Terms = AS_EVER
 
 
 class Ticks(NamedTuple):
@@ -82,16 +103,30 @@ def asked(names) -> list[dict]:
     return [{"id": name, "question": words.LENSES[name]} for name in NAMES if name in names]
 
 
-def own(choices: dict) -> dict:
-    """The lenses with a reviewer of their own, of who reviews each check: none given the one that reviews the rows,
-    since it goes with them."""
-    return {name: named for name, named in choices.items() if name in NAMES and named != choices[router.ROLE]}
+def terms(raw: bytes) -> dict:
+    """How each lens's own reviewer is asked by a kept text of the choices, by lens: those alone it says more of."""
+    held = {name: said for name, said in router.object_of(raw).items() if name in NAMES and isinstance(said, dict)}
+    found = {name: Terms(once=said.get("once") is True) for name, said in held.items()}
+    return {name: each for name, each in found.items() if each != AS_EVER}
 
 
-def apart(names, choices: dict) -> tuple:
-    """The lenses asked, each with a reviewer of its own in a call of that reviewer's, as (who, the lenses), so those
-    with one reviewer share it."""
-    theirs = own(choices)
+def said_terms(said: list) -> Optional[Terms]:
+    """How a lens's own reviewer is asked as the verb takes it, by the words after that reviewer; None where one is no
+    word it takes."""
+    return Terms(once=bool(said)) if said in ([], [ONCE]) else None
+
+
+def own(choices: dict, asked: Optional[dict] = None) -> dict:
+    """The lenses with a reviewer of their own (Own), of who reviews each check and how each lens is asked: none that
+    goes with the rows, as one given the reviewer of the rows does, asked at every version as they are."""
+    held = {name: Own(who, (asked or {}).get(name, AS_EVER)) for name, who in choices.items() if name in NAMES}
+    return {name: each for name, each in held.items() if each != Own(choices[router.ROLE])}
+
+
+def apart(names, choices: dict, asked: Optional[dict] = None) -> tuple:
+    """The lenses asked, each with a reviewer of its own in a call of that reviewer's, as (Own, the lenses), so those
+    with one reviewer, asked alike, share it."""
+    theirs = own(choices, asked)
     held = [(name, theirs[name]) for name in names if name in theirs]
     return tuple((who, tuple(name for name, each in held if each == who)) for who in dict.fromkeys(e for _, e in held))
 
