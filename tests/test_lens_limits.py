@@ -6,11 +6,11 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import json
 import unittest
 
-from reviewed import FINDS, KEEPS, answers, ends, planned, states, work
+from reviewed import FINDS, KEEPS, ONE, TWO, answers, ends, planned, states, work
 from routed import MODEL, Router, ended, message, priced
 from scene import Scene
 
-from frameloop import hooks, lens, limits, machine, once, recoil, review, router, words
+from frameloop import hooks, lens, limits, machine, once, proposal, recoil, review, router, words
 
 FIRST, SECOND, THIRD = lens.OFFERED
 SCOPE = lens.SCOPE
@@ -250,6 +250,22 @@ class EndTests(Limited):
         work(scene, FINDS, LONG)
         ends(scene)
         self.assertEqual((stand_in.asked, hooks.finished(hooks.see(scene.project))), ([], {self.plan}))
+
+    def test_a_plan_is_closed_with_no_lens_paid_for(self):
+        for looked in (False, True):  # before its lens was ever wanted, and after a call that did not go out
+            with self.subTest(looked=looked):
+                scene, stand_in = self.scene(once=True, reads=1_000), Router(self)
+                if looked:
+                    self.done(scene, LONG)
+                self.assertEqual(hooks.finished(hooks.see(scene.project)), set())
+                reason = {"words": "They are not wanted any more.", "about": [ONE, TWO]}
+                ident = scene.propose({"title": "Close them", "reason": reason}, current=True)["id"]
+                rows = range(len(proposal.read(scene.where, ident)[0]["items"]))
+                code, said = scene.approving(ident, "--ticked", ",".join(map(str, rows)))
+                self.assertEqual(code, 0, said)
+                self.assertEqual(hooks.finished(hooks.see(scene.project)), {self.plan})
+                ends(scene)
+                self.assertEqual((stand_in.asked, self.kept(scene)), ([], []))
 
 
 class ChosenTests(unittest.TestCase):
