@@ -434,7 +434,7 @@ def _own_call(where, asked: Step, held: Sent, names, own: lens.Own, cid: str, wh
     none = _spent(named and named.model, named and named.effort)
     sent = request(asked.words, asked.shown or asked.rows, held.patch, names, False, held.papers)
     secret, limited = screen.secret_in(sent["prompt"]), terms.usd is not None
-    price, most, why = None, None, words.secret(secret) if secret else limits.over(sent, terms)
+    price, most, why = None, None, words.secret(secret) if secret else limits.over(sent, terms, named)
     if why is None and (terms.once or limited):
         why = _unable(where, named, deadline)
     if why is None and limited:
@@ -508,11 +508,11 @@ def forecast(project: Path, where: Path, held: work.Chain, cid: str, asked: Step
     if why is not None:
         return [why]
     sent = request(asked.words, asked.shown, change_.patch, asked.lenses, False, change_.papers)
-    why = limits.over(sent, terms)
+    why = limits.over(sent, terms, named)
     if why is not None:
         return [why]
     price = router.prices(machine.home_of(where)).get(named.model) if named and named.routed else None
-    most, reads = limits.most(sent, terms, named, price), words.needs_tokens(limits.about(sent))
+    most, reads = limits.most(sent, terms, named, price), words.needs_tokens(limits.about(sent, named))
     if most is None:
         return [reads, words.LIMITS["unpriced"], words.reviewer_costs(named)]
     if terms.usd is None:

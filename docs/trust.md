@@ -119,16 +119,16 @@ change both reach each model asked: earlier releases kept the two apart, and thi
   alone show is sent too once you tick a lens beside Scope, with the words you approved for those commands.
 - **A lens with a reviewer of its own** sends that same text to that reviewer as well. So your code can reach a second
   company, where you pick a model of your router's for a lens alone.
-- **A reviewer asked once per step** gets one version of a piece, after its rows passed, and never the mend. Another look
-  goes out only where you give it.
+- **A reviewer asked once per step** gets one version of a piece, after its rows passed, and never the mend. Another
+  look goes out only where you give it.
 - **Documents, only where you let the lenses read them.** With that tick on, what a piece changed in documents goes to
   the reviewer of each lens you ticked beside Scope, screened as the code is. It never goes with your rows.
 - **What Claude Code adds.** Each review by Claude also carries a few lines of Claude Code's own: the folder it runs in, your
   system and shell, the model and the date. That folder is frame-loop's own, and its path holds the names of your user
   account and of your project's folder.
-- **What it is never sent.** Tests, documents but for the tick above, files your project marks as made by a program, files git hides, and files
-  named as holding keys, as `.env` or `server.pem`. Nor is a row you closed, your conversation, or the rest of your
-  project's code.
+- **What it is never sent.** Tests, documents but for the tick above, files your project marks as made by a program,
+  files git hides, and files named as holding keys, as `.env` or `server.pem`. Nor is a row you closed, your
+  conversation, or the rest of your project's code.
 - <a id="n38"></a>**The review goes to Anthropic, unless you name a model of your router's.** It goes under your own
   sign-in, as your session's own messages do, and to no other service. Whether it is kept, or used to train a model,
   follows your plan and your privacy settings there, which frame-loop neither sets nor checks.

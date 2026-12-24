@@ -76,9 +76,23 @@ class ReadLimitTests(Limited):
         asked = {"instructions": given["instructions"], "prompt": given["input"], "schema": form}
         self.assertEqual(limits.size(asked), whole)
         needs = (whole + 1) // 2
-        self.assertIsNone(limits.over(asked, lens.Terms(reads=needs)))
-        self.assertIsNotNone(limits.over(asked, lens.Terms(reads=needs - 1)))
-        self.assertIsNone(limits.over(asked, lens.AS_EVER))
+        named = router.Named(MODEL)
+        self.assertIsNone(limits.over(asked, lens.Terms(reads=needs), named))
+        self.assertIsNotNone(limits.over(asked, lens.Terms(reads=needs - 1), named))
+        self.assertIsNone(limits.over(asked, lens.AS_EVER, named))
+
+    def test_what_claude_code_adds_counts_where_it_makes_the_call(self):
+        asked = {"instructions": "i" * 1_000, "prompt": "p" * 2_000, "schema": {}}
+        by_router = limits.about(asked, router.Named(MODEL))
+        for named in (router.DEFAULT, None):  # one of the person's own sign-in, and the session's own model
+            with self.subTest(named=named):
+                self.assertEqual(limits.about(asked, named), by_router + limits.CLAUDE_CODE)
+                self.assertIsNotNone(limits.over(asked, lens.Terms(reads=by_router), named))
+        scene = self.scene(OTHER, reads=2_000)
+        block = self.done(scene, "notes = []\n")
+        (line,) = [each for each in block if each.startswith(f"◦ {FIRST} ")]
+        self.assertRegex(line, r"needs about \d,\d00 tokens, 2,000 allowed")
+        self.assertEqual(len(scene.calls()), 1)  # the rows alone
 
     def test_the_rows_are_asked_as_ever(self):
         scene = self.scene(reads=1_000)

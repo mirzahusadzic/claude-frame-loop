@@ -10,6 +10,7 @@ from typing import Optional
 from frameloop import router, words
 
 BYTES_A_TOKEN = 2  # a request is told as one token for every two bytes, more than any measured took: about, never under
+CLAUDE_CODE = 2_000  # and what Claude Code adds of its own where it makes the call, about 1,500 measured
 PICO = 10**12  # the parts of a dollar the router counts its prices in
 ANSWERS = 4  # Claude Code goes on with an answer that ran to its cap, in three more at most
 
@@ -20,15 +21,15 @@ def size(asked: dict) -> int:
     return sum(len(text.encode("utf-8")) for text in (asked["instructions"], asked["prompt"], form))
 
 
-def about(asked: dict) -> int:
-    """The tokens a request is told to need."""
-    return -(-size(asked) // BYTES_A_TOKEN)
+def about(asked: dict, named: Optional[router.Named]) -> int:
+    """The tokens a request to this reviewer is told to need."""
+    return -(-size(asked) // BYTES_A_TOKEN) + (0 if named and named.routed else CLAUDE_CODE)
 
 
-def over(asked: dict, terms) -> Optional[str]:
+def over(asked: dict, terms, named: Optional[router.Named]) -> Optional[str]:
     """Why a request is past the tokens its reviewer may read, with what it needs and what is allowed; None where it is
     not."""
-    needs = about(asked)
+    needs = about(asked, named)
     return words.over_tokens(needs, terms.reads) if terms.reads is not None and needs > terms.reads else None
 
 

@@ -560,7 +560,7 @@ These keep [documents, for the lenses](docs/checking.md#documents-for-the-lenses
 
 These keep [the person's limits](docs/setup.md#how-often-and-at-what-limits): each is held before a request leaves, so one past it costs nothing, and nothing of the change is cut to fit (`limits.py`, `lens.Terms`).
 
-- **Tokens in** are told as one for every two bytes of the whole request, more than any measured took (`limits.about`, `limits.over`).
+- **Tokens in** are told as one for every two bytes of the whole request, more than any measured took, and `limits.CLAUDE_CODE` more where Claude Code makes the call (`limits.about`, `limits.over`).
 - **Tokens out** go to the router as they are. `claude` is told a quarter of them (`limits.cap`), as it goes on with an answer that ran to its cap in up to three more.
 - **Money** is limited only where a router's price bounds a call (`limits.most`); the verb refuses it for any other reviewer. The most a call can cost is set aside in the write that notes the call, asked once or not, and settled by what its answer says it took (`once.begin`, `limits.paid`, `once.settle`).
 - **What is left** for a plan takes off each call of that reviewer or about its lenses (`once.left`), so another reviewer named midway has no money of its own again.

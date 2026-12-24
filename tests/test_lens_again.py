@@ -194,7 +194,7 @@ class ToldTests(Again):
                 scene = self.scene(named)
                 Router(self, prices=prices)
                 self.done(scene, "notes = []\n")
-                self.assertRegex(self.told(scene)[2], rf"needs about \d00 tokens · {last}$")
+                self.assertRegex(self.told(scene)[2], rf"needs about (\d,)?\d00 tokens · {last}$")
 
     def test_what_would_keep_it_from_being_sent_is_told_before_it_is_given(self):
         scene = self.scene()

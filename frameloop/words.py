@@ -2091,7 +2091,7 @@ def again_unsure() -> str:
 
 def again_told(held: list) -> str:
     """Each step a lens's own reviewer was asked about once (steps.again), two lines each: the name that gives it one
-    more, the lenses and the step; then who, which version it saw and what one more would take."""
+    more, the lenses and the step; then who, and what one more would take."""
     if not held:
         return FAULT.format(thing=AGAIN["verb"], reason=AGAIN["none"])
     lines = [FAULT.format(thing=AGAIN["verb"], reason=AGAIN["how"])]

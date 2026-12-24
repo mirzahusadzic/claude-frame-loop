@@ -106,8 +106,8 @@ is limited until you pick a limit. Each is held before a request leaves, so one 
 
 - **«every revision» or «once per step».** Every version of a piece goes to it, or one look and never the mend of what
   it found (see [checking](checking.md#a-reviewer-asked-once-per-step)).
-- **Tokens in.** The whole request counts, at about one token for every two bytes. One too large is not sent, and nothing
-  is cut from it to make it fit.
+- **Tokens in.** The whole request counts, at about one token for every two bytes, and on your sign-in 2,000 more for
+  what Claude Code adds. One too large is not sent, and nothing is cut from it to make it fit.
 - **Tokens out.** This holds the answer with the thinking before it. Claude Code may go on with an answer up to three
   times, so on your sign-in each one gets a quarter of it.
 - **Money for a plan.** The most a call can cost is set aside before it is sent, and settled by what its answer says it
@@ -120,8 +120,8 @@ is limited until you pick a limit. Each is held before a request leaves, so one 
 
 #### Recipes
 
-A recipe fills in the pane for you: who reviews your rows, and which lens has a reviewer of its own. Nothing changes until
-you press Save, and you can change any of it before.
+A recipe fills in the pane for you: who reviews your rows, and which lens has a reviewer of its own. Nothing changes
+until you press Save, and you can change any of it before.
 
 | Recipe | Reviews your rows | Asked once per step |
 | --- | --- | --- |
@@ -206,8 +206,8 @@ list --json` gives the plugin's folder as its `installPath`.
   `reviewer security scope` gives it back to the reviewer of your rows.
 - **How a lens's own reviewer is asked** follows the model there, as `once`, `reads 32000`, `writes 16000` or `usd 2`,
   each as in the pane. What you leave out is every revision, or no limit.
-- **`hooks/hand.sh again`** lists the looks reviewers asked once per step have had, and `again <name> yes` gives one more,
-  as `/frame-loop again <name>` does.
+- **`hooks/hand.sh again`** lists the looks reviewers asked once per step have had, and `again <name> yes` gives one
+  more, as `/frame-loop again <name>` does.
 - **`hooks/hand.sh where`** names the project's machine folder.
 - **Approving and switching are the picker's and `/frame-loop`'s.** `hooks/hand.sh approve` and `switch`, which the
   band calls, write them too where you run them yourself, outside a call; frame-loop puts back a write of your ticks
