@@ -8,7 +8,7 @@
 // sentence, bring the pane's ring to the cursor or its open line, or tell the session one proposal took another's
 // place. Enter on a row opens one line under it with the keyboard in it.
 import type { About, Group, Lens, Open, Picker, Proposal } from '../../types'
-import { approveArgs } from './frameloop'
+import { approveArgs, lensesOn } from './frameloop'
 import { LABELS } from './labels'
 import { answerKey, bare, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isOffered, noesOf, openCursor, rowsOf, stopsOf, toReview } from './view'
 import type { RowView } from './view'
@@ -94,7 +94,7 @@ const apart = (now: About, was: About): boolean => now.kind === 'piece' && was.k
 // place of the one they were looking at.
 const ticksKept = (now: Lens[], was: Lens[] = []): Lens[] => {
   const next = now.map(l => ({ ...l, on: was.find(w => w.name === l.name)?.on ?? l.on }))
-  return next.some(l => l.on) ? next : now
+  return lensesOn(next).length ? next : now
 }
 // A proposal opened: its rows as they stand, each answered before answered yes, the cursor on the first left.
 const opened = (e: Shown, previous?: Open): Open => {
@@ -306,7 +306,7 @@ export const step = (s: Picker, e: Event): Step => {
       const lens = groupOf(o) === 'lenses' ? row?.lens : undefined
       const lenses = (o.lenses ?? []).map(l => (l.name === lens ? { ...l, on: !l.on } : l))
       if (!lens) return same_
-      return lenses.some(l => l.on) ? set({ lenses, lastLens: false }, ring) : set({ lastLens: true }, ring)
+      return lensesOn(lenses).length ? set({ lenses, lastLens: false }, ring) : set({ lastLens: true }, ring)
     }
     case 'no': { // n: no to the row under the cursor, any but what was found; OK then sends the noes back
       if (!row || row.lens || groupOf(o) === 'found' || row.status === 'No') return same_

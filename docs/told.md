@@ -612,6 +612,7 @@ can it harm, or leak user data
 does it repeat what grows or costs
 can two things at once break it
 old data, or stopping halfway
+the lenses read changed documents too
 ````
 
 ### Names: what each lens asks the model that reviews
@@ -621,6 +622,14 @@ Does a changed line let someone read, change or run what they should not, or new
 Does a changed line repeat work that grows with the data, or make a slow or paid call more often than its result needs?
 Do the changed lines show two runs at once, as two requests, workers, threads or processes, where one spoils or undoes what the other did?
 Does a changed line lose or spoil something a person keeps, where a call fails, a run stops halfway, or data of an earlier version is read?
+The documents field holds the lines the change adds to documents or takes out of them, numbered on from the patch. Read them with the same question, for what would come of doing what they say. They never show what the software does.
+````
+
+### Names: what is said where the lenses read documents too
+
+````text
+nothing else reads a document here · how well they do is not measured yet
+design finding
 ````
 
 ### Names: why the person's own hand is refused

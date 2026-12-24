@@ -84,6 +84,21 @@ test('the ticks stay as the person left them where the plan is shown again or an
   assert.deepEqual(on(gone.open!), ['scope']) // the one lens ticked is offered no more: never a plan with none
 })
 
+const PAPERS: Lens = { name: 'documents', asks: 'the lenses read changed documents too', on: false, note: 'nothing else reads a document here' }
+test('the tick for documents stands last with what to know of it, and is no lens', () => {
+  const at = run([plan(QUIET_FILE, [...OFFERED, PAPERS]), { type: 'group', to: 'lenses' }]).state
+  const lines = drawn(at.open!)
+  const last = lines.findIndex(l => l.includes('[ ] Documents'))
+  assert.ok(last > lines.findIndex(l => l.includes('Failures')))
+  assert.ok(lines[last + 1]!.includes(PAPERS.note!), lines.join('\n'))
+  const ticked = run([{ type: 'press', stop: 'l3' }], at).state
+  assert.deepEqual(on(ticked.open!), ['scope', 'documents'])
+  assert.ok(drawn(ticked.open!).some(l => l.includes('Lenses 1')), 'it is not counted')
+  assert.deepEqual(approveArgs(ticked.open!).slice(-2), ['--lenses', 'scope,documents'])
+  const alone = run([{ type: 'press', stop: 'l0' }], ticked).state.open! // the last lens stays, whatever stands beside it
+  assert.deepEqual([on(alone), alone.lastLens], [['scope', 'documents'], true])
+})
+
 test('space is the tab\'s alone: anywhere else it is a word begun at the prompt', () => {
   const work = run([{ type: 'group', to: 'work' }], tab()).state
   assert.equal(paneKey(work, ' '), null)
@@ -92,7 +107,7 @@ test('space is the tab\'s alone: anywhere else it is a word begun at the prompt'
 
 test('what show answers of the lenses is read whole, and anything else is left out', () => {
   const show = (lenses: unknown) => shownOf({ exitCode: 0, stdout: JSON.stringify({ proposal: QUIET_FILE, shown: 'a', check: 'on', lenses }), stderr: '' }, QUIET_FILE.id)
-  assert.deepEqual(show(OFFERED)?.lenses, OFFERED)
+  assert.deepEqual(show([...OFFERED, PAPERS])?.lenses, [...OFFERED, PAPERS])
   assert.deepEqual(show([{ name: 3 }, null, { name: 'scope', asks: 'a', on: 'yes' }])?.lenses, [{ name: 'scope', asks: 'a', on: false }])
   assert.deepEqual(show(undefined)?.lenses, [])
 })

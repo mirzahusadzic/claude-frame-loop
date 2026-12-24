@@ -229,17 +229,17 @@ def reviewer(where: Path):
 
 def set_lenses(where: Path, plan: str, names: tuple, plans) -> None:
     """The lenses the person ticked for a plan, written only by their own hand as they approve it, and where the next
-    plan starts; the ticks of each plan not among `plans`, those open now, leave. Nothing is written where they stand
-    so already, so with Scope alone and never another there is no file."""
+    plan starts, which is never with the documents; the ticks of each plan not among `plans`, those open now, leave.
+    Nothing is written where they stand so already, so with Scope alone and never another there is no file."""
     from frameloop import lens, watch
 
-    held = lenses(where)
+    held, last = lenses(where), tuple(name for name in names if name != lens.DOCUMENTS)
     kept = {each: ticked for each, ticked in held.plans.items() if each in plans}
-    if (held.last, held.plans.get(plan, lens.START)) == (names, names):
+    if (held.last, held.plans.get(plan, lens.START)) == (last, names):
         return
 
     def write():
-        write_whole(where / LENSES, lens.written(lens.Ticks(names, {**kept, plan: names})))
+        write_whole(where / LENSES, lens.written(lens.Ticks(last, {**kept, plan: names})))
         return watch.Wrote(None, [LENSES])
 
     watch.hand(where, write, strict=True)

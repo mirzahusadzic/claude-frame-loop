@@ -810,7 +810,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         held = work.chain(project, where)
         # a piece of documents alone is never read, nor owed
         read_, judge = judge, piece.to_read(project, where, held, judge)
-        documents = read_.keys() - judge.keys()
+        documents = {key: at for key, at in read_.items() if key not in judge}
         # the work is committed: logged as where this turn's end began, then the person's prompt waits for no review,
         # and what the next turn logs while this one reads is that turn's own (`machine.turn_start`)
         about_to = (
@@ -837,10 +837,12 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         steps.start(where, seen.tree, seen.ticks, commit)
         if seen.tree.frames and seen.on and not owe:  # the band is told what runs while it runs, the spend once
             with running.running(where, session, words.NOW_TURN, deadline, started) as run:
-                if judge or owed_pieces(seen.tree, where):  # shown from its start, with no gap after the commands
+                if (
+                    judge or documents or owed_pieces(seen.tree, where)
+                ):  # shown from its start, with no gap after the commands
                     run.write(force=True)
                 read, unread, block = steps.turn(
-                    project, where, seen.tree, seen.ticks, held, event, session, deadline, rows, judge
+                    project, where, seen.tree, seen.ticks, held, event, session, deadline, rows, judge, documents
                 )
             failing_ = {key: {**mended, **addresses}[key[1]] for key in unjudged}  # a command of each did not hold
             block.setdefault("lenses", []).extend(steps.unlooked(where, seen.tree, documents))

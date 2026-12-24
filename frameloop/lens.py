@@ -18,6 +18,7 @@ SCOPE = "scope"  # the review of the plan's own rows, a tick like the others
 NAMES = tuple(words.LENSES)  # every other lens, in the order they are asked and told
 OFFERED = ("security", "concurrency", "failures")  # those the person may tick, each having passed its test
 ONCE = "once"  # said after a lens's own reviewer: asked once a step
+DOCUMENTS = "documents"  # ticked beside the lenses, for one plan: they read what its steps change in documents too
 START = (SCOPE,)  # what is ticked until the person says otherwise
 MORE_TOKENS = 300  # what an answer may be longer for each lens
 ENTRY = {
@@ -59,9 +60,10 @@ class Ticks(NamedTuple):
 
 
 def chosen(names) -> Optional[tuple]:
-    """Ticks in their form, in the lenses' own order: one lens or more, each a known name. None for any other."""
-    known = (SCOPE, *NAMES)
-    if not isinstance(names, (list, tuple)) or not names or any(name not in known for name in names):
+    """Ticks in their form, in the lenses' own order: one lens or more, each a known name, and the documents with them
+    or not. None for any other."""
+    known = (SCOPE, *NAMES, DOCUMENTS)
+    if not isinstance(names, (list, tuple)) or any(name not in known for name in names) or not {*names} - {DOCUMENTS}:
         return None
     return tuple(name for name in known if name in names)
 
@@ -88,10 +90,17 @@ def ticked(ticks: Ticks, plan: str) -> tuple:
     return _offered(ticks.plans.get(plan, START)) or START
 
 
+def documents(ticks: Ticks, plan: str) -> bool:
+    """Whether the lenses ticked for a plan read documents too: only where the person ticked that for this very one."""
+    return DOCUMENTS in ticks.plans.get(plan, START)
+
+
 def starts(ticks: Ticks, plan: Optional[str]) -> tuple:
     """What the picker opens with: a plan laid out again with its own ticks, and a new one with Scope and the others
-    as the person left them last."""
-    return ticked(ticks, plan) if plan in ticks.plans else (SCOPE, *(n for n in _offered(ticks.last) if n != SCOPE))
+    as the person left them last, never with the documents."""
+    if plan in ticks.plans:
+        return (*ticked(ticks, plan), *([DOCUMENTS] if documents(ticks, plan) else []))
+    return (SCOPE, *(n for n in _offered(ticks.last) if n != SCOPE))
 
 
 def _offered(names) -> tuple:
@@ -161,31 +170,37 @@ def places(patch: str) -> list[str]:
     return found
 
 
-def answers(said, names, patch: str) -> dict:
-    """What each lens asked came to, by its name: its finding with where it stands, none where it found none, or why it
-    says neither, its answer being out of form or resting on no line of the change."""
-    where, held = places(patch), said if isinstance(said, dict) else {}
-    return {each["id"]: _answer(held.get(each["id"]), where) for each in asked(names)}
+def answers(said, names, patch: str, papers: str = "") -> dict:
+    """What each lens asked came to, by its name: its finding with where it stands, and `design` where each line of it
+    is one of `papers`, what the step changed in documents; none where it found none; or why it says neither, its
+    answer being out of form or resting on no line of the change."""
+    code, held = places(patch), said if isinstance(said, dict) else {}
+    where = [*code, *places(papers)]
+    return {each["id"]: _answer(held.get(each["id"]), where, len(code)) for each in asked(names)}
 
 
-def unanswered(held: dict, names) -> tuple:
-    """Of the lenses ticked, those with no answer kept to the question as it is asked now."""
-    said = {name: each for name, each in held.items() if "why" not in each and each.get("question") == digest(name)}
+def unanswered(held: dict, names, papers: bool = False) -> tuple:
+    """Of the lenses ticked, those with no answer kept to the question as it is asked now, of documents too or not."""
+    kept = {name: each for name, each in held.items() if "why" not in each}
+    said = [name for name, each in kept.items() if each.get("question") == digest(name, papers)]
     return tuple(each["id"] for each in asked(names) if each["id"] not in said)
 
 
-def digest(name: str) -> str:
-    """The digest a lens's question is kept by beside its answer, so one asked in other words is asked anew."""
-    return hashlib.sha256(words.LENSES[name].encode("utf-8")).hexdigest()[:16]
+def digest(name: str, papers: bool = False) -> str:
+    """The digest a lens's question is kept by beside its answer, so one asked in other words is asked anew, and one
+    that may read documents now apart from one that did not."""
+    question = words.LENSES[name] + (words.LENS_DOCUMENTS if papers else "")
+    return hashlib.sha256(question.encode("utf-8")).hexdigest()[:16]
 
 
-def _answer(said, where: list) -> dict:
+def _answer(said, where: list, code: int) -> dict:
     lines, sentence = (said["lines"], said["sentence"]) if isinstance(said, dict) and _formed(said) else ([], None)
     if sentence is None or bool(lines) != bool(sentence.strip()) or any(not 1 <= n <= len(where) for n in lines):
         return {"why": words.REVIEW_UNANSWERED}
     if not lines:
         return {}
-    return {"lines": lines, "sentence": sentence, "at": list(dict.fromkeys(where[n - 1] for n in sorted(lines)))}
+    at = list(dict.fromkeys(where[n - 1] for n in sorted(lines)))
+    return {"lines": lines, "sentence": sentence, "at": at, **({"design": True} if min(lines) > code else {})}
 
 
 def _formed(said: dict) -> bool:

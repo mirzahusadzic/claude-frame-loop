@@ -68,7 +68,10 @@ export const settledOf = (x: unknown): string[] =>
     .map(([words, question]) => `${words}\n${question}`)
 export const wordsOf = (x: unknown): string[] => list(x).filter((each): each is string => typeof each === 'string')
 const lensesOf = (x: unknown): Lens[] => list(x).map(obj).filter(l => typeof l.name === 'string' && typeof l.asks === 'string')
-  .map(l => ({ name: l.name as string, asks: l.asks as string, on: l.on === true, ...(typeof l.by === 'string' ? { by: l.by } : {}) }))
+  .map(l => ({ name: l.name as string, asks: l.asks as string, on: l.on === true, ...(typeof l.by === 'string' ? { by: l.by } : {}), ...(typeof l.note === 'string' ? { note: l.note } : {}) }))
+// The tick that lets the lenses read documents too: it stands with them, and is none of them.
+const DOCUMENTS = 'documents'
+export const lensesOn = (lenses: Lens[] = []): Lens[] => lenses.filter(l => l.on && l.name !== DOCUMENTS)
 export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null

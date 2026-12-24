@@ -4,6 +4,7 @@
 // and glyphs alone; a tone only repeats them (`plain` is the screen with every tone taken away).
 import type { Found, Group, Hold, Item, Lens, Open, Proposal } from '../../types'
 import { cells, cellsOf, chars, padTo, tailIn } from './cells'
+import { lensesOn } from './frameloop'
 import { LABELS, many } from './labels'
 
 // A text from a file, made harmless: one row whatever it holds. A line break is shown as a mark in
@@ -252,7 +253,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
     const wide = Math.max(0, ...all.map(l => cells(nameOf(l))))
     return all.map((l, i) => ({
       ...plain(`l${i}`, `${l.on ? LABELS.ticked : LABELS.unticked} ${nameOf(l)}${padTo(nameOf(l), wide)}   ${shown(l.asks)}`),
-      lens: l.name, hang: cells(LABELS.ticked) + wide + 4, notes: l.by ? [`${LABELS.reviewer} · ${shown(l.by)}`] : [],
+      lens: l.name, hang: cells(LABELS.ticked) + wide + 4, notes: [...(l.by ? [`${LABELS.reviewer} · ${shown(l.by)}`] : []), ...(l.note ? [shown(l.note)] : [])],
     }))
   }
   if (g === 'found') { // no kind word, as the group says it, but for what the person said; the files under d whole
@@ -268,7 +269,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
 }
 // The model calls a finished step takes: one for all that goes to whoever reviews the plan's rows, and one more for each
 // other reviewer of a lens ticked.
-export const callsOf = (o: Open): number => new Set((o.lenses ?? []).filter(l => l.on).map(l => l.by ?? '')).size
+export const callsOf = (o: Open): number => new Set(lensesOn(o.lenses).map(l => l.by ?? '')).size
 // A lens by its name, as the row says it.
 export const nameOf = (l: { name: string }): string => shown(`${l.name.charAt(0).toUpperCase()}${l.name.slice(1)}`)
 // The number the bar gives a group: Decide what is left to answer, falling as the person answers; Work its pieces, an
@@ -276,7 +277,7 @@ export const nameOf = (l: { name: string }): string => shown(`${l.name.charAt(0)
 export const groupCount = (o: Open, g: Group): number =>
   g === 'decide' ? groupRows(o, g).filter(r => r.status === 'Review').length
     : g === 'work' ? groupRows(o, g).filter(r => r.id.startsWith('w') || r.text.includes(LABELS.extra)).length
-      : g === 'lenses' ? (o.lenses ?? []).filter(l => l.on).length
+      : g === 'lenses' ? lensesOn(o.lenses).length
         : groupRows(o, g).length
 // The groups the bar holds, in their one order: Decide always, as OK stands there; each other only where it holds a row.
 export const groupsOf = (o: Open): Group[] => GROUPS.filter(g => g === 'decide' || groupRows(o, g).length > 0)

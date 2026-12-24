@@ -149,15 +149,28 @@ def _size(text: str) -> int:
     return len(text.encode("utf-8"))
 
 
-def _sent(project: Path, where: Path, span: Span, left: dict) -> list[str]:
-    """The paths of a span a review may read, each other one put in `left` with why."""
+def _papers(project: Path, where: Path, held: list, count: int, size: int, left: dict) -> str:
+    """What a step's spans change in documents, for the lenses alone, its lines numbered on after the `count` of the
+    code's; Large where it is past LIMIT_BYTES with the `size` of the code's. What is held back from it goes into
+    `left` as with the code's."""
+    kept: dict = {}
+    sent = [(span, path) for span in held for path in _sent(project, where, span, kept, intent.DOC)]
+    text, _ = numbered(_whole(project, where, sent, NEAR, kept), count)
+    left.update({path: why for path, why in kept.items() if why in ("secret", "unlined")})
+    if size + _size(text) > LIMIT_BYTES:
+        raise Large(size + _size(text))
+    return text
+
+
+def _sent(project: Path, where: Path, span: Span, left: dict, kind: str = intent.CODE) -> list[str]:
+    """The paths of a span a review may read, code or the `kind` asked for, each other one put in `left` with why."""
     hidden = span.hidden | work.hidden(where, span.before) | work.hidden(where, span.after)
     bare = machine.folders(where / RUNS_IN)  # empty, for what git answers only where nothing stands in its way
     hidden |= work.hides(project, span.paths, bare)  # the lists kept of them may be gone, or another hand's
     made, found = work.marked(project, where, span.after, GENERATED, span.paths), []
     for path in span.paths:
         why = "key" if _keyed(path) else "hidden" if path in hidden else "generated" if path in made else _kind(path)
-        if why == intent.CODE:
+        if why == kind:
             found.append(path)
         else:
             left[_readable(path)] = why
@@ -210,11 +223,11 @@ def _diff(project: Path, where: Path, span: Span, path: str, flags: tuple) -> Op
     return None if said is None else _readable(said)
 
 
-def numbered(text: str) -> tuple[str, int]:
-    """A change with each line it adds or takes out numbered, and how many there are. A line inside a hunk alone is one,
-    so no file's heading is; and a text is cut at its newlines alone, a carriage return before one dropped, so no other
-    mark inside a line moves the numbers after it."""
-    inside, count, found = False, 0, []
+def numbered(text: str, count: int = 0) -> tuple[str, int]:
+    """A change with each line it adds or takes out numbered on from `count`, and the last number. A line inside a hunk
+    alone is one, so no file's heading is; and a text is cut at its newlines alone, a carriage return before one
+    dropped, so no other mark inside a line moves the numbers after it."""
+    inside, found = False, []
     for line in text.split("\n")[:-1]:
         line = line[:-1] if line.endswith("\r") else line
         inside = line.startswith("@@ ") or (inside and not FILE_HEAD.match(line))
@@ -225,10 +238,11 @@ def numbered(text: str) -> tuple[str, int]:
     return "".join(found), count
 
 
-def request(task: str, rows, text: str, lenses=(), scope: bool = True) -> dict:
+def request(task: str, rows, text: str, lenses=(), scope: bool = True, papers: str = "") -> dict:
     """What a review is asked: the step's words, each row's own, and its numbered change, in the measured form. Each
     lens ticked has its question beside the rows; with Scope off the lenses stand alone, and the rows only say what
-    was asked for."""
+    was asked for. What the step changed in documents, `papers`, goes to lenses that stand alone, apart from the
+    code: no answer to a row is ever given beside it."""
     ids = [f"I{n}" for n in range(1, len(rows) + 1)]
     data = {"task": task, "patch": text}
     asked, instruction, room = {}, words.REVIEW_INSTRUCTION, min(600 * len(rows) + 1000, 8192)
@@ -241,7 +255,8 @@ def request(task: str, rows, text: str, lenses=(), scope: bool = True) -> dict:
             "properties": {name: ENTRY for name in ids},
         }
     else:
-        data["context"], instruction, room = list(rows), words.lenses_alone(), 1000
+        data["context"], instruction, room = list(rows), words.lenses_alone(bool(papers)), 1000
+        data.update({"documents": papers} if papers else {})
     if lenses:
         data["lenses"], asked["lenses"] = lens.asked(lenses), lens.form(lenses)
         instruction = f"{instruction} {words.lenses_beside()}" if scope else instruction
@@ -262,7 +277,8 @@ class Step(NamedTuple):
     """A finished step as it is reviewed: its plan, its words, its address, the words of each row asked about, each
     step's words by its claim id, to name one that took its lines over, the lenses ticked, whether Scope is, so the
     rows are answered, what was asked for where lenses are asked with no row, each of its rows or what its commands
-    show, and the lenses with a reviewer of their own, by who (`lens.apart`)."""
+    show, the lenses with a reviewer of their own, by who (`lens.apart`), and whether the lenses read what it changed
+    in documents too."""
 
     plan: str
     words: str
@@ -273,6 +289,21 @@ class Step(NamedTuple):
     scope: bool = True
     shown: tuple = ()
     apart: tuple = ()
+    documents: bool = False
+
+
+class Sent(NamedTuple):
+    """What of a step's change may be sent: its code, each line numbered, and what it changed in documents, numbered on
+    from there, for the lenses alone; what a record keeps of it, with why there is no code; and why the documents
+    cannot go with it, where they are asked for and cannot."""
+
+    patch: str
+    papers: str
+    kept: dict
+    shut: Optional[str] = None
+
+    def digest(self) -> str:
+        return hashlib.sha256((self.patch + self.papers).encode("utf-8")).hexdigest()
 
 
 def reviewer(event: dict) -> tuple[Optional[str], Optional[str]]:
@@ -314,59 +345,80 @@ def step(
         return _keep(where, asked, found) or {"rows": [{"words": said} for said in asked.rows], **found}, None, (0, 0)
 
 
-def _patched(project: Path, where: Path, held: work.Chain, cid: str, asked: Step) -> tuple[str, dict]:
-    """A step's change as it is sent, each line of it numbered, with what a record keeps of it; or no text, and why
-    there is none that asking again as it stands could mend."""
+def _patched(project: Path, where: Path, held: work.Chain, cid: str, asked: Step) -> Sent:
+    """A step's change as it is sent; with no code, why there is none that asking again as it stands could mend."""
+    papers, shut = "", None
     try:
         own = spans(project, where, held, cid)
         if not own:
             taken = piece.taken_by(project, where, held, cid, held.snaps[-1].tree)
             named = [asked.names[each] for each in taken if each in (asked.names or {})]
-            return "", {"why": words.taken_over(named) if named else words.NO_WORK}
+            return Sent("", "", {"why": words.taken_over(named) if named else words.NO_WORK})
         text, left = change(project, where, own)
+        patch, count = numbered(text)
+        try:
+            papers = _papers(project, where, own, count, _size(patch), left) if asked.documents else ""
+        except Large as large:  # the rows are answered all the same, as none of it goes with them
+            shut = words.review_too_large(large.args[0], LIMIT_BYTES)
     except Large as large:
-        return "", {"why": words.review_too_large(large.args[0], LIMIT_BYTES), "large": large.args[0]}
+        why = words.review_too_large(large.args[0], LIMIT_BYTES)
+        return Sent("", "", {"why": why, "large": large.args[0]})
     except work.GitFailed:
-        return "", {"why": words.GIT_UNSHOWN}
-    patch, count = numbered(text)
+        return Sent("", "", {"why": words.GIT_UNSHOWN})
+    more = {"documents": hashlib.sha256(papers.encode("utf-8")).hexdigest()} if papers else {}
     if not count:
-        return "", {"why": words.REVIEW_NO_CODE, "left": left}
-    return patch, {"left": left, "lines": count, "patch": hashlib.sha256(patch.encode("utf-8")).hexdigest()}
+        return Sent("", papers, {"why": words.REVIEW_NO_CODE, "left": left, **more}, shut)
+    code = hashlib.sha256(patch.encode("utf-8")).hexdigest()
+    return Sent(patch, papers, {"left": left, "lines": count, "patch": code, **more}, shut)
 
 
 def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, who: tuple, deadline, named) -> tuple:
     """What a review of the step gives for its record: its answers, or why there is none that asking again as it
-    stands could mend; or, apart, why it could not be asked now; and what it took."""
-    patch, more = _patched(project, where, held, cid, asked)
-    if not patch:
-        return more, None, (0, 0)
-    found, why, beside = _spent(None, None), None, asked.scope or bool(asked.lenses)
-    if beside:
-        found, why = _once(where, asked, patch, asked.lenses, asked.scope, who, deadline, named)
+    stands could mend; or, apart, why it could not be asked now; and what it took. The lenses go beside the rows, but
+    where the step changed documents they may read: then those go in a call of their own to the same reviewer, so no
+    row is ever answered beside a document."""
+    sent = _patched(project, where, held, cid, asked)
+    if "large" in sent.kept or not (sent.patch or sent.papers or sent.shut):
+        return sent.kept, None, (0, 0)
+    more = {name: said for name, said in sent.kept.items() if name != "why" or asked.scope}
+    found, why, split = _spent(None, None), None, asked.scope and bool(sent.papers or sent.shut or not sent.patch)
+    theirs = [(None, asked.lenses)] if asked.lenses and split else []
+    theirs += [(own, names) for own, names in asked.apart]
+    main = asked.scope and bool(sent.patch) or not asked.scope and bool(asked.lenses) and not sent.shut
+    if main:
+        found, why = _once(where, asked, sent, () if split else asked.lenses, asked.scope, who, deadline, named)
     said, later = found.pop("lenses", {}), []
-    for (each, _), names in asked.apart if why is None else ():
-        spent, late = _once(where, asked, patch, names, False, who, deadline, each, alone=True)
-        by = {"model": each and each.model, "effort": each and each.effort, "served": spent["served"]}
+    said.update({name: {"why": sent.shut} for name in asked.lenses} if sent.shut else {})
+    for own, names in theirs if why is None else ():
+        by = {"model": own.who and own.who.model, "effort": own.who and own.who.effort} if own else None
+        if sent.shut:
+            said.update({name: {"why": sent.shut, **({"by": by} if by else {})} for name in names})
+            continue
+        to = own.who if own else named
+        spent, late = _once(where, asked, sent, names, False, who, deadline, to, alone=own is not None)
+        whose = {"by": {**by, "served": spent["served"]}} if by else {}
         told = spent.get("lenses") or {name: {"why": late or spent["why"]} for name in names}
-        said.update({name: {**answer, "by": by} for name, answer in told.items()})
+        said.update({name: {**answer, **whose} for name, answer in told.items()})
         later += [late] if late else []
         _and(found, spent)
-    if later and not beside and len(later) == len(asked.apart):  # none could be asked now, so the step is owed
+    if later and not main and len(later) == len(theirs):  # none could be asked now, so the step is owed
         why = later[0]
-    return {**more, **found, **({"lenses": said} if said else {})}, why, (found["tries"], sum(found["tokens"].values()))
+    kept = {**found, **more} if "why" in more else {**more, **found}
+    return {**kept, **({"lenses": said} if said else {})}, why, (found["tries"], sum(found["tokens"].values()))
 
 
-def _once(where, asked: Step, patch: str, names: tuple, scope: bool, who: tuple, deadline, named, alone=False) -> tuple:
+def _once(where, asked: Step, held: Sent, names, scope: bool, who: tuple, deadline, named, alone=False) -> tuple:
     """One call of a step's review, about its rows with `scope` and the lenses in `names`: what `_asked` gives, with
     what each of those lenses came to where it was answered. None is made where a secret is still in it."""
-    sent = request(asked.words, asked.rows if scope else asked.shown or asked.rows, patch, names, scope)
+    papers = "" if scope else held.papers
+    sent = request(asked.words, asked.rows if scope else asked.shown or asked.rows, held.patch, names, scope, papers)
     secret = screen.secret_in(sent["prompt"])
     if secret:
         return {**_spent(None, None), "why": words.secret(secret)}, None
     spent, why = _asked(where, sent, who, deadline, named, alone)
     found = spent.pop("found", None)
     answered = names and why is None and "why" not in spent
-    return {**spent, **({"lenses": lens.answers(found, names, patch)} if answered else {})}, why
+    return {**spent, **({"lenses": lens.answers(found, names, held.patch, papers)} if answered else {})}, why
 
 
 def at_once(
@@ -395,17 +447,17 @@ def at_once(
 
 def _at_once(project, where, held, cid, asked: Step, own: lens.Own, who, deadline, plans, spent: dict) -> tuple:
     """What the one call gives, by lens, or why there is none; with the files left out of it."""
-    patch, more = _patched(project, where, held, cid, asked)
-    left = more.get("left", {})
-    if not patch:
-        return {"why": more["why"]}, left
-    sent = request(asked.words, asked.shown, patch, asked.lenses, False)
+    change_ = _patched(project, where, held, cid, asked)
+    left = change_.kept.get("left", {})
+    if change_.shut or not (change_.patch or change_.papers):
+        return {"why": change_.shut or change_.kept["why"]}, left
+    sent = request(asked.words, asked.shown, change_.patch, asked.lenses, False, change_.papers)
     secret = screen.secret_in(sent["prompt"])
     why = words.secret(secret) if secret else _unable(where, own.who, deadline)
     if why is not None:
         return {"why": why}, left
     named = own.who and own.who.model, own.who and own.who.effort
-    attempt = once.Attempt(asked.plan, cid, asked.words, *named, asked.lenses, asked.address, more["patch"])
+    attempt = once.Attempt(asked.plan, cid, asked.words, *named, asked.lenses, asked.address, change_.digest())
     ident = once.begin(where, attempt, time.time(), plans)
     spent["attempt"] = ident
     took, why = _asked(where, sent, who, deadline, own.who, alone=True, once=True)
@@ -415,7 +467,7 @@ def _at_once(project, where, held, cid, asked: Step, own: lens.Own, who, deadlin
         del spent["attempt"]
         return {"why": why or took["why"]}, left
     why = why or took.get("why")
-    found = {"why": why} if why else lens.answers(took["found"], asked.lenses, patch)
+    found = {"why": why} if why else lens.answers(took["found"], asked.lenses, change_.patch, change_.papers)
     kept = {name: took[name] for name in ("served", "seconds", "tokens", "cost_usd") if name in took}
     once.settle(where, ident, {**kept, "effort": took["effort"], "answers": found})
     return found, left
@@ -509,7 +561,7 @@ def _keep(where: Path, asked: Step, found: dict) -> Optional[dict]:
     looked, said = dict(before.get("lenses", {})), found.pop("lenses", {})
     for each in lens.asked([*asked.lenses, *(name for _, names in asked.apart for name in names)]):
         name = each["id"]
-        looked[name] = {"question": lens.digest(name), **said.get(name, {"why": found.get("why")})}
+        looked[name] = {"question": lens.digest(name, asked.documents), **said.get(name, {"why": found.get("why")})}
     record = {"version": VERSION, "why": None, "step": asked.words, "address": asked.address, "rows": rows, **found}
     record.update({"lenses": looked} if looked else {})
     name = name_of(asked)

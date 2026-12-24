@@ -58,7 +58,7 @@ class LensTicksTests(unittest.TestCase):
         scene = self.scene()
         ident = scene.propose(draft(), current=True)["id"]
         _, said = scene.by_hand("show", ident)
-        offered = [(name, words.LENS_ASKS[name]) for name in (SCOPE, *lens.OFFERED)]
+        offered = [(name, words.LENS_ASKS[name]) for name in (SCOPE, *lens.OFFERED, lens.DOCUMENTS)]
         self.assertEqual([(each["name"], each["asks"]) for each in said["lenses"]], offered)
         self.assertEqual(self.offers(scene, ident), [SCOPE])
 

@@ -786,11 +786,12 @@ def _lensed(held: dict) -> bool:
 
 def _lenses_told(where: Path, held: dict) -> list[dict]:
     """Each lens the picker offers with a plan, by its name, with the question it asks, whether it is ticked, and who
-    reviews it and gets the code where that is a call more: None for one that goes with the rows."""
+    reviews it and gets the code where that is a call more: None for one that goes with the rows. Last the tick that
+    lets them read documents too, with what that is worth."""
     if not _lensed(held):
         return []
     on, own = lens.starts(machine.lenses(where), held.get("plan")), lens.own(*machine.arranged(where))
-    return [
+    offered = [
         {
             "name": name,
             "asks": words.LENS_ASKS[name],
@@ -799,6 +800,8 @@ def _lenses_told(where: Path, held: dict) -> list[dict]:
         }
         for name in (lens.SCOPE, *lens.OFFERED)
     ]
+    papers = {"asks": words.LENS_ASKS[lens.DOCUMENTS], "on": lens.DOCUMENTS in on, "note": words.PAPERS["note"]}
+    return [*offered, {"name": lens.DOCUMENTS, **papers}]
 
 
 def check_on(where: Path) -> bool:

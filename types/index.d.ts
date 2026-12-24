@@ -55,8 +55,9 @@ export type Proposal = {
 // the checks, and the lenses.
 export type Group = 'decide' | 'work' | 'found' | 'checks' | 'lenses'
 // What a review may look for, by its name: the question it asks, whether the person ticked it, and who reviews it, who
-// gets the code and who pays, where it has a reviewer of its own and so takes a call more.
-export type Lens = { name: string; asks: string; on: boolean; by?: string }
+// gets the code and who pays, where it has a reviewer of its own and so takes a call more. Last among them stands the
+// tick that lets the lenses read documents too, which is no lens, with what the person should know of it as its `note`.
+export type Lens = { name: string; asks: string; on: boolean; by?: string; note?: string }
 export type Open = {
   id: string
   proposal: Proposal
