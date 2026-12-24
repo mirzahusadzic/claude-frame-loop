@@ -205,6 +205,7 @@ const landed = async ($: $, verb: string, ran: Ran, mine: Answer) => {
   if (verb === 'filters') return
   const home = mine.folder === (await here($))
   if (home && verb === 'switch') await switchedTo($, ran)
+  if (home && verb === 'reviewer') await shownAgain($)
   $.ui.log(answered(home ? saidOf(ran, verb) : `${saidOf(ran, verb)} · ${nameOf(mine.root)}`))
 }
 // What waited as the module was reloaded, taken up again.
@@ -222,8 +223,12 @@ const switchedTo = async ($: $, ran: Ran) => {
   onNext = switchOf(ran) === 'on' // as it stands now: a newer answer of theirs may have been written since
   lastLive = ASK_AGAIN
   await tick($)
+  await shownAgain($, was !== onNext)
+}
+// A picker open read again, as after the person's own hand moved what it tells beside the plan, never under the writer.
+const shownAgain = async ($: $, drawn = false) => {
   const o = (await read($, picker)).open
-  if (o && !o.changed && !o.writing) await refresh($, o, was !== onNext)
+  if (o && !o.changed && !o.writing) await refresh($, o, drawn)
 }
 // /frame-loop settings: who reviews and who could, asked of the Python side as it stands now, in a pane of its own with
 // the keyboard asked for. Answers who reviews now, or why the pane cannot open.
@@ -245,6 +250,7 @@ const settingsSaved = async ($: $) => {
   const waits = waitFor(ran)
   if (ran.exitCode !== 0 && !waits) return void (await update($, settings, held => refusedOf(held, saidOf(ran, 'reviewer'))))
   await $.ui.close({ id: SETTINGS }).catch(() => undefined)
+  if (!waits) await shownAgain($) // the picker names who gets the code
   $.ui.log(answered(waits || saidOf(ran, 'reviewer')))
 }
 const wordHeld = async ($: $, at = folder, root = rootAt): Promise<Word> => {
@@ -382,8 +388,9 @@ const dispatch = async ($: $, event: Event): Promise<string[]> => {
   return notes
 }
 // Whether the frame moved under a proposal shown: it leaves out other rows now, stands beside other open plans, or
-// has other Git filters to ask about.
-const moved = (got: { leaves: string[]; beside: string[]; filters: string[] }, o: Open) =>
+// has other Git filters to ask about; or the person chose another reviewer since.
+const moved = (got: { leaves: string[]; beside: string[]; filters: string[]; reviewer: string }, o: Open) =>
+  got.reviewer !== (o.reviewer ?? '') ||
   got.leaves.join('\n') !== o.leaves.join('\n') || got.beside.join('\n') !== (o.beside ?? []).join('\n') || got.filters.join('\n') !== (o.filters ?? []).join('\n')
 // The switch is not part of the proposal's digest. Read it with the proposal when the person asks to reopen, or after
 // their own switch, so the picker says whether the check is off; `drawn`, shown again all the same, where the header
@@ -867,7 +874,7 @@ export const register: Register = on => {
     await dispatch($, { type: 'withdrawn' })
     await update($, fresh, () => true) // withdrawn at their word: the plan finished, and their next line starts afresh
     const after = pickerLine(await read($, picker)) // nothing where the picker holds no other
-    return { result: [`${LABELS.name} · ${LABELS.pickerHolds} ${o.id}: ${LABELS.withdrawn}`, ...(after ? [`${LABELS.pickerNow} ${after}`] : [])].join('\n') }
+    return { result: [`${LABELS.name} · ${LABELS.pickerHolds} ${o.id}: ${LABELS.closedUnwritten}`, ...(after ? [`${LABELS.pickerNow} ${after}`] : [])].join('\n') }
   }).catch(() => ({ deny: faultLine('withdraw', LABELS.cannotRun) }))
 
   // /frame-loop: the whole state; asked by the person, it brings back the picker closed by esc, and draws a pane that
@@ -888,13 +895,11 @@ export const register: Register = on => {
       return { text: answered(waitFor(ran) || saidOf(ran, 'switch')) }
     }
     await tick($)
-    let l = lineOf(await read($, live))
     const id = await $.session.id()
-    if (!restTail(l) && !l.tasks.length && !l.faults.length && !l.alert && !l.now && isPlain(id, windowsNow())) {
-      l = lineOf(lineOfRan(await run($, 'line', [id], 15000))) // no line yet, as at a session's start: asked once
-    }
-    const o = (await read($, picker)).open
-    if (o && !o.changed && !o.writing) await refresh($, o)
+    // asked as it stands now: no line is written yet at a session's start, nor any where who reviews was chosen since
+    const asked = isPlain(id, windowsNow()) ? lineOfRan(await run($, 'line', [id], 15000)) : ''
+    const l = lineOf(asked || (await read($, live)))
+    await shownAgain($)
     const nowOpen = (await read($, picker)).open
     if (nowOpen?.aside) await dispatch($, { type: 'resume' })
     else if (nowOpen && !nowOpen.changed) await paneOpen($, nowOpen)

@@ -49,8 +49,9 @@ export const approveArgs = (o: Open): string[] =>
 // question of a plan the person already said yes to, by its part's words and the question; null where it was not.
 // `revision`: for a plan laid out again, the checks its plan held before, read as a proposal's are, and the tasks and
 // commands it adds, revises and carries, each as [tasks, commands]; `beside`: the plans open already that it would be
-// added to, each by its first task, where they are asked about it; `filters`: each Git filter they never answered for
-export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; revision?: Revision }
+// added to, each by its first task, where they are asked about it; `filters`: each Git filter they never answered for;
+// `reviewer`: who the person chose to review, who gets the code and who pays, '' where the default reviews
+export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; reviewer: string; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
 export const revisionOf = (x: unknown): Revision | undefined => {
@@ -67,7 +68,7 @@ export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
   return proposal && typeof out?.shown === 'string'
-    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside), filters: wordsOf(out.filters),
+    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside), filters: wordsOf(out.filters), reviewer: typeof out.reviewer === 'string' ? out.reviewer : '',
       ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }
@@ -185,7 +186,7 @@ export const lineOfRan = (ran: Ran): string => {
   return ran.exitCode === 0 && typeof out?.line === 'string' && out.tension !== null && typeof out?.tension === 'object'
     ? JSON.stringify({ line: out.line, tension: out.tension, flags: out.flags ?? {}, alert: out.alert ?? null, now: out.now ?? null, spent: out.spent ?? '',
       units: out.units ?? null, unapproved: out.unapproved ?? null, parts: out.parts ?? null, faults: out.faults ?? [],
-      tasks: out.tasks ?? [], check: typeof out.check === 'boolean' ? out.check : null })
+      tasks: out.tasks ?? [], check: typeof out.check === 'boolean' ? out.check : null, reviewer: typeof out.reviewer === 'string' ? out.reviewer : null })
     : ''
 }
 

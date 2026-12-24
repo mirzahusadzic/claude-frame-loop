@@ -707,9 +707,17 @@ def show(ref: str) -> int:
             "revision": proposal.revision(project, held[0]),
             "beside": _open_now(project, held[0]),
             "filters": _filters_to_ask(project, where, held[0]),
+            "reviewer": _reviewer_told(where),
         },
         0,
     )
+
+
+def _reviewer_told(where: Path) -> Optional[str]:
+    """Who reviews, who gets the code and who pays, for the picker and the bare command to tell: None for the default,
+    which the person never chose."""
+    named = machine.reviewer(where)
+    return None if named == router.DEFAULT else words.reviewer_offered(named)
 
 
 def _open_now(project: Path, held: dict) -> list[str]:
@@ -920,6 +928,7 @@ def line(session: str) -> int:
             "parts": parts,
             "faults": faults,
             "tasks": tasks,
+            "reviewer": _reviewer_told(where),
             "check": _check_said(where, held["tension"]),
             # a prompt of the session waits in its own hook for its check behind the prompt: the band then sends no
             # way on of its own, as that prompt carries it in

@@ -917,7 +917,16 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 if touched or holds or failure or held_open:  # it checked something: the tasks it touched
                     parts_ = block.get("parts")
                     person, ways = _pieces_block(
-                        seen, took, block["rows"], holds, reopened, parts_, held_open, touched, block.get("shares", ())
+                        seen,
+                        took,
+                        block["rows"],
+                        holds,
+                        reopened,
+                        parts_,
+                        held_open,
+                        touched,
+                        block.get("shares", ()),
+                        block.get("by", ()),
                     )
                     aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
                     waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work while one waited, first
@@ -969,7 +978,16 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                     held_ = _held_rows(seen, done_checks)
                     parts_ = block.get("parts")
                     person, ways = _pieces_block(
-                        seen, took, block["rows"], held_, [], parts_, held_open, touched, block.get("shares", ())
+                        seen,
+                        took,
+                        block["rows"],
+                        held_,
+                        [],
+                        parts_,
+                        held_open,
+                        touched,
+                        block.get("shares", ()),
+                        block.get("by", ()),
                     )
                     aside = [*aside, *ways]
                     aways = _aways(unplanned or [], unlinked)  # still outside the plan, each in its first words
@@ -1450,13 +1468,14 @@ def _pieces_block(
     held_open: bool = False,
     touched: Optional[set] = None,
     shares: list = (),
+    by: list = (),
 ) -> tuple[str, list[str]]:
     """The person's block at a turn's end in a root of pieces, one line a task of theirs: its state, and under it each
     row the review said no to with its sentence, or a step open again, failed, not done or not reviewed; then the
-    checks, those of the steps reviewed where no check ran in the turn, and what each review took by `shares`. With
-    `touched`, the tasks listed are those it names, and where the turn is held open each it sends back; the head
-    counts all. Beside it, for the session alone, the way to close each task the block tells the person to ask Claude
-    to fix or close."""
+    checks, those of the steps reviewed where no check ran in the turn, what each review took by `shares`, and who
+    reviewed by `by`. With `touched`, the tasks listed are those it names, and where the turn is held open each it
+    sends back; the head counts all. Beside it, for the session alone, the way to close each task the block tells the
+    person to ask Claude to fix or close."""
     if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
         holds = [
             (said_, "held" if ok else "failed", None, (), False)
@@ -1491,6 +1510,7 @@ def _pieces_block(
         off=not seen.on,
         unbought=unbought,
         shares=shares,
+        by=by,
     )
     return block, settled
 

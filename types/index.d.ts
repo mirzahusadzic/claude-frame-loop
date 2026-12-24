@@ -66,6 +66,8 @@ export type Open = {
   beside?: string[]
   // each Git filter that waits for the person's yes, by its name and what it runs, asked once
   filters?: string[]
+  // who reviews, who gets the code and who pays, where the person chose one; none where the default reviews
+  reviewer?: string
   // for a plan laid out again, the checks its plan held before and what it adds, revises and carries; none for a new plan
   revision?: Revision
   cursor: string

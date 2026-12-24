@@ -83,6 +83,9 @@ const CHOICES = [
   { model: 'openrouter/made-up/large', said: 'openrouter/made-up/large · code to made-up · your router pays', efforts: ['low', 'medium', 'high'] },
 ]
 
+// Who reviews as `show` and `line` answer it: none for the default.
+const named = (who: { model: string; effort: string | null } | null) =>
+  who?.model === 'opus' && who.effort === 'medium' ? null : `${who?.model ?? 'this session’s own model'} · code to made-up`
 const world = async ($: any, on: any, given: Given = {}) => {
   const seen = {
     ran: [] as string[][], inits: [] as any[], commands: [] as any[], files: { ...given.files } as Record<string, string>,
@@ -147,12 +150,12 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null, ...(given.waits ? { waits: true } : {}) })
       const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks, parts } = JSON.parse(text) // spend as `line` says it
       const switched = seen.check === 'on' && flags?.off ? { ...flags, off: 0 } : flags // as `line` lets the off flag go once on
-      return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [], parts: parts ?? null })
+      return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [], parts: parts ?? null, reviewer: named(seen.reviewer) })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
-      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [] })
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [], reviewer: named(seen.reviewer) })
     }
     if (verb === 'approve') {
       if ((given.beside?.length ?? 0) > (args.includes('--beside') ? Number(args.at(-1)) : 0)) return ok({ written: [], approved: 0, said: 'The frame is full.' }, 1)
@@ -1269,6 +1272,40 @@ test('a Save while a call is out closes the pane, says what it waits for, and sa
   await ui.unmount()
 })
 
+test('a picker open names the reviewer they save, and /frame-loop tells it', async ($, on) => {
+  const { seen, clock, propose } = await world($, on)
+  seen.files[`${FOLDER}/live/s1.json`] = JSON.stringify({ line: 'Checked.', tension: { open: 1 }, at: 5 })
+  await propose(QUIET)
+  expect((await look($)).text).not.toContain(`${LABELS.reviewer} · `) // the default is never named
+  await $.command.run(typed('settings'))
+  const { ui } = await settingsPane($)
+  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  await ui.press({ key: 'save' })
+  await clock.settle()
+  const who = `${LABELS.reviewer} · openrouter/made-up/large · code to made-up`
+  expect((await look($)).text).toContain(who)
+  expect((await $.command.run(typed(''))).text).toContain(who)
+  seen.reviewer = { model: 'opus', effort: 'medium' } // chosen in another window, which writes no live file here
+  expect((await $.command.run(typed(''))).text).not.toContain(who)
+  expect((await look($)).text).not.toContain(who)
+  await ui.unmount()
+})
+
+test('a picker open names the reviewer once a Save that waited for a call is written', async ($, on) => {
+  let out = 2
+  const { clock, propose } = await world($, on, { calls: () => (out-- > 0 ? 'frame-loop: reviewer · waits' : '') })
+  await propose(QUIET)
+  await $.command.run(typed('settings'))
+  const { ui } = await settingsPane($)
+  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  await ui.press({ key: 'save' })
+  await clock.settle()
+  expect((await look($)).text).not.toContain('code to made-up')
+  await clock.advance(10_000)
+  expect((await look($)).text).toContain(`${LABELS.reviewer} · openrouter/made-up/large · code to made-up`)
+  await ui.unmount()
+})
+
 test('/frame-loop on and off are the person’s own: run by anyone else, nothing switches', async ($, on) => {
   const { seen } = await world($, on)
   for (const kind of ['plugin', 'sdk', 'peer']) expect((await $.command.run(typed('on', kind))).text).toBe(LABELS.personOnly.replace(`${LABELS.name}: `, ''))
@@ -1798,7 +1835,7 @@ test('the session withdraws a proposal only at their word: refused without a cha
   expect(leftOf((await look($)).lines)).toBe(1)
   await $.prompt.submit(said('drop it, I changed my mind'))
   const done = await $.tool.call({ tool: 'mcp__frame-loop__withdraw', id: 'p1' } as any)
-  expect(done.result).toBe(`${LABELS.name} · ${LABELS.pickerHolds} p1: ${LABELS.withdrawn}`) // the picker holds no other: nothing of it
+  expect(done.result).toBe(`${LABELS.name} · ${LABELS.pickerHolds} p1: ${LABELS.closedUnwritten}`) // the picker holds no other: nothing of it
   expect((await peek($)).text).toBe('')
   expect(seen.up).toBe(false)
   expect(verbs(seen)).not.toContain('approve')

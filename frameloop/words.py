@@ -831,7 +831,11 @@ FILTERS_TRUSTED = "frame-loop: Git filters · trusted · snapshots run them"
 # Who reviews, as the person chose: a model by its router's name, with how hard it thinks where they said, or the
 # session's own. A model named says at once where the code then goes.
 REVIEWER_SET = "frame-loop: reviewer · {who}"
-REVIEWERS = {"session": "this session's own model", "effort": "{model} at {effort}"}
+REVIEWERS = {
+    "session": "this session's own model",
+    "effort": "{model} at {effort}",
+    "instead": "{who} in place of {named} · {why}",
+}
 REVIEWER_OWN = "code to Anthropic · your Claude sign-in pays"
 REVIEWER_ROUTED = "code to {who} · your router pays"
 ON = "on"
@@ -1879,6 +1883,7 @@ def pieces_block(
     off: bool = False,
     unbought: bool = False,
     shares: list = (),
+    by: list = (),
 ) -> str:
     """What the person reads at a turn's end in a plan, and the session too where the turn is held open. The head
     counts all their tasks, as `_tasks_head` says, with the time and the spend where anything was `read`. Then each of
@@ -1888,8 +1893,9 @@ def pieces_block(
     not as a row whole; and with `held_open`, that Claude goes on with these, else after each task failed
     the person's way on. With the check `off`, the head says so, whatever failed; where it spent and `unbought` no row
     of what it read passed, the head says that after the spend. What each of `shares`, a step's words with its calls
-    and tokens, took stands last, only where two or more add up to all that was spent. A task of documents alone,
-    never read, is neither listed nor counted. Nothing is cut, and nothing padded after the words."""
+    and tokens, took stands under them, only where two or more add up to all that was spent, and last who reviewed, a
+    line for each of `by`. A task of documents alone, never read, is neither listed nor counted. Nothing is cut, and
+    nothing padded after the words."""
     tasks = [each for each in tasks if each[3] != "documents"]
     head = [BLOCK_NAME, *([_tasks_head(tasks)] if tasks else [])]  # no task here, as every plan waits apart: no count
     head += [BLOCK_SKIPPED] if off or any(each[3] == "off" for each in tasks) else []  # as the band says it, once
@@ -1910,6 +1916,7 @@ def pieces_block(
     whole = (sum(calls for _, calls, _ in shares), sum(used for _, _, used in shares))
     told = shares if len(shares) > 1 and whole == (spent.calls, spent.tokens) else ()
     split = [BLOCK_SHARE.format(step=said, spend=spent_said(used, calls)) for said, calls, used in told]
+    split += [f"  {_unnamed(REVIEWER_SET.format(who=each))}" for each in by]
     return "\n".join([_laid(SEP.join(head), [], found), *split, *([BLOCK_GOES_ON] if held_open else [])])
 
 
@@ -2137,6 +2144,20 @@ def reviewer_set(named) -> str:
     """The answer to a choice of reviewer: who reviews now, and for one of the router's who gets the code."""
     said = REVIEWER_SET.format(who=reviewer(named))
     return SEP.join([said, _reviewer_costs(named)]) if named and named.routed else said
+
+
+def reviewed_by(record: Optional[dict], named) -> Optional[str]:
+    """Who gave a step's review, for the person's block: the model they named, as they named it, or who answered in
+    place of it and why. None where the default did, or where nobody gave one."""
+    from frameloop import router
+
+    if record is None or record["why"] is not None:
+        return None
+    if record.get("instead"):
+        asked, why = record["instead"]
+        who = inert(record["served"] or REVIEWERS["session"])
+        return REVIEWERS["instead"].format(who=who, named=asked, why=why)
+    return None if named == router.DEFAULT else reviewer(named)
 
 
 def reviewer_offered(named) -> str:

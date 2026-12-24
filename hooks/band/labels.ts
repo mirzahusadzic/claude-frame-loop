@@ -202,7 +202,6 @@ export const LABELS = {
     'Once approved, the row’s piece opens again and needs its done again.',
   // An amend in the picker: one row, the row checked by a command in place of the review, asked yes like a risk.
   amendRow: 'Checked by a command now: ',
-  withdrawn: 'withdrawn · nothing written',
   withdrawRefused: 'refused · no change of the person’s stands to proposal',
   // Beside the prompt that lays a ledger out, where the band laid it under the request its plan was approved under.
   laidUnderApproved:

@@ -29,7 +29,7 @@ export type Tone = 'accent' | 'dim' | 'bold'
 export type Seg = { text: string; tone?: Tone; cursor?: true }
 export type LineKind =
   | 'head' | 'unapproved' | 'reason' | 'blank' | 'table' | 'row' | 'note' | 'detail'
-  | 'input' | 'typed' | 'ok' | 'writer' | 'more' | 'groups' | 'heading'
+  | 'input' | 'typed' | 'ok' | 'writer' | 'more' | 'groups' | 'heading' | 'reviewer'
 // A key of the last line: those with a hotkey the shell draws as the host's Buttons, the rest as text.
 export type Key = { key: string; means: string; hotkey?: string }
 
@@ -449,6 +449,8 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   const left = w - 9 // the list's left column: a margin, then the cells up to the rule; then `│ ` and six for the status
   const base = shown(project) + (p.place ? `${LABELS.down}${shown(p.place)}` : '')
   const lines: ScreenLine[] = [{ kind: 'head', segs: [{ text: ' ' }, ...headOf(o, base, onNext)] }]
+  // who gets the code once this is built, where the person chose who reviews: always in view, under the header
+  for (const piece of o.reviewer ? wrap(shown(`${LABELS.reviewer} · ${o.reviewer}`), w - 2) : []) lines.push({ kind: 'reviewer', segs: [{ text: ` ${piece}` }] })
   for (const piece of alert ? wrap(shown(alert), w - 2) : []) lines.push({ kind: 'unapproved', segs: [{ text: ` ${piece}` }] })
   // the groups in their one order, each by its digit, its name and its number, a naught left out; the mark moves to
   // the one shown, and a group that holds nothing is left out, the digits counting up the tabs shown with no gap

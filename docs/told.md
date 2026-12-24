@@ -583,6 +583,7 @@ a plan in the frame changed meanwhile
 ````text
 this session's own model
 {model} at {effort}
+{who} in place of {named} · {why}
 ````
 
 ### Names: why the person's own hand is refused
@@ -772,7 +773,6 @@ Withdraw the proposal open in frame-loop’s picker, at the person’s word: onl
 the id of the proposal to withdraw, as the picker holds it
 Check one row of an approved plan by a command instead of the review: `target`, the handle frame-loop gave for that check, `reason`, why the command shows the same row, and `check`, { how: "command", command }. frame-loop rebuilds the plan around that one change and opens it in the picker; only the person approves it. Once approved, the row’s piece opens again and needs its done again.
 Checked by a command now: 
-withdrawn · nothing written
 refused · no change of the person’s stands to proposal
 This ledger has a reason, so it is laid out under the request its plan was approved under; a new plan carries no reason.
 frame-loop: look · approvals and switch not put back
