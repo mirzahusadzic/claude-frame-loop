@@ -114,6 +114,17 @@ class RouterReviewTests(Routed):
                 self.assertEqual((len(asked), calls, held["tries"], held["served"]), (2, [], 2, SERVED))
                 self.assertEqual([row["verdict"] for row in held["rows"]], ["no", "no"])
 
+    def test_a_price_the_router_does_not_tell_is_kept_as_unknown_and_never_as_nothing(self):
+        untold = {name: n for name, n in routed.USED.items() if name != "cost"}  # as on Anthropic's own API
+
+        def answer(given):
+            return ended("completed", output=[message(verdicts(given))], usage=untold)
+
+        _, _, held, _, _ = self.routed(answer)
+        self.assertEqual((held["tries"], held["cost_usd"]), (1, None))
+        _, _, held, _, _ = self.routed(CUT, "yes")  # one call of two that told none leaves the whole unknown
+        self.assertEqual((held["tries"], held["cost_usd"]), (2, None))
+
     def test_after_two_failed_tries_the_sessions_own_claude_reviews(self):
         held, took = self.instead(words.routed("cut"), CUT, tries=2)
         self.assertEqual((held["tries"], took), (3, (3, 110)))

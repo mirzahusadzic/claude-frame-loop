@@ -497,13 +497,15 @@ def _call(where: Path, asked: dict, model: Optional[str], effort: Optional[str],
 
 
 def _add(spent: dict, said: dict) -> None:
-    """What one call took, added to what the review spent, as the call itself tells it."""
+    """What one call took, added to what the review spent, as the call itself tells it; a price one did not tell, as the
+    router tells none for Anthropic's API, leaves the review's unknown."""
     usage, cost = said.get("usage"), said.get("total_cost_usd")
     used = {name: usage[name] for name in USAGE if type(usage.get(name)) is int} if isinstance(usage, dict) else {}
     for name, n in used.items():
         spent["tokens"][name] += n
     running.answered(sum(used.values()))
-    spent["cost_usd"] += cost if type(cost) in (int, float) else 0
+    told = type(cost) in (int, float) and spent["cost_usd"] is not None
+    spent["cost_usd"] = spent["cost_usd"] + cost if told else None
     spent["served"] = _served(said) or spent["served"]
 
 
