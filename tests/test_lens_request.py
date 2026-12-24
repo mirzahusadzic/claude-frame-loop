@@ -50,6 +50,8 @@ class LensRequestTests(Asked):
         held, why, _ = review.step(scene.project, scene.where, self.held, self.cid, asked, (None, None), until, named)
         self.assertIsNone(why)
         self.assertEqual(review.kept(scene.where, self.plan, "made-up"), held)
+        for name, each in held.get("lenses", {}).items():
+            self.assertEqual(each.pop("question"), lens.digest(name))  # the words it answered, so other ones ask anew
         return scene.calls(), held
 
     def test_each_form_is_asked_as_it_was_measured_to_the_byte(self):
@@ -99,7 +101,8 @@ class LensRequestTests(Asked):
         calls, held = self.looked(answer({"security": finding(1)}, rows=0), lenses=("security",), scope=False)
         sent = json.loads(calls[0]["stdin"])
         self.assertEqual((sent["context"], "items" in sent), ([SORTED, LISTED], False))
-        self.assertEqual((held["rows"], held["lenses"]["security"]["lines"]), ([], [1]))
+        skipped = [{"words": row, "why": words.SCOPE_OFF} for row in ROWS]
+        self.assertEqual((held["rows"], held["lenses"]["security"]["lines"]), (skipped, [1]))
         unreadable = {"structured_output": {"lenses": 3}}
         calls, held = self.looked(unreadable, answer({"security": CLEAN}, rows=0), lenses=("security",), scope=False)
         self.assertEqual((len(calls), held["lenses"]), (2, {"security": {}}))  # one nobody can read is asked again

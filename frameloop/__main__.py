@@ -5,7 +5,7 @@ the band's look, which puts the person's word back where another hand changed it
 sentence under "said", but `where`, whose folder is no sentence.
 
     python3 -m frameloop propose <file>
-    python3 -m frameloop approve <proposal id or path> --ticked 0,2,3 --shown <digest>
+    python3 -m frameloop approve <proposal id or path> --ticked 0,2,3 --shown <digest> [--lenses scope,security]
     python3 -m frameloop show <proposal id or path>
     python3 -m frameloop switch on|off [--given <seconds>]
     python3 -m frameloop filters on|off [--given <seconds>]
@@ -36,6 +36,7 @@ from frameloop import (
     hooks,
     host,
     ledger,
+    lens,
     machine,
     mends,
     piece,
@@ -615,12 +616,20 @@ def _plan_at(held: dict, plan: Optional[str]) -> dict:
     return held if plan is None else {**held, "plan": plan}
 
 
-def approve(ref: str, ticked: list[int], seen: Optional[str], beside: int = 0, trusted: Optional[list] = None) -> int:
+def approve(
+    ref: str,
+    ticked: list[int],
+    seen: Optional[str],
+    beside: int = 0,
+    trusted: Optional[list] = None,
+    lenses: Optional[tuple] = None,
+) -> int:
     """The person's pick written and ticked, where the proposal is what the picker showed it by, `seen`; with no
     such digest, nothing is written, since what the person saw is not known. `beside`, how many open plans they said
     yes to add one more to: with more open now nothing is written, and the picker asks. `trusted`, the Git
     filters they let run here, none at their no, where it asked: their word is kept first, so the plan is written over
-    the work as it then can be seen. Its sentence is the plan in the person's voice; its pieces' handles go to the
+    the work as it then can be seen. `lenses`, those they ticked for the plan, are kept first too, so no plan stands
+    approved with a tick of theirs lost. Its sentence is the plan in the person's voice; its pieces' handles go to the
     session."""
     project, refused = _project()
     refused = _refused(refused, "approve")
@@ -637,6 +646,8 @@ def approve(ref: str, ticked: list[int], seen: Optional[str], beside: int = 0, t
         try:
             if trusted is not None:
                 _answer_filters(project, where, ref, seen, trusted)
+            if lenses is not None:
+                _keep_lenses(project, where, ref, seen, lenses)
             done = proposal.tick(
                 project,
                 where,
@@ -690,8 +701,8 @@ def show(ref: str) -> int:
     which the band sends back with the person's pick; the switch the picker goes by; and `settled`, the questions of a
     plan the person already said yes to; `leaves`, the rows a plan laid out again would leave; `revision`, for a plan
     laid out again, the checks it held before and what it adds, revises and carries; `beside`, for a new plan past
-    the open ones, each plan open now by its first task; and `filters`, each Git filter command the person has not
-    answered for."""
+    the open ones, each plan open now by its first task; `filters`, each Git filter command the person has not
+    answered for; and `lenses`, each lens the person may tick for it."""
     project, refused = _project()
     held = proposal.read(machine.folder(project), ref) if refused is None else None
     if held is None:
@@ -708,6 +719,7 @@ def show(ref: str) -> int:
             "beside": _open_now(project, held[0]),
             "filters": _filters_to_ask(project, where, held[0]),
             "reviewer": _reviewer_told(where),
+            "lenses": _lenses_told(where, held[0]),
         },
         0,
     )
@@ -750,6 +762,34 @@ def _answer_filters(project: Path, where: Path, ref: str, seen: Optional[str], t
     if trusted and work.filter_commands(project) != trusted:
         raise proposal.Refused(words.changed_since_shown(ref))
     machine.set_filters(where, bool(trusted), strict=True)
+
+
+def _keep_lenses(project: Path, where: Path, ref: str, seen: Optional[str], lenses: tuple) -> None:
+    """The person's lens ticks kept for the plan they are approving, only where the proposal is the one they were
+    shown; the writer says why it is not."""
+    held = proposal.read(where, ref)
+    if held is None or proposal.shown(held[1]) != seen or not _lensed(held[0]):
+        return
+    root = claims.load(project).frames.get("")
+    machine.set_lenses(where, _plan_of(held), lenses, claims.plans(root) if root is not None else ())
+
+
+def _plan_of(held: tuple) -> str:
+    """The plan a proposal is approved as: the one it lays out again, or a new one by the bytes shown."""
+    return held[0].get("plan", proposal.shown(held[1])[:16])
+
+
+def _lensed(held: dict) -> bool:
+    """Whether the picker offers the lenses with a proposal: a plan of work, never one check amended nor a close."""
+    return held.get("kind") == "piece" and proposal.AMEND not in held and bool(lens.OFFERED)
+
+
+def _lenses_told(where: Path, held: dict) -> list[dict]:
+    """Each lens the picker offers with a plan, by its name, with the question it asks and whether it is ticked."""
+    if not _lensed(held):
+        return []
+    on = lens.starts(machine.lenses(where), held.get("plan"))
+    return [{"name": name, "asks": words.LENS_ASKS[name], "on": name in on} for name in (lens.SCOPE, *lens.OFFERED)]
 
 
 def check_on(where: Path) -> bool:
@@ -1066,9 +1106,11 @@ def _waits(rest: list[str]) -> Optional[tuple]:
 
 
 def _picked(rest: list[str]) -> Optional[tuple]:
-    """--ticked, --shown, --beside and --filters, each at most once and in any order; None where they are not so. The
-    filters are `off`, the person's no, or the list of the commands they said yes to, as JSON."""
-    given, known = dict(zip(rest[::2], rest[1::2])), {"--ticked", "--shown", "--beside", "--filters"}
+    """--ticked, --shown, --beside, --filters and --lenses, each at most once and in any order; None where they are not
+    so. The filters are `off`, the person's no, or the list of the commands they said yes to, as JSON; the lenses are
+    the names they ticked, one or more."""
+    given = dict(zip(rest[::2], rest[1::2]))
+    known = {"--ticked", "--shown", "--beside", "--filters", "--lenses"}
     if len(rest) % 2 or len(given) != len(rest) // 2 or not set(given) <= known:
         return None
     try:
@@ -1079,7 +1121,10 @@ def _picked(rest: list[str]) -> Optional[tuple]:
         return None
     if said not in (None, "off") and not (isinstance(filters, list) and filters):
         return None  # a yes to nothing is neither
-    return ticked, given.get("--shown"), beside, filters
+    lenses = lens.chosen(given["--lenses"].split(",")) if "--lenses" in given else None
+    if "--lenses" in given and lenses is None:
+        return None
+    return ticked, given.get("--shown"), beside, filters, lenses
 
 
 # The prompt and its digest, given beside the faults of a whole answer sent with no prompt seen for its request, so the

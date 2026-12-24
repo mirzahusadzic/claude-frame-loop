@@ -124,6 +124,7 @@ WHY_TIMED_OUT_AFTER · test_check_time.TimeToldTests
 WHY_NOT_STARTED · test_rest.PieceStateTests
 BLOCK_HOLD_TOUCHED · test_rest.PieceStateTests
 BLOCK_HOLD_LINGERS · test_rest.PieceStateTests
+SCOPE_OFF · unassigned
 BLOCK_REOPENED · test_rest.PieceStateTests
 BLOCK_OPEN_AGAIN_HEAD · unassigned
 BLOCK_SOME · unassigned
@@ -197,6 +198,7 @@ WATCHED_FRAME · test_approval.ApprovalTests
 WATCHED_PROPOSAL · test_hooks.WatchTests
 approvals · unassigned
 filter trust · unassigned
+lens ticks · unassigned
 WATCH_CHANGED · test_word.WordTests
 WATCH_LOST · test_word.WordTests
 WHEN_SINCE · test_approval.ApprovalTests
@@ -354,9 +356,14 @@ this session's own model · unassigned
 {model} at {effort} · unassigned
 {who} in place of {named} · {why} · set in /frame-loop settings · unassigned
 the provider the router picks · unassigned
+does it do what your plan says · unassigned
+can it harm, or leak user data · unassigned
+does it repeat what grows or costs · unassigned
+can two things at once break it · unassigned
+old data, or stopping halfway · unassigned
 Does a changed line let someone read, change or run what they should not, or newly log, store or send a secret or personal data? · unassigned
 Does a changed line repeat work that grows with the data, or make a slow or paid call more often than its result needs? · unassigned
-Does a changed line touch something that two runs can reach at once, so that one spoils or undoes what the other did? · unassigned
+Do the changed lines show two runs at once, as two requests, workers, threads or processes, where one spoils or undoes what the other did? · unassigned
 Does a changed line lose or spoil something a person keeps, where a call fails, a run stops halfway, or data of an earlier version is read? · unassigned
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests

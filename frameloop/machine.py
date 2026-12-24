@@ -39,6 +39,7 @@ def root_of(form: int) -> tuple:
 MACHINE = root_of(FORMAT)
 SWITCH, FILTERS, READINGS = "switch", "filters", "readings.jsonl"
 REVIEWER = "reviewer"  # the model the person named to review, by check, or none: the session's own
+LENSES = "lenses"  # the lenses the person ticked, by plan, and where the next plan starts (lens.Ticks)
 READINGS_DIR = "readings"  # a finished plan's readings live under readings/<its digest>.jsonl
 RETIRED = "retired"  # each retired plan's ticks, out of approved.json, by its file's name; the check never reads it
 LOG, WATCH, LOCK = "log.jsonl", "watch.json", "watch.lock"
@@ -54,9 +55,10 @@ HISTORY = "recoil-v1.json"  # the newest outcomes for Crossings, by ids and labe
 ADDRESSES = "addresses.json"  # each done's address by the release before and this one, by the inputs that made them
 SESSION_PROJECTS = 8  # the projects a session's record keeps, latest last
 ADDRESSES_KEEP = 4096  # the address pairs addresses.json keeps, newest last
-WATCHED = (approval.FILE, SWITCH, FILTERS, REVIEWER, READINGS, LOG, LAST, SNAPSHOTS, STARTS)
+WATCHED = (approval.FILE, SWITCH, FILTERS, REVIEWER, LENSES, READINGS, LOG, LAST, SNAPSHOTS, STARTS)
 OUTCOMES = ("rests", "gap", "silent", "doubt", "unread")
 RISES = ("failed", "late", "unstarted", "spent", "unknown")  # results that keep a check's place open until it holds
+LENS_BYTES = 64 << 10  # past what the plans of a full frame could tick
 LOG_BYTES, LOG_TAIL = 4 << 20, 1 << 20  # the log is trimmed past the first, to its rows in the second
 RECORD_BYTES = 64 << 20  # a record of the machine folder is read up to this, and holds nothing past it
 LOCK_SECONDS = 2  # what a hook waits for the watch's lock, well inside the shortest limit hooks/hooks.json gives
@@ -202,6 +204,36 @@ def reviewer(where: Path):
     return router.read(raw) if vouched(where, REVIEWER, raw, fresh=True) else router.DEFAULT
 
 
+def set_lenses(where: Path, plan: str, names: tuple, plans) -> None:
+    """The lenses the person ticked for a plan, written only by their own hand as they approve it, and where the next
+    plan starts; the ticks of each plan not among `plans`, those open now, leave. Nothing is written where they stand
+    so already, so with Scope alone and never another there is no file."""
+    from frameloop import lens, watch
+
+    held = lenses(where)
+    kept = {each: ticked for each, ticked in held.plans.items() if each in plans}
+    if (held.last, held.plans.get(plan, lens.START)) == (names, names):
+        return
+
+    def write():
+        write_whole(where / LENSES, lens.written(lens.Ticks(names, {**kept, plan: names})))
+        return watch.Wrote(None, [LENSES])
+
+    watch.hand(where, write, strict=True)
+
+
+def lenses(where: Path):
+    """The lenses the person ticked (lens.Ticks), only where the file holds the very bytes their own hand left there:
+    with none, or one another hand wrote, Scope alone."""
+    from frameloop import lens
+
+    try:
+        raw = mine(where, LENSES, LENS_BYTES)
+    except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
+        return lens.Ticks()
+    return lens.read(raw) if vouched(where, LENSES, raw, fresh=True) else lens.Ticks()
+
+
 def copies(where: Path) -> dict:
     """approved.json and the switch by their text as they stand, the copies of the person's word the hooks read: None
     where a file is absent, and "" where it is no plain file inside the machine folder, past its bound or not text,
@@ -296,7 +328,7 @@ def digests(where: Path) -> dict:
 def mine_faults(where: Path) -> list[tuple[str, str]]:
     """Each file of the machine folder that is there and is no plain file inside it, with what it is instead."""
     found = []
-    for name in (approval.FILE, SWITCH, FILTERS, REVIEWER, READINGS, LAST, LOG, WATCH):
+    for name in (approval.FILE, SWITCH, FILTERS, REVIEWER, LENSES, READINGS, LAST, LOG, WATCH):
         try:
             kind = claims.plain_kind(home_of(where), where / name)
         except OSError:
@@ -862,9 +894,10 @@ def _plan_digest(name: str) -> Optional[str]:
 
 def _hashes(where: Path, project: Path, plans=None) -> dict[str, str]:
     """The state of each file the watch keeps, by its path: the ticks, the switch, filter trust, the reviewer
-    named, the readings, the log, the last results, the snapshots and the starts (WATCHED); every proposal, review and
-    live file; each other plan's own readings and reviews; and every frame file of the project. With plans given, only
-    those plans' own records beside the flat ones; with none given, every own record on disk."""
+    named, the lenses ticked, the readings, the log, the last results, the snapshots and the starts (WATCHED); every
+    proposal, review and live file; each other plan's own readings and reviews; and every frame file of the project.
+    With plans given, only those plans' own records beside the flat ones; with none given, every own record on
+    disk."""
     joined = plans is None or "" in plans
     found = {name: _digest(where / name) for name in WATCHED if name != READINGS or joined}
     folders = (PROPOSALS, LIVE, *((REVIEWS,) if joined else ()))

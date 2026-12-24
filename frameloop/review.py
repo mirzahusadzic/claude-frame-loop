@@ -378,6 +378,8 @@ def said(held: Optional[dict], row: str) -> tuple[Optional[str], Optional[str]]:
         return None, None
     if "verdict" in found:
         return ("rests", None) if found["verdict"] == "yes" else ("gap", words.sentence(found["sentence"]))
+    if "why" in found:  # not asked, as Scope was off
+        return "unreviewed", found["why"]
     return "large" if "large" in held else "unreviewed", held["why"]
 
 
@@ -387,15 +389,21 @@ def digest(where: Path, asked: Step) -> str:
 
 
 def _keep(where: Path, asked: Step, found: dict) -> Optional[dict]:
-    """A review's record written as a hook's own, beside the answers kept there for rows not asked about now; None
-    where the watch's lock cannot be had, so none is written that would count for nothing."""
-    mine = asked.rows if asked.scope else ()  # with Scope off no row was asked about
-    answers = found.pop("answers", None) or [{}] * len(mine)
+    """A review's record written as a hook's own, beside the answers kept there for rows and lenses not asked about
+    now; None where the watch's lock cannot be had, so none is written that would count for nothing. With Scope off a
+    row with no answer is kept as skipped, and one answered before keeps its answer."""
     before = kept(where, asked.plan, asked.address) or {}
-    rows = [each for each in before.get("rows", []) if "verdict" in each and each["words"] not in mine]
-    rows += [{"words": row, **answer} for row, answer in zip(mine, answers)]
-    looked = {each["id"]: {"why": found.get("why")} for each in lens.asked(asked.lenses)}
-    looked = {**before.get("lenses", {}), **looked, **found.pop("lenses", {})}
+    given = [each for each in before.get("rows", []) if "verdict" in each]
+    answers = found.pop("answers", None) or [{}] * len(asked.rows)
+    if not asked.scope:
+        had = {each["words"]: each for each in given}
+        answers = [had.get(row, {"why": words.SCOPE_OFF}) for row in asked.rows]
+    rows = [each for each in given if each["words"] not in asked.rows]
+    rows += [{"words": row, **answer} for row, answer in zip(asked.rows, answers)]
+    looked, said = dict(before.get("lenses", {})), found.pop("lenses", {})
+    for each in lens.asked(asked.lenses):
+        name = each["id"]
+        looked[name] = {"question": lens.digest(name), **said.get(name, {"why": found.get("why")})}
     record = {"version": VERSION, "why": None, "step": asked.words, "address": asked.address, "rows": rows, **found}
     record.update({"lenses": looked} if looked else {})
     name = name_of(asked)

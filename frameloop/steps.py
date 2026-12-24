@@ -14,7 +14,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from frameloop import approval, claims, history, host, ledger, machine, piece, recoil, review, watch, words, work
+from frameloop import approval, claims, history, host, ledger, lens, machine, piece, recoil, review, watch, words, work
 from frameloop import now as running
 
 QUOTES = "«»“”‘’\"' "  # what a name may stand in
@@ -140,6 +140,7 @@ class Said(NamedTuple):
     why: Optional[str] = None
 
 
+SKIPPED = Said("unreviewed", words.SCOPE_OFF)  # a row no review was asked about, as the person's lenses go alone
 WORST = (None, "unread", "gap", "large", "unreviewed")
 
 
@@ -154,16 +155,20 @@ def worst(found: list) -> Said:
 
 def answered(where: Path, kept: list, place: str, claim: dict, parts: list, address: Optional[str]) -> dict:
     """What stands for each row of a step at its address, by the row's words: the pass an older release's check gave
-    it there, among the readings `kept`, or what the step's review said; nothing where no address is asked of."""
+    it there, among the readings `kept`, or what the step's review said; nothing where no address is asked of, nor of
+    a row skipped with Scope off where the person has ticked it since."""
     if address is None:
         return {part["words"]: Said() for part in parts}
     held = review.kept(where, claims.plan_of(claim), address)
-    return {
+    found = {
         part["words"]: Said("rests")
         if _passed_before(kept, place, part, address)
         else Said(*review.said(held, part["words"]))
         for part in parts
     }
+    skipped = [row for row, each in found.items() if each == SKIPPED]
+    on = skipped and lens.SCOPE in lens.ticked(machine.lenses(where), claims.plan_of(claim))
+    return {row: Said() if on and row in skipped else each for row, each in found.items()}
 
 
 def _passed_before(kept: list, place: str, part: dict, address: str) -> bool:
@@ -420,7 +425,8 @@ def _judged(
     """One finished step judged: by each of its claims' words, what stands for each row of it at the step's address;
     what asking took, as (model calls, tokens); and who answered, where the person is told (words.reviewed_by). Only
     the rows with no yes or no there are asked about, all in one review, and none where none lacks one, nor where the
-    step's change was past what a review reads: as it stands it would be again."""
+    step's change was past what a review reads: as it stands it would be again. The lenses the person ticked for its
+    plan go with the rows, each with no answer there yet; with Scope off they go alone, and no row is asked about."""
     plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
     kept, meanings, said = machine.readings(where, plans), ledger.settled(tree.frames[""]), {}
     for claim in mine:
@@ -428,11 +434,13 @@ def _judged(
         said[claim["words"]] = answered(where, kept, place, claim, parts, address)
     if review.unread(project, where, held, cid, held.snaps[-1].tree):
         return {key: _none_passes(rows_) for key, rows_ in said.items()}, (0, 0), None
+    plan, scope, looks = _lenses(where, mine[0], address)
     wanted = [row for rows_ in said.values() for row, each in rows_.items() if each.outcome not in ("rests", *MISSED)]
-    if not wanted:
+    if not (wanted if scope else looks):
         return said, (0, 0), None
     names = {key[1]: each["words"] for key, each in piece.of(tree).items() if key[0] == place}
-    step = review.Step(claims.plan_of(mine[0]), names[cid], address, tuple(wanted), names)
+    rows = wanted if scope else [row for rows_ in said.values() for row in rows_]
+    step = review.Step(plan, names[cid], address, tuple(rows), names, looks, scope)
     named = machine.reviewer(where)  # read as each review is asked: one they name counts from the next, in any plan
     record, why, took = review.step(project, where, held, cid, step, review.reviewer(event), deadline, named)
     found = {row: Said(*review.said(record, row)) if record else Said("unread", why) for row in wanted}
@@ -441,6 +449,15 @@ def _judged(
         history.remember(where, step.plan, given, review.digest(where, step))
     said = {key: {row: found.get(row, each) for row, each in rows_.items()} for key, rows_ in said.items()}
     return said, took, words.reviewed_by(record, named)
+
+
+def _lenses(where: Path, claim: dict, address: str) -> tuple[str, bool, tuple]:
+    """What the person ticked for a row's plan, read as each review is asked: the plan, whether Scope is on, and the
+    other lenses with no answer kept at the step's address."""
+    plan = claims.plan_of(claim)
+    ticked = lens.ticked(machine.lenses(where), plan)
+    held = (review.kept(where, plan, address) or {}).get("lenses", {})
+    return plan, lens.SCOPE in ticked, lens.unanswered(held, ticked)
 
 
 def _none_read(found: list, why: str) -> tuple[dict, list]:
