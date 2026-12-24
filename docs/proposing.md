@@ -20,8 +20,8 @@ asked for, what it only assumed, and what it cannot know yet.
   in the picker, and nothing the agent marks as its own becomes a task of yours.
 - **What nothing is planned for is asked of you.** Something you asked for that no work here serves is a row of its
   own, asking whether to leave it for later (see [the questions](#questions-about-the-plan-itself)).
-- **A file you want left as it is** stands under Checks as a path rule in your own words, with nothing asked. Where the
-  agent laid it out as a task with a rule of its own under it, the two are made one, and the agent is told.
+- **A file you want left as it is** stands under Checks as a path rule in the agent's plain words, with nothing asked.
+  Where the agent laid it out as a task with a rule of its own under it, the two are made one, and the agent is told.
 - <a id="n3"></a>**Each row says one thing.** The agent is asked to split a row that says several things. One that
   still says several is kept, never sent back, and you can change it or mark it no.
 
@@ -33,7 +33,10 @@ Talk and questions get none, and nothing stops work done with no plan.
 - **With no plan yet,** frame-loop checks nothing. The work is not read, and neither the band nor a turn's end tells
   anything of it.
 - **With a plan approved,** work the agent declares for no piece is told as changes not linked to a task, or as files
-  changed outside a task once every task has settled, and the band shows it as an alert, then counts it until declared work or a later plan covers it. None of it is read, and each piece whose own lines it touched is open again.
+  changed outside a task once every task has settled. None of it is read, and each piece whose own lines it touched is
+  open again.
+- **Until it is covered.** While a task is open the band shows that work too, as an alert and then as a count, until
+  declared work or a later plan covers it. With every task settled, a turn's end and `/frame-loop` tell it.
 - **While a plan waits in the picker,** work done all the same is a failure (see [approving it](#n6)).
 - **If you wanted a plan and got none,** ask for one in your next message, as «lay out a plan for this first». Work
   already done is then read only as what stood before the plan's first piece.
@@ -44,14 +47,17 @@ A plan approved for a new request joins the plans before it in the same frame. E
 the plan that wrote it, and only what the frame holds now is listed or read.
 
 - **A finished plan is retired whole.** Where every numbered row of a plan has passed, was not reviewed, was skipped
-  with Scope off or is closed by you, the next approval retires that plan whole into `.frame/retired/`, under a name
-  made from its text. The line above the prompt says how many it retired, and what is retired is kept but never read.
+  with Scope off, is of documents alone or is closed by you, the next approval retires that plan whole into
+  `.frame/retired/`, under a name made from its text. The line above the prompt says how many it retired, and what is
+  retired is kept but never read.
 - **Finished with the check off.** With the check off nothing passes, so a plan whose pieces are each declared done,
   with every command held, counts as finished too, though nothing of it is said to pass. Retired so, it is never read,
   even once you turn the check on.
-- **An approval cut short.** The frame is written last. If it cannot be written, approve again.
-- **A full frame.** Where a new plan would make the frame larger than frame-loop reads, the approval is refused with
-  how many plans are still open. Finish one, or close its tasks, and approve again.
+- **An approval cut short,** as by a crash, is finished by itself at your next message. Where another hand changed one
+  of its files meanwhile, it is dropped, and you approve again.
+- **A full frame.** A plan that would make the frame larger than frame-loop reads goes back to the agent before you see
+  it. Where the frame grew while the plan waited, OK is refused with how many plans are still open: finish one, or close
+  its tasks.
 - **More than two plans.** A plan past two open ones opens with one question, whether to add it, and the open plans
   stand under `d`. Where a plan opened while it waited, or its own plan left, OK asks you before it builds.
 - **A new plan starts fresh.** A plan approved after one left does not take up its rows by their words: the same words
@@ -61,8 +67,7 @@ the plan that wrote it, and only what the frame holds now is listed or read.
 - **Laid out again, its own rows alone.** A plan proposed again with a reason replaces only the rows of its own plan,
   leaving other plans as they stand (see [when the check finds a mismatch](#when-the-check-finds-a-mismatch)). Rows it
   no longer lays out under a task it lays out again are kept with what left, and the picker asks once for all of them. A
-  task it does not lay out stays as it is with the work that serves it alone, and a frame from before 0.3 loses only
-  what the new plan names, each row and check that goes shown too.
+  task it does not lay out stays as it is with the work that serves it alone.
 - **A command left out.** One in words the plan still uses, as its task's, is shown with what it ran, so it never reads as
   if the task went.
 - **A row moved in its own words.** A row of such work laid out again in the same words moves under the task the new
@@ -130,7 +135,7 @@ A small mistake in how the agent laid a plan out does not send it back. The form
 opens, and the agent is told each mend in a line: the row, and what it is now.
 
 - **What is mended.** An id, a link, a label or a field in the wrong form, words over two lines, and the order of the
-  steps. A check is read by what it holds, so one with a command is a command.
+  steps. A check whose kind is missing or unknown is read by what it holds, so one with a command is a command.
 - **Nothing is lost without a word.** A row in no step gets a step of its own, or goes with the last step where its words
   are taken, and a command set beside a reviewed row becomes a check of its own. Rows you approved whose words are gone
   are asked of you, in one question, and the agent is told which commands and path rules leave.
@@ -162,16 +167,15 @@ Only the first road goes through the reviewer.
   So a row that depends on other files is better checked by a command.
 - **A fix of a promise.** Work that makes the software keep what it already claimed takes a command that fails on the
   old code. The reviewer sees that the lines changed, not that the promise was broken before.
-- **What no review shows.** The reviewer reads code alone, never a test or a page, and no comment makes a row true. So
-  a task such as «It comes with a test.» or «It has a heading of its own.» takes a command of its own, such as the
-  whole suite passing or a search for the heading.
+- **What no review shows.** Your rows are answered from code alone, never from a test or a page, and no comment makes a
+  row true. So a task such as «It comes with a test.» or «It has a heading of its own.» takes a command of its own, such
+  as the whole suite passing or a search for the heading.
 - **The second road: a command.** A command you approved runs
   on your machine as you at the turn's end that declares its piece done. When it passes, it ran here and ended well,
   exiting with 0.
-- **When it runs again.** Where another piece's work changes the piece's files but none of its own lines (see
-  [working](working.md#n13)). A command
-  that held at the same content of its files is not run again, and one that did not hold keeps its piece open until
-  it holds.
+- **When it runs again.** Where a later change touches the piece's files but none of its own lines, or its tests or
+  documents alone (see [working](working.md#n13)). A command that held at the same content of its files is not run
+  again, and one that did not hold keeps its piece open until it holds.
 - **What a command may do.** It runs from the top of the project, with your environment and permissions, and
   with no sandbox around it. It can do whatever you can.
 - **What may outlive it.** Where something it started still holds its output after it ends, frame-loop
@@ -198,7 +202,8 @@ Where you chose who reviews, the line under the header names the model, who gets
 | **Lenses** | What the review of each finished piece looks for, each with a tick of yours. |
 
 - **Where it opens.** On Decide where there is anything to answer; where there is not, on Work with the cursor on OK
-  under your tasks, so you see them and one enter builds. A group that holds nothing is left out of the bar.
+  under your tasks, so you see them and one enter builds. A group that holds nothing is left out of the bar, but Decide,
+  as OK stands there.
 - **OK under every group.** Once nothing is left to answer, OK stands under the rows of each group, not in Decide
   alone.
 - **Review, then Yes.** Each row that asks something shows Review until you answer it, then Yes, in Decide and in Work
@@ -250,8 +255,10 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
 - **Your next plan** opens with Scope, and with the other lenses as you left them last.
 - **Once a plan is approved** its ticks stay, until the agent brings it back with a change for you to approve. That
   picker opens with the plan's own ticks, and you can change them there too.
-- **They count from the next review.** A piece already reviewed is not reviewed again for a lens you tick later, until
+- **They count from the next review.** A piece whose rows were reviewed is not asked about a lens you tick later, until
   its work changes and it is declared done again.
+- **When the next done is enough.** A lens you tick later is asked about at a piece's next done, its work as it was,
+  where its reviewer is asked once per step, where Scope is off, or where commands alone check the piece.
 - **Where there is nothing to tick.** The picker shows no Lenses where you only close rows or change one check.
 
 #### Questions about the plan itself
@@ -306,9 +313,10 @@ turn's end says so where the agent declared a step done.
 - **What gives way is told.** The older one is dropped with nothing written, and the agent is told so at once. A plan
   closed with nothing written is told to it at your next prompt.
 - <a id="n8"></a>**A question you answered is not asked again.** When a plan comes back after your change, a row whose
-  words and question are unchanged keeps your yes, and one you marked No keeps your no. Laid out again over one you
-  approved, each question you said yes to and each risk you took shows as answered, but the part the agent's reason is
-  about.
+  words and question are unchanged keeps your yes, and one you marked No keeps your no.
+- **Laid out again over a plan you approved,** each question of a part you said yes to and each risk you took shows as
+  answered, but the part the agent's reason is about. A task in the agent's words, an extra and a part that stays open
+  are asked again.
 - **An answer is one row's.** Where several rows ask the same in the same words, each keeps its own answer, and all are
   asked again where one of them came or went.
 

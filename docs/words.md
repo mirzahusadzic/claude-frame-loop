@@ -67,9 +67,9 @@ How the work is held to the plan, and who tells what.
 - **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass and it holds
   nothing, and the piece's next done reviews it again
   ([each case](checking.md#when-a-check-cannot-run-or-is-switched-off)).
-- **Not read.** The review had no time, or was cut short. The next turn's end makes it
-  ([when a check cannot run](checking.md#n24)).
-- **Open again.** A piece already done whose own work, beyond its tests, a later change touched. It is checked again
-  once it is declared done again ([a piece's own lines](working.md#n13)).
+- **Not read.** The review had no time or was cut short, or the check was off. A later turn's end with the check on
+  makes it ([when a check cannot run](checking.md#n24)).
+- **Open again.** A piece already done whose own work, beyond its tests and documents, a later change touched. It is
+  checked again once it is declared done again ([a piece's own lines](working.md#n13)).
 - **The band.** The one line above the prompt, where frame-loop shows only what bears value
   ([the band](checking.md#the-band)).

@@ -219,9 +219,9 @@ class PagesTests(unittest.TestCase):
         for page in held():  # the screen goes by known forms: no page says that nothing secret leaves
             with self.subTest(page=relative(page)):
                 self.assertNotRegex(page.read_text("utf-8"), r"(?i)nothing secret leaves")
-        trust = (DOCS / "trust.md").read_text("utf-8")
+        trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ")
         self.assertIn("**What looks like a secret is cut out before anything leaves.**", trust)
-        self.assertIn("a short password, or a secret under a name it does not\n  know, is not recognised", trust)
+        self.assertIn("a password under 32 characters, or a secret under a name it does not know, is not", trust)
 
     def test_the_pages_say_who_reviews_where_it_goes_and_what_a_person_may_set(self):
         trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ").replace("\n", " ")

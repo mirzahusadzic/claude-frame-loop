@@ -39,8 +39,8 @@ Where frame-loop records and checks, and cannot enforce.
   an address in another, is seen by no lens. Nor is one that shows only in code the piece did not change.
 - **A lens can be wrong both ways.** It is a model's judgement, so it can miss a fault or tell one that is none. That is
   why what it finds fails nothing (see [checking](checking.md#lenses)).
-- **A refused request may leave more than once.** Where the API refuses a request, Claude Code sends it again by itself, even for
-  a reviewer asked once per step. It goes to the same place, and a refused one is not paid.
+- **A refused request may leave more than once.** Where the API refuses a request, Claude Code sends it again by
+  itself, even for a reviewer asked once per step. It goes to the same place, and a refused one is not paid.
 - **Looks and money are counted here alone.** Who was asked once per step, and what of a limit is spent, is kept on this
   computer. A plan taken on from elsewhere starts with nothing counted.
 - **256 KB of code a piece.** A larger change is not sent for review: it is split, or you accept it without one (see

@@ -12,8 +12,8 @@
 A Claude Code plugin that holds what you asked for against what was built.
 
 The agent is asked to restate your request as a plan before it works, and you read it and approve it in a picker beside
-the prompt. At each turn's end the commands you approved run, and with the check on, each finished piece of the work is
-reviewed against its rows. The check never approves anything: you do.
+the prompt. When a piece of the work is done, the commands you approved for it run at that turn's end, and with the
+check on it is reviewed against its rows. The check never approves anything: you do.
 
 With the check off, as it is in every project until you switch it on, frame-loop calls no model and sends nothing to
 one. It still runs the commands you approve and the Git filters you trust.
@@ -22,15 +22,16 @@ one. It still runs the commands you approve and the Git filters you trust.
   <a href="docs/images/cross-cut-dark.svg">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/images/cross-cut-dark.svg">
-      <img src="docs/images/cross-cut-light.svg" width="830" alt="A cross-cut of the loop. Your sentence goes down as a plan you approve whole, laid out before any code. Your request is taken apart into what you asked, what was assumed and what is unknown; then come your tasks in plain words, the pieces of the work with their parts and commands, and what only you decide. A change of yours lays the plan out again. Each turn the work becomes code. When a piece is done your commands run first, and with the check on, one fresh call to your own Claude reads the piece's code change and answers yes or no for each of its parts. What does not hold goes back to the agent in the same turn and rises to you with its reason, and a pass is a mark.">
+      <img src="docs/images/cross-cut-light.svg" width="830" alt="A cross-cut of the loop. Your sentence goes down as a plan you approve whole, laid out before any code. Your request is taken apart into what you asked, what was assumed and what is unknown; then come your tasks in plain words, the pieces of the work with their parts and commands, and what only you decide. A change of yours lays the plan out again. Each turn the work becomes code. When a piece is done your commands run first, and with the check on, one fresh call to your own Claude reads the piece's code change and answers yes or no for each of its parts. What does not hold goes back to the agent and rises to you with its reason, and a pass is a mark.">
     </picture>
   </a>
 </p>
 <p align="center"><em>The loop: down as your plan, round through the code, up as the check, and back to your words.</em></p>
 
-- **A plan asked for first.** The agent is asked to lay your request out as a plan before it works: your tasks in your
-  words, the pieces of work under them, and the questions only you can answer. frame-loop builds it by code, and work
-  done while it waits is told as a failure ([whether a message gets a plan](docs/proposing.md#whether-a-message-gets-a-plan)).
+- **A plan asked for first.** The agent is asked to lay your request out as a plan before it works: a plain row for each
+  thing you asked for, the pieces of work under them, and the questions only you can answer. frame-loop builds it by
+  code, and work done while it waits is told as a failure ([whether a message gets a
+  plan](docs/proposing.md#whether-a-message-gets-a-plan)).
 - **Your word, approved whole.** You answer the plan's questions in the picker and approve it whole. Your approval is
   kept on your machine, never in the repository.
 - **Pieces of work.** The agent says which piece its work is for, and when each is done. A piece is checked once, at
@@ -41,10 +42,10 @@ one. It still runs the commands you approve and the Git filters you trust.
   rows. It answers yes or no for each row, with one sentence and the changed lines it rests on.
 - **Lenses.** Tick what else that review looks for as you approve a plan: security, concurrency, or what is lost when
   something fails. What a lens finds is told and fails nothing ([lenses](docs/checking.md#lenses)).
-- **Back in the same turn.** What a check finds not holding goes back to the agent in the same turn
-  ([back to the agent](docs/checking.md#n22)). You read the outcome in one small block.
-- **Other hands told.** A change another hand makes to the files frame-loop decides by is told, and your word is put
-  back ([the record](docs/trust.md#n31)).
+- **Back to the agent.** What a check finds not holding goes back to the agent by itself as the check ends
+  ([what goes back](docs/checking.md#n22)). You read the outcome in one small block.
+- **Other hands told.** A change another hand makes to the files frame-loop decides by is told, and your approvals
+  and the switch are put back ([the record](docs/trust.md#n31)).
 
 ---
 
@@ -60,8 +61,8 @@ From your request to the block, it goes in this order:
 3. frame-loop builds the plan from that by code, and opens it in the picker.
 4. You answer its questions, change what is wrong, and approve it whole.
 5. The agent works, saying which piece its work is for, and when each is done.
-6. At the turn's end the commands you approved run. With the check on, each piece done is reviewed row by row, and a
-   task of yours passes once every piece under it has.
+6. At the end of a turn that finishes a piece, its commands run. With the check on, the piece is reviewed row by row,
+   and a task of yours passes once every piece under it has.
 7. You read the outcome in one small block, and what does not hold goes back to the agent.
 
 [Proposing](docs/proposing.md) tells steps 1 to 4, [working](docs/working.md) step 5, and
@@ -112,8 +113,9 @@ nothing is read and no row is said to pass.
 ### What leaves your computer, and what it cannot promise
 
 With the check off, frame-loop calls no model. With it on, your own `claude` command sends Anthropic each finished
-piece's words, its rows and its changed code, cut of anything that looks like a secret. So whoever reviews sees both
-your rows and the change (see [trust](docs/trust.md#what-leaves-your-machine)).
+piece's words, its rows and its changed code, cut of anything that looks like a secret, and what it changed in documents
+where you tick that. So whoever reviews sees both your rows and the change (see
+[trust](docs/trust.md#what-leaves-your-machine)).
 
 You can choose another reviewer, as a model your own router serves. Its provider then gets that text instead, on your
 router's account (see [setup](docs/setup.md#who-reviews)). Give a lens a reviewer of its own, and that one gets the same
@@ -133,8 +135,8 @@ What frame-loop cannot promise:
   frame-loop does not know, or a key split across lines or encoded, is sent with it.
 - **Text in the change.** The reviewer is told to read the change as data and to follow nothing in it. No test can
   show that a model always keeps to that.
-- **A wall.** An agent with a shell can write any file your user account can. frame-loop tells you of each such write
-  to what it decides by, and puts your word back, but it is a record, not a wall.
+- **A wall.** An agent with a shell can write any file your user account can. frame-loop tells you of a write
+  to what is yours and the agent of any other, and puts your approvals and the switch back. It is a record, not a wall.
 
 ---
 

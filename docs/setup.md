@@ -19,9 +19,9 @@ on; it is off until you turn it on.
 
 - **Off deletes nothing.** Turning the check off deletes nothing frame-loop kept. A project's kept reviews are
   checked when you open it again with the check on, and at each prompt after, with no model call.
-- <a id="n41"></a>**frame-loop needs nothing beyond the programs this page names.** It installs no packages, and calls
-  every model through your `claude` command. The one connection it opens itself is to a
-  [model router](#a-model-router) on this computer, where you have one.
+- <a id="n41"></a>**frame-loop needs nothing beyond the programs this page names.** It installs no packages, and Claude
+  is called through your `claude` command alone. The one connection it opens itself is to a [model
+  router](#a-model-router) on this computer, where you have one.
 
 ---
 
@@ -32,7 +32,7 @@ more.
 
 | Program | What frame-loop uses it for |
 | --- | --- |
-| Claude Code | runs frame-loop, draws its picker, and makes each review through its `claude` command |
+| Claude Code | runs frame-loop, draws its picker, and makes each review by Claude through its `claude` command |
 | Python 3.9 or later | every part of frame-loop |
 | git | snapshots of the work, and the changes between them |
 
@@ -97,6 +97,8 @@ every reviewer you changed.
   back.
 - **A call of its own.** Each reviewer beside that of your rows makes one call more, which the lenses you gave it share.
   The picker names who reviews such a lens, and says how many calls a finished piece takes, before you approve.
+- **Asked once per step, or with a limit,** a lens takes a call apart even from the reviewer of your rows. One other
+  reviewer that is asked once for one lens and every time for another makes two.
 - **Nobody stands in for a lens's own reviewer.** Where it gives no answer, or your sign-in does not have it, that lens
   reads "not reviewed" with the reason. Your rows are not touched by it.
 - **Kept for the project,** as the reviewer of your rows is, and in every plan. It is asked only where its lens is
@@ -104,8 +106,9 @@ every reviewer you changed.
 
 #### How often, and at what limits
 
-For a lens with a reviewer of its own the pane has a few lists more: how often it is asked, and what it may use. Nothing
-is limited until you pick a limit. Each is held before a request leaves, so one past it is never sent and costs nothing.
+For a lens with a reviewer of its own the pane has a few lists more: how often it is asked, and what it may use. You
+set no limit until you pick one. Tokens in and money are held before a request leaves, so one past them is never sent
+and costs nothing.
 
 - **«every revision» or «once per step».** Every version of a piece goes to it, or one look and never the mend of what
   it found (see [checking](checking.md#a-reviewer-asked-once-per-step)).
@@ -113,13 +116,15 @@ is limited until you pick a limit. Each is held before a request leaves, so one 
   what Claude Code adds. One too large is not sent, and nothing is cut from it to make it fit.
 - **Tokens out.** This holds the answer with the thinking before it. Claude Code may go on with an answer up to three
   times, so on your sign-in each one gets a quarter of it.
+- **An answer from your router's model** takes at most 16,000 tokens where you pick no limit, for your rows too. One
+  that runs to its limit is paid all the same and answers nothing.
 - **Money for a plan.** The most a call can cost is set aside before it is sent, and settled by what its answer says it
   took. With no answer it stays set aside, and a plan laid out again tells what is left.
 - **Where money can be limited.** Only for a model of your router's whose price bounds what a call costs. Your sign-in
   tells no price before a call, so there the tokens alone can be held.
 - **Lenses that share a reviewer,** asked as often, share its call under the lowest limit of any of them.
-- **Past a limit,** the lens reads "not reviewed" with what the call needs and what you allow. Your plan can finish
-  without it.
+- **Past a limit of tokens in or of money,** the lens reads "not reviewed" with what the call needs and what you allow.
+  Your plan can finish without it.
 
 #### Recipes
 
@@ -145,8 +150,8 @@ until you press Save, and you can change any of it before.
 A router is optional. It lets a model of another company review, or a Claude model on an API key of your own. frame-loop
 works with one, [unified-model-router](https://github.com/mirzahusadzic/unified-model-router), running on this computer.
 
-- **Found by itself.** The pane lists the router's models after your own Claude ones, but none the router says may
-  train on what it reads. With no router, the pane says so and offers your Claude models alone.
+- **Found by itself.** The pane lists the router's models after your own Claude ones, but only those the router says are
+  kept from training on what they read. With no router, the pane says so and offers your Claude models alone.
 - **Where it is looked for.** In its usual place in your home and on its usual port, even where `CODEX_HOME` names
   another folder.
 - **Where it gives no answer,** Claude reviews in its place, so no piece waits for a router (see
@@ -163,14 +168,17 @@ a lens. It spends your own Claude usage, or your router's account where you pick
   as any call of yours does.
 - **Opus costs more than a smaller model.** Where you work with a cheaper one, a review by Opus costs more than one by
   your session's model would. Pick that model in the pane to spend less.
-- **Two calls at most for one model.** A call that fails, or gives no yes or no for every row, is made once more. Where
-  Claude is then asked in place of the reviewer you chose, it has two calls as well.
+- **Two calls at most for one model.** A call that fails where a second may mend it, or gives no yes or no for every
+  row, is made once more. Where Claude is then asked in place of the reviewer you chose, it has two calls as well.
+- **One call alone** for a reviewer asked once per step, and for one whose money you limit.
 - **A lens adds no call** while the reviewer of your rows reviews it too, though that call then takes a little more.
 - **A reviewer asked once per step** makes one call for a piece, however often the piece is mended.
-- **Documents** take up to one call more for a piece that changes one, where you let the lenses read them.
+- **Documents** take up to one call more for a piece that changes code and documents, where you let the lenses read
+  them. A piece of documents alone then takes one for each reviewer of a lens you ticked.
 - **A piece checked by commands alone** takes no call, until you tick a lens beside Scope.
 - **A task takes no call of its own.** It stands by the pieces under it.
-- **Told after.** After each check, the turn's line and the band tell what it spent (see [checking](checking.md#n27)).
+- **Told after.** After each check the head of your block tells what it spent, and `/frame-loop` what the session has
+  (see [checking](checking.md#n27)).
 - **Nothing while it is off.** The check is off until you turn it on, and with it off no model is called.
 
 ---
@@ -197,7 +205,8 @@ other value keeps nothing, and leaves what was kept before.
 The plugin's `hooks/hand.sh` is frame-loop's command line, and you can run it yourself from the project. `claude plugin
 list --json` gives the plugin's folder as its `installPath`.
 
-- **`hooks/hand.sh status`** prints the frame whole: each row the frame holds now with its state, and each check. What is retired to `.frame/retired/` is not listed.
+- **`hooks/hand.sh status`** prints the frame whole: each row the frame holds now with its state, and each check. What
+  is retired to `.frame/retired/` is not listed.
 - **`hooks/hand.sh filters on` or `off`** trusts or refuses the project's Git filters, as your answer in the picker
   does (see [trust](trust.md#n34)).
   Once trusted, Git filters still run at each snapshot, even with the check off. Typed while a call is out, it waits in
@@ -212,6 +221,6 @@ list --json` gives the plugin's folder as its `installPath`.
 - **`hooks/hand.sh again`** lists the looks reviewers asked once per step have had, and `again <name> yes` gives one
   more, as `/frame-loop again <name>` does.
 - **`hooks/hand.sh where`** names the project's machine folder.
-- **Approving and switching are the picker's and `/frame-loop`'s.** `hooks/hand.sh approve` and `switch`, which the
-  band calls, write them too where you run them yourself, outside a call; frame-loop puts back a write of your ticks
-  or switch that it did not make (see [trust](trust.md#n32)).
+- **Approving and switching are the picker's and `/frame-loop`'s,** and `hooks/hand.sh approve` and `switch` are how
+  they write it. Run by yourself, either is put back at frame-loop's next look in an open session (see
+  [trust](trust.md#n32)).
