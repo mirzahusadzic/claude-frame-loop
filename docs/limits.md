@@ -16,8 +16,8 @@ frame-loop has been tried in few places so far.
 - **One machine so far.** Every real session has been on one Mac.
 - **Claude Code, and plans between tools.** This plugin runs in Claude Code. A plan can pass to and from another tool
   that keeps the same frame file, and that road has run for real with one such tool so far.
-- **One reviewer.** Your session's own Claude model reviews every piece, through your own `claude` command. No setting
-  names another yet.
+- **One reviewer at a time.** One model reviews every piece of a project, and you choose which. Another company's model
+  reviews only through one model router, running on this computer (see [setup](setup.md#a-model-router)).
 - **A project kept by its path.** Your approvals and its record lie under the project's path, so a project moved or
   renamed starts afresh. They come back if you move it back.
 
@@ -33,7 +33,7 @@ Where frame-loop records and checks, and cannot enforce.
 - **The change, not the code around it.** The reviewer sees a piece's change and the lines near it, not the code that
   did not change. What depends on other files is better checked by a command.
 - **One answer.** A row stands on one yes or no, not on several askings. The reviewer is by default the same family of
-  model that wrote the code, so it can miss what the agent missed.
+  model that wrote the code, so it can miss what the agent missed. You can choose one of another family.
 - **256 KB of code a piece.** A larger change is not sent for review: it is split, or you accept it without one (see
   [proposing](proposing.md#a-piece-too-large-to-review)).
 - **540 seconds a turn's end.** frame-loop gives a turn's end 540 seconds, to fit the 600 Claude Code gives its hook,

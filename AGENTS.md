@@ -867,7 +867,7 @@ The README is the short way in, and `docs/` holds the detail for people. A page 
 | --- | --- |
 | `README.md` | `# frame-loop` with the icon, badges, a lead, the drawn schematic with its alt text and caption, four to eight bold-label bullets; then `###` sections under `---` rules in a fixed order, and a footer that maps every page of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence |
 | `docs/words.md` | Each of the tool's own words in a line or two, with a link to where a page tells it in full |
-| `docs/setup.md` | What the tool needs and how each part is set up, what a check costs, the one setting, and the person's own hand from a terminal |
+| `docs/setup.md` | What the tool needs and how each part is set up, who reviews and what a check costs, the one variable, and the person's own hand from a terminal |
 | `docs/proposing.md` | The sieve and the ledger, the two roads, the picker and its keys, a mismatch, a piece too large, finished plans, and older frames |
 | `docs/working.md` | Which piece the work is for, work declared for none, and a piece's own lines |
 | `docs/checking.md` | The loop chart, a turn's end in order, who does what, what runs, what the review reads and answers, and what the person is told |
@@ -885,7 +885,7 @@ The layout rules, as `tests/test_pages.py` holds them on every page above but `d
 - **The README.** Its sections come in a fixed order, it holds no Mermaid chart, and its footer names exactly the pages of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence.
 - **Links.** Every relative link of a page and of this file leads to a file and a heading that exist.
 - **The loop chart** in `docs/checking.md` keeps the house style: `layout: elk`, `look: neo`, the wrapping width and padding, `themeCSS`, a title and a detail in every node, a dashed optional path, translucent fills by role, and a caption.
-- **Who reviews.** Trust and setup say the review goes to Anthropic under the person's own sign-in, and that keeping or training follows their plan and settings there, which the tool neither sets nor checks. No page promises more of training than that, nor names a setting that is gone.
+- **Who reviews.** Trust says the review goes to Anthropic under the person's own sign-in until they name a model of their router's, and that keeping or training follows their plan there, which the tool neither sets nor checks. It says what the router is asked of training and that the tool cannot check it, and no page promises more, nor names a setting that is gone.
 - **No one person.** No page, nor this file, tells a thing about one person. The person is "the person" or "they", never a pronoun of one sex.
 - **Long lists.** A run of more than ten bullets in this file is split under `####` parts.
 - **Home paths.** No page names a folder of the home but the tool's own `~/.frame/...`.

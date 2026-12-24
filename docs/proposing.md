@@ -186,6 +186,9 @@ The plan opens in a pane of its own, the picker, the moment it is kept. Its head
 it on. Under it a bar holds the plan's groups, each on the digit it shows, counting up those that hold anything, so
 with nothing found Checks is 3.
 
+Where you chose who reviews, the line under the header names the model, who gets your code and who pays (see
+[setup](setup.md#who-reviews)).
+
 | Group | Holds |
 | --- | --- |
 | **Decide** | Only what you must answer, under To answer, then the risks you take on by approving, then OK. Its number in the bar is what is left to answer. |

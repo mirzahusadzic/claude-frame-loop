@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 from urllib.parse import unquote
 
+from frameloop import router
 from frameloop import words as told_words
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -226,11 +227,22 @@ class PagesTests(unittest.TestCase):
         trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ").replace("\n", " ")
         setup = (DOCS / "setup.md").read_text("utf-8").replace("\n  ", " ").replace("\n", " ")
         check = (DOCS / "checking.md").read_text("utf-8").replace("\n  ", " ")
-        self.assertIn("**The review goes to Anthropic, as your session's own messages do.**", trust)
+        self.assertIn("**The review goes to Anthropic, unless you name a model of your router's.**", trust)
+        self.assertIn("your code then reaches a company other than Anthropic", trust)  # said plainly, not implied
+        self.assertIn("frame-loop checks neither", trust)  # whether a router's provider trains on it
+        self.assertIn("So the same change may reach both companies", trust)
         self.assertIn("follows your plan and your privacy settings there, which frame-loop neither sets nor", trust)
         self.assertIn("Your rows and the change both reach that one model", trust)  # said, as earlier pages denied it
-        self.assertIn("One fresh call of your own `claude` command, by your session's own model", check)
-        self.assertIn("Your session's own model, at the session's own effort", setup)
+        self.assertIn("by Opus on your own sign-in or by a reviewer you name", check)
+        self.assertEqual(router.DEFAULT, ("opus", "medium"))
+        self.assertIn("Until you choose, Opus reviews each finished piece at medium effort", setup)
+        self.assertIn("The one connection it opens itself is to a [model router]", setup)
+        for page in held():  # who reviewed before a person could choose
+            text = page.read_text("utf-8").replace("\n  ", " ")
+            with self.subTest(page=relative(page)):
+                self.assertNotRegex(
+                    text, r"(?i)by your session's own model|no setting names another|no connection of its own"
+                )
         self.assertIn("checked when you open it again with the check on", setup)
         self.assertIn("frame-loop reads no other variable as a setting", setup)
         for page in held():  # nothing of the earlier check is left to set up, and none promises that nothing trains
@@ -413,7 +425,8 @@ class PagesTests(unittest.TestCase):
         part = setup.split("#### What a check costs", 1)[1].split("\n#### ", 1)[0]
         self.assertIn("one model call for each finished piece that changed code", part)
         self.assertIn("count against your sign-in", part)  # through the person's own claude
-        self.assertIn("**Two calls at most.**", part)
+        self.assertIn("**Two calls at most for one model.**", part)
+        self.assertIn("router's account where you picked one of its models", part)
         self.assertEqual(review.TRIES, 2)
 
     def test_the_pages_tell_not_reviewed_a_split_and_accepting_a_step_as_the_tool_does(self):

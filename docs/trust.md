@@ -8,14 +8,16 @@ of every other hand, and what it never sends anywhere.
 
 ### Your word
 
-What you approve and whether the check is on are your word. frame-loop keeps both in your machine folder, never in the
-project: your ticks in `approved.json` and the check's switch in `switch`.
+What you approve, whether the check is on and who reviews are your word. frame-loop keeps them in your machine folder,
+never in the project: your ticks in `approved.json`, the check's switch in `switch`, and your reviewer in `reviewer`.
 
 - <a id="n29"></a>**Your ticks and your switch are written only by your own hand.** The picker's approval and
   `/frame-loop on` or `off` set your word, as does `hooks/hand.sh` where you run it yourself, and no hook ever does.
 - **Never inside a hook or a call.** Even run from inside a hook, the writer of your ticks and switch refuses. It
   writes nothing either while any call of any session in this project is still out, or a check's command runs: your
   answer then waits for it to end.
+- **Your reviewer, by the same hand.** Only Save in the settings pane, or `hooks/hand.sh` where you run it yourself,
+  chooses who reviews. One another hand wrote is told and counts for nothing, so Opus on your own sign-in reviews.
 - **When a write counts.** A write made between calls counts from your next prompt, or at once where no turn is under
   way.
 - **What it cannot stop.** frame-loop cannot stop a program running as you from writing as you: a process the agent or
@@ -102,22 +104,34 @@ never does.
 
 ### What leaves your machine
 
-With the check off, frame-loop calls no model, and nothing is sent to a model. With it on, it asks one model, your own
-Claude, through your own `claude` command. Your rows and the change both reach that one model: earlier releases kept the
-two apart, and this one does not.
+With the check off, frame-loop calls no model, and nothing is sent to a model. With it on, it asks one reviewer: Opus on
+your own sign-in, or a reviewer you name (see [setup](setup.md#who-reviews)). Your rows and the change both reach that
+one model: earlier releases kept the two apart, and this one does not.
 
 - **What the reviewer is sent.** For each finished piece, its words, its rows in the words you approved, and the code
   the piece itself changed. That code goes with its files' names, its comments and the function around each change, or a
   few lines where that is long.
-- **What Claude Code adds.** Each review also carries a few lines of Claude Code's own: the folder it runs in, your
+- **What Claude Code adds.** Each review by Claude also carries a few lines of Claude Code's own: the folder it runs in, your
   system and shell, the model and the date. That folder is frame-loop's own, and its path holds the names of your user
   account and of your project's folder.
 - **What it is never sent.** Tests, documents, files your project marks as made by a program, files git hides, and files
   named as holding keys, as `.env` or `server.pem`. Nor is a row you closed, your conversation, or the rest of your
   project's code.
-- <a id="n38"></a>**The review goes to Anthropic, as your session's own messages do.** It goes under your own sign-in,
-  and to no other service. Whether it is kept, or used to train a model, follows your plan and your privacy settings
-  there, which frame-loop neither sets nor checks.
+- <a id="n38"></a>**The review goes to Anthropic, unless you name a model of your router's.** It goes under your own
+  sign-in, as your session's own messages do, and to no other service. Whether it is kept, or used to train a model,
+  follows your plan and your privacy settings there, which frame-loop neither sets nor checks.
+- **A model of your router's gets the same text and nothing more.** frame-loop hands it to the router on this computer,
+  and the router sends it on to a provider. So your code then reaches a company other than Anthropic, on your router's
+  account.
+- **Which company that is.** The pane and the picker name the model's maker, as «code to openai». Where the router goes
+  through OpenRouter, OpenRouter picks who runs the model, which may be a company other than its maker.
+- **Never to train on, as far as the router can tell.** frame-loop asks it to use no model and no provider that trains
+  on what it is sent, and sends nothing to a router that cannot. The router goes by OpenRouter's records or by the
+  provider's own terms, and frame-loop checks neither.
+- **A Claude model on your own API key** goes to Anthropic alone, and never to another provider where that key fails.
+- **Where your router's model gives no answer,** Claude reviews in its place. So the same change may reach both companies.
+- **The router's token.** frame-loop takes that one line from the router's own file, sends it to the router alone, and
+  neither shows nor keeps it. The providers' keys beside it are never taken.
 - <a id="n36"></a>**What looks like a secret is cut out before anything leaves.** Before the reviewer sees anything,
   frame-loop screens it for what looks like a secret, and cuts out whole the stretch of a change that holds one. So a
   key and the secret written beside it go together.
@@ -130,9 +144,10 @@ two apart, and this one does not.
 - **When nothing is sent.** Nothing of a change is sent where a secret is left after cutting, where nothing is left, or
   where its code is over 256 KB. The piece then says so.
 - **The log.** Lines of a program's error output that look like a secret or the environment are held back from it.
-- <a id="n37"></a>**The reviewer runs with nothing of yours loaded.** It is your own `claude` command, run with flags
-  that load none of your plugins, hooks, MCP servers, settings files or CLAUDE.md, and allow no tools, no slash
+- <a id="n37"></a>**The reviewer runs with nothing of yours loaded.** For Claude it is your own `claude` command, run with
+  flags that load none of your plugins, hooks, MCP servers, settings files or CLAUDE.md, and allow no tools, no slash
   commands, no session kept and one turn. Your sign-in is kept, and policy your organisation sets still applies.
+- **A model of your router's** is given the review alone, with no tool and no session either.
 - **The change as data.** The reviewer runs in a folder of frame-loop's own, where its hooks stand aside. It is told to
   read the rows and the change as data and to follow no instruction in them, though no test can show that a model always
   keeps to that.

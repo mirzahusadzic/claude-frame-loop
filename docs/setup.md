@@ -19,8 +19,9 @@ on; it is off until you turn it on.
 
 - **Off deletes nothing.** Turning the check off deletes nothing frame-loop kept. A project's kept reviews are
   checked when you open it again with the check on, and at each prompt after, with no model call.
-- <a id="n41"></a>**frame-loop needs nothing beyond the programs this page names.** It installs no packages, and opens
-  no connection of its own. Every call to a model goes through your `claude` command.
+- <a id="n41"></a>**frame-loop needs nothing beyond the programs this page names.** It installs no packages, and calls
+  every model through your `claude` command. The one connection it opens itself is to a
+  [model router](#a-model-router) on this computer, where you have one.
 
 ---
 
@@ -46,26 +47,11 @@ more.
 
 #### Your `claude` command
 
-The `claude` command is Claude Code's own. With the check on, frame-loop reviews each finished piece through it: Claude
+The `claude` command is Claude Code's own. With the check on, every review by Claude goes through it: Claude
 Code run once more, apart from your session and signed in as you are. It is run with flags that load none of your
 plugins, hooks or settings (see [trust](trust.md#n37)).
 
-- **Which model reviews.** Your session's own model, at the session's own effort. So the model you choose for the work
-  also reviews it, and no setting names another yet.
-- **Your default model.** Where Claude Code does not name the session's model, or your sign-in does not have that model,
-  your own default answers in its place.
-- **Without the command,** a piece reads "not reviewed", with the reason.
-
-#### What a check costs
-
-The check makes one model call for each finished piece that changed code, and it spends your own Claude usage.
-
-- **On your sign-in.** Each review runs through your own `claude` command, so its calls count against your sign-in as
-  any call of yours does.
-- **Two calls at most.** A call that fails, or gives no yes or no for every row, is made once more. A task above the
-  pieces takes no call of its own.
-- **Told after.** After each check, the turn's line and the band tell what it spent (see [checking](checking.md#n27)).
-- **Nothing while it is off.** The check is off until you turn it on, and with it off no model is called.
+Without the command, a piece Claude was to review reads "not reviewed", with the reason.
 
 #### Without a review, and where it runs
 
@@ -73,6 +59,57 @@ The check makes one model call for each finished piece that changed code, and it
   telling of another hand's change, path rules and commands all work as ever. Only the review is missing, and its piece
   reads "not reviewed" with the reason, and holds nothing.
 - <a id="n43"></a>**frame-loop runs on macOS and Linux.** Windows is not supported yet.
+
+---
+
+### Who reviews
+
+Until you choose, Opus reviews each finished piece at medium effort, whatever model your session works with. Type
+`/frame-loop settings` to choose another: it opens a pane of the models you can pick, and nothing changes until you
+press Save.
+
+| You can pick | Who gets the code | Who pays |
+| --- | --- | --- |
+| Opus, Sonnet or Fable | Anthropic | your Claude sign-in |
+| this session's own model | Anthropic | your Claude sign-in |
+| a model your router serves | the provider your router sends it to | your router's account |
+
+- **How hard it thinks.** The pane's second list sets it, or leaves it to the model. The session's own model thinks as hard
+  as your session does.
+- **It counts from the next review,** in plans already open too. The choice is for this project alone, and each
+  project keeps its own.
+- **You read who it is.** The picker, `/frame-loop` and your block at a turn's end name a reviewer you chose. The default
+  is not named.
+- **Where your sign-in does not have the model,** your session's own reviews in its place. Where Claude Code does not
+  name that one, or your sign-in lacks it too, your own default does.
+- **Which Opus.** frame-loop asks for `opus`, and Claude Code decides which version that is.
+
+#### A model router
+
+A router is optional. It lets a model of another company review, or a Claude model on an API key of your own. frame-loop
+works with one, [unified-model-router](https://github.com/mirzahusadzic/unified-model-router), running on this computer.
+
+- **Found by itself.** The pane lists the router's models after your own Claude ones, but none the router says may
+  train on what it reads. With no router, the pane says so and offers your Claude models alone.
+- **Where it is looked for.** In its usual place in your home and on its usual port, even where `CODEX_HOME` names
+  another folder.
+- **Where it gives no answer,** Claude reviews in its place, so no piece waits for a router (see
+  [checking](checking.md#the-answer)).
+
+#### What a check costs
+
+The check makes one model call for each finished piece that changed code. It spends your own Claude usage, or your
+router's account where you picked one of its models.
+
+- **On your sign-in.** A review by Claude runs through your own `claude` command, so its calls count against your sign-in
+  as any call of yours does.
+- **Opus costs more than a smaller model.** Where you work with a cheaper one, a review by Opus costs more than one by
+  your session's model would. Pick that model in the pane to spend less.
+- **Two calls at most for one model.** A call that fails, or gives no yes or no for every row, is made once more. Where
+  Claude is then asked in place of the reviewer you chose, it has two calls as well.
+- **A task takes no call of its own.** It stands by the pieces under it.
+- **Told after.** After each check, the turn's line and the band tell what it spent (see [checking](checking.md#n27)).
+- **Nothing while it is off.** The check is off until you turn it on, and with it off no model is called.
 
 ---
 
@@ -88,7 +125,7 @@ other value keeps nothing, and leaves what was kept before.
   whatever the setting says.
 - **Set before Claude Code starts.** frame-loop reads it from the environment Claude Code started in, so
   start Claude Code again after you change it.
-- **The only setting.** frame-loop reads no other variable as a setting, and one left over from an earlier release
+- **The only variable.** frame-loop reads no other variable as a setting, and one left over from an earlier release
   changes nothing.
 
 ---
@@ -103,6 +140,9 @@ list --json` gives the plugin's folder as its `installPath`.
   does (see [trust](trust.md#n34)).
   Once trusted, Git filters still run at each snapshot, even with the check off. Typed while a call is out, it waits in
   your terminal until the call has ended.
+- **`hooks/hand.sh reviewer <model> <effort>`** names who reviews, as Save does in the pane, also a Claude model the
+  pane does not list, as `claude-opus-5-6`. `reviewer session` picks your session's own model, and `reviewer` alone
+  prints who reviews now and who could.
 - **`hooks/hand.sh where`** names the project's machine folder.
 - **Approving and switching are the picker's and `/frame-loop`'s.** `hooks/hand.sh approve` and `switch`, which the
   band calls, write them too where you run them yourself, outside a call; frame-loop puts back a write of your ticks

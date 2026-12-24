@@ -79,8 +79,9 @@ first commit. The `.frame` folder is left out there too. A line after the turn's
 The reviewer, your commands and frame-loop's own code make a check, and only the reviewer is a model. It sees both what
 changed and the rows the change is held to.
 
-- **The reviewer.** One fresh call of your own `claude` command, by your session's own model at its own effort, for each
-  piece done. It sees nothing of the conversation, and nothing of yours is loaded in it (see [trust](trust.md#n37)).
+- **The reviewer.** One fresh call for each piece done, by Opus on your own sign-in or by a reviewer you name (see
+  [setup](setup.md#who-reviews)). It sees nothing of the conversation, and nothing of yours is loaded in it (see
+  [trust](trust.md#n37)).
 - **Your commands.** They run first, on your machine as you. Where one of a piece's commands fails, no model is asked
   about that piece.
 - **frame-loop's own code.** It snapshots the work, finds each piece's own change, runs your commands, and sets each row
@@ -169,6 +170,10 @@ no.
 - **On a no,** the agent is given the row and the reviewer's sentence, and you read both in your block.
 - **Asked once more.** A call that fails, or an answer without a yes or no for every row, is asked once more for the
   whole piece. After that the piece reads "not reviewed", with the reason.
+- **Where your router's model gives no answer,** your session's own Claude reviews the piece in its place. A refusal, a
+  router that is not there and an answer that takes over two minutes go to Claude at once, and any other failure is
+  asked once more first.
+- **Where your sign-in does not have the Claude model you chose,** your session's own reviews in its place too.
 
 What a row or a task can read, and when:
 
@@ -263,6 +268,8 @@ Claude goes on with these.
 - **Then the rows under it.** Each row of its work that did not hold stands under the task with its own state, and after
   it the reviewer's sentence or the reason. Nothing stands under a task you closed.
 - **Then the checks,** those that held in one count, and each that did not, whole.
+- **Who reviewed** stands after the checks, where you chose the reviewer, as «reviewer · sonnet at medium». Where
+  another model answered in its place, the line says which, and why, as «… in place of … · router gave no answer».
 - **What else it found** stands under the tasks, without the tool's name, as «3 files’ changes weren’t linked to a
   task» for work changed while no piece was carried and a task stood open.
 - **Where the turn is held open,** a last line says so, and the agent reads this same block. The band sends it as its
@@ -278,7 +285,7 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 
 | What happened | The piece reads | Reviewed again |
 | --- | --- | --- |
-| The call failed twice, or twice gave no yes or no for every row | not reviewed | at its next done |
+| Every call failed, or none gave a yes or no for every row | not reviewed | at its next done |
 | The `claude` command is not installed, or the review itself broke | not reviewed | at its next done |
 | Its change holds no code, nothing of it may be sent, or git cannot show it | not reviewed | at its next done |
 | Later pieces rewrote every line it changed | not reviewed | once its lines are made again and it is declared done |
@@ -343,7 +350,8 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 - **A fault that stands.** As a check that still fails, it is told at the turn's end where it first shows, then lives
   on the band and on `/frame-loop` until it is mended. A turn's end with nothing new shows you nothing.
 - **`/frame-loop` with no word** shows the counts and what needs your eye, each task still open as the block tells it,
-  the alert, each fault that stands, and what runs. A task that failed or was not reviewed says why.
+  the alert, each fault that stands, and what runs. A task that failed or was not reviewed says why. A reviewer you
+  chose stands last, with who gets the code and who pays.
 - **With no plan yet,** `/frame-loop` says «no plan», and «check off» where the check is off.
 
 #### Time and spend
