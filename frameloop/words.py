@@ -835,7 +835,8 @@ REVIEWER_SET = "frame-loop: reviewer · {who}"
 REVIEWERS = {
     "session": "this session's own model",
     "effort": "{model} at {effort}",
-    "instead": "{who} in place of {named} · {why}",
+    "instead": "{who} in place of {named} · {why} · set in /frame-loop settings",
+    "sent": "the provider the router picks",
 }
 REVIEWER_OWN = "code to Anthropic · your Claude sign-in pays"
 REVIEWER_ROUTED = "code to {who} · your router pays"
@@ -2167,8 +2168,13 @@ def reviewer_offered(named) -> str:
 
 
 def _reviewer_costs(named) -> str:
-    """Who gets the code and who pays for the review, for one of the router's by the maker its own name gives."""
-    return REVIEWER_ROUTED.format(who=named.model.split("/")[-2]) if named and named.routed else REVIEWER_OWN
+    """Who gets the code and who pays for the review: for one of the router's the maker its name gives, and where it
+    gives none, whoever the router picks."""
+    from frameloop import router
+
+    if named is None or not named.routed:
+        return REVIEWER_OWN
+    return REVIEWER_ROUTED.format(who=router.maker(named.model) or REVIEWERS["sent"])
 
 
 # The band's own fold of the person's request (hooks/band/frameloop.ts, labels `pastedLines` and `earlierLeftOut`),

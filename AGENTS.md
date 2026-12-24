@@ -194,6 +194,7 @@ These keep [what leaves the machine](docs/trust.md#what-leaves-your-machine), [w
 
 - **The reviewer** is sent a finished step's words, each of its rows' own words and the step's own code change (`review.request`), and nothing of the session. It runs as the person's `claude -p` in `writer/`, where every hook stands aside, with no tools, servers, settings or saved session (`review.bare`).
 - **A router's model the person named** is sent the same request and nothing more, by the router at `router.HOST` and `router.PORT` on this computer, which sends it to that model's provider. Each call tells the router to use no model or endpoint that trains on it, and an `anthropic/` model to go to no other provider (`router.headers`).
+- **Who gets the code** is told by the maker a model's name gives (`router.maker`), never by a road of the router's own, which is no company.
 - **What is left out.** Tests, documents, files marked `linguist-generated` in the snapshot the step left (`work.marked`) and files named as keys never reach a request (`review._sent`, `intent.kind`). Nor does a row the person closed.
 - **What git hides.** A path a snapshot's list holds (`work.hidden`), or one the person's own rules hide as they stand now (`work.hides`), is not sent, so a list gone or rewritten sends nothing more. A file past a link or in a submodule is held to each of those rules but a `.gitignore`'s, and where git cannot say, the step reads not reviewed.
 - **The cut comes first.** `screen.cut` takes out each stretch holding a known secret (`review._file`), and `screen.secret_in` sends nothing where one remains in the request.
@@ -678,6 +679,7 @@ What the hooks write for the band at each event, and what `line` answers from it
 These keep [the picker and its keys](docs/proposing.md#the-picker) and [a change at the prompt](docs/proposing.md#n7); the page tells what each shows, and these the code that keeps it.
 
 - **The settings pane** is a pane of its own beside the picker's, by `/frame-loop settings` and the person's hand alone (`band.tsx`'s `settingsOpen`). `settings.ts` holds it as pure functions: a pick changes the pane alone, and only Save asks the verb `reviewer`.
+- **A picked model's line** stands whole under the pane's list where the host has to cut it (`settingsScreen`'s `whole`), as its end says who gets the code and who pays.
 - **A reviewer the person chose is named** under the picker's header, last in `/frame-loop`'s answer, and last in a turn's end's block where it answered, or where another did in its place and why (`words.reviewed_by`). The default (`router.DEFAULT`) is never named, as nobody chose it.
 - **The picker is pure.** `picker.ts` is `(state, event) -> (state, effects)`, `band.tsx` carries the effects out, and `view.ts` draws plain pieces, each made safe to draw (`view.paneScreen`).
 

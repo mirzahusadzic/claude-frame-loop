@@ -15,6 +15,8 @@ from frameloop import machine, router, words
 NAMED = router.Named(MODEL, "high")
 SERVED = "a-made-up-model"  # who the stand-in `claude` says answered
 GONE = {"is_error": True, "exit": 1, "api_error_status": 404}
+ON = "set in /frame-loop settings"  # where they pick another, last
+CHOSEN = "the provider the router picks"
 
 
 def told(shown):
@@ -49,16 +51,31 @@ class ReviewerToldTests(unittest.TestCase):
     def test_the_report_says_why_claude_reviewed_in_place_of_theirs(self):
         shown = self.after(KEEPS, stand_in=[(401, {"error": {"code": "made_up"}})])
         why = words.routed("refused", "401 made_up")
-        self.assertEqual(told(shown), [f"  reviewer · {SERVED} in place of {MODEL} · {why}"])
+        self.assertEqual(told(shown), [f"  reviewer · {SERVED} in place of {MODEL} · {why} · {ON}"])
         shown = self.after(KEEPS, named=router.DEFAULT, claude=(GONE, "yes"))  # their sign-in has no Opus
-        self.assertEqual(told(shown), [f"  reviewer · {SERVED} in place of opus · {words.UNSERVED}"])
+        self.assertEqual(told(shown), [f"  reviewer · {SERVED} in place of opus · {words.UNSERVED} · {ON}"])
 
     def test_each_reviewer_of_a_turn_has_its_line(self):
         shown = self.after(KEEPS, FINDS, stand_in=["yes", (401, {"error": {"code": "made_up"}})])
         why = words.routed("refused", "401 made_up")
         self.assertEqual(
-            told(shown), [f"  reviewer · {MODEL} at high", f"  reviewer · {SERVED} in place of {MODEL} · {why}"]
+            told(shown), [f"  reviewer · {MODEL} at high", f"  reviewer · {SERVED} in place of {MODEL} · {why} · {ON}"]
         )
+
+    def test_who_gets_the_code_is_a_company_the_name_gives_or_the_routers_choice(self):
+        for model, who in (
+            ("openrouter/openai/a-model", "openai"),
+            ("openrouter/made-up/a-model", "made-up"),
+            ("anthropic/claude-made-up", "anthropic"),
+            ("deepseek/a-model", "deepseek"),
+            ("a-road/deepseek-made-up", CHOSEN),  # the road's own name, and no company
+            ("openrouter/a-model", CHOSEN),
+            ("a-road/made-up/a-model", CHOSEN),
+        ):
+            with self.subTest(model=model):
+                named = router.chosen(model)
+                self.assertEqual(words.reviewer_offered(named), f"{model} · code to {who} · your router pays")
+                self.assertTrue(words.reviewer_set(named).endswith(f" · code to {who} · your router pays"))
 
     def test_a_step_nobody_could_review_names_no_reviewer(self):
         shown = self.after(KEEPS, stand_in=[(401, {"error": {"code": "made_up"}})], claude=({"exit": 1}, {"exit": 1}))

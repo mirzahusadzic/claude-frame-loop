@@ -269,7 +269,7 @@ Claude goes on with these.
   it the reviewer's sentence or the reason. Nothing stands under a task you closed.
 - **Then the checks,** those that held in one count, and each that did not, whole.
 - **Who reviewed** stands after the checks, where you chose the reviewer, as «reviewer · sonnet at medium». Where
-  another model answered in its place, the line says which, and why, as «… in place of … · router gave no answer».
+  another model answered in its place, the line says which and why, and that `/frame-loop settings` is where you pick.
 - **What else it found** stands under the tasks, without the tool's name, as «3 files’ changes weren’t linked to a
   task» for work changed while no piece was carried and a task stood open.
 - **Where the turn is held open,** a last line says so, and the agent reads this same block. The band sends it as its

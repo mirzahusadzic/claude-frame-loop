@@ -352,7 +352,8 @@ what it closes changed after shown · unassigned
 a plan in the frame changed meanwhile · unassigned
 this session's own model · unassigned
 {model} at {effort} · unassigned
-{who} in place of {named} · {why} · unassigned
+{who} in place of {named} · {why} · set in /frame-loop settings · unassigned
+the provider the router picks · unassigned
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 watch.lock cannot be opened for writing · test_cli_edges.CliEdgeTests

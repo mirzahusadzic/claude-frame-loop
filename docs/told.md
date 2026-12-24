@@ -583,7 +583,8 @@ a plan in the frame changed meanwhile
 ````text
 this session's own model
 {model} at {effort}
-{who} in place of {named} · {why}
+{who} in place of {named} · {why} · set in /frame-loop settings
+the provider the router picks
 ````
 
 ### Names: why the person's own hand is refused
