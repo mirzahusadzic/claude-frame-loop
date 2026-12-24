@@ -132,7 +132,11 @@ class RouterReviewTests(Routed):
             (words.routed("refused", "model-retired"), gone),
             (words.routed("refused", "502 insufficient_quota"), (502, spent)),
             (words.routed("refused", "409 data_policy"), (409, {"error": {"code": "data_policy"}})),
-            (words.routed("refused", "401"), (401, b"[]")),
+            (words.routed("denied"), (401, routed.DENIED)),
+            (
+                words.routed("refused", "401 made_up"),
+                (401, {"error": {"code": "made_up"}}),
+            ),  # a provider's, not the router's
             (words.routed("refused", "503"), (503, {"error": "none"})),
             (words.routed("refused", "429 rate_limit_error"), (429, {"error": {"type": "rate_limit_error"}})),
             (words.routed("refused", "rate_limit_exceeded"), ended("failed", error={"code": "rate_limit_exceeded"})),
@@ -159,6 +163,8 @@ class RouterReviewTests(Routed):
             self.assertEqual(router.unready(pinned_home.HOME), "away")
             given = json.loads(router.order(pinned_home.HOME, NAMED, review.request(KEEPS, ROWS, ""), 5))
             self.assertEqual(router.ask(given)["why"], "away")
+        with mock.patch.object(router, "_got", side_effect=router.Denied):  # some other program holds its port
+            self.assertEqual(router.unready(pinned_home.HOME), "away")
         stand_in.file.unlink()
         self.assertEqual(router.ask(given)["why"], "missing")
 

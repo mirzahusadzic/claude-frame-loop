@@ -18,6 +18,7 @@ SERVED = "a-routed-model"
 MODEL = "openrouter/made-up/large"
 CLAUDE = "anthropic/claude-made-up"
 FIT = {"ok": True, "clientAuth": True, "capabilities": {"dataPolicies": ["deny"]}}
+DENIED = b'{"error": {"message": "Invalid or missing router token; made up"}}'
 USED = {"input_tokens": 100, "output_tokens": 10, "input_tokens_details": {"cached_tokens": 40}, "cost": 0.02}
 
 
@@ -46,6 +47,7 @@ class Router:
     def __init__(self, test, *answers, health=FIT, models=(), held=TOKEN):
         self.answers, self.health, self.models = list(answers) or ["yes"], health, models
         self.asked, self.paths, self.listed = [], [], None  # `listed`: the list of models by its very bytes
+        self.token = held  # the one it takes, where a test gives its file another
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.server.daemon_threads, self.server.block_on_close = True, False
         self.server.handle_error = lambda *_: None  # a caller that hung up, as one stopped does
@@ -76,13 +78,17 @@ class Router:
 
             def do_GET(self):
                 stand_in.paths.append((self.path, self.headers.get("X-Codex-Router-Token")))
+                if self.path != "/health" and self.headers.get("X-Codex-Router-Token") != stand_in.token:
+                    return self.reply(401, DENIED)  # as the router words it, with a message and no code
                 listed = stand_in.listed or {"object": "list", "data": list(stand_in.models)}
                 said = stand_in.health if self.path == "/health" else listed
-                self.reply(200, said if isinstance(said, bytes) else json.dumps(said).encode())
+                return self.reply(200, said if isinstance(said, bytes) else json.dumps(said).encode())
 
             def do_POST(self):
                 given = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 stand_in.asked.append((self.path, dict(self.headers.items()), given))
+                if self.headers.get("X-Codex-Router-Token") != stand_in.token:
+                    return self.reply(401, DENIED)
                 said = stand_in.answers[min(len(stand_in.asked), len(stand_in.answers)) - 1]
                 said = said(given) if callable(said) else said
                 if said in ("yes", "no"):

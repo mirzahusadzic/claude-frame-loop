@@ -91,6 +91,13 @@ class ReviewerChoicesTests(unittest.TestCase):
             stand_in.file.unlink()
             self.assertEqual(self.shown(Scene(self))["router"], words.routed("missing"))
 
+    def test_a_token_the_router_does_not_take_is_told_with_what_to_do(self):
+        stand_in = Router(self, models=SERVED)
+        stand_in.token = "cd" * 32  # the file holds another: the router was set up again
+        said = self.shown(Scene(self))
+        self.assertEqual((len(said["choices"]), said["router"]), (len(OWN), words.routed("denied")))
+        self.assertIn("installer", said["router"])
+
     def test_a_claude_model_they_chose_by_its_version_stands_among_them(self):
         scene = Scene(self)
         machine.set_reviewer(scene.where, router.Named("claude-made-up-1", "low"))

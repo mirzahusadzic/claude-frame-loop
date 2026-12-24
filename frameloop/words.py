@@ -468,6 +468,7 @@ ROUTED = {
     "cut": _said("router", "failed", "answer cut short"),
     "failed": _said("router", "failed"),
     "refused": _said("router", "refused"),
+    "denied": _said("router", "refused", "wrong token, run its installer again"),
 }
 UNSERVED = _said("claude", "refused")  # why a Claude model the person named gave none: their sign-in has no such model
 # The names built from the lists' words (`_said`): no sentence of their own, as the page tells the lists.

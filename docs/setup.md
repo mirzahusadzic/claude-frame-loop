@@ -95,6 +95,8 @@ works with one, [unified-model-router](https://github.com/mirzahusadzic/unified-
   another folder.
 - **Where it gives no answer,** Claude reviews in its place, so no piece waits for a router (see
   [checking](checking.md#the-answer)).
+- **Where it does not take its token,** the pane says «wrong token, run its installer again», and so does your block
+  where Claude reviewed for it. The router's file then holds another token than the one it runs with.
 
 #### What a check costs
 

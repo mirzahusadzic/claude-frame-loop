@@ -38,6 +38,10 @@ DIAGNOSTIC = re.compile(
 )  # how the router's own refusal begins where it stands in an answer's place
 
 
+class Denied(OSError):
+    """The router did not take its own token: its file holds another than the one it runs with."""
+
+
 class Named(NamedTuple):
     """The model the person named to review and how hard it thinks where they said: one of the router's by its own name
     for it, which holds a slash, or a Claude model of their sign-in by the name `claude --model` takes, which holds
@@ -108,13 +112,16 @@ def unready(home: Path) -> Optional[str]:
 
 def served(home: Path) -> tuple[list, Optional[str]]:
     """The models the router says it serves that a review may be asked of, in its own order: each by a name a choice
-    can hold, and none it may train on or says nothing known of. With none, why, as `unready` says it."""
+    can hold, and none it may train on or says nothing known of. With none, why, as `unready` says it, or `denied`
+    where it does not take the token."""
     why, held = unready(home), token(home)
     if why is not None or held is None:
         return [], why or "missing"
     try:
         listed = _got("/v1/models", {"X-Codex-Router-Token": held}).get("data")
         found = [each["id"] for each in listed if isinstance(each, dict) and each.get("training") in KEPT_OFF]
+    except Denied:
+        return [], "denied"
     except (*_broken(), ValueError, AttributeError, TypeError, KeyError):
         return [], "away"
     names = list(dict.fromkeys(name for name in found if (named := chosen(name)) and named.routed))  # each once
@@ -202,7 +209,10 @@ def _got(path: str, held: Optional[dict] = None):
     line = _line(PORT, READY_SECONDS)
     try:
         line.request("GET", path, headers=held or {})
-        return json.loads(line.getresponse().read(REPLY_BYTES))
+        reply = line.getresponse()
+        if reply.status == 401:
+            raise Denied
+        return json.loads(reply.read(REPLY_BYTES))
     finally:
         line.close()
 
@@ -214,13 +224,16 @@ def _none(why: str, what: str = "", again: bool = False) -> dict:
 
 def _refusal(status: int, raw: bytes) -> dict:
     """A reply that is no stream, by its status and the code it names. One the provider failed at may be mended by
-    asking again; one refused for good, or sent away for now, is not."""
+    asking again; one refused for good, or sent away for now, is not. A 401 that names nothing is the router's own, to
+    its token: a provider's comes with its code."""
     try:
         held = json.loads(raw).get("error")
     except (ValueError, AttributeError):
         held = None
     held = held if isinstance(held, dict) else {}
     named = next((held[key] for key in ("reason", "code", "type") if isinstance(held.get(key), str)), "")
+    if status == 401 and not named:
+        return _none("denied")
     failed = status >= 500 and status != 503 and not held.get("code")
     return _none("failed" if failed else "refused", f"{status} {named}", again=failed)
 
