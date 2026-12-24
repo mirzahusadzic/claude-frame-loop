@@ -163,11 +163,20 @@ def own(choices: dict, asked: Optional[dict] = None) -> dict:
 
 
 def apart(names, choices: dict, asked: Optional[dict] = None) -> tuple:
-    """The lenses asked, each with a reviewer of its own in a call of that reviewer's, as (Own, the lenses), so those
-    with one reviewer, asked alike, share it."""
-    theirs = own(choices, asked)
-    held = [(name, theirs[name]) for name in names if name in theirs]
-    return tuple((who, tuple(name for name, each in held if each == who)) for who in dict.fromkeys(e for _, e in held))
+    """The lenses asked, each with a reviewer of its own in a call of that reviewer's, as (Own, the lenses): those with
+    one reviewer, asked as often, share it, under the lowest of each limit any of them has."""
+    theirs, held = own(choices, asked), {}
+    for name in names:
+        if name in theirs:
+            held.setdefault((theirs[name].who, theirs[name].terms.once), []).append(name)
+    return tuple(
+        (Own(who, Terms(often, *map(_lowest, *(theirs[name].terms[1:] for name in mine)))), tuple(mine))
+        for (who, often), mine in held.items()
+    )
+
+
+def _lowest(*limits) -> Optional[float]:
+    return min((limit for limit in limits if limit is not None), default=None)
 
 
 def form(names) -> dict:

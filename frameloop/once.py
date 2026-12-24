@@ -72,16 +72,22 @@ def _held(where: Path) -> list[dict]:
     return json.loads(raw)["attempts"] if raw is not None else []
 
 
-def spent(held: list, plan: str, step: str, model: Optional[str], names) -> Optional[dict]:
-    """The attempt of `held` a reviewer had at a step about any of these lenses, the newest; None where it has had
-    none, or the person gave one more in its place. One it had about others alone, asked by other terms, is not
-    theirs."""
-    return next((a for a in reversed(_theirs(held, plan, step, model, names)) if "again" not in a), None)
+def spent(held: list, plan: str, step: str, by: tuple, name: str) -> Optional[dict]:
+    """The attempt of `held` that spent a lens's one look at a step: the newest about that lens, whoever had it, else
+    the newest its reviewer now, `by` its model and effort, had there about others, as another would show them its
+    mend. None where there is none, or the person gave one more in its place."""
+    theirs = _theirs(held, plan, step, by, (name,))
+    last = next((a for a in reversed(theirs) if name in a["lenses"]), theirs[-1] if theirs else None)
+    return None if last is None or "again" in last else last
 
 
-def _theirs(held: list, plan: str, step: str, model: Optional[str], names) -> list[dict]:
-    mine = [a for a in held if a["once"] and (a["plan"], a["step"], a["model"]) == (plan, step, model)]
-    return [a for a in mine if {*a["lenses"]} & {*names}]
+def _theirs(held: list, plan: str, step: str, by: tuple, names) -> list[dict]:
+    """The one-time attempts at a step about any of these lenses, or by this reviewer."""
+    return [a for a in held if a["once"] and (a["plan"], a["step"]) == (plan, step) and _alike(a, by, names)]
+
+
+def _alike(call: dict, by: tuple, names) -> bool:
+    return (call["model"], call["effort"]) == by or bool({*call["lenses"]} & {*names})
 
 
 def given(held: list) -> list[dict]:
@@ -89,11 +95,11 @@ def given(held: list) -> list[dict]:
     return [a for a in held if a.get("again") and not a.get("tried")]
 
 
-def tried(where: Path, plan: str, step: str, model: Optional[str], names) -> None:
+def tried(where: Path, plan: str, step: str, by: tuple, names) -> None:
     """The one more attempt the person gave there was tried at a turn's end: one that could not be sent is still theirs,
     and goes out at the step's next done, so no turn's end after this one tells why again."""
     try:
-        idents = {a["id"] for a in _theirs(given(_held(where)), plan, step, model, names)}
+        idents = {a["id"] for a in _theirs(given(_held(where)), plan, step, by, names)}
     except Unsure:
         return
     if idents:
@@ -140,29 +146,30 @@ def said(attempt: dict, name: str) -> dict:
 
 
 def left(held: list, asked: Attempt, limit: int) -> int:
-    """What is left of the `limit` a reviewer has for the plan of a call, its lenses' other calls taken off: each at
-    what it cost, or at the most it can where that is not known."""
-    mine = [each for each in held if (each["plan"], each["model"]) == (asked.plan, asked.model)]
-    mine = [each for each in mine if each["most"] is not None and {*each["lenses"]} & {*asked.lenses}]
+    """What is left of the `limit` a reviewer has for the plan of a call, taken off it each other call of theirs or
+    about its lenses, so another reviewer named midway has no money of its own again: each at what it cost, or at the
+    most it can where that is not known."""
+    by = asked.model, asked.effort
+    mine = [a for a in held if a["plan"] == asked.plan and a["most"] is not None and _alike(a, by, asked.lenses)]
     return limit - sum(each.get("cost", each["most"]) for each in mine)
 
 
 def begin(where: Path, asked: Attempt, at: float, plans=(), limit: Optional[int] = None) -> str:
     """A call written down, before it is sent, by the id it is kept under, the most it can cost set aside in the same
-    write. Unsure where the record cannot be trusted or written, or holds the one attempt of that reviewer at that step
+    write. Unsure where the record cannot be trusted or written, or holds the one look of any of its lenses at that step
     by now, and Over where that most is past what is left of the `limit`: then nothing may be sent. `plans` are those
     open."""
     ident = uuid.uuid4().hex
 
     def added(held: list) -> list:
-        if asked.once and spent(held, asked.plan, asked.step, asked.model, asked.lenses) is not None:
+        by = asked.model, asked.effort
+        if asked.once and any(spent(held, asked.plan, asked.step, by, name) for name in asked.lenses):
             raise Unsure
         if limit is not None and asked.most > left(held, asked, limit):
             raise Over(left(held, asked, limit))
         old = [each["id"] for each in held if each["plan"] not in plans][:-KEEP]
-        before = _theirs(held, asked.plan, asked.step, asked.model, asked.lenses) if asked.once else ()
-        said = {**asked._asdict(), "lenses": list(asked.lenses), "nth": len(before) + 1}
-        return [*(each for each in held if each["id"] not in old), {"id": ident, "at": at, **said}]
+        said = {"id": ident, "at": at, **asked._asdict(), "lenses": list(asked.lenses)}
+        return [*(each for each in held if each["id"] not in old), said]
 
     _written(where, added)
     return ident
@@ -183,12 +190,6 @@ def told(where: Path, idents) -> bool:
 def unsent(where: Path, ident: str) -> bool:
     """An attempt that never left this computer, taken back; one that cannot be written stays spent."""
     return _again(where, lambda held: [each for each in held if each["id"] != ident])
-
-
-def saw(attempt: dict) -> str:
-    """Which version of its step an attempt saw, where the step is another now: the first, or for one more the person
-    gave an earlier one."""
-    return words.ONCE["first" if attempt["nth"] == 1 else "earlier"]
 
 
 def _keep(where: Path, attempts: list) -> None:

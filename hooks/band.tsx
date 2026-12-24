@@ -27,7 +27,7 @@ const FIELDS = ['title', 'items', 'order', 'reason'] // the ledger, as the sessi
 // The picker's pane: one, by this id, opened with the keyboard asked for, closed by esc as the person's own close.
 const PANE = 'picker'
 const SETTINGS = 'settings' // the settings pane, by its own id, so a picker open keeps its place beside it
-const SETTINGS_ROWS = 22 // the most it wants where inline: its lines, with one of its lists open
+const SETTINGS_ROWS = 28 // the most it wants where inline: its lines, with one of its lists open
 // The one tone of what needs the person: the host's own for its "auto mode on" label. Nothing else is coloured, and
 // every state is told by its words alone.
 const ACCENT = 'autoAccept'
@@ -1191,6 +1191,7 @@ export const register: Register = on => {
         {sc.limits.map(l => (
           <Select key={`limit-${l.name}`} label={l.asked} options={l.options} value={l.value} onSelect={to => pick({ limit: l.name, to })} />
         ))}
+        {sc.recipes.length ? <Select key="recipe" label={sc.asks} options={sc.recipes} value={sc.recipe} onSelect={recipe => pick({ recipe })} /> : null}
         {sc.refused ? <Text key="refused" color="warning" wrap="wrap">{sc.refused}</Text> : null}
         {sc.saves ? <Button key="save" onPress={() => void settingsSaved($)}>{LABELS.save}</Button> : null}
         <Text key="keys" dimColor>{sc.keys}</Text>

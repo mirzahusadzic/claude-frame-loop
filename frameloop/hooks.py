@@ -1977,7 +1977,7 @@ def _attempts(seen: Seen) -> dict:
         moved = getattr(seen.pieces.get(key), "address", None) != attempt["address"]
         by = {
             "by": {name: attempt.get(name) for name in ("model", "effort")},
-            **({"first": once.saw(attempt)} if moved else {}),
+            **({"saw": words.ONCE["saw"]} if moved else {}),
         }
         looked = [(name, {**once.said(attempt, name), **by}, 0) for name in attempt["lenses"]]
         found.setdefault(key, []).extend(words.once_kept(looked))

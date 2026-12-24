@@ -137,6 +137,16 @@ class MoneyTests(Limited):
         self.done(scene, "notes = [1, 2]\n")
         self.assertEqual(len(stand_in.asked), 2)
 
+    def test_a_lens_given_to_another_reviewer_has_no_money_of_its_own_again(self):
+        other = router.Named("openrouter/made-up/other", "high")
+        scene = self.scene(usd=0.5)
+        stand_in = Router(self, models=(MODEL, other.model), prices=[priced(MODEL, PRICE), priced(other.model, PRICE)])
+        self.done(scene, "notes = []\n")
+        self.terms(scene, other, usd=0.18)
+        block = self.done(scene, "notes = [1]\n")
+        self.assertTrue([line for line in block if "$0.16 left of $0.18" in line], block)
+        self.assertEqual(len(stand_in.asked), 1)
+
     def test_with_no_answer_it_stays_set_aside_and_nothing_is_asked_twice(self):
         for reply in ((500, {"error": {}}), b"data: {", {"X-Codex-Router-Diagnostic": "made-up"}):
             with self.subTest(reply=reply):
@@ -193,10 +203,11 @@ class MoneyTests(Limited):
         scene.hook("SessionStart")
         call = once.Attempt("made-up", "a", "", MODEL, "high", (FIRST,), "", "", True, 6)
         once.begin(scene.where, call, 1.0, limit=10)
-        with self.assertRaises(once.Over) as over:
-            once.begin(scene.where, call._replace(step="b"), 2.0, limit=10)
-        self.assertEqual(over.exception.args, (4,))
-        once.begin(scene.where, call._replace(step="b", lenses=(SECOND,)), 2.0, limit=10)  # it has its own
+        for more in ({"lenses": (SECOND,)}, {"model": "made-up"}):  # the same reviewer's, or about the same lens
+            with self.assertRaises(once.Over) as over:
+                once.begin(scene.where, call._replace(step="b", **more), 2.0, limit=10)
+            self.assertEqual(over.exception.args, (4,))
+        once.begin(scene.where, call._replace(step="b", lenses=(SECOND,), model="made-up"), 2.0, limit=10)
         once.begin(scene.where, call._replace(plan="another"), 2.0, limit=10)
         self.assertEqual(len(once.kept(scene.where)), 3)
 

@@ -462,7 +462,7 @@ def _judged(
         step = _step(tree, ticks, place, cid, address, mine, names, looks.documents)
         more, spent = review.at_once(project, where, held, cid, step, own, review.reviewer(event), deadline)
         if not any(said.get("why") in review.LATER for _, said, _ in more):  # else it is still to be tried
-            once.tried(where, looks.plan, cid, own.who and own.who.model, names)
+            once.tried(where, looks.plan, cid, _who(own), names)
         seen, took = [*seen, *more], (took[0] + spent[0], took[1] + spent[1])
     return said, took, by, seen
 
@@ -480,13 +480,13 @@ def _waits(groups, why: str) -> list[tuple]:
 
 def _seen_once(had: tuple, address: str) -> list[tuple]:
     """What is told, as `_looked` gives it, of each lens whose reviewer had its one attempt at a step that is judged now
-    at this address: that it saw the first version only, with what it found where no turn's end has told that yet, or
+    at this address: that it saw an earlier version only, with what it found where no turn's end has told that yet, or
     that it gave no answer. Nothing of one already told of this very version."""
     found: list = []
-    for attempt, names in had:
+    for attempt, names, _ in had:
         moved, new = attempt["address"] != address, not attempt.get("told")
         by = {"by": {name: attempt.get(name) for name in ("model", "effort")}}
-        mark = {**by, **({"attempt": attempt["id"]} if new else {}), **({"first": once.saw(attempt)} if moved else {})}
+        mark = {**by, **({"attempt": attempt["id"]} if new else {}), **({"saw": words.ONCE["saw"]} if moved else {})}
         for name in names if moved or new else ():
             said = once.said(attempt, name)
             if not new and "unasked" not in said:  # its answer was told: which version it saw is all that is left
@@ -659,17 +659,26 @@ def _lenses(where: Path, claim: dict, address: str, cid: str) -> Looks:
 
 
 def _attempts(where: Path, plan: str, cid: str, groups: list) -> tuple[tuple, tuple]:
-    """Those of the reviewers asked once a step that have not been at this one, and the attempts of those that have;
-    every one of the first where the record of that cannot be trusted, so the call that is then not made says why."""
+    """The lenses asked once a step that nobody looked for at this one, by the reviewer asked, and those that had their
+    look, by the attempt it was, each with who would be asked again; every one of the first where the record of that
+    cannot be trusted, so the call that is then not made says why."""
     try:
         held = once.kept(where) if groups else []
     except once.Unsure:
         held = []
-    found = [(each, once.spent(held, plan, cid, each[0].who and each[0].who.model, each[1])) for each in groups]
-    return (
-        tuple(each for each, attempt in found if attempt is None),
-        tuple((attempt, names) for (_, names), attempt in found if attempt is not None),
-    )
+    left, had = [], {}
+    for own, names in groups:
+        looked = {name: once.spent(held, plan, cid, _who(own), name) for name in names}
+        left += [(own, mine)] if (mine := tuple(name for name in names if looked[name] is None)) else []
+        for name, attempt in looked.items():
+            if attempt is not None:
+                had.setdefault((attempt["id"], own), (attempt, [], own))[1].append(name)
+    return tuple(left), tuple((attempt, tuple(names), own) for attempt, names, own in had.values())
+
+
+def _who(own: lens.Own) -> tuple:
+    """A lens's own reviewer as an attempt keeps them: the model and its effort, None for the session's own."""
+    return own.who and own.who.model, own.who and own.who.effort
 
 
 def given_again(where: Path, tree: claims.Tree) -> set:
@@ -691,8 +700,7 @@ def again(project: Path, where: Path, tree: claims.Tree, ticks: set, held: work.
     for (place, cid), each in sorted(piece.of(tree).items()):
         mine = [claim for _, claim, _, _ in _open(tree, ticks, {(place, cid): ""})]
         looks = _lenses(where, mine[0], "", cid) if mine else None
-        for attempt, names in looks.had if looks else ():
-            own = lens.apart(names, *machine.arranged(where))[0][0]
+        for attempt, names, own in looks.had if looks else ():
             step = _step(tree, ticks, place, cid, "", mine, names, looks.documents)
             takes = review.forecast(project, where, held, cid, step, own)
             found.append((attempt, each["words"], names, own.who, takes))

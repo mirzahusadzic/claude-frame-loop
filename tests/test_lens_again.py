@@ -165,12 +165,11 @@ class GivenTests(Again):
         reply = ended("completed", output=[message(json.dumps({"lenses": found}))])
         scene, _ = self.scene(), Router(self, reply)
         self.done(scene, "notes = []\n")
-        self.assertTrue([line for line in self.done(scene, "notes = [1]\n") if words.ONCE["first"] in line])
+        self.assertTrue([line for line in self.done(scene, "notes = [1]\n") if words.ONCE["saw"] in line])
         self.gives(scene)
         self.done(scene, "notes = [1, 2]\n")
         block = self.done(scene, "notes = [1, 2, 3]\n")
-        self.assertTrue([line for line in block if words.ONCE["earlier"] in line], block)
-        self.assertFalse([line for line in block if words.ONCE["first"] in line], block)
+        self.assertTrue([line for line in block if words.ONCE["saw"] in line], block)
 
 
 class ToldTests(Again):

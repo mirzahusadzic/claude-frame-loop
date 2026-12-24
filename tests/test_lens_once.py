@@ -98,6 +98,39 @@ class OnceSpentTests(Once):
         self.assertEqual(self.sent(stand_in), [[FIRST, THIRD]])
         self.assertEqual([each["lenses"] for each in self.kept(scene)], [[FIRST, THIRD]])
 
+    def test_two_lenses_of_one_reviewer_share_it_under_the_lower_of_their_limits(self):
+        scene, stand_in = self.scene(SCOPE, FIRST, THIRD), Router(self)
+        for name, writes, reads in ((FIRST, 32_000, None), (THIRD, 8_000, 64_000)):
+            machine.set_reviewer(scene.where, NAMED, name=name, terms=lens.Terms(True, reads, writes))
+        self.done(scene, "notes = []\n")
+        self.assertEqual(self.sent(stand_in), [[FIRST, THIRD]])
+        self.assertEqual(stand_in.asked[0][2]["max_output_tokens"], 8_000)
+
+    def test_a_lens_given_to_another_reviewer_after_its_look_is_not_looked_at_again(self):
+        scene, stand_in = self.scene(), Router(self)
+        self.done(scene, "notes = []\n")
+        machine.set_reviewer(scene.where, OTHER, name=FIRST, terms=ONCE)
+        block = self.done(scene, "notes = [1]\n")
+        self.assertEqual((len(stand_in.asked), len(scene.calls())), (1, 2))  # each version's rows alone
+        self.assertIn(f"◦ {FIRST} saw an earlier version only · {MODEL} at high", block)
+
+    def test_a_reviewer_that_was_at_a_step_never_gets_its_mend_for_another_lens(self):
+        scene, stand_in = self.scene(SCOPE, FIRST, THIRD), Router(self)
+        self.done(scene, "notes = []\n")
+        machine.set_reviewer(scene.where, OTHER, name=FIRST, terms=ONCE)
+        machine.set_reviewer(scene.where, NAMED, name=THIRD, terms=ONCE)
+        block = self.done(scene, "notes = [1]\n")
+        self.assertEqual((len(stand_in.asked), len(scene.calls())), (1, 2))
+        self.assertIn(f"◦ {THIRD} not asked · {words.ONCE['had']} · {MODEL} at high", block)
+
+    def test_a_lens_nobody_looked_for_is_asked_beside_one_that_had_its_look(self):
+        scene, stand_in = self.scene(SCOPE, FIRST, THIRD), Router(self)
+        self.done(scene, "notes = []\n")
+        for name in (FIRST, THIRD):
+            machine.set_reviewer(scene.where, OTHER, name=name, terms=ONCE)
+        self.done(scene, "notes = [1]\n")
+        self.assertEqual((len(stand_in.asked), [each["lenses"] for each in self.kept(scene)]), (1, [[FIRST], [THIRD]]))
+
     def test_another_step_has_an_attempt_of_its_own(self):
         from reviewed import FINDS
 

@@ -600,7 +600,6 @@ each command has to hold first
 not asked
 its reviewer was asked about this step before
 asked once and gave no answer
-saw the first version only
 saw an earlier version only
 version {version}
 ````
@@ -634,6 +633,18 @@ one more attempt
 at the next turn's end its step passes
 a new record
 no attempt by that name
+````
+
+### Names: the recipes of who reviews
+
+````text
+everyday · Astra reviews, and every lens goes with it
+sensitive data · Opus reviews, and Cyber looks at security once per step
+infrastructure · Astra reviews, and Opus looks at concurrency and failures once per step
+economy · Flash reviews, and every lens goes in its call
+pre-release · Astra reviews, Cyber and Opus look once at security and failures, each limited
+recipe
+no {models} at the router
 ````
 
 ### Names: what each lens looks for

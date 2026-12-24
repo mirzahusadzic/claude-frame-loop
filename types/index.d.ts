@@ -138,8 +138,11 @@ export type Answer = { to: string; at: number; root: string; folder: string }
 export type Choice = { model: string; who: string; said: string; efforts: string[]; priced: boolean }
 // One limit, by the name the verb takes: what it is of, the words for none, and each amount to pick, alone and in a line.
 export type Limit = { name: string; asked: string; none: string; offers: { value: string; said: string; whole: string }[] }
+// An arrangement of who reviews to fill in: what it does, or what of it the router does not serve, `needs`; and who it
+// gives each check it says anything of, every other lens going with the plan's rows.
+export type Recipe = { name: string; said: string; needs: string; sets: { name: string; model: string; effort: string; often: string; limits: Record<string, string> }[] }
 export type Offer = {
-  router: string; at: string; often: Record<string, string>; limits: Limit[]
+  router: string; at: string; often: Record<string, string>; limits: Limit[]; recipe: string; recipes: Recipe[]
   same: Choice; choices: Choice[]; lenses: Look[]; of: string; refused: string
 }
 // A lens in the settings pane: who reviews it now, by name and as the Python side says it whole, and as the verb takes it

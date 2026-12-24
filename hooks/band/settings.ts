@@ -1,7 +1,7 @@
 // The settings pane: who reviews the person's steps, the plan's rows and each lens, and who they may pick, with nothing
 // written before Save. Pure, as the picker is: what the verb answered in, what is drawn and the words for the person's
 // own hand out.
-import type { Choice, Limit, Look, Offer } from '../../types'
+import type { Choice, Limit, Look, Offer, Recipe } from '../../types'
 import { cells, padTo } from './cells'
 import { list, obj, parsed, str, type Ran } from './frameloop'
 import { LABELS } from './labels'
@@ -16,9 +16,9 @@ export const ONCE = 'once' // or once a step, as the verb takes it after the rev
 export const NONE = '-' // no limit: a value of its list, and no amount
 const MONEY = 'usd' // the limit only a reviewer takes whose price bounds what a call costs
 const LIST_CELLS = 4 // what the host draws around the row its list shows: a margin, and the mark of the list
-export type Pick = { of: string } | { model: string } | { effort: string } | { often: string } | { limit: string; to: string }
+export type Pick = { of: string } | { model: string } | { effort: string } | { often: string } | { limit: string; to: string } | { recipe: string }
 const NOBODY: Choice = { model: '', who: '', said: '', efforts: [], priced: false }
-export const UNASKED: Offer = { router: '', at: '', same: NOBODY, often: {}, limits: [], choices: [], lenses: [], of: SCOPE, refused: '' }
+export const UNASKED: Offer = { router: '', at: '', same: NOBODY, often: {}, limits: [], recipe: '', recipes: [], choices: [], lenses: [], of: SCOPE, refused: '' }
 export type Option = { value: string; label: string }
 
 const modelOf = (x: unknown): string => (x === null ? SESSION : typeof x === 'string' ? x : '')
@@ -30,6 +30,13 @@ const limitOf = (x: unknown): Limit => {
   const l = obj(x)
   const offers = list(l.offers).map(obj).map(o => ({ value: str(o.value), said: str(o.said), whole: str(o.whole) }))
   return { name: str(l.name), asked: str(l.asked), none: str(l.none), offers: offers.filter(o => o.value) }
+}
+const amount = (x: unknown): string => (typeof x === 'number' ? `${x}` : '')
+const amountsOf = (s: Offer, l: Record<string, unknown>) => Object.fromEntries(s.limits.map(({ name }) => [name, amount(l[name])]))
+const recipeOf = (s: Offer) => (x: unknown): Recipe => {
+  const r = obj(x)
+  const sets = list(r.sets).map(obj).map(l => ({ name: str(l.name), model: modelOf(l.model), effort: str(l.effort) || LEFT, often: l.once === true ? ONCE : EVERY, limits: amountsOf(s, l) }))
+  return { name: str(r.name), said: str(r.said), needs: str(r.needs), sets }
 }
 const lookOf = (s: Offer): Look | undefined => s.lenses.find(l => l.name === s.of)
 // What the lists offer the lens shown: every reviewer, and for a lens beside Scope to go with the plan's rows first.
@@ -62,19 +69,34 @@ export const settingsOf = (ran: Ran): Offer | null => {
   for (const l of list(said.lenses).map(obj)) {
     const now = typeof l.reviewer === 'object' && l.reviewer ? obj(l.reviewer) : { model: modelOf(l.reviewer) }
     const [model, effort] = [modelOf(now.model), str(now.effort) || LEFT]
-    const limits = Object.fromEntries(s.limits.map(({ name }) => [name, typeof l[name] === 'number' ? `${l[name]}` : '']))
+    const limits = amountsOf(s, l)
     const look: Look = { name: str(l.name), who: str(l.who), said: str(l.said), was: '', model: '', effort: '', often: l.once === true ? ONCE : EVERY, limits }
     look.was = wordsOf(s, { ...look, model, effort })
     s = picked(picked({ ...s, of: look.name, lenses: [...s.lenses, look] }, { model }), { effort })
   }
-  return { ...s, of: SCOPE }
+  return { ...s, of: SCOPE, recipe: str(said.recipe), recipes: list(said.recipes).map(recipeOf(s)).filter(r => r.name) }
 }
+// A recipe filled in, on screen alone: each check as it says, and every lens it says nothing of with the plan's rows.
+const filled = (s: Offer, r: Recipe): Offer => {
+  const next = s.lenses.reduce((held, l) => {
+    const to = r.sets.find(set => set.name === l.name)
+    const picks: Pick[] = [{ of: l.name }, { model: to?.model ?? SCOPE }, { effort: to?.effort ?? LEFT }, { often: to?.often ?? EVERY },
+      ...s.limits.map(({ name }) => ({ limit: name, to: to?.limits[name] || NONE }))]
+    return picks.reduce(picked, held)
+  }, s)
+  return { ...next, of: s.of, refused: '' }
+}
+const same = (a: Offer, b: Offer): boolean => a.lenses.every((l, n) => wordsOf(a, l) === wordsOf(b, b.lenses[n]!))
 
-// A lens to pick for, or a pick for it in one of the two lists, on screen alone. An effort the model picked does not
+// A lens to pick for, a pick for it in one of the lists, or a recipe for all of them, on screen alone. An effort the model picked does not
 // take is left to the model, how often it is asked and its limits are picked only for a reviewer of its own, and one
 // that cannot be held to an amount of money keeps none of another's.
 export const picked = (s: Offer, to: Pick): Offer => {
   if ('of' in to) return s.lenses.some(l => l.name === to.of) ? { ...s, of: to.of, refused: '' } : s
+  if ('recipe' in to) {
+    const r = s.recipes.find(each => each.name === to.recipe)
+    return !r ? s : r.needs ? { ...s, refused: r.said } : filled(s, r) // one whose reviewer is not there says so alone
+  }
   const mine = lookOf(s)
   if ('limit' in to) {
     const each = limitsOf(s, mine).find(l => l.name === to.limit)
@@ -117,7 +139,8 @@ const rowOf = (s: Offer, l: Look, wide: number): string => {
 // plan's rows; the lists, the second only for a model that is told how hard to think, and only for a lens with a
 // reviewer of its own how often it is asked and each of its limits; the model picked whole, where the host's list has
 // to cut its line in a pane `width` cells wide, since its end says who gets the code and who pays; why the router
-// offers nothing; why the last Save was refused; and the keys that act in every state.
+// offers nothing; the recipes, the one the picks are now shown; why the last Save was refused; and the keys that act in
+// every state.
 export const settingsScreen = (s: Offer, width = Infinity) => {
   const mine = lookOf(s)
   const at = offered(s, mine?.model)
@@ -139,6 +162,9 @@ export const settingsScreen = (s: Offer, width = Infinity) => {
     often: mine?.often,
     limits: limitsOf(s, mine).map(l => ({ name: l.name, asked: shown(l.asked), value: mine!.limits[l.name] || NONE,
       options: [{ value: NONE, label: shown(l.none) }, ...l.offers.map((o): Option => ({ value: o.value, label: shown(o.said) }))] })),
+    asks: shown(s.recipe),
+    recipes: s.recipes.map((r): Option => ({ value: r.name, label: shown(r.said) })),
+    recipe: s.recipes.find(r => !r.needs && same(s, filled(s, r)))?.name,
     saves: saves(s).length > 0,
     refused: shown(answered(s.refused)),
     keys: [[tab, next], [enter, change], [esc, close]].map(key => key.join(' ')).join(' · '),

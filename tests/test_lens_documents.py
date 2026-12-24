@@ -156,7 +156,7 @@ class DocumentsAloneTests(Documents):
         self.step(scene, code=None)
         block = self.step(scene, code=None, page="Keep the key safer.\n")
         self.assertEqual(len(stand_in.asked), 1)
-        self.assertEqual(block, [f"◦ {FIRST} saw the first version only · {MODEL} at high"])
+        self.assertEqual(block, [f"◦ {FIRST} saw an earlier version only · {MODEL} at high"])
 
 
 class DocumentsFoundTests(Documents):

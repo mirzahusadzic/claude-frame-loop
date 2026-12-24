@@ -861,10 +861,18 @@ ONCE = {
     "not": "not asked",
     "had": "its reviewer was asked about this step before",
     "lost": "asked once and gave no answer",
-    "first": "saw the first version only",
-    "earlier": "saw an earlier version only",
+    "saw": "saw an earlier version only",
     "version": "version {version}",
 }
+# The arrangements of who reviews the settings pane can fill in (recipes.RECIPES): each by its name and what it does.
+RECIPES = {
+    "everyday": "everyday · Astra reviews, and every lens goes with it",
+    "sensitive": "sensitive data · Opus reviews, and Cyber looks at security once per step",
+    "infrastructure": "infrastructure · Astra reviews, and Opus looks at concurrency and failures once per step",
+    "economy": "economy · Flash reviews, and every lens goes in its call",
+    "release": "pre-release · Astra reviews, Cyber and Opus look once at security and failures, each limited",
+}
+RECIPE = {"asked": "recipe", "lacks": "no {models} at the router"}
 AGAIN_CHARS = 6  # how much of an attempt's id names it to the person
 # One more attempt of a lens's own reviewer, which the person alone gives (once.give).
 AGAIN = {
@@ -1246,6 +1254,7 @@ TOLD = (
     ("Names: where a reviewer asked once per step stands, and why it was not asked", tuple(ONCE.values())),
     ("Names: what a lens's own reviewer may use, and why it was not asked", tuple(LIMITS.values())),
     ("Names: one more attempt of a reviewer asked once per step", tuple(AGAIN.values())),
+    ("Names: the recipes of who reviews", (*RECIPES.values(), *RECIPE.values())),
     ("Names: what each lens looks for", tuple(LENS_ASKS.values())),
     ("Names: what each lens asks the model that reviews", (*LENSES.values(), LENS_DOCUMENTS)),
     ("Names: what is said where the lenses read documents too", tuple(PAPERS.values())),
@@ -2091,7 +2100,7 @@ def again_unknown() -> str:
     return FAULT.format(thing=AGAIN["verb"], reason=SEP.join([AGAIN["unknown"], AGAIN["how"]]))
 
 
-_LENS_UNREAD = {"why", "waits", "unasked", "first"}  # what an answer holds where the lens read nothing now
+_LENS_UNREAD = {"why", "waits", "unasked", "saw"}  # what an answer holds where the lens read nothing now
 
 
 def lens_read(said: dict) -> bool:
@@ -2102,7 +2111,7 @@ def lens_read(said: dict) -> bool:
 def lens_lines(looked: list) -> list[tuple]:
     """What each lens said, as (its name, what it says, the facts after it), from `looked`, each as (its name, its
     answer, how many files were held back from it): a finding first, in its own words with where it stands; then a
-    lens that read nothing, with why, or that was asked once and saw the first version only; then one that found
+    lens that read nothing, with why, or that was asked once and saw an earlier version only; then one that found
     nothing, only where it has no other line. A lens with a reviewer of its own names it."""
     ranked = sorted(looked, key=lambda each: 0 if "sentence" in each[1] else 1 if _LENS_UNREAD & each[1].keys() else 2)
     found: list = []
@@ -2110,8 +2119,8 @@ def lens_lines(looked: list) -> list[tuple]:
         who = [_lens_by(said["by"])] if "by" in said else []
         held = [*who, *([f"{back} {_many(back, FILE)} {FOUND['withheld']}"] if back else [])]
         if "sentence" in said:
-            first = [said["first"]] if "first" in said else []
-            told = [sentence(said["sentence"]), listed(said["at"]), *first, *held]
+            saw = [said["saw"]] if "saw" in said else []
+            told = [sentence(said["sentence"]), listed(said["at"]), *saw, *held]
             told = [PAPERS["design"], *told] if "design" in said else told
             line = name, told[0], told[1:]
         elif said.get("why") == REVIEW_NO_CODE:
@@ -2120,8 +2129,8 @@ def lens_lines(looked: list) -> list[tuple]:
             line = name, STATE_NOT_REVIEWED, [said["why"], *who]
         elif "waits" in said or "unasked" in said:
             line = name, ONCE["waits" if "waits" in said else "not"], [said.get("waits") or said["unasked"], *who]
-        elif "first" in said:
-            line = name, said["first"], who
+        elif "saw" in said:
+            line = name, said["saw"], who
         elif any(name == each[0] for each in found):
             continue
         else:
@@ -2376,6 +2385,13 @@ def reviewer(named, name: Optional[str] = None, terms=None) -> str:
     if named is None or named == router.AS_SCOPE:
         return REVIEWERS["session" if named is None else "scope"]
     return REVIEWERS["effort"].format(**named._asdict()) if named.effort else named.model
+
+
+def recipe(name: str, lacks: list) -> tuple[str, str]:
+    """A recipe as the settings pane offers it, and what of it the person's router does not serve, or nothing."""
+    needs = RECIPE["lacks"].format(models=listed(lacks)) if lacks else ""
+    said = RECIPES[name]
+    return (SEP.join([said.split(SEP)[0], needs]) if needs else said), needs
 
 
 def terms_said(terms) -> list[str]:

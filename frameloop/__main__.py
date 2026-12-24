@@ -44,6 +44,7 @@ from frameloop import (
     once,
     piece,
     proposal,
+    recipes,
     router,
     steps,
     watch,
@@ -915,7 +916,8 @@ def reviewer_named() -> int:
     """Who reviews as it stands, the plan's rows and each lens offered, and who could, for the settings pane to show:
     the person's own Claude models, the session's among them, then each their router serves, or `router`, why it serves
     none. `same` is the choice that gives a lens back to whoever reviews the rows, `at` how a model and its effort
-    read, and `often` the words for how often a lens's own reviewer is asked."""
+    read, `often` the words for how often a lens's own reviewer is asked, `limits` what it may be held to, and
+    `recipes` the arrangements that may be filled in, `recipe` the word for one."""
     project, refused = _project()
     if refused is not None:
         return _answer({**_named(None), "said": refused}, 1)
@@ -939,7 +941,7 @@ def reviewer_named() -> int:
     said = {"said": lenses[0]["said"], "router": why and words.routed(why), "at": words.REVIEWERS["effort"]}
     said.update(same=_choice(router.AS_SCOPE), choices=[_choice(each, priced) for each in offered], lenses=lenses)
     said.update(often={each: words.REVIEWERS[each] for each in ("asked", "every", lens.ONCE)})
-    said.update(limits=_limits(asked.values()))
+    said.update(limits=_limits(asked.values()), recipe=words.RECIPE["asked"], recipes=recipes.offered(served))
     return _answer({**_named(who[router.ROLE]), **said}, 0)
 
 
