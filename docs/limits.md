@@ -16,8 +16,9 @@ frame-loop has been tried in few places so far.
 - **One machine so far.** Every real session has been on one Mac.
 - **Claude Code, and plans between tools.** This plugin runs in Claude Code. A plan can pass to and from another tool
   that keeps the same frame file, and that road has run for real with one such tool so far.
-- **One reviewer at a time.** One model reviews every piece of a project, and you choose which. Another company's model
-  reviews only through one model router, running on this computer (see [setup](setup.md#a-model-router)).
+- **One reviewer for your rows.** One model reviews the rows of every piece of a project, and you choose which; only a
+  lens can have another. Another company's model reviews only through one model router, running on this computer (see
+  [setup](setup.md#a-model-router)).
 - **A project kept by its path.** Your approvals and its record lie under the project's path, so a project moved or
   renamed starts afresh. They come back if you move it back.
 
@@ -34,6 +35,10 @@ Where frame-loop records and checks, and cannot enforce.
   did not change. What depends on other files is better checked by a command.
 - **One answer.** A row stands on one yes or no, not on several askings. The reviewer is by default the same family of
   model that wrote the code, so it can miss what the agent missed. You can choose one of another family.
+- **A lens reads one piece at a time.** A fault that takes two pieces to see, as a value logged in one and filled with an
+  address in another, is seen by no lens. Nor is one that shows only in code the piece did not change.
+- **A lens can be wrong both ways.** It is a model's judgement, so it can miss a fault or tell one that is none. That is
+  why what it finds fails nothing (see [checking](checking.md#lenses)).
 - **256 KB of code a piece.** A larger change is not sent for review: it is split, or you accept it without one (see
   [proposing](proposing.md#a-piece-too-large-to-review)).
 - **540 seconds a turn's end.** frame-loop gives a turn's end 540 seconds, to fit the 600 Claude Code gives its hook,

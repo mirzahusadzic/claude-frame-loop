@@ -179,29 +179,45 @@ def set_filters(where: Path, on: bool, strict: bool = False, given: Optional[flo
     watch.hand(where, write, strict=strict, answer=FILTERS, given=given)
 
 
-def set_reviewer(where: Path, named, strict: bool = False, given: Optional[float] = None) -> None:
+def set_reviewer(
+    where: Path, named, strict: bool = False, given: Optional[float] = None, name: Optional[str] = None
+) -> None:
     """The model the person named to review (router.Named), or None for the session's own, written only by their own
-    hand; `given` as for the switch."""
+    hand; `given` as for the switch. With `name`, a lens's, who reviews that lens alone, or router.AS_SCOPE for whoever
+    reviews the rows; each other choice of theirs stands as it is."""
     from frameloop import router, watch
 
     def write():
-        write_whole(where / REVIEWER, router.written(named))
+        held = {
+            **reviewers(where),
+            name or router.ROLE: named,
+        }  # read in the lock's hold: no choice made meanwhile goes
+        rows = held.pop(router.ROLE)
+        lenses = {each: said for each, said in held.items() if said != router.AS_SCOPE}
+        write_whole(where / REVIEWER, router.written(rows, lenses))
         return watch.Wrote(None, [REVIEWER])
 
-    watch.hand(where, write, strict=strict, answer=REVIEWER, given=given)
+    watch.hand(where, write, strict=strict, answer=REVIEWER, given=given, of=name)
 
 
-def reviewer(where: Path):
-    """The model the person named to review (router.Named), read as each review is asked, so one they name counts from
-    the next review in any plan: only where the file holds the very bytes their own hand left there. None for the
-    session's own model; and router.DEFAULT where they named none, or another hand wrote the file."""
+def reviewers(where: Path) -> dict:
+    """Who the person named to review (router.Named), by check, as `router.choices` gives them, read as each review is
+    asked, so one they name counts from the next review in any plan: only where the file holds the very bytes their own
+    hand left there. The default alone where they named none, or another hand wrote the file."""
     from frameloop import router
 
     try:
         raw = mine(where, REVIEWER, 4096)
     except (OSError, ValueError, claims.NotPlain, claims.TooLarge):
-        return router.DEFAULT
-    return router.read(raw) if vouched(where, REVIEWER, raw, fresh=True) else router.DEFAULT
+        return {router.ROLE: router.DEFAULT}
+    return router.choices(raw) if vouched(where, REVIEWER, raw, fresh=True) else {router.ROLE: router.DEFAULT}
+
+
+def reviewer(where: Path):
+    """The model the person named to review the plan's rows (router.Named), None for the session's own."""
+    from frameloop import router
+
+    return reviewers(where)[router.ROLE]
 
 
 def set_lenses(where: Path, plan: str, names: tuple, plans) -> None:

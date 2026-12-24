@@ -1,0 +1,119 @@
+// The settings pane's lenses: who reviews each, one picked for each, what Save then writes, and what the picker tells
+// of a lens with a reviewer of its own. Plain data: no host.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { shownOf, type Ran } from '../../hooks/band/frameloop'
+import { LABELS } from '../../hooks/band/labels'
+import { LEFT, picked, refusedOf, savedOf, saves, settingsOf, settingsScreen } from '../../hooks/band/settings'
+import { callsOf, plain, screen } from '../../hooks/band/view'
+import type { Lens, Offer } from '../../types'
+import { PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
+
+const EFFORTS = ['low', 'medium', 'high']
+const ROUTED = 'openrouter/made-up/large'
+const COSTS = 'code to Anthropic · your Claude sign-in pays'
+const choice = (model: string | null, efforts = EFFORTS, costs = COSTS) => {
+  const who = model ?? 'this session’s own model'
+  return { model, who, said: `${who} · ${costs}`, efforts }
+}
+const lens = (name: string, reviewer: unknown, who: string) =>
+  ({ name, reviewer, who, said: `frame-loop: reviewer · ${name === 'scope' ? '' : `${name} · `}${who}` })
+const AS_SCOPE = 'as Scope'
+const answer = (more: object = {}): Ran => ({ exitCode: 0, stderr: '', stdout: JSON.stringify({
+  reviewer: { model: 'opus', effort: 'medium' }, said: 'frame-loop: reviewer · opus at medium', router: null,
+  at: '{model} at {effort}', same: { model: 'scope', who: AS_SCOPE, said: 'as Scope · no call of its own', efforts: [] },
+  choices: [choice('opus'), choice('sonnet'), choice(null, []), choice(ROUTED, EFFORTS, 'code to made-up · your router pays')],
+  lenses: [
+    lens('scope', { model: 'opus', effort: 'medium' }, 'opus at medium'), lens('security', 'scope', AS_SCOPE),
+    lens('concurrency', { model: ROUTED, effort: null }, ROUTED), lens('failures', null, 'this session’s own model'),
+  ], ...more }) })
+const opened = (more: object = {}) => {
+  const s = settingsOf(answer(more))
+  if (!s) throw new Error('not opened')
+  return s
+}
+const rows = (s: Offer) => settingsScreen(s).lenses.map(l => l.text)
+const values = (s: Offer) => settingsScreen(s).models.map(o => o.value)
+
+test('the pane lists each lens with who reviews it, and opens on Scope', () => {
+  const s = opened()
+  assert.deepEqual(rows(s), [
+    `${LABELS.cursor} Scope         opus at medium`,
+    '  Security      as Scope',
+    `  Concurrency   ${ROUTED}`,
+    '  Failures      this session’s own model',
+  ])
+  assert.equal(settingsScreen(s).now, `reviewer · opus at medium · ${LABELS.here}`)
+  assert.deepEqual(values(s), ['opus', 'sonnet', 'session', ROUTED]) // Scope is never as Scope
+})
+
+test('with no lens but Scope there is no list of one', () => {
+  assert.deepEqual(rows(opened({ lenses: [lens('scope', null, 'this session’s own model')] })), [])
+})
+
+test('a lens picked shows who reviews it, and may go back to Scope', () => {
+  const s = picked(opened(), { of: 'security' })
+  const at = settingsScreen(s)
+  assert.equal(at.now, `reviewer · security · as Scope · ${LABELS.here}`)
+  assert.deepEqual([at.model, at.efforts], ['scope', []]) // it thinks as Scope's does
+  assert.deepEqual(at.models[0], { value: 'scope', label: 'as Scope · no call of its own' })
+  assert.deepEqual(rows(s).map(l => l.startsWith(LABELS.cursor)), [false, true, false, false])
+  assert.deepEqual(saves(picked(picked(opened(), { of: 'concurrency' }), { model: 'scope' })), [{ of: 'concurrency', to: 'scope' }])
+  assert.equal(picked(s, { of: 'taste' }), s)
+})
+
+test('each pick stands beside who reviews now until Save, which writes every one of them', () => {
+  let s = picked(picked(picked(opened(), { of: 'security' }), { model: ROUTED }), { effort: 'high' })
+  s = picked(picked(s, { of: 'scope' }), { effort: LEFT })
+  assert.deepEqual(rows(s).slice(0, 2), [
+    `${LABELS.cursor} Scope         opus at medium → opus`,
+    `  Security      as Scope → ${ROUTED} at high`,
+  ])
+  assert.deepEqual(saves(s), [{ of: '', to: 'opus' }, { of: 'security', to: `${ROUTED} high` }])
+  const refused = refusedOf(savedOf(s, '', 'opus'), 'frame-loop: reviewer · refused · lock held')
+  assert.deepEqual(saves(refused), [{ of: 'security', to: `${ROUTED} high` }]) // what is written is not written again
+})
+
+test('with nothing changed Save gives the lens shown as it stands', () => {
+  assert.deepEqual(saves(opened()), [{ of: '', to: 'opus medium' }])
+  assert.deepEqual(saves(picked(opened(), { of: 'failures' })), [{ of: 'failures', to: 'session' }])
+})
+
+test('a reviewer no longer offered stays as it is and leaves the others to pick', () => {
+  const s = opened({ router: 'router not installed', choices: [choice('opus'), choice(null, [])] })
+  assert.ok(rows(s)[2]?.endsWith(ROUTED))
+  const at = picked(s, { of: 'concurrency' })
+  assert.deepEqual([settingsScreen(at).model, settingsScreen(at).saves, saves(at)], [undefined, false, []])
+  assert.deepEqual(saves(picked(at, { model: 'opus' })), [{ of: 'concurrency', to: 'opus' }])
+})
+
+const BY = `${ROUTED} at high · code to made-up · your router pays`
+const LENSES: Lens[] = [
+  { name: 'scope', asks: 'does it do what your plan says', on: true },
+  { name: 'security', asks: 'can it harm, or leak user data', on: true, by: BY },
+  { name: 'failures', asks: 'old data, or stopping halfway', on: false, by: BY },
+]
+const tab = (lenses: Lens[], raw = QUIET_FILE) => {
+  const o = run([{ ...proposed(raw), lenses } as never, { type: 'group', to: 'lenses' }]).state.open!
+  return plain(screen(o, 100, '/home/a/shop', '', false, true)).map(l => l.trim())
+}
+
+test('the picker names who reviews a lens of its own, and counts the calls as they are ticked', () => {
+  const lines = tab(LENSES)
+  const at = lines.findIndex(l => l.includes('Security'))
+  assert.ok(lines[at + 1]?.includes(`${LABELS.reviewer} · ${BY}`), lines.join('\n'))
+  assert.ok(lines.includes('2 model calls for each finished step'), lines.join('\n'))
+  const calls = (...on: [boolean, string?][]) =>
+    callsOf({ lenses: on.map(([on_, by], n) => ({ name: `${n}`, asks: '', on: on_, ...(by ? { by } : {}) })) } as never)
+  assert.equal(calls([true], [true], [false, 'a']), 1) // as Scope, in its call
+  assert.equal(calls([true], [true, 'a'], [true, 'a']), 2) // one reviewer, one call
+  assert.equal(calls([true], [true, 'a'], [true, 'b']), 3)
+  assert.equal(calls([false], [true, 'a']), 1) // with Scope off nobody else is asked
+})
+
+test('`show` tells the picker who reviews a lens, only where it has one of its own', () => {
+  const lenses = [{ name: 'scope', asks: 'a', on: true, by: null }, { name: 'security', asks: 'b', on: false, by: BY }]
+  const said = { exitCode: 0, stderr: '', stdout: JSON.stringify({ proposal: PIECES_FILE, shown: 'a', check: 'on', lenses }) }
+  assert.deepEqual(shownOf(said, '1')?.lenses, [{ name: 'scope', asks: 'a', on: true }, { name: 'security', asks: 'b', on: false, by: BY }])
+})

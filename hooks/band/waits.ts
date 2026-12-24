@@ -1,6 +1,7 @@
 // The person's own answer, kept until it is written. While a tool call, a check's command or the watch's lock keeps the
 // person's hand from writing, their on, off or filters answer is asked again after each pause until it lands, so none
-// is refused or lost. The newest of theirs by a verb stands alone: one that still waits as they answer again is let go.
+// is refused or lost. The newest of theirs by a verb stands alone, a lens's reviewer by the verb and the lens: one that
+// still waits as they answer again is let go.
 import { waitFor, type Ran } from './frameloop'
 
 const newest = new Map<string, number>()

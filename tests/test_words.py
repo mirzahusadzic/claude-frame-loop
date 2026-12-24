@@ -393,6 +393,10 @@ ADVICE_LISTS = {
 FACT_EXCEPTIONS = {
     "FILTERS_UNTRUSTED": "the person's one way to act: the command, and where to find it",
 }
+# And a name that holds a word of the rule's and explains nothing, by itself.
+FACT_NAMES = {
+    words.REVIEWERS["scope"]: "who reviews a lens with no reviewer of its own: whoever reviews the plan's rows",
+}
 
 
 def breaks(said: str) -> list:
@@ -410,7 +414,7 @@ class FactsTests(unittest.TestCase):
     someone sees, here, with its reason."""
 
     def test_what_is_said_after_an_act_and_every_list_of_names_tells_facts_alone(self):
-        excepted = {getattr(words, name) for name in FACT_EXCEPTIONS}
+        excepted = {getattr(words, name) for name in FACT_EXCEPTIONS} | set(FACT_NAMES)
         held = [
             (title, said)
             for title, told in words.TOLD

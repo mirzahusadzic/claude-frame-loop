@@ -23,7 +23,8 @@ OWN = re.compile(r"opus|sonnet|fable|haiku|claude-[a-z0-9][a-z0-9.-]*")  # a Cla
 OWN_EFFORTS = EFFORTS[2:]  # and how hard Claude Code lets one think
 OFFERED = ("opus", "sonnet", "fable")  # the ones the settings pane offers
 KEPT_OFF = ("endpoint", "provider-terms")  # what the router says of a model the data policy keeps from training
-ROLE = "review"  # the check a choice of a reviewer is kept under, so another check can have one of its own
+ROLE = "review"  # the check a choice of a reviewer is kept under: the plan's own rows, and a lens under its name
+AS_SCOPE = "scope"  # who reviews a lens until the person gives it another: whoever reviews the rows, in one call
 TOKEN = re.compile(r"CODEX_ROUTER_TOKEN=([a-f0-9]{64})")  # the one line of it read: the others hold providers' keys
 CALL_SECONDS = 120  # one call's own bound, or the turn's time left where that is shorter
 READY_SECONDS = 3  # what the router, on this computer, has to say that it is there
@@ -79,17 +80,27 @@ def maker(model: str) -> Optional[str]:
     return (found[1] or found[2]) if found else None
 
 
-def written(named: Optional[Named]) -> str:
-    """The text a choice is kept as: the model named to review, or null for the session's own."""
-    return json.dumps({ROLE: named._asdict() if named else None}, indent=1) + "\n"
+def written(named: Optional[Named], lenses: Optional[dict] = None) -> str:
+    """The text the choices are kept as: the model named to review, or null for the session's own, and so for each lens
+    of `lenses`, those with a reviewer of their own."""
+    held = {ROLE: named, **(lenses or {})}
+    return json.dumps({check: each._asdict() if each else None for check, each in held.items()}, indent=1) + "\n"
+
+
+def choices(raw: bytes) -> dict:
+    """Who reviews by a kept text, by check, None for the session's own model: the plan's rows always, by the default
+    where it names nobody for them, and each lens with a reviewer of its own. One in no form chooses nothing."""
+    found = {ROLE: DEFAULT}
+    for check, said in _event(raw).items():
+        named = chosen(said.get("model"), said.get("effort")) if isinstance(said, dict) else None
+        if named or said is None:
+            found[check] = named
+    return found
 
 
 def read(raw: bytes) -> Optional[Named]:
-    """The choice a kept text holds, None for the session's own model; a text in no form chooses nothing."""
-    held = _event(raw).get(ROLE, DEFAULT)
-    if held is None:
-        return None
-    return (chosen(held.get("model"), held.get("effort")) if isinstance(held, dict) else None) or DEFAULT
+    """The choice a kept text holds for the plan's rows, None for the session's own model."""
+    return choices(raw)[ROLE]
 
 
 def token(home: Path) -> Optional[str]:

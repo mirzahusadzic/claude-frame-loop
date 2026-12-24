@@ -8,8 +8,8 @@ of every other hand, and what it never sends anywhere.
 
 ### Your word
 
-What you approve, whether the check is on and who reviews are your word. frame-loop keeps them in your machine folder,
-never in the project: your ticks in `approved.json`, the check's switch in `switch`, and your reviewer in `reviewer`.
+What you approve, whether the check is on, the lenses you tick and who reviews are your word. frame-loop keeps them in
+your machine folder, never in the project, as `approved.json`, `switch`, `lenses` and `reviewer`.
 
 - <a id="n29"></a>**Your ticks and your switch are written only by your own hand.** The picker's approval and
   `/frame-loop on` or `off` set your word, as does `hooks/hand.sh` where you run it yourself, and no hook ever does.
@@ -18,6 +18,8 @@ never in the project: your ticks in `approved.json`, the check's switch in `swit
   answer then waits for it to end.
 - **Your reviewer, by the same hand.** Only Save in the settings pane, or `hooks/hand.sh` where you run it yourself,
   chooses who reviews. One another hand wrote is told and counts for nothing, so Opus on your own sign-in reviews.
+- **Your lenses, with your approval.** The lenses you tick are kept as you approve a plan, and are in no frame file, so
+  no pull ticks one. Where another hand wrote them, or the plan was approved elsewhere, a review looks for Scope alone.
 - **When a write counts.** A write made between calls counts from your next prompt, or at once where no turn is under
   way.
 - **What it cannot stop.** frame-loop cannot stop a program running as you from writing as you: a process the agent or
@@ -111,6 +113,10 @@ one model: earlier releases kept the two apart, and this one does not.
 - **What the reviewer is sent.** For each finished piece, its words, its rows in the words you approved, and the code
   the piece itself changed. That code goes with its files' names, its comments and the function around each change, or a
   few lines where that is long.
+- **What a lens adds.** Its question goes with the same text, and nothing more of your project. A piece its commands
+  alone show is sent too once you tick a lens beside Scope, with those commands in the words you approved.
+- **A lens with a reviewer of its own** sends that same text to that reviewer as well. So your code can reach a second
+  company, where you pick a model of your router's for a lens alone.
 - **What Claude Code adds.** Each review by Claude also carries a few lines of Claude Code's own: the folder it runs in, your
   system and shell, the model and the date. That folder is frame-loop's own, and its path holds the names of your user
   account and of your project's folder.
@@ -131,6 +137,7 @@ one model: earlier releases kept the two apart, and this one does not.
   provider's own terms, and frame-loop checks neither.
 - **A Claude model on your own API key** goes to Anthropic alone, and never to another provider where that key fails.
 - **Where your router's model gives no answer,** Claude reviews in its place. So the same change may reach both companies.
+  For a lens with a reviewer of its own nobody stands in.
 - **The router's token.** frame-loop takes that one line from the router's own file, sends it to the router alone, and
   neither shows nor keeps it. The providers' keys beside it are never taken.
 - <a id="n36"></a>**What looks like a secret is cut out before anything leaves.** Before the reviewer sees anything,

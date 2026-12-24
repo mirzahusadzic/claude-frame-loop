@@ -5,6 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
 import time
+import unittest
 from pathlib import Path
 
 from reviewed import KEEPS, LISTED, SORTED
@@ -140,3 +141,7 @@ class LensRequestTests(Asked):
     def test_a_row_that_something_stays_as_it_is_needs_no_changed_line(self):
         self.assertIn("stays as it is can be met without a changed line", words.REVIEW_INSTRUCTION)
         self.assertNotIn("stays as it is", review.request(KEEPS, ROWS, PATCH, ALL, False)["instructions"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -39,6 +39,8 @@ one. It still runs the commands you approve and the Git filters you trust.
   passes when it ran here and ended well.
 - **The check.** With the check on, one fresh call to your own Claude reads each finished piece's code change beside its
   rows. It answers yes or no for each row, with one sentence and the changed lines it rests on.
+- **Lenses.** Tick what else that review looks for as you approve a plan: security, concurrency, or what is lost when
+  something fails. What a lens finds is told and fails nothing ([lenses](docs/checking.md#lenses)).
 - **Back in the same turn.** What a check finds not holding goes back to the agent in the same turn
   ([back to the agent](docs/checking.md#n22)). You read the outcome in one small block.
 - **Other hands told.** A change another hand makes to the files frame-loop decides by is told, and your word is put
@@ -98,7 +100,7 @@ The check is off in a project until you switch it on there. The switch is yours:
 | --- | --- |
 | `/frame-loop on` | Switches the check on for this project. |
 | `/frame-loop off` | Switches it off: nothing is read, and nothing is sent to a model. |
-| `/frame-loop settings` | Opens a pane where you choose who reviews: Opus until you do. |
+| `/frame-loop settings` | Opens a pane where you choose who reviews, and who reads each lens: Opus until you do. |
 | `/frame-loop` | Shows where things stand, and brings back a picker you closed or one that waits. |
 
 With the check off, the picker still opens and you still approve plans. Your commands and path rules still run, but
@@ -113,7 +115,7 @@ piece's words, its rows and its changed code, cut of anything that looks like a 
 and the change (see [trust](docs/trust.md#what-leaves-your-machine)).
 
 You can choose another reviewer, as a model your own router serves. Its provider then gets that text instead, on your
-router's account (see [setup](docs/setup.md#who-reviews)).
+router's account (see [setup](docs/setup.md#who-reviews)). A lens you give a reviewer of its own sends it there as well.
 
 What frame-loop cannot promise:
 

@@ -5,6 +5,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
 import json
 import unittest
+from unittest import mock
 
 from reviewed import (
     FINDS,
@@ -23,7 +24,7 @@ from reviewed import (
 )
 from scene import by_command, declared, entry, lay, on_item
 
-from frameloop import hooks, ledger, lens, machine, proposal, recoil, words
+from frameloop import hooks, ledger, lens, machine, proposal, recoil, review, words
 
 FIRST, SECOND = lens.OFFERED[:2]
 SCOPE = lens.SCOPE
@@ -151,6 +152,14 @@ class LensGivenTests(unittest.TestCase):
         acts = "\n".join(f"{state} → {act}" for state, act in words.NEXT_ACTS)
         self.assertIn("◦ a lens, «what it found»", acts)
 
+    def test_a_true_finding_whose_mend_asks_for_more_is_left_to_the_person(self):
+        way = dict(words.NEXT_ACTS)["◦ a lens, «what it found»"]
+        mend, leave = way.split("; where ", 1)
+        self.assertIn("within what was asked", mend)  # a finding never widens the work by itself
+        self.assertIn("declare the piece done again", mend)
+        self.assertIn("more than was asked", leave)
+        self.assertIn("the person decides", leave)
+
 
 class LensUnreadTests(unittest.TestCase):
     """A lens says when it read nothing, or not all."""
@@ -192,6 +201,43 @@ class LensUnreadTests(unittest.TestCase):
         out, block = ends(scene)
         self.assertEqual(lines(block), [f"◦ {FIRST} not reviewed · {words.REVIEW_UNANSWERED}"])
         self.assertEqual((states(scene)[KEEPS], "decision" in out), ("fulfilled", False))
+
+    def test_a_lens_that_gave_no_answer_is_asked_again_at_the_steps_next_done(self):
+        scene = ticked(self, SCOPE, FIRST, SECOND)
+        unfit = {"lines": [99], "sentence": SENTENCE}
+        answers(scene, answer(YES, **{FIRST: unfit, SECOND: NOTHING}), answer(**{FIRST: FOUND}))
+        work(scene, KEEPS, "notes = []\n")
+        ends(scene)
+        ends(scene)
+        self.assertEqual(len(scene.calls()), 1)  # a turn's end with no done asks nothing
+        scene.done(KEEPS)
+        self.assertEqual(lines(ends(scene)[1]), [f"◦ {FIRST} «{SENTENCE}» · keep.py:1"])
+        again = json.loads(scene.calls()[1]["stdin"])
+        self.assertEqual(([each["id"] for each in again["lenses"]], "items" in again), ([FIRST], False))
+        self.assertEqual(states(scene)[KEEPS], "fulfilled")
+        scene.done(KEEPS)
+        ends(scene)
+        self.assertEqual(len(scene.calls()), 2)  # and once it answered, it is asked no more
+
+    def test_a_lens_ticked_after_the_review_asks_nothing_of_the_step_as_it_stands(self):
+        scene = ticked(self, SCOPE)
+        answers(scene, "yes")
+        work(scene, KEEPS, "notes = []\n")
+        ends(scene)
+        tick(scene, SCOPE, FIRST)
+        scene.done(KEEPS)
+        ends(scene)
+        self.assertEqual(len(scene.calls()), 1)
+
+    def test_a_step_too_large_to_review_asks_no_lens_again(self):
+        scene = ticked(self, SCOPE, FIRST)
+        with mock.patch.object(review, "LIMIT_BYTES", 10):
+            work(scene, KEEPS, "notes = []\n")
+            ends(scene)
+            scene.done(KEEPS)
+            with mock.patch.object(review, "step", side_effect=AssertionError("asked again")):
+                ends(scene)
+        self.assertEqual((scene.calls(), states(scene)[KEEPS]), ([], "open"))
 
     def test_a_review_that_failed_is_told_once_by_its_step(self):
         scene = ticked(self, SCOPE, FIRST)

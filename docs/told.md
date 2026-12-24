@@ -90,7 +90,7 @@ frame-loop · next acts
   not read, no review kept → declare the piece done again
   not read, next turn's end → nothing: it is reviewed at the next turn's end
   not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again
-  ◦ a lens, «what it found» → nothing failed: where it is right, mend it under that piece's carry and declare the piece done again; where it is not, say why in a sentence and leave it
+  ◦ a lens, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that piece's carry and declare the piece done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
   frame file, left out → mend the file by the rule named
   not as approved → propose the plan again
@@ -557,7 +557,7 @@ code to Anthropic · your Claude sign-in pays
 code to {who} · your router pays
 on
 off
-usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> [--lenses <names>] | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [session|<model> [<effort>] [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
+usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> [--lenses <names>] | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [<lens>] [scope|session|<model> [<effort>] [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
 frame-loop: approvals and switch · kept by an earlier release · start afresh · check off
 ````
 
@@ -583,6 +583,8 @@ this session's own model
 {model} at {effort}
 {who} in place of {named} · {why} · set in /frame-loop settings
 the provider the router picks
+as Scope
+no call of its own
 ````
 
 ### Names: what each lens looks for

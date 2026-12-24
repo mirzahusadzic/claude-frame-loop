@@ -12,7 +12,7 @@ import json
 import re
 from typing import NamedTuple, Optional
 
-from frameloop import words
+from frameloop import router, words
 
 SCOPE = "scope"  # the review of the plan's own rows, a tick like the others
 NAMES = tuple(words.LENSES)  # every other lens, in the order they are asked and told
@@ -80,6 +80,20 @@ def _offered(names) -> tuple:
 def asked(names) -> list[dict]:
     """The lenses ticked as a review is asked them, in their own order."""
     return [{"id": name, "question": words.LENSES[name]} for name in NAMES if name in names]
+
+
+def own(choices: dict) -> dict:
+    """The lenses with a reviewer of their own, of who reviews each check: none given the one that reviews the rows,
+    since it goes with them."""
+    return {name: named for name, named in choices.items() if name in NAMES and named != choices[router.ROLE]}
+
+
+def apart(names, choices: dict) -> tuple:
+    """The lenses asked, each with a reviewer of its own in a call of that reviewer's, as (who, the lenses), so those
+    with one reviewer share it."""
+    theirs = own(choices)
+    held = [(name, theirs[name]) for name in names if name in theirs]
+    return tuple((who, tuple(name for name, each in held if each == who)) for who in dict.fromkeys(e for _, e in held))
 
 
 def form(names) -> dict:

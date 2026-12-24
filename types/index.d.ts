@@ -54,8 +54,9 @@ export type Proposal = {
 // The picker's groups, which 1 to 5 move between: what the person must answer and take on, the work, what was found,
 // the checks, and the lenses.
 export type Group = 'decide' | 'work' | 'found' | 'checks' | 'lenses'
-// What a review may look for, by its name: the question it asks, and whether the person ticked it.
-export type Lens = { name: string; asks: string; on: boolean }
+// What a review may look for, by its name: the question it asks, whether the person ticked it, and who reviews it, who
+// gets the code and who pays, where it has a reviewer of its own and so takes a call more.
+export type Lens = { name: string; asks: string; on: boolean; by?: string }
 export type Open = {
   id: string
   proposal: Proposal
@@ -122,15 +123,20 @@ export type Seat = { id: string; seat: '' | 'shown' | 'unheld' | 'undrawn' | 'aw
 // The prompt the band gave for the person's request, by session and that request: the digest `propose` answered.
 export type Laid = { session: string; asked: string; laid: string }
 
-// The person's own on, off, filters or reviewer answers that wait to be written, by their verb: the newest of each, when it was
-// given, and the project it was typed in, by its root and its machine folder.
+// The person's own on, off, filters or reviewer answers that wait to be written, by their verb, a lens's reviewer by the
+// verb and the lens: the newest of each, when it was given, and the project it was typed in, by its root and its machine
+// folder.
 export type Answer = { to: string; at: number; root: string; folder: string }
 
-// The settings pane as the person has it open: who reviews now, as the Python side says it; why their router offers
-// nothing, '' where it does; each model they may pick, `session` the session's own, with what it says of itself and how
-// hard it may be told to think; the model and the effort picked, on screen alone until Save; and why Save was refused.
-export type Choice = { model: string; said: string; efforts: string[] }
-export type Offer = { now: string; router: string; choices: Choice[]; model: string; effort: string; refused: string }
+// The settings pane as the person has it open: why their router offers nothing, '' where it does; each model they may
+// pick, `session` the session's own, by its name, with what it says of itself and how hard it may be told to think;
+// `same`, the choice a lens has beside them, to go with the plan's rows; `at`, how a model and its effort read; each lens
+// of `lenses`, `scope` the plan's rows, the first; `of`, the lens whose reviewer the lists pick; and why Save was refused.
+export type Choice = { model: string; who: string; said: string; efforts: string[] }
+export type Offer = { router: string; at: string; same: Choice; choices: Choice[]; lenses: Look[]; of: string; refused: string }
+// A lens in the settings pane: who reviews it now, by name and as the Python side says it whole, and as the verb takes it
+// under `was`; and the model and the effort picked for it, on screen alone until Save.
+export type Look = { name: string; who: string; said: string; was: string; model: string; effort: string }
 
 declare module 'claude-code' {
   interface PluginState {

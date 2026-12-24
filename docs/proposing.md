@@ -195,6 +195,7 @@ Where you chose who reviews, the line under the header names the model, who gets
 | **Work** | Your tasks, each numbered, and under each the pieces of work that rest on it, in the order they are built. |
 | **Found** | What the agent found in the project, each with the files it names. |
 | **Checks** | Each command, contract and rule that paths stay untouched. |
+| **Lenses** | What the review of each finished piece looks for, each with a tick of yours. |
 
 - **Where it opens.** On Decide where there is anything to answer; where there is not, on Work with the cursor on OK
   under your tasks, so you see them and one enter builds. A group that holds nothing is left out of the bar.
@@ -221,12 +222,31 @@ The keys, while the pane holds the keyboard:
 | `n` | Marks the row under the cursor No: any task, piece, question or check, but not what was found. |
 | `enter` | Opens a line under the row. Enter on the empty line confirms a row under review, and words there are your change to the row. |
 | `o` | Approves the plan once nothing is left to review, from any group, as enter on OK, build it does. |
-| `1` to `4` | Shows a group, the cursor on its first row to answer. |
+| `1` to `5` | Shows a group, the cursor on its first row to answer. |
+| `space` | In Lenses, ticks or unticks the lens under the cursor. In any other group it is a word you begin at the prompt. |
 | `d` | Shows the row's details: a piece's parts, and a check's command. |
 | `tab`, shift+tab, the arrows | Move between the group's rows and OK, round again at either end. |
 | `pgup`, `pgdn` | Move a page. |
 | `h` | Lists the keys. |
 | `esc` | Closes a typed line, the help or a row's details first; from the list, closes the picker for now with nothing approved, and `/frame-loop` reopens it as you left it. |
+
+#### What a review looks for
+
+The last group, Lenses, holds what the review of each finished piece looks for. Scope, the review of your plan's own
+rows, is ticked at first. Beside it stand Security, Concurrency and Failures, each with its question (see
+[checking](checking.md#lenses)).
+
+- **`space` ticks one,** as enter or a press does. One always stays ticked, since `/frame-loop off` is what stops every
+  review.
+- **They ask nothing of you.** No lens needs a yes or keeps OK waiting, and OK keeps the ticks with your approval.
+- **What they cost** stands under them, as «2 model calls for each finished step». Who makes each call, and when a lens
+  adds one, is yours to set (see [setup](setup.md#a-reviewer-for-each-lens)).
+- **Your next plan** opens with Scope, and with the other lenses as you left them last. A plan laid out again opens with
+  its own ticks, so that is how you change them once a plan is approved.
+- **They count from the next review.** A piece already reviewed is not read again for a lens you tick later, until its
+  work changes and it is declared done again.
+- **Where there is nothing to tick.** The picker shows no Lenses where you only close rows, change one check or take on
+  a plan approved elsewhere.
 
 #### Questions about the plan itself
 

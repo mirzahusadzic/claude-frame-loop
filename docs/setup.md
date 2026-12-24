@@ -84,6 +84,20 @@ press Save.
   name that one, or your sign-in lacks it too, your own default does.
 - **Which Opus.** frame-loop asks for `opus`, and Claude Code decides which version that is.
 
+#### A reviewer for each lens
+
+Each [lens](checking.md#lenses) is read by whoever reviews your rows, in the same call, until you give it a reviewer of
+its own. `/frame-loop settings` lists the lenses above the models. Pick a lens, then who reviews it, and Save writes
+every reviewer you changed.
+
+- **«as Scope»** is where each lens starts. Pick it again to give a lens back to the reviewer of your rows.
+- **One more call for each other reviewer.** Lenses given the same one share its call. The picker names who reviews such
+  a lens, and says how many calls a finished piece takes, before you approve.
+- **Nobody stands in for it.** Where a lens's own reviewer gives no answer, that lens reads "not reviewed" with the
+  reason, and your rows are not touched by it.
+- **Kept for the project,** as the reviewer of your rows is, and in every plan. It is asked only where its lens is
+  ticked.
+
 #### A model router
 
 A router is optional. It lets a model of another company review, or a Claude model on an API key of your own. frame-loop
@@ -109,6 +123,9 @@ router's account where you picked one of its models.
   your session's model would. Pick that model in the pane to spend less.
 - **Two calls at most for one model.** A call that fails, or gives no yes or no for every row, is made once more. Where
   Claude is then asked in place of the reviewer you chose, it has two calls as well.
+- **A lens adds no call** while the reviewer of your rows reads it, though each call then takes a little more. Each other
+  reviewer you gave a lens makes one call more for a piece, two at most.
+- **A piece its commands alone show** takes no call, until you tick a lens beside Scope.
 - **A task takes no call of its own.** It stands by the pieces under it.
 - **Told after.** After each check, the turn's line and the band tell what it spent (see [checking](checking.md#n27)).
 - **Nothing while it is off.** The check is off until you turn it on, and with it off no model is called.
@@ -145,6 +162,8 @@ list --json` gives the plugin's folder as its `installPath`.
 - **`hooks/hand.sh reviewer <model> <effort>`** names who reviews, as Save does in the pane, also a Claude model the
   pane does not list, as `claude-opus-5-6`. `reviewer session` picks your session's own model, and `reviewer` alone
   prints who reviews now and who could.
+- **`hooks/hand.sh reviewer <lens> <model> <effort>`** does the same for one lens, as `reviewer security opus high`.
+  `reviewer security scope` gives it back to the reviewer of your rows.
 - **`hooks/hand.sh where`** names the project's machine folder.
 - **Approving and switching are the picker's and `/frame-loop`'s.** `hooks/hand.sh approve` and `switch`, which the
   band calls, write them too where you run them yourself, outside a call; frame-loop puts back a write of your ticks

@@ -395,8 +395,9 @@ NEXT_ACTS = (
     ("not reviewed, <why>", "nothing: it never passed, and holds nothing; its next done asks again"),
     (
         "◦ a lens, «what it found»",
-        "nothing failed: where it is right, mend it under that piece's carry and declare the piece done again; where "
-        "it is not, say why in a sentence and leave it",
+        "nothing failed: where it is right and its mend small and within what was asked, mend it under that piece's "
+        "carry and declare the piece done again; where it is not right, or its mend would take more than was asked, "
+        "change nothing for it and tell the person why, as the person decides",
     ),
     (
         "open, past the KB limit",
@@ -844,6 +845,8 @@ REVIEWERS = {
     "effort": "{model} at {effort}",
     "instead": "{who} in place of {named} · {why} · set in /frame-loop settings",
     "sent": "the provider the router picks",
+    "scope": "as Scope",
+    "alone": "no call of its own",
 }
 REVIEWER_OWN = "code to Anthropic · your Claude sign-in pays"
 REVIEWER_ROUTED = "code to {who} · your router pays"
@@ -855,7 +858,7 @@ USAGE = (
     "usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 "
     "--shown <digest> [--lenses <names>] "
     "| show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] "
-    "| reviewer [session|<model> [<effort>] [--given <seconds>]] | status | where "
+    "| reviewer [<lens>] [scope|session|<model> [<effort>] [--given <seconds>]] | status | where "
     "| line <session id> "
     "| look [--session <id> --waiting <ids>] | contract check|canon <frame file>"
 )
@@ -1983,23 +1986,32 @@ def pieces_block(
 def lens_lines(looked: list) -> list[tuple]:
     """What each lens said, as (its name, what it says, the facts after it), from `looked`, each as (its name, its
     answer, how many files were held back from it): a finding first, in its own words with where it stands; then a
-    lens that read nothing, with why; then one that found nothing, only where it has no other line."""
+    lens that read nothing, with why; then one that found nothing, only where it has no other line. A lens with a
+    reviewer of its own names it."""
     ranked = sorted(looked, key=lambda each: 0 if "sentence" in each[1] else 1 if "why" in each[1] else 2)
     found: list = []
     for name, said, back in ranked:
-        held = [f"{back} {_many(back, FILE)} {FOUND['withheld']}"] if back else []
+        who = [_lens_by(said["by"])] if "by" in said else []
+        held = [*who, *([f"{back} {_many(back, FILE)} {FOUND['withheld']}"] if back else [])]
         if "sentence" in said:
             line = name, sentence(said["sentence"]), [listed(said["at"]), *held]
         elif said.get("why") == REVIEW_NO_CODE:
             line = name, REVIEW_NO_CODE, []
         elif "why" in said:
-            line = name, STATE_NOT_REVIEWED, [said["why"]]
+            line = name, STATE_NOT_REVIEWED, [said["why"], *who]
         elif any(name == each[0] for each in found):
             continue
         else:
             line = name, LENS_NONE, held
         found += [line] if line not in found else []
     return found
+
+
+def _lens_by(by: dict) -> str:
+    """Who a review says reviewed a lens of its own, as the person named them."""
+    from frameloop import router
+
+    return reviewer(router.Named(by["model"], by["effort"]) if by["model"] else None)
 
 
 def lens_told(looked: list) -> list[str]:
@@ -2229,17 +2241,23 @@ def lenses_alone() -> str:
     return LENS_ALONE.format(look=LENS_LOOK.format(lines="the changed lines", asker="the context"))
 
 
-def reviewer(named) -> str:
-    """Who reviews, by the model named (router.Named) and its effort, or the session's own where none is."""
-    if named is None:
-        return REVIEWERS["session"]
+def reviewer(named, name: Optional[str] = None) -> str:
+    """Who reviews, by the model named (router.Named) and its effort, or the session's own where none is; for a lens by
+    its `name`, before who reviews it, and one that has none of its own as Scope."""
+    from frameloop import router
+
+    if name is not None:
+        return SEP.join([name, reviewer(named)])
+    if named is None or named == router.AS_SCOPE:
+        return REVIEWERS["session" if named is None else "scope"]
     return REVIEWERS["effort"].format(**named._asdict()) if named.effort else named.model
 
 
-def reviewer_set(named) -> str:
-    """The answer to a choice of reviewer: who reviews now, and for one of the router's who gets the code."""
-    said = REVIEWER_SET.format(who=reviewer(named))
-    return SEP.join([said, _reviewer_costs(named)]) if named and named.routed else said
+def reviewer_set(named, name: Optional[str] = None) -> str:
+    """The answer to a choice of reviewer, for the rows or for the lens of that `name`: who reviews now, and for one of
+    the router's who gets the code."""
+    said = REVIEWER_SET.format(who=reviewer(named, name))
+    return SEP.join([said, _reviewer_costs(named)]) if getattr(named, "routed", False) else said
 
 
 def reviewed_by(record: Optional[dict], named) -> Optional[str]:
@@ -2263,9 +2281,11 @@ def reviewer_offered(named) -> str:
 
 def _reviewer_costs(named) -> str:
     """Who gets the code and who pays for the review: for one of the router's the maker its name gives, and where it
-    gives none, whoever the router picks."""
+    gives none, whoever the router picks; and that a lens reviewed as Scope is takes no call more."""
     from frameloop import router
 
+    if named == router.AS_SCOPE:
+        return REVIEWERS["alone"]
     if named is None or not named.routed:
         return REVIEWER_OWN
     return REVIEWER_ROUTED.format(who=router.maker(named.model) or REVIEWERS["sent"])

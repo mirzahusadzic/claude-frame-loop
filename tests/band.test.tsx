@@ -71,7 +71,7 @@ type Given = {
   locked?: number // this many looks with a word are refused, as a hook's write holds the watch's lock a moment
   router?: string // why the person’s router offers no model, nothing where it does
   refuses?: boolean // a choice of who reviews is refused for good, as inside a hook
-  lenses?: Record<string, unknown>[] // what the reviews of a plan may look for, as `show` answers it
+  lenses?: Record<string, unknown>[] // what the reviews of a plan may look for, as `show` answers it, and the settings then
 }
 // Real time, which the host's own clock never moves: a slow runner, or a wait for what is read.
 const pause = (ms: number) => new Promise<void>(done => (globalThis as any).setTimeout(done, ms))
@@ -79,9 +79,9 @@ const ok = (out: unknown, exitCode = 0): { value: Ran } => ({ value: { exitCode,
 
 // What the verb with no words offers the settings pane: Claude's own, the session's and one of the router's.
 const CHOICES = [
-  { model: 'opus', said: 'opus · code to Anthropic · your Claude sign-in pays', efforts: ['low', 'medium', 'high'] },
-  { model: null, said: 'this session’s own model · code to Anthropic · your Claude sign-in pays', efforts: [] },
-  { model: 'openrouter/made-up/large', said: 'openrouter/made-up/large · code to made-up · your router pays', efforts: ['low', 'medium', 'high'] },
+  { model: 'opus', who: 'opus', said: 'opus · code to Anthropic · your Claude sign-in pays', efforts: ['low', 'medium', 'high'] },
+  { model: null, who: 'this session’s own model', said: 'this session’s own model · code to Anthropic · your Claude sign-in pays', efforts: [] },
+  { model: 'openrouter/made-up/large', who: 'openrouter/made-up/large', said: 'openrouter/made-up/large · code to made-up · your router pays', efforts: ['low', 'medium', 'high'] },
 ]
 
 // Who reviews as `show` and `line` answer it: none for the default.
@@ -102,6 +102,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     taken: given.check ?? 'on', // the switch as the last prompt's hook took it
     answers: undefined as unknown, // the answers that wait, as the host keeps them
     reviewer: { model: 'opus', effort: 'medium' } as { model: string; effort: string | null } | null, // who reviews now
+    security: 'scope' as 'scope' | { model: string; effort: string | null } | null, // and who reviews that lens
   }
   const inside = (path: string) => {
     if (path.startsWith('/made-up/')) return
@@ -156,7 +157,8 @@ const world = async ($: any, on: any, given: Given = {}) => {
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
-      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [], reviewer: named(seen.reviewer), lenses: given.lenses ?? [] })
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [], reviewer: named(seen.reviewer),
+        lenses: (given.lenses ?? []).map(l => ({ ...l, by: l.name === 'security' && seen.security !== 'scope' ? named(seen.security) : null })) })
     }
     if (verb === 'approve') {
       if ((given.beside?.length ?? 0) > (args.includes('--beside') ? Number(args.at(-1)) : 0)) return ok({ written: [], approved: 0, said: 'The frame is full.' }, 1)
@@ -170,9 +172,18 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const waits = args.length ? given.calls?.() : ''
       if (waits) return ok({ reviewer: seen.reviewer, said: 'frame-loop: reviewer · refused · a Bash call is out', busy: true, waits }, 1)
       if (args.length && given.refuses) return ok({ reviewer: seen.reviewer, said: 'frame-loop: reviewer · refused · inside a hook' }, 1)
-      if (args.length) seen.reviewer = args[0] === 'session' ? null : { model: args[0] ?? '', effort: args[1] ?? null }
-      const who = seen.reviewer ? [seen.reviewer.model, seen.reviewer.effort].filter(Boolean).join(' at ') : 'this session’s own model'
-      return ok({ reviewer: seen.reviewer, said: `frame-loop: reviewer · ${who}`, ...(args.length ? {} : { router: given.router ?? null, choices: CHOICES }) })
+      const of = args[0] === 'security' ? args.shift() : undefined // a lens's own, beside the plan's rows'
+      const to = args[0] === 'session' ? null : args[0] === 'scope' ? 'scope' : { model: args[0] ?? '', effort: args[1] ?? null }
+      if (args.length && of) seen.security = to
+      else if (args.length) seen.reviewer = to as typeof seen.reviewer
+      const whoOf = (by: typeof to) => (by === 'scope' ? 'as Scope' : by ? [by.model, by.effort].filter(Boolean).join(' at ') : 'this session’s own model')
+      const said = (by: typeof to, name = '') => `frame-loop: reviewer · ${name ? `${name} · ` : ''}${whoOf(by)}`
+      if (args.length) return ok({ reviewer: of ? seen.security : seen.reviewer, said: said(of ? seen.security : seen.reviewer, of) })
+      const lenses = [['scope', seen.reviewer], ['security', seen.security]].map(([name, by]: any) =>
+        ({ name, reviewer: by, who: whoOf(by), said: said(by, name === 'scope' ? '' : name) }))
+      return ok({ reviewer: seen.reviewer, said: said(seen.reviewer), router: given.router ?? null, choices: CHOICES,
+        at: '{model} at {effort}', same: { model: 'scope', who: 'as Scope', said: 'as Scope · no call of its own', efforts: [] },
+        lenses: given.lenses ? lenses : lenses.slice(0, 1) })
     }
     if (verb === 'filters') return ok({ filters: args[0], said: 'Git filters are not trusted.' })
     if (verb === 'stop') return ok({ stopping: true }) // the person's off, asked of the check behind the prompt
@@ -1344,6 +1355,69 @@ test('a picker open names the reviewer once a Save that waited for a call is wri
   expect((await look($)).text).not.toContain('code to made-up')
   await clock.advance(10_000)
   expect((await look($)).text).toContain(`${LABELS.reviewer} · openrouter/made-up/large · code to made-up`)
+  await ui.unmount()
+})
+
+const TWO_LENSES = [{ name: 'scope', asks: 'does it do what your plan says', on: true }, { name: 'security', asks: 'can it harm', on: true }]
+
+test('the settings pane has a row for each lens, and one Save writes each reviewer changed', async ($, on) => {
+  const { seen, clock } = await world($, on, { lenses: TWO_LENSES })
+  await $.command.run(typed('settings'))
+  const { ui, drawn } = await settingsPane($)
+  const first = await drawn()
+  expect(flat(first.parts['lens-scope'])).toBe(`${LABELS.cursor} Scope      opus at medium`)
+  expect(flat(first.parts['lens-security'])).toBe('  Security   as Scope')
+  expect([first.parts['lens-scope'].props.autoFocus, first.lists[0].autoFocus]).toEqual([true, undefined])
+  await ui.select({ key: 'effort', value: 'low' })
+  await ui.press({ key: 'lens-security' })
+  await clock.settle()
+  const then = await drawn()
+  expect(then.lists.map((l: any) => [l.label, l.value, l.options.map((o: any) => o.value)])).toEqual([
+    [LABELS.reviewer, 'scope', ['scope', 'opus', 'session', 'openrouter/made-up/large']]]) // it thinks as Scope's does
+  expect(seen.focused.at(-1)).toMatchObject({ requestId: 'settings', element: 'model' }) // the keys go on to its list
+  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  expect((await drawn()).text).toContain('as Scope → openrouter/made-up/large')
+  expect(chosen(seen)).toEqual([])
+  await ui.press({ key: 'save' })
+  await clock.settle()
+  expect(chosen(seen)).toEqual([['opus', 'low'], ['security', 'openrouter/made-up/large']])
+  expect([seen.closed, seen.logs.slice(-2)]).toEqual([1, ['reviewer · opus at low', 'reviewer · security · openrouter/made-up/large']])
+  await ui.unmount()
+})
+
+test('two reviewers saved while a call is out each wait, and neither drops the other', async ($, on) => {
+  let out = 4
+  const { seen, clock } = await world($, on, { lenses: TWO_LENSES, calls: () => (out-- > 0 ? 'frame-loop: reviewer · waits' : '') })
+  await $.command.run(typed('settings'))
+  const { ui } = await settingsPane($)
+  await ui.select({ key: 'effort', value: 'low' })
+  await ui.press({ key: 'lens-security' })
+  await ui.select({ key: 'model', value: 'session' })
+  await ui.press({ key: 'save' })
+  await clock.settle()
+  expect([seen.reviewer, seen.security]).toEqual([{ model: 'opus', effort: 'medium' }, 'scope'])
+  await clock.advance(20_000)
+  expect([seen.reviewer, seen.security]).toEqual([{ model: 'opus', effort: 'low' }, null])
+  await ui.unmount()
+})
+
+test('a picker open names who reviews a lens as they save it, with the call it adds', async ($, on) => {
+  const { clock, propose } = await world($, on, { lenses: TWO_LENSES })
+  await propose(QUIET)
+  const first = await pane($)
+  await first.ui.press({ key: 'group-lenses' })
+  await clock.settle()
+  await first.ui.unmount()
+  expect((await look($)).text).toContain('1 model call for each finished step')
+  await $.command.run(typed('settings'))
+  const { ui } = await settingsPane($)
+  await ui.press({ key: 'lens-security' })
+  await ui.select({ key: 'model', value: 'openrouter/made-up/large' })
+  await ui.press({ key: 'save' })
+  await clock.settle()
+  const { text } = await look($)
+  expect(text).toContain(`${LABELS.reviewer} · openrouter/made-up/large · code to made-up`)
+  expect(text).toContain('2 model calls for each finished step')
   await ui.unmount()
 })
 

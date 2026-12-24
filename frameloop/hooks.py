@@ -1528,12 +1528,13 @@ def _pieces_block(
 
 def _looked(block: dict) -> list[tuple]:
     """What the block tells of each lens a review asked now, as `words.lens_lines` takes it: none that has no answer
-    for the reason its step's own row gives, as the review of both failed."""
+    for the reason its step's own row gives, as the review of both failed. One with a reviewer of its own had a call of
+    its own, so it is told whatever became of the rows."""
     whys = {said: why for said, _, why in block["rows"]}
     return [
         (name, said, back)
         for step, name, said, back in block.get("lenses", ())
-        if said.get("why") in (None, words.REVIEW_NO_CODE) or said["why"] != whys.get(step)
+        if "by" in said or said.get("why") in (None, words.REVIEW_NO_CODE) or said["why"] != whys.get(step)
     ]
 
 

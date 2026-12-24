@@ -258,7 +258,8 @@ def request(task: str, rows, text: str, lenses=(), scope: bool = True) -> dict:
 class Step(NamedTuple):
     """A finished step as it is reviewed: its plan, its words, its address, the words of each row asked about, each
     step's words by its claim id, to name one that took its lines over, the lenses ticked, whether Scope is, so the
-    rows are answered, and what its commands show, for the lenses of a step with no row."""
+    rows are answered, what was asked for where lenses are asked with no row, each of its rows or what its commands
+    show, and the lenses with a reviewer of their own, by who (`lens.apart`)."""
 
     plan: str
     words: str
@@ -268,6 +269,7 @@ class Step(NamedTuple):
     lenses: tuple = ()
     scope: bool = True
     shown: tuple = ()
+    apart: tuple = ()
 
 
 def reviewer(event: dict) -> tuple[Optional[str], Optional[str]]:
@@ -326,16 +328,34 @@ def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step,
     patch, count = numbered(text)
     if not count:
         return {"why": words.REVIEW_NO_CODE, "left": left}, None, (0, 0)
-    sent = request(asked.words, asked.rows or asked.shown, patch, asked.lenses, asked.scope)
     more = {"left": left, "lines": count, "patch": hashlib.sha256(patch.encode("utf-8")).hexdigest()}
+    found, why, beside = _spent(None, None), None, asked.scope or bool(asked.lenses)
+    if beside:
+        found, why = _once(where, asked, patch, asked.lenses, asked.scope, who, deadline, named)
+    said, later = found.pop("lenses", {}), []
+    for each, names in asked.apart if why is None else ():
+        spent, late = _once(where, asked, patch, names, False, who, deadline, each, alone=True)
+        by = {"model": each and each.model, "effort": each and each.effort, "served": spent["served"]}
+        told = spent.get("lenses") or {name: {"why": late or spent["why"]} for name in names}
+        said.update({name: {**answer, "by": by} for name, answer in told.items()})
+        later += [late] if late else []
+        _and(found, spent)
+    if later and not beside and len(later) == len(asked.apart):  # none could be asked now, so the step is owed
+        why = later[0]
+    return {**more, **found, **({"lenses": said} if said else {})}, why, (found["tries"], sum(found["tokens"].values()))
+
+
+def _once(where, asked: Step, patch: str, names: tuple, scope: bool, who: tuple, deadline, named, alone=False) -> tuple:
+    """One call of a step's review, about its rows with `scope` and the lenses in `names`: what `_asked` gives, with
+    what each of those lenses came to where it was answered. None is made where a secret is still in it."""
+    sent = request(asked.words, asked.rows if scope else asked.shown or asked.rows, patch, names, scope)
     secret = screen.secret_in(sent["prompt"])
     if secret:
-        return {**more, "why": words.secret(secret)}, None, (0, 0)
-    spent, why = _asked(where, sent, who, deadline, named)
+        return {**_spent(None, None), "why": words.secret(secret)}, None
+    spent, why = _asked(where, sent, who, deadline, named, alone)
     found = spent.pop("found", None)
-    if asked.lenses and "why" not in spent:
-        more["lenses"] = lens.answers(found, asked.lenses, patch)
-    return {**more, **spent}, why, (spent["tries"], sum(spent["tokens"].values()))
+    answered = names and why is None and "why" not in spent
+    return {**spent, **({"lenses": lens.answers(found, names, patch)} if answered else {})}, why
 
 
 # The record.
@@ -410,7 +430,7 @@ def _keep(where: Path, asked: Step, found: dict) -> Optional[dict]:
     rows = [each for each in given if each["words"] not in asked.rows]
     rows += [{"words": row, **answer} for row, answer in zip(asked.rows, answers)]
     looked, said = dict(before.get("lenses", {})), found.pop("lenses", {})
-    for each in lens.asked(asked.lenses):
+    for each in lens.asked([*asked.lenses, *(name for _, names in asked.apart for name in names)]):
         name = each["id"]
         looked[name] = {"question": lens.digest(name), **said.get(name, {"why": found.get("why")})}
     record = {"version": VERSION, "why": None, "step": asked.words, "address": asked.address, "rows": rows, **found}
@@ -425,20 +445,40 @@ def _keep(where: Path, asked: Step, found: dict) -> Optional[dict]:
 # The call.
 
 
+def _spent(model: Optional[str], effort: Optional[str]) -> dict:
+    """What a review took before its first call, with who is to be asked."""
+    spent = {"tries": 0, "model": model, "effort": effort, "served": None, "cost_usd": 0, "seconds": 0}
+    return {**spent, "tokens": dict.fromkeys(USAGE, 0)}
+
+
+def _and(spent: dict, more: dict) -> None:
+    """What one more call of a step's review took, added to the others'; a price either was not told stays unknown."""
+    told = spent["cost_usd"] is not None and more["cost_usd"] is not None
+    spent["cost_usd"] = spent["cost_usd"] + more["cost_usd"] if told else None
+    spent["seconds"] = round(spent["seconds"] + more["seconds"], 1)
+    spent["tries"] += more["tries"]
+    for name, n in more["tokens"].items():
+        spent["tokens"][name] += n
+
+
 def _asked(
-    where: Path, asked: dict, who: tuple, deadline: float, named: Optional[router.Named] = None
+    where: Path,
+    asked: dict,
+    who: tuple,
+    deadline: float,
+    named: Optional[router.Named] = None,
+    alone: bool = False,
 ) -> tuple[dict, Optional[str]]:
     """The review's call, made once more for the whole step where it failed or its answer lacks a yes or no; where the
     first says the account has no such model, the second names none, so the person's own default answers. A model of
     the router's the person `named` is asked first, there, and where it gave no answer the session's own Claude is, as
     with none named. A Claude model they named is asked in the session's place, and where their account has no such
-    model the session's own is, as often as it ever is. Gives each row's answer or why there is none, with who answered
-    and what it took; and, apart, why it could not be asked in the time it had, or was stopped, which is no failure of
-    it."""
+    model the session's own is, as often as it ever is. With `alone`, as for a lens with a reviewer of its own, nobody
+    is asked in the place of the one named. Gives each row's answer or why there is none, with who answered and what it
+    took; and, apart, why it could not be asked in the time it had, or was stopped, which is no failure of it."""
     own = named if named is not None and not named.routed else None
     (model, effort), began, why, tries = own or who, time.monotonic(), None, TRIES
-    spent = {"tries": 0, "model": model, "effort": effort, "served": None, "cost_usd": 0}
-    spent["tokens"] = dict.fromkeys(USAGE, 0)
+    spent = _spent(model, effort)
     if named is not None and named.routed:
         spent.update(named._asdict())
         answers, instead, later = _routed(where, asked, named, spent, deadline)
@@ -446,6 +486,8 @@ def _asked(
             return {**spent, "seconds": round(time.monotonic() - began, 1), "answers": answers}, None
         if later is not None:
             return spent, later
+        if alone:
+            return {**spent, "seconds": round(time.monotonic() - began, 1), "why": instead}, None
         spent.update(model=model, effort=effort, served=None, instead=(named.model, instead))
     while tries:
         left = min(CALL_SECONDS, deadline - time.monotonic())
@@ -469,6 +511,9 @@ def _asked(
         tries -= 1
         if said.get("api_error_status") != NO_MODEL:
             continue
+        if alone:
+            why = words.UNSERVED
+            break
         if own and own.model != who[0]:
             (model, effort), tries = who, TRIES
             spent.update(model=model, effort=effort, instead=(own.model, words.UNSERVED))

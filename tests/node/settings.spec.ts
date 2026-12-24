@@ -6,19 +6,22 @@ import type { Ran } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 import { commandOf } from '../../hooks/band/line'
 import { LEFT, picked, refusedOf, saves, settingsOf, settingsScreen } from '../../hooks/band/settings'
+import type { Offer } from '../../types'
 
 const CLAUDE = ['low', 'medium', 'high', 'xhigh', 'max']
 const own = (model: string | null, efforts = CLAUDE) =>
-  ({ model, efforts, said: `${model ?? 'this session\'s own model'} · code to Anthropic · your Claude sign-in pays` })
+  ({ model, efforts, who: model ?? 'this session\'s own model', said: `${model ?? 'this session\'s own model'} · code to Anthropic · your Claude sign-in pays` })
 const ROUTED = 'openrouter/made-up/large'
 const OWN = [own('opus'), own('sonnet'), own('fable'), own(null, [])]
-const SERVED = [{ model: ROUTED, efforts: ['none', ...CLAUDE], said: `${ROUTED} · code to made-up · your router pays` }]
-const answer = (more: object = {}, exitCode = 0): Ran => ({
-  exitCode, stderr: '', stdout: JSON.stringify({
-    reviewer: { model: 'opus', effort: 'medium' }, said: 'frame-loop: reviewer · opus at medium', router: null,
-    choices: [...OWN, ...SERVED], ...more }),
-})
-const opened = (more: object = {}) => {
+const SERVED = [{ model: ROUTED, who: ROUTED, efforts: ['none', ...CLAUDE], said: `${ROUTED} · code to made-up · your router pays` }]
+const answer = (more: { reviewer?: unknown; said?: string } & Record<string, unknown> = {}, exitCode = 0): Ran => {
+  const said = { reviewer: { model: 'opus', effort: 'medium' }, said: 'frame-loop: reviewer · opus at medium', router: null, ...more }
+  const lenses = [{ name: 'scope', reviewer: said.reviewer, who: '', said: said.said }]
+  return { exitCode, stderr: '', stdout: JSON.stringify({ choices: [...OWN, ...SERVED], lenses, ...said }) }
+}
+// What Save gives the hand for the plan's rows, the one lens here; '' where it gives nothing.
+const saved = (s: Offer) => saves(s).map(({ of, to }) => `${of}${to}`).join()
+const opened = (more: Record<string, unknown> = {}) => {
   const s = settingsOf(answer(more))
   if (!s) throw new Error('not opened')
   return s
@@ -48,14 +51,14 @@ test('how hard the model thinks is picked from what it takes, or left to it', ()
   const s = opened()
   assert.deepEqual(settingsScreen(s).efforts.map(o => o.value), [LEFT, ...CLAUDE])
   assert.equal(settingsScreen(s).efforts[0]?.label, LABELS.left)
-  assert.equal(saves(picked(s, { effort: 'max' })), 'opus max')
-  assert.equal(saves(picked(s, { effort: LEFT })), 'opus')
+  assert.equal(saved(picked(s, { effort: 'max' })), 'opus max')
+  assert.equal(saved(picked(s, { effort: LEFT })), 'opus')
   const routed = picked(picked(s, { model: ROUTED }), { effort: 'none' })
-  assert.equal(saves(routed), `${ROUTED} none`)
-  assert.equal(saves(picked(routed, { model: 'sonnet' })), 'sonnet') // one it does not take is not carried over
-  assert.equal(saves(picked(s, { model: 'sonnet' })), 'sonnet medium') // and one it takes is
+  assert.equal(saved(routed), `${ROUTED} none`)
+  assert.equal(saved(picked(routed, { model: 'sonnet' })), 'sonnet') // one it does not take is not carried over
+  assert.equal(saved(picked(s, { model: 'sonnet' })), 'sonnet medium') // and one it takes is
   const session = picked(s, { model: 'session' })
-  assert.deepEqual([settingsScreen(session).efforts, saves(session)], [[], 'session']) // it thinks as the session does
+  assert.deepEqual([settingsScreen(session).efforts, saved(session)], [[], 'session']) // it thinks as the session does
 })
 
 test('a pick changes what is drawn and nothing else, and one that was never offered nothing at all', () => {
@@ -74,8 +77,8 @@ test('with no router it says so, offers their Claude models alone, and shows a c
   assert.equal(screen.router, 'router not installed')
   assert.deepEqual(screen.models.map(o => o.value), ['opus', 'sonnet', 'fable', 'session'])
   assert.ok(screen.now.includes(`${ROUTED} at high`))
-  assert.deepEqual([screen.model, screen.efforts, saves(s)], [undefined, [], '']) // nothing picked, so nothing to save
-  assert.equal(saves(picked(s, { model: 'opus' })), 'opus')
+  assert.deepEqual([screen.model, screen.efforts, saved(s)], [undefined, [], '']) // nothing picked, so nothing to save
+  assert.equal(saved(picked(s, { model: 'opus' })), 'opus')
 })
 
 test('a refusal stands in the pane until the next pick, and an answer with no choices opens none', () => {
@@ -94,5 +97,5 @@ test('where the list has to cut the model picked, its line stands whole under it
   const said = `${ROUTED} · code to made-up · your router pays`
   assert.deepEqual([settingsScreen(s, 60).whole, settingsScreen(s, 96).whole], [said, ''])
   assert.deepEqual([settingsScreen(opened(), 60).whole, settingsScreen(opened(), 96).whole], [OWN[0]?.said, ''])
-  assert.equal(settingsScreen({ ...s, model: '' }, 60).whole, '') // nothing picked, nothing to tell
+  assert.equal(settingsScreen({ ...s, lenses: [] }, 60).whole, '') // nothing picked, nothing to tell
 })

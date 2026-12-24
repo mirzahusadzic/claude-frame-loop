@@ -14,7 +14,22 @@ import re
 from pathlib import Path
 from typing import NamedTuple, Optional
 
-from frameloop import approval, claims, history, host, ledger, lens, machine, piece, recoil, review, watch, words, work
+from frameloop import (
+    approval,
+    claims,
+    history,
+    host,
+    ledger,
+    lens,
+    machine,
+    piece,
+    recoil,
+    review,
+    router,
+    watch,
+    words,
+    work,
+)
 from frameloop import now as running
 
 QUOTES = "«»“”‘’\"' "  # what a name may stand in
@@ -430,32 +445,40 @@ def _judged(
     each lens asked said (`_looked`). Only the rows with no yes or no there are asked about, all in one review, and
     none where none lacks one, nor where the step's change was past what a review reads: as it stands it would be
     again. The lenses the person ticked for its plan go with the rows, each with no answer there yet; with Scope off,
-    or for a step its commands alone show, they go alone, and no row is asked about."""
+    or for a step its commands alone show, they go alone, and no row is asked about. So does one that was asked there
+    and gave no answer, where every row has one. A lens with a reviewer of its own goes to that one, beside whatever
+    is asked."""
     plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
     kept, meanings, said = machine.readings(where, plans), ledger.settled(tree.frames[""]), {}
     for claim in mine:
         parts = [p for p in part_claims(claim, meanings) if claims.part_tick(place, claim, p["words"]) not in ticks]
         said[claim["words"]] = answered(where, kept, place, claim, parts, address)
-    plan, scope, looks = _lenses(where, mine[0], address)
+    plan, scope, looks, missed = _lenses(where, mine[0], address)
     scope = scope and mine[0]["step"] is not None
     if review.unread(project, where, held, cid, held.snaps[-1].tree):
         shut = [(name, {"why": words.SHUT_WHY}, 0) for name in looks]
         return {key: _none_passes(rows_) for key, rows_ in said.items()}, (0, 0), None, shut
-    wanted = [row for rows_ in said.values() for row, each in rows_.items() if each.outcome not in ("rests", *MISSED)]
-    if not (wanted if scope else looks):
+    stands = [(row, each.outcome) for rows_ in said.values() for row, each in rows_.items()]
+    wanted = [row for row, outcome in stands if outcome not in ("rests", *MISSED)]
+    if scope and not wanted:  # every row is answered: only a lens that was asked and gave no answer is asked again
+        scope, looks = False, missed if all(outcome != "large" for _, outcome in stands) else ()
+    if not (scope or looks):
         return said, (0, 0), None, []
     names = {key[1]: each["words"] for key, each in piece.of(tree).items() if key[0] == place}
-    rows = wanted if scope else [row for rows_ in said.values() for row in rows_]
-    shown = tuple(hold["words"] for hold in piece.of(tree)[(place, cid)]["holds"])
-    step = review.Step(plan, names[cid], address, tuple(rows), names, looks, scope, shown)
-    named = machine.reviewer(where)  # read as each review is asked: one they name counts from the next, in any plan
+    every = [row for rows_ in said.values() for row in rows_]
+    shown = tuple(every or (hold["words"] for hold in piece.of(tree)[(place, cid)]["holds"]))
+    who = machine.reviewers(where)  # read as each review is asked: one they name counts from the next, in any plan
+    named, apart = who[router.ROLE], lens.apart(looks, who)
+    beside = tuple(name for name in looks if not any(name in names_ for _, names_ in apart))
+    step = review.Step(plan, names[cid], address, tuple(wanted if scope else every), names, beside, scope, shown, apart)
     record, why, took = review.step(project, where, held, cid, step, review.reviewer(event), deadline, named)
     found = {row: Said(*review.said(record, row)) if record else Said("unread", why) for row in wanted}
     given = {row: each.outcome for row, each in found.items() if each.outcome in ("rests", "gap")}
     if given:
         history.remember(where, step.plan, given, review.digest(where, step))
     said = {key: {row: found.get(row, each) for row, each in rows_.items()} for key, rows_ in said.items()}
-    return said, took, words.reviewed_by(record, named), _looked(record, why, looks)
+    by = words.reviewed_by(record, named) if scope or beside else None  # with each lens apart, theirs was asked nothing
+    return said, took, by, _looked(record, why, looks)
 
 
 def _looked(record: Optional[dict], why: Optional[str], names: tuple) -> list[tuple]:
@@ -476,13 +499,23 @@ def unlooked(where: Path, tree: claims.Tree, keys) -> list[tuple]:
     ]
 
 
-def _lenses(where: Path, claim: dict, address: str) -> tuple[str, bool, tuple]:
-    """What the person ticked for a row's plan, read as each review is asked: the plan, whether Scope is on, and the
-    other lenses with no answer kept at the step's address."""
+class Looks(NamedTuple):
+    """What the person ticked for a row's plan: the plan, whether Scope is on, the other lenses with no answer kept at
+    the step's address, and those of them that were asked there and gave none."""
+
+    plan: str
+    scope: bool
+    unanswered: tuple
+    missed: tuple
+
+
+def _lenses(where: Path, claim: dict, address: str) -> Looks:
+    """What the person ticked for a row's plan, read as each review is asked."""
     plan = claims.plan_of(claim)
     ticked = lens.ticked(machine.lenses(where), plan)
     held = (review.kept(where, plan, address) or {}).get("lenses", {})
-    return plan, lens.SCOPE in ticked, lens.unanswered(held, ticked)
+    left = lens.unanswered(held, ticked)
+    return Looks(plan, lens.SCOPE in ticked, left, tuple(name for name in left if name in held))
 
 
 def _none_read(found: list, why: str) -> tuple[dict, list]:
@@ -505,7 +538,7 @@ def _to_look(where: Path, tree: claims.Tree, ticks: set, judge: dict) -> list:
     """As `_to_judge` gives them, the pieces their commands alone show that a lens ticked has not read: no row of
     theirs is asked about, but their change is code all the same."""
     alone = [each for each in _open(tree, ticks, judge) if each[1]["step"] is None]
-    return [each for each in alone if _lenses(where, each[1], each[2])[2]]
+    return [each for each in alone if _lenses(where, each[1], each[2]).unanswered]
 
 
 def _open(tree: claims.Tree, ticks: set, judge: dict) -> list:

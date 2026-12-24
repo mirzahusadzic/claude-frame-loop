@@ -218,6 +218,7 @@ def hand(
     journal: bool = False,
     answer: str = "",
     given: Optional[float] = None,
+    of: Optional[str] = None,
 ):
     """The person's own hand writes, by `write`, which gives a Wrote, and records the write in the same hold of the
     lock: what it wrote, as each file then stands (a frame file by its path in `project`), what it ticked or switched,
@@ -227,7 +228,7 @@ def hand(
     line looked writes nothing either, so the band never keeps a word written in a call. With no `write`, it finishes
     or drops an approval journal it finds; an approval writes with `journal`, beside the entry that seals it. `given`,
     when the person gave an `answer`, by its file, that has waited since: Answered is raised, and nothing written,
-    where they gave a newer one."""
+    where they gave a newer one. `of` is the lens an answer is about, where one file holds an answer for each."""
     from frameloop import proposal as writer
 
     with machine._locked(where):
@@ -271,7 +272,7 @@ def hand(
             writer.drop_journal(where)
         if write is None:
             return None
-        if given is not None and _answered_since(held, answer, given):
+        if given is not None and _answered_since(held, answer, of, given):
             raise Answered()
         if strict and held["calls"]:
             raise CallOut(str(next(iter(held["calls"].values())).get("tool") or ""))
@@ -299,6 +300,7 @@ def hand(
             **({"journal": cut["id"], "journal-digest": digest} if cut else {}),
             "at": cut["at"] if cut else time.time(),
             **({} if given is None else {"given": given}),
+            **({} if of is None else {"of": of}),
         }
         _append(held, entry)
         _write(where, held)
@@ -574,12 +576,13 @@ def own(where: Path, name: str, data: Optional[bytes] = None, strict: bool = Fal
     return found is not None and held[CONTENT].get(name) == found
 
 
-def _answered_since(held: dict, answer: str, given: float) -> bool:
-    """Whether the person's own hand wrote this answer, by its file, in one they gave after `given`: by when they gave
-    it, where it waited, else by when it was written."""
+def _answered_since(held: dict, answer: str, of: Optional[str], given: float) -> bool:
+    """Whether the person's own hand wrote this answer, by its file and the lens it is `of`, in one they gave after
+    `given`: by when they gave it, where it waited, else by when it was written."""
     return any(
         entry["by"] == "hand"
         and answer in entry.get("wrote", {})
+        and entry.get("of") == of
         and not entry.get("look")
         and entry.get("given", entry.get("at", 0)) > given
         for entry in held["chain"].values()

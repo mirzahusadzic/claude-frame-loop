@@ -8,12 +8,12 @@ import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
 import { changeTold, closedTold, EMPTY, held, INPUT, paneKey, pickerLine, pickerTold, replacedTold, step, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
-import { picked, refusedOf, saves, settingsOf, settingsScreen, UNASKED } from './band/settings'
+import { picked, refusedOf, savedOf, saves, settingsOf, settingsScreen, UNASKED } from './band/settings'
 import type { Pick } from './band/settings'
 import { closingOf, fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
 import { answeredBy, untilWritten } from './band/waits'
-import type { Answer, Open, Picker, Seat } from '../types'
+import type { Answer, Lens, Open, Picker, Seat } from '../types'
 
 // The shell: host events into the picker's events, its effects carried out, the picker drawn in a pane of its own and
 // the line in the band above the prompt. What it decides is in hooks/band/, plain functions; the Python side, run
@@ -27,7 +27,7 @@ const FIELDS = ['title', 'items', 'order', 'reason'] // the ledger, as the sessi
 // The picker's pane: one, by this id, opened with the keyboard asked for, closed by esc as the person's own close.
 const PANE = 'picker'
 const SETTINGS = 'settings' // the settings pane, by its own id, so a picker open keeps its place beside it
-const SETTINGS_ROWS = 16 // the most it wants where inline: its lines, with one of its lists open
+const SETTINGS_ROWS = 22 // the most it wants where inline: its lines, with one of its lists open
 // The one tone of what needs the person: the host's own for its "auto mode on" label. Nothing else is coloured, and
 // every state is told by its words alone.
 const ACCENT = 'autoAccept'
@@ -64,7 +64,7 @@ const blocks = atom({ plugin: 'frame-loop', key: 'blocks' } as const, {} as Reco
 // The person's answers that wait to be written, kept by the host so a reload of the module takes them up again.
 const answers = atom({ plugin: 'frame-loop', key: 'answers' } as const, {} as Record<string, Answer>, { shape: 'answers-1' })
 // The settings pane as the person has it open, their picks kept through a reload of this module.
-const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-1' })
+const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-2' })
 // The blocks this module placed, read by its render at once; and the module's load, so an id is never one placed
 // before a reload, whose row stands still.
 const placedHere = { rows: new Map<string, string[]>(), size_: 0 }
@@ -184,14 +184,16 @@ const keepSwitch = async ($: $, ran: Ran, at: string, root: string) => {
 const answeredAlone = (all: Record<string, Answer>, verb: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== verb))
 // The person's own on, off, filters or reviewer answer, written at once or, while a call is out, as soon as it has ended, in the
 // project it was typed in. While it waits the host keeps it, and `held` is one a reload of the module found there; asked
-// again it says when it was given, so the writer lets it go where the person gave a newer one in another window.
+// again it says when it was given, so the writer lets it go where the person gave a newer one in another window. A verb
+// of two words, as «reviewer security», is an answer of its own, asked by the first with the second before the answer.
 const handed = async ($: $, verb: string, to: string, held?: Answer): Promise<Ran> => {
   const at = await here($)
   const mine = held ?? { to, at: await $.clock.now(), root: rootAt, folder: at }
   let again = !!held
   const write = (stands: () => boolean) => inTurn(async () => {
     if (!stands()) return null
-    const wrote = await run($, verb, [...to.split(' '), ...(again ? ['--given', String(mine.at / 1000)] : [])], 15000, undefined, mine.root)
+    const [name = verb, ...of] = verb.split(' ')
+    const wrote = await run($, name, [...of, ...to.split(' '), ...(again ? ['--given', String(mine.at / 1000)] : [])], 15000, undefined, mine.root)
     again = true
     await keepSwitch($, wrote, mine.folder, mine.root) // an answer to filters gives no word
     await update($, answers, all => (waitFor(wrote) ? { ...all, [verb]: mine } : answeredAlone(all, verb)))
@@ -205,7 +207,7 @@ const landed = async ($: $, verb: string, ran: Ran, mine: Answer) => {
   if (verb === 'filters') return
   const home = mine.folder === (await here($))
   if (home && verb === 'switch') await switchedTo($, ran)
-  if (home && verb === 'reviewer') await shownAgain($)
+  if (home && verb.startsWith('reviewer')) await shownAgain($)
   $.ui.log(answered(home ? saidOf(ran, verb) : `${saidOf(ran, verb)} · ${nameOf(mine.root)}`))
 }
 // What waited as the module was reloaded, taken up again.
@@ -241,17 +243,27 @@ const settingsOpen = async ($: $): Promise<string> => {
     backgroundColor: 'transparent', columns: MAX_WIDTH, rows: SETTINGS_ROWS }).catch(() => null)
   return settingsScreen(s).now
 }
-// Save, the one press that changes who reviews: by the person's own hand, or once a call has ended, and the transcript
-// says who reviews now. One refused for good stands in the pane, their pick kept.
+// Save, the one press that changes who reviews: by the person's own hand, or once a call has ended, each lens whose
+// reviewer they changed an answer of its own, and the transcript says who reviews each now. One refused for good stands
+// in the pane, their picks not written yet kept.
 const settingsSaved = async ($: $) => {
-  const to = saves(await read($, settings))
-  if (!to) return
-  const ran = await handed($, 'reviewer', to)
-  const waits = waitFor(ran)
-  if (ran.exitCode !== 0 && !waits) return void (await update($, settings, held => refusedOf(held, saidOf(ran, 'reviewer'))))
+  const told: string[] = []
+  for (const { of, to } of saves(await read($, settings))) {
+    const ran = await handed($, ['reviewer', of].filter(Boolean).join(' '), to)
+    const waits = waitFor(ran)
+    if (ran.exitCode !== 0 && !waits) return void (await update($, settings, held => refusedOf(held, saidOf(ran, 'reviewer'))))
+    await update($, settings, held => savedOf(held, of, to))
+    told.push(answered(waits || saidOf(ran, 'reviewer')))
+  }
+  if (!told.length) return
   await $.ui.close({ id: SETTINGS }).catch(() => undefined)
-  if (!waits) await shownAgain($) // the picker names who gets the code
-  $.ui.log(answered(waits || saidOf(ran, 'reviewer')))
+  await shownAgain($) // the picker names who gets the code
+  for (const said of told) $.ui.log(said)
+}
+// A lens pressed in the pane: the lists pick its reviewer, and the keys go to the first of them.
+const settingsFor = async ($: $, of: string) => {
+  await update($, settings, held => picked(held, { of }))
+  await $.ui.focus({ requestId: SETTINGS, key: 'model' }).catch(() => undefined)
 }
 const wordHeld = async ($: $, at = folder, root = rootAt): Promise<Word> => {
   const held = await $.store.get(`${WORD}${at}`)
@@ -387,10 +399,12 @@ const dispatch = async ($: $, event: Event): Promise<string[]> => {
   await paneNow($).catch(() => undefined)
   return notes
 }
+// Who reviews each lens offered, to tell whether one changed.
+const whoOf = (lenses: Lens[] = []) => lenses.map(l => `${l.name} ${l.by ?? ''}`).join('\n')
 // Whether the frame moved under a proposal shown: it leaves out other rows now, stands beside other open plans, or
-// has other Git filters to ask about; or the person chose another reviewer since.
-const moved = (got: { leaves: string[]; beside: string[]; filters: string[]; reviewer: string }, o: Open) =>
-  got.reviewer !== (o.reviewer ?? '') ||
+// has other Git filters to ask about; or the person chose another reviewer since, for the plan's rows or a lens.
+const moved = (got: { leaves: string[]; beside: string[]; filters: string[]; reviewer: string; lenses: Lens[] }, o: Open) =>
+  got.reviewer !== (o.reviewer ?? '') || whoOf(got.lenses) !== whoOf(o.lenses) ||
   got.leaves.join('\n') !== o.leaves.join('\n') || got.beside.join('\n') !== (o.beside ?? []).join('\n') || got.filters.join('\n') !== (o.filters ?? []).join('\n')
 // The switch is not part of the proposal's digest. Read it with the proposal when the person asks to reopen, or after
 // their own switch, so the picker says whether the check is off; `drawn`, shown again all the same, where the header
@@ -1149,24 +1163,27 @@ export const register: Register = on => {
     )
   })
 
-  // The settings pane: who reviews now, the host's own two lists to pick from, and Save. A pick changes the pane alone,
-  // and esc closes it with who reviews as it was. Save has no letter of its own: a list that holds the keys takes every
+  // The settings pane: each lens with who reviews it, a press to pick another for it, the host's own two lists to pick
+  // from, and Save. A pick changes the pane alone, and esc closes it with who reviews as it was. Save has no letter of its own: a list that holds the keys takes every
   // letter, so one drawn beside it would do nothing there.
   on('ui.render', { component: 'Pane', requestId: SETTINGS }, async ($, e) => {
     const s = await read($, settings)
     const { Box, Button, Select, Text } = $.ui.resolve(e)
-    if (!s.choices.length) return <Box />
+    if (!s.lenses.length) return <Box />
     const sc = settingsScreen(s, e.props.bodyColumns)
     const pick = (to: Pick) => void update($, settings, held => picked(held, to))
     return (
       <Box flexDirection="column" paddingLeft={1}>
         <Text key="now" bold wrap="wrap">{sc.now}</Text>
+        {sc.lenses.map(l => (
+          <Button key={`lens-${l.name}`} plain autoFocus={l.on || undefined} onPress={() => void settingsFor($, l.name)}>{l.text}</Button>
+        ))}
         {sc.router ? <Text key="router" color="warning" wrap="wrap">{sc.router}</Text> : null}
-        <Select key="model" label={LABELS.reviewer} autoFocus options={sc.models} value={sc.model} onSelect={model => pick({ model })} />
+        <Select key="model" label={LABELS.reviewer} autoFocus={!sc.lenses.length || undefined} options={sc.models} value={sc.model} onSelect={model => pick({ model })} />
         {sc.whole ? <Text key="whole" wrap="wrap">{sc.whole}</Text> : null}
         {sc.efforts.length ? <Select key="effort" label={LABELS.thinks} options={sc.efforts} value={sc.effort} onSelect={effort => pick({ effort })} /> : null}
         {sc.refused ? <Text key="refused" color="warning" wrap="wrap">{sc.refused}</Text> : null}
-        {sc.model ? <Button key="save" onPress={() => void settingsSaved($)}>{LABELS.save}</Button> : null}
+        {sc.saves ? <Button key="save" onPress={() => void settingsSaved($)}>{LABELS.save}</Button> : null}
         <Text key="keys" dimColor>{sc.keys}</Text>
       </Box>
     )

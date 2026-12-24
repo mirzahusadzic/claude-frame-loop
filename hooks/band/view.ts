@@ -252,7 +252,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
     const wide = Math.max(0, ...all.map(l => cells(nameOf(l))))
     return all.map((l, i) => ({
       ...plain(`l${i}`, `${l.on ? LABELS.ticked : LABELS.unticked} ${nameOf(l)}${padTo(nameOf(l), wide)}   ${shown(l.asks)}`),
-      lens: l.name, hang: cells(LABELS.ticked) + wide + 4,
+      lens: l.name, hang: cells(LABELS.ticked) + wide + 4, notes: l.by ? [`${LABELS.reviewer} · ${shown(l.by)}`] : [],
     }))
   }
   if (g === 'found') { // no kind word, as the group says it, but for what the person said; the files under d whole
@@ -266,8 +266,11 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
     : `${h.byCommand ? LABELS.detailCommand : ''}${shown(h.detail)}`]), notes: beforeOf(o, h),
   ...(declinedOf(o).includes(`h${i}`) ? { status: 'No' as const } : {}) }))
 }
+// The model calls a finished step takes: one for all that goes to whoever reviews the plan's rows, and one more for each
+// other reviewer of a lens ticked.
+export const callsOf = (o: Open): number => new Set((o.lenses ?? []).filter(l => l.on).map(l => l.by ?? '')).size
 // A lens by its name, as the row says it.
-const nameOf = (l: Lens): string => shown(`${l.name.charAt(0).toUpperCase()}${l.name.slice(1)}`)
+export const nameOf = (l: { name: string }): string => shown(`${l.name.charAt(0).toUpperCase()}${l.name.slice(1)}`)
 // The number the bar gives a group: Decide what is left to answer, falling as the person answers; Work its pieces, an
 // extra one among them; Lenses those ticked; the others their rows.
 export const groupCount = (o: Open, g: Group): number =>
@@ -570,7 +573,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     input(r.id)
   }
   if (shownGroup === 'lenses') { // what the ticks cost, counted as they are set, and why the last one stays
-    lines.push({ kind: 'lens', segs: [{ text: `   ${many(1, LABELS.lensCalls)}`, tone: 'dim' }] })
+    lines.push({ kind: 'lens', segs: [{ text: `   ${many(callsOf(o), LABELS.lensCalls)}`, tone: 'dim' }] })
     if (o.lastLens) lines.push({ kind: 'lens', segs: [{ text: `   ${LABELS.lastLens}` }] })
   }
   if (okShown(o)) {

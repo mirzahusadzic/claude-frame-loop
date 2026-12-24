@@ -64,7 +64,7 @@ flowchart TD
 3. **Commands run** for each piece declared done in this turn, for each piece done before whose files another piece's
    work changed beside its own lines, and for each contract joining one.
 4. **Pieces are reviewed**, with the check on. Each piece done whose commands held gets one call, which answers for each
-   part of it seen in the work or settled by you.
+   part of it seen in the work or settled by you, and for each lens you ticked.
 5. **Tasks stand by their pieces.** A task passes once every piece under it has, with no call of its own.
 6. **Path rules are held** against the change.
 7. **What does not hold goes back to the agent**, and you read the outcome in one block.
@@ -80,8 +80,8 @@ The reviewer, your commands and frame-loop's own code make a check, and only the
 changed and the rows the change is held to.
 
 - **The reviewer.** One fresh call for each piece done, by Opus on your own sign-in or by a reviewer you name (see
-  [setup](setup.md#who-reviews)). It sees nothing of the conversation, and nothing of yours is loaded in it (see
-  [trust](trust.md#n37)).
+  [setup](setup.md#who-reviews)), and one more for each other reviewer you gave a lens. It sees nothing of the
+  conversation, and nothing of yours is loaded in it (see [trust](trust.md#n37)).
 - **Your commands.** They run first, on your machine as you. Where one of a piece's commands fails, no model is asked
   about that piece.
 - **frame-loop's own code.** It snapshots the work, finds each piece's own change, runs your commands, and sets each row
@@ -186,7 +186,38 @@ What a row or a task can read, and when:
 | open | its piece is not done yet, or its change is too large to review |
 | open again | a later change touched its piece's own lines after its done |
 | skipped | a task whose work waits while the check is off; the rows under it read "not read" |
+| skipped · scope off | a row, or its task, that no review was asked about, as you ticked other lenses alone |
 | closed by you | you settled it in the picker |
+
+#### Lenses
+
+A lens is something a review looks for in a piece's change beside your plan's rows. You tick lenses as you approve a
+plan (see [proposing](proposing.md#what-a-review-looks-for)), and Scope alone is ticked until you do.
+
+| Lens | Looks for |
+| --- | --- |
+| Scope | Whether the change does what your rows say, answered as told above. |
+| Security | Someone who can now read, change or run what they should not, or a secret or personal data newly logged, stored or sent. |
+| Concurrency | Two runs at once, as two requests or two programs, where one spoils or undoes what the other did. |
+| Failures | Something a person keeps that is lost or spoiled, where a call fails, a run stops halfway or older data is read. |
+
+- **One finding at most.** For each finished piece a lens gives the fault that matters most, in one sentence with the
+  lines it rests on. It is told to pass over a small waste, a matter of style, and what it could only guess of code it
+  does not see.
+- **A finding fails nothing.** No row or task moves by it. You read it in your block, and it goes back to the agent
+  once, in the same turn.
+- **What the agent does with it.** It is told to mend a finding that is right, where the mend is small and within what
+  you asked. Else it changes nothing for it and tells you why, and you decide.
+- **Once for each version.** A piece mended and declared done again is read again, and its new answer takes the old
+  one's place. Declared done again with nothing changed, it is not.
+- **Nothing found** is said of this change alone, never as a word that the work is sound. Where files were kept from the
+  reviewer, the line counts them, as «1 file held back», since a secret is likeliest there.
+- **No answer from a lens.** It reads "not reviewed" with the reason, and your rows stand as they were answered. A piece
+  with no code to read says «holds no code».
+- **A piece its commands alone show** is read for the lenses you ticked beside Scope, once those commands held. It
+  passes by its commands all the same.
+- **Without Scope,** no row is asked about: each reads "skipped", never passed. Commands still run and hold their
+  pieces, and the plan can finish, but it is never told ready.
 
 #### What counts as a pass
 
@@ -205,8 +236,8 @@ What a row or a task can read, and when:
   "not reviewed", never passed.
 - **A task with a check of its own.** A task a piece also checks, by a command or as one of its rows, passes by that
   check once the work under it has passed.
-- **A task of commands alone.** Where its pieces are checked by commands alone, it passes once those have held, and no
-  model is asked.
+- **A task of commands alone.** Where its pieces are checked by commands alone, it passes once those have held. No
+  model is asked but for a lens you ticked.
 
 ---
 
@@ -219,6 +250,8 @@ What a turn's end found goes two ways: back to the agent while it still has the 
 - <a id="n22"></a>**What does not hold goes back to the agent in the same turn.** A row the reviewer said no to, a piece
   opened again, too large to review or whose command failed, or a contract that broke holds the turn open. So does an
   extra you kept whose own command failed in that turn, with no task above it.
+- **What a lens found** goes back the same way, once, though it fails nothing. Where the turn is not held open, the agent
+  is told it with your next message.
 - **The same block.** The agent reads the same block you do, the reviewer's sentences in it, and was told as it started
   how to settle each state there.
 - **What was not reviewed** holds no turn open, since nothing in the work can mend it.
@@ -267,6 +300,8 @@ Claude goes on with these.
   failed.
 - **Then the rows under it.** Each row of its work that did not hold stands under the task with its own state, and after
   it the reviewer's sentence or the reason. Nothing stands under a task you closed.
+- **Then the lenses you ticked,** a line each under `◦`: a finding with its file and line, as `notes.py:37`, or
+  «nothing found in this change». A lens with a reviewer of its own names it at the end of its line.
 - **Then the checks,** those that held in one count, and each that did not, whole.
 - **Who reviewed** stands after the checks, where you chose the reviewer, as «reviewer · sonnet at medium». Where
   another model answered in its place, the line says which and why, and that `/frame-loop settings` is where you pick.

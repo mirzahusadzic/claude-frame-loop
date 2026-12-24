@@ -41,7 +41,7 @@ NEXT_ACT · test_hooks.StartTests
   not read, no review kept → declare the piece done again · test_old_miss.OldMissTests
   not read, next turn's end → nothing: it is reviewed at the next turn's end · unassigned
   not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again · unassigned
-  ◦ a lens, «what it found» → nothing failed: where it is right, mend it under that piece's carry and declare the piece done again; where it is not, say why in a sentence and leave it · test_lens_told.LensGivenTests
+  ◦ a lens, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that piece's carry and declare the piece done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides · unassigned
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review · unassigned
   frame file, left out → mend the file by the rule named · test_hooks.StartTests
   not as approved → propose the plan again · test_hooks.StartTests
@@ -352,6 +352,8 @@ this session's own model · unassigned
 {model} at {effort} · unassigned
 {who} in place of {named} · {why} · set in /frame-loop settings · unassigned
 the provider the router picks · unassigned
+as Scope · test_lens_reviewer.LensChosenTests
+no call of its own · test_lens_reviewer.LensChosenTests
 does it do what your plan says · test_lens_ticks.LensTicksTests
 can it harm, or leak user data · test_lens_ticks.LensTicksTests
 does it repeat what grows or costs · test_lens_ticks.LensTicksTests
@@ -419,9 +421,9 @@ h · view.spec.ts › h lists every key, wrapped under its first word, and there
 esc · band.test.tsx › h opens the key list; h again closes it on the same mark, whose enter approves, the ring asked for after each drawing
 back, nothing sent · band.test.tsx › a line left open under a row as the keyboard leaves the pane closes, nothing sent, and asks no keys back
 1–{n} · view.spec.ts › the last line shows only the keys that act at the cursor, and all of them fit one row of 81 columns
-[x] · unassigned
-model call{s} for each finished step · unassigned
-One stays ticked. /frame-loop off stops all reviews. · unassigned
+[x] · lenses.spec.ts › the tab stands last, counts what is ticked, and gives each lens with its question
+model call{s} for each finished step · lenses.spec.ts › the tab stands last, counts what is ticked, and gives each lens with its question
+One stays ticked. /frame-loop off stops all reviews. · lenses.spec.ts › Scope comes off once another lens is ticked, and the last tick stays with why
 ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end · the-groups
 a digit  show the tab of that number, as the bar counts the tabs that hold anything · the-groups
 n  no: marks the row under the cursor no; OK then sends the rows marked no back as your change, and builds nothing · view.spec.ts › the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n

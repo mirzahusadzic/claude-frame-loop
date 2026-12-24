@@ -9,7 +9,7 @@ sentence under "said", but `where`, whose folder is no sentence.
     python3 -m frameloop show <proposal id or path>
     python3 -m frameloop switch on|off [--given <seconds>]
     python3 -m frameloop filters on|off [--given <seconds>]
-    python3 -m frameloop reviewer [session|<model> [<effort>] [--given <seconds>]]
+    python3 -m frameloop reviewer [<lens>] [scope|session|<model> [<effort>] [--given <seconds>]]
     python3 -m frameloop status
     python3 -m frameloop where
     python3 -m frameloop look [--session <session id> --waiting <proposal ids>] < <the person's word>
@@ -785,11 +785,20 @@ def _lensed(held: dict) -> bool:
 
 
 def _lenses_told(where: Path, held: dict) -> list[dict]:
-    """Each lens the picker offers with a plan, by its name, with the question it asks and whether it is ticked."""
+    """Each lens the picker offers with a plan, by its name, with the question it asks, whether it is ticked, and who
+    reviews it and gets the code where that is a call more: None for one that goes with the rows."""
     if not _lensed(held):
         return []
-    on = lens.starts(machine.lenses(where), held.get("plan"))
-    return [{"name": name, "asks": words.LENS_ASKS[name], "on": name in on} for name in (lens.SCOPE, *lens.OFFERED)]
+    on, own = lens.starts(machine.lenses(where), held.get("plan")), lens.own(machine.reviewers(where))
+    return [
+        {
+            "name": name,
+            "asks": words.LENS_ASKS[name],
+            "on": name in on,
+            "by": words.reviewer_offered(own[name]) if name in own else None,
+        }
+        for name in (lens.SCOPE, *lens.OFFERED)
+    ]
 
 
 def check_on(where: Path) -> bool:
@@ -809,13 +818,17 @@ def _given(argv: list[str]) -> Optional[list[float]]:
 
 
 def _reviewer(argv: list[str]) -> Optional[tuple]:
-    """A choice of reviewer as the verb takes it, with when it was given where it waited since: `session`, the
-    session's own model, or a model by its name, Claude's or the router's, and maybe an effort. None where it is none
-    of these."""
+    """A choice of reviewer as the verb takes it, with the lens it is for and when it was given where it waited since:
+    `session`, the session's own model, or a model by its name, Claude's or the router's, and maybe an effort. A lens
+    named first takes the choice alone, and `scope` gives it back to whoever reviews the rows. None where it is none of
+    these."""
     at = argv.index("--given") if "--given" in argv else len(argv)
     said, given = argv[:at], _given(argv[at:])
+    name = said.pop(0) if said and said[0] in lens.OFFERED else None
     named = router.chosen(*said) if len(said) in (1, 2) else None
-    return None if given is None or not (named or said == ["session"]) else (named, *given)
+    if name and said == [router.AS_SCOPE]:
+        named = router.AS_SCOPE
+    return None if given is None or not (named or said == ["session"]) else (named, name, *given)
 
 
 def switch(on: bool, given: Optional[float] = None) -> int:
@@ -834,38 +847,58 @@ def filters(on: bool, given: Optional[float] = None) -> int:
     return _answer({"filters": _said_on(on), "said": words.filters(on)}, 0)
 
 
-def reviewer(named: Optional[router.Named], given: Optional[float] = None) -> int:
-    """The person's own choice of who reviews, by the settings pane or typed: the model named, or None for the
-    session's own; the answer says the reviewer as it now stands, and why where theirs was not written."""
-    where, kept = _by_hand("reviewer", words.reviewer(named), partial(machine.set_reviewer, named=named), given)
-    now = named if kept is None else machine.reviewer(where) if where is not None else None
-    return _answer({**_named(now), "said": words.reviewer_set(now), **(kept or {})}, 1 if kept else 0)
+def reviewer(named, name: Optional[str] = None, given: Optional[float] = None) -> int:
+    """The person's own choice of who reviews, by the settings pane or typed, for the plan's rows or for the lens of
+    that `name`: the model named, None for the session's own, or for a lens whoever reviews the rows; the answer says
+    the reviewer as it now stands, and why where theirs was not written."""
+    write = partial(machine.set_reviewer, named=named, name=name)
+    where, kept = _by_hand("reviewer", words.reviewer(named, name), write, given)
+    now = named if kept is None else _reviews(machine.reviewers(where), name) if where is not None else None
+    said = {**_named(now), **({"lens": name} if name else {}), "said": words.reviewer_set(now, name)}
+    return _answer({**said, **(kept or {})}, 1 if kept else 0)
+
+
+def _reviews(who: dict, name: Optional[str]):
+    """Who reviews the lens of that name, or the plan's rows with none, of the person's choices by check."""
+    return who.get(name, router.AS_SCOPE) if name else who[router.ROLE]
 
 
 def reviewer_named() -> int:
-    """Who reviews as it stands, and who could, for the settings pane to show: the person's own Claude models, the
-    session's among them, then each their router serves, or `router`, why it serves none."""
+    """Who reviews as it stands, the plan's rows and each lens offered, and who could, for the settings pane to show:
+    the person's own Claude models, the session's among them, then each their router serves, or `router`, why it serves
+    none. `same` is the choice that gives a lens back to whoever reviews the rows, and `at` how a model and its effort
+    read."""
     project, refused = _project()
     if refused is not None:
         return _answer({**_named(None), "said": refused}, 1)
     where = machine.folder(project)
-    now, (served, why) = machine.reviewer(where), router.served(machine.home_of(where))
-    versioned = [now.model] if now and not now.routed and now.model not in router.OFFERED else []
-    offered = [*map(router.Named, [*versioned, *router.OFFERED]), None, *map(router.Named, served)]
-    choices = [
-        {
-            "model": each and each.model,
-            "said": words.reviewer_offered(each),
-            "efforts": list(each.efforts) if each else [],
-        }
-        for each in offered
+    who, (served, why) = machine.reviewers(where), router.served(machine.home_of(where))
+    own = [each.model for each in who.values() if each and not each.routed]
+    offered = [*map(router.Named, dict.fromkeys([*(m for m in own if m not in router.OFFERED), *router.OFFERED]))]
+    offered += [None, *map(router.Named, served)]
+    lenses = [
+        {"name": name or lens.SCOPE, **_named(now), "who": words.reviewer(now), "said": words.reviewer_set(now, name)}
+        for name, now in ((name, _reviews(who, name)) for name in (None, *lens.OFFERED))
     ]
-    said = {"said": words.reviewer_set(now), "router": why and words.routed(why)}
-    return _answer({**_named(now), **said, "choices": choices}, 0)
+    said = {"said": lenses[0]["said"], "router": why and words.routed(why), "at": words.REVIEWERS["effort"]}
+    said.update(same=_choice(router.AS_SCOPE), choices=[_choice(each) for each in offered], lenses=lenses)
+    return _answer({**_named(who[router.ROLE]), **said}, 0)
 
 
-def _named(named: Optional[router.Named]) -> dict:
-    return {"reviewer": named._asdict() if named else None}
+def _choice(named) -> dict:
+    """One choice of reviewer for the settings pane: its model, its name, who gets the code and who pays, and how hard
+    it may be told to think."""
+    model, efforts = (named.model, named.efforts) if isinstance(named, router.Named) else (named, ())
+    return {
+        "model": model,
+        "who": words.reviewer(named),
+        "said": words.reviewer_offered(named),
+        "efforts": list(efforts),
+    }
+
+
+def _named(named) -> dict:
+    return {"reviewer": named._asdict() if isinstance(named, router.Named) else named}
 
 
 def _said_on(on: bool) -> str:

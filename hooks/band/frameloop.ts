@@ -52,7 +52,8 @@ export const approveArgs = (o: Open): string[] =>
 // commands it adds, revises and carries, each as [tasks, commands]; `beside`: the plans open already that it would be
 // added to, each by its first task, where they are asked about it; `filters`: each Git filter they never answered for;
 // `reviewer`: who the person chose to review, who gets the code and who pays, '' where the default reviews; `lenses`:
-// what its reviews may look for, each ticked or not, none where the plan offers none
+// what its reviews may look for, each ticked or not, with who reviews it where that is a call more; none where the plan
+// offers none
 export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; reviewer: string; lenses: Lens[]; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
@@ -67,7 +68,7 @@ export const settledOf = (x: unknown): string[] =>
     .map(([words, question]) => `${words}\n${question}`)
 export const wordsOf = (x: unknown): string[] => list(x).filter((each): each is string => typeof each === 'string')
 const lensesOf = (x: unknown): Lens[] => list(x).map(obj).filter(l => typeof l.name === 'string' && typeof l.asks === 'string')
-  .map(l => ({ name: l.name as string, asks: l.asks as string, on: l.on === true }))
+  .map(l => ({ name: l.name as string, asks: l.asks as string, on: l.on === true, ...(typeof l.by === 'string' ? { by: l.by } : {}) }))
 export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
@@ -236,7 +237,7 @@ export const requestOf = (gathered: string): string => {
 export const str = (x: unknown): string =>
   typeof x === 'string' ? x : typeof x === 'number' || typeof x === 'boolean' ? String(x) : x == null ? '' : JSON.stringify(x)
 export const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : [])
-const obj = (x: unknown): Record<string, unknown> => (x !== null && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {})
+export const obj = (x: unknown): Record<string, unknown> => (x !== null && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {})
 // The ledger a plan was built from, each item by its id.
 type Ledger = Map<string, Record<string, unknown>>
 // What a row of a plan is: its words, whose it is, the session's own question, and what it is in the build.

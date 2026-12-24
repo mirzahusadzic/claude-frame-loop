@@ -53,6 +53,9 @@ How the work is held to the plan, and who tells what.
   code change beside its rows, and answers yes or no for each ([the review](checking.md#the-review)).
 - **The reviewer.** The model that makes the review, seeing nothing of the conversation: Opus until you choose another
   ([who reviews](setup.md#who-reviews)).
+- **A lens.** Something a review looks for in a piece's change, ticked by you as you approve a plan: Scope, which is
+  your plan's own rows, Security, Concurrency or Failures. What a lens beside Scope finds is told, and fails nothing
+  ([lenses](checking.md#lenses)).
 - **The router.** A program of yours on this computer that sends a review to a model of another company, where you
   choose one ([a model router](setup.md#a-model-router)).
 - **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass and it holds
