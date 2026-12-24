@@ -115,7 +115,7 @@ class DocumentsAskedTests(Documents):
         key = "sk-ant-" + "a1B2" * 12
         block = self.step(scene, page=f"Keep it.\nThe key is {key}.\n")
         self.assertNotIn(key, json.dumps(self.sent(scene)))
-        self.assertEqual(block, [f"◦ {FIRST} nothing found in this change · 1 file held back"])
+        self.assertEqual(block, [f"◦ {FIRST} nothing found in this change", f"◦ held back {PAGE}"])
 
     def test_documents_past_the_limit_leave_the_rows_answered_and_the_lens_not_reviewed(self):
         scene = self.scene(SCOPE, FIRST, DOCUMENTS)

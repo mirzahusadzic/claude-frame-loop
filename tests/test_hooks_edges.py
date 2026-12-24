@@ -60,7 +60,7 @@ class StopLostTests(unittest.TestCase):
         (scene.where / machine.SNAPSHOTS).write_text("not-a-commit\n", "utf-8")
         scene.write("limits/count.py", "changed\n")
         said = scene.ended()
-        self.assertIn(words.BASE_LOST.format(base=words.BASE_HEAD), said)
+        self.assertIn(words.BASE_GONE.format(base=words.BASE_HEAD), said)
 
     def test_a_lost_chain_does_not_count_the_frame_as_work(self):
         scene = shop(Scene(self), on=False)

@@ -82,7 +82,6 @@ CHECK_WITH_NONE · test_faults.FrameFileTests
 LEDGER_ID_TWICE · test_faults.FrameFileTests
 LEDGER_REF_NONE · test_faults.FrameFileTests
 BASE_GONE · test_hooks.StopTests
-BASE_LOST · test_reviewed_work.ChainTests
 CHECK_RESULT · test_hooks.HoldOutputTests
 RESULT_WHY · test_hooks.StopTests
 LINGERS · test_hooks.HoldOutputTests
@@ -133,6 +132,7 @@ BLOCK_TASK · test_rest.RestTests
 BLOCK_EXTRA_TASK · unassigned
 BLOCK_CLOSED · test_judged.OneTurnTests
 REVIEW_TOO_LARGE · test_unreviewed.LargeTests
+PAPERS_TOO_LARGE · test_not_read_why.PapersTests
 BLOCK_NO_PIECE · test_judged.OneTurnTests
 BLOCK_DUE · test_records.StateTests
 NO_REVIEW_KEPT · test_old_miss.OldMissTests

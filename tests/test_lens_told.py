@@ -191,7 +191,7 @@ class LensUnreadTests(unittest.TestCase):
         self.assertEqual((lines(block), scene.calls()), ([f"◦ {FIRST} no code to read"], []))
         self.assertEqual(states(scene)[KEEPS], "documents")
 
-    def test_a_file_held_back_is_counted_beside_what_a_lens_says(self):
+    def test_a_file_held_back_is_named_after_what_the_lenses_say(self):
         scene = ticked(self, SCOPE, FIRST, SECOND)
         answers(scene, answer(YES, **{FIRST: FOUND, SECOND: NOTHING}))
         scene.declare("", KEEPS)
@@ -200,7 +200,7 @@ class LensUnreadTests(unittest.TestCase):
         scene.done(KEEPS)
         self.assertEqual(
             lines(ends(scene)[1]),
-            [f"◦ {FIRST} «{SENTENCE}» · keep.py:1 · 1 file held back", f"◦ {SECOND} {NONE} · 1 file held back"],
+            [f"◦ {FIRST} «{SENTENCE}» · keep.py:1", f"◦ {SECOND} {NONE}", "◦ held back .env.py"],
         )
 
     def test_a_lens_out_of_its_form_reads_not_reviewed_and_the_rows_stand(self):

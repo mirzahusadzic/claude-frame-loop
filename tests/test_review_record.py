@@ -86,11 +86,8 @@ class ReviewRecordTests(Asked):
         asked = {"security": {"lines": [1], "sentence": SAID, "at": ["keep.py:1"]}, "failures": {}}
         held = {"lenses": asked, "left": {".env": "key", "t.py": "test"}}
         self.assertEqual(
-            words.reviews_lenses(review.lenses(held)),
-            [
-                f"  security · «{SAID}» · keep.py:1 · 1 file held back",
-                f"  failures · {words.LENS_NONE} · 1 file held back",
-            ],
+            words.reviews_lenses(review.lenses(held), review.held_back(held)),
+            [f"  security · «{SAID}» · keep.py:1", f"  failures · {words.LENS_NONE}", "  held back · .env"],
         )
         self.assertEqual(words.reviews_lenses(review.lenses({"why": "Made up."})), [])
 

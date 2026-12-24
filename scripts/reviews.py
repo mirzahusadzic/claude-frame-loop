@@ -40,11 +40,11 @@ def main(argv: list) -> int:
         print(words.reviews_head(held))
         for row in held["rows"]:
             print(words.reviews_row(row)) if "verdict" in row else None
-        for line in words.reviews_lenses(review.lenses(held)):
+        for line in words.reviews_lenses(review.lenses(held), review.held_back(held)):
             print(line)
     for attempt in (each for each in asked if each["once"]):
         print(words.once_head(attempt))
-        for line in words.reviews_lenses([(name, once.said(attempt, name), 0) for name in attempt["lenses"]]):
+        for line in words.reviews_lenses([(name, once.said(attempt, name)) for name in attempt["lenses"]]):
             print(line)
     return 0
 

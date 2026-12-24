@@ -157,8 +157,7 @@ the item id {id} names two things
 
 ````text
 frame-loop: the work changed in {places}
-frame-loop: turn · read against {base} · last tree missing
-frame-loop: turn · read against {base} · chain not followed
+frame-loop: turn · read against {base} · earlier work not found
 {n} held
 frame-loop: check «{words}» · {result}
 {state} · {why}
@@ -263,6 +262,7 @@ skipped
 check off
 {n} closed by you
 {size} KB of code, limit {limit} KB · split it, or accept it without a review
+{size} KB with its documents, limit {limit} KB
 Claude goes on with these.
 no piece
 next turn's end

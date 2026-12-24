@@ -180,7 +180,7 @@ class ChainTests(unittest.TestCase):
         work_on(scene, {"README.md": "a first change\n"})
         (scene.where / machine.SNAPSHOTS).write_text("0" * 40 + "\n", "utf-8")  # a head that names no commit
         lines = work_on(scene, {"list.py": "changed\n"}, f"carries {handle}", f"done {handle}")
-        self.assertIn(words.BASE_LOST.format(base=words.BASE_PROMPT), lines[1:])  # a fault line after the turn's
+        self.assertIn(words.BASE_GONE.format(base=words.BASE_PROMPT), lines[1:])  # a fault line after the turn's
 
 
 class LinkTests(unittest.TestCase):

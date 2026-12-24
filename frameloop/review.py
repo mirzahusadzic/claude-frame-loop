@@ -361,7 +361,7 @@ def _patched(project: Path, where: Path, held: work.Chain, cid: str, asked: Step
         try:
             papers = _papers(project, where, own, count, _size(patch), left) if asked.documents else ""
         except Large as large:  # the rows are answered all the same, as none of it goes with them
-            shut = words.review_too_large(large.args[0], LIMIT_BYTES)
+            shut = words.review_too_large(large.args[0], LIMIT_BYTES, papers=True)
     except Large as large:
         why = words.review_too_large(large.args[0], LIMIT_BYTES)
         return Sent("", "", {"why": why, "large": large.args[0]})
@@ -369,7 +369,9 @@ def _patched(project: Path, where: Path, held: work.Chain, cid: str, asked: Step
         return Sent("", "", {"why": words.GIT_UNSHOWN})
     more = {"documents": hashlib.sha256(papers.encode("utf-8")).hexdigest()} if papers else {}
     if not count:
-        return Sent("", papers, {"why": words.REVIEW_NO_CODE, "left": left, **more}, shut)
+        back = _private(left)
+        why = words.review_held_back(back) if back else words.REVIEW_NO_CODE
+        return Sent("", papers, {"why": why, "left": left, **more}, shut)
     code = hashlib.sha256(patch.encode("utf-8")).hexdigest()
     return Sent(patch, papers, {"left": left, "lines": count, "patch": code, **more}, shut)
 
@@ -474,11 +476,12 @@ def _own_call(where, asked: Step, held: Sent, names, own: lens.Own, cid: str, wh
 
 def at_once(
     project: Path, where: Path, held: work.Chain, cid: str, asked: Step, own: lens.Own, who: tuple, deadline
-) -> tuple[list, tuple]:
+) -> tuple[list, tuple, list]:
     """A step's change asked of a lens's own reviewer the one time it has there, about `asked.lenses`: what each of them
-    came to, as `lenses` gives a record's, and what it took, as (model calls, tokens). The attempt is written down
-    before it is sent (`once.begin`), and spent from then on: no answer, one out of its form or a call cut short is
-    never asked again. What keeps it from being sent spends nothing."""
+    came to, as `lenses` gives a record's; what it took, as (model calls, tokens); and, where it answered, the files
+    held back from it (`held_back`). The attempt is written down before it is sent (`once.begin`), and spent from then
+    on: no answer, one out of its form or a call cut short is never asked again. What keeps it from being sent spends
+    nothing."""
     spent, attempt, left = _spent(None, None), None, {}
     try:
         machine.folders(where / RUNS_IN)  # a link on the way is found before any call is paid for
@@ -494,9 +497,9 @@ def at_once(
         why = words.REVIEW_BROKEN.format(error=type(broke).__name__)
     by = {"by": {"model": own.who and own.who.model, "effort": own.who and own.who.effort, "served": spent["served"]}}
     by.update({"attempt": attempt} if attempt else {})
-    found, back = {"why": why} if why else spent["lenses"], sum(1 for each in left.values() if each in PRIVATE)
-    said = [(name, {**found.get(name, found), **by}, back) for name in asked.lenses]
-    return said, (spent["tries"], sum(spent["tokens"].values()))
+    found = {"why": why} if why else spent["lenses"]
+    said = [(name, {**found.get(name, found), **by}) for name in asked.lenses]
+    return said, (spent["tries"], sum(spent["tokens"].values())), [] if why else _private(left)
 
 
 def forecast(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, own: lens.Own) -> list[str]:
@@ -584,10 +587,18 @@ def said(held: Optional[dict], row: str) -> tuple[Optional[str], Optional[str]]:
 
 
 def lenses(held: dict) -> list[tuple]:
-    """What each lens a kept review asked said, as (its name, its answer, how many of the step's files were held back
-    from it)."""
-    back = sum(1 for why in held.get("left", {}).values() if why in PRIVATE)
-    return [(name, said, back) for name, said in held.get("lenses", {}).items()]
+    """What each lens a kept review asked said, as (its name, its answer)."""
+    return list(held.get("lenses", {}).items())
+
+
+def held_back(held: Optional[dict]) -> list[str]:
+    """The step's files a review was made without, or without a stretch of, as they are named as keys, hidden or hold
+    a secret; none where nothing was reviewed, whose own reason says why."""
+    return [] if held is None or held.get("why") else _private(held.get("left", {}))
+
+
+def _private(left: dict) -> list[str]:
+    return sorted(path for path, why in left.items() if why in PRIVATE)
 
 
 def digest(where: Path, asked: Step) -> str:

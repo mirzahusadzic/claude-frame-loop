@@ -397,28 +397,47 @@ def _blank_only(project: Path, where: Path, tree: str, tags, cid: str, path: str
 def taken_by(project: Path, where: Path, held: work.Chain, cid: str, tree: str) -> list[str]:
     """Where later work rewrote or took out every line the piece's windows changed, so it owns none now (`own_paths`
     empty): the claim id of each piece whose window owns, at `tree`, a line put in place of one of its own, or took
-    one of its own out, from the newest turn's end at which it owned any. None where it still holds work of its
-    own, or never owned a line."""
+    one of its own out, from the newest turn's end, or window of a turn, at which it owned any. None where it
+    still holds work of its own, or never owned a line."""
     if own_paths(project, where, held, cid, tree) != frozenset():
         return []
     now = owners_at(project, where, tree)
-    for snap in reversed(held.snaps):
-        kept = dict(snap.owners) if snap.kind == "turn" and snap.owners is not None else {}
-        mine = {  # the newest turn's end at which it owned a line with text: blank ones are no work (`_blank_only`)
+    for then, owners in _owned_at(project, where, held, cid):
+        mine = {  # the newest of them at which it owned a line with text: blank ones are no work (`_blank_only`)
             path: tags
-            for path, tags in ((path, _expanded(runs)) for path, runs in kept.items())
-            if _lines_of(tags, cid) and not _blank_only(project, where, snap.tree, tags, cid, path)
+            for path, tags in owners.items()
+            if _lines_of(tags, cid) and not _blank_only(project, where, then, tags, cid, path)
         }
         if mine:
             found: set = set()
             for path, tags in mine.items():
-                old, new = work.lines(project, where, snap.tree, path), work.lines(project, where, tree, path)
+                old, new = work.lines(project, where, then, path), work.lines(project, where, tree, path)
                 found |= _put_in(old, tags, new, now.get(path), cid)
                 own = {line.strip() for line, tag in zip(old, tags) if tag == cid} - {""}
                 cuts = now.taken.get(path, ())
                 found |= {cut.by for cut in cuts if own & {line.strip() for line in _cut(project, where, path, cut)}}
             return sorted(found - {cid})
     return []
+
+
+def _owned_at(project: Path, where: Path, held: work.Chain, cid: str):
+    """The work at each point of the chain at which the piece may have owned a line, the newest first, as (its tree,
+    the owners there): each turn's end, and within a turn that carried it, where each window left the work, followed
+    again from the owners the turn began with."""
+    for n in reversed(range(len(held.snaps))):
+        snap = held.snaps[n]
+        if snap.kind != "turn" or snap.owners is None:
+            continue
+        yield snap.tree, _read(snap)
+        if not any(whose == cid for whose, _ in snap.windows or ()):
+            continue
+        tree, owners = _kept_owners(held, walked_from(held, n) if snap.adopted else n)
+        found = []
+        for whose, after in snap.windows:
+            owners = _follow(project, where, owners, tree, after, whose)
+            tree = after
+            found.append((tree, owners))
+        yield from reversed(found)
 
 
 def _put_in(old: list, olds: list, new, news, cid: str) -> set:
@@ -1306,14 +1325,6 @@ def closed(tree: claims.Tree, place: str, each: dict, built: Optional[dict] = No
     if place not in built:
         built[place] = (ledger.reach(frame), recoil.tasks(frame))
     return recoil.spent(frame, row, *built[place])
-
-
-def told(project: Path, where: Path, tree: claims.Tree, held: work.Chain, changed: list[str]) -> list[str]:
-    """What a turn's end tells of its pieces, as sentences: each piece open again, and each overlap (`moved`)."""
-    reopened, overlaps = moved(project, where, tree, held, changed)
-    return [words.piece_reopened(said, paths) for said, paths in reopened] + [
-        words.pieces_overlap(owners, paths) for owners, paths in overlaps
-    ]
 
 
 def moved(project: Path, where: Path, tree: claims.Tree, held: work.Chain, changed: list[str]) -> tuple:

@@ -690,7 +690,6 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         base, gone = _base(held, session), None
         if base is None and held.lost:  # the chain is there and cannot be followed: the work before is not found
             base, gone = work.fallback(project, where)
-            gone = f"lost-{gone}"
         try:
             changed = work.changed(project, where, base, now) if base else []
         except work.GitFailed:  # the last turn's tree is gone from git: read the change against one that is there
@@ -708,7 +707,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         finished = steps.declared(rows, session, "done")
         began = getattr(_began(held, session), "commit", None)
         if held.snaps and held.snaps[0].lost and held.snaps[0].commit == began and gone is None:
-            gone = "lost-prompt"  # the chain was begun again as this turn began: the work before it is not found
+            gone = "prompt"  # the chain was begun again as this turn began: the work before it is not found
 
         # in a root of pieces, which piece's window changed each line, so a piece is known by its own lines; and the
         # paths changed while no piece was carried, outside the plan
@@ -946,6 +945,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                         block.get("shares", ()),
                         block.get("by", ()),
                         _looked(block),
+                        block.get("back", ()),
                     )
                     aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
                     waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work while one waited, first
@@ -1008,6 +1008,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                         block.get("shares", ()),
                         block.get("by", ()),
                         _looked(block),
+                        block.get("back", ()),
                     )
                     aside = [*aside, *ways]
                     aways = _aways(unplanned or [], unlinked)  # still outside the plan, each in its first words
@@ -1048,7 +1049,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             }
 
         closed, late = _close(where, project, event, row)
-        told_ = {said["attempt"] for _, _, said, _ in block.get("lenses", ()) if "attempt" in said}
+        told_ = {said["attempt"] for _, _, said in block.get("lenses", ()) if "attempt" in said}
         if told_:  # kept as told once the turn's row holds it, so one cut before then is told by the next
             once.told(where, told_)
     # The person reads the check as a small block, a line a row; the session is told the full sentences at its next
@@ -1493,14 +1494,15 @@ def _pieces_block(
     shares: list = (),
     by: list = (),
     looked: list = (),
+    back: list = (),
 ) -> tuple[str, list[str]]:
     """The person's block at a turn's end in a root of pieces, one line a task of theirs: its state, and under it each
     row the review said no to with its sentence, or a step open again, failed, not done or not reviewed; then what each
-    lens said by `looked`, the checks, those of the steps reviewed where no check ran in the turn, what each review took
-    by `shares`, and who reviewed by `by`. With `touched`, the tasks listed are those it names, and where the turn is
-    held open each it sends back; the head counts all. Beside it, for the session alone, the way to close each task the
-    block tells the person to ask Claude to fix or close, and each finding of a lens where the turn is not held open,
-    whose block it then does not read."""
+    lens said by `looked`, the files held `back` from what was reviewed, the checks, those of the steps reviewed where
+    no check ran in the turn, what each review took by `shares`, and who reviewed by `by`. With `touched`, the tasks
+    listed are those it names, and where the turn is held open each it sends back; the head counts all. Beside it, for
+    the session alone, the way to close each task the block tells the person to ask Claude to fix or close, and each
+    finding of a lens where the turn is not held open, whose block it then does not read."""
     if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
         holds = [
             (said_, "held" if ok else "failed", None, (), False)
@@ -1521,11 +1523,11 @@ def _pieces_block(
     ]
     settled += _amend_ways(seen, parts)
     settled += [] if held_open else words.lens_told(looked)
-    read = bool(parts or rows or any(words.lens_read(said) or "why" in said for _, said, _ in looked))
+    read = bool(parts or rows or any(words.lens_read(said) or "why" in said for _, said in looked))
     # spent for none: no step reviewed passed, and no row of one either, as a step takes its worst row's
     passed = any(outcome == "rests" for _, outcome, _ in rows)
     passed = passed or any(got == "rests" for each in (parts or {}).values() for _, got, _ in each)
-    passed = passed or any(words.lens_read(said) for _, said, _ in looked)  # a lens that answered was worth its call
+    passed = passed or any(words.lens_read(said) for _, said in looked)  # a lens that answered was worth its call
     unbought = bool(took.calls and rows) and not passed
     block = words.pieces_block(
         took,
@@ -1539,6 +1541,7 @@ def _pieces_block(
         shares=shares,
         by=by,
         looked=looked,
+        back=back,
     )
     return block, settled
 
@@ -1550,15 +1553,15 @@ def _looked(block: dict) -> list[tuple]:
     rows."""
     whys = {said: why for said, _, why in block["rows"]}
     return [
-        (name, said, back)
-        for step, name, said, back in block.get("lenses", ())
+        (name, said)
+        for step, name, said in block.get("lenses", ())
         if "by" in said or said.get("why") in (None, words.REVIEW_NO_CODE) or said["why"] != whys.get(step)
     ]
 
 
 def _found(block: dict) -> set:
     """The words of each step a lens found something in now."""
-    return {step for step, _, said, _ in block.get("lenses", ()) if "sentence" in said}
+    return {step for step, _, said in block.get("lenses", ()) if "sentence" in said}
 
 
 def _touched(seen: Seen, keys, rows: list, reopened: list, parts: Optional[dict], ran: set) -> set:
@@ -1976,7 +1979,7 @@ def _attempts(seen: Seen) -> dict:
             "by": {name: attempt.get(name) for name in ("model", "effort")},
             **({"saw": words.ONCE["saw"]} if moved else {}),
         }
-        looked = [(name, {**once.said(attempt, name), **by}, 0) for name in attempt["lenses"]]
+        looked = [(name, {**once.said(attempt, name), **by}) for name in attempt["lenses"]]
         found.setdefault(key, []).extend(words.once_kept(looked))
     return found
 

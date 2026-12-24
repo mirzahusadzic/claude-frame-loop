@@ -1350,6 +1350,17 @@ def _head(where: Path) -> tuple[Optional[str], bool]:
     return (said, own) if re.fullmatch(r"[0-9a-f]{40,64}", said) else (None, False)
 
 
+def _headed(where: Path) -> bool:
+    """Whether the chain had a head: a file stands there, whoever wrote it, or the watch still keeps the digest of the
+    one a hook wrote, as where another hand took the file away."""
+    from frameloop import watch
+
+    if os.path.lexists(where / HEAD):
+        return True
+    held, how = watch._read(where)
+    return how == "ok" and bool(held.get(watch.CONTENT, {}).get(HEAD))
+
+
 def mark(
     project: Path,
     where: Path,
@@ -1380,7 +1391,7 @@ def mark(
     # asked of the store alone, as every other lookup is, so the event's one batch reader answers it
     asked = store(project, where)
     known = parent is not None and git(project, "cat-file", "-e", f"{parent}^{{commit}}", more=asked) is not None
-    lost = not known and os.path.lexists(where / HEAD)  # a head that names no commit here: the chain begins again
+    lost = not known and _headed(where)  # a head gone, or one that names no commit here: the chain begins again
     said = json.dumps(
         {
             "kind": kind,
@@ -1521,8 +1532,8 @@ def chain(project: Path, where: Path) -> Chain:
     """The chain of snapshots from the head back, by git's own first parents, oldest first: no log row decides it."""
     top, own = _head(where)
     if top is None:
-        lost = os.path.lexists(where / HEAD)
-        return Chain([], lost, lost)  # a head another hand wrote is a cut chain, never a fallback pass
+        lost = _headed(where)
+        return Chain([], lost, lost)  # a head another hand wrote or took away is a cut chain, never a fallback pass
     listed = git(
         project,
         "log",

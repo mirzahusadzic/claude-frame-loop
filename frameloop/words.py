@@ -253,8 +253,7 @@ FAULTS = (
 
 # At a turn's end, for the person, and for the session at its next prompt: one line, its pieces joined by SEP.
 TURN = "frame-loop: the work changed in {places}"
-BASE_GONE = "frame-loop: turn · read against {base} · last tree missing"
-BASE_LOST = "frame-loop: turn · read against {base} · chain not followed"
+BASE_GONE = "frame-loop: turn · read against {base} · earlier work not found"
 BASE_HEAD = "the head commit"
 BASE_PROMPT = "the turn's first snapshot"
 BASE_EMPTY = "an empty tree, no commit yet"
@@ -270,7 +269,7 @@ SHUT = "frame-loop: {files} · unreadable · make it readable, or have Git ignor
 SHUT_WHY = "a file of it is unreadable"
 STILL = "frame-loop: no work changed"
 STILL_FAILED = "frame-loop: check «{words}» · {result} at its last run"
-FAULTS += (BASE_GONE, BASE_LOST, CHECK_RESULT, LINGERS, TOUCHED, UNTICKED, HIDDEN_CHANGED, SHUT, STILL_FAILED)
+FAULTS += (BASE_GONE, CHECK_RESULT, LINGERS, TOUCHED, UNTICKED, HIDDEN_CHANGED, SHUT, STILL_FAILED)
 # Templates said only inside another, never a line of their own: the bare shape of a fault, and fragments of slots
 # and marks that any line would match, so no check that a line was made by words takes them as a line.
 INSIDE = (FAULT, UNFORMED, RESULT_WHY)
@@ -461,6 +460,8 @@ SECRET = _said("line", "withheld", "{kind}")
 # Why a finished step was not reviewed, kept with its record.
 REVIEW_NO_CODE = FOUND["uncoded"]
 REVIEW_TOO_LARGE = "{size} KB of code, limit {limit} KB · split it, or accept it without a review"
+# Why no lens read what a step changed in documents, whose rows were answered all the same: nothing is to be settled.
+PAPERS_TOO_LARGE = "{size} KB with its documents, limit {limit} KB"
 NO_CLAUDE = _said("claude", "missing")
 REVIEW_LATE = _said("review", "late")
 REVIEW_SILENT = _said("review", "silent")
@@ -1086,7 +1087,6 @@ TOLD = (
         (
             TURN,
             BASE_GONE,
-            BASE_LOST,
             HELD,
             CHECK_RESULT,
             RESULT_WHY,
@@ -1154,6 +1154,7 @@ TOLD = (
             BLOCK_SKIPPED,
             BLOCK_CLOSED,
             REVIEW_TOO_LARGE,
+            PAPERS_TOO_LARGE,
             BLOCK_GOES_ON,
             BLOCK_NO_PIECE,
             BLOCK_DUE,
@@ -1535,9 +1536,8 @@ def unticked(n: int) -> str:
 
 
 def base(gone: str) -> str:
-    """What a turn's change was read against, where the last base is gone, and why."""
-    against = BASE_HEAD if gone.endswith("head") else BASE_PROMPT if gone.endswith("prompt") else BASE_EMPTY
-    return (BASE_LOST if gone.startswith("lost") else BASE_GONE).format(base=against)
+    """What a turn's change was read against, where the work before it is not found."""
+    return BASE_GONE.format(base={"head": BASE_HEAD, "prompt": BASE_PROMPT, "empty": BASE_EMPTY}[gone])
 
 
 def approved_apart(file: str, n: int) -> str:
@@ -1627,9 +1627,16 @@ def not_reviewed(said: str) -> str:
     return SEP.join([said, STATE_NOT_REVIEWED])
 
 
-def review_too_large(size: int, limit: int) -> str:
-    """Why a step's change is not reviewed: more bytes than a review is sent, counted before its lines are numbered."""
-    return REVIEW_TOO_LARGE.format(size=f"{-(-size // 1024):,}", limit=limit // 1024)
+def review_too_large(size: int, limit: int, papers: bool = False) -> str:
+    """Why a step's change is not reviewed: more bytes than a review is sent, counted before its lines are numbered; or
+    why no lens read it, where only with the documents it changed, `papers`, it is that large."""
+    said = PAPERS_TOO_LARGE if papers else REVIEW_TOO_LARGE
+    return said.format(size=f"{-(-size // 1024):,}", limit=limit // 1024)
+
+
+def review_held_back(paths: list[str]) -> str:
+    """Why a step has nothing to review: every file of it a review could read was held back, by their names."""
+    return _said("review", "withheld", listed(paths))
 
 
 def carries_noted(name: str, said: str) -> str:
@@ -1793,9 +1800,15 @@ def once_kept(looked: list) -> list[str]:
     return [f"  {SEP.join([REVIEWERS['once'], name, said, *facts])}" for name, said, facts in lens_lines(looked)]
 
 
-def reviews_lenses(looked: list) -> list[str]:
-    """What each lens a review asked said, a line each, as a turn's end tells it."""
-    return [f"  {SEP.join([name, said, *facts])}" for name, said, facts in lens_lines(looked)]
+def reviews_lenses(looked: list, back: list = ()) -> list[str]:
+    """What each lens a review asked said, a line each, then the files held `back` from it, as a turn's end tells it."""
+    found = [f"  {SEP.join([name, said, *facts])}" for name, said, facts in lens_lines(looked)]
+    return [*found, *([f"  {SEP.join(held_back(back)[:2])}"] if back else [])]
+
+
+def held_back(paths: list) -> tuple:
+    """The files held back from what was reviewed, by name, as `lens_lines` gives a line."""
+    return FOUND["withheld"], listed(paths), []
 
 
 def reviews_row(row: dict) -> str:
@@ -2047,12 +2060,14 @@ def pieces_block(
     shares: list = (),
     by: list = (),
     looked: list = (),
+    back: list = (),
 ) -> str:
     """What the person reads at a turn's end in a plan, and the session too where the turn is held open. The head counts
     all their tasks, as `_tasks_head` says, with the time and the spend where anything was `read`. Then each of `tasks`
     whose number is `listed`, every one where none is given, as (its number, whether it is an extra, its words, its
     state, a detail or none, and the rows under it that did not hold as (outcome, words)), the state one of TASK_STATES,
-    a task the person closed on its line alone; then what each lens of `looked` said (`lens_lines`); then the checks
+    a task the person closed on its line alone; then what each lens of `looked` said (`lens_lines`), and the files held
+    `back` from what was reviewed, by name, which no row and no lens was answered from; then the checks
     that held as one count, and each that did not as a row whole; and with `held_open`, that Claude goes on with these,
     else after each task failed the person's way on. With the check `off`, the head says so, whatever failed; where it
     spent and `unbought` no row of what it read passed, the head says that after the spend. What each of `shares`, a
@@ -2073,6 +2088,7 @@ def pieces_block(
         under = under if state != "rest" else []  # closed by the person: what is under it no longer asks anything
         found += [(f"    {PIECE_MARKS[got]}", PIECE_STATES[got], words_, []) for got, words_ in under]
     found += [(LENS_MARK, *each) for each in lens_lines(looked)]
+    found += [(LENS_MARK, *held_back(back))] if back else []
     held = [each for each in holds if each[1] == "held" and not each[3] and not each[4]]
     if held:
         found.append((BLOCK_HOLD_MARKS["held"], STATE_HOLDS, BLOCK_CHECKS.format(n=len(held), m=len(holds)), []))
@@ -2125,17 +2141,16 @@ def lens_read(said: dict) -> bool:
 
 def lens_lines(looked: list) -> list[tuple]:
     """What each lens said, as (its name, what it says, the facts after it), from `looked`, each as (its name, its
-    answer, how many files were held back from it): a finding first, in its own words with where it stands; then a
-    lens that read nothing, with why, or that was asked once and saw an earlier version only; then one that found
-    nothing, only where it has no other line. A lens with a reviewer of its own names it."""
+    answer): a finding first, in its own words with where it stands; then a lens that read nothing, with why, or that
+    was asked once and saw an earlier version only; then one that found nothing, only where it has no other line. A
+    lens with a reviewer of its own names it."""
     ranked = sorted(looked, key=lambda each: 0 if "sentence" in each[1] else 1 if _LENS_UNREAD & each[1].keys() else 2)
     found: list = []
-    for name, said, back in ranked:
+    for name, said in ranked:
         who = [_lens_by(said["by"])] if "by" in said else []
-        held = [*who, *([f"{back} {_many(back, FILE)} {FOUND['withheld']}"] if back else [])]
         if "sentence" in said:
             saw = [said["saw"]] if "saw" in said else []
-            told = [sentence(said["sentence"]), listed(said["at"]), *saw, *held]
+            told = [sentence(said["sentence"]), listed(said["at"]), *saw, *who]
             told = [PAPERS["design"], *told] if "design" in said else told
             line = name, told[0], told[1:]
         elif said.get("why") == REVIEW_NO_CODE:
@@ -2149,7 +2164,7 @@ def lens_lines(looked: list) -> list[tuple]:
         elif any(name == each[0] for each in found):
             continue
         else:
-            line = name, LENS_NONE, held
+            line = name, LENS_NONE, who
         found += [line] if line not in found else []
     return found
 

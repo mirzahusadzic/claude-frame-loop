@@ -362,7 +362,8 @@ def turn(
     finds what the first kept. Gives the lines for the session; by (place, claim id) each row not read, with its line
     and why; and what the person's block is made of: each step's row as (words, outcome, why) under `rows`, its own rows
     the same by its words under `parts`, what each review took under `shares`, under `by` who gave them, where the
-    person is told, and what each lens asked now said under `lenses`. A step whose review could not be asked at the last
+    person is told, what each lens asked now said under `lenses`, and under `back` the files held back from what was
+    reviewed. A step whose review could not be asked at the last
     turn's end is owed, and reviewed now where it is still as it was done; one this turn's end cannot ask either, as
     when another holds the lock, stays owed with why. `papers` are the steps done whose work is documents alone, which
     no row is asked about: only the lenses read them, where the person ticked that."""
@@ -409,16 +410,17 @@ def _turn(
     looks = [*_to_look(where, tree, ticks, ready), *_unread(where, alone)]
     for place, claim, address, cid in [*_to_judge(tree, ticks, ready), *looks]:
         steps.setdefault((place, cid, address), []).append(claim)
-    lines, unread, block, parted, shares, by, looked = [], {}, [], {}, [], [], []
+    lines, unread, block, parted, shares, by, looked, back = [], {}, [], {}, [], [], [], set()
     for n, ((place, cid, address), mine) in enumerate(steps.items(), 1):
         running.doing(words.now_review(n, len(steps)))
         until = deadline - review.SPARE_SECONDS
         only = (place, cid) in papers
-        said, took, who, seen = _judged(
+        said, took, who, seen, out = _judged(
             project, where, tree, ticks, held, place, cid, address, mine, event, until, only
         )
         step = piece.of(tree)[(place, cid)]["words"]
         looked += [(step, *each) for each in seen]
+        back |= set(out)
         shares += [(step, *took)] if took[0] else []
         by += [who] if who and who not in by else []
         for claim in () if only else mine:
@@ -436,7 +438,7 @@ def _turn(
     idle = [
         each for place, each in idles(held, declared(rows, session)) if place in tree.frames and place not in in_turn
     ]
-    told = {"rows": block, "parts": parted, "shares": shares, "by": by, "lenses": looked}
+    told = {"rows": block, "parts": parted, "shares": shares, "by": by, "lenses": looked, "back": sorted(back)}
     return [*lines, *idle], unread, told
 
 
@@ -447,24 +449,24 @@ def _judged(
     that is asked once a step and has not been at this one. A step its commands alone show has no row to wait for, nor
     has one with Scope off, nor one `only` of documents, of which no row is asked about. One that waits is told so
     with why, and one that saw another version of the step is told so too."""
-    said, took, by, seen = (_looks_alone if only else _reviewed)(
+    said, took, by, seen, back = (_looks_alone if only else _reviewed)(
         project, where, tree, ticks, held, place, cid, address, mine, event, deadline
     )
     stands = [each.outcome for rows_ in said.values() for each in rows_.values()]
     looks = _lenses(where, mine[0], address, cid)
     seen = [*seen, *_seen_once(looks.had, address)]
     if not _passed(stands):
-        return said, took, by, [*seen, *_waits(looks.once, words.ONCE["rows"])]
+        return said, took, by, [*seen, *_waits(looks.once, words.ONCE["rows"])], back
     for own, names in looks.once:
         if review.unread(project, where, held, cid, held.snaps[-1].tree):
-            seen = [*seen, *((name, {"why": words.SHUT_WHY}, 0) for name in names)]
+            seen = [*seen, *((name, {"why": words.SHUT_WHY}) for name in names)]
             continue
         step = _step(tree, ticks, place, cid, address, mine, names, looks.documents)
-        more, spent = review.at_once(project, where, held, cid, step, own, review.reviewer(event), deadline)
-        if not any(said.get("why") in review.LATER for _, said, _ in more):  # else it is still to be tried
+        more, spent, out = review.at_once(project, where, held, cid, step, own, review.reviewer(event), deadline)
+        if not any(said.get("why") in review.LATER for _, said in more):  # else it is still to be tried
             once.tried(where, looks.plan, cid, _who(own), names)
-        seen, took = [*seen, *more], (took[0] + spent[0], took[1] + spent[1])
-    return said, took, by, seen
+        seen, took, back = [*seen, *more], (took[0] + spent[0], took[1] + spent[1]), [*back, *out]
+    return said, took, by, seen, back
 
 
 def _passed(stands: list) -> bool:
@@ -475,7 +477,7 @@ def _passed(stands: list) -> bool:
 
 def _waits(groups, why: str) -> list[tuple]:
     """Each lens asked once a step that has not been yet, with why, as `_looked` gives a lens."""
-    return [(name, {"waits": why, "by": _by(own.who)}, 0) for own, names in groups for name in names]
+    return [(name, {"waits": why, "by": _by(own.who)}) for own, names in groups for name in names]
 
 
 def _seen_once(had: tuple, address: str) -> list[tuple]:
@@ -491,7 +493,7 @@ def _seen_once(had: tuple, address: str) -> list[tuple]:
             said = once.said(attempt, name)
             if not new and "unasked" not in said:  # its answer was told: which version it saw is all that is left
                 said = {"why": words.ONCE["lost"]} if "why" in said else {}
-            found.append((name, {**said, **mark}, 0))
+            found.append((name, {**said, **mark}))
     return found
 
 
@@ -536,14 +538,14 @@ def _looks_alone(project, where, tree, ticks, held, place, cid, address, mine, e
     is asked about, so nothing is said of any."""
     looks, (who, asked) = _lenses(where, mine[0], address, cid), machine.arranged(where)
     if not looks.unanswered:
-        return {}, (0, 0), None, []
+        return {}, (0, 0), None, [], []
     apart = lens.apart(looks.unanswered, who, asked)
     beside = tuple(name for name in looks.unanswered if not any(name in names for _, names in apart))
     step = _step(tree, ticks, place, cid, address, mine, beside, True)._replace(apart=apart)
     named = who[router.ROLE]
     record, why, took = review.step(project, where, held, cid, step, review.reviewer(event), deadline, named)
     by = words.reviewed_by(record, named) if beside else None
-    return {}, took, by, _looked(record, why, looks.unanswered)
+    return {}, took, by, _looked(record, why, looks.unanswered), review.held_back(record)
 
 
 def _reviewed(
@@ -558,15 +560,15 @@ def _reviewed(
     mine: list,
     event: dict,
     deadline: float,
-) -> tuple[dict, tuple, Optional[str], list]:
+) -> tuple[dict, tuple, Optional[str], list, list]:
     """One finished step judged: by each of its claims' words, what stands for each row of it at the step's address;
-    what asking took, as (model calls, tokens); who answered, where the person is told (words.reviewed_by); and what
-    each lens asked said (`_looked`). Only the rows with no yes or no there are asked about, all in one review, and
-    none where none lacks one, nor where the step's change was past what a review reads: as it stands it would be
-    again. The lenses the person ticked for its plan go with the rows, each with no answer there yet; with Scope off,
-    or for a step its commands alone show, they go alone, and no row is asked about. So does one that was asked there
-    and gave no answer, where every row has one. A lens with a reviewer of its own goes to that one, beside whatever
-    is asked."""
+    what asking took, as (model calls, tokens); who answered, where the person is told (words.reviewed_by); what each
+    lens asked said (`_looked`); and the files held back from what was reviewed now (`review.held_back`). Only the rows
+    with no yes or no there are asked about, all in one review, and none where none lacks one, nor where the step's
+    change was past what a review reads: as it stands it would be again. The lenses the person ticked for its plan go
+    with the rows, each with no answer there yet; with Scope off, or for a step its commands alone show, they go alone,
+    and no row is asked about. So does one that was asked there and gave no answer, where every row has one. A lens with
+    a reviewer of its own goes to that one, beside whatever is asked."""
     plans = {plan for frame in tree.frames.values() for plan in claims.plans(frame)}
     kept, meanings, said = machine.readings(where, plans), ledger.settled(tree.frames[""]), {}
     for claim in mine:
@@ -574,8 +576,8 @@ def _reviewed(
     plan, ticked, looks, missed, *_, papers = _lenses(where, mine[0], address, cid)
     scope = ticked and mine[0]["step"] is not None
     if review.unread(project, where, held, cid, held.snaps[-1].tree):
-        shut = [(name, {"why": words.SHUT_WHY}, 0) for name in looks]
-        return {key: _none_passes(rows_) for key, rows_ in said.items()}, (0, 0), None, shut
+        shut = [(name, {"why": words.SHUT_WHY}) for name in looks]
+        return {key: _none_passes(rows_) for key, rows_ in said.items()}, (0, 0), None, shut, []
     stands = [(row, each.outcome) for rows_ in said.values() for row, each in rows_.items()]
     wanted = [row for row, outcome in stands if outcome not in ("rests", *MISSED)]
     if scope and not wanted:  # every row is answered: only a lens that was asked and gave no answer is asked again
@@ -587,7 +589,7 @@ def _reviewed(
         and any(outcome != "skipped" for outcome in map(dict(stands).get, wanted))
     )
     if not (scope or looks or off):
-        return said, (0, 0), None, []
+        return said, (0, 0), None, [], []
     names = {key[1]: each["words"] for key, each in piece.of(tree).items() if key[0] == place}
     every = [row for rows_ in said.values() for row in rows_]
     shown = tuple(every or (hold["words"] for hold in piece.of(tree)[(place, cid)]["holds"]))
@@ -603,14 +605,14 @@ def _reviewed(
         history.remember(where, step.plan, given, review.digest(where, step))
     said = {key: {row: found.get(row, each) for row, each in rows_.items()} for key, rows_ in said.items()}
     by = words.reviewed_by(record, named) if scope or beside else None  # with each lens apart, theirs was asked nothing
-    return said, took, by, _looked(record, why, looks)
+    return said, took, by, _looked(record, why, looks), review.held_back(record)
 
 
 def _looked(record: Optional[dict], why: Optional[str], names: tuple) -> list[tuple]:
-    """What each lens asked now came to, as (its name, its answer as the record keeps it, how many of the step's files
-    were held back from it): why it has none, where the review could not be asked."""
-    kept = {name: (said, back) for name, said, back in review.lenses(record or {})}
-    return [(name, *kept.get(name, ({"why": why or (record or {}).get("why")}, 0))) for name in names]
+    """What each lens asked now came to, as (its name, its answer as the record keeps it): why it has none, where the
+    review could not be asked."""
+    kept = dict(review.lenses(record or {}))
+    return [(name, kept.get(name, {"why": why or (record or {}).get("why")})) for name in names]
 
 
 def _papered(where: Path, step: dict) -> bool:
@@ -623,7 +625,7 @@ def unlooked(where: Path, tree: claims.Tree, keys) -> list[tuple]:
     gives it, under the step's words."""
     found, ticks = piece.of(tree), machine.lenses(where)
     return [
-        (found[key]["words"], each["id"], {"why": words.REVIEW_NO_CODE}, 0)
+        (found[key]["words"], each["id"], {"why": words.REVIEW_NO_CODE})
         for key in sorted(keys)
         if not _papered(where, found[key])
         for each in lens.asked(lens.ticked(ticks, claims.plan_of(found[key]["rows"][0])))
