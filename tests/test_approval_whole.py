@@ -7,6 +7,7 @@ import io
 import json
 import threading
 import unittest
+from contextlib import contextmanager, nullcontext
 from unittest import mock
 
 from scene import Scene, plan
@@ -14,11 +15,37 @@ from test_footprint import work_on
 from test_plans import approve, command_plan, finished_frame, handle, lefted
 
 from frameloop import __main__ as command
-from frameloop import approval, claims, hooks, machine, proposal, words
+from frameloop import approval, claims, hooks, machine, proposal
 
 B = "Notes can be exported."
 PA = "The list keeps the order notes came in."
 PB = "Notes leave as files."
+
+
+class Killed(BaseException):
+    """The end of the process in the middle of an approval, which nothing of the tool's catches."""
+
+
+def killed_after(cut):
+    """The two writers of an approval, the process ending right after the write `cut` says yes to, by its path."""
+    after, new = machine.write_after, machine.write_new
+
+    @contextmanager
+    def whole(path, *args, **more):
+        with after(path, *args, **more):
+            yield
+        if cut(path):
+            raise Killed()
+
+    def fresh(path, *args, **more):
+        new(path, *args, **more)
+        if cut(path):
+            raise Killed()
+
+    return (
+        mock.patch.object(machine, "write_after", side_effect=whole),
+        mock.patch.object(machine, "write_new", side_effect=fresh),
+    )
 
 
 def journal_form():
@@ -199,22 +226,15 @@ class ApprovalWholeTests(unittest.TestCase):
         kept = scene.propose(command_plan("Export", PB, "B1", B), current=True)
         code, shown = scene.by_hand("show", kept["id"])
         self.assertEqual(code, 0, shown)
-        real = machine.write_whole
-        target = scene.where / approval.FILE
-
-        def write(path, text, *args, **more):
-            result = real(path, text, *args, **more)
-            if path == target:
-                raise OSError("cut short")
-            return result
-
+        whole, new = killed_after((scene.where / approval.FILE).__eq__)
         with (
             mock.patch.object(command, "_project", return_value=(scene.project, None)),
             mock.patch.object(command, "_out", return_value=None),
-            mock.patch.object(machine, "write_whole", side_effect=write),
-            mock.patch.object(command.sys, "stdout", io.StringIO()),
+            whole,
+            new,
+            self.assertRaises(Killed),
         ):
-            self.assertEqual(command.approve(kept["id"], [0], shown["shown"]), 1)
+            command.approve(kept["id"], [0], shown["shown"])
         self.assertTrue((scene.where / machine.JOURNAL).exists())
         scene.frame(finished_frame("A task another hand wrote."))
         before = (scene.project / claims.file_of("")).read_bytes()
@@ -233,25 +253,16 @@ class ApprovalWholeTests(unittest.TestCase):
                 kept = scene.propose(plan(), current=True)
                 code, shown = scene.by_hand("show", kept["id"])
                 self.assertEqual(code, 0, shown)
-                real = machine.write_whole
                 target = scene.where / approval.FILE if place == "machine" else scene.project / claims.file_of("")
-
-                def write(path, text, *args, real=real, target=target, **more):
-                    result = real(path, text, *args, **more)
-                    if path == target:
-                        raise OSError("cut short")
-                    return result
-
-                out = io.StringIO()
+                whole, new = killed_after(target.__eq__)
                 with (
                     mock.patch.object(command, "_project", return_value=(scene.project, None)),
                     mock.patch.object(command, "_out", return_value=None),
-                    mock.patch.object(machine, "write_whole", side_effect=write),
-                    mock.patch.object(command.sys, "stdout", out),
+                    whole,
+                    new,
+                    self.assertRaises(Killed),
                 ):
-                    code = command.approve(kept["id"], [0], shown["shown"])
-                self.assertEqual(code, 1)
-                self.assertEqual(json.loads(out.getvalue())["said"], words.UNWRITTEN)
+                    command.approve(kept["id"], [0], shown["shown"])
                 self.assertTrue((scene.where / machine.JOURNAL).exists())
                 if place == "machine":
                     self.assertFalse((scene.project / claims.file_of("")).exists())
@@ -271,31 +282,25 @@ class ApprovalWholeTests(unittest.TestCase):
             self.assertEqual(code, 0, shown)
             return kept["id"], shown["shown"]
 
-        def press(scene, ref, shown, cut=None, writes=None):
-            real_whole, real_new, count = machine.write_whole, machine.write_new, [0]
+        def press(scene, ref, shown, cut=None):
+            """Every write the approval made, by its path, in order; the process ended right after the one `cut`."""
+            wrote = []
 
-            def wrote(real):
-                def write(*args, **more):
-                    result = real(*args, **more)
-                    count[0] += 1
-                    if writes is not None:
-                        writes.append(count[0])
-                    if count[0] == cut:
-                        raise OSError("cut short")
-                    return result
+            def ends(path):
+                wrote.append(path)
+                return len(wrote) == cut
 
-                return write
-
-            out = io.StringIO()
+            whole, new = killed_after(ends)
             with (
                 mock.patch.object(command, "_project", return_value=(scene.project, None)),
                 mock.patch.object(command, "_out", return_value=None),
-                mock.patch.object(machine, "write_whole", side_effect=wrote(real_whole)),
-                mock.patch.object(machine, "write_new", side_effect=wrote(real_new)),
-                mock.patch.object(command.sys, "stdout", out),
+                mock.patch.object(command.sys, "stdout", io.StringIO()),
+                whole,
+                new,
+                self.assertRaises(Killed) if cut else nullcontext(),
             ):
-                code = command.approve(ref, [0], shown)
-            return code, json.loads(out.getvalue()), list(writes or [])
+                command.approve(ref, [0], shown)
+            return wrote
 
         def ready(test):
             scene = Scene(test)
@@ -309,18 +314,14 @@ class ApprovalWholeTests(unittest.TestCase):
             return scene, ref, shown, old
 
         scene, ref, shown, old = ready(self)
-        writes = []
-        code, answer, _ = press(scene, ref, shown, writes=writes)
-        self.assertEqual(code, 0, answer)
+        wrote = press(scene, ref, shown)
         self.assertFalse((scene.where / machine.JOURNAL).exists())
-        self.assertTrue(writes)
+        self.assertIn(scene.project / claims.file_of(""), wrote)
 
-        for cut in range(1, writes[-1] + 1):
+        for cut in range(1, len(wrote) + 1):
             with self.subTest(cut=cut):
                 scene, ref, shown, old = ready(self)
-                code, answer, _ = press(scene, ref, shown, cut)
-                self.assertEqual(code, 1, answer)
-                self.assertEqual(answer["said"], words.UNWRITTEN)
+                press(scene, ref, shown, cut)
                 self.assertTrue((scene.where / machine.JOURNAL).exists())
                 scene.hook("UserPromptSubmit", prompt="After the cut.")
                 self.assertFalse((scene.where / machine.JOURNAL).exists())

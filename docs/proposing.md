@@ -55,6 +55,8 @@ the plan that wrote it, and only what the frame holds now is listed or read.
   even once you turn the check on.
 - **An approval cut short,** as by a crash, is finished by itself at your next message. Where another hand changed one
   of its files meanwhile, it is dropped, and you approve again.
+- **An approval that could not be written,** as in a folder nobody may write in, is called off whole. The band says that
+  nothing was written, and nothing is until you press OK again.
 - **A full frame.** A plan that would make the frame larger than frame-loop reads goes back to the agent before you see
   it. Where the frame grew while the plan waited, OK is refused with how many plans are still open: finish one, or close
   its tasks.

@@ -1116,16 +1116,34 @@ def waited(where: Path, name: str, until: float, waiting=None) -> Iterator[None]
 def write_whole(path: Path, text: str, top: Optional[Path] = None) -> None:
     """Writes a file whole, so no reader meets half of it: written beside it under a name of its own, then moved;
     its folders made from `top` as `folders` makes them, the home where none is given."""
+    with write_after(path, text, top):
+        pass
+
+
+@contextmanager
+def write_after(path: Path, text: str, top: Optional[Path] = None) -> Iterator[None]:
+    """As `write_whole`, with the text on disk before the block runs and moved into place once it ends: what the block
+    writes is written only where this one can be, and where the block fails this file stays as it was."""
     beside = path.with_name(f"{path.name}.{os.getpid()}.{threading.get_ident()}.{time.time_ns()}.new")
     top = top if top is not None else home()
     if host.WINDOWS:
         folders(path.parent, top)
         host.write_text(beside, text)
-        host.replace(beside, path)
+        try:
+            yield
+            host.replace(beside, path)
+        finally:
+            with suppress(FileNotFoundError):
+                beside.unlink()
         return
     with _folder(path.parent, top) as folder:
         host.write_new(beside.name, text, dir_fd=folder)
-        host.replace(beside.name, path.name, src_dir_fd=folder, dst_dir_fd=folder)
+        try:
+            yield
+            host.replace(beside.name, path.name, src_dir_fd=folder, dst_dir_fd=folder)
+        finally:
+            with suppress(FileNotFoundError):
+                host.unlink_at(folder, beside.name)
 
 
 def keep_aside(path: Path, name: str, top: Optional[Path] = None) -> Path:

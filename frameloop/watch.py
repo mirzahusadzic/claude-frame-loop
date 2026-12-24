@@ -305,7 +305,12 @@ def hand(
             **({} if of is None else {"of": of}),
         }
         _append(held, entry)
-        _write(where, held)
+        try:
+            _write(where, held)
+        except OSError:
+            if not cut:
+                raise
+            return done.result  # every file of it is written and its journal sealed: the next event records it here
         if cut:
             writer.drop_journal(where)
         return done.result

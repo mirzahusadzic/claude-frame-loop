@@ -21,7 +21,7 @@ These hold for every change.
 | Nothing by colour alone | Every state is told by its words and glyphs, and a test reads the picker with every tone taken away (`view.plain`). |
 | A hook never breaks the session | A hook catches every error and says `words.broke`, with what the system said of it (`hooks.main`, [never breaks your session](docs/trust.md#n40)); with no Python 3.9, `hooks/run.sh` stands aside in silence. |
 | The person's own hand | Ticks, the switch, filter trust, who reviews, the lens ticks and one more attempt are written only through `hooks/hand.sh`, at the person's press or typed command; no hook calls the writers. |
-| Deletes | The tool deletes only files it named itself in the machine folder, and nothing recursive, and a test removes whole only the temporary folders it made itself; an approval deletes its own journal once the watch seals it, or recovery finds it cannot finish or was not sealed. |
+| Deletes | The tool deletes only files it named itself in the machine folder, and nothing recursive, and a test removes whole only the temporary folders it made itself; an approval deletes its own journal once the watch seals it, its writing failed, or recovery finds it cannot finish or was not sealed. |
 | No write through a link | Every folder on the way is held open while it is used, so a folder swapped for a link is not followed. |
 | No model in a test | `tests/bin` holds a `claude` that calls nothing, and the pin stops any other child of that name and a connection to the model router's own port. |
 | One rule for an answer | What stands for a row is read through `steps.answered` alone: the kept review at its step's address, or a pass an older release kept there. |
@@ -302,18 +302,24 @@ These keep [tasks written for you](docs/proposing.md#n4): from a ledger in its f
 
 #### Approving a plan
 
-These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/proposing.md#n8): nothing is approved but the bytes the person was shown, and nothing is half-written.
+These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/proposing.md#n8): nothing is approved but the bytes the person was shown.
 
 - **Ticked whole.** A plan is written at the root alone, into a frame of pieces or a root with none yet, with `--ticked` naming every item (`proposal.tick`). It carries its plan id, from the proposal or the shown bytes, and moves each other plan that still stands finished, read again under the same lock, beside the frame (`proposal._composed`).
 - **Only what was shown.** `approve` reads the proposal once under the watch's lock, writes nothing unless its digest is the one `--shown` names, and holds the lock until the ticks are recorded. The answer about Git filters and the lens ticks are written before the plan, and stand where it is then refused.
-- **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault. Before any write, the journal records each file's state and text after, and the watch seals it; the next approval or event finishes it under the lock, or drops it if another hand moved it, and removes only the journal.
-- **A frame changed meanwhile.** Before writing, it reads the frame again and sets the plan anew on what is there, up to `proposal.AGAIN` times. It writes nothing where the frame still moved, a finished plan changed (`words.FRAME_MOVED`) or a frame was left out.
-- **Each refusal its own reason.** A close over rows that changed says so (`words.CLOSE_STALE`), and `words.UNWRITTEN` is said only where the writing itself failed.
-- **OK refused over what moved.** After any refused OK the band asks `show` again. Where the rows left out, the open plans, the Git filters or who reviews are others now, the picker asks about them as they are (`band.tsx`'s `moved`).
 - **A command gives way** only to one of the same words and the same piece, and never to another of its own proposal (`proposal._put_holds`). One whose place no command of the new plan takes leaves, and is asked (`proposal._prior`).
 - **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A ticked hold gone from its file still runs.
 - **Against the set.** A member gone or come opens its own plan alone (`proposal.adrift`), a row gone being of the plan a kept proposal shows it ticked in (`proposal._laid_in`), and of every plan where none does. One come whose tick stands is no drift where the set holds nothing of its plan (`claims.drift`), and an older version of a row they replaced keeps its tick and is told, by the order of their ticks (`proposal.outdated`).
 - **Its sentence** is `words.plan_approved`, in the person's voice, counting the finished plans it retired, and the answer's `retired` (`words.retired`) ends the band's closing line; each piece's handle goes to the session alone.
+
+#### How an approval is written
+
+These keep [an approval cut short, and one that could not be written](docs/proposing.md#a-new-request-over-an-earlier-plan): it is written whole or not at all, and what the person is told of it stays so.
+
+- **Nothing half-written.** Where a frame file the writing touches would be left out, nothing is written or ticked, and `said` names the fault. Before any write, the journal records each file's state and text after, and the watch seals it; the next approval or event finishes it under the lock, or drops it if another hand moved it, and removes only the journal.
+- **One that failed is called off.** Where a write fails, the journal goes at once, so no later event finishes what the person was told was not written (`proposal._written`). The frame's text is on disk before `approved.json` changes and moves into place after it (`machine.write_after`), so a failure leaves both as they were.
+- **A frame changed meanwhile.** Before writing, it reads the frame again and sets the plan anew on what is there, up to `proposal.AGAIN` times. It writes nothing where the frame still moved, a finished plan changed (`words.FRAME_MOVED`) or a frame was left out.
+- **Each refusal its own reason.** A close over rows that changed says so (`words.CLOSE_STALE`), and `words.UNWRITTEN` is said only where the writing itself failed.
+- **OK refused over what moved.** After any refused OK the band asks `show` again. Where the rows left out, the open plans, the Git filters or who reviews are others now, the picker asks about them as they are (`band.tsx`'s `moved`).
 
 #### What an approval keeps and refuses
 
@@ -830,7 +836,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | File | Holds |
 | --- | --- |
 | `approved.json` | `{"version": 1, "ticked", "sets"}` (`approval.text_of`), the ticks in the order they were approved (`approval.ordered`); past `approval.TICKS_BYTES` it is no ticks. |
-| `approval-journal.json` | One approval cut short: each file it writes with the digest before and text after, the aside, and the hand entry's names, ticks, sets and unticked ticks, and when (`proposal.journal`). Written and sealed in the watch before the first write, and removed once the watch holds the approval or recovery finds it cannot finish. |
+| `approval-journal.json` | One approval cut short: each file it writes with the digest before and text after, the aside, and the hand entry's names, ticks, sets and unticked ticks, and when (`proposal.journal`). Written and sealed in the watch before the first write, and removed once the watch holds the approval, a write of it failed, or recovery finds it cannot finish. |
 | `switch`, `filters` | `on` or `off` and a newline; anything else is off. |
 | `lenses` | The person's lens ticks: under `plans` the names by each plan's id, `documents` among them where they read those too, and under `last` where the next plan starts (`lens.written`). With no file, or one whose bytes their own hand did not leave, Scope alone is ticked. |
 | `reviewer` | Who reviews, a JSON object by check, `review` the plan's rows and each lens with a reviewer of its own under its name: null for the session's own model, else `model` and `effort`, that null where the model is left to itself (`router.written`), and for a lens how it is asked where that is said, `once`, `reads`, `writes` and `usd` (`lens.terms`), beside a null `model` where the session's own is asked so. With no file, one in no form, or one whose bytes the person's own hand did not leave, `router.DEFAULT` reviews. |

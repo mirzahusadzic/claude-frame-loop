@@ -414,23 +414,29 @@ def _written(
         "unticked": sorted(before.ticks & gone),
     }
     machine.write_whole(where / machine.JOURNAL, json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
-    _seal_journal(where, attempt, at)
-    for path in [*(project / claims.FRAME / claims.RETIRED / name for _, name, _ in left), *written]:
-        # every folder first, so a link under the frame leaves nothing half-written
-        machine.folders(path.parent, project)
-    machine.folders(where)
-    aside = machine.keep_aside(written[0], claims.EARLIER_ASIDE, project) if earlier else None
-    for _, name, text in left:  # beside the frame, and never over a file already there
-        if not _kept_already(project / claims.FRAME / claims.RETIRED / name, text):  # an approval cut short, repeated
-            machine.write_new(project / claims.FRAME / claims.RETIRED / name, text, project)
-    for path, text in retired_writes:  # the person's ticks of what left, kept apart from the frame
-        machine.write_whole(path, text)
-    machine.write_whole(where / approval.FILE, kept_word)
-    try:  # the frame is last: a failure before it leaves the old frame with a word an approval can repeat
-        for each, path in zip(sorted(frames), written):
-            machine.write_whole(path, frame_text[each], project)
-    except OSError:
-        machine.write_whole(where / approval.FILE, approval.text_of(before.order, before.sets))
+    try:
+        _seal_journal(where, attempt, at)
+        for path in [*(project / claims.FRAME / claims.RETIRED / name for _, name, _ in left), *written]:
+            # every folder first, so a link under the frame leaves nothing half-written
+            machine.folders(path.parent, project)
+        machine.folders(where)
+        aside = None
+        if earlier:  # kept once, where an approval called off kept it before
+            aside = _aside_taken(project, record["aside"], frame_before)
+            aside = aside or machine.keep_aside(written[0], claims.EARLIER_ASIDE, project)
+        for _, name, text in left:  # beside the frame, and never over a file already there
+            if not _kept_already(project / claims.FRAME / claims.RETIRED / name, text):  # one called off, repeated
+                machine.write_new(project / claims.FRAME / claims.RETIRED / name, text, project)
+        for path, text in retired_writes:  # the person's ticks of what left, kept apart from the frame
+            machine.write_whole(path, text)
+        # the frame's text is on disk before the word is written and in its place after it, so one that has no room or
+        # may not be written leaves the word as it was
+        with machine.write_after(written[0], frame_text[place], project):
+            machine.write_whole(where / approval.FILE, kept_word)
+    except Exception:
+        # called off, as the person is told nothing was written: no later event may finish it. A process that ended
+        # midway never comes here, and the next event finishes what its journal names
+        drop_journal(where)
         raise
     kept = aside.relative_to(project).as_posix() if aside is not None else None
     retired = sum(1 for each, _, _ in left if each != plan)  # a plan laid out again leaves rows, and retires not
@@ -667,17 +673,17 @@ def finish_journal(where: Path, project: Path, held: dict) -> bool:
     return True
 
 
-def _aside_taken(project: Path, aside: dict, before: Optional[str]) -> bool:
-    """Whether a file beside the frame already keeps the earlier frame's bytes."""
+def _aside_taken(project: Path, aside: dict, before: Optional[str]) -> Optional[Path]:
+    """The file beside the frame that already keeps the earlier frame's bytes; None where none does."""
     if before is None:
-        return False
+        return None
     stem, dot, ending = aside["name"].rpartition(".")
     pattern = re.compile(rf"{re.escape(stem)}(?:-\d+)?{re.escape(dot + ending)}")
     folder = (project / aside["path"]).parent
     try:
         names = machine.names(folder, project)
     except OSError:
-        return False
+        return None
     for name in names:
         if pattern.fullmatch(name) is None:
             continue
@@ -686,12 +692,13 @@ def _aside_taken(project: Path, aside: dict, before: Optional[str]) -> bool:
         except (OSError, claims.NotPlain, claims.TooLarge):
             continue
         if digest == before:
-            return True
-    return False
+            return folder / name
+    return None
 
 
 def drop_journal(where: Path) -> None:
-    """Removes the one file an approval may delete: its journal, once the watch holds the approval or refuses it."""
+    """Removes the one file an approval may delete: its journal, once the watch holds the approval or refuses it, or its
+    writing failed."""
     try:
         machine.remove(where / machine.JOURNAL)
     except OSError:

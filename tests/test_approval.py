@@ -141,19 +141,17 @@ class ApprovalTests(unittest.TestCase):
         self.assertEqual(code, 0, shown)
         path = scene.project / claims.file_of("")
         frame_before, word_before = path.read_bytes(), approval.read(scene.where)
-        real = machine.write_whole
-        cut = []
+        real = machine.write_after
 
         def write_then_fail(target, text, *args, **more):
-            if target == path and not cut:
-                cut.append(True)
+            if target == path:
                 raise OSError("cut short")
             return real(target, text, *args, **more)
 
         with (
             mock.patch.object(command, "_project", return_value=(scene.project, None)),
             mock.patch.object(command, "_out", return_value=None),
-            mock.patch.object(machine, "write_whole", side_effect=write_then_fail),
+            mock.patch.object(machine, "write_after", side_effect=write_then_fail),
             mock.patch.object(command.sys, "stdout", io.StringIO()),
         ):
             self.assertEqual(command.approve(new, [0], shown["shown"]), 1)
