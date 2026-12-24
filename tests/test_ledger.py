@@ -222,7 +222,7 @@ class SentTests(unittest.TestCase):
         self.assertIn(f"export const PASTE_LINES = {ledger.PASTE_LINES}\n", band)
         self.assertIn("return `${lines[0]} \u2026 (${lines.length} ${LABELS.pastedLines})`", band)
         self.assertIn("pastedLines: 'lines pasted',", labels)
-        self.assertIn("earlierLeftOut: ['earlier line left out', 'earlier lines left out'],", labels)
+        self.assertIn("earlierLeftOut: 'earlier line{s} left out',", labels)
 
     def test_a_request_no_message_of_the_persons_holds_counts_for_nothing(self):
         scene = Scene(self)

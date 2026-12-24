@@ -4,7 +4,7 @@
 // and glyphs alone; a tone only repeats them (`plain` is the screen with every tone taken away).
 import type { Found, Group, Hold, Item, Open, Proposal } from '../../types'
 import { cells, cellsOf, chars, padTo, tailIn } from './cells'
-import { LABELS } from './labels'
+import { LABELS, many } from './labels'
 
 // A text from a file, made harmless: one row whatever it holds. A line break is shown as a mark in
 // the row, never as a row of its own, and a control or direction character as a replacement mark,
@@ -347,7 +347,7 @@ export const tasksOf = (o: Open): RowView[] => rowsOf(o).filter(r => /^c\d+$/.te
 // until their next prompt. An amend lays out no task, so its line counts none.
 export const closingOf = (o: Open, project: string): string => {
   const n = tasksOf(o).length
-  const count = o.proposal.amend ? '' : ` ${n} ${n === 1 ? LABELS.tasks[0] : LABELS.tasks[1]}`
+  const count = o.proposal.amend ? '' : ` ${many(n, LABELS.tasks)}`
   const base = shown(project) + (o.proposal.place ? `${LABELS.down}${shown(o.proposal.place)}` : '')
   return `${LABELS.name} · ${LABELS.approved}${count}${base ? ` ${LABELS.in} ${base}` : ''}`
 }
@@ -365,10 +365,9 @@ const countsOf = (o: Open): string => {
   const c = o.revision?.counts
   if (!c) return ''
   const r = LABELS.revision
-  const n = (k: number, said: readonly string[]) => `${k} ${k === 1 ? said[0] : said[1]}`
   return ([['new', r.new], ['revised', r.revised], ['carried', r.carried]] as const).map(([key, label]) => {
     const [tasks, commands] = c[key]
-    const said = [...(tasks ? [n(tasks, LABELS.tasks)] : []), ...(commands ? [n(commands, LABELS.commands)] : [])]
+    const said = [...(tasks ? [many(tasks, LABELS.tasks)] : []), ...(commands ? [many(commands, LABELS.commands)] : [])]
     return said.length ? `${label} ${said.join(` ${r.and} `)}` : ''
   }).filter(Boolean).join(' · ')
 }

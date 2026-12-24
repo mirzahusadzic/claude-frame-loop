@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { lineOfRan } from '../../hooks/band/frameloop'
-import { LABELS } from '../../hooks/band/labels'
+import { LABELS, many } from '../../hooks/band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, duration, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restText, STALE_SECONDS, unitsOf } from '../../hooks/band/line'
 import { EMPTY, step } from '../../hooks/band/picker'
 
@@ -16,7 +16,7 @@ const TYPICAL = live(TURN, { open: 5, fulfilled: 1, rest: 0 }, { flags: { outsid
 const NOW = { said: 'checking 2 of 5', began: 1000, at: 1040, until: 1600, spent: '8.2k tokens' }
 
 test('at rest, the tree counted once with its total, naughts and files left out, and what needs the eye counted', () => {
-  assert.equal(restText(lineOf(TYPICAL)), `${LABELS.name} · 1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · 3 ${LABELS.flags.outside[1]}`)
+  assert.equal(restText(lineOf(TYPICAL)), `${LABELS.name} · 1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · ${many(3, LABELS.flags.outside)}`)
   assert.equal(restText(lineOf(TYPICAL)), 'frame-loop · 1 of 6 passed · 3 files outside the plan')
   const never = restText(lineOf(live('frame-loop: the work changed in the root · 1 held', { open: 5 }, { flags: { off: 5 } })))
   assert.equal(never, 'frame-loop · 5 open · check off') // no count of naught leads it, the switch said once
@@ -50,7 +50,7 @@ test('the resting line is short, holds no file name, no naught, and no sentence 
   assert.doesNotMatch(drawn, /(^|\s)0 (?!of )/)
   assert.doesNotMatch(drawn, /changed in|held|bears on/)
   const all = restText(lineOf(live('', { open: 1, fulfilled: 2, rest: 1 }, { flags: { off: 2, opened: 1, outside: 4, failing: 2 } })))
-  for (const piece of [LABELS.checkOff, `1 ${LABELS.flags.opened[0]}`, `4 ${LABELS.flags.outside[1]}`, `2 ${LABELS.flags.failing[1]}`])
+  for (const piece of [LABELS.checkOff, `${many(1, LABELS.flags.opened)}`, `${many(4, LABELS.flags.outside)}`, `${many(2, LABELS.flags.failing)}`])
     assert.ok(all.includes(` · ${piece}`), piece)
 })
 
@@ -109,7 +109,7 @@ test('nothing with no frame, nothing running and nothing to alert, with no file,
   assert.equal(isQuiet(lineOf(live('', {}, { now: NOW }))), false) // an examination before any frame
   assert.equal(isQuiet(lineOf(live('', {}, { alert: 'frame-loop could not do its part.' }))), false)
   assert.equal(isQuiet(lineOf(live('', {}, { flags: { leftout: 1 } }))), false) // a frame file left out, with no plan
-  assert.equal(restText(lineOf(live('', {}, { flags: { leftout: 1 } }))), `${LABELS.name} · 1 ${LABELS.flags.leftout[0]}`)
+  assert.equal(restText(lineOf(live('', {}, { flags: { leftout: 1 } }))), `${LABELS.name} · ${many(1, LABELS.flags.leftout)}`)
 })
 
 test('a command answer leaves out the name the host puts before it, and only at its start', () => {
@@ -204,7 +204,7 @@ test('/frame-loop shows the line at rest with no count of naught, the alert, eac
   const faulty = lineOf(live('A line.', { open: 1 }, { now: NOW, alert: 'frame-loop: a hand changed it.', faults: [left, 3], flags: { leftout: 1 } }))
   const running = commandText(faulty, 1047).split('\n')
   assert.deepEqual(running, [restText(faulty), 'frame-loop: a hand changed it.', left, nowText(NOW, 1047, UNITS)])
-  assert.ok((running[0] ?? '').endsWith(`1 ${LABELS.flags.leftout[0]}`), running[0]) // the flag at rest, while it stands
+  assert.ok((running[0] ?? '').endsWith(`${many(1, LABELS.flags.leftout)}`), running[0]) // the flag at rest, while it stands
   const open = ['  · open  2  Notes can be exported.', 3]
   const listed = lineOf(live('A line.', { open: 1, fulfilled: 1 }, { tasks: open }))
   assert.deepEqual(commandText(listed, 0).split('\n'), [restText(listed), '  · open  2  Notes can be exported.']) // each open task
@@ -298,7 +298,7 @@ test('a standing fault of several lines keeps them apart in what /frame-loop say
 // The band at rest, as a plan's tasks stand: its counts and spend go to /frame-loop, and the line above the prompt keeps
 // only what asks for the person's eye.
 const PARTS = { parts: { tasks: 3 } }
-const NOTICE = `${LABELS.name} · 10 ${LABELS.flags.unplanned[1]}`
+const NOTICE = `${LABELS.name} · ${many(10, LABELS.flags.unplanned)}`
 
 test('at rest the band draws no task counts and no spend', () => {
   const open = lineOf(live(TURN, { open: 2, fulfilled: 1, rest: 0 }, { ...PARTS, spent: '12.3k tokens' }))
@@ -306,7 +306,7 @@ test('at rest the band draws no task counts and no spend', () => {
   assert.equal(isQuiet(open), true) // tasks open, nothing for the eye: nothing above the prompt
   assert.ok(commandText(open, 1).includes('1 of 3 tasks passed · 2 open · 12.3k tokens')) // /frame-loop keeps them all
   const flagged = lineOf(live(TURN, { open: 2, fulfilled: 1, rest: 0 }, { ...PARTS, spent: '12.3k tokens', flags: { outside: 3 } }))
-  assert.equal(restFlags(flagged), ` · 3 ${LABELS.flags.outside[1]}`)
+  assert.equal(restFlags(flagged), ` · ${many(3, LABELS.flags.outside)}`)
   assert.equal(isQuiet(flagged), false)
 })
 
@@ -335,7 +335,7 @@ test('a settled plan with only files changed while no piece was carried draws no
   assert.ok(commandText(l, 1).includes('10 files changed outside a task')) // /frame-loop still counts them
   const open = lineOf(live(TURN, { open: 1, fulfilled: 2, rest: 0 }, { ...PARTS, flags: { unplanned: 10 }, alert: NOTICE }))
   assert.equal(alertOf(open), NOTICE) // during open work they still show
-  assert.equal(restFlags(open), ` · 10 ${LABELS.flags.unplanned[1]}`)
+  assert.equal(restFlags(open), ` · ${many(10, LABELS.flags.unplanned)}`)
   const other = lineOf(live(TURN, { open: 0, fulfilled: 3, rest: 0 }, { ...PARTS, flags: { unplanned: 10 }, alert: `${NOTICE} · and more` }))
   assert.equal(alertOf(other), `${NOTICE} · and more`) // only that notice word for word is left to the block
 })
@@ -345,17 +345,17 @@ test('warnings, failures, open again, files outside the plan and the check off s
   const l = lineOf(live(TURN, { open: 0, fulfilled: 3, rest: 0 }, { ...PARTS, flags, alert: 'frame-loop: holds · another hand wrote it' }))
   assert.equal(isQuiet(l), false)
   assert.equal(alertOf(l), 'frame-loop: holds · another hand wrote it')
-  for (const piece of [LABELS.checkOff, `1 ${LABELS.flags.opened[0]}`, `2 ${LABELS.flags.outside[1]}`, `1 ${LABELS.flags.failing[0]}`, `1 ${LABELS.flags.leftout[0]}`, `1 ${LABELS.flags.unlike[0]}`]) {
+  for (const piece of [LABELS.checkOff, `${many(1, LABELS.flags.opened)}`, `${many(2, LABELS.flags.outside)}`, `${many(1, LABELS.flags.failing)}`, `${many(1, LABELS.flags.leftout)}`, `${many(1, LABELS.flags.unlike)}`]) {
     assert.ok(restFlags(l).includes(piece), piece)
   }
 })
 
 test('an approval confirmation draws dim for five seconds, then leaves', () => {
   assert.equal(CLOSING_SECONDS, 5) // a glance: the transcript keeps the approval
-  const closing = `${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`
+  const closing = `${LABELS.name} · ${LABELS.approved} ${many(2, LABELS.tasks)} in notes`
   const drawn = { ...EMPTY, closing }
   assert.equal(step(drawn, { type: 'faded', closing }).state.closing, '') // its time drawn: gone
-  const later = `${LABELS.name} · ${LABELS.approved} 1 ${LABELS.tasks[0]} in notes`
+  const later = `${LABELS.name} · ${LABELS.approved} ${many(1, LABELS.tasks)} in notes`
   assert.equal(step({ ...EMPTY, closing: later }, { type: 'faded', closing }).state.closing, later) // a later one stands its own time
   assert.deepEqual(step(drawn, { type: 'faded', closing }).effects, [])
 })

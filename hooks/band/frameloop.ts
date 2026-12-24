@@ -1,7 +1,7 @@
 // The Python side as the band speaks to it: the command line of each verb, and what its answers
 // and stored files mean. Plain functions; the shell runs the commands and reads the files.
 import type { Hold, Item, Open, Proposal, Revision } from '../../types'
-import { LABELS } from './labels'
+import { LABELS, many } from './labels'
 import type { Event } from './picker'
 
 export type Ran = { exitCode: number; stdout: string; stderr: string }
@@ -215,7 +215,7 @@ export const requestOf = (gathered: string): string => {
   const lines = gathered.split('\n').filter(line => line.trim())
   const newest = lines.slice(-REQUEST_LINES)
   const sizeOf = (text: string) => new TextEncoder().encode(text).length
-  const leftOut = (n: number) => `(${n} ${n === 1 ? LABELS.earlierLeftOut[0] : LABELS.earlierLeftOut[1]})`
+  const leftOut = (n: number) => `(${many(n, LABELS.earlierLeftOut)})`
   for (let kept = newest.length; kept >= 1; kept--) {
     const left = lines.length - kept
     const held = newest.slice(-kept)

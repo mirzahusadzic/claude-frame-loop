@@ -135,7 +135,7 @@ class WordsTests(unittest.TestCase):
         flags = source.split("flags: {", 1)[1].split("\n  },", 1)[0]
         found = {
             key: [told.joined(piece) for piece in re.findall(told.QUOTED, body)]
-            for key, body in re.findall(r"(\w+): \[([^\]]*)\]", flags)
+            for key, body in re.findall(rf"(\w+): (\[[^\]]*\]|{told.QUOTED})", flags)  # a text, or one for each number
         }
         self.assertEqual(found["opened"], [words.NOT_READ_OPENED.split("{n} of them ", 1)[1]])
         why = words.NOT_READ_OFF.split(", ", 1)[1]  # the turn's reason, which the band says once and never counts

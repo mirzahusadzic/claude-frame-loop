@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { cells } from '../../hooks/band/cells'
 import { shownOf } from '../../hooks/band/frameloop'
-import { LABELS } from '../../hooks/band/labels'
+import { LABELS, many } from '../../hooks/band/labels'
 import { answersTold, paneKey, step } from '../../hooks/band/picker'
 import { closingOf, filesIn, fit, footerText, footPieces, groupRows, heightOf, isLeave, isRisk, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
 import type { Screen } from '../../hooks/band/view'
@@ -1085,5 +1085,5 @@ test('with one group the keys line offers no group key', () => {
 test('an approved amend closes on approved with no count of tasks', () => {
   assert.equal(closingOf(opened(AMEND_FILE), 'notes'), `${LABELS.name} · ${LABELS.approved} ${LABELS.in} notes`) // it lays out no task
   assert.equal(closingOf(opened(AMEND_FILE), ''), `${LABELS.name} · ${LABELS.approved}`)
-  assert.equal(closingOf(opened(PLAN), 'notes'), `${LABELS.name} · ${LABELS.approved} 3 ${LABELS.tasks[1]} ${LABELS.in} notes`) // a plan counts its own
+  assert.equal(closingOf(opened(PLAN), 'notes'), `${LABELS.name} · ${LABELS.approved} ${many(3, LABELS.tasks)} ${LABELS.in} notes`) // a plan counts its own
 })

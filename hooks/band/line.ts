@@ -2,7 +2,7 @@
 // draws only what bears value: at rest the tension of the whole tree with its total and a few counted flags; while a
 // run goes on, what runs, its seconds and the counts the hooks know; a run whose hook went silent, said to have ended
 // without a word; and an alert the hooks wrote, a failure or another hand's change. A naught is never drawn.
-import { LABELS } from './labels'
+import { forms, LABELS, many } from './labels'
 import { shown, shownLines } from './view'
 
 // What runs now, as the hooks wrote it: its sentence, when it began and last wrote (seconds since the epoch), when
@@ -94,7 +94,6 @@ export const lineOf = (text: string): Line => {
 }
 
 const total = (l: Line) => l.counts.reduce((a, b) => a + b, 0)
-const counted = (k: number, [one, many = one]: readonly [string, string?]) => `${k} ${k === 1 ? one : many}`
 // A plan whose every task is settled, passed or closed by the person: none of it open.
 const settled = (l: Line) => total(l) > 0 && (l.counts[0] ?? 0) === 0
 const UNPLANNED = FLAGS.indexOf('unplanned')
@@ -103,14 +102,14 @@ const FILES = [UNPLANNED, UNLINKED] as const // files changed while no piece was
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 // The notice a turn's end gives for files changed while no piece was carried, as `words.outside_plan` and
 // `words.not_linked` make it.
-const UNPLANNED_NOTICE = new RegExp(`^${literal(LABELS.name)} · \\d+ (?:${[...LABELS.flags.unplanned, ...LABELS.flags.unlinked].map(literal).join('|')})$`)
+const UNPLANNED_NOTICE = new RegExp(`^${literal(LABELS.name)} · \\d+ (?:${[...forms(LABELS.flags.unplanned), ...forms(LABELS.flags.unlinked)].map(literal).join('|')})$`)
 // The alert the band draws: on a settled plan, none where it is that notice word for word, as the block told it once;
 // else, where it is the notice word for word, as a first refresh carries it, the line the band draws at rest, so the
 // first refresh and every later one say the same. A notice with any other detail is drawn as it came.
 export const alertOf = (l: Line) => {
   if (!l.alert || !UNPLANNED_NOTICE.test(l.alert)) return l.alert
   if (settled(l)) return ''
-  const notices = FILES.filter(i => l.flags[i]).map(i => `${LABELS.name} · ${counted(l.flags[i] ?? 0, LABELS.flags[FLAGS[i] as 'unplanned' | 'unlinked'])}`)
+  const notices = FILES.filter(i => l.flags[i]).map(i => `${LABELS.name} · ${many(l.flags[i] ?? 0, LABELS.flags[FLAGS[i] as 'unplanned' | 'unlinked'])}`)
   return notices.includes(l.alert) ? LABELS.name + restFlags(l) : l.alert
 }
 // What the band draws at rest after its name: only what asks for the person's eye, each flag counted, and never the
@@ -132,7 +131,7 @@ export const isQuiet = (l: Line) => l.now === null && !alertOf(l) && !restFlags(
 // you», so no one takes the closed for passed. Those not reviewed come last, or alone where they are all.
 export const tensionText = (l: Line): string[] => {
   const [open = 0, fulfilled = 0, rest = 0, unseen = 0] = l.counts
-  const tasks = (k: number) => (l.plan ? ` ${k === 1 ? LABELS.tasks[0] : LABELS.tasks[1]}` : '')
+  const tasks = (k: number) => (l.plan ? ` ${forms(LABELS.tasks)[k === 1 ? 0 : 1]}` : '')
   const more = unseen ? [`${unseen} ${LABELS.counts.unreviewed}`] : []
   if (unseen && unseen === total(l)) return [`${unseen} ${LABELS.of} ${unseen}${tasks(unseen)} ${LABELS.counts.unreviewed}`]
   if (rest) return [
@@ -150,7 +149,7 @@ export const tensionText = (l: Line): string[] => {
 }
 // Each flag counted, but the switch, said once where work waits on it: the person reads tasks, never pieces.
 const flagsText = (l: Line): string[] =>
-  FLAGS.flatMap((k, i) => (!l.flags[i] ? [] : k === 'off' ? [LABELS.checkOff] : [counted(l.flags[i] ?? 0, LABELS.flags[k])]))
+  FLAGS.flatMap((k, i) => (!l.flags[i] ? [] : k === 'off' ? [LABELS.checkOff] : [many(l.flags[i] ?? 0, LABELS.flags[k])]))
 // The whole summary /frame-loop gives: its name; the tree's tension, in a plan its tasks; what needs the person's
 // eye; and what the checks of this session spent where they spent anything beside a plan's rows. The band at rest draws
 // only `restFlags`.

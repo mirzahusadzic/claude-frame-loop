@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 
 import { shownNow } from '../hooks/band/frameloop'
-import { LABELS } from '../hooks/band/labels'
+import { LABELS, many } from '../hooks/band/labels'
 import { answered, CLOSING_SECONDS, STALE_SECONDS } from '../hooks/band/line'
 import { closedTold, INPUT } from '../hooks/band/picker'
 
@@ -428,7 +428,7 @@ test('with the check off the picker opens at once, says so, and OK approves the 
   expect(seen.submitted.at(-1)).toBe('I approved 2 rows.') // nothing held or closed since: the sentence is the whole
   await ui.unmount()
   expect(seen.closed).toBe(1) // the pane is gone
-  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`)
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} ${many(2, LABELS.tasks)} in notes`)
   const shown_ = await band($) // drawn dim: the transcript keeps the approval
   expect((await shown_.ui.findAll({ type: 'Text' })).filter((t: any) => t.text !== 'engine').map((t: any) => t.props?.dimColor)).toEqual([true])
   await shown_.ui.unmount()
@@ -467,7 +467,7 @@ test('a warning draws before an approval’s confirmation, which steps aside for
   const { ui } = await pane($)
   await ui.press({ key: 'key-o' })
   await ui.unmount()
-  const closing = `${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`
+  const closing = `${LABELS.name} · ${LABELS.approved} ${many(2, LABELS.tasks)} in notes`
   expect((await peek($)).text).toBe(closing)
   const alert = 'frame-loop: holds · another hand wrote it'
   seen.files[live] = JSON.stringify({ line: '', tension: { open: 2, fulfilled: 0, rest: 0 }, alert, at: 9 })
@@ -766,7 +766,7 @@ test('the request keeps its newest twenty lines and says how many earlier ones w
   const { propose } = await world($, on, { gate: true, check: 'off' })
   for (let k = 1; k <= 30; k++) await $.prompt.submit(said(`line ${k} of thirty`))
   const head = String((await propose(QUIET)).result).split('\n\nLay it out.')[0]!.split('\n')
-  expect(head[0]).toBe(`(10 ${LABELS.earlierLeftOut[1]})`)
+  expect(head[0]).toBe(`(${many(10, LABELS.earlierLeftOut)})`)
   expect(head.slice(1)).toEqual([...Array(20).keys()].map(k => `line ${k + 11} of thirty`))
 })
 
@@ -908,10 +908,10 @@ test('the line at rest: only what needs the eye, while /frame-loop counts the tr
   await clock.advance(1000)
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    expect((await ui.findAll({ type: 'Text' })).map(t => t.text).filter(t => t !== 'engine').join('')).toBe(`${LABELS.name} · 3 ${LABELS.flags.outside[1]}`)
+    expect((await ui.findAll({ type: 'Text' })).map(t => t.text).filter(t => t !== 'engine').join('')).toBe(`${LABELS.name} · ${many(3, LABELS.flags.outside)}`)
     await ui.unmount()
   }
-  expect(((await $.command.run(typed(''))).text ?? '').split('\n')[0]).toBe(`1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · 3 ${LABELS.flags.outside[1]} · 175.0k tokens`)
+  expect(((await $.command.run(typed(''))).text ?? '').split('\n')[0]).toBe(`1 ${LABELS.of} 6 ${LABELS.counts.fulfilled} · ${many(3, LABELS.flags.outside)} · 175.0k tokens`)
   seen.files[live] = JSON.stringify({ line: 'Nothing here.', tension: { open: 0, fulfilled: 0, rest: 0 }, at: 6 })
   await clock.advance(1000)
   const gone = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -949,7 +949,7 @@ test('as a main turn completes the band asks its line again, so it carries what 
   await clock.advance(1000)
   await $.turn.complete(ended)
   const shown = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await shown.findAll({ type: 'Text' })).map(t => t.text).join('')).toContain(`1 ${LABELS.flags.failing[0]}`)
+  expect((await shown.findAll({ type: 'Text' })).map(t => t.text).join('')).toContain(`${many(1, LABELS.flags.failing)}`)
   await shown.unmount()
 })
 
@@ -990,7 +990,7 @@ test('with no plan, a frame file left out still draws the band', async ($, on) =
   const live = { line: '', tension: {}, flags: { leftout: 1 }, faults: [left], at: 1 } // no row at all
   const { clock } = await world($, on, { files: { [`${FOLDER}/live/s1.json`]: JSON.stringify(live) } })
   await clock.advance(1000)
-  expect((await band($)).text).toBe(`${LABELS.name} · 1 ${LABELS.flags.leftout[0]}`) // it drew nothing, and only /frame-loop said it
+  expect((await band($)).text).toBe(`${LABELS.name} · ${many(1, LABELS.flags.leftout)}`) // it drew nothing, and only /frame-loop said it
 })
 
 test('/frame-loop off runs the switch and shows its sentence; /frame-loop shows the line at rest and each standing fault', async ($, on) => {
@@ -1001,7 +1001,7 @@ test('/frame-loop off runs the switch and shows its sentence; /frame-loop shows 
   expect(off.text).toBe('The check is off. Commands still run.')
   expect(seen.ran.filter(each => each[1] === 'switch').at(-1)).toEqual([HAND, 'switch', 'off']) // the line asked after it
   const shown = await $.command.run(typed(''))
-  expect(shown.text).toBe(`1 ${LABELS.counts.open} · 1 ${LABELS.flags.leftout[0]}\n${left}`) // never the routine sentence
+  expect(shown.text).toBe(`1 ${LABELS.counts.open} · ${many(1, LABELS.flags.leftout)}\n${left}`) // never the routine sentence
 })
 
 test('/frame-loop off typed while a call runs waits for it, and is carried out and told by itself once it has ended', async ($, on) => {
@@ -1878,7 +1878,7 @@ test('after the turn their approval started, the band at rest draws nothing, not
   const { ui } = await pane($)
   await ui.press({ key: 'key-o' })
   await ui.unmount()
-  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`)
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} ${many(2, LABELS.tasks)} in notes`)
   seen.files[live] = JSON.stringify({ line: 'x', tension: { open: 1, fulfilled: 1, rest: 0 }, spent: '168.1k tokens', at: 9 })
   await clock.advance(1000)
   await $.turn.complete(ended) // the turn that built it ended
@@ -1989,7 +1989,7 @@ test('pieces approved: the band asks no maker in the background, as each part is
   await first.ui.unmount()
   await clock.settle()
   expect(seen.ran.filter(a => a[1] === 'fixtures')).toEqual([]) // nothing is made before a piece is done
-  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 1 ${LABELS.tasks[0]} in notes`) // a plan, by its tasks
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} ${many(1, LABELS.tasks)} in notes`) // a plan, by its tasks
 })
 
 test('files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed', async ($, on) => {
@@ -2384,5 +2384,5 @@ test('OK pressed while a call is out waits, drawn dim with why, and a press once
   await again.ui.press({ key: 'key-o' })
   await again.ui.unmount()
   expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(2)
-  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} 2 ${LABELS.tasks[1]} in notes`)
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} ${many(2, LABELS.tasks)} in notes`)
 })

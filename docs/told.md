@@ -625,10 +625,8 @@ frame-loop
 pick
 check off
 check on from next prompt
-task
-tasks
-command
-commands
+task{s}
+command{s}
 New
 Revised
 Carried
@@ -672,8 +670,7 @@ Nothing is checked unless Git filters run here, as you. Let them run?
 Split «{words}» into smaller steps, as it is too large to review?
 without a review?
 lines pasted
-earlier line left out
-earlier lines left out
+earlier line{s} left out
 contract: 
  to 
 I said yes to:
@@ -731,18 +728,13 @@ not reviewed
 settled
 of
 open again
-file outside the plan
-files outside the plan
-file changed outside a task
-files changed outside a task
+file{s} outside the plan
+file{s} changed outside a task
 file’s changes weren’t linked to a task
 files’ changes weren’t linked to a task
-command or rule failed
-commands or rules failed
-frame file left out
-frame files left out
-file not as approved
-files not as approved
+command{s} or rule{s} failed
+frame file{s} left out
+file{s} not as approved
 ended · no answer
 /frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings
 no plan

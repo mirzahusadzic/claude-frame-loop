@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { folded, requestOf, REQUEST_BYTES } from '../../hooks/band/frameloop'
-import { LABELS } from '../../hooks/band/labels'
+import { LABELS, many } from '../../hooks/band/labels'
 
 const bytes = (text: string) => new TextEncoder().encode(text).length
-const leftOut = (n: number) => `(${n} ${n === 1 ? LABELS.earlierLeftOut[0] : LABELS.earlierLeftOut[1]})`
+const leftOut = (n: number) => `(${many(n, LABELS.earlierLeftOut)})`
 
 test('a many-message request keeps a whole newest suffix inside its byte bound', () => {
   const lines = Array.from({ length: 30 }, (_, n) => `${n}:${'x'.repeat(310)}`)

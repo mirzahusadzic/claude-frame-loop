@@ -7,8 +7,8 @@ export const LABELS = {
   pick: 'pick',
   checkOff: 'check off', // in the header, and said once, never counted, wherever work waits on the switch
   checkNext: 'check on from next prompt', // switched on by the person, until a prompt takes it
-  tasks: ['task', 'tasks'],
-  commands: ['command', 'commands'],
+  tasks: 'task{s}',
+  commands: 'command{s}',
   // A plan laid out again: what its header counts, each kind's tasks and commands joined by `and`; and in Checks, each
   // check the plan held before by its words, kept as it was or the check it replaces.
   revision: { new: 'New', revised: 'Revised', carried: 'Carried', and: 'and', kept: 'Kept', replaces: 'Replaces ' },
@@ -75,7 +75,7 @@ export const LABELS = {
   noReview: 'without a review?',
   // The request a plan answers: a paste kept as one line with its size, and the earlier lines the bound left out.
   pastedLines: 'lines pasted',
-  earlierLeftOut: ['earlier line left out', 'earlier lines left out'],
+  earlierLeftOut: 'earlier line{s} left out',
   partLead: '  · ',
   detailContract: 'contract: ',
   contractTo: ' to ',
@@ -139,16 +139,16 @@ export const LABELS = {
   sentBack: 'not kept',
   counts: { open: 'open', fulfilled: 'passed', rest: 'closed by you', unreviewed: 'not reviewed', settled: 'settled' },
   // The band at rest: the tree's tension with its total, "1 of 6 passed", then what needs the person's eye, each
-  // counted, as one and as many, then what the checks of this session spent.
+  // counted by `many`, then what the checks of this session spent.
   of: 'of',
   flags: {
-    opened: ['open again'], // one or many alike
-    outside: ['file outside the plan', 'files outside the plan'],
-    unplanned: ['file changed outside a task', 'files changed outside a task'], // every task settled as it changed
+    opened: 'open again',
+    outside: 'file{s} outside the plan',
+    unplanned: 'file{s} changed outside a task', // every task settled as it changed
     unlinked: ['file’s changes weren’t linked to a task', 'files’ changes weren’t linked to a task'], // a task open
-    failing: ['command or rule failed', 'commands or rules failed'],
-    leftout: ['frame file left out', 'frame files left out'],
-    unlike: ['file not as approved', 'files not as approved'],
+    failing: 'command{s} or rule{s} failed',
+    leftout: 'frame file{s} left out',
+    unlike: 'file{s} not as approved',
   },
   // While a run goes on: a frame of the spinner each second, how long it has run, and what it spends.
   spinner: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
@@ -241,6 +241,11 @@ export const LABELS = {
     'tests of the count pass.","rests":[{"kind":"item","id":"T1"}],"check":{"how":"command","command":"python3 -m ' +
     'unittest tests.test_count"}}],"order":[{"words":"The list counts its notes","carries":["W1","W2"]}]}`',
 } as const
+
+// A label's words for one and for many: one text whose `{s}` many take, or a text for each.
+export const forms = (said: string | readonly [string, string]): readonly [string, string] =>
+  typeof said === 'string' ? [said.replaceAll('{s}', ''), said.replaceAll('{s}', 's')] : said
+export const many = (n: number, said: string | readonly [string, string]): string => `${n} ${forms(said)[n === 1 ? 0 : 1]}`
 
 // The tool's input, as the session reads it: the ledger it answers the prompt with, less the person's request and the
 // prompt's digest, which the band adds. Only `title` is required, as a title alone asks for the prompt and a ledger

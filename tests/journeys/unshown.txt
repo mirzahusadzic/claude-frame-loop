@@ -361,6 +361,8 @@ waits for a {tool} call to end · test_cli_edges.CliEdgeTests
 waits for a check to end · test_cli_edges.CliEdgeTests
 REVIEW_INSTRUCTION · unassigned
 check on from next prompt · view.spec.ts › switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt
+task{s} · unassigned
+command{s} · unassigned
 New · view.spec.ts › the title counts what a revision adds, revises and carries, and a fresh plan counts none
 Revised · view.spec.ts › the title counts what a revision adds, revises and carries, and a fresh plan counts none
 Carried · view.spec.ts › the title counts what a revision adds, revises and carries, and a fresh plan counts none
@@ -398,8 +400,7 @@ Nothing is checked unless Git filters run here, as you. Let them run? · unassig
 Split «{words}» into smaller steps, as it is too large to review? · picker.spec.ts › a split of a step too large to review asks as one row under what the person takes on, and no sends it back
 without a review? · picker.spec.ts › a step accepted without a review is told as not reviewed, never as closed
 lines pasted · band.test.tsx › a paste of forty lines is one line of the request, its first with its size
-earlier line left out · unassigned
-earlier lines left out · band.test.tsx › the request keeps its newest twenty lines and says how many earlier ones were left out
+earlier line{s} left out · unassigned
 contract:  · view.spec.ts › Checks holds each check a row, its command, its paths or what a contract joins under its details
  to  · view.spec.ts › Checks holds each check a row, its command, its paths or what a contract joins under its details
 command:  · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
@@ -426,16 +427,12 @@ closed by you · line.spec.ts › at rest in a plan, the tasks: those passed of 
 settled · unassigned
 of · band.test.tsx › after the turn their approval started, the band at rest draws nothing, not what was approved
 open again · line.spec.ts › the resting line is short, holds no file name, no naught, and no sentence of the turn
-file outside the plan · unassigned
-files outside the plan · unassigned
-file changed outside a task · line.spec.ts › each flag the band counts says its count with its own noun, one or more
-files changed outside a task · line.spec.ts › the command tells files outside a task as the turn did
+file{s} outside the plan · unassigned
+file{s} changed outside a task · unassigned
 files’ changes weren’t linked to a task · line.spec.ts › the band tells files not linked to a task as the turn did
-commands or rules failed · line.spec.ts › each flag the band counts says its count with its own noun, one or more
-frame file left out · band.test.tsx › /frame-loop off runs the switch and shows its sentence; /frame-loop shows the line at rest and each standing fault
-frame files left out · line.spec.ts › each flag the band counts says its count with its own noun, one or more
-file not as approved · line.spec.ts › each flag the band counts says its count with its own noun, one or more
-files not as approved · line.spec.ts › each flag the band counts says its count with its own noun, one or more
+command{s} or rule{s} failed · unassigned
+frame file{s} left out · unassigned
+file{s} not as approved · unassigned
 ended · no answer · band.test.tsx › a line that tells a failure or an alert wraps whole, and is never cut at its end
 /frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings · unassigned
 no plan · line.spec.ts › /frame-loop never answers with the tool’s name alone, whatever state its line is in
