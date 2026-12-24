@@ -382,7 +382,7 @@ const breaks = (x: string, width: number): [number, number] => {
 // A text in lines of at most `w` cells, and `later` cells after the first, broken where `breaks` finds, else between
 // two characters where the line ends; nothing else of it changes, so their own words stay as typed. A line holds one
 // character at least, though it be wider than the line.
-const wrap = (x: string, w: number, later = w): string[] => {
+export const wrap = (x: string, w: number, later = w): string[] => {
   let width = Math.max(1, w)
   const out: string[] = []
   let rest = x

@@ -6,7 +6,7 @@ import { cells, padTo } from './cells'
 import { list, obj, parsed, str, type Ran } from './frameloop'
 import { LABELS } from './labels'
 import { answered } from './line'
-import { nameOf, shown } from './view'
+import { nameOf, shown, wrap } from './view'
 
 export const SESSION = 'session' // the session's own model, as the verb takes it
 export const SCOPE = 'scope' // the plan's own rows; and picked for a lens, whoever reviews them
@@ -125,14 +125,16 @@ export const saves = (s: Offer): { of: string; to: string }[] => {
 export const savedOf = (s: Offer, of: string, to: string): Offer =>
   ({ ...s, lenses: s.lenses.map(l => (l.name === (of || SCOPE) ? { ...l, was: to } : l)) })
 
-// A lens's own row: its name, who reviews it now, and beside that who was picked in its place, until Save.
-const rowOf = (s: Offer, l: Look, wide: number): string => {
+// A lens's own row: its name, who reviews it now, and beside that who was picked in its place, until Save; what a pane
+// `width` cells wide has no room for goes on under who reviews.
+const rowOf = (s: Offer, l: Look, wide: number, width: number): string => {
   const who = offered({ ...s, of: l.name }, l.model)?.who ?? ''
   const hard = l.effort === LEFT ? who : s.at.replace('{model}', () => who).replace('{effort}', () => l.effort)
   const held = limitsOf(s, l).map(each => each.offers.find(o => o.value === l.limits[each.name])?.whole)
   const pick = [hard, ownOf(l) && l.often === ONCE ? s.often[ONCE] : '', ...held].filter(Boolean).join(' · ')
   const now = [l.who, ...(l.model && wordsOf(s, l) !== l.was ? [pick] : [])].map(shown).join(LABELS.down)
-  return `${l.name === s.of ? LABELS.cursor : ' '} ${nameOf(l)}${padTo(nameOf(l), wide)}   ${now}`
+  const lead = `${l.name === s.of ? LABELS.cursor : ' '} ${nameOf(l)}${padTo(nameOf(l), wide)}   `
+  return `${lead}${wrap(now, width - cells(lead) - 1).join(`\n${' '.repeat(cells(lead))}`)}`
 }
 
 // What is drawn: who reviews the lens shown, which is so until Save; a row for each lens, where there is more than the
@@ -150,7 +152,7 @@ export const settingsScreen = (s: Offer, width = Infinity) => {
   const { tab, next, enter, change, esc, close } = LABELS.keys
   return {
     now: `${shown(answered(mine?.said ?? ''))} · ${LABELS.here}`,
-    lenses: s.lenses.length > 1 ? s.lenses.map(l => ({ name: l.name, on: l === mine, text: rowOf(s, l, wide) })) : [],
+    lenses: s.lenses.length > 1 ? s.lenses.map(l => ({ name: l.name, on: l === mine, text: rowOf(s, l, wide, width) })) : [],
     router: shown(s.router),
     models: offers(s).map((c): Option => ({ value: c.model, label: shown(c.said) })),
     model: mine?.model || undefined,

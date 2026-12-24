@@ -1423,7 +1423,8 @@ test('each limit of a lens is a list of the pane, once it has a reviewer of its 
   const list = (await drawn()).lists.at(-1)
   expect([list.label, list.value, list.options.map((o: any) => o.label)]).toEqual(['tokens in', '-', ['no limit', '16,000']])
   await ui.select({ key: 'limit-reads', value: '16000' })
-  expect((await drawn()).text).toContain('as Scope → openrouter/made-up/large · reads at most 16,000 tokens')
+  // a row the pane has no room for goes on under who reviews
+  expect((await drawn()).text).toContain(`as Scope → openrouter/made-up/large · reads at most 16,000\n${' '.repeat('❯ Security   '.length)}tokens`)
   await ui.press({ key: 'save' })
   await clock.settle()
   expect(chosen(seen)).toEqual([['security', 'openrouter/made-up/large', 'reads', '16000']])

@@ -36,6 +36,17 @@ const opened = (more: object = {}) => {
 const rows = (s: Offer) => settingsScreen(s).lenses.map(l => l.text)
 const values = (s: Offer) => settingsScreen(s).models.map(o => o.value)
 
+test('a row wider than the pane goes on under who reviews, never under the names', () => {
+  const s = picked(picked(opened(), { of: 'security' }), { model: ROUTED })
+  const whole = rows(s)[1]!
+  const [first, ...later] = settingsScreen(s, 40).lenses[1]!.text.split('\n')
+  const lead = whole.indexOf(AS_SCOPE)
+  assert.ok(later.length > 0)
+  for (const line of [first!, ...later]) assert.ok(line.length < 40, line)
+  for (const line of later) assert.ok(new RegExp(`^ {${lead}}\\S`).test(line), line)
+  assert.equal([first, ...later].join('').replace(/\s/g, ''), whole.replace(/\s/g, '')) // and no word of it is left out
+})
+
 test('the pane lists each lens with who reviews it, and opens on Scope', () => {
   const s = opened()
   assert.deepEqual(rows(s), [
