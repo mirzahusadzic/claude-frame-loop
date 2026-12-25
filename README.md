@@ -11,9 +11,9 @@
 
 A Claude Code plugin that holds what you asked for against what was built.
 
-![A recording of one plan, from the request to the checked work. Someone asks Claude to let them share a note by a link that stops working after a day and can be turned off. A plan opens beside the prompt, with five tabs: Decide, Work, Found, Checks and Lenses. They look through the tabs, tick Security and Concurrency, say yes to three tasks and press OK. Claude builds it. The review says that all three tasks passed, and the concurrency lens found that a link its owner was told is turned off can work again. Claude mends that, and the next review finds nothing.](docs/images/frame-loop.gif)
+<p align="center"><img src="docs/images/frame-loop.gif" alt="A recording of one plan, from the request to the checked work. Someone asks Claude to let them share a note by a link that stops working after a day and can be turned off. A plan opens beside the prompt, with five tabs: Decide, Work, Found, Checks and Lenses. They look through the tabs, tick Security and Concurrency, say yes to three tasks and press OK. Claude builds it. The review says that all three tasks passed, and the concurrency lens found that a link its owner was told is turned off can work again. Claude mends that, and the next review finds nothing."></p>
 
-*A real session on a small made-up app, cut and sped up.*
+<p align="center"><em>A real session on a small made-up app, cut and sped up.</em></p>
 
 The agent is asked to restate your request as a plan before it works, and you read it and approve it in a picker beside
 the prompt. When a piece of the work is done, the commands you approved for it run at that turn's end, and with the

@@ -13,7 +13,10 @@ ROOT = Path(__file__).resolve().parent.parent
 IMAGES = ROOT / "docs" / "images"
 README = (ROOT / "README.md").read_text("utf-8")
 RECORDING_BYTES, STILL_BYTES = 3_000_000, 300_000  # each install of the plugin downloads them
-TOLD = re.compile(r"!\[([^\]]*)\]\(docs/images/([\w.-]+)\)")  # a picture of the README: its description and its file
+# A picture of the README, its description and its file: one at the left, and one in the middle, which takes HTML.
+LEFT = re.compile(r"!\[(?P<said>[^\]]*)\]\(docs/images/(?P<file>[\w.-]+)\)")
+MIDDLE = re.compile(r'<p align="center"><img src="docs/images/(?P<file>[\w.-]+)" alt="(?P<said>[^"]*)"></p>')
+CAPTION = "A real session on a small made-up app, cut and sped up."
 
 # What each picture shows in the tool's own words, read from it as it was made. One of them renamed means the picture is
 # old: it is made again and these are read again, never changed alone.
@@ -51,18 +54,24 @@ SETTINGS = (
 )
 
 
-def described(name: str) -> str:
-    """A picture's description, for a reader who does not see it."""
-    return dict((file, said) for said, file in TOLD.findall(README)).get(name, "")
+def pictures(text: str) -> dict:
+    """Each picture's description by its file, for a reader who does not see it."""
+    return {found["file"]: found["said"] for form in (LEFT, MIDDLE) for found in form.finditer(text)}
 
 
 class RecordingTests(unittest.TestCase):
     def test_the_readme_opens_with_it_before_anything_is_listed(self):
         opening = README.split("\n- **", 1)[0]
-        self.assertEqual([file for _, file in TOLD.findall(opening)], ["frame-loop.gif"])
+        self.assertEqual(list(pictures(opening)), ["frame-loop.gif"])
+
+    def test_it_stands_in_the_middle_with_its_caption(self):
+        middle = MIDDLE.search(README)
+        self.assertIsNotNone(middle)
+        self.assertEqual(middle["file"], "frame-loop.gif")
+        self.assertTrue(README[middle.end() :].startswith(f'\n\n<p align="center"><em>{CAPTION}</em></p>\n\n'))
 
     def test_a_reader_who_does_not_see_it_is_told_what_happens_in_it(self):
-        told = described("frame-loop.gif")
+        told = pictures(README).get("frame-loop.gif", "")
         self.assertGreater(len(told), 200)
         for tab in TABS:
             self.assertIn(tab, told)
@@ -79,10 +88,10 @@ class SettingsTests(unittest.TestCase):
     def test_it_stands_in_the_section_that_names_the_settings(self):
         section = README.split("\n### Switch it on\n", 1)[1].split("\n---\n", 1)[0]
         self.assertIn("/frame-loop settings", section)
-        self.assertEqual([file for _, file in TOLD.findall(section)], ["settings.png"])
+        self.assertEqual(list(pictures(section)), ["settings.png"])
 
     def test_a_reader_who_does_not_see_it_is_told_what_it_lists(self):
-        told = described("settings.png")
+        told = pictures(README).get("settings.png", "")
         self.assertGreater(len(told), 80)
         for name in (lens.SCOPE, *lens.OFFERED):
             self.assertIn(name.capitalize(), told)
