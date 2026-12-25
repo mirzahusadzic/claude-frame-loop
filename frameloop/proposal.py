@@ -41,6 +41,10 @@ class Refused(Exception):
     """The writer wrote nothing; its argument is the sentence that says why."""
 
 
+class _Moved(Exception):
+    """A record the finished plans were worked out from is another now, so they are worked out again."""
+
+
 class Stale(Refused):
     """The plan of an amend or a take-on is not as it was built from, so it is built again on the plan as it stands and
     shown again."""
@@ -312,27 +316,60 @@ def tick(
     written. It writes only where the proposal is the bytes `seen` names, the digest the picker showed it by. A hold
     already ticked at that place is neither written twice nor counted as new, and one proposed under the words of a
     hold already there takes its place. A plan past the open ones is written beside as many as the person said yes to,
-    `beside`. Raises Refused, or machine.Locked before anything is read or written."""
+    `beside`. Which plans are finished, `finished_now` works out before the lock is taken, as that reads the whole
+    history and a check beside it needs the lock meanwhile. Under the lock their records must stand as they did, or
+    they are worked out again, up to AGAIN times. Raises Refused, or machine.Locked before anything is written."""
     from frameloop import watch  # it reads the machine's files, so it is reached only when asked
 
     def write() -> watch.Wrote:
-        held = read(where, ref)
-        if held is None:
-            raise Refused(words.no_proposal(ref))
-        proposal, raw = held
-        if seen != shown(raw):
-            raise Refused(words.changed_since_shown(proposal["id"]))
+        proposal, raw = _as_shown(where, ref, seen)
+        if finished_now is not None and _finished_by(where, project) != stood:
+            raise _Moved()
         if AMEND in proposal:  # its plan as the amend found it, or nothing: another plan's approval leaves it standing
             base = amend_base(claims.load(project).frames.get(""), proposal["plan"], approval.read(where).ticks)
             if base != proposal[AMEND]["base"]:
                 raise Stale(words.AMEND_STALE)
         plan = proposal["plan"] if "plan" in proposal else shown(raw)[:16]
-        current, current_from = finished_now() if finished_now is not None else (finished, finished_from)
         done, digests, sets = _written(project, where, proposal, ticked, plan, set(current), current_from, seen, beside)
         wrote = [path.relative_to(project).as_posix() for path in done.written] + [approval.FILE]
         return watch.Wrote(done, wrote, digests, sets, unticked=list(done.unticked))
 
-    return watch.hand(where, write, project, strict, journal=True)
+    current, current_from, stood = finished, finished_from, None
+    if finished_now is None:
+        return watch.hand(where, write, project, strict, journal=True)
+    for _ in range(AGAIN):
+        _as_shown(where, ref, seen)  # refused at once, with nothing worked out for it
+        stood = _finished_by(where, project)
+        current, current_from = finished_now()
+        try:
+            return watch.hand(where, write, project, strict, journal=True)
+        except _Moved:
+            continue
+    raise machine.Locked()  # a check beside it writes on: the person's OK waits, as it does while the lock is held
+
+
+def _as_shown(where: Path, ref: str, seen: str) -> tuple:
+    """A kept proposal with its bytes, where they are those the picker showed it by; Refused otherwise."""
+    held = read(where, ref)
+    if held is None:
+        raise Refused(words.no_proposal(ref))
+    if seen != shown(held[1]):
+        raise Refused(words.changed_since_shown(held[0]["id"]))
+    return held
+
+
+def _finished_by(where: Path, project: Path) -> dict:
+    """The state of each record that says which plans are finished: the frame, the person's ticks and switch, what the
+    commands last gave, the history's newest snapshot, and the reviews. Each is read from its entry alone."""
+    from frameloop import watch
+
+    own = (approval.FILE, machine.SWITCH, machine.LAST, machine.SNAPSHOTS)
+    frames = {path.relative_to(project).as_posix() for path in claims.frame_files(project)}
+    return {
+        name: state
+        for name, state in watch.files(where, project).items()
+        if name in own or name in frames or name.startswith(f"{machine.REVIEWS}/")
+    }
 
 
 def _written(
