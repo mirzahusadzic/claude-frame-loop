@@ -258,7 +258,7 @@ class PagesTests(unittest.TestCase):
         self.assertIn("on your machine as you at the turn's end that declares its piece done", rows)  # not every turn
         self.assertIn("It can do whatever you can.", rows)
         self.assertIn("nothing ran the software", readme)
-        self.assertIn("ran here and ended well", readme)
+        self.assertRegex(readme, r"ran here and ended\s+well")
 
     def test_the_pages_name_only_scripts_that_are_there(self):
         for page in held():
@@ -324,10 +324,9 @@ class PagesTests(unittest.TestCase):
         privacy = (DOCS / "trust.md").read_text("utf-8")
         settings = (DOCS / "setup.md").read_text("utf-8")
         readme = (ROOT / "README.md").read_text("utf-8")
-        for page, text in (("privacy", privacy), ("readme", readme)):
-            with self.subTest(page=page):
-                self.assertIn("still run through git with the check off", text)
-                self.assertIn("runs as you", text)
+        self.assertIn("still run through git with the check off", privacy)
+        self.assertIn("runs as you", privacy)
+        self.assertRegex(readme, r"So does a Git\s+filter you trust, with the check off too")
         self.assertIn("calls no model", privacy)
         self.assertIn("nothing is sent to a model", privacy)
         self.assertIn("Git filters still run at each snapshot", settings)
@@ -415,9 +414,9 @@ class PagesTests(unittest.TestCase):
     def test_the_readme_says_which_page_tells_which_step_and_claims_no_map(self):
         readme = (ROOT / "README.md").read_text("utf-8")
         body = readme.rsplit("\n---\n", 1)[0].replace("\n", " ")  # the footer, after the last rule, left out
-        self.assertIn("[Proposing](docs/proposing.md) tells steps 1 to 4", body)
-        self.assertIn("[working](docs/working.md) step 5", body)
-        self.assertIn("[checking](docs/checking.md) steps 6 and 7", body)
+        self.assertIn("[Proposing](docs/proposing.md) tells steps 1 and 2", body)
+        self.assertIn("[working](docs/working.md) step 3", body)
+        self.assertIn("[checking](docs/checking.md) step 4", body)
         self.assertIn("[the words](docs/words.md)", body)  # named in the body, not in the footer alone
         self.assertNotIn("maps every promise", readme)  # the guide's map is the guide's to tell
 
@@ -471,8 +470,8 @@ class PagesTests(unittest.TestCase):
         self.assertIn("`/frame-loop on` or `off` set your word", trust)  # the band's look writes the copies back
         self.assertIn("the records of its checks and reviews", trust)  # machine.watched
         self.assertNotIn("never speaks to it as an instruction", trust)
-        promised = readme.split("What frame-loop cannot promise:", 1)[1]
-        self.assertIn("No test can show that a model always keeps to that.", promised)
+        self.assertIn("What frame-loop cannot promise:", readme)
+        self.assertIn("no test can show that a model always keeps to that", " ".join(trust.split()))
 
     def test_a_summary_of_a_promise_drops_its_absolute_word_and_links_to_it(self):
         readme = (ROOT / "README.md").read_text("utf-8").replace("\n  ", " ")
@@ -562,6 +561,8 @@ class PagesTests(unittest.TestCase):
             with self.subTest(page=page):
                 self.assertIn("from the top of the project", text)
                 self.assertIn("with no sandbox around it", text)
+        for page, text in (("rows", rows), ("check", check)):
+            with self.subTest(page=page):
                 self.assertIn("stops it with its group as best it can", text)
                 self.assertIn("may keep running", text)
         self.assertIn("with your environment and permissions", rows)
@@ -629,6 +630,77 @@ class PagesTests(unittest.TestCase):
         for page in pages():
             with self.subTest(page=page.name):
                 self.assertEqual(claim.findall(page.read_text("utf-8")), [])
+
+
+class ShortTests(unittest.TestCase):
+    """The README is the short way in: what it leaves out stands on the page that tells it whole."""
+
+    README = (ROOT / "README.md").read_text("utf-8")
+    # what the README told once and tells no more, by the page that holds it, in that page's own words
+    LEFT = (
+        ("docs/proposing.md", "Files changed while it waits"),
+        ("docs/trust.md", "is kept on your machine by all it says"),
+        ("docs/checking.md", "What is retired to `.frame/retired/` is kept but never read"),
+        ("docs/working.md", "declared done"),
+        ("docs/words.md", "**The band.** The one line above the prompt"),
+        ("docs/words.md", "**The picker.**"),
+        ("docs/setup.md", "Git filters still run at each snapshot"),
+        ("docs/trust.md", "still run through git with the check off"),
+        ("docs/checking.md", "stops it with its group as best it can"),
+        ("docs/checking.md", "its group may keep running"),
+        ("docs/limits.md", "as split across lines or encoded, is not recognised"),
+        ("docs/trust.md", "no test can show that a model always keeps to that"),
+        ("docs/trust.md", "cuts out whole the stretch of a change that holds one"),
+        ("docs/proposing.md", "is never read, and never written over"),
+        ("docs/limits.md", "The reviewer can pass a row the work misses or fail one it meets"),
+        ("AGENTS.md", "python3 tests/run.py reverse"),
+        ("AGENTS.md", "claude plugin validate . --strict --profile directory"),
+        ("AGENTS.md", "under Node 22.18 or later"),
+        ("AGENTS.md", "python3 scripts/told.py > docs/told.md"),
+        ("AGENTS.md", "sh scripts/coverage.sh"),
+        ("AGENTS.md", "held to `fail_under = 100`"),
+        ("AGENTS.md", "no network and no model"),
+    )
+
+    def opening(self) -> str:
+        """What stands between the recording's caption and the first rule."""
+        return self.README.split("\n---\n", 1)[0].rsplit("</p>", 1)[1].strip()
+
+    def test_the_readme_is_short(self):
+        read = re.sub(r"\[?!\[[^]]*\]\([^)]*\)(?:\]\([^)]*\))?", "", self.README)  # its badges
+        read = re.sub(r"\]\([^)]*\)", "]", re.sub(r"<[^>]+>", "", read))  # its pictures, and where a link leads
+        self.assertLessEqual(len(read.split()), 1300)
+
+    def test_the_readme_opens_with_one_paragraph_and_five_short_bullets(self):
+        lead, bullets = self.opening().split("\n\n", 1)
+        self.assertFalse(lead.startswith("- "))
+        self.assertLessEqual(sentence_count(lead), SENTENCES)
+        said = re.split(r"\n(?=- )", bullets)
+        self.assertEqual(len(said), 5, said)
+        for bullet in said:
+            with self.subTest(bullet=bullet[:40]):
+                self.assertRegex(bullet, r"^- \*\*[^*]+\.\*\* ")
+                self.assertNotIn("\n\n", bullet)
+                self.assertEqual(sentence_count(re.sub(r"^- \*\*[^*]+\.\*\* ", "", bullet)), 1)
+
+    def test_the_readme_keeps_what_is_sent_and_the_three_main_limits(self):
+        part = self.README.split("\n### What leaves your computer, and what it cannot promise\n", 1)[1]
+        sent, promised = part.split("\n---\n", 1)[0].replace("\n  ", " ").replace("\n", " ").split("cannot promise:", 1)
+        for said in ("With the check off, nothing is sent to a model", "its words, its rows and its changed code"):
+            self.assertIn(said, sent)
+        self.assertIn("your own `claude` command", sent)
+        self.assertIn("(docs/trust.md#what-leaves-your-machine)", sent)
+        self.assertEqual(len(re.findall(r"- \*\*", promised)), 3)
+        for said in ("can be wrong", "with no sandbox around it", "(docs/trust.md#n31), not a wall"):
+            self.assertIn(said, promised)
+
+    def test_what_left_the_readme_stands_on_another_page(self):
+        for page, said in self.LEFT:
+            with self.subTest(page=page, said=said):
+                self.assertIn(said, " ".join((ROOT / page).read_text("utf-8").split()))
+        for said in ("reverse", "Node 22.18", "`.frame/retired/`", "split across lines", "in this order"):
+            with self.subTest(left=said):
+                self.assertNotIn(said, self.README)
 
 
 if __name__ == "__main__":

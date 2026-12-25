@@ -16,55 +16,38 @@ A Claude Code plugin that holds what you asked for against what was built.
 <p align="center"><em>A real session on a small made-up app, cut and sped up.</em></p>
 
 The agent is asked to restate your request as a plan before it works, and you read it and approve it in a picker beside
-the prompt. When a piece of the work is done, the commands you approved for it run at that turn's end, and with the
-check on it is reviewed against its rows. The check never approves anything: you do.
+the prompt. When a piece of the work is done, the commands you approved for it run, and a fresh reviewer reads its
+change against your plan. The review is off until you switch the check on, and until then frame-loop calls no model.
 
-With the check off, as it is in every project until you switch it on, frame-loop calls no model and sends nothing to
-one. It still runs the commands you approve and the Git filters you trust.
+- **A plan in plain rows.** You see what you asked for, the pieces of work under it, and the questions only you can
+  answer.
+- **Commands you approve.** What only a run can show is checked by a command, which passes when it ran here and ended
+  well.
+- **One review a piece.** A reviewer that saw nothing of the conversation says yes or no to each row, with the changed
+  lines it rests on.
+- **Lenses.** The same review can also look for faults in security, concurrency and failures, and [what it
+  finds](docs/checking.md#lenses) is told and fails nothing.
+- **Back to the agent.** What does not hold [goes back to the agent](docs/checking.md#n22) by itself, and you read the
+  outcome in one small block.
 
-- **A plan asked for first.** The agent is asked to lay your request out as a plan before it works: a plain row for each
-  thing you asked for, the pieces of work under them, and the questions only you can answer. frame-loop builds it by
-  code, and work done while it waits is told as a failure ([whether a message gets a
-  plan](docs/proposing.md#whether-a-message-gets-a-plan)).
-- **Your word, approved whole.** You answer the plan's questions in the picker and approve it whole. Your approval is
-  kept on your machine, never in the repository.
-- **Pieces of work.** The agent says which piece its work is for, and when each is done. A piece is checked once, at
-  its done, and opened again when its own lines change; only rows the frame holds now are read.
-- **Commands you approve.** What only a run can show carries a command, run on your machine when its piece is done. It
-  passes when it ran here and ended well.
-- **The check.** With the check on, one fresh call reads each finished piece's code change beside its rows, and answers
-  yes or no for each, with one sentence and the changed lines it rests on. The call goes to your own Claude, or to a
-  model of your router's where you have one ([who reviews](#who-reviews)).
-- **Lenses.** Tick what else that review looks for as you approve a plan: security, concurrency, or what is lost when
-  something fails. What a lens finds is told and fails nothing, and each lens can have a
-  [reviewer of its own](docs/setup.md#a-reviewer-for-each-lens) ([lenses](docs/checking.md#lenses)).
-- **Back to the agent.** What a check finds not holding goes back to the agent by itself as the check ends
-  ([what goes back](docs/checking.md#n22)). You read the outcome in one small block.
-- **Other hands told.** A change another hand makes to the files frame-loop decides by is told, and your approvals
-  and the switch are put back ([the record](docs/trust.md#n31)).
 
 ---
 
 ### How it works
 
-frame-loop runs inside Claude Code, which these pages call the host. You meet it in the picker, a pane of its own, in
-one line above the prompt, the band, and in the `/frame-loop` command.
+frame-loop runs inside Claude Code. You meet it in the picker, in one line above the prompt, and in the `/frame-loop`
+command.
 
-From your request to the block, it goes in this order:
+1. You ask for work, and the agent lays your request out as a plan.
+2. You answer the plan's questions, change what is wrong, and approve it whole.
+3. The agent works, saying which piece its work is for, and when each is done.
+4. At the end of a turn that finishes a piece, its commands run and its change is reviewed. A task of yours passes once
+   every piece under it has.
 
-1. You ask for work, in your own words.
-2. The agent lays your request out: what you asked for, what it only assumed, and what it cannot know yet.
-3. frame-loop builds the plan from that by code, and opens it in the picker.
-4. You answer its questions, change what is wrong, and approve it whole.
-5. The agent works, saying which piece its work is for, and when each is done.
-6. At the end of a turn that finishes a piece, its commands run. With the check on, the piece is reviewed row by row,
-   and a task of yours passes once every piece under it has.
-7. You read the outcome in one small block, and what does not hold goes back to the agent.
+[Proposing](docs/proposing.md) tells steps 1 and 2, [working](docs/working.md) step 3, and
+[checking](docs/checking.md) step 4. [Setup](docs/setup.md) tells what frame-loop needs, [trust](docs/trust.md) whose
+word counts, and [the words](docs/words.md) what each of its own words means.
 
-[Proposing](docs/proposing.md) tells steps 1 to 4, [working](docs/working.md) step 5, and
-[checking](docs/checking.md) steps 6 and 7. [Setup](docs/setup.md) tells what frame-loop needs and how each part is
-set up, [trust](docs/trust.md) whose word counts and what leaves your machine, and [the words](docs/words.md) what
-each of frame-loop's own words means.
 
 ---
 
@@ -108,9 +91,9 @@ nothing is read and no row is said to pass.
 
 ### Who reviews
 
-Claude alone is enough: your own Claude reviews until you choose otherwise, and there is nothing else to set up. A router
-is optional. It is a program of yours on this computer, and through it another company's model can review, or Claude on
-an API key.
+Claude alone is enough: your own Claude reviews until you choose otherwise, and there is nothing else to set up. A
+router is optional. It is a program of yours on this computer, and through it another company's model can review, or
+Claude on an API key.
 
 | | Your Claude sign-in | Your router |
 | --- | --- | --- |
@@ -120,7 +103,7 @@ an API key.
 | Who pays | your Claude sign-in | your router's account |
 
 You can use both at once, as Claude for your rows and a router's model for one lens. With a Claude subscription, pick a
-Claude model that your router runs on your API key: your subscription builds, while the reviews run on your API account
+Claude model that your router runs on your API key. Your subscription builds, while the reviews run on your API account
 and leave your subscription's usage alone ([how, and what still counts](docs/setup.md#beside-a-claude-subscription)).
 
 `/frame-loop settings` shows who reviews your rows and each lens, and every model you can pick. With a router, a
@@ -135,70 +118,42 @@ alone.</em></p>
 
 ### What leaves your computer, and what it cannot promise
 
-With the check off, frame-loop calls no model. With it on, your own `claude` command sends Anthropic each finished
-piece's words, its rows and its changed code, cut of anything that looks like a secret, and what it changed in documents
-where you tick that. So whoever reviews sees both your rows and the change (see
-[trust](docs/trust.md#what-leaves-your-machine)).
+With the check off, nothing is sent to a model. With it on, a reviewer gets each finished piece: its words, its rows and
+its changed code, cut of what looks like a secret. Documents go only where you tick that.
 
-Where you choose a model of your router's instead, its provider gets that text, on your router's account. Give a lens a
-reviewer of its own, and that one gets the same text too.
+The reviewer is reached through your own `claude` command, at Anthropic, or at the provider of the model you chose
+instead. [Trust](docs/trust.md#what-leaves-your-machine) tells what is sent, what never is, and to whom.
 
 What frame-loop cannot promise:
 
-- **A pass on a row read in the work.** The reviewer found that the changed lines do what the row says. But
-  nothing ran the software, and a reviewer can be wrong or miss what depends on other files.
-- **A pass on a command.** The command ran here and ended well. It says no more than what the command tests.
-- **A command's reach.** A command runs from the top of the project, as you, with no sandbox around it. Where something
-  it started still holds its output, frame-loop stops it with its group as best it can, and one that leaves its group
-  may keep running.
-- **Git filters.** Snapshots still run through git with the check off. A Git filter you trusted runs as you at each
-  snapshot.
-- **Secrets in other forms.** The change is screened for known forms of a secret. A password or token in a form
-  frame-loop does not know, or a key split across lines or encoded, is sent with it.
-- **Text in the change.** The reviewer is told to read the change as data and to follow nothing in it. No test can
-  show that a model always keeps to that.
-- **A wall.** An agent with a shell can write any file your user account can. frame-loop tells you of a write
-  to what is yours and the agent of any other, and puts your approvals and the switch back. It is a record, not a wall.
+- **That a pass is right.** A reviewer reads the change, and nothing ran the software, so its yes can be wrong. A
+  command says no more than what it tests.
+- **That a command is harmless.** It runs from the top of the project, as you, with no sandbox around it. So does a Git
+  filter you trust, with the check off too.
+- **That nothing else touches its files.** An agent with a shell can write any file you can. frame-loop tells of it and
+  puts your approvals back: it keeps [a record](docs/trust.md#n31), not a wall.
+
 
 ---
 
 ### Status
 
-frame-loop 0.3.6 is an alpha. It runs on macOS and Linux, and Windows is not supported yet.
+frame-loop 0.3.6 is an alpha. It runs on macOS and Linux, and Windows is not supported yet. [Known
+limits](docs/limits.md) tells where it has been tried and what it cannot hold.
 
-The check is the newer part: it is one model's answer, and it can pass or fail a row wrongly. A frame file from a
-release before 0.3 is never read, and never written over. One frame file may hold several plans, and a finished plan, or
-one done with its commands held while the check is off, is retired whole to `.frame/retired/`, kept but never read.
 
 ---
 
 ### Develop
 
-The tests use stand-ins and temporary homes alone. They need no network and no model, and the module's plain tests
-need Node 22.18 or later.
-
-The first three run the suite, forwards and backwards, and the module's plain tests. The next two run the module under
-the host's own test kit and check the manifest. The last makes, from the code, the page of everything the tool says:
+The tests need no network and no model, and one command runs the suite:
 
 ```sh
 python3 tests/run.py
-python3 tests/run.py reverse
-node --import ./tests/node/resolve.mjs --test 'tests/node/*.spec.ts'
-claude plugin test .
-claude plugin validate . --strict --profile directory
-python3 scripts/told.py > docs/told.md
 ```
 
-The lint and the format are Ruff's, and the last line measures branch coverage of the Python, held to 100%:
+The [repository guide](AGENTS.md) has the other commands, the rules every change keeps, and where the code is.
 
-```sh
-uvx ruff@0.17.4 check .
-uvx ruff@0.17.4 format --check .
-sh scripts/coverage.sh
-```
-
-The pages for people, this README and `docs/`, say what frame-loop promises and why. The guide, `AGENTS.md`, is for
-working on the code: the rules every change keeps, the commands, where the code is, and what is easy to get wrong.
 
 ---
 

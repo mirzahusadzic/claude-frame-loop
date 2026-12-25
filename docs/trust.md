@@ -204,5 +204,5 @@ Two promises hold how frame-loop itself behaves in your session, whatever the wo
   its own folders, where the reviewer runs, every hook stands aside.
 - **Never long on its lock.** Where the watch's lock cannot be had within two seconds, the event says it was not
   watched rather than waiting. Only the check behind your prompt waits longer, up to a minute.
-- **Your permission prompt, for its marker alone.** frame-loop answers the host's permission prompt for its own marker
+- **Your permission prompt, for its marker alone.** frame-loop answers Claude Code's permission prompt for its own marker
   line, `: frame-loop carries` or `done` with plain words, and for nothing else; any other call asks you as before.

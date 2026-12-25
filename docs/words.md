@@ -13,6 +13,8 @@ What you approve, and what it is made of.
 - **A plan.** What frame-loop builds by code from your request, as the agent laid it out: your tasks, the pieces of work
   under them, and their checks, approved whole in the picker ([a plan built by code](proposing.md#n2)). One frame file
   may hold several plans, and a finished one is retired whole to `.frame/retired/`, never read.
+- **The picker.** The pane beside the prompt where you read a plan, answer its questions, and approve it whole
+  ([the picker](proposing.md#the-picker)).
 - **A row.** One line of a plan that says one thing: a task, a piece, or a part of a piece. The agent is asked to
   split a row that says several things ([each row says one thing](proposing.md#n3)).
 - **A task.** Something you asked for, written by the agent as a plain row that you approve. It passes once every piece
@@ -33,7 +35,7 @@ What you approve, and what it is made of.
 - **Layer and status.** Two labels the agent gives each thing it lays out: its layer, what kind of thing it is, as
   `user_posture` or `architecture`, and its status, how it stands, as `established` or `proposed`. The picker shows
   neither. They decide no row's state, but they are part of what you tick, so a change to one by another hand
-  unticks its row ([the picker](proposing.md#the-picker)).
+  unticks its row.
 
 ---
 
