@@ -32,10 +32,12 @@ one. It still runs the commands you approve and the Git filters you trust.
   its done, and opened again when its own lines change; only rows the frame holds now are read.
 - **Commands you approve.** What only a run can show carries a command, run on your machine when its piece is done. It
   passes when it ran here and ended well.
-- **The check.** With the check on, one fresh call to your own Claude reads each finished piece's code change beside its
-  rows. It answers yes or no for each row, with one sentence and the changed lines it rests on.
+- **The check.** With the check on, one fresh call reads each finished piece's code change beside its rows, and answers
+  yes or no for each, with one sentence and the changed lines it rests on. The call goes to your own Claude
+  until you choose another reviewer, as a model your router serves ([who reviews](docs/setup.md#who-reviews)).
 - **Lenses.** Tick what else that review looks for as you approve a plan: security, concurrency, or what is lost when
-  something fails. What a lens finds is told and fails nothing ([lenses](docs/checking.md#lenses)).
+  something fails. What a lens finds is told and fails nothing, and each lens can have a
+  [reviewer of its own](docs/setup.md#a-reviewer-for-each-lens) ([lenses](docs/checking.md#lenses)).
 - **Back to the agent.** What a check finds not holding goes back to the agent by itself as the check ends
   ([what goes back](docs/checking.md#n22)). You read the outcome in one small block.
 - **Other hands told.** A change another hand makes to the files frame-loop decides by is told, and your approvals
@@ -82,8 +84,8 @@ claude --plugin-dir <a copy of this folder>
 ```
 
 Start Claude Code in a git repository, since frame-loop reads the work through git; outside one it stands aside, and
-says so. Beside Claude Code it needs only Python 3.9 or later and git. The check runs your own `claude` command, so it
-needs nothing more, as [setup](docs/setup.md#what-it-needs) tells.
+says so. Beside Claude Code it needs only Python 3.9 or later and git. Until you choose another reviewer, the check runs
+your own `claude` command, so it needs nothing more, as [setup](docs/setup.md#what-it-needs) tells.
 
 ---
 
@@ -120,8 +122,7 @@ where you tick that. So whoever reviews sees both your rows and the change (see
 [trust](docs/trust.md#what-leaves-your-machine)).
 
 You can choose another reviewer, as a model your own router serves. Its provider then gets that text instead, on your
-router's account (see [setup](docs/setup.md#who-reviews)). Give a lens a reviewer of its own, and that one gets the same
-text too.
+router's account. Give a lens a reviewer of its own, and that one gets the same text too.
 
 What frame-loop cannot promise:
 
