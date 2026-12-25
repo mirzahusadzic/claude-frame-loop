@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, digestsOf, waitFor, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, countedOf, digestsOf, waitFor, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
@@ -532,7 +532,7 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
       await update($, asked, () => under)
     }
     const retired = retiredOf(ran) // the finished plans this approval retired, said at the line's end
-    const closing = held ? `${closingOf(held, mine.name)}${retired ? ` · ${retired}` : ''}` : ''
+    const closing = held ? `${closingOf(held, mine.name, countedOf(ran))}${retired ? ` · ${retired}` : ''}` : ''
     if (done.type === 'written' && closing) { // drawn its time, then gone: the transcript keeps the approval
       void $.clock.sleep(CLOSING_SECONDS * 1000).then(() => dispatch($, { type: 'faded', closing }, mine)).catch(() => undefined)
     }

@@ -169,7 +169,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (yes !== 'off' && yes !== JSON.stringify(given.filters)) return ok({ written: [], approved: 0, said: 'The proposal changed after it was shown.' }, 1)
       if (given.approve) return { value: await given.approve() }
       seen.copies = { ...seen.copies, 'approved.json': `ticks-${seen.ran.length}` } // the writer wrote them
-      return ok({ written: ['.frame/frame.json'], approved: 2, said: 'I approved 2 rows.', word: seen.copies })
+      return ok({ written: ['.frame/frame.json'], approved: 2, counted: '2 tasks', said: 'I approved 2 rows.', word: seen.copies })
     }
     if (verb === 'reviewer') { // who reviews, and who could; or the person's choice, written, refused or waiting
       const waits = args.length ? given.calls?.() : ''
@@ -1644,7 +1644,7 @@ test('a look waits for an approval under way and carries its word: the approval 
   await pause(10)
   expect(seen.looks.length).toBe(before) // it waits for the band's own write
   seen.copies = { ...seen.copies, 'approved.json': 'ticks-just-written' }
-  finish(ok({ written: ['.frame/frame.json'], approved: 2, said: 'I approved 2 rows.', word: seen.copies }).value)
+  finish(ok({ written: ['.frame/frame.json'], approved: 2, counted: '2 tasks', said: 'I approved 2 rows.', word: seen.copies }).value)
   await asked
   expect(JSON.parse(seen.looks.at(-1) ?? '')).toEqual(seen.copies) // with the word that approval answered
   expect(seen.copies['approved.json']).toBe('ticks-just-written') // nothing put back
@@ -2266,7 +2266,7 @@ test('pieces approved: the band asks no maker in the background, as each part is
   await first.ui.unmount()
   await clock.settle()
   expect(seen.ran.filter(a => a[1] === 'fixtures')).toEqual([]) // nothing is made before a piece is done
-  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} ${many(1, LABELS.tasks)} in notes`) // a plan, by its tasks
+  expect((await peek($)).text).toBe(`${LABELS.name} · ${LABELS.approved} ${many(2, LABELS.tasks)} in notes`) // as the approval counted them, whatever the proposal lists
 })
 
 test('files changed while a proposal waits: the failure stands under the pane’s header and in the band, until it is closed', async ($, on) => {
@@ -2645,7 +2645,7 @@ test('an alert a prompt told leaves the band once the turn\'s end writes the liv
 test('OK pressed while a call is out waits, drawn dim with why, and a press once it can approves', async ($, on) => {
   let refusals = 1 // the hand refuses once, as a check's command or another session's call is out
   const refused = { exitCode: 1, stdout: JSON.stringify({ written: [], approved: 0, said: 'frame-loop: approve · refused · a Bash call is out', busy: true }), stderr: '' }
-  const written = { exitCode: 0, stdout: JSON.stringify({ written: ['.frame/frame.json'], approved: 2, said: 'I approved 2 rows.', word: { 'approved.json': 'ticks', switch: null } }), stderr: '' }
+  const written = { exitCode: 0, stdout: JSON.stringify({ written: ['.frame/frame.json'], approved: 2, counted: '2 tasks', said: 'I approved 2 rows.', word: { 'approved.json': 'ticks', switch: null } }), stderr: '' }
   const { seen, propose, clock } = await world($, on, { check: 'off', approve: () => (refusals-- > 0 ? refused : written) })
   await propose(QUIET)
   const first = await pane($)

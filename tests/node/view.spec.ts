@@ -1083,7 +1083,7 @@ test('with one group the keys line offers no group key', () => {
 })
 
 test('an approved amend closes on approved with no count of tasks', () => {
-  assert.equal(closingOf(opened(AMEND_FILE), 'notes'), `${LABELS.name} · ${LABELS.approved} ${LABELS.in} notes`) // it lays out no task
-  assert.equal(closingOf(opened(AMEND_FILE), ''), `${LABELS.name} · ${LABELS.approved}`)
-  assert.equal(closingOf(opened(PLAN), 'notes'), `${LABELS.name} · ${LABELS.approved} ${many(3, LABELS.tasks)} ${LABELS.in} notes`) // a plan counts its own
+  assert.equal(closingOf(opened(AMEND_FILE), 'notes', '3 tasks'), `${LABELS.name} · ${LABELS.approved} ${LABELS.in} notes`) // it lays out no task
+  assert.equal(closingOf(opened(AMEND_FILE), '', '3 tasks'), `${LABELS.name} · ${LABELS.approved}`)
+  assert.equal(closingOf(opened(PLAN), 'notes', '3 tasks'), `${LABELS.name} · ${LABELS.approved} 3 tasks ${LABELS.in} notes`) // a plan counts as answered
 })

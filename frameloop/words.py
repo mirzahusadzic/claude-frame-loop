@@ -1943,11 +1943,16 @@ def plan_approved(rows: list, commands: int, retired: int = 0) -> str:
     """What the band submits in the person's voice once a proposal of pieces is written: the plan in one count of its
     tasks, its commands, the finished plans it retired and the rows of a step it closed, then each of their own rows,
     as (number, whether an extra, words, and for a close whether a row of a step), as the picker numbered it."""
+    lines = [f"  {task_row(n, said, extra)}" for n, extra, said, *_ in rows]
+    return "\n".join([PLAN_APPROVED.format(counted=approved_count(rows, commands, retired)), *lines])
+
+
+def approved_count(rows: list, commands: int = 0, retired: int = 0) -> str:
+    """The one count of an approval: its rows alone for the band's closing line, so the person reads as many tasks as
+    the agent is told, and with its commands and the plans it retired for that sentence."""
     steps = sum(1 for each in rows if each[3:] == (True,))  # a row of a step a close named: no task of its own
     counts = (len(rows) - steps, commands, retired, steps)
-    counted = joined([one if n == 1 else many.format(n=n) for n, (one, many) in zip(counts, PLAN_COUNTS) if n])
-    lines = [f"  {task_row(n, said, extra)}" for n, extra, said, *_ in rows]
-    return "\n".join([PLAN_APPROVED.format(counted=counted), *lines])
+    return joined([one if n == 1 else many.format(n=n) for n, (one, many) in zip(counts, PLAN_COUNTS) if n])
 
 
 def retired(n: int) -> Optional[str]:

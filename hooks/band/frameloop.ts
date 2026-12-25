@@ -139,11 +139,14 @@ export const proposedOf = (ran: Ran): Proposed => {
   return { kind: 'failed', text: failure(ran) }
 }
 
-// How many finished plans an approval retired, as the answer words it, for the band's closing line; '' for none.
-export const retiredOf = (ran: Ran): string => {
-  const retired = parsed(ran)?.retired
-  return ran.exitCode === 0 && typeof retired === 'string' ? retired : ''
+// What an approval answers for the band's closing line, each as the answer words it and '' for none: the tasks it
+// counts, as its sentence tells the agent, and how many finished plans it retired.
+const toldOf = (ran: Ran, key: 'counted' | 'retired'): string => {
+  const said = parsed(ran)?.[key]
+  return ran.exitCode === 0 && typeof said === 'string' ? said : ''
 }
+export const countedOf = (ran: Ran): string => toldOf(ran, 'counted')
+export const retiredOf = (ran: Ran): string => toldOf(ran, 'retired')
 
 // The id an amend is kept under now, where its plan moved and OK built it again rather than write it; '' for none.
 export const againOf = (ran: Ran): string => (ran.exitCode === 1 ? str(parsed(ran)?.id) : '')

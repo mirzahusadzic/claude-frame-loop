@@ -705,7 +705,8 @@ def approve(
                 {
                     "written": [str(path) for path in done.written],
                     "approved": done.count,
-                    "retired": words.retired(done.retired),  # for the band's closing line
+                    "counted": words.approved_count(rows),  # both for the band's closing line
+                    "retired": words.retired(done.retired),
                     "said": said,
                     "word": machine.copies(where),
                 },
