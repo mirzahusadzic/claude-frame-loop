@@ -119,8 +119,7 @@ class OneFileTests(unittest.TestCase):
         self.assertEqual(desk.stand(), (PASSED, PASSED), block)
 
     def test_what_a_session_changed_while_still_alone_stays_its_own_in_a_file_the_other_edits(self):
-        desk = Desk(self, sessions=())
-        desk.scene.write("both.py", text())
+        desk = Desk(self, sessions=(), files={"both.py": text()})
         desk.prompt(FIRST)
         desk.carry(FIRST, KEEPS)
         desk.write(FIRST, "both.py", text("kept = 1\n"))
@@ -187,8 +186,7 @@ class CallsAtOnceTests(unittest.TestCase):
         self.assertNotIn("linked", first + second)
 
     def test_a_file_both_edit_still_being_written_as_a_turn_ends_leaves_that_turn_its_own_lines(self):
-        desk = Desk(self, sessions=())
-        desk.scene.write("both.py", text())
+        desk = Desk(self, sessions=(), files={"both.py": text()})
         for session in (SECOND, FIRST):
             desk.prompt(session)
         desk.carry(FIRST, KEEPS)

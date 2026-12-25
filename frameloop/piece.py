@@ -1113,6 +1113,20 @@ def began(held: work.Chain, rows: list, session: str, asked: Optional[str]) -> O
     return held.snaps[min(known)].commit if known else None
 
 
+def _unattended(rows: list, busy: set) -> Optional[str]:
+    """The work as the first prompt of the turns still open found it, those of the sessions `busy`: what changed since
+    the last turn's end and before it, no session was at work for. None where that prompt came before that end."""
+    ended = max((n for n, row in enumerate(rows) if machine.ends_turn(row)), default=-1)
+    prompts = [
+        next(n for n in range(machine.turn_start(rows, each) + 1, len(rows)) if _asks(rows[n], each)) for each in busy
+    ]
+    return rows[min(prompts)].get("tree") if min(prompts) > ended else None
+
+
+def _asks(row: dict, session: str) -> bool:
+    return row.get("event") == "prompt" and row.get("session") == session
+
+
 def _marks(row: dict, session: str) -> bool:
     """Whether a row is a marker of the session's that named a piece, with the work as it stood."""
     return row.get("event") == "marker" and row.get("session") == session and isinstance(row.get("tree"), str)
@@ -1159,13 +1173,16 @@ def turn_owners(
     if start is not None and since is not None:
         base = held.snaps[since].tree  # a turn's end is kept as its commands left the work, which its row is not
     if base is not None:  # what changed before the turn began, or the approval where none follows it, is no turn's
-        owners, paths = _followed(project, where, owners, tree, base, UNSAID)
-        # those of another session at work as this turn began are for its own turn's end to tell
-        busy = start is not None and at_work(start)
-        earlier |= set(paths) if busy else set()
-        strayed |= set() if busy else set(paths)
-        stood.update(dict.fromkeys(paths, tree))
-        tree = base
+        # those of another session at work as this turn began are for its own turn's end to tell, but what changed
+        # before any of them began is no session's: whichever ends first tells it
+        busy = at_work(start + 1) if start is not None else set()
+        free = _unattended(rows[: start + 1], busy) if busy else base
+        for left, told in ((free, strayed), (base, earlier)):
+            if left is not None:
+                owners, paths = _followed(project, where, owners, tree, left, UNSAID)
+                told |= set(paths)
+                stood = {**dict.fromkeys(paths, tree), **stood}
+                tree = left
     if at is not None and (rows[at].get("event"), rows[at].get("session")) != ("prompt", session):
         # with no prompt kept, what others at work changed before the turn's first call is theirs as well
         call, found = _found_at(rows[:until], session, last, now)
