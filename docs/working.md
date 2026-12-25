@@ -24,7 +24,8 @@ What a marker takes in, and what comes back where one is not read.
   calls changed since its marker before, in that turn or an earlier one, and its answer names the files.
 - **A step named by mistake** is put right by naming another before any more is edited: what the first took in goes to
   that one.
-- **A declaration with no change.** A piece the agent declared but whose place nothing changed in is told too.
+- **A piece named for nothing.** Where the agent names a piece and the turn then changes none of its work, that is told
+  too, as «carried · nothing changed».
 
 #### Work for no piece
 
@@ -33,15 +34,16 @@ Files changed with no piece carried are told, so nothing is built beside the pla
 - <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
   piece is carried, one line says how many files. While a task of the plan stands open it reads «3 files’ changes
   weren’t linked to a task», and with every task settled «3 files changed outside a task».
-- **The first words stay.** While a task is open the band shows that line as its alert. Each file keeps the words it was
-  first told by, so a task settled later never rewords it, and the agent alone is told that no piece was carried.
+- **The first words stay.** While a task is open the band shows that line, first as an alert and then as a count. Each
+  file keeps the words it was first told by, so a task settled later never rewords it, and the agent alone is told that
+  no piece was carried.
 - **Told in the call.** An edit or a shell call made while no piece is carried is told so in its own result, with the
   files it changed. A carry lasts into later turns until the piece's done or the next carry.
-- **What no step takes in.** Your own edits between turns or beside the agent's calls, another session's, and what a
-  pull or a change of branch brought go to no step. Nor does work from before a plan's approval, or from an earlier
-  turn once another session's turn has ended since.
+- **What no step takes in.** Your own edits between turns or between the agent's calls, another session's, and what a
+  pull or a change of branch brought go to no step. Nor does work from before a plan's approval, or from an earlier turn
+  once another session's turn has ended since.
 - **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line. What
-  changed while no session was at work is told by the first turn to end after it, and by no other.
+  changed while no session was at work is told by the first turn to end after it, whichever session's, and by no other.
 - **Beside a step's lines.** Work of no step stands around a piece's lines as context when it is reviewed, never as its
   change.
 - **Until no such line is left.** The line comes back at each later turn's end that shows a block, and the band counts
@@ -83,9 +85,11 @@ What counts as a piece's work, from its first line to its last change.
   piece whose own lines it changes or comes between.
 - **Code it deleted** is its work too, so a piece that only deletes code is reviewed like any other. A review shows a
   deletion to no piece but the one that made it.
-- **A piece that owns no line** and deleted none leaves nothing to review, so once done it reads «not reviewed · no lines
-  changed». Where its work lies outside the repository, as in another service's settings, ask for a command that shows
-  it.
+- **A piece that owns no line** and deleted none leaves nothing to review, so once done it reads «not reviewed · no
+  lines changed». Where its work lies outside the repository, as in another service's settings, ask for a command that
+  shows it.
+- **Where its lines went to another step,** they were reviewed with that step's rows. Ask the agent to make them again
+  under this one, or close this one as it stands.
 - **A file held whole** counts as work of the piece that last changed it.
 - **Followed through later changes.** A line left as it was keeps its piece. A file that is not text or is larger than
   256 KiB cannot be followed line by line, so the piece whose work changed it last holds it whole.
@@ -110,10 +114,10 @@ does not open work it did not touch, unless a check of that work then fails.
 - **Its tests or documents alone.** When a change touches only the tests or the documents of a piece that was done, the
   piece is not opened again, as no row is ever answered from either. Its commands run again at that turn's end, since
   they may read them.
-- **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next. Such
-  a change opens no piece that held it before, only one whose own work changes it again.
-- **What is told of it.** The turn's end tells how many files held whole were replaced, and how many passed pieces that
-  held them are not read again.
+- **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next. A
+  piece that held it before stays done, unless its own work changes the file again.
+- **What is told of it.** The turn's end tells how many files held whole were replaced. It also tells how many pieces
+  that passed with them keep their pass, with no review made again.
 
 #### Lines taken over
 

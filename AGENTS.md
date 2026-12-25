@@ -1026,11 +1026,11 @@ The README is the short way in, and `docs/` holds the detail for people. A page 
 | --- | --- |
 | `README.md` | `# frame-loop` with the icon, badges, a line of what it is, the recording with its description and caption, a lead, five bold-label bullets of one sentence each; then `###` sections under `---` rules in a fixed order, and a footer that maps every page of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence. It holds 1,300 words at most, and what it leaves out stands on another page |
 | `docs/words.md` | Each of the tool's own words in a line or two, with a link to where a page tells it in full |
-| `docs/setup.md` | What the tool needs and how each part is set up, who reviews and what a check costs, the one variable, and the person's own hand from a terminal |
+| `docs/setup.md` | What the tool needs, how each part is set up and how it is removed, who reviews and what a check costs, the one variable, and the person's own hand from a terminal |
 | `docs/proposing.md` | The sieve and the ledger, the two roads, the picker and its keys, a mismatch, a piece too large, finished plans, and older frames |
 | `docs/working.md` | Which piece the work is for, work declared for none, and a piece's own lines |
 | `docs/checking.md` | The loop chart, a turn's end in order, who does what, what runs, what the review reads and answers, the lenses, and what the person is told |
-| `docs/trust.md` | The person's word, their project, what leaves the machine with a review, and the tool's own conduct |
+| `docs/trust.md` | The person's word, their project, every file the tool keeps, what leaves the machine with a review, and the tool's own conduct |
 | `docs/limits.md` | Where it runs and what it cannot hold, and nothing else. A fault is no limit, nor is what a test or a real run can settle |
 | `docs/told.md` | Made by `scripts/told.py` from `words.py` and `labels.ts`, never by hand |
 | `AGENTS.md` | Rules, commands, the invariants and contracts, where the code is, and what is easy to get wrong |

@@ -243,7 +243,7 @@ class PagesTests(unittest.TestCase):
                 self.assertNotRegex(
                     text, r"(?i)by your session's own model|no setting names another|no connection of its own"
                 )
-        self.assertIn("checked when you open it again with the check on", setup)
+        self.assertIn("the reviews kept are held against the work as it now stands", setup)
         self.assertIn("frame-loop reads no other variable as a setting", setup)
         for page in held():  # nothing of the earlier check is left to set up, and none promises that nothing trains
             text = page.read_text("utf-8")
@@ -372,7 +372,7 @@ class PagesTests(unittest.TestCase):
         self.assertIn("Closed from the reason alone", part)  # proposal.closing reads the frame
         self.assertIn("with no items", part)
         self.assertIn("writes only those closed by you", part)  # proposal._closed_frame moves no other row
-        self.assertIn("Items are still a reframe", part)  # a ledger with items keeps its road
+        self.assertIn("reframes it, which lays its rows out anew", part)  # a ledger with items keeps its road
 
     def test_the_trust_page_says_frame_is_the_persons_to_commit_and_holds_no_tick(self):
         trust = (DOCS / "trust.md").read_text("utf-8").replace("\n  ", " ")

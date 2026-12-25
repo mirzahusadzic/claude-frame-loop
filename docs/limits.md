@@ -55,8 +55,9 @@ Bounds of size and time that a piece of work has to fit.
 - **256 KB of code a piece.** A larger change is not sent for review: it is split, or you accept it without one (see
   [proposing](proposing.md#a-piece-too-large-to-review)).
 - **540 seconds a turn's end.** frame-loop gives a turn's end 540 seconds, to fit the 600 Claude Code gives its hook,
-  and its commands share them. A command that needs longer than its second run can have still times out, and it runs
-  again at its piece's next done.
+  and its commands share them.
+- **A slow command.** One cut short runs once more where the time left allows it longer. One that needs longer than that
+  too is told as timed out, and runs again at its piece's next done.
 - **A command that hangs.** It may take both its runs whole, up to all of those 540 seconds. What was to be reviewed
   then waits for the next turn's end.
 
@@ -68,8 +69,9 @@ frame-loop keeps a record of whose hand changed what, and it holds no lock.
   another hand is told, and frame-loop puts your ticks and the switch back as you gave them.
 - **What it cannot stop.** A program running as you that rewrites the kept checks together with the watch over them is
   neither stopped nor told.
-- **Your word is a file too.** frame-loop keeps your word in Claude Code's store, a file as well. A hand that writes it
-  too, writes between its look and the hook's read, or writes where its module does not run, is taken as yours.
+- **Your word is a file too.** frame-loop keeps your word in Claude Code's store, a file as well, so a hand that writes
+  that too is taken as yours. So is one that runs frame-loop's own writer between its look and the hook's read, or where
+  its module does not run.
 - **An agent that goes around the tool.** An agent that calls frame-loop's command line itself, not its tool, can get a
   plan kept for only some of your messages, or in another order. The picker still shows every task before you approve.
 - **Secrets by their known forms.** A short password, or a secret whose name or form the screening does not know, as

@@ -14,15 +14,15 @@ asked for, what it only assumed, and what it cannot know yet.
 - <a id="n1"></a>**Your request is taken apart before any plan.** A plan is laid out under your request as it stands.
   Where no new message of yours asks for one, it opens all the same, and the picker asks you each of its tasks.
 - <a id="n2"></a>**You see a plan built by code.** frame-loop builds it from what the agent laid out, with no model in
-  between, and refuses a plan the agent worded itself. So what you approve is what will be checked.
+  between, and takes no plan the agent put together itself. So what you approve is what will be checked.
 - <a id="n4"></a>**Tasks written for you.** Each thing you asked for is a task, a plain row in the agent's words of what
   the software then does, kept apart from what it read into your request. You approve each row in the picker, and
   nothing the agent marks as its own becomes a task of yours.
-- **What nothing is planned for is asked of you.** Something you asked for that no work here serves is a row of its
-  own, asking whether to leave it for later (see [the questions](#questions-about-the-plan-itself)).
+- **What nothing is planned for is asked of you.** Something you asked for that no work here serves is a row of its own,
+  asking whether to leave it for later (see [the questions](#questions-about-the-plan-itself)).
 - **A file you want left as it is** stands under Checks as a path rule in the agent's plain words, with nothing asked.
   Where the agent laid it out as a task with a rule of its own under it, the two are made one, and the agent is told.
-- <a id="n3"></a>**Each row says one thing.** The agent is asked to split a row that says several things. One that
+- <a id="n3"></a>**Each row is to say one thing.** The agent is asked to split a row that says several things. One that
   still says several is kept, never sent back, and you can change it or mark it no.
 
 #### Whether a message gets a plan
@@ -76,8 +76,8 @@ What the agent brings back changes its own plan, and nothing you approved leaves
   does not lay out stays as it is with the work that serves it alone.
 - **What it leaves out.** Rows it no longer lays out under a task it lays out again are kept with what left, and the
   picker asks once for all of them.
-- **A command left out.** One in words the plan still uses, as its task's, is shown with what it ran, so it never reads
-  as if the task went.
+- **A command left out** is shown by what it ran where a task of the plan has the same words. So it never reads as if
+  the task went.
 - **A row moved in its own words.** A row of such work laid out again in the same words moves under the task the new
   plan lays out. A step it leaves empty is offered to leave.
 
@@ -88,14 +88,14 @@ frame-loop keeps your words as you sent them, as the request any plan must answe
 | Your request | Holds |
 | --- | --- |
 | Its messages | Each one you sent since your last plan was approved or withdrawn, oldest first, but a change sent while the picker is open. |
-| How much | Your newest twenty messages or 4 KB, your newest message always whole, and how many earlier ones were left out. |
+| How much | Your newest twenty messages or 4 KB, whichever is less, your newest message always whole, and how many earlier ones were left out. |
 | A paste | A message of more than ten lines, blank ones aside, is kept as its first line and how many lines it held. |
 | Too much to keep | A request that would make the kept proposal larger than its read limit is sent back, never kept where the picker cannot open it. |
 | A plan brought back | It is laid out under the request it was approved under, never a line you typed since. |
 
-A line of a request counts as yours only where you sent it, and for a new plan only since you last approved one. With
-none that counts, the picker asks you each task, since none of them quotes you. The agent's tool gathers the lines as
-the table says, and an agent that goes around that tool can send fewer of them, or another order
+A line of a request counts as yours only where you sent it, and for a new plan none sent before your last approval
+counts. With none that counts, the picker asks you each task, since none of them quotes you. The agent's tool gathers
+the lines as the table says, and an agent that goes around that tool can send fewer of them, or another order
 ([trust](trust.md#your-word)).
 
 #### How to read a row
@@ -180,12 +180,14 @@ Only the first road goes through the reviewer.
 - **What no review shows.** Your rows are answered from code alone, never from a test or a page, and no comment makes a
   row true. So a task such as «It comes with a test.» or «It has a heading of its own.» takes a command of its own, such
   as the whole suite passing or a search for the heading.
+- **Work outside the repository,** as another service's settings, is seen by no review either. A command you approve can
+  ask that service.
 - **The second road: a command.** A command you approved runs
   on your machine as you at the turn's end that declares its piece done. When it passes, it ran here and ended well,
   exiting with 0.
-- **When it runs again.** Where a later change touches the piece's files but none of its own lines, or its tests or
-  documents alone (see [working](working.md#n13)). A command that held at the same content of its files is not run
-  again, and one that did not hold keeps its piece open until it holds.
+- **When it runs again.** It does after a later change to the piece's files that leaves its own lines alone, or to its
+  tests or documents alone (see [working](working.md#n13)). A command that held at the same content of its files is not
+  run again, and one that did not hold keeps its piece open until it holds.
 - **What a command may do.** It runs from the top of the project, with your environment and permissions, and
   with no sandbox around it. It can do whatever you can.
 - **What may outlive it.** Where something it started still holds its output after it ends, frame-loop
@@ -226,8 +228,8 @@ Where you chose who reviews, the line under the header names the model, who gets
 - **Without the keyboard.** Where the pane does not hold the keys, its last line says so, and `ctrl+x tab` gives them to
   it. A line you send at the prompt goes to the agent as your change to the whole plan.
 - **No key slips past it.** While the pane holds the keys, each key of the table below is the picker's, also where it
-  has nothing to do. An `o` typed straight after another letter is taken as a word begun there by mistake, and approves
-  nothing.
+  has nothing to do, but for `space`. An `o` typed straight after another letter is taken as a word begun there by
+  mistake, and approves nothing.
 
 The keys, while the pane holds the keyboard:
 
@@ -261,8 +263,8 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
 - **Over a plan laid out again,** that most counts the steps it keeps too, each that has not passed yet. One that passed
   counts where a reviewer asked once per step has not looked, and one you closed never does.
 - **Whoever is asked once per step** is named right above OK, and in Lenses under its lens: what is sent to whom, who
-  pays, and your limits. Where the same reviewer sees each later version for another lens all the same, that line says
-  so.
+  pays, and your limits. Where that reviewer also looks at every version for another lens, and so does see the mend, the
+  line says so.
 - **A step in other words is a new one.** In a plan laid out again, it brings such a reviewer one look more, and the
   picker counts those steps.
 - **Where there is nothing to tick.** The picker shows no Lenses where you only close rows or change one check.
@@ -304,16 +306,17 @@ One press builds the whole plan, and what it writes is what you were shown.
   left to review, and approving writes every row and every check at once. A piece approved with half its checks would
   pass on the half that remains.
 - **With rows marked No,** OK sends them back to the agent as your change, and builds nothing.
-- **While a command runs.** Your approval cannot be written while the agent's tool call or a check's command runs. A
-  press of OK then waits, dim, with your answers kept, and OK is offered again a moment later, to wait again if one
-  still runs.
+- **While a command runs.** Your approval cannot be written while a tool call of any session in this project or a
+  check's command runs. OK then goes dim and builds nothing, with your answers kept, and comes back a moment later for
+  you to press again.
+- **A command you refused** holds OK no longer than until your next message.
 - **The agent is told.** It is told in your voice what you approved: the plan in one count, each of your tasks as the
   picker numbered it, and each question you said yes to.
 - **A plan changed under the press.** If a plan the approval would retire changes while it is written, nothing is
   written: approve it again from what now stands.
-- <a id="n6"></a>**Nothing is built toward a plan before you approve it.** While a plan waits in the picker, every
-  prompt tells the agent that nothing of it is approved and to build nothing toward it. Files changed while it waits
-  open that turn's end with a failure, which the band shows as an alert until the plan is approved or withdrawn.
+- <a id="n6"></a>**Nothing is to be built toward a plan before you approve it.** While a plan waits in the picker, every
+  prompt tells the agent so. Files changed while it waits open that turn's end with a failure, which the band shows as
+  an alert until the plan is approved or withdrawn.
 - **The failure, as it reads.** «frame-loop: … · changed · … in the picker · not approved». Files that hold nothing
   but blank space do not count.
 
@@ -344,8 +347,8 @@ The picker shows one plan at a time.
 
 - **One open, the rest wait.** A plan kept while another is open waits behind it, and opens once that one is approved or
   withdrawn.
-- **What takes a place.** Only a plan about the same thing takes a place: the same plan brought back, a new plan in the
-  place of a new one, or one check amended anew.
+- **What takes a place.** Only a plan about the same thing takes a place: the same plan brought back, or one check
+  amended anew. A new plan takes the place of another new one too, as neither changes a plan you have.
 - **What gives way is told.** The older one is dropped with nothing written, and the agent is told so at once. A plan
   closed with nothing written is told to it at your next prompt.
 - **The next plan is yours to read first.** OK builds nothing in the first second after a plan opens in another's place,
@@ -361,19 +364,32 @@ When a check at a turn's end finds that a row does not hold, the agent may propo
 reason says what the check found, and the row or part it is about, and the picker shows it above the rows, as «Asked
 again because: …».
 
-- <a id="n9"></a>**A mismatch is settled by you, never waved through by the agent.** The agent can fix the work, or
-  bring the plan back to you to reframe or dismiss, and only your approval closes a task the work did not bear out. A
-  task closed by you is counted as closed by you, never as passed.
-- **Reframed, or kept.** A plan proposed again keeps the task exactly as it stands, or reframes its rows. A reframe
-  replaces what it lays out again, and leaves the rest of the plan as it stands.
-- **Items are still a reframe.** A ledger with items and a reason is a reframe as before. A step laid out again
-  without its task stands under it as you approved it.
-- **A review given way to a command.** Where a command can show a row the review answers for, the agent sends `amend`
-  with that check's handle, a reason and the command. frame-loop rebuilds the plan around that one change, and the
-  picker asks it as one row in Decide, with the command under it.
-- **Once you approve that command,** the row's step needs its done again.
+- <a id="n9"></a>**A mismatch is settled by you, never waved through by the agent.** The agent can fix the work or bring
+  the plan back to you, and only your approval closes a task the work did not bear out. A task closed by you is counted
+  as closed by you, never as passed.
+- **Reframed, or kept.** A plan proposed again keeps the task exactly as it stands, or reframes it, which lays its rows
+  out anew. A reframe replaces what it lays out again, and leaves the rest of the plan as it stands.
+- **A step laid out again without its task** stands under that task as you approved it.
+- **A review given way to a command.** Where a command can show a row the review answers for, the agent sends `amend`,
+  naming that check, a reason and the command. frame-loop rebuilds the plan around that one change, and the picker asks
+  it as one row in Decide, with the command under it.
+- **Once you approve that command,** the row's step needs its done again, as its answer was the review's until then.
 - **Where its plan changed meanwhile.** OK then writes nothing: the change is built again on the plan as it stands, and
   the picker asks you anew.
+
+#### Where you think the reviewer is wrong
+
+A no is one model's reading of the change, and it can be wrong. Tell the agent in your own words what you want, and it
+brings the plan back for your yes.
+
+- **To take the work as it is,** ask for the row to be closed, as «close the export row as it stands». The picker asks
+  you once, and it is counted as closed by you.
+- **To have it shown by a run,** ask for a command in place of the review, as «show that row by a command». You approve
+  the command, and the row passes where it ends well.
+- **To ask it another way,** ask for the row in other words. It is a new row then, and is reviewed at its piece's next
+  done.
+- **Asking again changes nothing.** An answer stands for as long as the piece's work does. So another reviewer you pick
+  reads the piece only once that work has changed.
 
 #### Closed as it stands
 
@@ -387,8 +403,8 @@ What you close is settled by your word, and no check ever says that it passed.
 - **One row of a step, closed.** The reason alone may also name one row of a step, as one the reviewer said no to and
   you take as it stands. Closed by you, it is never reviewed again, its step stands by its other rows, and nothing in
   the frame file changes.
-- **A piece closed whole.** The reason alone may also name a piece by its step's words, whatever checks it, as one
-  paused before its commands ran. Closed by you, its commands run no more, and its task no longer waits for it.
+- **A piece closed whole.** The reason alone may also name a piece by its step's words, whatever checks it, as one set
+  aside before its commands ran. Closed by you, its commands run no more, and its task no longer waits for it.
 - **Risks alone.** Each piece whose parts are all risks you take, with no command of its own, is closed by you as a
   risk as you approve the plan.
 - **Closed stays closed.** A row you closed stays so when its code changes later, and no review reads it. Where the

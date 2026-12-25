@@ -121,8 +121,8 @@ A command shows what only a run can show.
 - **What becomes of its output.** It is dropped, but for the last lines of a command that failed, which the agent is
   given.
 - **Safe to start over.** A command runs at each done of its piece, unless it held there already at the same content of
-  its files. One cut short runs once more after the others, so each command you approve must be safe to start over from
-  what a stopped run left behind.
+  its files. One cut short may run once more after the others, so each command you approve must be safe to start over
+  from what a stopped run left behind.
 - **What it writes.** A file a command writes is the commands' own and no piece's work, so it opens no piece, even where
   it rewrites lines the piece wrote. The turn's end tells it once, as «commands wrote 1 file · not read», and never as a
   change with no piece carried.
@@ -140,7 +140,7 @@ A path rule keeps files as you left them.
 
 - <a id="n16"></a>**Path rules hold against every change.** A rule that paths stay untouched is held at every turn's
   end, whichever piece the work was for, with the check on or off. A change that touches one of its paths fails it and
-  names the paths, and until it holds again the place stays open.
+  names the paths, and until it holds again the plan stays open.
 - **Broken until its files are put back.** A rule holds again once each of those files is as you left it, whoever puts
   it back, and in that same turn. A later turn that leaves the paths alone mends nothing.
 - **What you change yourself breaks nothing.** What changes between a turn's end and your next message is taken as
@@ -165,8 +165,9 @@ What goes to the reviewer for a piece, and what never does.
 - <a id="n17"></a>**Each piece is checked once, when it is done, and never twice at the same content of its files.** A
   command that already held there is not run again, and a review kept there stands, however often you open the project.
   A piece is reviewed only once every command of it has held.
-- **A mended command runs by itself.** A command you change after its piece was done runs at the next turn's end,
-  while the piece's work is as it was done, with no done declared again.
+- **A mended command runs by itself.** A command you change after its piece was done runs at the next turn's end, while
+  the piece's work is as it was done, with no done declared again. A command that takes the place of a review is another
+  case, and there the piece needs its done again.
 - <a id="n18"></a>**The reviewer reads the change itself, with the rows beside it.** It is given the piece's words, its
   rows in the words you approved, and the code the piece changed, with the lines near each change. Comments in that code
   are sent too, and the reviewer is told that a comment never makes a row true.
@@ -199,7 +200,8 @@ no.
 - **On a no,** the agent is given the row and the reviewer's sentence, and you read both in your block.
 - **Asked once more.** A call that fails, or an answer without a yes or no for every row, is asked once more for the
   whole piece. After that the piece reads "not reviewed", with the reason.
-- **Where your router's model gives no answer,** your session's own Claude reviews the piece in its place.
+- **Where your router's model gives no answer,** the Claude model your session works with reviews the piece in its
+  place.
 - **At once, or asked again first.** A refusal, a router that cannot be asked, an answer that takes over two minutes and
   one cut at its length limit go to Claude at once. A broken answer, or a provider that failed, is asked once more
   first.
@@ -213,10 +215,10 @@ What a row or a task can read, and when:
 | failed | the reviewer said no, and its sentence follows the row, or a command failed |
 | documents, not read | its piece's own work is documents alone |
 | not reviewed | no review could be made, and the reason follows the row; it holds nothing |
-| not read | the review had no time, was cut short, or the check was off (see [each case](#when-a-check-cannot-run-or-is-switched-off)) |
+| not read | the review is still to come: no time, cut short, the check off, or a file of the piece nobody can read (see [each case](#when-a-check-cannot-run-or-is-switched-off)) |
 | not done | a row whose piece is not done yet |
 | open | a task whose work is not done yet, or a row whose change is too large to review |
-| open again | a later change touched its piece's own lines after its done |
+| open again | a later change touched its piece's own lines after its done, or a contract that joins it failed |
 | skipped, the check off | a task whose work waits while the check is off; the rows under it read "not read" |
 | skipped, Scope off | a row, or its task, that no review was asked about, as you ticked other lenses alone |
 | closed by you | you settled it in the picker |
@@ -259,8 +261,8 @@ others look for a fault, and what one finds is its finding.
 #### A reviewer asked once per step
 
 A lens's own reviewer is asked at every version of a piece, or once per step, as you set it (see
-[setup](setup.md#how-often-and-at-what-limits)). Asked once per step, it gets one look at the piece, and the mend of
-what it found goes to the reviewer of your rows alone.
+[setup](setup.md#how-often-and-at-what-limits)). Asked once per step, it gets one look at the piece. Once what it found
+is mended, your rows are reviewed again, and that lens is not.
 
 - **After your rows pass.** It is asked once the piece's commands have held and each of its rows got a yes, in the same
   check. Until then its lens reads «not asked yet», with why, and with Scope off the commands alone decide.
@@ -271,7 +273,8 @@ what it found goes to the reviewer of your rows alone.
 - **One look for a lens, and for a reviewer.** A lens you give to another reviewer later gets no second look at that
   piece. Nor does a reviewer that was there come back for another lens, as that would show it the mend.
 - **One more is yours alone to give.** `/frame-loop again` lists each look by a name, with what one more would read and
-  may cost. `/frame-loop again <name>` gives it, and it goes out at the next turn's end the piece passes.
+  may cost. `/frame-loop again <name>` gives it, and it goes out at the next turn's end, with no new done, where the
+  piece still passes.
 - **Where the record of looks was changed or is gone,** nobody is asked, as it no longer tells who was.
   `/frame-loop again record` begins a new one, with nobody asked yet.
 
@@ -284,8 +287,8 @@ too. It is off for each new plan, and your rows are never answered from a docume
   document plans, and nothing of what the software does.
 - **A call apart.** Where a piece changed a document, a lens that goes with your rows is asked in a call of its own, so
   no row is answered beside one. The picker counts that call.
-- **A piece of documents alone** is then read by the lenses you ticked, and by nothing else here. With the tick off it
-  takes no call, and no look of a reviewer asked once per step.
+- **A piece of documents alone** is then read by the lenses you ticked, and still stands as «documents, not read», as no
+  row of it was. With the tick off it takes no call, and no look of a reviewer asked once per step.
 - **Too large together.** Where a piece's code and its documents come to more than a review is sent, no lens reads them,
   and each says «… KB with its documents, limit 256 KB». Your rows are answered on the code all the same.
 - **Not measured yet.** The questions of the lenses were tried on code alone, so how well they do on documents is not
@@ -351,7 +354,7 @@ A turn is held open only for what it did itself, and what the agent can mend.
 - **A piece another open session works on** goes back to that session alone, so no two mend it at once. Once that
   session ends, or where this turn's own change opened the piece again, it goes back from here.
 - **When nothing goes back.** Nothing is sent back from a turn that changed no work, declared no piece and missed no
-  check owed to it. Nor is it while the picker holds a proposal, or where the plan holds no pieces.
+  check owed to it. Nor is it while a plan waits in the picker, or where a plan holds no step of work.
 
 #### Your block
 
@@ -424,6 +427,7 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 | Every call failed, or none gave a yes or no for every row | not reviewed | at its next done |
 | The `claude` command is not installed, or the review itself broke | not reviewed | at its next done |
 | Its change holds no code, nothing of it may be sent, or git cannot show it | not reviewed | at its next done |
+| It changed no line of its own, as where its work lies outside the repository | not reviewed, «no lines changed» | at its next done |
 | Later pieces rewrote every line it changed | open again, then not reviewed once declared done; not reviewed at once where they did so in the turn it was done | once its lines are made again and it is declared done |
 | The turn ran out of time, another turn's end held the check, or the session closed on it | not read | at the next turn's end |
 | A file of its own cannot be read | not read | at its next done once it can be |
@@ -434,6 +438,8 @@ Where a piece gets no answer, what happened decides what it reads and when it is
 - <a id="n24"></a>**A check that could not run is owed to the next turn's end.** Your block says «not read» with why,
   and the band's alert and the agent's next message say «frame-loop: check · not run for 2 rows · … · next turn's end».
   The next turn's end reviews those rows along with its own, where their piece still stands as it was done.
+- **Two cases wait for the piece's next done** instead, as the table says: a file nobody can read, and your own off
+  while the check ran.
 - **A file nobody can read stops nothing else.** It is named, as in «frame-loop: private.key · unreadable · make it
   readable, or have Git ignore it», and everything beside it is checked.
 - **The piece it belongs to** does not pass until the file can be read, and is then reviewed at its next done. Where it
@@ -459,10 +465,10 @@ With the check off no model is called, and what you ticked to run still runs.
   turn it on, where it still stands as it was done.
 - **A plan done while it is off.** Where each of its pieces is done with its commands held, the next plan you approve
   retires it, and it is never read, even once you turn the check on.
-- **Off during a check.** It stops that check where it is, with no model call after it. Nothing is owed, and a piece it
-  had not reviewed is reviewed at its next done.
-- **Off by another hand.** Turned off by any hand but yours, the check stops all the same, and is told as another hand's
-  off and owed.
+- **Off during a check.** It stops that check where it is, a command that runs and a review alike, with no model call
+  after it. Nothing is owed, and a piece it had not reviewed is reviewed at its next done.
+- **Off by another hand.** Turned off by any hand but yours, the check stops all the same, and you are told whose off it
+  was not. What it had left is reviewed at the next turn's end with the check on.
 
 #### An on or off that waits
 
@@ -471,10 +477,10 @@ The switch is written between calls, so what you type during one is kept until i
 - **Typed while a call is out.** The switch is written only between calls, so while a tool call of any session in this
   project or a check's command runs, yours waits, as «switch off · waits for a Bash call to end». It is carried out by
   itself once that has ended, and your transcript says so.
-- **An off for this session's own check** waits for nothing: the check stops where it is, and the switch is written
-  then.
+- **An off while this session's own check runs** stops that check at once. The switch is written then, or, where a call
+  of another session is still out, once that has ended.
 - **How long it waits.** A call you refused or stopped is let go as its turn ends, or at your next message where it
-  ended the turn. A background agent's can hold it off for up to an hour.
+  ended the turn. One that an agent runs in the background can hold it off for up to an hour.
 - **Closed or reloaded.** Closing the session drops an answer that waits, and reloading plugins keeps it.
 - **Your newest word counts.** Typed again meanwhile in the same project, in this window or another, the older answer is
   let go. An answer is written in the project you typed it in, and what you type in another leaves it as it is.
@@ -488,9 +494,11 @@ One line above the prompt, for what needs you now.
 - <a id="n26"></a>**The band above the prompt shows only what bears value.** At rest it draws nothing but what
   needs your eye, and `/frame-loop` counts your tasks, as `1 of 3 tasks passed · 2 open · 2 model calls, 12.3k tokens`.
 - **What needs your eye.** The band draws that the check is off where work waits for it. It counts rows open again,
-  commands or rules that failed, frame files left out, and files not as approved.
-- **Files of no task.** It counts files outside the plan too, and files changed outside a task or not linked to one.
-  Once every task has settled, those changed while no piece was carried are left to the block that told them.
+  commands or rules that failed, frame files left out, files not as approved, and files outside the plan where that
+  holds no step of work.
+- **Files of no task.** It also counts files changed while no piece was carried, as not linked to a task where one stood
+  open then, and as outside a task where none did. Once every task has settled, they are left to the block that told
+  them.
 - **After you approve,** the band says what you approved, dim, for five seconds, and a warning takes its place. It
   counts every task of the plan as it now stands, as the agent is told.
 - **While a check runs.** It shows a spinner, what runs and how long it has run, as `running 2 commands` while your
@@ -501,10 +509,11 @@ One line above the prompt, for what needs you now.
 - **A plan that waits in another project** has a line of its own, as `frame-loop · a plan waits in notes`, once the
   session has moved on to a second one.
 - **A check gone silent.** If a check's hook went silent, it says «ended · no answer».
-- **An alert.** A failure or another hand's change takes the band's place until the next session start, prompt or
-  turn's end. One a check's end set stays until your next prompt, so it never flashes past unread.
-- **A fault that stands.** As a check that still fails, it is told at the turn's end where it first shows, then lives
-  on the band and on `/frame-loop` until it is mended. A turn's end with nothing new shows you nothing.
+- **An alert.** A failure or another hand's change takes the band's place until the next session start, prompt or turn's
+  end. One a check's end set stays until your next prompt, and that of files changed while a plan waits stays until the
+  plan is settled.
+- **A fault that stands.** As a check that still fails, it is told at the turn's end where it first shows, then lives on
+  the band and on `/frame-loop` until it is mended. Told once, it brings up no block by itself.
 
 #### What `/frame-loop` shows
 
@@ -527,12 +536,12 @@ How long a turn's end may take, and where you read what it cost.
 - **Why a check failed.** The agent is given the last lines a failed command printed, unless they look like a
   secret, so it need not run the command again to see why. Your block tells the failure as before.
 - **A slow check fails alone.** Each of your commands may take the time left, less 30 seconds for each one still to
-  come, and never under an even share. So a slow one is told as timed out and the rest still run.
+  come, and always at least an even share of it. So a slow one is told as timed out and the rest still run.
 - **A check cut short runs once more.** Where the others left it at least 30 seconds more than it had, it runs again
   after them, unless its first run left something running. Where the second run is cut short too, its longer time is
   the one told.
-- **It never holds your prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how
-  far it is. A message you send meanwhile waits only while your commands run, never for a review, and a new plan opens in
+- **It leaves you the prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how far
+  it is. A message you send meanwhile waits only while your commands run, never for a review, and a new plan opens in
   the picker at once.
 - **A session closed while a check runs.** The check is cut, and each review it had finished is kept. The next turn's
   end in the project makes the rest.
@@ -550,8 +559,8 @@ When the whole plan may be called ready.
 - <a id="n28"></a>**The plan is at rest only when nothing under it is open.** The status and the turn's line say "ready"
   only when every row the frame holds now has passed, is of documents alone or was closed. They never do while one reads
   "not reviewed".
-- **And nothing else is amiss.** Every check must be yours, every place as you ticked it, no check failing, and no file
-  outside every row's place.
+- **And nothing else is amiss.** Every check must be yours, the plan as you ticked it, no check failing, and no file
+  outside the plan.
 - **Finished plans are out of it.** What is retired to `.frame/retired/` is kept but never read.
 
 ---

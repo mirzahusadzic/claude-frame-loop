@@ -122,7 +122,8 @@ def facts() -> dict:
         "docs/setup.md": [
             f"one token for every {WORDS[limits.BYTES_A_TOKEN]} bytes",
             f"on your sign-in {limits.CLAUDE_CODE:,} more",
-            f"up to {WORDS[limits.ANSWERS - 1]} times, so on your sign-in each one gets {share(limits.ANSWERS)} of it",
+            f"up to {WORDS[limits.ANSWERS - 1]} more, so on your sign-in each of the {WORDS[limits.ANSWERS]} gets "
+            f"{share(limits.ANSWERS)} of it",
             f"takes at most {router.OUTPUT_TOKENS:,} tokens where you pick no limit",
             f"at most {recipes.CAPPED.reads:,} tokens in and {recipes.CAPPED.writes:,} tokens out",
             "Two calls at most for one model",

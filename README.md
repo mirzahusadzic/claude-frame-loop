@@ -154,8 +154,8 @@ The [repository guide](AGENTS.md) has the other commands, the rules every change
 
 ### Cite
 
-The working paper on Zenodo describes the design up to 0.3.6, with the check as it was then. The paper is under
-CC BY 4.0 and the code under Apache-2.0. Zenodo resolves the paper's DOI and the software's to the latest of each:
+The working paper on Zenodo describes the design up to 0.3.6, and the check has changed since. The paper is under CC BY
+4.0 and the code under Apache-2.0. Zenodo resolves the paper's DOI and the software's to the latest of each:
 
 ```bibtex
 @misc{husadzic2026holdingthread,

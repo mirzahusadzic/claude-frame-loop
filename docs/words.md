@@ -18,7 +18,7 @@ What you approve, and what it is made of.
 - **A row.** One line of a plan that says one thing: a task, a piece, or a part of a piece. The agent is asked to
   split a row that says several things ([each row says one thing](proposing.md#n3)).
 - **A task.** Something you asked for, written by the agent as a plain row that you approve. It passes once every piece
-  of work under it has passed, or by a check of its own where it has one ([a task above its pieces](checking.md#n21)).
+  of work under it has passed, and a check of its own too where it has one ([a task above its pieces](checking.md#n21)).
 - **A piece.** A step of the work, under the task it serves. It is checked once, when the agent declares it done
   ([a piece checked once](checking.md#n17)).
 - **A part.** One thing a piece makes so: one thing a person using or running the software could then see, or one thing
@@ -27,8 +27,7 @@ What you approve, and what it is made of.
 - **Stays open.** A part that cannot be checked in one go. It never passes, so its task stays open until a plan proposed
   again lays it out as rows that can each be checked ([how a plan is built](proposing.md#how-a-plan-is-built)).
 - **A risk.** Something nothing here can settle, which you take on by approving. A piece of risks alone, with no
-  command, is closed by you as you approve the plan
-  ([when the check finds a mismatch](proposing.md#closed-as-it-stands)).
+  command, is closed by you as you approve the plan ([closed as it stands](proposing.md#closed-as-it-stands)).
 - **Extra.** Work that rests on nothing you asked for, asked of you with «Keep it?» before you approve. It never
   becomes a task of yours ([tasks written for you](proposing.md#n4)).
 - **Layer and status.** Two labels the agent gives each thing: its layer, the kind of thing it is, as `architecture`,
@@ -47,6 +46,9 @@ What can show that a piece does what its rows say.
 
 - **A check.** What holds the work to a plan: a command, a rule that paths stay untouched, or a contract. A row read in
   the work is checked by the review instead ([in order](checking.md#in-order)).
+- **The check.** What a turn's end does with your work, the review first of all. The review is what `/frame-loop on` and
+  `off` switch: with it off your commands, path rules and contracts still run ([switching it
+  off](checking.md#switching-it-off)).
 - **A command.** A check that runs on your machine, as you, when its piece is declared done. It holds only by ending
   well, with exit 0 ([a command holds only by running](checking.md#n15)).
 - **A path rule.** A rule that some paths stay untouched, held against every change, whichever piece the work was for
@@ -59,8 +61,8 @@ What can show that a piece does what its rows say.
 Who reads the work, by which way, and what else they look for.
 
 - **The review.** A fresh call to a model for each finished piece, with the check on, and one more for each other
-  reviewer you gave a lens. It reads the piece's
-  code change beside its rows, and answers yes or no for each ([the review](checking.md#the-review)).
+  reviewer you gave a lens. It reads the piece's code change beside its rows, and answers yes or no for each ([the
+  review](checking.md#the-review)).
 - **The reviewer.** The model that makes the review, seeing nothing of the conversation: Opus until you choose another
   ([who reviews](setup.md#who-reviews)).
 - **Your Claude sign-in.** The way a review goes until you choose otherwise: through your own `claude` command, to
@@ -71,8 +73,8 @@ Who reads the work, by which way, and what else they look for.
   your plan's own rows, Security, Concurrency or Failures ([lenses](checking.md#lenses)).
 - **A finding.** The fault a lens beside Scope tells of, one at most for a piece, with the lines it rests on. It fails
   nothing, and one in a document is a design finding ([documents](checking.md#documents-for-the-lenses)).
-- **Once per step.** How often a lens's own reviewer may be asked: one look at each piece, and never at its mend
-  ([one look](checking.md#a-reviewer-asked-once-per-step)).
+- **Once per step.** How often a lens's own reviewer may be asked: one look at each piece for that lens, and none at its
+  mend ([one look](checking.md#a-reviewer-asked-once-per-step)).
 - **A recipe.** A set of reviewers the settings pane fills in for you, to change and save or not
   ([recipes](setup.md#recipes)).
 
@@ -83,9 +85,50 @@ What a row or a piece reads where it neither passed nor failed, and where you se
 - **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass and it holds
   nothing, and the piece's next done reviews it again
   ([each case](checking.md#when-a-check-cannot-run-or-is-switched-off)).
-- **Not read.** The review had no time or was cut short, or the check was off. A later turn's end with the check on
-  makes it ([when a check cannot run](checking.md#n24)).
-- **Open again.** A piece already done whose own work, beyond its tests and documents, a later change touched. It is
-  checked again once it is declared done again ([a piece's own lines](working.md#n13)).
+- **Not read.** The review is still to come, as it had no time, was cut short, or the check was off. The next turn's end
+  with the check on makes it, or in two cases the piece's next done ([when a check cannot run](checking.md#n24)).
+- **Open again.** A piece already done whose own work, beyond its tests and documents, a later change touched, or that a
+  failed contract joins. It is checked again once it is declared done again, or once the contract holds ([a piece's own
+  lines](working.md#n13)).
 - **The band.** The one line above the prompt, where frame-loop shows only what bears value
   ([the band](checking.md#the-band)).
+
+---
+
+### Words met on the way
+
+What the pages say in passing, about the work as it goes and about what frame-loop keeps.
+
+#### As the work goes
+
+From the agent's first edit to what you read of it.
+
+- **The frame.** Where the plans you approved lie: one file, `.frame/frame.json`, in the project ([plans in the
+  project's files](trust.md#plans-in-the-projects-files)).
+- **Carried.** Said of the piece the agent is working on, from when it names that piece until it is done or another is
+  named ([the agent's markers](working.md#the-agents-markers)).
+- **Done.** The agent's word that a piece is finished, which is what has it checked. A piece's "next done" is the next
+  time the agent says so ([which piece the work is for](working.md#n11)).
+- **A handle.** The short name frame-loop gives a piece, as `019d87`, for the agent to name it by. You meet it in the
+  transcript alone ([work for no piece](working.md#work-for-no-piece)).
+- **A turn's end.** The moment Claude stops and the prompt is yours again. frame-loop then looks at the work
+  ([checking](checking.md)).
+- **Your block.** The few lines you read after a turn's end that checked something ([your block](checking.md#n23)).
+- **Settled.** Said of a task that asks nothing more of you or of the agent: it passed, you closed it, or its work is
+  documents alone ([where things stand](checking.md#what-frame-loop-shows)).
+
+#### What frame-loop keeps
+
+Its records, and the parts of it that write them.
+
+- **Your machine folder.** The folder under `~/.frame/loop/claude/` where frame-loop keeps your approvals and its
+  records for one project ([what is kept](trust.md#what-is-kept-on-your-machine)).
+- **A snapshot.** The work as it stood at one moment, kept in a store of frame-loop's own ([snapshots](trust.md#n33)).
+- **The watch.** The record of whose hand changed what frame-loop decides by ([changes by another hand](trust.md#n31)).
+- **A call that is out.** A tool call of any session in the project that has begun and not ended. Your answers are
+  written between calls, so one that is out has them wait ([an on or off that
+  waits](checking.md#an-on-or-off-that-waits)).
+- **A hook, and the module.** The two ways Claude Code runs frame-loop. Hooks run at set moments, as a turn's end, and
+  the module draws the picker and the band ([its own conduct](trust.md#its-own-conduct)).
+- **Crossings.** Another Claude Code plugin, which keeps what was said in a project past each cut of the context.
+  frame-loop can keep a short history for it ([the history](setup.md#the-history-for-crossings)).

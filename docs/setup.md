@@ -17,11 +17,25 @@ claude plugin install frame-loop@claude-frame-loop
 Then start Claude Code in a git repository. `/frame-loop` shows where things stand, and `/frame-loop on` turns the check
 on; it is off until you turn it on.
 
-- **Off deletes nothing.** Turning the check off deletes nothing frame-loop kept. A project's kept reviews are
-  checked when you open it again with the check on, and at each prompt after, with no model call.
-- <a id="n41"></a>**frame-loop needs nothing beyond the programs this page names.** It installs no packages, and Claude
-  is called through your `claude` command alone. The one connection it opens itself is to a [model
+- **Off deletes nothing.** Turning the check off deletes nothing frame-loop kept. With it on again, the reviews kept are
+  held against the work as it now stands, at each session's start and each prompt, with no model call.
+- <a id="n41"></a>**frame-loop needs nothing beyond the programs this page names.** It installs no packages, and asks
+  for a review through your `claude` command or your router. The one connection it opens itself is to a [model
   router](#a-model-router) on this computer, where you have one.
+
+#### Removing it
+
+To stop only the reviews, `/frame-loop off` is enough. To remove the plugin whole:
+
+```sh
+claude plugin uninstall frame-loop@claude-frame-loop
+```
+
+- **What stays.** Your approvals and the records of every project stay under `~/.frame/loop/claude/`, and each project's
+  plans in its `.frame/` folder. Installed again, it goes on from them where Claude Code still holds its copy of your
+  word, and else you approve and switch on anew.
+- **What you may delete.** Both, once the plugin is gone and you want nothing of them back (see [every file it
+  keeps](trust.md#every-file-it-keeps)).
 
 ---
 
@@ -49,8 +63,8 @@ frame-loop finds both on your `PATH`, and needs no setting for either.
 
 #### Your `claude` command
 
-The `claude` command is Claude Code's own. With the check on, every review by Claude goes through it: Claude
-Code run once more, apart from your session and signed in as you are. It is run with flags that load none of your
+The `claude` command is Claude Code's own. With the check on, every review by your Claude sign-in goes through it:
+Claude Code run once more, apart from your session and signed in as you are. It is run with flags that load none of your
 plugins, hooks or settings (see [trust](trust.md#n37)).
 
 Without the command, a piece Claude was to review reads "not reviewed", with the reason.
@@ -163,16 +177,16 @@ every reviewer you changed.
 
 #### How often, and at what limits
 
-For a lens with a reviewer of its own the pane has a few lists more: how often it is asked, and what it may use. You
-set no limit until you pick one. Tokens in and money are held before a request leaves, so one past them is never sent
-and costs nothing.
+For a lens with a reviewer of its own the pane has a few lists more: how often it is asked, and what it may use. Until
+you pick a limit there is none but the one on a router's answer, told below. Tokens in and money are held before a
+request leaves, so one past them is never sent and costs nothing.
 
 - **«every revision» or «once per step».** Every version of a piece goes to it, or one look and never the mend of what
   it found (see [checking](checking.md#a-reviewer-asked-once-per-step)).
 - **Tokens in.** The whole request counts, at about one token for every two bytes, and on your sign-in 2,000 more for
   what Claude Code adds. One too large is not sent, and nothing is cut from it to make it fit.
-- **Tokens out.** This holds the answer with the thinking before it. Claude Code may go on with an answer up to three
-  times, so on your sign-in each one gets a quarter of it.
+- **Tokens out.** This holds the answer with the thinking before it. Claude Code may go on with a long answer in up to
+  three more, so on your sign-in each of the four gets a quarter of it.
 - **An answer from your router's model** takes at most 16,000 tokens where you pick no limit, for your rows too. One
   that runs to its limit is paid all the same and answers nothing.
 - **Money for a plan.** The most a call can cost is set aside before it is sent, and settled by what its answer says it
@@ -197,8 +211,9 @@ of it before.
 | economy | Flash | nobody |
 | pre-release | Astra | Cyber for Security and Opus for Failures, each with limits |
 
-- **Which model a name means.** Astra, Cyber and Flash are the newest of their kind your router serves. Opus is your
-  own sign-in's in each recipe but pre-release, where it is your router's, so that money can be limited.
+- **Which model a name means.** Astra and Cyber are OpenAI's models and Flash is DeepSeek's, each the newest of its kind
+  your router serves. Opus is your own sign-in's in each recipe but pre-release, where it is your router's, so that
+  money can be limited.
 - **How hard they think.** Astra and Opus review at medium effort and Cyber at high. Flash decides that itself.
 - **Every lens a recipe does not name** goes back to «as Scope». A reviewer or a limit you gave it is gone once you
   save.
@@ -235,12 +250,13 @@ a lens. It spends your own Claude usage, or your router's account where you pick
 ### The history for Crossings
 
 The variable `CLAUDE_RECOIL`, in the environment Claude Code runs in, decides whether frame-loop keeps a short history
-of its checks for Crossings. Unset, empty or any value but `memory` and `ask` keeps nothing, and leaves what was kept
-before.
+of its checks for [Crossings](https://github.com/mirzahusadzic/claude-crossings). That is another Claude Code plugin,
+which keeps what was said in a project past each cut of the context. Unset, empty or any value but `memory` and `ask`
+keeps nothing, and leaves what was kept before.
 
 - **What is kept.** With `memory` or `ask`, each yes or no of a review adds a row of ids and labels to `recoil-v1.json`
   in the project's machine folder. Crossings recalls from it by the same setting.
-- **Off is off.** A run with recoil off leaves no row, so nothing it did is recalled once recoil is on again.
+- **Off is off.** A run with the variable off leaves no row, so nothing it did is recalled once it is on again.
 - **The check goes on either way.** A row that does not pass goes back to the agent with the reviewer's sentence,
   whatever the setting says.
 - **Set before Claude Code starts.** frame-loop reads it from the environment Claude Code started in, so
@@ -252,8 +268,14 @@ before.
 
 ### Your own hand, from a terminal
 
-The plugin's `hooks/hand.sh` is frame-loop's command line, and you can run it yourself from the project. `claude plugin
-list --json` gives the plugin's folder as its `installPath`.
+The plugin's `hooks/hand.sh` is frame-loop's command line, and you can run it yourself. Stay in your project's folder
+and name the script by its whole path, in the folder `claude plugin list --json` gives as the plugin's `installPath`:
+
+```sh
+<installPath>/hooks/hand.sh status
+```
+
+Each verb below is typed the same way, after that path.
 
 - **`hooks/hand.sh status`** prints the frame whole: each row the frame holds now with its state, and each check. What
   is retired to `.frame/retired/` is not listed.
