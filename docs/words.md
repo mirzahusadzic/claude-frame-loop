@@ -54,6 +54,10 @@ How the work is held to the plan, and who tells what.
   code change beside its rows, and answers yes or no for each ([the review](checking.md#the-review)).
 - **The reviewer.** The model that makes the review, seeing nothing of the conversation: Opus until you choose another
   ([who reviews](setup.md#who-reviews)).
+- **Your Claude sign-in.** The way a review goes until you choose otherwise: through your own `claude` command, to
+  Anthropic, and counted as any call of yours is ([your sign-in](setup.md#your-claude-sign-in)).
+- **Your router.** The other way a review can go, and optional: a program of yours on this computer that sends it to
+  another company's model, or to Claude on an API key ([a model router](setup.md#a-model-router)).
 - **A lens.** One thing a review looks for in a piece's change, ticked by you as you approve a plan: Scope, which is
   your plan's own rows, Security, Concurrency or Failures ([lenses](checking.md#lenses)).
 - **A finding.** The fault a lens beside Scope tells of, one at most for a piece, with the lines it rests on. It fails
@@ -62,8 +66,6 @@ How the work is held to the plan, and who tells what.
   ([one look](checking.md#a-reviewer-asked-once-per-step)).
 - **A recipe.** A set of reviewers the settings pane fills in for you, to change and save or not
   ([recipes](setup.md#recipes)).
-- **The router.** A program of yours on this computer that sends a review to a model of another company, where you
-  choose one ([a model router](setup.md#a-model-router)).
 - **Not reviewed.** No review could be made of a piece, and the reason says why. It is never a pass and it holds
   nothing, and the piece's next done reviews it again
   ([each case](checking.md#when-a-check-cannot-run-or-is-switched-off)).

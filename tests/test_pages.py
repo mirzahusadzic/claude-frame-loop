@@ -25,6 +25,7 @@ SECTIONS = [
     "How it works",
     "Install",
     "Switch it on",
+    "Who reviews",
     "What leaves your computer, and what it cannot promise",
     "Status",
     "Develop",

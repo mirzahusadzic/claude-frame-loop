@@ -64,30 +64,75 @@ Without the command, a piece Claude was to review reads "not reviewed", with the
 
 ### Who reviews
 
-Until you choose, Opus reviews each finished piece at medium effort, whatever model your session works with. Type
-`/frame-loop settings` to choose another: it opens a pane of the models you can pick, and nothing changes until you
-press Save.
+There are two ways to review: by your Claude sign-in, which needs nothing more, and by your router, which is optional.
+Until you choose, Opus reviews each finished piece at medium effort, by your sign-in, whatever model your session works
+with. Type `/frame-loop settings` to choose another.
 
-| You can pick | Who gets the code | Who pays |
+| | Your Claude sign-in | Your router |
 | --- | --- | --- |
-| Opus, Sonnet or Fable | Anthropic | your Claude sign-in |
-| this session's own model | Anthropic | your Claude sign-in |
-| a model your router serves | the provider your router sends it to | your router's account |
+| Needs | nothing more | [a model router](#a-model-router) running on this computer |
+| Who can review | Opus, Sonnet, Fable or this session's own model | the models it serves, Claude's among them |
+| Your code goes to | Anthropic | the provider your router sends it to |
+| Who pays | your Claude sign-in | your router's account |
+| Recipes | none | every one |
+| A limit in money | no | for a lens's own reviewer, where the router tells a price |
+| With no answer for your rows | asked once more, then the piece reads "not reviewed" | your sign-in reviews in its place |
+
+You can use both at once: Claude for your rows and a router's model for one lens, or the other way round.
+
+#### Your Claude sign-in
+
+A review goes through your own `claude` command, signed in as you are, so your code goes where your session's own
+messages go.
+
+- **Which Opus.** frame-loop asks for `opus`, and Claude Code decides which version that is.
+- **Your session's own model** thinks as hard as your session does.
+- **Where your sign-in does not have the model,** your session's own reviews in its place. Where Claude Code does not
+  name that one, or your sign-in lacks it too, the model your `claude` command starts with does.
+
+#### A model router
+
+A router is optional. It lets a model of another company review, or a Claude model on an API key of your own. frame-loop
+works with one, [unified-model-router](https://github.com/mirzahusadzic/unified-model-router), running on this computer.
+
+- **Found by itself.** The pane lists the router's models after your own Claude ones, but only those the router says are
+  kept from training on what they read. With no router, the pane says so and offers your Claude models alone.
+- **Where it is looked for.** In its usual place in your home and on its usual port, even where `CODEX_HOME` names
+  another folder.
+- **Where it gives no answer,** Claude reviews in its place, so no piece waits for a router (see
+  [checking](checking.md#the-answer)).
+- **Where it does not take its token,** the pane says «wrong token, run its installer again», and so does your block
+  where Claude reviewed for it. The router's file then holds another token than the one it runs with.
+
+#### Beside a Claude subscription
+
+Where you work on a Claude subscription, a review by your sign-in counts against it too. With a router the reviews can
+run on an API account of yours instead, and leave the subscription's usage to your work.
+
+- **Claude on an API key.** Give your router an Anthropic API key, as
+  [its page tells](https://github.com/mirzahusadzic/unified-model-router#keys), then pick a model whose name starts with
+  `anthropic/`, as `anthropic/claude-opus-5-6`. The review goes to Anthropic on that key, and to no other provider.
+- **Claude through OpenRouter.** A name that starts with `openrouter/anthropic/` is Claude too, but on your OpenRouter
+  account.
+- **What still counts.** Where the router gives no answer for your rows, your sign-in reviews in its place, and that call
+  counts against your subscription. So does each call of a lens you gave to `opus` or another model of your sign-in.
+- **Credits that come with a plan.** Some Claude plans bring API credits each month. What those cover is Anthropic's to
+  say, on [its own page](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans).
+
+#### In the settings pane
+
+`/frame-loop settings` opens a pane of the models you can pick, by either way. Nothing changes until you press Save.
 
 - **The list of models** opens at enter on the reviewer's row. It shows every model at once, in groups by who gets the
   code and who pays, and esc closes it with nothing picked.
 - **With little room,** as in a narrow terminal, the pane shows a few models and scrolls through the rest.
-- **How hard it thinks.** The pane's second list sets it, or leaves it to the model. The session's own model thinks as hard
-  as your session does.
+- **How hard it thinks.** The pane's second list sets it, or leaves it to the model.
 - **It counts from the next review,** in plans already open too. The choice is for this project alone, and each
   project keeps its own.
 - **Where the session moved** to another project with the pane open, Save still writes for the one you opened it in, and
   says which.
 - **You read who it is.** The picker, `/frame-loop` and your block at a turn's end name a reviewer you chose. The default
   is not named.
-- **Where your sign-in does not have the model,** your session's own reviews in its place. Where Claude Code does not
-  name that one, or your sign-in lacks it too, the model your `claude` command starts with does.
-- **Which Opus.** frame-loop asks for `opus`, and Claude Code decides which version that is.
 
 #### A reviewer for each lens
 
@@ -95,12 +140,12 @@ Each [lens](checking.md#lenses) is reviewed by whoever reviews your rows, in the
 of its own. `/frame-loop settings` lists the lenses above the models. Pick a lens, then who reviews it, and Save writes
 every reviewer you changed.
 
-- **«as Scope»** is what each lens says at first: whoever reviews your rows reviews it too. Pick it again to give a lens
-  back.
+- **«as Scope»** is what each lens says at first: Scope is your plan's own rows, so whoever reviews those reviews the lens
+  too. Pick it again to give a lens back.
 - **A call of its own.** Each reviewer beside that of your rows makes one call more, which the lenses you gave it share.
   The picker names who reviews such a lens, and says how many calls a finished piece takes, before you approve.
 - **Asked once per step, or with a limit,** a lens takes a call apart even from the reviewer of your rows. One other
-  reviewer that is asked once for one lens and every time for another makes two.
+  reviewer that is asked once for one lens and every time for another makes a call for each.
 - **Nobody stands in for a lens's own reviewer.** Where it gives no answer, or your sign-in does not have it, that lens
   reads "not reviewed" with the reason. Your rows are not touched by it.
 - **Kept for the project,** as the reviewer of your rows is, and in every plan. It is asked only where its lens is
@@ -130,8 +175,9 @@ and costs nothing.
 
 #### Recipes
 
-A recipe fills in the pane for you: who reviews your rows, and which lens has a reviewer of its own. Nothing changes
-until you press Save, and you can change any of it before.
+A recipe fills in the pane for you: who reviews your rows, and which lens has a reviewer of its own. Every recipe needs a
+router, as each names at least one model of a router's. Nothing changes until you press Save, and you can change any of
+it before.
 
 | Recipe | Reviews your rows | Asked once per step |
 | --- | --- | --- |
@@ -141,30 +187,16 @@ until you press Save, and you can change any of it before.
 | economy | Flash | nobody |
 | pre-release | Astra | Cyber for Security and Opus for Failures, each with limits |
 
-- **Which model a name means.** Astra, Cyber and Flash are the newest of their kind your router serves. Opus is your own
-  sign-in's, but your router's in pre-release, where money can be limited.
+- **Which model a name means.** Astra, Cyber and Flash are the newest of their kind your router serves. Opus is your
+  own sign-in's in each recipe but pre-release, where it is your router's, so that money can be limited.
 - **How hard they think.** Astra and Opus review at medium effort and Cyber at high. Flash decides that itself.
 - **Every lens a recipe does not name** goes back to «as Scope». A reviewer or a limit you gave it is gone once you
   save.
 - **The limits of pre-release.** Cyber and Opus each get at most 32,000 tokens in and 16,000 tokens out for a call, and
   $2 for a plan. Where your router tells no price for one, its tokens alone are held.
-- **Where your router lacks one,** the recipe says which, and picking it changes nothing.
+- **Where your router lacks one,** or you have no router, the recipe says which, and picking it changes nothing.
 - **Your ticks are the picker's.** A recipe ticks no lens: a reviewer it names is asked only where you tick its lens as
   you approve a plan.
-
-#### A model router
-
-A router is optional. It lets a model of another company review, or a Claude model on an API key of your own. frame-loop
-works with one, [unified-model-router](https://github.com/mirzahusadzic/unified-model-router), running on this computer.
-
-- **Found by itself.** The pane lists the router's models after your own Claude ones, but only those the router says are
-  kept from training on what they read. With no router, the pane says so and offers your Claude models alone.
-- **Where it is looked for.** In its usual place in your home and on its usual port, even where `CODEX_HOME` names
-  another folder.
-- **Where it gives no answer,** Claude reviews in its place, so no piece waits for a router (see
-  [checking](checking.md#the-answer)).
-- **Where it does not take its token,** the pane says «wrong token, run its installer again», and so does your block
-  where Claude reviewed for it. The router's file then holds another token than the one it runs with.
 
 #### What a check costs
 

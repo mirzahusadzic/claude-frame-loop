@@ -33,8 +33,8 @@ one. It still runs the commands you approve and the Git filters you trust.
 - **Commands you approve.** What only a run can show carries a command, run on your machine when its piece is done. It
   passes when it ran here and ended well.
 - **The check.** With the check on, one fresh call reads each finished piece's code change beside its rows, and answers
-  yes or no for each, with one sentence and the changed lines it rests on. The call goes to your own Claude
-  until you choose another reviewer, as a model your router serves ([who reviews](docs/setup.md#who-reviews)).
+  yes or no for each, with one sentence and the changed lines it rests on. The call goes to your own Claude, or to a
+  model of your router's where you have one ([who reviews](#who-reviews)).
 - **Lenses.** Tick what else that review looks for as you approve a plan: security, concurrency, or what is lost when
   something fails. What a lens finds is told and fails nothing, and each lens can have a
   [reviewer of its own](docs/setup.md#a-reviewer-for-each-lens) ([lenses](docs/checking.md#lenses)).
@@ -104,13 +104,32 @@ The check is off in a project until you switch it on there. The switch is yours:
 With the check off, the picker still opens and you still approve plans. Your commands and path rules still run, but
 nothing is read and no row is said to pass.
 
-The settings show who reviews your rows and each lens, and every model you can pick. A
+---
+
+### Who reviews
+
+Claude alone is enough: your own Claude reviews until you choose otherwise, and there is nothing else to set up. A router
+is optional. It is a program of yours on this computer, and through it another company's model can review, or Claude on
+an API key.
+
+| | Your Claude sign-in | Your router |
+| --- | --- | --- |
+| Needs | nothing more | [a model router](docs/setup.md#a-model-router) running on this computer |
+| Who can review | Opus, Sonnet, Fable or your session's own model | the models it serves, Claude's among them |
+| Your code goes to | Anthropic | the provider the router sends it to |
+| Who pays | your Claude sign-in | your router's account |
+
+You can use both at once, as Claude for your rows and a router's model for one lens. With a Claude subscription, pick a
+Claude model that your router runs on your API key: your subscription builds, while the reviews run on your API account
+and leave your subscription's usage alone ([how, and what still counts](docs/setup.md#beside-a-claude-subscription)).
+
+`/frame-loop settings` shows who reviews your rows and each lens, and every model you can pick. With a router, a
 [recipe](docs/setup.md#recipes) fills them in for you, and nothing changes until you press Save.
 
 <p align="center"><img src="docs/images/settings.png" width="75%" alt="The settings pane. Scope, which is your rows, is reviewed by a model of the person's router, and Security goes with it as Scope. Concurrency and Failures are each looked at by Opus, once per step. Under them stands every model to pick from, in groups by who gets the code and who pays."></p>
 
-<p align="center"><em>The settings after the recipe for infrastructure. Your own list holds what your router serves, and Claude's models
-alone where you have no router.</em></p>
+<p align="center"><em>The settings with a router, after the recipe for infrastructure. Without one, the list holds Claude's models
+alone.</em></p>
 
 ---
 
@@ -121,8 +140,8 @@ piece's words, its rows and its changed code, cut of anything that looks like a 
 where you tick that. So whoever reviews sees both your rows and the change (see
 [trust](docs/trust.md#what-leaves-your-machine)).
 
-You can choose another reviewer, as a model your own router serves. Its provider then gets that text instead, on your
-router's account. Give a lens a reviewer of its own, and that one gets the same text too.
+Where you choose a model of your router's instead, its provider gets that text, on your router's account. Give a lens a
+reviewer of its own, and that one gets the same text too.
 
 What frame-loop cannot promise:
 

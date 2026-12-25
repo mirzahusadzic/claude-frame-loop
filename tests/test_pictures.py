@@ -94,14 +94,14 @@ class RecordingTests(unittest.TestCase):
 
 class SettingsTests(unittest.TestCase):
     def test_it_stands_in_the_section_that_names_the_settings(self):
-        section = README.split("\n### Switch it on\n", 1)[1].split("\n---\n", 1)[0]
+        section = README.split("\n### Who reviews\n", 1)[1].split("\n---\n", 1)[0]
         self.assertIn("/frame-loop settings", section)
         self.assertEqual(list(pictures(section)), ["settings.png"])
 
     def test_it_stands_smaller_in_the_middle_with_its_caption(self):
         found = shown(README)["settings.png"]
         self.assertEqual(found["wide"], "75%")  # its text is then about as large as what is typed in the recording
-        self.assertIn("The settings after the recipe for infrastructure.", found["caption"])
+        self.assertIn("The settings with a router, after the recipe for infrastructure.", found["caption"])
 
     def test_a_reader_who_does_not_see_it_is_told_what_it_lists(self):
         told = pictures(README).get("settings.png", "")

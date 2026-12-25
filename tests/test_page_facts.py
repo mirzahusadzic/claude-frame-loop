@@ -282,6 +282,74 @@ class ChoiceTests(unittest.TestCase):
         self.assertIn(said, prose("docs/setup.md"))
 
 
+class WaysTests(unittest.TestCase):
+    """The two ways to review, each by one name on every page: what each needs, who gets the code, and who pays."""
+
+    WAYS = ("Your Claude sign-in", "Your router")
+
+    def part(self, name: str, heading: str) -> str:
+        """What stands under a heading, up to the next one as high or the rule."""
+        level = heading.split(" ", 1)[0]
+        (said,) = re.findall(
+            rf"^{re.escape(heading)}\n(.*?)(?=^#{{1,{len(level)}}} |^---$|\Z)", written(name), re.M | re.S
+        )
+        return said
+
+    def line(self, text: str) -> str:
+        return re.sub(r"\s+", " ", text.replace("**", ""))
+
+    def table(self, text: str) -> dict:
+        """Its rows by their first cell; the head's is empty."""
+        rows = [[cell.strip() for cell in row.strip("|").split("|")] for row in re.findall(r"^\|.*\|$", text, re.M)]
+        return {row[0]: tuple(row[1:]) for row in rows if not set(row[0]) & {"-"}}
+
+    def sides(self, text: str) -> dict:
+        """The table of the two ways, held to what the code gives each."""
+        rows = self.table(text)
+        self.assertEqual(rows[""], self.WAYS)
+        for model in router.OFFERED:
+            self.assertIn(model.capitalize(), rows["Who can review"][0])
+        self.assertTrue(rows["Needs"][0].startswith("nothing more"))
+        self.assertEqual(rows["Your code goes to"][0], "Anthropic")
+        self.assertEqual(rows["Who pays"], ("your Claude sign-in", "your router's account"))
+        return rows
+
+    def test_the_readme_sets_the_two_ways_side_by_side(self):
+        said = self.part("README.md", "### Who reviews")
+        self.sides(said)
+        self.assertIn("You can use both at once", self.line(said))
+
+    def test_the_readme_says_claude_alone_is_enough(self):
+        lead = self.line(self.part("README.md", "### Who reviews")).strip()
+        self.assertTrue(lead.startswith("Claude alone is enough"), lead[:60])
+        self.assertIn("A router is optional", lead)
+
+    def test_api_credits_can_pay_beside_a_subscription(self):
+        readme = self.line(self.part("README.md", "### Who reviews"))
+        self.assertIn("the reviews run on your API account and leave your subscription's usage alone", readme)
+        setup = self.line(self.part("docs/setup.md", "#### Beside a Claude subscription"))
+        self.assertIn(f"`{router.CLAUDE}claude-opus-", setup)  # the names the router sends on by the person's own key
+        self.assertIn("your sign-in reviews in its place, and that call counts against your subscription", setup)
+
+    def test_setup_tells_both_ways_before_anything_else(self):
+        part = self.part("docs/setup.md", "### Who reviews")
+        rows = self.sides(part.split("\n#### ", 1)[0])
+        self.assertEqual((rows["Recipes"][0], rows["A limit in money"][0]), ("none", "no"))
+        order = ["Your Claude sign-in", "A model router", "Beside a Claude subscription", "In the settings pane"]
+        order += ["A reviewer for each lens", "How often, and at what limits", "Recipes", "What a check costs"]
+        self.assertEqual(re.findall(r"^#### (.+)$", part, re.M), order)
+
+    def test_setup_says_each_recipe_needs_a_router(self):
+        self.assertTrue(all(each["needs"] for each in recipes.offered([])))  # with nothing served, none can be picked
+        said = self.line(self.part("docs/setup.md", "#### Recipes")).strip()
+        self.assertIn("Every recipe needs a router", said.split("|", 1)[0])
+
+    def test_the_words_page_names_each_way(self):
+        said = self.line(written("docs/words.md"))
+        for way in self.WAYS:
+            self.assertIn(f"- {way}. ", said)
+
+
 class RecipeTests(unittest.TestCase):
     """What setup says a recipe changes, beside who reviews what, which its table tells."""
 
