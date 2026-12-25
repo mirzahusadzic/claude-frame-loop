@@ -186,6 +186,15 @@ export const nowText = (now: Now, seconds: number, units: Units): string => {
   return [`${frame} ${LABELS.name}`, ...(quotes ? [] : [now.said]), ...spent, duration(seconds - now.began, units), ...(quotes ? [now.said] : [])].join(' · ')
 }
 
+// The rows above the prompt while a plan waits in the picker, each with whether it warns: an alert, a row a line; a check
+// that runs, with what it spent, or that ended with no word; and where the plan waits. None where there is nothing of it.
+export type Row = { key: string; text: string; warns: boolean }
+export const waitingRows = (l: Line, seconds: number, warned: string, waits: string): Row[] => [
+  ...(warned ? warned.split('\n').map((each, n) => ({ key: `alert-${n}`, text: each || ' ', warns: true })) : []),
+  ...(l.now ? [{ key: 'now', text: nowText(l.now, seconds, l.units), warns: isEnded(l.now, seconds) }] : []),
+  ...(waits ? [{ key: 'waits', text: waits, warns: false }] : []),
+]
+
 // The host heads a command's answer with the command's name, so the answer leaves out the one its first line begins with:
 // «frame-loop: The check is now on.» reads «frame-loop: frame-loop: …» on the screen otherwise.
 export const answered = (text: string) => text.replace(new RegExp(`^${LABELS.name}(?:: | · )`), '')

@@ -1201,6 +1201,28 @@ test('a line that tells a failure or an alert wraps whole, and is never cut at i
   expect(await warned()).toEqual([[failed, 'wrap']])
 })
 
+test('a check that runs while a plan waits is drawn with what it spent, over the line that says it waits', async ($, on) => {
+  const live = `${FOLDER}/live/s1.json`
+  const units = { seconds: '{n} s', minutes: '{n} m', both: '{m} m {n} s' }
+  const { seen, clock, propose, gone } = await world($, on, { now: T0 * 1000 })
+  const at = (now?: object) => JSON.stringify({ line: 'x', tension: { open: 1 }, at: T0, units, ...(now ? { now } : {}) })
+  const text = async () => (await peek($)).lines.filter((l: string) => l !== 'engine')
+  await propose()
+  seen.files[live] = at(running(T0))
+  await clock.advance(1000)
+  const runs = (await text())[0] ?? ''
+  expect(runs).toContain(`${LABELS.name} · checking 2 of 5 · 8.2k tokens · `) // with the plan in front of the person too
+  await gone() // closed by esc
+  await clock.advance(1000)
+  const lines = await text()
+  expect(lines.length).toBe(2)
+  expect(lines[0]).toContain('checking 2 of 5 · 8.2k tokens')
+  expect(lines[1]).toBe(`${LABELS.name} · ${LABELS.waiting} · ${LABELS.opens}`)
+  seen.files[live] = at()
+  await clock.advance(1000)
+  expect(await text()).toEqual([`${LABELS.name} · ${LABELS.waiting} · ${LABELS.opens}`]) // the check ended
+})
+
 test('an alert of several lines is drawn a row a line, at rest and above a picker that waits', async ($, on) => {
   const live = `${FOLDER}/live/s1.json`
   const lines = ['frame-loop: approvals and switch · record rewritten after frame-loop’s last look · as last kept', 'frame-loop: the check could not run · no answer in time']

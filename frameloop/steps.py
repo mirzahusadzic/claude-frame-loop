@@ -678,6 +678,12 @@ def _attempts(where: Path, plan: str, cid: str, groups: list) -> tuple[tuple, tu
     return tuple(left), tuple((attempt, tuple(names), own) for attempt, names, own in had.values())
 
 
+def look_left(where: Path, plan: str, cid: str) -> bool:
+    """Whether a reviewer the person has asked once a step, of any lens, has a look at this one still to come."""
+    own = lens.apart(lens.OFFERED, *machine.arranged(where))
+    return bool(_attempts(where, plan, cid, [each for each in own if each[0].terms.once])[0])
+
+
 def _who(own: lens.Own) -> tuple:
     """A lens's own reviewer as an attempt keeps them: the model and its effort, None for the session's own."""
     return own.who and own.who.model, own.who and own.who.effort

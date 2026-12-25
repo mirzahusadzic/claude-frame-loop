@@ -5,7 +5,7 @@ import { cells } from './band/cells'
 import { againOf, argvOf, digestsOf, waitFor, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
-import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail } from './band/line'
+import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
 import { changeTold, closedTold, EMPTY, held, INPUT, paneKey, pickerLine, pickerTold, replacedTold, step, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { LIST_IN, listed as listOpen, picked, refusedOf, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED } from './band/settings'
@@ -386,7 +386,7 @@ const runBehind = async ($: $): Promise<void> => {
 }
 // The person's block in the transcript as one row the band draws itself (`Placed`): its lines one under another, the
 // name once on its head. Where no row can stand, as with no conversation or past the host's cap, a line a call, so it
-// is never lost; /frame-loop holds it whole either way.
+// is never lost: nothing else shows it again.
 const drawBlock = async ($: $, block: string) => {
   const lines = block.split('\n').filter(said => said.trim())
   if (!lines.length) return
@@ -1245,9 +1245,10 @@ export const register: Register = on => {
     )
   })
 
-  // The band above the prompt: only what bears value. For an open picker, nothing but an alert, and one line where its
-  // pane is not in front of them: closed by esc and how to reopen it, waiting undrawn or without the keyboard and what
-  // opens it, or closed while the session answers their change. With no picker open: what runs, while a run goes on;
+  // The band above the prompt: only what bears value. For an open picker, nothing but an alert, a check that runs with
+  // what it spent, and one line where its pane is not in front of them: closed by esc and how to reopen it, waiting
+  // undrawn or without the keyboard and what opens it, or closed while the session answers their change (`waitingRows`).
+  // With no picker open: what runs, while a run goes on;
   // else what the band's look put back, or an alert the hooks wrote; else the line that tells what was approved, dim,
   // for CLOSING_SECONDS or until the turn it starts ends; else the band at rest, what needs the person's eye alone,
   // never the tasks' counts or the spend, which /frame-loop gives, so a plan at rest or settled draws nothing. The
@@ -1273,11 +1274,11 @@ export const register: Register = on => {
       const opens = o.aside ? LABELS.opens : placed === 'undrawn' ? LABELS.opens : placed === 'unheld' ? LABELS.answers : away
       const line = o.changed ? `${LABELS.name} · ${LABELS.changeSent} · ${LABELS.opensAgain}` : opens ? `${LABELS.name} · ${LABELS.waiting} · ${opens}` : ''
       const warned = unapproved || (w ? shown(w) : '') || alert
-      if (!line && !warned) return next(e)
+      const rows = waitingRows(l, at, warned, line)
+      if (!rows.length) return next(e)
       return (
         <Box flexDirection="column">
-          {warned ? warned.split('\n').map((each, n) => <Text key={`alert-${n}`} color="warning" wrap="wrap">{each || ' '}</Text>) : null}
-          {line ? <Text key="waits" wrap="truncate-end">{line}</Text> : null}
+          {rows.map(r => <Text key={r.key} color={r.warns ? 'warning' : undefined} wrap={r.warns ? 'wrap' : 'truncate-end'}>{r.text}</Text>)}
         </Box>
       )
     }

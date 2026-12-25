@@ -847,6 +847,19 @@ def leaving(project: Path, proposal: dict) -> list[str]:
     return list(dict.fromkeys([*rows, *checks]))
 
 
+def standing(project: Path, proposal: dict) -> list[dict]:
+    """The steps of its plan that a plan laid out again leaves as they stand, listing none of them: none for a new plan
+    or an amend, a close or a take-on, which lay none out again."""
+    lays = proposal.get("kind") not in (CLOSE, TAKE) and proposal.get(AMEND) is None
+    place, plan, tree = proposal["place"], proposal.get("plan"), claims.load(project)
+    if not lays or plan is None or proposal.get("reason") is None or place not in tree.frames:
+        return []
+    frames, _ = _composed(tree, proposal, list(proposal["items"]), plan, set())
+    listed = {each["words"] for each in proposal["items"]}
+    held = claims.only(frames[place], plan)["claims"]
+    return [c for c in held if c["owner"] == "work" and c["narrows"] is None and c["words"] not in listed]
+
+
 def left_by(project: Path, proposal: dict) -> tuple[list[str], list[str]]:
     """What a plan laid out again would leave (`leaving`): its rows, and its commands and path rules."""
     from frameloop import mends  # it reads the steps, so it is reached only when asked

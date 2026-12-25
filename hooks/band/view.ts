@@ -280,14 +280,16 @@ const callsFor = (lenses: Lens[]): number => new Set(lenses.map(l => (l.by ? `${
 export const callsOf = (o: Open): number => callsFor(lensesOn(o.lenses))
 // What the ticks may take past that, a line each: the call more of a step that changes documents, where a lens that goes
 // with the rows reads those apart from them; the whole plan's calls, and those of a step done again, which a reviewer
-// asked once a step has no part in.
+// asked once a step has no part in. The plan's hold the steps one laid out again keeps as they stand: each not passed
+// yet, as those it lists, and of each that passed the look a reviewer asked once has not had there.
 export const mostOf = (o: Open): string[] => {
   const on = lensesOn(o.lenses)
   const apart = reads(o) && on.some(l => l.name === SCOPE) && on.some(l => l.name !== SCOPE && !l.by) ? 1 : 0
   const again = callsFor(on.filter(l => !l.once)) + apart
-  const { plan, papers, again: each } = o.ticked ?? {}
-  const steps = groupCount(o, 'work')
-  return [...(apart && papers ? [papers] : []), ...(steps && plan ? [plan.replace('{n}', String((callsOf(o) + apart) * steps))] : []),
+  const { plan, papers, again: each, kept, looks } = o.ticked ?? {}
+  const steps = groupCount(o, 'work') + Number(kept ?? 0)
+  const whole = (callsOf(o) + apart) * steps + callsFor(on.filter(l => l.once)) * Number(looks ?? 0)
+  return [...(apart && papers ? [papers] : []), ...(whole && plan ? [plan.replace('{n}', String(whole))] : []),
     ...(each && on.some(l => l.once) ? [each.replace('{n}', String(again))] : [])]
 }
 // Whether the lenses ticked read what documents changed too.

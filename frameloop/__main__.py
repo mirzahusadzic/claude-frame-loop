@@ -739,7 +739,7 @@ def show(ref: str) -> int:
             "filters": _filters_to_ask(project, where, held[0]),
             "reviewer": _reviewer_told(where),
             "lenses": _lenses_told(where, held[0]),
-            "ticked": _ticked_told(project, held[0]),
+            "ticked": _ticked_told(project, where, held[0]),
         },
         0,
     )
@@ -852,10 +852,11 @@ def _asked_of(where: Path, held: dict, name: str, own: lens.Own, papers: bool) -
     return words.reviewer_asked(named, terms, papers, None if most is None else most / limits.PICO, left)
 
 
-def _ticked_told(project: Path, held: dict) -> dict:
+def _ticked_told(project: Path, where: Path, held: dict) -> dict:
     """What the picker says of the calls the ticks take, a line each for the band to set the numbers and the lenses in:
     `fresh` only for a plan laid out again with steps it did not have, and `elsewhere`, a question, only for one that
-    was approved elsewhere, whose looks there nobody here knows."""
+    was approved elsewhere, whose looks there nobody here knows. With them the steps it keeps as they stand that count
+    too (`_still_to_come`)."""
     if not _lensed(held):
         return {}
     said = {name: words.TICKED[name] for name in ("plan", "again", "papers", "later")}
@@ -864,7 +865,25 @@ def _ticked_told(project: Path, held: dict) -> dict:
     root = claims.load(project).frames.get("") if held.get("plan") else None
     before = claims.only(root, held["plan"]) if root is not None else None
     fresh = {*_steps(held["items"])} - {*_steps(before["claims"])} if before else ()
-    return {**said, **({"fresh": words.TICKED["fresh"].format(n=len(fresh))} if fresh else {})}
+    told = {"fresh": words.TICKED["fresh"].format(n=len(fresh))} if fresh else {}
+    return {**said, **told, **_still_to_come(project, where, held)}
+
+
+def _still_to_come(project: Path, where: Path, held: dict) -> dict:
+    """Of the steps a plan laid out again keeps as they stand, how many a review may still be asked about: `kept`, those
+    not passed, whose next done brings one, and `looks`, those passed that a reviewer asked once a step has not seen.
+    One the person closed is asked about no more."""
+    steps_ = [each for each in proposal.standing(project, held) if each["state"] == "open"]
+    seen = hooks.see_anyway(project) if steps_ else None
+    counts, place = {"kept": 0, "looks": 0}, held["place"]
+    for each in steps_:
+        now = seen.shown.get((place, claims.row_id(place, each)))
+        if now is None or now.tension not in ("fulfilled", "documents", "rest"):
+            counts["kept"] += 1
+        elif now.tension != "rest":
+            cid = claims.claim_id(place, each["words"], claims.plan_of(each))
+            counts["looks"] += steps.look_left(where, claims.plan_of(each), cid)
+    return {name: str(n) for name, n in counts.items() if n}
 
 
 def _steps(rows: list) -> list[str]:
