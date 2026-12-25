@@ -810,6 +810,7 @@ These keep [the picker and its keys](docs/proposing.md#the-picker) and [a change
 
 - **The settings pane** is a pane of its own beside the picker's, by `/frame-loop settings` and the person's hand alone (`band.tsx`'s `settingsOpen`). Pure functions hold it (`settings.ts`), a row for each lens, and how often and at what limits it is asked only for one with a reviewer of its own.
 - **Nothing before Save.** Opening it asks the verb `reviewer` with no words, and a pick changes the pane alone. Only Save gives the verb an answer, once for each lens changed, or for the one shown where none was (`settings.saves`).
+- **Saved where it was opened.** The pane keeps the project it was opened in (`Offer`'s `place`), and Save writes there though the session has moved to another since. The transcript then names that project (`band.tsx`'s `inProject`).
 - **Every model at once,** where the pane has the rows for them (`settingsRows`), in a list of its own, a Button a row, since the host's shows about nine at any height. While it is open nothing else stands under it, so the arrows meet no list of the host's.
 - **Esc in that list** closes it alone, as `settingsFolded` opens the pane again to take the keys back (`ui.close`), and a pick or another lens closes it too.
 - **Where the rows are too few,** as inline, where the host gives a pane about a third of the terminal whatever `rows` it asks, the models are the host's list. The one picked then stands whole under it where the host has to cut its line (`settingsScreen`'s `whole`), as its end says who pays.

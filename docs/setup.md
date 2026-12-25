@@ -81,6 +81,8 @@ press Save.
   as your session does.
 - **It counts from the next review,** in plans already open too. The choice is for this project alone, and each
   project keeps its own.
+- **Where the session moved** to another project with the pane open, Save still writes for the one you opened it in, and
+  says which.
 - **You read who it is.** The picker, `/frame-loop` and your block at a turn's end name a reviewer you chose. The default
   is not named.
 - **Where your sign-in does not have the model,** your session's own reviews in its place. Where Claude Code does not

@@ -231,8 +231,9 @@ const landed = async ($: $, verb: string, ran: Ran, mine: Answer) => {
   const home = mine.folder === (await here($))
   if (home && verb === 'switch') await switchedTo($, ran)
   if (home && verb.startsWith('reviewer')) await shownAgain($)
-  $.ui.log(answered(home ? saidOf(ran, verb) : `${saidOf(ran, verb)} · ${nameOf(mine.root)}`))
+  $.ui.log(answered(home ? saidOf(ran, verb) : inProject(saidOf(ran, verb), mine.root)))
 }
+const inProject = (said: string, root: string) => `${said} · ${nameOf(root)}`
 // What waited as the module was reloaded, taken up again.
 const takenUp = async ($: $) => {
   for (const [verb, held] of Object.entries(await read($, answers))) {
@@ -264,8 +265,10 @@ const settingsPane = async ($: $) => {
 // /frame-loop settings: who reviews and who could, asked of the Python side as it stands now, in a pane of its own with
 // the keyboard asked for. Answers who reviews now, or why the pane cannot open.
 const settingsOpen = async ($: $): Promise<string> => {
-  const ran = await run($, 'reviewer', [], 15000)
-  const s = settingsOf(ran)
+  await here($)
+  const at = placeNow()
+  const ran = await run($, 'reviewer', [], 15000, undefined, at.root)
+  const s = settingsOf(ran, at)
   if (!s) return saidOf(ran, 'reviewer')
   await update($, settings, () => s)
   await settingsPane($)
@@ -298,20 +301,24 @@ const settingsFolded = async ($: $) => {
   })
 }
 // Save, the one press that changes who reviews: by the person's own hand, or once a call has ended, each lens whose
-// reviewer they changed an answer of its own, and the transcript says who reviews each now. One refused for good stands
-// in the pane, their picks not written yet kept.
+// reviewer they changed an answer of its own, and the transcript says who reviews each now. All are of the project the
+// pane was opened in, which is named where the session has left it. One refused for good stands in the pane, their
+// picks not written yet kept.
 const settingsSaved = async ($: $) => {
   const told: string[] = []
-  for (const { of, to } of saves(await read($, settings))) {
-    const ran = await handed($, ['reviewer', of].filter(Boolean).join(' '), to)
+  const s = await read($, settings)
+  const away = s.place && s.place.folder !== (await here($)) ? s.place : null
+  for (const { of, to } of saves(s)) {
+    const ran = await handed($, ['reviewer', of].filter(Boolean).join(' '), to, undefined, s.place)
     const waits = waitFor(ran)
     if (ran.exitCode !== 0 && !waits) return void (await update($, settings, held => refusedOf(held, saidOf(ran, 'reviewer'))))
     await update($, settings, held => savedOf(held, of, to))
-    told.push(answered(waits || saidOf(ran, 'reviewer')))
+    const now = waits || saidOf(ran, 'reviewer')
+    told.push(answered(away ? inProject(now, away.root) : now))
   }
   if (!told.length) return
   await $.ui.close({ id: SETTINGS }).catch(() => undefined)
-  await shownAgain($) // the picker names who gets the code
+  if (!away) await shownAgain($) // the picker names who gets the code
   for (const said of told) $.ui.log(said)
 }
 // A lens pressed in the pane: the lists pick its reviewer, and the keys go to the first of them.

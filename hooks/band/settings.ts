@@ -1,7 +1,7 @@
 // The settings pane: who reviews the person's steps, the plan's rows and each lens, and who they may pick, with nothing
 // written before Save. Pure, as the picker is: what the verb answered in, what is drawn and the words for the person's
 // own hand out.
-import type { Choice, Limit, Look, Offer, Recipe } from '../../types'
+import type { Choice, Limit, Look, Offer, Place, Recipe } from '../../types'
 import { cells, padTo } from './cells'
 import { list, obj, parsed, str, type Ran } from './frameloop'
 import { LABELS } from './labels'
@@ -58,14 +58,14 @@ const wordsOf = (s: Offer, l: Look): string => {
   return [l.model, l.effort === LEFT ? '' : l.effort, ownOf(l) && l.often === ONCE ? ONCE : '', ...held].filter(Boolean).join(' ')
 }
 
-// The pane as the verb's answer opens it, on Scope: who reviews each lens now is picked, where it is still offered; null
-// where the verb answered no choices.
-export const settingsOf = (ran: Ran): Offer | null => {
+// The pane as the verb's answer opens it, on Scope, in the project it was asked in: who reviews each lens now is picked,
+// where it is still offered; null where the verb answered no choices.
+export const settingsOf = (ran: Ran, place?: Place): Offer | null => {
   const said = ran.exitCode === 0 ? parsed(ran) : null
   const choices: Choice[] = []
   for (const c of list(said?.choices).map(choiceOf)) if (c.model && !choices.some(had => had.model === c.model)) choices.push(c)
   if (!said || !choices.length) return null
-  let s: Offer = { ...UNASKED, router: str(said.router), at: str(said.at), same: choiceOf(said.same), choices,
+  let s: Offer = { ...UNASKED, place, router: str(said.router), at: str(said.at), same: choiceOf(said.same), choices,
     limits: list(said.limits).map(limitOf).filter(each => each.name && each.offers.length),
     often: Object.fromEntries(Object.entries(obj(said.often)).map(([name, word]) => [name, str(word)])) }
   for (const l of list(said.lenses).map(obj)) {

@@ -1319,6 +1319,22 @@ const pickModel = async (ui: any, model: string) => {
 }
 const chosen = (seen: any) => seen.ran.filter((a: string[]) => a[1] === 'reviewer' && a.length > 2).map((a: string[]) => a.slice(2))
 
+test('a settings pane open as the session moves to another project saves where it was opened', async ($, on) => {
+  let root = ROOT
+  const { seen, clock } = await world($, on, { root: () => root })
+  await $.command.run(typed('settings'))
+  const { ui } = await settingsPane($)
+  root = OTHER
+  await $.prompt.submit(said('go on over there'))
+  await pickModel(ui, 'openrouter/made-up/large')
+  await ui.press({ key: 'save' })
+  await clock.settle()
+  const wrote = seen.ran.map((a: string[], n: number) => [a, seen.inits[n]?.cwd]).filter(([a]: any) => a[1] === 'reviewer' && a.length > 2)
+  expect(wrote.map(([, cwd]: any) => cwd)).toEqual([ROOT])
+  expect(seen.logs.at(-1)).toBe(`reviewer · openrouter/made-up/large at medium · ${ROOT.split('/').pop()}`) // and says which project's
+  await ui.unmount()
+})
+
 test('/frame-loop settings opens a pane of who reviews and who could, and only Save changes it', async ($, on) => {
   const { seen, clock } = await world($, on)
   const said_ = (await $.command.run(typed('settings'))).text
