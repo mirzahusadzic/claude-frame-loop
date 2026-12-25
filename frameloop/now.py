@@ -125,7 +125,7 @@ def _others_off(where: Path) -> bool:
     if machine.holding():
         return watch.trust(where).switch
     try:
-        with machine._locked(where):
+        with machine._locked(where, machine.LOCK_SECONDS):  # asked while a program runs, which it must not hold up
             return watch.trust(where).switch
     except machine.Locked:
         return watch.trust(where).switch

@@ -1457,8 +1457,9 @@ def cannot_read(files: tuple) -> str:
 def failed_check(why: str) -> bool:
     """Whether a claim not read at a turn's end was so because the check could not run, which is a failure owed to
     the next turn's end, and not for want of a tick, the switch, a piece's done or any work, nor stopped, nor for
-    lines later work took over or a file nobody can read, told in a line of its own."""
-    return why not in NOT_READ and why not in (NO_WORK, STOPPED, SHUT_WHY) and not taken(why)
+    lines later work took over or a file nobody can read, told in a line of its own, nor due at the next turn's end
+    by a turn that goes on."""
+    return why not in NOT_READ and why not in (NO_WORK, STOPPED, SHUT_WHY, BLOCK_DUE) and not taken(why)
 
 
 def routed(why: str, what: str = "") -> str:
@@ -1711,7 +1712,7 @@ def elsewhere(path: str, said: str) -> str:
 
 
 def locked(tool: str) -> str:
-    return LOCKED.format(tool=inert(tool))
+    return LOCKED.format(tool=inert(tool) or "hook")  # an event of no call names none, as a turn's end
 
 
 def failed(what: str, thing: str = "hook") -> str:

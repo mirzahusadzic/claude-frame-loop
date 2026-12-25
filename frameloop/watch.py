@@ -393,15 +393,23 @@ def word_in_form(word) -> bool:
     )
 
 
-def kept(where: Path, names: tuple, write=None, rows: tuple = (), optional: bool = False) -> bool:
+def kept(
+    where: Path,
+    names: tuple,
+    write=None,
+    rows: tuple = (),
+    optional: bool = False,
+    seconds: Optional[float] = None,
+) -> bool:
     """A hook's own write in the middle of its event, recorded as the hook's: `write` writes the files named, by
     their paths from the machine folder, and each row is appended to the log with the watch's head. Each file the
     watch keeps is recorded as the write left it, but only where it stood as the watch last left it, so another
     hand's change before it is still told; each row is recorded by its digest. Where the lock cannot be had, the
     write is made all the same and recorded by nothing, so the next look tells it; an `optional` one, as what runs
-    now, is let go instead. Gives whether it was written."""
+    now, is let go instead. `seconds` is the time it waits for the lock, where not as its event does. Gives whether it
+    was written."""
     try:
-        with machine._locked(where):
+        with machine._locked(where, seconds):
             held, how = _read(where)
             watched = [name for name in (*names, *((machine.LOG,) if rows else ())) if machine.watched(name)]
             was = {name: machine._digest(where / name) for name in watched}

@@ -149,6 +149,7 @@ def answer(event: dict) -> dict:
     session has worked in is watched at each of its events, whatever folder the event names, so a call made from
     another folder, or from none, is watched all the same."""
     name, session = event.get("hook_event_name"), _session(event)
+    machine.patient(0)
     if event.get("cwd") and machine.inside(str(event["cwd"])):
         return {}
     handler = {
@@ -428,7 +429,7 @@ def prompt(event: dict, project: Path) -> tuple:
     try:
         now = work.snapshot(project, where)
         commit = _mark(project, where, now, "prompt", session)  # where this session's turn begins, in the chain
-        begins = {"tree": now, "commit": commit}
+        begins = {"tree": now, **({"commit": commit} if commit else {})}
     except work.Filters:  # the message is kept all the same, for the plan that asks whether they may run
         refused = machine.filters_refused(where)  # by the person, who knows: the session alone is told, and the band
         begins, lines = None, [(Aside if refused else str)(words.FILTERS_UNTRUSTED), *lines]
@@ -443,7 +444,7 @@ def prompt(event: dict, project: Path) -> tuple:
     if begins is None:
         return out, AS_WAS, None, _anchor(closed or looked), words.FILTERS_UNTRUSTED
     seen = see(project, now, _trust(closed or looked, where))
-    started = steps.start(where, seen.tree, seen.ticks, commit)
+    started = steps.start(where, seen.tree, seen.ticks, commit or work.head(where) or "")
     named = {cid: handle for (_, cid), handle in steps.handles(seen.tree).items()}
     owned = {
         claims.row_id(place, each): each["words"]
@@ -624,6 +625,7 @@ def stop(event: dict, project: Path) -> tuple:
     behind = machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60)
     if behind:
         machine.mark(where, machine.BEHIND, session, os.getpid())
+        machine.patient(machine.PATIENT_SECONDS)  # no one waits for it, so it waits for the lock, as an approval's
         for cut in machine.left_behind(where, machine.BEHIND, session):  # behind the prompt, no host's limit
             _replay(project, where, cut)
 
@@ -714,6 +716,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     first_told: set = set()  # those this turn's end tells for the first time
     heading = None  # in a plan, the block's head alone, which an alert told for the first time stands under
     ended = False  # the row that says where this turn's end began is logged: a new turn's rows after it are its own
+    recorded = False  # its snapshot is in the history: until then the turn has not ended, so what it did is still due
     try:
         held = work.chain(project, where)
         base, gone = _base(held, session), None
@@ -860,6 +863,11 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 rules=hold.last_rules(held) if ruled is None else ruled,
             )
         held = work.chain(project, where)
+        # a step no history says is done is read by no review, nor is one owed before: the next turn's end finds each
+        # as it was declared, and reads it
+        recorded = held.index(commit) is not None and all(piece.last_done(held, cid) for _, cid in judge)
+        late = set() if recorded else _rows_of(seen.tree, judge) | steps.owed_of(rows)
+        judge = judge if recorded else {}
         # a piece of documents alone is never read, nor owed
         read_, judge = judge, piece.to_read(project, where, held, judge)
         documents = {key: at for key, at in read_.items() if key not in judge}
@@ -871,30 +879,37 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         # with its session before its own row is written
         # a cut turn's end's rows are taken only where they are read now with this one's: with the check off they wait
         taken = [cut for cut, _ in steps.cut(rows)] if about_to else []
-        watch.kept(
-            where,
-            (),
-            rows=(
-                {
-                    "event": "ended",
-                    "session": session,
-                    "tree": now,
-                    **({"owed": [list(key) for key in about_to], "pid": _own_pid()} if about_to else {}),
-                    **({"took": taken} if taken else {}),
-                },
-            ),
-        )
-        ended = True
+        if recorded:
+            watch.kept(
+                where,
+                (),
+                rows=(
+                    {
+                        "event": "ended",
+                        "session": session,
+                        "tree": now,
+                        **({"owed": [list(key) for key in about_to], "pid": _own_pid()} if about_to else {}),
+                        **({"took": taken} if taken else {}),
+                    },
+                ),
+            )
+            ended = True
         release()
-        steps.start(where, seen.tree, seen.ticks, commit)
+        steps.start(where, seen.tree, seen.ticks, commit or work.head(where) or "")
         if seen.tree.frames and seen.on and not owe:  # the band is told what runs while it runs, the spend once
             with running.running(where, session, words.NOW_TURN, deadline, started) as run:
                 if (
                     judge or documents or owed_pieces(seen.tree, where)
                 ):  # shown from its start, with no gap after the commands
                     run.write(force=True)
-                read, unread, block = steps.turn(
-                    project, where, seen.tree, seen.ticks, held, event, session, deadline, rows, judge, documents
+                read, unread, block = (
+                    steps.turn(
+                        project, where, seen.tree, seen.ticks, held, event, session, deadline, rows, judge, documents
+                    )
+                    if recorded
+                    else steps.none_read(
+                        seen.tree, seen.ticks, late, words.READING_LOCKED if commit is None else words.BLOCK_DUE
+                    )
                 )
             failing_ = {key: {**mended, **addresses}[key[1]] for key in unjudged}  # a command of each did not hold
             block.setdefault("lenses", []).extend(steps.unlooked(where, seen.tree, documents))
@@ -904,21 +919,22 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             spend = [words.took_reading(took)] if took.calls else []
             # a check that could not run is a failure: told with its reason, and owed to the next turn's end
             failed = sorted((key, why) for key, (_, why) in unread.items() if words.failed_check(why))
-            owed, failure = [list(key) for key, _ in failed], failed[0][1] if failed else None
+            owed = [list(key) for key in sorted({*(key for key, _ in failed), *late})]
+            failure = failed[0][1] if failed else None
             stopped = any(why == words.STOPPED for _, why in unread.values())
             forged = any(why == words.STOPPED_OTHER for _, why in unread.values())
         else:
             read, spend, unread = (
                 [
                     said
-                    for place, said in steps.idles(held, mine)
+                    for place, said in (steps.idles(held, mine) if recorded else ())
                     if not any(claims.inside(path, place) for path in changed)
                 ],
                 [],
                 {},
             )
-            if owe and about_to:  # a check replayed while another's prompt waits: that turn's end reviews it after
-                owed = [list(key) for key in about_to]
+            if late or (owe and about_to):  # a check replayed while another's prompt waits: that one reviews it after
+                owed = [list(key) for key in sorted({*late, *map(tuple, about_to)})]
             elif seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
                 owed = [list(key) for key in sorted(steps.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
         block["ruled"] = rules_broke  # a path rule this turn broke sends it back, once
@@ -945,10 +961,11 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             # the tension again, with what held and what was read, and each write of the person's own hand made while
             # it ran, as an approval in the picker: taken for what is told now, as the next prompt takes it for runs
             seen = see(project, now, watch.trust(where))
-            reopened, overlaps = piece.moved(project, where, seen.tree, held, changed)  # open again, and overlaps
+            # open again, and overlaps, by the turn as the history holds it
+            reopened, overlaps = piece.moved(project, where, seen.tree, held, changed) if recorded else ([], [])
             shared = [words.pieces_overlap(owners, paths) for owners, paths in overlaps]
             moved = [*(words.piece_reopened(said, paths) for said, paths in reopened), *shared]
-            whole = _replaced(seen, held, changed)  # files held whole that passed pieces held, now another's
+            whole = _replaced(seen, held, changed) if recorded else []  # files passed pieces held whole, now another's
             ways = recoil.borne(seen.tree, changed)
             # a claim the change bears on that was not read is counted on the turn's line with why, once for all of
             # them; its own line goes to the session alone
@@ -1107,6 +1124,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 ),
                 **({"way": text_of(late)} if held else {}),  # the way on, told with the next prompt where it waited
                 **({"ended": True} if ended else {}),  # where it began is logged before it: no turn starts here
+                **({} if recorded else {machine.UNKEPT: True}),  # its turn goes on, by the history and the log alike
             }
 
         closed, late = _close(where, project, event, row)
@@ -2372,6 +2390,11 @@ def _began(held: work.Chain, session: str):
 
 
 MARK_SECONDS = 5  # how long a commit waits for another's: a commit takes a moment, a prompt's hook 30 s in all
+MARK_TRIES = 5  # how many times one passed by another's is made again after it
+
+
+class _Passed(Exception):
+    """Another's snapshot became the newest while this one was made, so this one is made again after it."""
 
 
 def _mark(
@@ -2388,17 +2411,28 @@ def _mark(
     owners: Optional[dict] = None,
     left: Optional[dict] = None,
     **more,
-) -> str:
+) -> Optional[str]:
     """A snapshot committed to the chain, and the chain's head written to name it, as the hooks' own write: one commit
     at a time, the head read and written under a lock of their own, so a prompt's and a turn's end's at once never
-    leave one out of the chain. Held past MARK_SECONDS by another, it commits all the same, as it did before."""
+    leave one out of the chain. Held past MARK_SECONDS by another, it commits all the same, after any that became the
+    newest meanwhile. None where the watch's lock cannot be had: a head no hook recorded would be told as another
+    hand's, and the history before it read as none, so the head stays as it was."""
+
+    def write() -> None:
+        if work.head(where) != newest:
+            raise _Passed()
+        machine.write_whole(where / machine.SNAPSHOTS, commit + "\n")
+
     with contextlib.ExitStack() as one:
         with contextlib.suppress(machine.Locked):
             one.enter_context(machine.waited(where, machine.MARK_LOCK, time.monotonic() + MARK_SECONDS))
         kept = (addresses, checked, owners, left)
-        commit = work.mark(project, where, tree, kind, session, began, carries, done, *kept, **more)
-        watch.kept(where, (machine.SNAPSHOTS,), lambda: machine.write_whole(where / machine.SNAPSHOTS, commit + "\n"))
-    return commit
+        for _ in range(MARK_TRIES):
+            newest = work.head(where)
+            commit = work.mark(project, where, tree, kind, session, began, carries, done, *kept, **more)
+            with contextlib.suppress(_Passed):
+                return commit if watch.kept(where, (machine.SNAPSHOTS,), write, optional=True) else None
+    return None
 
 
 def _band(

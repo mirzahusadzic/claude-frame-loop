@@ -63,6 +63,7 @@ LENS_BYTES = 64 << 10  # past what the plans of a full frame could tick
 LOG_BYTES, LOG_TAIL = 4 << 20, 1 << 20  # the log is trimmed past the first, to its rows in the second
 RECORD_BYTES = 64 << 20  # a record of the machine folder is read up to this, and holds nothing past it
 LOCK_SECONDS = 2  # what a hook waits for the watch's lock, well inside the shortest limit hooks/hooks.json gives
+PATIENT_SECONDS = 60  # what a check behind the prompt waits for it in all, as no one waits for that check
 # run.sh sets this in each hook's environment, so its children have it too. It is no setting: only the person's
 # own hand reads it, to refuse to write ticks or the switch from inside a hook.
 IN_HOOK = "FRAME_LOOP_IN_HOOK"
@@ -547,6 +548,9 @@ def logged(where: Path) -> list[dict]:
     return _rows(where, LOG)
 
 
+UNKEPT = "unkept"  # a turn's end whose snapshot could not be recorded, by its row in the log
+
+
 def ends_turn(row: dict, session: Optional[str] = None) -> bool:
     """Whether a log row marks where a turn's end began, of `session` where one is named: the row a turn's end logs as
     its work is committed, before it reads, or a turn's row with none before it, as an earlier release or a turn's
@@ -557,8 +561,10 @@ def ends_turn(row: dict, session: Optional[str] = None) -> bool:
 
 
 def turn_start(rows: list, session: str) -> int:
-    """Where the session's last turn's end began among `rows`, by index; -1 where none did."""
-    return max((n for n, row in enumerate(rows) if ends_turn(row, session)), default=-1)
+    """Where the session's last turn's end began among `rows`, by index; -1 where none did. One whose snapshot no
+    history holds ended nothing: what its turn declared is still to be read, at the next turn's end."""
+    ends = (n for n, row in enumerate(rows) if ends_turn(row, session) and not row.get(UNKEPT))
+    return max(ends, default=-1)
 
 
 def tail(where: Path, limit: int = 0) -> list[dict]:
@@ -674,7 +680,7 @@ def set_now(where: Path, session: str, now: Optional[dict], spent: Optional[dict
         write_whole(path, json.dumps({**held, **({"now": now} if now is not None else {})}) + "\n")
 
     try:
-        return watch.kept(where, (path.relative_to(where).as_posix(),), write, optional=True)
+        return watch.kept(where, (path.relative_to(where).as_posix(),), write, optional=True, seconds=LOCK_SECONDS)
     except OSError:  # a link on the way, as machine.Linked: the band's line is never worth a failed check
         return False
 
@@ -966,16 +972,24 @@ class Unopened(Locked):
 _HELD = [0]  # how many holds of the watch's lock this process is inside, so what runs now never waits on its own
 
 
+_PATIENCE = [0.0]  # what is left of the time this event may wait for the watch's lock past LOCK_SECONDS
+
+
 def holding() -> bool:
     return _HELD[0] > 0
+
+
+def patient(seconds: float) -> None:
+    """How long the waits for the watch's lock from now on may take together, past LOCK_SECONDS each."""
+    _PATIENCE[0] = seconds
 
 
 @contextmanager
 def _locked(where: Path, seconds: Optional[float] = None) -> Iterator[None]:
     """One hook at a time reads and writes the watch: calls made side by side start their hooks together. The lock
-    is waited for LOCK_SECONDS at most, or `seconds` where a caller has more time of its own to spend, and a lock file
-    that is a link or a pipe is never waited on. A stop asked of this process meanwhile waits for its end, as a file
-    written and not yet recorded would be told as another hand's."""
+    is waited for LOCK_SECONDS at most, or what is left of its event's patience (`patient`), or `seconds` where a
+    caller names its own time, and a lock file that is a link or a pipe is never waited on. A stop asked of this
+    process meanwhile waits for its end, as a file written and not yet recorded would be told as another hand's."""
     try:
         if host.WINDOWS:
             folders(where)
@@ -986,15 +1000,20 @@ def _locked(where: Path, seconds: Optional[float] = None) -> Iterator[None]:
     except OSError as error:
         raise Unopened() from error
     try:
-        until = time.monotonic() + (LOCK_SECONDS if seconds is None else seconds)
-        while True:
-            try:
-                host.lock(handle)
-                break
-            except BlockingIOError:
-                if time.monotonic() > until:
-                    raise Locked() from None
-                time.sleep(0.05)
+        began = time.monotonic()
+        until = began + (max(LOCK_SECONDS, _PATIENCE[0]) if seconds is None else seconds)
+        try:
+            while True:
+                try:
+                    host.lock(handle)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() > until:
+                        raise Locked() from None
+                    time.sleep(0.05)
+        finally:
+            if seconds is None:
+                _PATIENCE[0] = max(0.0, _PATIENCE[0] - (time.monotonic() - began))
         host.stop_after(holding)
         _HELD[0] += 1
         try:

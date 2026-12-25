@@ -99,9 +99,9 @@ def start(where: Path, tree: claims.Tree, ticks: set, commit: str) -> list:
         and claims.row_id(place, each) not in held
         and approval.claim_is_persons(ticks, place, frame, each)
     }
-    if new:
+    if new and commit:  # with no history yet, they start at its first snapshot
         watch.kept(where, (machine.STARTS,), lambda: machine.keep_json(where / machine.STARTS, {**held, **new}))
-    return sorted(new)
+    return sorted(new) if commit else []
 
 
 def declared(rows: list, session: str, event: str = "carries") -> dict:
@@ -375,8 +375,7 @@ def turn(
                 return _turn(project, where, tree, ticks, held, event, session, deadline, rows, owed, judge, papers)
     except machine.Locked:
         asked = set(owed) | {(place, claims.row_id(place, each)) for place, each, *_ in _to_judge(tree, ticks, judge)}
-        unread, block = _none_read(persons(tree, ticks, asked), words.READING_LOCKED)
-        return [], unread, {"rows": block}
+        return none_read(tree, ticks, asked, words.READING_LOCKED)
 
 
 def due(project: Path, where: Path, tree: claims.Tree, held: work.Chain, owed: set, judge: dict) -> dict:
@@ -713,6 +712,12 @@ def again(project: Path, where: Path, tree: claims.Tree, ticks: set, held: work.
             takes = review.forecast(project, where, held, cid, step, own)
             found.append((attempt, each["words"], names, own.who, takes))
     return found
+
+
+def none_read(tree: claims.Tree, ticks: set, asked: set, why: str) -> tuple[list, dict, dict]:
+    """What `turn` gives where no review is asked for one reason: each of the person's rows `asked`, not read."""
+    unread, block = _none_read(persons(tree, ticks, asked), why)
+    return [], unread, {"rows": block}
 
 
 def _none_read(found: list, why: str) -> tuple[dict, list]:
