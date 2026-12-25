@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import type { Ran } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 import { commandOf } from '../../hooks/band/line'
-import { LEFT, picked, refusedOf, saves, settingsOf, settingsScreen } from '../../hooks/band/settings'
+import { LEFT, nowOf, picked, refusedOf, saves, settingsOf } from '../../hooks/band/settings'
 import type { Offer } from '../../types'
 import { lineAt, on, rowAt, texts, values } from './pane'
 
@@ -38,7 +38,7 @@ test('/frame-loop settings opens the pane, for the person alone', () => {
 })
 
 test('it says who reviews now, and that the choice counts in this project alone', () => {
-  assert.equal(settingsScreen(opened()).now, `reviewer · opus at medium · ${LABELS.here}`)
+  assert.equal(nowOf(opened()), `reviewer · opus at medium · ${LABELS.here}`)
   assert.ok(LABELS.here.includes('this project alone'))
   assert.equal(lineAt(opened(), 'keys'), 'tab next · enter change · esc close')
 })
@@ -70,7 +70,7 @@ test('a pick changes what is drawn and nothing else, and one that was never offe
   const s = opened()
   const before = JSON.stringify(s)
   assert.equal(on(picked(s, { model: 'fable' }), 'model'), 'fable')
-  assert.equal(settingsScreen(picked(s, { model: 'fable' })).now, settingsScreen(s).now) // the one that reviews still
+  assert.equal(nowOf(picked(s, { model: 'fable' })), nowOf(s)) // the one that reviews still
   assert.equal(JSON.stringify(s), before)
   assert.deepEqual([picked(s, { model: 'made-up' }), picked(s, { effort: 'made-up' })], [s, s])
 })
@@ -80,7 +80,7 @@ test('with no router it says so, offers their Claude models alone, and shows a c
     said: `frame-loop: reviewer · ${ROUTED} at high · code to made-up · billed to your router’s account` })
   assert.equal(lineAt(s, 'router'), 'router not installed')
   assert.deepEqual(values(s, 'model'), ['opus', 'sonnet', 'fable', 'session'])
-  assert.ok(settingsScreen(s).now.includes(`${ROUTED} at high`))
+  assert.ok(nowOf(s).includes(`${ROUTED} at high`))
   assert.deepEqual([on(s, 'model'), rowAt(s, 'effort'), saved(s)], [undefined, undefined, '']) // nothing picked, so nothing to save
   assert.equal(saved(picked(s, { model: 'opus' })), 'opus')
 })

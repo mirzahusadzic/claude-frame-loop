@@ -142,7 +142,7 @@ export type Answer = { to: string; at: number; root: string; folder: string }
 // may be told to think, and whether its calls can be held to an amount of money; `same`, the choice a lens has beside
 // them, to go with the plan's rows; `at`, how a model and its effort read; `often`, the words for how often one is
 // asked; `limits`, what a lens's own reviewer may be held to, and `limited`, their row's name; each lens of `lenses`,
-// `scope` the plan's rows, the first; `of`, the lens whose reviewer the lists pick; why Save was refused; the `list` that
+// `scope` the plan's rows, the first; `of`, the tab shown, a lens whose reviewer the lists pick or `recipes`; why Save was refused; the `list` that
 // is open, by its row, '' for none, with its `page`, and the `row` whose list was the last one open, where the keys go
 // back; and the `place` it was opened in, where Save writes though the session has moved since, none in one a reload of
 // the module found from before.
@@ -157,11 +157,11 @@ export type Offer = {
   same: Choice; choices: Choice[]; lenses: Look[]; of: string; refused: string; list: string; page: number; row: string
   place?: Place
 }
-// A lens in the settings pane: who reviews it now, by name and as the Python side says it whole, and as the verb takes it
-// under `was`; and the model, the effort, how often it is asked and its limits, '' for none, picked for it, on screen
+// A lens in the settings pane: what it asks; who reviews it now, by name and as the Python side says it whole, and as the
+// verb takes it under `was`; and the model, the effort, how often it is asked and its limits, '' for none, picked for it, on screen
 // alone until Save.
 export type Look = {
-  name: string; who: string; said: string; was: string
+  name: string; asks: string; who: string; said: string; was: string
   model: string; effort: string; often: string; limits: Record<string, string>
 }
 

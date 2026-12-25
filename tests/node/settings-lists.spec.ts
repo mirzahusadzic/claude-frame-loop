@@ -38,7 +38,7 @@ const opened = () => settingsOf(answer)!
 const failures = () => picked(opened(), { of: 'failures' })
 const list = (s: Offer, width = 100, rows = 60) => {
   const { lines } = settingsScreen(s, width, rows)
-  return lines.slice(lines.findIndex(l => l.key === s.list) + 1, -1)
+  return lines.slice(lines.findIndex(l => l.key === s.list) + 1, -1).filter(l => l.text.trim())
 }
 const height = (lines: Line[], width: number) =>
   lines.flatMap(l => l.text.split('\n')).reduce((n, x) => n + Math.max(1, Math.ceil(x.length / (width - 1))), 0)
@@ -142,7 +142,7 @@ test('it opens at the page of what is picked, goes on from the last to the first
 test('a short pane keeps the row of the open list and gives the list the rest; a tall one keeps all above it', () => {
   const s = pressed(failures(), { list: 'limits' })
   const short = settingsScreen(s, 100, 10).lines.map(l => l.key)
-  assert.equal(short[0], 'limits')
+  assert.deepEqual(short.slice(0, 2), ['tabs', 'limits']) // and the tabs, whose digits act in every state
   assert.ok(settingsScreen(s, 100, 60).lines.some(l => l.key === 'model'))
 })
 

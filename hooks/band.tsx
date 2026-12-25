@@ -8,7 +8,7 @@ import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
 import { changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
-import { listed as listOpen, pressed, refusedOf, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED } from './band/settings'
+import { listed as listOpen, nowOf, pressed, refusedOf, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED } from './band/settings'
 import type { Press } from './band/settings'
 import { closingOf, fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
@@ -66,7 +66,7 @@ const answers = atom({ plugin: 'frame-loop', key: 'answers' } as const, {} as Re
 // call, raises no turn's end hook, so each prompt says it, and the hooks let go what that turn left.
 const turnEnded = atom({ plugin: 'frame-loop', key: 'turnEnded' } as const, 0)
 // The settings pane as the person has it open, their picks kept through a reload of this module.
-const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-6' })
+const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-7' })
 // The blocks this module placed, read by its render at once; and the module's load, so an id is never one placed
 // before a reload, whose row stands still.
 const placedHere = { rows: new Map<string, string[]>(), size_: 0 }
@@ -259,10 +259,10 @@ const shownAgain = async ($: $, drawn = false) => {
   const { open: o, at } = await read($, picker)
   if (o && !o.changed && !o.writing) await refresh($, o, drawn, at)
 }
-// The settings pane opened, or opened again to take the keys back: as wide as the picker may be, and as tall as its
-// longest list open where inline.
+// The settings pane opened, or opened again to take the keys back: its title says which project it is for, and it is as
+// wide as the picker may be, and as tall as its longest list open where inline.
 const settingsPane = async ($: $) => {
-  await $.ui.open({ id: SETTINGS, title: `${LABELS.name} · ${LABELS.reviewer}`, focus: true, closeOnEscape: true, backgroundColor: 'transparent',
+  await $.ui.open({ id: SETTINGS, title: `${LABELS.name} · ${LABELS.reviewer} · ${LABELS.here}`, focus: true, closeOnEscape: true, backgroundColor: 'transparent',
     columns: MAX_WIDTH, rows: settingsRows(await read($, settings), MAX_WIDTH) + 1 }).catch(() => null)
 }
 // /frame-loop settings: who reviews and who could, asked of the Python side as it stands now, in a pane of its own with
@@ -275,11 +275,11 @@ const settingsOpen = async ($: $): Promise<string> => {
   if (!s) return saidOf(ran, 'reviewer')
   await update($, settings, () => s)
   await settingsPane($)
-  return settingsScreen(s).now
+  return nowOf(s)
 }
 // A press in the settings pane, but for Save: what it makes of the pane, and where a list opens or closes, or another
-// page or lens is shown, the ring to the line the keys go to there, once the pane is drawn anew, as the host keeps the
-// ring by its place and what is under it moved.
+// page, tab or recipe is shown, the ring to the line the keys go to there, once the pane is drawn anew, as the host
+// keeps the ring by its place and what is under it moved.
 let settingsDrawn = 0
 const settingsRing = async ($: $, key: string) => {
   const after = settingsDrawn
@@ -295,8 +295,9 @@ const settingsPressed = async ($: $, to: Press, width: number, rows: number) => 
   const was = await read($, settings)
   await update($, settings, held => pressed(held, to))
   const s = await read($, settings)
-  if (s.list === was.list && s.page === was.page && s.of === was.of) return
-  void settingsRing($, settingsScreen(s, width, rows).first).catch(() => undefined)
+  const { first } = settingsScreen(s, width, rows)
+  if (s.list === was.list && s.page === was.page && s.of === was.of && first === settingsScreen(was, width, rows).first) return
+  void settingsRing($, first).catch(() => undefined)
 }
 // Esc with a list open closes that list alone: the pane is opened again, as esc took the keys from it.
 const settingsFolded = async ($: $) => {
@@ -784,6 +785,21 @@ const pieces = ({ Text }: Els, line: ScreenLine, k: number, pad = 0) => {
       bold={x.tone === 'bold' ? true : undefined}>{x.text}</Text>
   ))
 }
+// A bar of tabs, the picker's groups or the settings pane's, each the host's Button, pressed by its digit while the pane
+// holds the keys, with the mark at the one shown; a bar too long for the pane goes on in a row of its own between tabs.
+type BarTab = { key: string; hotkey: string; label: string; lit: boolean; press: () => void }
+const barOf = ({ Box, Button, Text }: Omit<Els, 'Input'>, key: string, tabs: BarTab[], focused: boolean, pad = 0) => (
+  <Box key={key} flexWrap="wrap" paddingLeft={pad}>
+    {tabs.map((t, i) => (
+      <Box key={`at-${t.key}`} flexShrink={0}>
+        <Text key="gap">{`${i ? '  ' : ''}${t.lit ? '' : '  '}`}</Text>
+        {t.lit ? <Text key="mark" color="accent">{LABELS.cursor}</Text> : null}
+        {t.lit ? <Text key="space">{' '}</Text> : null}
+        <Button key={t.key} plain hotkey={focused ? t.hotkey : undefined} onPress={t.press}>{t.label}</Button>
+      </Box>
+    ))}
+  </Box>
+)
 
 // The line under the row they pressed enter on: one Input, held by the keyboard as it opens, whose dim words say what
 // enter does; one row, with the column rule beside it, since the host's field cuts a longer line: words that outgrow
@@ -1180,20 +1196,7 @@ export const register: Register = on => {
       if (line.kind === 'groups' && line.groups) { // the groups, each the host's Button pressed by its digit
         const tabs = line.groups
         for (const t of tabs) keys.push(`group-${t.group}`)
-        drawn.push(
-          <Box key={`l${k}`} flexWrap="wrap" paddingLeft={1}>
-            {tabs.map((t, i) => (
-              <Box key={t.group} flexShrink={0}>
-                <Text key="gap">{`${i ? '  ' : ''}${t.lit ? '' : '  '}`}</Text>
-                {t.lit ? <Text key="mark" color="accent">{LABELS.cursor}</Text> : null}
-                {t.lit ? <Text key="space">{' '}</Text> : null}
-                <Button key={`group-${t.group}`} plain hotkey={sc.focused ? t.hotkey : undefined} onPress={send({ type: 'group', to: t.group })}>
-                  {t.label}
-                </Button>
-              </Box>
-            ))}
-          </Box>,
-        )
+        drawn.push(barOf(els, `l${k}`, tabs.map(t => ({ ...t, key: `group-${t.group}`, press: send({ type: 'group', to: t.group }) })), sc.focused, 1))
         k++
         continue
       }
@@ -1253,8 +1256,8 @@ export const register: Register = on => {
     )
   })
 
-  // The settings pane, a line each as `settingsScreen` gives them: one that can be pressed the host's Button, and a list
-  // the pane's own rows. The host's own list takes every key while the ring is on it, a digit too, and shows a few of
+  // The settings pane, a line each as `settingsScreen` gives them: the tabs by their digits, as the picker's groups are,
+  // one that can be pressed the host's Button, and a list the pane's own rows. The host's own list takes every key while the ring is on it, a digit too, and shows a few of
   // its rows however tall the pane is. A press changes the pane alone, and esc closes it with who reviews as it was.
   on('ui.render', { component: 'Pane', requestId: SETTINGS }, async ($, e) => {
     const s = await read($, settings)
@@ -1262,12 +1265,15 @@ export const register: Register = on => {
     if (!s.lenses.length) return <Box />
     const { bodyColumns: width, scroll: { bodyRows: rows } } = e.props
     const sc = settingsScreen(s, width, rows)
+    const press = (to: Press) => () => void settingsPressed($, to, width, rows)
     settingsDrawn++
     return (
       <Box flexDirection="column" paddingLeft={1}>
-        {sc.lines.map(({ key, text, tone, to }) => to
-          ? <Button key={key} plain={key !== 'save' || undefined} autoFocus={key === sc.first || undefined} onPress={() => void settingsPressed($, to, width, rows)}>{text}</Button>
-          : <Text key={key} bold={tone === 'bold'} dimColor={tone === 'dim'} color={tone === 'warning' ? 'warning' : undefined} wrap="wrap">{text}</Text>)}
+        {sc.lines.map(({ key, text, tone, to, tabs }) => tabs
+          ? barOf({ Box, Button, Text }, key, tabs.map(t => ({ ...t, key: `tab-${t.name}`, press: press({ of: t.name }) })), e.props.isFocused)
+          : to
+          ? <Button key={key} plain={key !== 'save' || undefined} autoFocus={key === sc.first || undefined} onPress={press(to)}>{text}</Button>
+          : <Text key={key} dimColor={tone === 'dim'} color={tone === 'warning' ? 'warning' : undefined} wrap="wrap">{text}</Text>)}
       </Box>
     )
   })

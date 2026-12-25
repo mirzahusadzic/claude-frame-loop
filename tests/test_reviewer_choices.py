@@ -14,7 +14,7 @@ from routed import CLAUDE, FIT, MODEL, TOKEN, Router, priced
 from scene import Scene
 
 from frameloop import __main__ as command
-from frameloop import machine, router, words
+from frameloop import lens, machine, router, words
 
 OWN = ["opus", "sonnet", "fable", None]  # the last is the session's own model
 SERVED = [{"id": name, "training": "endpoint"} for name in (MODEL, CLAUDE)]
@@ -50,7 +50,9 @@ class ReviewerChoicesTests(unittest.TestCase):
 
     def test_the_pane_is_told_what_its_rows_are_called(self):
         said = self.shown(Scene(self))
-        self.assertEqual((said["often"]["asked"], said["limited"], said["recipe"]), ("asked", "limits", "recipe"))
+        self.assertEqual((said["often"]["asked"], said["limited"], said["recipe"]), ("asked", "limits", "recipes"))
+        asks = {name: words.LENS_ASKS[name] for name in (lens.SCOPE, *lens.OFFERED)}
+        self.assertEqual({each["name"]: each["asks"] for each in said["lenses"]}, asks)  # what each tab tells of it
         self.assertEqual([each["asked"] for each in said["limits"]], ["tokens in", "tokens out", "money for a plan"])
 
     def test_only_a_model_whose_price_bounds_a_call_can_be_held_to_money(self):

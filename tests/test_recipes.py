@@ -73,7 +73,7 @@ class RecipesTests(unittest.TestCase):
     def test_the_settings_are_given_them_and_nothing_is_written(self):
         scene = Scene(self)
         _, said = scene.by_hand("reviewer")
-        self.assertEqual((said["recipe"], [each["name"] for each in said["recipes"]]), ("recipe", list(words.RECIPES)))
+        self.assertEqual((said["recipe"], [each["name"] for each in said["recipes"]]), ("recipes", list(words.RECIPES)))
         self.assertEqual(said["recipes"][0]["needs"], "no Astra at the router")  # no router is there
         self.assertFalse((scene.where / machine.REVIEWER).exists())
 

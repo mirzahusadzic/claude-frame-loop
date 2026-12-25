@@ -877,7 +877,7 @@ RECIPES = {
     "economy": "economy · Flash reviews, and every lens goes in its call",
     "release": "pre-release · Astra reviews, and Opus looks once at security and failures, with limits",
 }
-RECIPE = {"asked": "recipe", "lacks": "no {models} at the router"}
+RECIPE = {"asked": "recipes", "lacks": "no {models} at the router"}
 AGAIN_CHARS = 6  # how much of an attempt's id names it to the person
 # One more attempt of a lens's own reviewer, which the person alone gives (once.give).
 AGAIN = {

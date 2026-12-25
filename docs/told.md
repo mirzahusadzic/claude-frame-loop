@@ -646,7 +646,7 @@ sensitive data · Opus reviews, and Astra looks at security once per step
 infrastructure · Astra reviews, and Opus looks at concurrency and failures once per step
 economy · Flash reviews, and every lens goes in its call
 pre-release · Astra reviews, and Opus looks once at security and failures, with limits
-recipe
+recipes
 no {models} at the router
 ````
 

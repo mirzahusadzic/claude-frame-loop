@@ -988,7 +988,7 @@ def reviewer_named() -> int:
     the person's own Claude models, the session's among them, then each their router serves, or `router`, why it serves
     none. `same` is the choice that gives a lens back to whoever reviews the rows, `at` how a model and its effort
     read, `often` the words for how often a lens's own reviewer is asked, `limits` what it may be held to, and
-    `recipes` the arrangements that may be filled in, `recipe` the word for one."""
+    `recipes` the arrangements that may be filled in, `recipe` the word for them."""
     project, refused = _project()
     if refused is not None:
         return _answer({**_named(None), "said": refused}, 1)
@@ -1001,6 +1001,7 @@ def reviewer_named() -> int:
     lenses = [
         {
             "name": name or lens.SCOPE,
+            "asks": words.LENS_ASKS[name or lens.SCOPE],
             **_named(now),
             lens.ONCE: terms.once,
             **terms.kept(),

@@ -28,7 +28,8 @@ export const LABELS = {
   takenOn: 'Approved elsewhere: ', // the lead of a take-on: a plan approved in another tool, nothing asked before
   build: 'I\'d build',
   check: 'Check',
-  // The status words at the right edge, and the marks of the path, the note, the cursor and a list to open or close.
+  // The status words at the right edge, and the marks of the path, the note, the cursor, a list to
+  // open or close, and a lens that has a reviewer of its own.
   review: 'Review',
   yes: 'Yes', // in small letters beside its key, as No is
   no: 'No', // a row the person said no to, with n: OK then sends it back as their change
@@ -36,6 +37,7 @@ export const LABELS = {
   cursor: '❯',
   unfolds: '▾',
   folds: '▴',
+  own: '•',
   down: ' → ',
   ok: 'OK, build it',
   okDecline: 'OK, send back the rows marked no',
@@ -171,8 +173,8 @@ export const LABELS = {
   cannotRun: 'could not run',
   exitCode: 'exit code',
   command: 'The frame here and its tension; on or off switches the check, settings picks who reviews',
-  // The settings pane: who reviews now, as the Python side says it, and for where; its rows, the model, how hard it
-  // thinks and its limits; and Save, before which nothing changes.
+  // The settings pane: who reviews now, as the Python side says it, and for where; its rows, the model and how hard it
+  // thinks; and Save, before which nothing changes.
   here: 'in this project alone',
   reviewer: 'reviewer',
   thinks: 'thinks',
