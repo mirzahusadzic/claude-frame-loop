@@ -133,6 +133,7 @@ def facts() -> dict:
             f"a value of {shortest()} characters or more that holds a digit",
             f"told the last {work.TAIL_LINES} lines of a command that failed",
             f"cannot be had within {WORDS[machine.LOCK_SECONDS]} seconds",
+            f"waits longer, up to {'a minute' if machine.PATIENT_SECONDS == 60 else machine.PATIENT_SECONDS}",
         ],
         "docs/words.md": [],
         "docs/working.md": [f"larger than {work.TEXT_BYTES // KB} KiB"],

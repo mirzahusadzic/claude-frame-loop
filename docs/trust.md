@@ -196,11 +196,13 @@ Two promises hold how frame-loop itself behaves in your session, whatever the wo
 - <a id="n40"></a>**A hook never breaks your session.** A hook that fails says one sentence, «frame-loop: hook · failed
   (…) · nothing checked», and Claude goes on. The brackets hold what your system said, and of which file where it named
   one.
+- **It notes where it broke,** in the log of your project's folder under `~/.frame/loop/claude/`. The note names the
+  place in frame-loop's own code, and holds nothing of your project.
 - **Git that fails** is told as «frame-loop: Git · failed (…) · nothing checked», with Git's own last line in the
   brackets. You read it once while it lasts, and again at the end of any turn in which a step was declared done.
 - **Where it stands aside.** Outside a git repository, or where git cannot run, frame-loop stands aside and says so. In
   its own folders, where the reviewer runs, every hook stands aside.
-- **Never waiting on its lock.** Where the watch's lock cannot be had within two seconds, the event says it was not
-  watched rather than waiting.
+- **Never long on its lock.** Where the watch's lock cannot be had within two seconds, the event says it was not
+  watched rather than waiting. Only the check behind your prompt waits longer, up to a minute.
 - **Your permission prompt, for its marker alone.** frame-loop answers the host's permission prompt for its own marker
   line, `: frame-loop carries` or `done` with plain words, and for nothing else; any other call asks you as before.
