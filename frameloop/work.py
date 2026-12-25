@@ -1410,8 +1410,9 @@ def mark(
         },
         sort_keys=True,
     )
+    # given on its input, as a turn that changed thousands of files says more than one argument may hold
     return _must(
-        git(project, "commit-tree", tree, *(["-p", parent] if known else []), "-m", said, more=objects)
+        git(project, "commit-tree", tree, *(["-p", parent] if known else []), more=objects, given=f"{said}\n")
     ).strip()
 
 

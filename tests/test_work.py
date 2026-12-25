@@ -288,6 +288,16 @@ class SnapshotTests(unittest.TestCase):
             with self.assertRaises(work.GitFailed):
                 work.blank(scene.project, scene.where, tree, ["shop.py"])
 
+    def test_a_turn_that_changed_thousands_of_files_is_kept_whole(self):
+        scene = Scene(self)
+        scene.write("shop.py", "made up\n")
+        scene.hook("UserPromptSubmit", prompt="Made up.")
+        tree = work.chain(scene.project, scene.where).snaps[-1].tree
+        owners = {f"made/{n}-{'x' * 200}.py": work.UNREAD for n in range(6000)}  # past what one argument may hold
+        commit = work.mark(scene.project, scene.where, tree, "turn", scene.session, owners=owners)
+        said = json.loads(scene.snapped("log", "-1", "--format=%s", commit))
+        self.assertEqual((said["kind"], said["owners"]), ("turn", owners))
+
     def test_a_chain_whose_log_has_no_answer_is_lost(self):
         scene = Scene(self)
         scene.write("shop.py", "made up\n")
