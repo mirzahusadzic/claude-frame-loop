@@ -92,7 +92,7 @@ def spans(project: Path, where: Path, held: work.Chain, cid: str) -> list[Span]:
             continue
         while runs and runs[-1][0] >= at:
             runs.pop()
-        if runs and held.snaps[runs[-1][1]].tree == held.snaps[at].tree:
+        if runs and (at < runs[-1][1] or held.snaps[runs[-1][1]].tree == held.snaps[at].tree):
             runs[-1] = (runs[-1][0], n)
         else:
             runs.append((at, n))

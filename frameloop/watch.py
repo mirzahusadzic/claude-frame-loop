@@ -516,6 +516,29 @@ def since(where: Path, session: str, call: str, tools) -> Optional[float]:
     return min(each["at"] for each in newest.values() if each.get("tool") in tools)
 
 
+def begun(where: Path, moment: float) -> int:
+    """The number of the first entry kept at a moment or after it: a row logged since holds it, or a later one."""
+    held, how = _read(where)
+    numbers = _numbers(held) if how == "ok" else []
+    return next((n for n in numbers if held["chain"][str(n)].get("at", 0) >= moment), numbers[-1] + 1 if numbers else 0)
+
+
+def elsewhere(where: Path, session: str, tools) -> Optional[float]:
+    """When the oldest call of these tools began that another session has out; None where none has."""
+    held, how = _read(where)
+    out = [each for each in held["calls"].values() if each.get("tool") in tools] if how == "ok" else []
+    return min((each["at"] for each in out if each.get("session") not in (session, None)), default=None)
+
+
+def left(where: Path) -> set:
+    """The sessions that ended, by the newest entry of each."""
+    held, how = _read(where)
+    newest: dict = {}
+    for n in _numbers(held) if how == "ok" else ():
+        newest[held["chain"][str(n)].get("session")] = held["chain"][str(n)].get("event")
+    return {session for session, event in newest.items() if event == "SessionEnd"}
+
+
 def out(where: Path) -> list[str]:
     """The tools of the calls out on this machine, of any session: the person's own hand writes nothing while one is."""
     held, how = _read(where)
@@ -659,8 +682,14 @@ def request_boundary(where: Path) -> Optional[int]:
 
 def after(row: dict, boundary: Optional[int]) -> bool:
     """Whether a recorded row was written after the watch entry numbered `boundary`; all are, where none is kept."""
+    at = number(row)
+    return boundary is None or (at is not None and at > boundary)
+
+
+def number(row: dict) -> Optional[int]:
+    """The number of the watch's newest entry as a row was logged; None where it holds none."""
     anchor = row.get("watch")
-    return boundary is None or (isinstance(anchor, dict) and type(anchor.get("n")) is int and anchor["n"] > boundary)
+    return anchor["n"] if isinstance(anchor, dict) and type(anchor.get("n")) is int else None
 
 
 def anchor_of(held: dict) -> dict:

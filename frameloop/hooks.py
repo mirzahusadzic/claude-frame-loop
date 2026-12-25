@@ -32,7 +32,7 @@ class _Later:
 
 hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piece", "recoil"))
 proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("steps"), _Later("once")
-running = _Later("now")  # `now` is a snapshot's tree id here
+running, beside = _Later("now"), _Later("beside")  # `now` is a snapshot's tree id here
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
@@ -551,8 +551,9 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
     snapshots, the work as it was but for what the session's calls out changed themselves, and as it is
     (`work.by_calls`), a call that failed too; what another hand changed meanwhile is so no piece's, and is told at
     the turn's end. Under a carry that began with a split step's lines still in the work, each call's work is kept too,
-    with nothing told, so what is set aside there is known as made again. Nothing for a call that changes nothing,
-    with no plan, or where no snapshot can be had."""
+    with nothing told, so what is set aside there is known as made again; and so it is while another session is at work
+    here (`beside.others`), with the work as it was before what the call changed, so neither takes the other's. Nothing
+    for a call that changes nothing, with no plan, or where no snapshot can be had."""
     if event["hook_event_name"] not in ("PostToolUse", "PostToolUseFailure") or event.get("tool_name") not in EDITS:
         return []
     root, filed = claims.load(project).frames.get(""), approval.read(where)
@@ -569,23 +570,37 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
     if not planned or not mine:
         return []
     carry = piece.last_carry(rows, session)  # this turn's, or one an earlier turn left standing
-    if carry is not None and not carry.get("split"):
+    others = beside.others(where, rows, session)
+    if carry is not None and not carry.get("split") and not others:
         return []
-    since = watch.since(where, session, _call(event), EDITS) if carry is None else None
-    was = mine[-1]["tree"]
+    since = watch.since(where, session, _call(event), EDITS)
+    was, own, kept = mine[-1]["tree"], [], {}
     try:
         now = work.snapshot(project, where)
-        paths = work.changed(project, where, was, now)
-        own = work.by_calls(project, where, since, was, now, paths) if since is not None else []
-        others = [path for path in paths if path not in own]
-        there = work.entries(project, where, now, others)
-        start = work.rewritten(project, where, was, {path: there.get(path) for path in others}) if own else None
+        if since is not None and others:
+            own, kept = beside.own_change(project, where, rows, since, now, _file_named(event, project))
+        elif since is not None and carry is None:
+            own, kept = beside.own_change(project, where, mine[-1:], since, now, None)
     except (work.Filters, work.GitFailed, OSError):
         return []
-    if paths:
-        kept = {"event": "stray", "session": session, "tree": now, **({"from": start} if own else {})}
-        watch.kept(where, (), rows=(kept,))
-    return [words.strayed(own)] if own else []
+    if own or now != was:
+        if own and carry is None:  # the piece named next takes it in
+            kept = {"from": kept["before"], "begun": kept["begun"]}
+        watch.kept(where, (), rows=({"event": "stray", "session": session, "tree": now, **kept},))
+    return [words.strayed(own)] if own and carry is None else []
+
+
+def _file_named(event: dict, project: Path) -> Optional[str]:
+    """The file a call names as the one it writes, from the top of the project; None for a call that names none, as a
+    shell call does, or one outside the project."""
+    given = event.get("tool_input") if isinstance(event.get("tool_input"), dict) else {}
+    named = given.get("file_path") or given.get("notebook_path")
+    if not isinstance(named, str):
+        return None
+    try:
+        return Path(os.path.realpath(named)).relative_to(os.path.realpath(project)).as_posix()
+    except ValueError:
+        return None
 
 
 def stop(event: dict, project: Path) -> tuple:
@@ -667,7 +682,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     deadline = time.monotonic() + STOP_SECONDS  # from the hook's start, so the snapshot's time counts too
     started = time.time()  # the band tells each run of this turn's end from here, one clock for the person
     looked, lines = _look(where, project, event)
-    now = work.snapshot(project, where)
+    now, out = work.snapshot(project, where), watch.elsewhere(where, session, EDITS)
     said, seen, aside, owed, failure, failed = words.failed("unfinished"), None, [], None, None, []
     told_before = _standing(where, session)  # standing faults the person was told at this session's last turn's end
     standing = told_before  # what stands at this turn's end, as its row keeps it for the next
@@ -715,10 +730,13 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             """What this turn's commands run by, read from `held`: its owners, each done piece's address and each moved
             piece's unchanged address, and the results those addresses already hold. A done piece whose work stood at
             the last done's tree has that done's address, even where the other turn's own ownership no longer shows it:
-            the same work has not moved, so its commands need not run again."""
+            the same work has not moved, so its commands need not run again. And the change this turn's end tells of."""
             owners, strayed = (
-                piece.turn_owners(project, where, held, rows, session, now, seen.tree) if _pieced(seen) else (None, ())
+                piece.turn_owners(project, where, held, rows, session, now, seen.tree, out)
+                if _pieced(seen)
+                else (None, ())
             )
+            told = _with_meanwhile(project, where, held, began, now, changed, owners)
             addresses = piece.done_addresses(project, where, seen.tree, held, finished, began, now, owners)
             taken_in = {} if owners is None else owners.adopted
             for (place, cid), said in finished.items():  # a concurrent done's own turn hid this turn's ownership
@@ -730,9 +748,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 if there.get(cid) == done[1]:
                     addresses[cid] = done[1]
             again = (
-                piece.unmoved(project, where, seen.tree, held, changed, now, owners, finished, seen.sets)
-                if owners
-                else {}
+                piece.unmoved(project, where, seen.tree, held, told, now, owners, finished, seen.sets) if owners else {}
             )
             # a piece moved by its tests alone, or whose every row the person closed, stands where its done left it: its
             # commands run there again
@@ -746,7 +762,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                     owners,
                     finished,
                     {cid for _, cid in mine},
-                    changed,
+                    told,
                     seen.sets,
                     frozenset(seen.ticks),
                 )
@@ -762,9 +778,9 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             }
             # a command mended since its piece's done runs where that piece's work still stands, with no done again
             mended = piece.mended(project, where, seen.tree, held, now, set(addresses) | set(again), seen.sets)
-            return owners, strayed, addresses, again, rerun, mended, tested
+            return owners, strayed, addresses, again, rerun, mended, tested, told
 
-        owners, strayed, addresses, again, rerun, mended, tested = commands_at(held)
+        owners, strayed, addresses, again, rerun, mended, tested, changed = commands_at(held)
 
         def ticked(digest: str) -> bool:  # each command's tick as approved.json holds it at that moment
             return digest in trust.ticks and digest in approval.approved(where)
@@ -775,7 +791,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             until = _commanding(one, where, deadline)
             if until:  # decide again from what the turn before us kept, not what stood before we waited
                 held = work.chain(project, where)
-                owners, strayed, addresses, again, rerun, mended, tested = commands_at(held)
+                owners, strayed, addresses, again, rerun, mended, tested, changed = commands_at(held)
             kept = piece.kept(held)  # what one that held the lock kept
             due = hold.due(seen.tree, {**mended, **again, **addresses}, kept - rerun, seen.sets)
             runs = hold.to_run(due) if until else 0  # where any will run, the band says how many while they do
@@ -897,8 +913,9 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         # to it that it read now and that did not pass, or a path rule it broke; a carry is no act, said now or left
         # standing, or every turn after it would hold the next one open again
         acted = bool(ours or finished or rules_broke or _owed_miss(rows, session, block, seen))
-        undeclared = _undeclared(seen, ours, mine, finished, strayed)
-        prior = prior if _pieced(seen) and not _all_apart(seen) else []
+        theirs = getattr(owners, "beside", frozenset())  # what only other sessions at work changed, theirs to tell
+        undeclared = _undeclared(seen, ours, mine, finished, strayed, theirs)
+        prior = [path for path in prior if path not in theirs] if _pieced(seen) and not _all_apart(seen) else []
         if changed and (seen.tree.frames or seen.sets or seen.tree.faults):
             checks = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets, ruled), *done_checks]
             holds = _held_rows(seen, checks)
@@ -1856,13 +1873,14 @@ def _carried_before(rows: list, session: str) -> dict:
     return {(found[-1].get("place"), claim): found[-1].get("words")} if claim is not None and found else {}
 
 
-def _undeclared(seen: Seen, ours: list[str], mine: dict, finished: dict, strayed) -> list[str]:
+def _undeclared(seen: Seen, ours: list[str], mine: dict, finished: dict, strayed, theirs) -> list[str]:
     """The paths of this turn's own change in a root of pieces that it changed while no piece was carried, so that
     their work is no piece's: all of it where the turn declared no piece, else each a stretch outside every window
-    changed (`piece.turn_owners`). Told at the turn's end, to the person and the session alike."""
+    changed (`piece.turn_owners`); but none of `theirs`, which only other sessions at work changed and which they tell.
+    Told at the turn's end, to the person and the session alike."""
     if not _pieced(seen) or _all_apart(seen):
         return []
-    return list(ours) if not mine and not finished else [path for path in ours if path in strayed]
+    return [path for path in ours if path not in theirs and (path in strayed or not (mine or finished))]
 
 
 def _turned(
@@ -1877,6 +1895,18 @@ def _turned(
         return list(changed), []
     ours = set(work.changed(project, where, held.snaps[at].tree, now))
     return [path for path in changed if path in ours], [path for path in changed if path not in ours]
+
+
+def _with_meanwhile(
+    project: Path, where: Path, held: work.Chain, began: Optional[str], now: str, changed: list[str], owners
+) -> list[str]:
+    """The change a turn's end tells of: `changed`, since the last turn's end, and where that was another session's,
+    inside this turn, what this turn changed before it too, but what only other sessions changed (`Owners.beside`)."""
+    at = held.index(began)
+    if owners is None or at is None or all(snap.kind != "turn" for snap in held.snaps[at + 1 :]):
+        return changed
+    mine = work.changed(project, where, held.snaps[at].tree, now)
+    return sorted({*changed, *(path for path in mine if path not in owners.beside)})
 
 
 def _holes(seen: Seen) -> list:

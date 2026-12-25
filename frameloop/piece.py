@@ -5,17 +5,19 @@ here calls a model; git is asked through work, on the hooks' own snapshots."""
 from __future__ import annotations
 
 import difflib
+import functools
 import json
 from pathlib import Path
 from typing import Optional
 
-from frameloop import claims, intent, ledger, machine, recoil, watch, words, work
+from frameloop import beside, claims, intent, ledger, machine, recoil, watch, words, work
 
 UNSAID = "?"  # the owner of a line changed outside every piece's window: outside the plan, no piece's for good
 # Before a plan's id, in owners an earlier release kept: a line changed while none of that plan's pieces was carried,
 # then waiting for the next piece carried. No piece takes such a line now; it is no piece's, as UNSAID is. What waits
 # now is kept by the log's rows (`waiting`).
 PENDING = "+"
+BESIDE = PENDING + UNSAID  # the owner of a line a call of another session changed, its turn beside this one's
 
 
 def _nobody(tag) -> bool:
@@ -85,6 +87,7 @@ class Owners(dict):
     windows: tuple = ()  # each window since the turn's end that kept them, as (whose, the tree it left)
     taken: dict = {}  # by path, each stretch taken out and not back, as a work.Cut
     adopted: dict = {}  # the piece that took in an earlier turn's edits, with the commit they began at
+    beside: frozenset = frozenset()  # the paths only other sessions at work changed meanwhile, which they tell
 
     def took(self, cid: str, path: str) -> list:
         """The digest of each stretch the piece's windows took out of a path and put nothing in the place of."""
@@ -431,7 +434,9 @@ def _owned_at(project: Path, where: Path, held: work.Chain, cid: str):
         yield snap.tree, _read(snap)
         if not any(whose == cid for whose, _ in snap.windows or ()):
             continue
-        tree, owners = _kept_owners(held, walked_from(held, n) if snap.adopted else n)
+        began = walked_from(held, n)
+        beside_it = _ended_since(held, began, n, snap.session) is not None  # another session's turn ended inside it
+        tree, owners = _kept_owners(held, began + beside_it if snap.adopted or beside_it else n)
         found = []
         for whose, after in snap.windows:
             owners = _follow(project, where, owners, tree, after, whose)
@@ -559,9 +564,9 @@ def _writer(closer: Optional[str], owner: Optional[str], text: list) -> Optional
 
 def _windows(held: work.Chain, at: int, n: int, mine: frozenset) -> Optional[list]:
     """The windows of the turns of the pieces `mine` from snapshot `at` to snapshot n, in order, each (whose, the tree
-    it left); None where a turn's end that changed anything kept none, or they do not lead to it. A turn that took in
-    an earlier one's edits walked every window since that one began again, whosever, so none kept between the two is
-    among them."""
+    it left); None where a turn's end that changed anything kept none, or they do not lead to it, as of two sessions'
+    turns at once, each walked from before the other's end. A turn that took in an earlier one's edits walked every
+    window since that one began again, whosever, so none kept between the two is among them."""
     found: list = []
     for k in sorted({k for cid in mine for k in turns(held, cid) if at < k <= n}):
         began = walked_from(held, k)
@@ -570,6 +575,8 @@ def _windows(held: work.Chain, at: int, n: int, mine: frozenset) -> Optional[lis
                 continue  # it changed nothing, as one that says done again
             return None
         since = began if held.snaps[k].adopted else k
+        if found and since == k and began is not None and began < found[-1][0]:
+            return None
         found = [(j, each) for j, each in found if since is None or j <= since]
         found += [(k, each) for each in held.snaps[k].windows]
     return [each for _, each in found] if found and found[-1][1][1] == held.snaps[n].tree else None
@@ -1072,6 +1079,7 @@ def turn_owners(
     session: str,
     now: str,
     stands: Optional[claims.Tree] = None,
+    out: Optional[float] = None,
 ) -> tuple:
     """The owner of each line of the work as this turn's end leaves it: from the owners the last turn's end kept,
     each stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries`
@@ -1083,34 +1091,94 @@ def turn_owners(
     keeps with the piece; what else changed then, as by another hand, is UNSAID: no piece takes a line it did not
     carry or make. In the plans as they stand, `stands`, a line of a step split off is the piece's that made it again
     (`_less`). A marker bounds a window by the snapshot it kept (`hooks._window`).
+    What other sessions at work changed meanwhile is no change of this one's (`beside.parted`), a call of one still out
+    since `out` among it; and where a turn of theirs ended inside this one, the work is followed from before this
+    one's, and each line that end left a piece stays that piece's (`_settled`).
     With them the windows walked (`Owners`), and each path that still holds work no piece took: work outside the
     plan."""
     boundary = watch.request_boundary(where)
     last, upto, adopted = _taken_up(held, rows, session, boundary, machine.turn_start(rows, session))
-    tree, owners = _kept_owners(held, upto)
-    if tree is None:
-        return Owners(), frozenset()
-    strayed: set = set()
-    mine = [row for row in rows[last + 1 :] if row.get("session") == session and isinstance(row.get("tree"), str)]
+    strayed, earlier = set(), set()
+    walked = [row for row in rows[last + 1 :] if isinstance(row.get("tree"), str)]
+    mine = [row for row in walked if row.get("session") == session]
     markers = [row for row in mine if row.get("event") == "marker"]
     found = [row for row in (mine[: mine.index(markers[0])] if markers else mine) if row.get("event") == "prompt"]
     current = [row for row in found if watch.after(row, boundary)]
     start = (found if boundary is None else current)[:1]
+    since = held.index((start or found)[0].get("commit")) if found else None
+    ended = _ended_since(held, since, upto, session)  # another session's turn, inside this one
+    tree, owners = _kept_owners(held, upto if ended is None else since + 1)
+    if tree is None:
+        return Owners(), frozenset()
     base = start[0]["tree"] if start else _approved_base(rows, boundary)
     if base is not None:  # what changed before the turn's prompt, or the approval where none follows it, is no turn's
         owners, paths = _followed(project, where, owners, tree, base, UNSAID)
-        strayed |= set(paths)
+        # those of another session at work as this turn began are for its own turn's end to tell
+        busy = start and beside.at_work(rows[: rows.index(start[0])]) - {session} - watch.left(where)
+        earlier |= set(paths) if busy else set()
+        strayed |= set() if busy else set(paths)
         tree = base
-    mine = mine[mine.index(start[0]) + 1 :] if start else mine
+    walked = walked[walked.index(start[0]) + 1 :] if start else walked
+    first = watch.number(start[0]) if start else boundary
+    parted = beside.parted(project, where, rows, walked, session, tree, now, out, first)
+    less = beside.held_at(project, where, tree, parted.alone)
+    owners, tree = _followed(project, where, owners, tree, less, BESIDE)[0], less
     gone = dropped(project, owners, stands) if stands is not None else frozenset()
-    for owner, after, over in _stretches(mine, carried_on(rows[: last + 1], session) or UNSAID, boundary, tree, now):
+    carried = carried_on(rows[: last + 1], session) or UNSAID
+    shared = functools.partial(beside.held_at, project, where)
+    for owner, after, over in _stretches(parted.rows, session, carried, boundary, tree, now, shared):
         less = _less(project, where, owners, tree, over, gone) if gone and not _nobody(owner) else tree
         for left in dict.fromkeys((less, after)):
             owners, paths = _followed(project, where, owners, tree, left, owner)
-            strayed |= set(paths) if _nobody(owner) else set()
+            strayed |= set(paths) if owner == UNSAID else set()
             tree = left
-    owners.adopted = adopted
-    return owners, frozenset(path for path in strayed if outside(owners, path))
+    if ended is not None:
+        owners = _settled(project, where, owners, held.snaps[ended], now, gone)
+    owners.adopted, owners.beside = adopted, frozenset((parted.alone.keys() | earlier) - strayed - parted.left)
+    told = parted.left | {path for path in strayed if not _theirs(owners.get(path))}
+    return owners, frozenset(path for path in told if outside(owners, path))
+
+
+def _theirs(tags) -> bool:
+    """Whether what no piece took of a path is another session's alone, for it to tell."""
+    return isinstance(tags, list) and BESIDE in tags and not any(tag != BESIDE and _nobody(tag) for tag in tags)
+
+
+def _ended_since(held: work.Chain, since: Optional[int], upto: int, session: str) -> Optional[int]:
+    """Where in the chain the newest turn of another session ended that kept its owners, inside the turn that began at
+    snapshot `since`; None where none did, or where this one began is not known."""
+    ends = [
+        n
+        for n, snap in enumerate(held.snaps[:upto])
+        if since is not None and n > since and snap.kind == "turn" and snap.owners is not None
+    ]
+    return ends[-1] if ends and held.snaps[ends[-1]].session != session else None
+
+
+def _settled(project: Path, where: Path, owners: Owners, snap, now: str, gone: frozenset) -> Owners:
+    """The owners this turn's own windows give, with what another session's turn that ended inside it, at `snap`, had
+    settled: each line and each file held whole that it left a piece, and that stands yet, is still that piece's, and
+    so is what it took out; but none of a step a split took out since."""
+
+    def settled(tag) -> bool:
+        return tag is not None and tag not in gone and not _nobody(tag)
+
+    kept = _follow(project, where, _read(snap), snap.tree, now, UNSAID)
+    for path, tags in kept.items():
+        ours = owners.get(path)
+        if isinstance(tags, work.Whole):
+            left = {**dict(tags.left), **dict(ours.left if isinstance(ours, work.Whole) else ())}
+            by = tags.by if settled(tags.by) or not isinstance(ours, work.Whole) else ours.by
+            owners[path] = work.Whole(by, tuple(sorted(left.items())))
+        elif isinstance(ours, list) and tags != work.UNREAD and len(ours) == len(tags):
+            owners[path] = [tag if settled(tag) else own for tag, own in zip(tags, ours)]
+        elif ours is None:
+            owners[path] = tags
+    for path, cuts in kept.taken.items():
+        known = {cut[2:7] for cut in owners.taken.get(path, ())}
+        more = [cut for cut in cuts if settled(cut.by) and cut[2:7] not in known]
+        owners.taken[path] = tuple(sorted([*owners.taken.get(path, ()), *more], key=lambda each: each.first))
+    return owners
 
 
 def _less(project: Path, where: Path, owners: Owners, tree: str, over: tuple, gone: frozenset) -> str:
@@ -1151,11 +1219,12 @@ def _missing(old: list, new: list) -> set:
     return {first + n for kind, i1, i2, _, _ in change if kind != "equal" for n in range(i1, i2)}
 
 
-def _stretches(mine: list, owner: str, boundary: Optional[int], tree: str, now: str) -> list:
+def _stretches(rows: list, session: str, owner: str, boundary: Optional[int], tree: str, now: str, shared) -> list:
     """The stretches of the work from `tree` to `now` by a session's rows, each (whose, the tree it left, the trees it
     went over). A piece's runs from its `carries` to the next marker, `owner`'s until the first. What the session's own
     calls changed while none was carried is the next piece's named (`_named_next`), and the rest UNSAID. Two in a row
-    of one piece are one, so what it put away and brought back is no change."""
+    of one piece are one, so what it put away and brought back is no change. A path another session at work changed too
+    is followed by each call that changed it, as its row keeps it `shared`, the other's change BESIDE."""
     found: list = []
 
     def until(after: str, whose: str) -> None:
@@ -1167,17 +1236,29 @@ def _stretches(mine: list, owner: str, boundary: Optional[int], tree: str, now: 
             over = (*before, left)
         found.append((whose, after, over))
 
-    for n, row in enumerate(mine):
+    for n, row in enumerate(rows):
+        own = row.get("session") == session
+        for files, whose in zip(row.get("shared", ()), (BESIDE, owner) if own else (owner, BESIDE)):
+            until(shared(found[-1][1] if found else tree, files), whose)
+        if not own:
+            continue
         if row.get("event") == "marker":
             until(row["tree"], owner)
             owner = row.get("claim") if row.get("verb") == "carries" else UNSAID
-        elif owner == UNSAID and isinstance(row.get("from"), str) and watch.after(row, boundary):
+        elif owner == UNSAID and isinstance(row.get("from"), str) and _still_named(row, rows[n + 1 :], boundary):
             until(row["from"], UNSAID)  # another hand's, before the call that made the rest
-            until(row["tree"], _named_next(mine[n + 1 :]))
+            until(row["tree"], _named_next([each for each in rows[n + 1 :] if each.get("session") == session]))
         elif owner != UNSAID and row.get("event") == "stray":
             until(row["tree"], owner)
     until(now, owner)
     return found
+
+
+def _still_named(row: dict, rows: list, boundary: Optional[int]) -> bool:
+    """Whether the marker that comes next among a session's `rows` takes in what a call before it changed: no plan was
+    approved between the two, as one another session proposed."""
+    marks = [each for each in rows if _marks(each, row.get("session"))]
+    return watch.after(row, boundary) or bool(marks and not watch.after(marks[0], boundary))
 
 
 def _named_next(rows: list) -> str:
