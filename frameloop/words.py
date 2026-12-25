@@ -122,7 +122,7 @@ RESULT_UNKNOWN = "unknown · record changed by another hand"
 RESULT_WHY = "{state} · {why}"  # a result and why, inside a fault line
 READY = "ready"
 UNCOVERED_HERE = "ready · files outside the plan ({paths})"
-MORE_LINES = "frame-loop: {n} lines more · hooks/hand.sh status"
+MORE_LINES = "frame-loop: {n} line{s} more · hooks/hand.sh status"
 PROPOSE = (
     "frame-loop · propose: mcp__frame-loop__propose · the ledger in one call, or a title alone for the prompt that "
     "lays it out · a fault comes back with that prompt · the picker opens at once in a pane of its own, with nothing "
@@ -263,7 +263,7 @@ LINGERS = "frame-loop: check «{words}» · ended · process left running"
 TOUCHED = "frame-loop: check «{words}» · touched {paths}"
 UNTICKED = "frame-loop: checks · {n} not approved · not run"
 UNCOVERED = "files outside the plan ({paths})"
-HIDDEN_CHANGED = "frame-loop: turn · {n} hidden files changed · not read"
+HIDDEN_CHANGED = "frame-loop: turn · {n} hidden file{s} changed · not read"
 # Files nobody can read, which stop nothing else, with what to do; and why a step such a file is of is not read.
 SHUT = "frame-loop: {files} · unreadable · make it readable, or have Git ignore it"
 SHUT_WHY = "a file of it is unreadable"
@@ -1356,7 +1356,7 @@ def projects_here(n: int, file: str) -> str:
 
 
 def more_lines(n: int) -> str:
-    return MORE_LINES.format(n=n)
+    return _many(n, MORE_LINES).format(n=n)
 
 
 def hold(hold: dict, persons: bool) -> str:
@@ -1446,7 +1446,7 @@ def not_read(why: str, n: int) -> str:
 def hidden_changed(n: int) -> str:
     """How many changed files were hidden under a rule the repository does not keep, and that their content was not
     read."""
-    return HIDDEN_CHANGED.format(n=n)
+    return _many(n, HIDDEN_CHANGED).format(n=n)
 
 
 def cannot_read(files: tuple) -> str:

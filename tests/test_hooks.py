@@ -108,7 +108,7 @@ class StartBoundTests(unittest.TestCase):
 
 
 def unmade_pattern(template):
-    return "^" + template.replace("{n}", r"\d+") + "$"
+    return "^" + template.replace("{n}", r"\d+").replace("{s}", "s?") + "$"
 
 
 class StartedTests(unittest.TestCase):

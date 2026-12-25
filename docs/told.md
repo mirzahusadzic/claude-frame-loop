@@ -33,7 +33,7 @@ unknown · record changed by another hand
   and {n} more
 ready
 ready · files outside the plan ({paths})
-frame-loop: {n} lines more · hooks/hand.sh status
+frame-loop: {n} line{s} more · hooks/hand.sh status
 {asked}
 
 Lay everything you propose or find on these.
@@ -165,7 +165,7 @@ frame-loop: check «{words}» · ended · process left running
 frame-loop: check «{words}» · touched {paths}
 frame-loop: checks · {n} not approved · not run
 files outside the plan ({paths})
-frame-loop: turn · {n} hidden files changed · not read
+frame-loop: turn · {n} hidden file{s} changed · not read
 frame-loop: no work changed
 frame-loop: check «{words}» · {result} at its last run
 of {n} the change touches, {counts}
