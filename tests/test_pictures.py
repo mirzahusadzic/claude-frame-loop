@@ -1,11 +1,13 @@
 """The README's two pictures, a recording of a real plan and a still of the settings: where they stand, what they weigh,
-and the tool's own words they show, so that a picture the tool has moved on from is noticed."""
+and the tool's own words they show, so that a picture the tool has moved on from is noticed. And the icon."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import math
 import re
 import unittest
 from pathlib import Path
+from xml.etree import ElementTree
 
 from frameloop import lens, words
 
@@ -100,6 +102,42 @@ class SettingsTests(unittest.TestCase):
         held = (IMAGES / "settings.png").read_bytes()
         self.assertTrue(held.startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertLess(len(held), STILL_BYTES)
+
+
+class IconTests(unittest.TestCase):
+    """The icon is the name drawn: a frame and a loop, two links that hold each other."""
+
+    GROUND, FRAME, LOOP = "#311420", "#ffa19c", "#b2f3cc"
+
+    def setUp(self):
+        self.ground, *self.drawn = ElementTree.parse(ROOT / "assets" / "icon.svg").getroot()
+
+    def number(self, shape, *names: str) -> list:
+        return [float(shape.get(name)) for name in names]
+
+    def test_it_is_a_square_and_a_ring_and_nothing_else(self):
+        self.assertEqual(self.ground.get("fill"), self.GROUND)
+        kinds = [(shape.tag.rpartition("}")[2], shape.get("stroke")) for shape in self.drawn]
+        ring, side = ("circle", self.LOOP), ("path", self.FRAME)
+        # Each is cut free of what lies under it by a wider line in the colour of the ground.
+        self.assertEqual(kinds, [("rect", self.FRAME), ("circle", self.GROUND), ring, ("path", self.GROUND), side])
+
+    def test_each_passes_over_the_other_once(self):
+        frame, _, ring, _, side = self.drawn
+        x, y, wide, high = self.number(frame, "x", "y", "width", "height")
+        cx, cy, r = self.number(ring, "cx", "cy", "r")
+        right, foot = x + wide, y + high
+        self.assertLess(math.hypot(right - cx, foot - cy), r)  # the square's corner is in the ring, so they cross twice
+        over = cy - math.sqrt(r**2 - (right - cx) ** 2)  # where the ring meets the square's right side
+        at, top, end = map(float, re.fullmatch(r"M([\d.]+) ([\d.]+)V([\d.]+)", side.get("d")).groups())
+        self.assertEqual(at, right)  # and that side, drawn last, lies over it there, and nowhere else
+        self.assertTrue(y < top < over < end < foot)
+
+    def test_it_stands_in_the_middle_of_its_ground(self):
+        frame, _, ring, _, _ = self.drawn
+        (side,), (across, down) = self.number(self.ground, "width"), self.number(ring, "cx", "cy")
+        for start, end in zip(self.number(frame, "x", "y"), (across, down)):
+            self.assertEqual(start, side - end - float(ring.get("r")))  # as far from one edge as from the other
 
 
 class WordsTests(unittest.TestCase):
