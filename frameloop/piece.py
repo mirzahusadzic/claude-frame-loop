@@ -1047,10 +1047,11 @@ def waiting(rows: list, session: str, boundary: Optional[int], claim: Optional[s
 
 
 def _taken_up(held: work.Chain, rows: list, session: str, boundary: Optional[int], last: int) -> tuple:
-    """From where the turn's lines are followed: the index in `rows` of the turn's end before them, and where the chain
-    ends for them. Where the first piece the turn names takes in an earlier turn's edits (`waiting`), and all that
-    ended since is the session's own, they are that turn's, with the piece and that turn's prompt in the chain."""
-    own = last, len(held.snaps), {}
+    """From where the turn's lines are followed: the index in `rows` of the turn's end before them, how many of `rows`
+    tell where they began, and where the chain ends for them. Where the first piece the turn names takes in an earlier
+    turn's edits (`waiting`), and all that ended since is the session's own, they are that turn's, with the piece and
+    where that turn began in the chain."""
+    own = last, len(rows), len(held.snaps), {}
     first = next((n for n in range(last + 1, len(rows)) if _marks(rows[n], session)), None)
     if first is None:
         return own
@@ -1059,13 +1060,57 @@ def _taken_up(held: work.Chain, rows: list, session: str, boundary: Optional[int
     if at > last:
         return own
     start = machine.turn_start(rows[:at], session)
-    asked = [row for row in rows[start + 1 : at] if row.get("session") == session and row.get("event") == "prompt"]
-    since = held.index(asked[0].get("commit")) if asked else None
+    since = _began_at(held, rows[: at + 1], session, start, boundary)[1]
     ends = [n for n, snap in enumerate(held.snaps) if snap.kind == "turn" and since is not None and n > since]
     if not ends or any(held.snaps[n].session != session for n in ends):
         return own
     named = _named_next([row for row in rows[at:] if _marks(row, session)])
-    return start, ends[0], {named: held.snaps[since].commit}
+    return start, at + 1, ends[0], {named: held.snaps[since].commit}
+
+
+DOES = ("prompt", "marker", "stray")  # the log's rows of what a session is asked and does in its turn
+
+
+def _began_at(held: work.Chain, rows: list, session: str, last: int, boundary: Optional[int]) -> tuple:
+    """Where the session's turn after the row `last` began, as its place in `rows` and in the chain: its first prompt
+    since the newest approval, else its first, one in mid-work, after a marker, being none. With no prompt kept, as
+    where its hook failed or another plugin's Stop hook sent the session on: the last snapshot kept before its first
+    call or marker, or the newest where it made none, so no turn that had ended by then is walked again."""
+    own = [n for n, row in enumerate(rows) if n > last and row.get("session") == session and row.get("event") in DOES]
+    marked = next((n for n in own if rows[n]["event"] == "marker"), len(rows))
+    asked = [n for n in own if n < marked and rows[n]["event"] == "prompt" and isinstance(rows[n].get("tree"), str)]
+    if asked:
+        at = next((n for n in asked if watch.after(rows[n], boundary)), asked[0])
+        return at, held.index(rows[at].get("commit"))
+    begun = rows[own[0]].get("begun") if own else None  # a call's row is logged as it ends: before it began
+    for n in reversed(range(max(last, 0), own[0] if own else len(rows))):
+        if rows[n].get("commit") and (begun is None or not watch.after(rows[n], begun - 1)):
+            return n, held.index(rows[n]["commit"])
+    return (last, None) if last >= 0 else (None, None)
+
+
+def _found_at(rows: list, session: str, last: int, now: str) -> tuple[int, str]:
+    """For a session's turn after the row `last` with no prompt kept: the last row before its first call or marker
+    began, by its place, and the work as that found it, or as it is `now` where the turn made none. All it changed
+    itself comes after, as its first change leaves a row whatever it carries (`hooks._strayed`)."""
+    trees = [n for n, row in enumerate(rows) if isinstance(row.get("tree"), str)]
+    own = next((n for n in trees if n > last and rows[n].get("session") == session and rows[n]["event"] in DOES), None)
+    if own is None:
+        return len(rows) - 1, now
+    row, begun = rows[own], rows[own].get("begun")
+    before = [n for n in range(own) if begun is None or not watch.after(rows[n], begun - 1)]
+    at = before[-1] if before else -1
+    if at < own - 1:  # others' calls ended while it ran: as the last row before it has the work
+        return at, next((rows[n]["tree"] for n in reversed(trees) if n <= at), row["tree"])
+    return at, row.get("from") or row.get("before") or row["tree"]
+
+
+def began(held: work.Chain, rows: list, session: str, asked: Optional[str]) -> Optional[str]:
+    """The snapshot the session's turn that ends now began at, by its commit: its first prompt's, `asked`, as the chain
+    has it; where that prompt was not kept, or came in mid-work, the one `_began_at` finds, if earlier."""
+    found = _began_at(held, rows, session, machine.turn_start(rows, session), None)[1], held.index(asked)
+    known = [n for n in found if n is not None]
+    return held.snaps[min(known)].commit if known else None
 
 
 def _marks(row: dict, session: str) -> bool:
@@ -1083,46 +1128,54 @@ def turn_owners(
     stands: Optional[claims.Tree] = None,
     out: Optional[float] = None,
 ) -> tuple:
-    """The owner of each line of the work as this turn's end leaves it: from the owners the last turn's end kept,
-    each stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries`
-    marker of this session's to its next marker, a carry an earlier turn left standing holding the turn's start
-    (`carried_on`). What changed before the turn's prompt is no turn's, UNSAID;
-    where an approval follows the last turn and no prompt follows it, the proposal's tree stands as that prompt, so work
-    before approval stays UNSAID. What the session's own calls changed while no piece was carried is the piece's that
-    its next marker names (`waiting`), an earlier turn's too, read again from where that turn began, which `adopted`
-    keeps with the piece; what else changed then, as by another hand, is UNSAID: no piece takes a line it did not
-    carry or make. In the plans as they stand, `stands`, a line of a step split off is the piece's that made it again
-    (`_less`). A marker bounds a window by the snapshot it kept (`hooks._window`).
-    What other sessions at work changed meanwhile is no change of this one's (`beside.parted`), a call of one still out
-    since `out` among it; and where a turn of theirs ended inside this one, the work is followed from before this
-    one's, and each line that end left a piece stays that piece's (`_settled`).
-    With them the windows walked (`Owners`), and each path that still holds work no piece took: work outside the
-    plan, each as it stood before under `stood`."""
+    """The owner of each line of the work as this turn's end leaves it: from the owners the last turn's end kept, each
+    stretch of the work since then changes its lines for the piece whose window it lies in, from a `carries` marker of
+    this session's to its next marker, a carry an earlier turn left standing holding the turn's start (`carried_on`).
+    What changed before the turn's prompt is no turn's, UNSAID; where an approval follows the last turn and no prompt
+    follows it, the proposal's tree stands as that prompt, so work before approval stays UNSAID. What the session's own
+    calls changed while no piece was carried is the piece's that its next marker names (`waiting`), an earlier turn's
+    too, read again from where that turn began, which `adopted` keeps with the piece; what else changed then, as by
+    another hand, is UNSAID: no piece takes a line it did not carry or make. In the plans as they stand, `stands`, a
+    line of a step split off is the piece's that made it again (`_less`). A marker bounds a window by the snapshot it
+    kept (`hooks._window`). What other sessions at work changed meanwhile is no change of this one's (`beside.parted`),
+    a call of one still out since `out` among it, nor, with no prompt kept, what they changed before its first call
+    (`_found_at`); and where a turn of theirs ended inside this one, the work is followed from before this one's, and
+    each line that end left a piece stays that piece's (`_settled`). With them the windows walked (`Owners`), and each
+    path that still holds work no piece took: work outside the plan, each as it stood before under `stood`."""
     boundary = watch.request_boundary(where)
-    last, upto, adopted = _taken_up(held, rows, session, boundary, machine.turn_start(rows, session))
+    last, until, upto, adopted = _taken_up(held, rows, session, boundary, machine.turn_start(rows, session))
     strayed, earlier, stood = set(), set(), {}
-    walked = [row for row in rows[last + 1 :] if isinstance(row.get("tree"), str)]
-    mine = [row for row in walked if row.get("session") == session]
-    markers = [row for row in mine if row.get("event") == "marker"]
-    found = [row for row in (mine[: mine.index(markers[0])] if markers else mine) if row.get("event") == "prompt"]
-    current = [row for row in found if watch.after(row, boundary)]
-    start = (found if boundary is None else current)[:1]
-    since = held.index((start or found)[0].get("commit")) if found else None
+
+    def at_work(n: int) -> set:  # the others in a turn of theirs, as the first `n` rows have it
+        return beside.at_work(rows[:n]) - {session} - watch.left(where)
+
+    at, since = _began_at(held, rows[:until], session, last, boundary)
+    start = at if at is not None and watch.after(rows[at], boundary) else None
     ended = _ended_since(held, since, upto, session)  # another session's turn, inside this one
     tree, owners = _kept_owners(held, upto if ended is None else since + 1)
     if tree is None:
         return Owners(), frozenset()
-    base = start[0]["tree"] if start else _approved_base(rows, boundary)
-    if base is not None:  # what changed before the turn's prompt, or the approval where none follows it, is no turn's
+    base = _approved_base(rows[:until], boundary) if start is None else rows[start]["tree"]
+    if start is not None and since is not None:
+        base = held.snaps[since].tree  # a turn's end is kept as its commands left the work, which its row is not
+    if base is not None:  # what changed before the turn began, or the approval where none follows it, is no turn's
         owners, paths = _followed(project, where, owners, tree, base, UNSAID)
         # those of another session at work as this turn began are for its own turn's end to tell
-        busy = start and beside.at_work(rows[: rows.index(start[0])]) - {session} - watch.left(where)
+        busy = start is not None and at_work(start)
         earlier |= set(paths) if busy else set()
         strayed |= set() if busy else set(paths)
         stood.update(dict.fromkeys(paths, tree))
         tree = base
-    walked = walked[walked.index(start[0]) + 1 :] if start else walked
-    first = watch.number(start[0]) if start else boundary
+    if at is not None and (rows[at].get("event"), rows[at].get("session")) != ("prompt", session):
+        # with no prompt kept, what others at work changed before the turn's first call is theirs as well
+        call, found = _found_at(rows[:until], session, last, now)
+        if at_work(call + 1):
+            owners, paths = _followed(project, where, owners, tree, found, UNSAID)
+            earlier |= set(paths)
+            stood.update({path: stood.get(path, tree) for path in paths})
+            start, tree = call, found
+    first = boundary if start is None else watch.number(rows[start])
+    walked = [row for row in rows[(last if start is None else start) + 1 :] if isinstance(row.get("tree"), str)]
     parted = beside.parted(project, where, rows, walked, session, tree, now, out, first)
     less = beside.held_at(project, where, tree, parted.alone)
     stood = {**dict.fromkeys(parted.left, tree), **stood}

@@ -113,7 +113,7 @@ def untold(project: Path, where: Path, rows: list, session: str, commit: Optiona
     told = [at[snap.commit] for snap in snaps if (snap.kind, snap.session) == ("prompt", session)]
     told = [n for n in told if snaps[n].commit != commit]
     begun = watch.started(where, session)
-    if begun is not None:  # each prompt kept by then, of any session
+    if begun is not None:  # each prompt and turn's end kept by then, of any session
         told += [at[row["commit"]] for row in rows if row.get("commit") in at and not watch.after(row, begun)]
     return sorted(cid for cid, found in machine.starts(where).items() if at.get(found, -1) > max(told, default=-1))
 

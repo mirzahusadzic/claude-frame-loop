@@ -56,6 +56,12 @@ class Desk:
     def done(self, session, said):
         self.by(session).done(said)
 
+    def made(self, session, said, path, text):
+        """The step's work as the session makes it, and its done; its turn has not ended."""
+        self.carry(session, said)
+        self.write(session, path, text)
+        self.done(session, said)
+
     def ends(self, session):
         """What the person reads of the session's turn's end, its spaces made one."""
         said = ends(self.by(session))[1]

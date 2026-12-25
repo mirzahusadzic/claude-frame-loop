@@ -169,7 +169,7 @@ class LineTests(unittest.TestCase):
         ]
         held = SimpleNamespace(snaps=[SimpleNamespace(kind="prompt", session="s1")], index=lambda commit: None)
         self.assertEqual(len(piece.waiting(rows[:4], "s1", None, MINE, "1")), 1)
-        self.assertEqual(piece._taken_up(held, rows, "s1", None, 2), (2, 1, {}))
+        self.assertEqual(piece._taken_up(held, rows, "s1", None, 2), (2, 5, 1, {}))
 
     def less(self, tags, texts, objects):
         """What `_less` writes of one file, its text and its object at the work and at each tree gone over."""

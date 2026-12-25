@@ -556,7 +556,8 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
     (`work.by_calls`), a call that failed too; what another hand changed meanwhile is so no piece's, and is told at
     the turn's end. Under a carry that began with a split step's lines still in the work, each call's work is kept too,
     with nothing told, so what is set aside there is known as made again; and so it is while another session is at work
-    here (`beside.others`), with the work as it was before what the call changed, so neither takes the other's. Nothing
+    here (`beside.others`), with the work as it was before what the call changed, so neither takes the other's, and the
+    first that changed anything in a turn with no prompt kept, so its end knows where it began (`piece.began`). Nothing
     for a call that changes nothing or puts a file back as it stood (`_put_back`), with no plan, or where no snapshot
     can be had."""
     if event["hook_event_name"] not in ("PostToolUse", "PostToolUseFailure") or event.get("tool_name") not in EDITS:
@@ -568,16 +569,19 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
         filed.fault is not None or bool(claims.plans(root) - approval.unnamed(root, filed.ticks, filed.sets))
     )
     rows = _recorded(where)
+    trees = [row for row in rows if isinstance(row.get("tree"), str)]
     mine = [
         row
         for row in rows[machine.turn_start(rows, session) + 1 :]
         if row.get("session") == session and isinstance(row.get("tree"), str)
     ]
+    first = all(row.get("event") not in piece.DOES for row in mine)  # in a turn with no prompt kept
+    mine = mine or trees[-1:]
     if not planned or not mine:
         return []
     carry = piece.last_carry(rows, session)  # this turn's, or one an earlier turn left standing
     others = beside.others(where, rows, session)
-    if carry is not None and not carry.get("split") and not others:
+    if carry is not None and not carry.get("split") and not others and not first:
         return []
     since = watch.since(where, session, _call(event), EDITS)
     was, own, kept = mine[-1]["tree"], [], {}
@@ -585,7 +589,7 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
         now = work.snapshot(project, where)
         if since is not None and others:
             own, kept = beside.own_change(project, where, rows, since, now, _file_named(event, project))
-        elif since is not None and carry is None:
+        elif since is not None and (carry is None or first):
             own, kept = beside.own_change(project, where, mine[-1:], since, now, None)
         back = _put_back(project, where, tree, rows, mine, own, now) if own and carry is None else set()
     except (work.Filters, work.GitFailed, OSError):
@@ -599,9 +603,10 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
 
 
 def _put_back(project: Path, where: Path, tree: claims.Tree, rows: list, mine: list, paths: list, now: str) -> set:
-    """Those of `paths` a call left as they stood at this turn's last marker, or its prompt where it has none, or
-    before their first change for no piece in an earlier turn: the step named next has nothing of them to take."""
-    since = next((row["tree"] for row in reversed(mine) if row.get("event") != "stray"), now)
+    """Those of `paths` a call left as they stood at this turn's last marker, or its prompt where it has none, or as
+    its first row has them, or before their first change for no piece in an earlier turn: the step named next has
+    nothing of them to take."""
+    since = next((row["tree"] for row in reversed(mine) if row.get("event") != "stray"), mine[0]["tree"])
     there, was = (_stands(project, where, at, paths) for at in (now, since))
     before = _outside_before(_outside_last(tree, rows))
     return {path for path in paths if there[path] in (was[path], before.get(path, was[path]))}
@@ -722,7 +727,9 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     recorded = False  # its snapshot is in the history: until then the turn has not ended, so what it did is still due
     try:
         held = work.chain(project, where)
-        base, gone = _base(held, session), None
+        rows, asked = _recorded(where), getattr(_began(held, session), "commit", None)
+        began = piece.began(held, rows, session, asked)  # its prompt, or where the work stood where none was kept
+        base, gone = _base(held, began), None
         if base is None and held.lost:  # the chain is there and cannot be followed: the work before is not found
             base, gone = work.fallback(project, where)
         try:
@@ -733,7 +740,6 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         hidden = work.hidden_changed(where, base or "", now, changed)
         trust = _trust(looked, where)
         seen = see(project, now, trust)
-        rows = _recorded(where)
         waited = watch.waiting(where, session) or []  # what the picker held as this turn ended: a later plan is none's
         unplanned = _outside_kept(seen, rows)  # until this turn's own change says more
         unlinked = _unlinked_kept(rows, unplanned)  # each kept with the line it was first told by
@@ -741,8 +747,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         task_open = bool(_open_tasks(seen))  # as the work stood before this turn's end read it
         mine = steps.declared(rows, session) or _carried_before(rows, session)  # this turn's, or one left standing
         finished = steps.declared(rows, session, "done")
-        began = getattr(_began(held, session), "commit", None)
-        if held.snaps and held.snaps[0].lost and held.snaps[0].commit == began and gone is None:
+        if held.snaps and held.snaps[0].lost and held.snaps[0].commit == asked and gone is None:
             gone = "prompt"  # the chain was begun again as this turn began: the work before it is not found
 
         # in a root of pieces, which piece's window changed each line, so a piece is known by its own lines; and the
@@ -891,6 +896,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                         "event": "ended",
                         "session": session,
                         "tree": now,
+                        "commit": commit,
                         **({"owed": [list(key) for key in about_to], "pid": _own_pid()} if about_to else {}),
                         **({"took": taken} if taken else {}),
                     },
@@ -2390,13 +2396,14 @@ def _recorded(where: Path) -> list[dict]:
     return [row for row in machine.tail(where) if claims.digest("row", row) in known]
 
 
-def _base(held: work.Chain, session: str) -> Optional[str]:
+def _base(held: work.Chain, began: Optional[str]) -> Optional[str]:
     """The tree the last turn's end saw, of any session, so work that landed between turns counts too; before any,
-    where this session's turn began: from the chain of the hooks' own snapshots, never from a log row."""
+    where this session's turn `began`: from the chain of the hooks' own snapshots, never from a log row."""
     for snap in reversed(held.snaps):
         if snap.kind == "turn":
             return snap.tree
-    return getattr(_began(held, session), "tree", None)
+    at = held.index(began)
+    return None if at is None else held.snaps[at].tree
 
 
 def _began(held: work.Chain, session: str):
