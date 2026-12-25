@@ -734,10 +734,21 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 if owners
                 else {}
             )
-            # a piece moved by its tests alone stands where its done left it: its commands run there again
+            # a piece moved by its tests alone, or whose every row the person closed, stands where its done left it: its
+            # commands run there again
             tested = (
                 piece.tested_only(
-                    project, where, seen.tree, held, now, owners, finished, {cid for _, cid in mine}, changed, seen.sets
+                    project,
+                    where,
+                    seen.tree,
+                    held,
+                    now,
+                    owners,
+                    finished,
+                    {cid for _, cid in mine},
+                    changed,
+                    seen.sets,
+                    frozenset(seen.ticks),
                 )
                 if owners
                 else {}
@@ -1600,9 +1611,12 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
     for said, numbers in keeps.items():
         labels = {part["words"]: part for part in (claims_[said].get("ledger") or {}).get("parts") or []}
         state = _piece_state(seen, said, judged, moved)
+        gone = recoil.let_go(frame, claims_[said], seen.pieces.get(_row_key(seen, said)), reach) if state else ()
+        # a row the review said no to stands under the tasks it rests on alone, a step under every task it serves, but
+        # those it serves by rows the person closed alone
+        serves = [n for n in numbers if n not in {number.get(ident) for ident in gone}]
         for outcome, row, text in _step_rows(seen, said, state, parts) if state else ():
-            # a row the review said no to stands under the tasks it rests on alone, a step under every task it serves
-            on = {number[i] for i in reach.get(labels.get(row, {}).get("id"), set()) if i in number} or numbers
+            on = {number[i] for i in reach.get(labels.get(row, {}).get("id"), set()) if i in number} or serves
             for n in on:
                 under.setdefault(n, []).append((outcome, text))
     found = []

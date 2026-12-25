@@ -424,12 +424,19 @@ A row of a piece stands with its piece at the address the work holds now, and is
 - **Passed.** Its piece is done, every command held there, and each of its rows was answered yes at the address now. A piece with no step passes on its commands where it has one, and with the check off no row of a piece passes.
 - **Not reviewed.** Done and held, where no review could be made, it stands `unreviewed`: never passed, holding no turn, and settled for its plan (`recoil.SETTLED`). Work is never ready with one (`recoil.ready`).
 - **Documents.** A piece done, not moved, its commands held there and its own work documents alone stands `documents`, never read and never passed, one that owns no line, as a commit alone, by what its turns changed (`piece.documents`). Like closed, it keeps no plan from finishing (`recoil.CLOSED`, `hooks.finished`), and the block, the band's counts and the open tasks leave it out.
-- **Closed whole.** A row whose every part the person closed, its piece with no command, stands closed by them until a later change to its own lines opens it again. With no snapshot, as with the check off, the ticks alone give it (`steps.closed_alone`).
-- **Spent.** A row of a piece whose every task it serves the person closed stands closed however its work moves (`recoil.spent`). Its commands run no more, it is reviewed and told open again no more, and what its commands gave keeps no plan from finishing (`piece.closed`, `hooks.finished`).
 - **Its tension** in `/frame-loop`'s line counts the person's own rows alone, as the picker numbers them (`hooks._tasks`).
-- **Settled, where any is closed.** `/frame-loop`'s count (`line.ts`'s `tensionText`) and the block's head (`words._tasks_head`) then lead with those settled, passed and closed together, and give each part once, so a closed task is never read as passed.
 - **Numbered once.** `piece.numbered` indexes the root's task ids and piece positions once, so the status and band number rows without a scan for every task.
 - **Finished with the check off.** No row passes with the check off, so a plan counts as finished for retiring where each piece is closed by the person, or done and unmoved with its commands held (`hooks._done_off`). Retired so, it is never reviewed.
+
+#### What the person closed
+
+These keep [one row of a step closed, and work under closed tasks](docs/proposing.md#when-the-check-finds-a-mismatch): what the person closed is left alone, whatever its code becomes.
+
+- **Closed whole.** A row whose every part the person closed, its piece with no command, stands closed by them however its lines change, as the first thing `recoil.piece_standing` reads. With no snapshot, as with the check off, the ticks alone give it (`steps.closed_alone`).
+- **Closed beside a command.** Where a command holds a piece whose every row the person closed, no change of its lines moves it: its commands run again, as after a change to its tests alone. While they hold, it stands where its done left it (`piece.tested_only`).
+- **Closed beside other rows.** A closed row settles the tasks above it whatever its piece does next (`recoil.holding`). So where the other rows open the piece again, it is told under their tasks and never under one it serves by closed rows alone (`recoil.let_go`).
+- **Spent.** A row of a piece whose every task it serves the person closed stands closed however its work moves (`recoil.spent`). Its commands run no more, it is reviewed and told open again no more, and what its commands gave keeps no plan from finishing (`piece.closed`, `hooks.finished`).
+- **Settled, where any is closed.** `/frame-loop`'s count (`line.ts`'s `tensionText`) and the block's head (`words._tasks_head`) then lead with those settled, passed and closed together, and give each part once, so a closed task is never read as passed.
 
 #### A task above its pieces
 

@@ -113,7 +113,8 @@ def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict, answe
     """The ids of the rows above that a piece holds open, by its items: each that an item of it rests on, where the
     piece is not done, moved since its done or failing a command, or that item did not pass there. A row its review
     answers for passes where what stands for it is one of `answered`, a command where it held; a row that needs
-    opening passes nothing, and a risk the person took holds nothing, nor a row of a piece of documents alone. A row
+    opening passes nothing, and a risk the person took holds nothing, nor a row they closed, whatever its piece does
+    next, nor a row of a piece of documents alone. A row
     above it rests on through no item of its own, it holds until every row of it passed, as a piece whole. None where
     the person closed the piece, as a risk they took; all of them where they took it with no review, unless
     `answered` counts one not reviewed."""
@@ -128,9 +129,9 @@ def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict, answe
     found, reached = set(), set()
     for ident, is_part, item in _items(frame, row):
         reached |= reach.get(ident, set())
-        if is_part and item["words"] in shut:  # closed by the person as it stands: settled, never read
-            ok = True
-        elif is_part and (item.get("check") or {}).get("how") not in ledger.READ:
+        if is_part and item["words"] in shut:  # closed by the person: settled, however its lines change
+            continue
+        if is_part and (item.get("check") or {}).get("how") not in ledger.READ:
             if item["role"] == "unknown":  # a risk the person took
                 continue
             ok = False  # it needs opening into rows that can be checked
@@ -142,6 +143,16 @@ def holding(place: str, frame: dict, row: dict, pieces: dict, reach: dict, answe
             found |= reach.get(ident, set())
     whole = _rests(row) - reached
     return found | (whole if whole and not _passed(place, frame, row, pieces, answered) else set())
+
+
+def let_go(frame: dict, row: dict, now: Optional[Piece], reach: dict) -> set:
+    """The ids of the rows above that a piece serves through rows the person closed and nothing else of it: what the
+    piece does next is told under none of them."""
+    shut = set(now.closed) if now is not None else set()
+    through: dict = {True: set(), False: set()}
+    for ident, is_part, item in _items(frame, row):
+        through[is_part and item["words"] in shut] |= reach.get(ident, set())
+    return through[True] - through[False]
 
 
 def tasks(frame: dict) -> dict:
@@ -187,9 +198,9 @@ def _rests(row: dict) -> set:
 
 
 def _passed(place: str, frame: dict, row: dict, pieces: dict, answered: tuple) -> bool:
-    """Whether every row of a piece passed, its own and those put with it, or settled as documents alone, or as not
-    reviewed or skipped where that is one of `answered`."""
-    settled = ("fulfilled", "documents", *answered)
+    """Whether every row of a piece passed, its own and those put with it, or settled as closed by the person or as
+    documents alone, or as not reviewed or skipped where that is one of `answered`."""
+    settled = (*CLOSED, *answered)
     rows = [
         row,
         *(
@@ -231,19 +242,20 @@ def above(place: str, frame: dict, claim: dict, pieces: dict, reach: Optional[di
 
 
 def piece_standing(now: Piece, claim: dict, on: bool) -> Standing:
-    """A row of a piece, reviewed with its piece and never by itself: open where a command of its piece failed; opened
-    where its piece moved since it was done; documents where its piece is done, its own work documents alone and its
+    """A row of a piece, reviewed with its piece and never by itself: closed where the person closed every row of it and
+    no command holds it, however its lines change; open where a command of its piece failed; opened where its piece
+    moved since it was done; documents where its piece is done, its own work documents alone and its
     commands held, never reviewed and never passed; fulfilled where its piece is done, checked and every row of it
     was answered yes at the address now, open where one was answered no or its change was too large to review,
     unreviewed where no review could be made, and skipped where none was asked about it, as Scope was off; unread
     otherwise, and always with the check off but where a change opened it."""
+    rows = {part["words"] for part in (claim.get("ledger") or {}).get("parts") or []}
+    if rows and rows <= set(now.closed) and not now.held:  # every row closed by the person, no command to hold it:
+        return Standing("rest", False)  # closed by them, as a risk they took
     if now.failing:
         return Standing("open", False)
     if now.moved:
         return Standing("opened", False)
-    rows = {part["words"] for part in (claim.get("ledger") or {}).get("parts") or []}
-    if rows and rows <= set(now.closed) and not now.held:  # every row closed by the person, no command to hold it:
-        return Standing("rest", False)  # closed by them, as a risk they took
     if now.documents and now.checked:  # no model reads a document: it settles by its commands, whatever the switch
         return Standing("documents", False)
     if claim["step"] is None:  # a piece its commands alone show: it passes as they hold at its done, with no review;

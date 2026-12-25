@@ -722,12 +722,14 @@ def tested_only(
     carried=(),
     changed=(),
     sets: Optional[dict] = None,
+    ticks: frozenset = frozenset(),
 ) -> dict:
-    """Each piece done in an earlier turn whose address moved since that done through tests or documents alone, by
-    claim id: its done's address and its address now, the turn's `changed` paths in its footprint where the turn
-    `carried` it. A path counts as moved where what the address holds of it did, so a sibling's lines in a file they
-    share do not. No review is sent a test or a document, so the piece stands where its done left it and asks no
-    review again; its commands run again, as a test is what they run."""
+    """Each piece done in an earlier turn whose address moved since that done through tests or documents alone, or
+    whose every row the person closed, by `ticks`, by claim id: its done's address and its address now, the turn's
+    `changed` paths in its footprint where the turn `carried` it. A path counts as moved where what the address holds
+    of it did, so a sibling's lines in a file they share do not. No review is sent a test or a document, nor asked
+    about a closed row, so the piece stands where its done left it and asks no review again; its commands run again, as
+    a test is what they run."""
     found = {}
     for (place, cid), each in sorted(of(tree, sets).items()):
         done = last_done(held, cid)
@@ -742,9 +744,16 @@ def tested_only(
         was = _parts(project, where, held.snaps[done[0]].tree, cid, prints, owners_of(project, where, held, done[0]))
         stands = _parts(project, where, now, cid, prints, owners)
         moved = {each[0] for each in was if each not in stands} | {each[0] for each in stands if each not in was}
-        if moved and all(intent.kind(path) in (intent.TEST, intent.DOC) for path in moved):
+        unread = all(intent.kind(path) in (intent.TEST, intent.DOC) for path in moved)
+        if moved and (unread or _all_closed(place, each, ticks)):
             found[cid] = (done[1], at)
     return found
+
+
+def _all_closed(place: str, each: dict, ticks: frozenset) -> bool:
+    """Whether the person closed every row of a piece as it stood, so none of it is ever reviewed again."""
+    parts = [(row, part["words"]) for row in each["rows"] for part in (row.get("ledger") or {}).get("parts") or []]
+    return bool(parts) and all(claims.part_tick(place, row, said) in ticks for row, said in parts)
 
 
 def _steps(old: list, new: list) -> list:

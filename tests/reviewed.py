@@ -22,15 +22,16 @@ FILES = {KEEPS: "keep.py", FINDS: "find.py"}
 
 def planned(test, steps=PLAN, tasks=(ONE, TWO), on=True, command="true"):
     """A scene with a plan approved: each task, each step with its rows, each resting on the task named, and a
-    command of its own."""
+    command of its own, but where `command` is None."""
     scene = Scene(test)
     scene.write("README.md", "A list of notes.\n")
     items = [declared(f"T{n}", said) for n, said in enumerate(tasks, 1)]
     order = []
     for n, (said, rows) in enumerate(steps, 1):
         mine = [entry(f"R{n}{m}", row, rests=[on_item(task)]) for m, (row, task) in enumerate(rows.items(), 1)]
-        check = by_command("Run them.", command)
-        mine.append(entry(f"C{n}", f"The tests of step {n} pass.", check, [on_item(next(iter(rows.values())))]))
+        if command is not None:
+            check = by_command("Run them.", command)
+            mine.append(entry(f"C{n}", f"The tests of step {n} pass.", check, [on_item(next(iter(rows.values())))]))
         items += mine
         order.append((said, [each["id"] for each in mine]))
     plan = ledger.proposal_of(lay(items, order))
