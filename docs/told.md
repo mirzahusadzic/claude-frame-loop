@@ -286,7 +286,7 @@ line
 review
 claude
 router
-not carried
+no lines changed
 spent
 off
 off by another hand

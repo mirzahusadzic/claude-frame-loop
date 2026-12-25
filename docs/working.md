@@ -82,8 +82,10 @@ What counts as a piece's work, from its first line to its last change.
   piece whose own lines it changes or comes between.
 - **Code it deleted** is its work too, so a piece that only deletes code is reviewed like any other. A review shows a
   deletion to no piece but the one that made it.
-- **A piece that owns no line** and deleted none has no work of its own to read. One whose work was the last to change a
-  file held whole has.
+- **A piece that owns no line** and deleted none leaves nothing to review, so once done it reads «not reviewed · no lines
+  changed». Where its work lies outside the repository, as in another service's settings, ask for a command that shows
+  it.
+- **A file held whole** counts as work of the piece that last changed it.
 - **Followed through later changes.** A line left as it was keeps its piece. A file that is not text or is larger than
   256 KiB cannot be followed line by line, so the piece whose work changed it last holds it whole.
 - **Known again.** A piece is known by its rows, its plan, and the text of its own lines. So the same lines under the

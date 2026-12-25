@@ -87,7 +87,7 @@ class AfterSplitTests(unittest.TestCase):
         scene = self.split()
         mark(scene, f"carries {handle_for(scene, NORTH)}")
         mark(scene, f"done {handle_for(scene, NORTH)}")
-        self.assertIn("work not carried", ends(scene)[1])
+        self.assertIn("no lines changed", ends(scene)[1])
         self.assertEqual(len(scene.calls()), 1)
         # and a step of a plan that stands no more leaves none to be made again
         frame = scene.framed()

@@ -212,7 +212,7 @@ class WordsTests(unittest.TestCase):
         seen = SimpleNamespace(on=True)
         self.assertEqual(hooks._task_state(seen, "open", [("unread", words.NO_WORK)], True), ("open", None))
         self.assertEqual(hooks._task_state(seen, "open", [], False), ("open", words.BLOCK_NO_PIECE))  # no bare «open»
-        self.assertEqual(words.NO_WORK, "work not carried")  # its row's why: what it found, never what to do
+        self.assertEqual(words.NO_WORK, "no lines changed")  # its row's why: what it found, never what to do
 
     def test_a_row_whose_lines_later_work_took_over_says_by_whom_and_the_session_its_way_on(self):
         self.assertEqual(words.taken_over(["B"]), "work taken over by «B»")

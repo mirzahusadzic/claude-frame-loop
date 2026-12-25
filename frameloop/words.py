@@ -80,7 +80,7 @@ WHO = {
     "router": "router",
 }
 FOUND = {
-    "none": "not carried",
+    "none": "no lines changed",
     "spent": "spent",
     "off": "off",
     "off_other": "off by another hand",
@@ -453,7 +453,7 @@ COMMANDS_WROTE = "frame-loop · commands wrote {n} {files} · not read"
 
 # Why a claim was not read, in the lists' words. The person's switch off while a check ran stops it there, no call
 # starts after it and none is owed; an off the chain does not show as the person's stops it all the same, owed.
-NO_WORK = _said("work", "none")
+NO_WORK = FOUND["none"]
 # Every line a piece's windows changed, later work rewrote: the pieces whose windows own them now.
 TAKEN_OVER = _said("work", "taken")
 STOPPED = _said("switch", "off")

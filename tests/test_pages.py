@@ -738,6 +738,12 @@ class ShortTests(unittest.TestCase):
                 self.assertNotIn("\n\n", bullet)
                 self.assertEqual(sentence_count(re.sub(r"^- \*\*[^*]+\.\*\* ", "", bullet)), 1)
 
+    def test_the_work_page_tells_what_a_step_with_no_lines_reads(self):
+        page = " ".join((DOCS / "working.md").read_text("utf-8").split())
+        (told,) = re.findall(r"- \*\*A piece that owns no line\*\*.*?(?= - \*\*)", page)
+        self.assertIn("«not reviewed · no lines changed»", told)
+        self.assertIn("command", told)  # the way to show work that lies outside the repository
+
     def test_the_readme_keeps_what_is_sent_and_the_three_main_limits(self):
         part = self.README.split("\n### What leaves your computer, and what it cannot promise\n", 1)[1]
         sent, promised = part.split("\n---\n", 1)[0].replace("\n  ", " ").replace("\n", " ").split("cannot promise:", 1)
