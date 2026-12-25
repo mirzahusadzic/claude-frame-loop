@@ -15,13 +15,18 @@ export const EVERY = 'every' // how often a lens's own reviewer is asked: at eve
 export const ONCE = 'once' // or once a step, as the verb takes it after the reviewer
 export const NONE = '-' // no limit: a value of its list, and no amount
 const MONEY = 'usd' // the limit only a reviewer takes whose price bounds what a call costs
-export const LIST_IN = '  ' // how far a model stands in from the head of its group
-const LIST_CELLS = 4 // what the host draws around the row its list shows: a margin, and the mark of the list
+const LIST_IN = '  ' // how far what a list offers stands in from the row it opens under
+const AT_PICK = -1 // the page of an open list that holds what is picked
 export type Pick = { of: string } | { model: string } | { effort: string } | { often: string } | { limit: string; to: string } | { recipe: string }
 const NOBODY: Choice = { model: '', who: '', costs: '', said: '', efforts: [], priced: false }
-export const UNASKED: Offer = { router: '', at: '', same: NOBODY, often: {}, limits: [], recipe: '', recipes: [], choices: [], lenses: [], of: SCOPE, refused: '', list: false }
-export type Option = { value: string; label: string }
-export type Group = { head: string; rows: { value: string; text: string; on: boolean }[] }
+// What a press asks of the pane: a pick, a list opened or closed, another page of it, or Save.
+export type Press = Pick | { list: string } | { page: number } | { save: true }
+export const UNASKED: Offer = { router: '', at: '', same: NOBODY, often: {}, limits: [], limited: '', recipe: '', recipes: [], choices: [], lenses: [], of: SCOPE, refused: '', list: '', page: AT_PICK, row: '' }
+// What a list offers, under a head where it has more than one kind of thing; a row of the pane with such a list under
+// it, by what it is of and what is picked; and a line as drawn, one that can be pressed saying what for.
+export type Group = { head: string; rows: { key: string; text: string; on: boolean; to: Pick }[] }
+export type Row = { key: string; label: string; value: string; groups: Group[] }
+export type Line = { key: string; text: string; tone?: 'bold' | 'dim' | 'warning'; to?: Press }
 
 const modelOf = (x: unknown): string => (x === null ? SESSION : typeof x === 'string' ? x : '')
 const choiceOf = (x: unknown): Choice => {
@@ -66,7 +71,7 @@ export const settingsOf = (ran: Ran, place?: Place): Offer | null => {
   for (const c of list(said?.choices).map(choiceOf)) if (c.model && !choices.some(had => had.model === c.model)) choices.push(c)
   if (!said || !choices.length) return null
   let s: Offer = { ...UNASKED, place, router: str(said.router), at: str(said.at), same: choiceOf(said.same), choices,
-    limits: list(said.limits).map(limitOf).filter(each => each.name && each.offers.length),
+    limits: list(said.limits).map(limitOf).filter(each => each.name && each.offers.length), limited: str(said.limited),
     often: Object.fromEntries(Object.entries(obj(said.often)).map(([name, word]) => [name, str(word)])) }
   for (const l of list(said.lenses).map(obj)) {
     const now = typeof l.reviewer === 'object' && l.reviewer ? obj(l.reviewer) : { model: modelOf(l.reviewer) }
@@ -86,16 +91,17 @@ const filled = (s: Offer, r: Recipe): Offer => {
       ...s.limits.map(({ name }) => ({ limit: name, to: to?.limits[name] || NONE }))]
     return picks.reduce(picked, held)
   }, s)
-  return { ...next, of: s.of, refused: '' }
+  return { ...next, of: s.of, row: s.row, refused: '' }
 }
 const same = (a: Offer, b: Offer): boolean => a.lenses.every((l, n) => wordsOf(a, l) === wordsOf(b, b.lenses[n]!))
 
 // A lens to pick for, a pick for it in one of the lists, or a recipe for all of them, on screen alone. An effort the model picked does not
 // take is left to the model, how often it is asked and its limits are picked only for a reviewer of its own, and one
-// that cannot be held to an amount of money keeps none of another's. Any pick closes the list of models.
+// that cannot be held to an amount of money keeps none of another's. A pick closes the list it was made in, but for the
+// limits, which are three in one list.
 export const picked = (held: Offer, to: Pick): Offer => {
-  const s = held.list ? { ...held, list: false } : held
-  if ('of' in to) return s.lenses.some(l => l.name === to.of) ? { ...s, of: to.of, refused: '' } : s
+  const s = 'limit' in to ? held : listed(held, '')
+  if ('of' in to) return s.lenses.some(l => l.name === to.of) ? { ...s, of: to.of, row: '', refused: '' } : s
   if ('recipe' in to) {
     const r = s.recipes.find(each => each.name === to.recipe)
     return !r ? s : r.needs ? { ...s, refused: r.said } : filled(s, r) // one whose reviewer is not there says so alone
@@ -116,8 +122,12 @@ export const picked = (held: Offer, to: Pick): Offer => {
   return { ...s, refused: '', lenses: s.lenses.map(l => (l === mine ? look : l)) }
 }
 export const refusedOf = (s: Offer, said: string): Offer => ({ ...s, refused: said })
-// The list of models opened, or closed with nothing picked.
-export const listed = (s: Offer, list: boolean): Offer => (s.list === list ? s : { ...s, list })
+// The list under a row opened, at the page of what is picked, or with '' the open one closed; the row it stands under
+// is kept, as the keys go back to it.
+export const listed = (s: Offer, list: string): Offer => (s.list === list ? s : { ...s, list, page: AT_PICK, row: list || s.list })
+// What a press makes of the pane, but for Save: the row of an open list closes it.
+export const pressed = (s: Offer, to: Press): Offer =>
+  'list' in to ? listed(s, to.list === s.list ? '' : to.list) : 'page' in to ? { ...s, page: to.page } : 'save' in to ? s : picked(s, to)
 
 // What Save gives the person's own hand, a lens each, '' for the plan's rows: each reviewer they changed, or where they
 // changed none the one shown, so Save still says who reviews; none where nothing is picked.
@@ -142,66 +152,107 @@ const rowOf = (s: Offer, l: Look, wide: number, width: number): string => {
   return `${lead}${wrap(now, width - cells(lead) - 1).join(`\n${' '.repeat(cells(lead))}`)}`
 }
 
-// Every model at once, a row each under who gets the code and who pays, the groups in the order they are offered.
-const groupsOf = (s: Offer): Group[] => {
+// What each list offers: every reviewer, under who gets the code and who is billed; how hard one thinks; how often it is
+// asked; and each limit under what it is of.
+const modelsOf = (s: Offer): Group[] => {
   const groups = new Map<string, Group['rows']>()
   for (const c of offers(s)) {
-    const on = c.model === lookOf(s)?.model
-    const row = { value: c.model, text: `${on ? LABELS.cursor : ' '} ${shown(c.who)}`, on }
+    const row = { key: `model-${c.model}`, text: shown(c.who), on: c.model === lookOf(s)?.model, to: { model: c.model } }
     groups.set(shown(c.costs), [...(groups.get(shown(c.costs)) ?? []), row])
   }
   return [...groups].map(([head, rows]) => ({ head, rows }))
 }
-const reviewerOf = (s: Offer): string =>
-  `${LABELS.reviewer}: ${shown(offered(s, lookOf(s)?.model)?.said ?? '')} ${s.list ? LABELS.folds : LABELS.unfolds}`
-// The most rows the pane takes in a width, each text wrapped as the host wraps it: with its list of models open, where
-// it draws nothing else to pick, or closed, a row each list, Save and the keys.
-export const settingsRows = (s: Offer, width: number): number => {
-  const tall = (texts: string[]) => texts.flatMap(x => x.split('\n')).reduce((n, x) => n + wrap(x, Math.max(1, width - 1)).length, 0)
-  const at = settingsScreen(s, width)
-  const top = tall([at.now, ...at.lenses.map(l => l.text), ...[at.router].filter(Boolean), reviewerOf(s)])
-  const list = tall(groupsOf(s).flatMap(g => [g.head, ...g.rows.map(r => `${LIST_IN}${r.text}`)]))
-  const rest = tall([at.refused].filter(Boolean)) + [at.efforts, at.oftens, at.recipes].filter(each => each.length).length + s.limits.length + 1
-  return top + Math.max(list, rest) + tall([at.keys])
-}
-
-// What is drawn: who reviews the lens shown, which is so until Save; a row for each lens, where there is more than the
-// plan's rows; the lists, the second only for a model that is told how hard to think, and only for a lens with a
-// reviewer of its own how often it is asked and each of its limits; why the router offers nothing; the recipes, the one
-// the picks are now shown; why the last Save was refused; and the keys that act in every state. Where the pane has the
-// `rows` for every model at once (`full`), the models are the pane's own list: who is picked, and under it while it is
-// open each model in its group. Else they are the host's list, which shows a few and scrolls, and the model picked
-// stands whole under it where it has to cut its line in a pane `width` cells wide, since its end says who pays.
-export const settingsScreen = (s: Offer, width = Infinity, rows = 0) => {
+const hardOf = (effort: string): string => (effort === LEFT ? LABELS.left : effort)
+// The pane's rows, a list under each: who reviews the lens shown, as they are picked or, where they are not offered now,
+// as they review; how hard they think, for one that is told; and only for a reviewer of a lens's own how often they are
+// asked and their limits, each in a line where it is set. Then the recipes, the one the picks are now shown.
+const rowsOf = (s: Offer): Row[] => {
   const mine = lookOf(s)
   const at = offered(s, mine?.model)
-  const efforts = at?.efforts ?? []
-  const said = shown(at?.said ?? '')
-  const wide = Math.max(0, ...s.lenses.map(l => cells(nameOf(l))))
-  const full = rows > 0 && rows >= settingsRows(s, width)
-  const { tab, next, enter, change, esc, close } = LABELS.keys
-  return {
-    now: `${shown(answered(mine?.said ?? ''))} · ${LABELS.here}`,
-    lenses: s.lenses.length > 1 ? s.lenses.map(l => ({ name: l.name, on: l === mine, text: rowOf(s, l, wide, width) })) : [],
-    router: shown(s.router),
-    full,
-    reviewer: reviewerOf(s),
-    groups: full && s.list ? groupsOf(s) : [],
-    models: offers(s).map((c): Option => ({ value: c.model, label: shown(c.said) })),
-    model: mine?.model || undefined,
-    whole: cells(`${LABELS.reviewer}: ${said}`) + LIST_CELLS > width ? said : '',
-    efforts: efforts.length ? [{ value: LEFT, label: LABELS.left }, ...efforts.map((e): Option => ({ value: e, label: e }))] : [],
-    effort: mine?.effort || undefined,
-    asked: shown(s.often.asked ?? ''),
-    oftens: ownOf(mine) ? [EVERY, ONCE].filter(o => s.often[o]).map((o): Option => ({ value: o, label: shown(s.often[o]!) })) : [],
-    often: mine?.often,
-    limits: limitsOf(s, mine).map(l => ({ name: l.name, asked: shown(l.asked), value: mine!.limits[l.name] || NONE,
-      options: [{ value: NONE, label: shown(l.none) }, ...l.offers.map((o): Option => ({ value: o.value, label: shown(o.said) }))] })),
-    asks: shown(s.recipe),
-    recipes: s.recipes.map((r): Option => ({ value: r.name, label: shown(r.said) })),
-    recipe: s.recipes.find(r => !r.needs && same(s, filled(s, r)))?.name,
-    saves: saves(s).length > 0,
-    refused: shown(answered(s.refused)),
-    keys: [[tab, next], [enter, change], [esc, close]].map(key => key.join(' ')).join(' · '),
-  }
+  const limits = limitsOf(s, mine)
+  const held = limits.flatMap(l => l.offers.filter(o => o.value === mine?.limits[l.name]).map(o => o.whole))
+  const recipe = s.recipes.find(r => !r.needs && same(s, filled(s, r)))
+  const rows: Row[] = [
+    { key: 'model', label: LABELS.reviewer, value: at?.who ?? mine?.who ?? '', groups: modelsOf(s) },
+    { key: 'effort', label: LABELS.thinks, value: hardOf(mine?.effort ?? LEFT), groups: [{ head: '',
+      rows: (at?.efforts.length ? [LEFT, ...at.efforts] : []).map(effort => ({ key: `effort-${effort}`, text: hardOf(effort), on: effort === mine?.effort, to: { effort } })) }] },
+    { key: 'often', label: s.often.asked ?? '', value: s.often[mine?.often ?? EVERY] ?? '', groups: [{ head: '',
+      rows: (ownOf(mine) ? [EVERY, ONCE] : []).filter(o => s.often[o]).map(often => ({ key: `often-${often}`, text: shown(s.often[often]!), on: often === mine?.often, to: { often } })) }] },
+    { key: 'limits', label: s.limited, value: held.join(' · ') || (limits[0]?.none ?? ''), groups: limits.map(l => ({ head: shown(l.asked),
+      rows: [{ value: NONE, said: l.none }, ...l.offers].map(o => ({ key: `limit-${l.name}-${o.value}`, text: shown(o.said), on: o.value === (mine!.limits[l.name] || NONE), to: { limit: l.name, to: o.value } })) })) },
+    { key: 'recipe', label: s.recipe, value: recipe?.said ?? '', groups: [{ head: '',
+      rows: s.recipes.map(r => ({ key: `recipe-${r.name}`, text: shown(r.said), on: r === recipe, to: { recipe: r.name } })) }] },
+  ]
+  return rows.filter(r => r.groups.some(g => g.rows.length)).map(r => ({ ...r, label: shown(r.label), value: shown(r.value) }))
 }
+
+// How many rows a line takes in a pane `width` cells wide, wrapped as the host wraps it.
+const tall = (lines: Line[], width: number): number =>
+  lines.flatMap(l => l.text.split('\n')).reduce((n, x) => n + wrap(x, Math.max(1, width - 1)).length, 0)
+const offeredLine = (r: Group['rows'][number]): Line => ({ key: r.key, text: `${LIST_IN}${r.on ? LABELS.cursor : ' '} ${r.text}`, to: r.to })
+// An open list in pages of at most `room` rows, one at least of what it offers in each, the head of a kind again on
+// each page it goes on to.
+const pagesOf = (groups: Group[], width: number, room: number): Line[][] => {
+  const pages: Line[][] = [[]]
+  for (const [n, g] of groups.entries()) {
+    const head: Line[] = g.head ? [{ key: `head-${n}`, text: g.head, tone: 'dim' }] : []
+    for (const [k, r] of g.rows.entries()) {
+      const page = pages.at(-1)!
+      const more = [...(k ? [] : head), offeredLine(r)]
+      if (page.some(l => l.to) && tall([...page, ...more], width) > room) pages.push([...head, offeredLine(r)])
+      else page.push(...more)
+    }
+  }
+  return pages
+}
+// The list as drawn in `room` rows: all of it where it fits, else the page asked for, at first the one that holds what is
+// picked, and a row that says how many stand above and below it and shows the next page, the first again after the last.
+const listIn = (s: Offer, groups: Group[], width: number, room: number): Line[] => {
+  const [whole, ...others] = pagesOf(groups, width, room)
+  if (!others.length) return whole!
+  const pages = pagesOf(groups, width, Math.max(1, room - 1))
+  const on = groups.flatMap(g => g.rows).find(r => r.on)?.key
+  const at = s.page === AT_PICK ? Math.max(0, pages.findIndex(page => page.some(l => l.key === on))) : s.page % pages.length
+  const count = (some: Line[][]) => some.flat().filter(l => l.to).length
+  const sides = [[LABELS.above, count(pages.slice(0, at))], [LABELS.below, count(pages.slice(at + 1))]] as const
+  const said = sides.filter(([, n]) => n).map(([way, n]) => `${way} ${n} ${LABELS.more}`).join(' · ')
+  return [...pages[at]!, { key: 'more', text: `${LIST_IN}  ${said}`, to: { page: (at + 1) % pages.length } }]
+}
+
+// What is drawn in a pane `width` cells wide with `rows` rows, a line each: who reviews the lens shown, which is so until
+// Save; a row for each lens, where there is more than the plan's rows; why the router offers nothing; the rows with
+// their lists; who gets the code and who is billed; why the last Save was refused; Save; and the keys that act in every
+// state. While a list is open nothing stands under it but the keys, and where the pane is too short for it all, only
+// its own row above it. `first` is the line the keys go to.
+export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity) => {
+  const mine = lookOf(s)
+  const wide = Math.max(0, ...s.lenses.map(l => cells(nameOf(l))))
+  const { tab, next, enter, change, esc, close } = LABELS.keys
+  const now = `${shown(answered(mine?.said ?? ''))} · ${LABELS.here}`
+  const has = rowsOf(s)
+  const open = has.find(r => r.key === s.list)
+  const label = Math.max(0, ...has.map(r => cells(r.label)))
+  const lineOf = (r: Row): Line => {
+    const lead = `${r.label}${padTo(r.label, label)}   `
+    const value = `${r.value}${r.value ? ' ' : ''}${r === open ? LABELS.folds : LABELS.unfolds}`
+    return { key: r.key, text: `${lead}${wrap(value, width - cells(lead) - 1).join(`\n${' '.repeat(cells(lead))}`)}`, to: { list: r.key } }
+  }
+  const text = (key: string, said: string, tone?: Line['tone']): Line[] => (said ? [{ key, text: said, tone }] : [])
+  const top = text('now', now, 'bold')
+  const lenses: Line[] = s.lenses.length > 1 ? s.lenses.map(l => ({ key: `lens-${l.name}`, text: rowOf(s, l, wide, width), to: { of: l.name } })) : []
+  const router = text('router', shown(s.router), 'warning')
+  const keys = text('keys', [[tab, next], [enter, change], [esc, close]].map(key => key.join(' ')).join(' · '), 'dim')
+  const save: Line[] = saves(s).length ? [{ key: 'save', text: LABELS.save, to: { save: true } }] : []
+  const under = [...text('costs', shown(offered(s, mine?.model)?.costs ?? ''), 'dim'), ...text('refused', shown(answered(s.refused)), 'warning'), ...save]
+  if (!open) return { now, rows: has, first: has.some(r => r.key === s.row) ? s.row : 'model', lines: [...top, ...lenses, ...router, ...has.map(lineOf), ...under, ...keys] }
+  const above = [...top, ...lenses, ...router, ...has.slice(0, has.indexOf(open) + 1).map(lineOf)]
+  const roomed = (lines: Line[]) => rows - tall([...lines, ...keys], width)
+  const short = pagesOf(open.groups, width, roomed(above)).length > 1
+  const least = short ? [lineOf(open)] : above
+  const list = listIn(s, open.groups, width, roomed(least))
+  const first = open.groups.flatMap(g => g.rows).find(r => r.on && list.some(l => l.key === r.key))?.key ?? list.find(l => l.to)?.key ?? open.key
+  return { now, rows: has, first, lines: [...least, ...list, ...keys] }
+}
+// The most rows the pane takes in a width, whichever of its lists is open.
+export const settingsRows = (s: Offer, width: number): number =>
+  Math.max(...['', ...rowsOf(s).map(r => r.key)].map(list => tall(settingsScreen(listed(s, list), width).lines, width)))

@@ -1012,7 +1012,8 @@ def reviewer_named() -> int:
     said = {"said": lenses[0]["said"], "router": why and words.routed(why), "at": words.REVIEWERS["effort"]}
     said.update(same=_choice(router.AS_SCOPE), choices=[_choice(each, priced) for each in offered], lenses=lenses)
     said.update(often={each: words.REVIEWERS[each] for each in ("asked", "every", lens.ONCE)})
-    said.update(limits=_limits(asked.values()), recipe=words.RECIPE["asked"], recipes=recipes.offered(served))
+    said.update(limits=_limits(asked.values()), limited=words.LIMITS["row"])
+    said.update(recipe=words.RECIPE["asked"], recipes=recipes.offered(served))
     return _answer({**_named(who[router.ROLE]), **said}, 0)
 
 

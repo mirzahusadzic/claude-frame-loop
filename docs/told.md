@@ -613,6 +613,7 @@ costs at most {n} for a plan
 tokens in
 tokens out
 money for a plan
+limits
 no limit
 needs about {n} tokens, {limit} allowed
 needs about {n} tokens

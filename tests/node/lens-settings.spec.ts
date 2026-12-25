@@ -9,20 +9,21 @@ import { LEFT, picked, refusedOf, savedOf, saves, settingsOf, settingsScreen } f
 import { callsOf, plain, screen } from '../../hooks/band/view'
 import type { Lens, Offer } from '../../types'
 import { PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
+import { lineAt, on, rowAt, texts, values } from './pane'
 
 const EFFORTS = ['low', 'medium', 'high']
 const ROUTED = 'openrouter/made-up/large'
 const COSTS = 'code to Anthropic · on your Claude sign-in'
 const choice = (model: string | null, efforts = EFFORTS, costs = COSTS) => {
   const who = model ?? 'this session’s own model'
-  return { model, who, said: `${who} · ${costs}`, efforts }
+  return { model, who, costs, said: `${who} · ${costs}`, efforts }
 }
 const lens = (name: string, reviewer: unknown, who: string) =>
   ({ name, reviewer, who, said: `frame-loop: reviewer · ${name === 'scope' ? '' : `${name} · `}${who}` })
 const AS_SCOPE = 'as Scope'
 const answer = (more: object = {}): Ran => ({ exitCode: 0, stderr: '', stdout: JSON.stringify({
   reviewer: { model: 'opus', effort: 'medium' }, said: 'frame-loop: reviewer · opus at medium', router: null,
-  at: '{model} at {effort}', same: { model: 'scope', who: AS_SCOPE, said: 'as Scope · no call of its own', efforts: [] },
+  at: '{model} at {effort}', same: { model: 'scope', who: AS_SCOPE, costs: 'no call of its own', said: 'as Scope · no call of its own', efforts: [] },
   choices: [choice('opus'), choice('sonnet'), choice(null, []), choice(ROUTED, EFFORTS, 'code to made-up · billed to your router’s account')],
   lenses: [
     lens('scope', { model: 'opus', effort: 'medium' }, 'opus at medium'), lens('security', 'scope', AS_SCOPE),
@@ -33,13 +34,12 @@ const opened = (more: object = {}) => {
   if (!s) throw new Error('not opened')
   return s
 }
-const rows = (s: Offer) => settingsScreen(s).lenses.map(l => l.text)
-const values = (s: Offer) => settingsScreen(s).models.map(o => o.value)
+const rows = (s: Offer, width?: number) => settingsScreen(s, width).lines.filter(l => l.key.startsWith('lens-')).map(l => l.text)
 
 test('a row wider than the pane goes on under who reviews, never under the names', () => {
   const s = picked(picked(opened(), { of: 'security' }), { model: ROUTED })
   const whole = rows(s)[1]!
-  const [first, ...later] = settingsScreen(s, 40).lenses[1]!.text.split('\n')
+  const [first, ...later] = rows(s, 40)[1]!.split('\n')
   const lead = whole.indexOf(AS_SCOPE)
   assert.ok(later.length > 0)
   for (const line of [first!, ...later]) assert.ok(line.length < 40, line)
@@ -56,7 +56,7 @@ test('the pane lists each lens with who reviews it, and opens on Scope', () => {
     '  Failures      this session’s own model',
   ])
   assert.equal(settingsScreen(s).now, `reviewer · opus at medium · ${LABELS.here}`)
-  assert.deepEqual(values(s), ['opus', 'sonnet', 'session', ROUTED]) // Scope is never as Scope
+  assert.deepEqual(values(s, 'model'), ['opus', 'sonnet', 'session', ROUTED]) // Scope is never as Scope
 })
 
 test('with no lens but Scope there is no list of one', () => {
@@ -65,10 +65,9 @@ test('with no lens but Scope there is no list of one', () => {
 
 test('a lens picked shows who reviews it, and may go back to Scope', () => {
   const s = picked(opened(), { of: 'security' })
-  const at = settingsScreen(s)
-  assert.equal(at.now, `reviewer · security · as Scope · ${LABELS.here}`)
-  assert.deepEqual([at.model, at.efforts], ['scope', []]) // it thinks as Scope's does
-  assert.deepEqual(at.models[0], { value: 'scope', label: 'as Scope · no call of its own' })
+  assert.equal(settingsScreen(s).now, `reviewer · security · as Scope · ${LABELS.here}`)
+  assert.deepEqual([on(s, 'model'), rowAt(s, 'effort'), lineAt(s, 'costs')], ['scope', undefined, 'no call of its own']) // it thinks as Scope's does
+  assert.deepEqual(texts(s, 'model')[0], 'as Scope')
   assert.deepEqual(rows(s).map(l => l.startsWith(LABELS.cursor)), [false, true, false, false])
   assert.deepEqual(saves(picked(picked(opened(), { of: 'concurrency' }), { model: 'scope' })), [{ of: 'concurrency', to: 'scope' }])
   assert.equal(picked(s, { of: 'taste' }), s)
@@ -95,7 +94,8 @@ test('a reviewer no longer offered stays as it is and leaves the others to pick'
   const s = opened({ router: 'router not installed', choices: [choice('opus'), choice(null, [])] })
   assert.ok(rows(s)[2]?.endsWith(ROUTED))
   const at = picked(s, { of: 'concurrency' })
-  assert.deepEqual([settingsScreen(at).model, settingsScreen(at).saves, saves(at)], [undefined, false, []])
+  assert.deepEqual([on(at, 'model'), lineAt(at, 'save'), saves(at)], [undefined, undefined, []])
+  assert.ok(lineAt(at, 'model')?.includes(ROUTED)) // who reviews it still stands in its row
   assert.deepEqual(saves(picked(at, { model: 'opus' })), [{ of: 'concurrency', to: 'opus' }])
 })
 
@@ -130,11 +130,11 @@ test('`show` tells the picker who reviews a lens, only where it has one of its o
 })
 
 const OFTEN = { asked: 'asked', every: 'every revision', once: 'once per step' }
-const oftens = (s: Offer) => settingsScreen(s).oftens.map(o => o.label)
+const oftens = (s: Offer) => texts(s, 'often')
 
 test('how often is picked beside a reviewer of a lens’s own, and Save writes it with that reviewer', () => {
   const s = picked(opened({ often: OFTEN }), { of: 'concurrency' })
-  assert.deepEqual([oftens(s), settingsScreen(s).often, settingsScreen(s).asked], [['every revision', 'once per step'], 'every', 'asked'])
+  assert.deepEqual([oftens(s), on(s, 'often'), rowAt(s, 'often')?.label], [['every revision', 'once per step'], 'every', 'asked'])
   const once = picked(s, { often: 'once' })
   assert.ok(rows(once)[2]?.endsWith(`${ROUTED} → ${ROUTED} · once per step`), rows(once)[2])
   assert.deepEqual(saves(once), [{ of: 'concurrency', to: `${ROUTED} once` }])
@@ -154,7 +154,7 @@ test('how often is offered neither for Scope nor for a lens that goes with it', 
 test('a lens asked once opens so, and is every revision again at a pick', () => {
   const asked = lens('failures', { model: null, effort: null }, 'this session’s own model · once per step')
   const s = picked(opened({ often: OFTEN, lenses: [lens('scope', 'opus', 'opus'), { ...asked, once: true }] }), { of: 'failures' })
-  assert.deepEqual([settingsScreen(s).often, saves(s)], ['once', [{ of: 'failures', to: 'session once' }]])
+  assert.deepEqual([on(s, 'often'), saves(s)], ['once', [{ of: 'failures', to: 'session once' }]])
   assert.deepEqual(saves(picked(s, { often: 'every' })), [{ of: 'failures', to: 'session' }])
 })
 
@@ -165,12 +165,12 @@ const LIMITS = [
   { name: 'usd', asked: 'money for a plan', none: 'no limit', offers: amounts(['0.5', '$0.50'], ['5', '$5.00']) },
 ]
 const PRICED = { often: OFTEN, limits: LIMITS, choices: [choice('opus'), choice(null, []), { ...choice(ROUTED), priced: true }] }
-const lists = (s: Offer) => settingsScreen(s).limits.map(l => [l.asked, l.value])
+const lists = (s: Offer) => (rowAt(s, 'limits')?.groups ?? []).map(g => [g.head, g.rows.find(r => r.on)?.key.split('-').slice(2).join('-')])
 
 test('each limit is picked beside a reviewer of a lens’s own, and Save writes it after its name', () => {
   const s = picked(opened(PRICED), { of: 'concurrency' })
   assert.deepEqual(lists(s), [['tokens in', '-'], ['tokens out', '-'], ['money for a plan', '-']])
-  assert.deepEqual(settingsScreen(s).limits[1]?.options.map(o => o.label), ['no limit', '8,000'])
+  assert.deepEqual(rowAt(s, 'limits')?.groups[1]?.rows.map(r => r.text), ['no limit', '8,000'])
   const held = [{ often: 'once' }, { limit: 'usd', to: '5' }, { limit: 'reads', to: '16000' }].reduce((at, to) => picked(at, to), s)
   assert.deepEqual(saves(held), [{ of: 'concurrency', to: `${ROUTED} once reads 16000 usd 5` }])
   assert.ok(rows(held)[2]?.endsWith(` → ${ROUTED} · once per step · at most 16,000 · at most $5.00`), rows(held)[2])

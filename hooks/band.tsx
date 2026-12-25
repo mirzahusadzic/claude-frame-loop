@@ -8,8 +8,8 @@ import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
 import { changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
-import { LIST_IN, listed as listOpen, picked, refusedOf, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED } from './band/settings'
-import type { Pick } from './band/settings'
+import { listed as listOpen, pressed, refusedOf, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED } from './band/settings'
+import type { Press } from './band/settings'
 import { closingOf, fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
 import { answeredBy, keyOf, untilWritten, verbOf, without } from './band/waits'
@@ -66,7 +66,7 @@ const answers = atom({ plugin: 'frame-loop', key: 'answers' } as const, {} as Re
 // call, raises no turn's end hook, so each prompt says it, and the hooks let go what that turn left.
 const turnEnded = atom({ plugin: 'frame-loop', key: 'turnEnded' } as const, 0)
 // The settings pane as the person has it open, their picks kept through a reload of this module.
-const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-5' })
+const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-6' })
 // The blocks this module placed, read by its render at once; and the module's load, so an id is never one placed
 // before a reload, whose row stands still.
 const placedHere = { rows: new Map<string, string[]>(), size_: 0 }
@@ -259,8 +259,8 @@ const shownAgain = async ($: $, drawn = false) => {
   const { open: o, at } = await read($, picker)
   if (o && !o.changed && !o.writing) await refresh($, o, drawn, at)
 }
-// The settings pane opened, or opened again to take the keys back: as wide as the picker may be, and as tall as its list
-// of models open where inline.
+// The settings pane opened, or opened again to take the keys back: as wide as the picker may be, and as tall as its
+// longest list open where inline.
 const settingsPane = async ($: $) => {
   await $.ui.open({ id: SETTINGS, title: `${LABELS.name} · ${LABELS.reviewer}`, focus: true, closeOnEscape: true, backgroundColor: 'transparent',
     columns: MAX_WIDTH, rows: settingsRows(await read($, settings), MAX_WIDTH) + 1 }).catch(() => null)
@@ -277,10 +277,10 @@ const settingsOpen = async ($: $): Promise<string> => {
   await settingsPane($)
   return settingsScreen(s).now
 }
-// The settings pane's own list of models, opened or closed: the ring goes to the model picked, or back to the row that
-// opens it, once the pane is drawn anew, as the host keeps the ring by its place and the list moves what is under it.
+// A press in the settings pane, but for Save: what it makes of the pane, and where a list opens or closes, or another
+// page or lens is shown, the ring to the line the keys go to there, once the pane is drawn anew, as the host keeps the
+// ring by its place and what is under it moved.
 let settingsDrawn = 0
-let listShown = false // whether the last drawing had the list open, as a pane too short for it has the host's own
 const settingsRing = async ($: $, key: string) => {
   const after = settingsDrawn
   for (let k = 0; k < RING_TRIES; k++) {
@@ -290,17 +290,21 @@ const settingsRing = async ($: $, key: string) => {
     if (!done.deny) return
   }
 }
-const settingsList = async ($: $, open: boolean, to?: Pick) => {
-  await update($, settings, held => (to ? picked(held, to) : listOpen(held, open)))
+const settingsPressed = async ($: $, to: Press, width: number, rows: number) => {
+  if ('save' in to) return settingsSaved($)
+  const was = await read($, settings)
+  await update($, settings, held => pressed(held, to))
   const s = await read($, settings)
-  void settingsRing($, open ? `model-${s.lenses.find(l => l.name === s.of)?.model}` : 'model').catch(() => undefined)
+  if (s.list === was.list && s.page === was.page && s.of === was.of) return
+  void settingsRing($, settingsScreen(s, width, rows).first).catch(() => undefined)
 }
+// Esc with a list open closes that list alone: the pane is opened again, as esc took the keys from it.
 const settingsFolded = async ($: $) => {
-  listShown = false
-  await update($, settings, held => listOpen(held, false))
+  await update($, settings, held => listOpen(held, ''))
+  const { row } = await read($, settings)
   afterDraw($, async () => {
-    await settingsPane($) // opened again, it takes the keys back
-    await settingsRing($, 'model')
+    await settingsPane($)
+    await settingsRing($, row)
   })
 }
 // Save, the one press that changes who reviews: by the person's own hand, or once a call has ended, each lens whose
@@ -323,11 +327,6 @@ const settingsSaved = async ($: $) => {
   await $.ui.close({ id: SETTINGS }).catch(() => undefined)
   if (!away) await shownAgain($) // the picker names who gets the code
   for (const said of told) $.ui.log(said)
-}
-// A lens pressed in the pane: the lists pick its reviewer, and the keys go to the first of them.
-const settingsFor = async ($: $, of: string) => {
-  await update($, settings, held => picked(held, { of }))
-  await $.ui.focus({ requestId: SETTINGS, key: 'model' }).catch(() => undefined)
 }
 const wordHeld = async ($: $, at = folder, root = rootAt): Promise<Word> => {
   const held = await $.store.get(`${WORD}${at}`)
@@ -929,9 +928,9 @@ export const register: Register = on => {
 
   // The person's close, by esc, the close mark or its key: the proposal waits with its answers until /frame-loop. Esc
   // in the line closes only that line: the pane is kept open, and takes the keys back on the stop. Esc in the settings
-  // pane with its list of models open closes only that list, in the same way.
+  // pane with a list open closes only that list, in the same way.
   on('ui.close', async ($, e, next) => {
-    if (e.id === SETTINGS && e.origin.kind === 'person' && listShown) return (await settingsFolded($), { value: undefined })
+    if (e.id === SETTINGS && e.origin.kind === 'person' && (await read($, settings)).list) return (await settingsFolded($), { value: undefined })
     if (e.id !== PANE || e.origin.kind !== 'person') return next(e)
     const o = (await read($, picker)).open
     if (!o || o.aside || o.changed) return next(e)
@@ -1254,47 +1253,21 @@ export const register: Register = on => {
     )
   })
 
-  // The settings pane: each lens with who reviews it, a press to pick another for it, the models, the host's own lists
-  // to pick the rest from, and Save. A pick changes the pane alone, and esc closes it with who reviews as it was. Save
-  // has no letter of its own: a list of the host's that holds the keys takes every letter, so one drawn beside it would
-  // do nothing there. Where the pane has the rows for every model, the list of them is drawn here, a Button a row,
-  // since the host's own shows a few however tall the pane is; while it is open, nothing else stands under it.
+  // The settings pane, a line each as `settingsScreen` gives them: one that can be pressed the host's Button, and a list
+  // the pane's own rows. The host's own list takes every key while the ring is on it, a digit too, and shows a few of
+  // its rows however tall the pane is. A press changes the pane alone, and esc closes it with who reviews as it was.
   on('ui.render', { component: 'Pane', requestId: SETTINGS }, async ($, e) => {
     const s = await read($, settings)
-    const { Box, Button, Select, Text } = $.ui.resolve(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
     if (!s.lenses.length) return <Box />
-    const sc = settingsScreen(s, e.props.bodyColumns, e.props.scroll.bodyRows)
+    const { bodyColumns: width, scroll: { bodyRows: rows } } = e.props
+    const sc = settingsScreen(s, width, rows)
     settingsDrawn++
-    listShown = sc.groups.length > 0
-    const pick = (to: Pick) => void update($, settings, held => picked(held, to))
     return (
       <Box flexDirection="column" paddingLeft={1}>
-        <Text key="now" bold wrap="wrap">{sc.now}</Text>
-        {sc.lenses.map(l => (
-          <Button key={`lens-${l.name}`} plain autoFocus={l.on || undefined} onPress={() => void settingsFor($, l.name)}>{l.text}</Button>
-        ))}
-        {sc.router ? <Text key="router" color="warning" wrap="wrap">{sc.router}</Text> : null}
-        {sc.full
-          ? <Button key="model" plain autoFocus={!sc.lenses.length || undefined} onPress={() => void settingsList($, !listShown)}>{sc.reviewer}</Button>
-          : <Select key="model" label={LABELS.reviewer} autoFocus={!sc.lenses.length || undefined} options={sc.models} value={sc.model} onSelect={model => pick({ model })} />}
-        {sc.groups.map(g => (
-          <Box key={`group-${g.head}`} flexDirection="column">
-            <Text key="head" dimColor wrap="wrap">{g.head}</Text>
-            {g.rows.map(r => (
-              <Button key={`model-${r.value}`} plain onPress={() => void settingsList($, false, { model: r.value })}>{`${LIST_IN}${r.text}`}</Button>
-            ))}
-          </Box>
-        ))}
-        {!sc.full && sc.whole ? <Text key="whole" wrap="wrap">{sc.whole}</Text> : null}
-        {!listShown && sc.efforts.length ? <Select key="effort" label={LABELS.thinks} options={sc.efforts} value={sc.effort} onSelect={effort => pick({ effort })} /> : null}
-        {!listShown && sc.oftens.length ? <Select key="often" label={sc.asked} options={sc.oftens} value={sc.often} onSelect={often => pick({ often })} /> : null}
-        {(listShown ? [] : sc.limits).map(l => (
-          <Select key={`limit-${l.name}`} label={l.asked} options={l.options} value={l.value} onSelect={to => pick({ limit: l.name, to })} />
-        ))}
-        {!listShown && sc.recipes.length ? <Select key="recipe" label={sc.asks} options={sc.recipes} value={sc.recipe} onSelect={recipe => pick({ recipe })} /> : null}
-        {!listShown && sc.refused ? <Text key="refused" color="warning" wrap="wrap">{sc.refused}</Text> : null}
-        {!listShown && sc.saves ? <Button key="save" onPress={() => void settingsSaved($)}>{LABELS.save}</Button> : null}
-        <Text key="keys" dimColor>{sc.keys}</Text>
+        {sc.lines.map(({ key, text, tone, to }) => to
+          ? <Button key={key} plain={key !== 'save' || undefined} autoFocus={key === sc.first || undefined} onPress={() => void settingsPressed($, to, width, rows)}>{text}</Button>
+          : <Text key={key} bold={tone === 'bold'} dimColor={tone === 'dim'} color={tone === 'warning' ? 'warning' : undefined} wrap="wrap">{text}</Text>)}
       </Box>
     )
   })

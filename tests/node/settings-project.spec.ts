@@ -20,7 +20,7 @@ test('the pane keeps the project it was opened in through every pick, so Save wr
   const opened = settingsOf(answer, NOTES)
   assert.deepEqual(opened?.place, NOTES)
   const steps: ((s: Offer) => Offer)[] = [
-    s => picked(s, { of: 'security' }), s => listed(s, true), s => picked(s, { model: LARGE }), s => picked(s, { effort: 'low' }),
+    s => picked(s, { of: 'security' }), s => listed(s, 'model'), s => picked(s, { model: LARGE }), s => picked(s, { effort: 'low' }),
     s => picked(s, { recipe: 'two' }), s => refusedOf(s, 'refused'), s => savedOf(s, 'security', `${LARGE} low`),
   ]
   let s = opened!

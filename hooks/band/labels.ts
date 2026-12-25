@@ -171,8 +171,8 @@ export const LABELS = {
   cannotRun: 'could not run',
   exitCode: 'exit code',
   command: 'The frame here and its tension; on or off switches the check, settings picks who reviews',
-  // The settings pane: who reviews now, as the Python side says it, and for where; its two lists, the model and how hard
-  // it thinks; and Save, before which nothing changes.
+  // The settings pane: who reviews now, as the Python side says it, and for where; its rows, the model, how hard it
+  // thinks and its limits; and Save, before which nothing changes.
   here: 'in this project alone',
   reviewer: 'reviewer',
   thinks: 'thinks',

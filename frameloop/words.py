@@ -898,6 +898,7 @@ LIMITS = {
     "in": "tokens in",
     "out": "tokens out",
     "money": "money for a plan",
+    "row": "limits",
     "none": "no limit",
     "tokens": "needs about {n} tokens, {limit} allowed",
     "needs": "needs about {n} tokens",

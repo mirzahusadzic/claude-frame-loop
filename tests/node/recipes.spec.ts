@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import { LABELS } from '../../hooks/band/labels'
 import { picked, saves, settingsOf, settingsScreen } from '../../hooks/band/settings'
 import type { Offer } from '../../types'
+import { lineAt, on, rowAt, texts } from './pane'
 
 const EFFORTS = ['low', 'medium', 'high']
 const ROUTED = 'openrouter/made-up/large'
@@ -44,10 +45,10 @@ test('a recipe fills in every check on screen, and nothing is written before Sav
 
 test('a recipe can be changed after it is filled in, and is then none', () => {
   const s = picked(opened(), { recipe: 'plain' })
-  assert.equal(settingsScreen(s).recipe, 'plain')
+  assert.equal(on(s, 'recipe'), 'plain')
   assert.deepEqual(saves(s), [{ of: '', to: `${ROUTED} medium` }, { of: 'concurrency', to: 'scope' }])
   const mine = picked(picked(s, { of: 'security' }), { model: 'opus' })
-  assert.equal(settingsScreen(mine).recipe, undefined)
+  assert.equal(on(mine, 'recipe'), undefined)
   assert.deepEqual(saves(mine).map(each => each.of), ['', 'security', 'concurrency'])
 })
 
@@ -55,14 +56,14 @@ test('one whose reviewer is not there says so, and changes nothing', () => {
   const s = opened()
   const next = picked(s, { recipe: 'lacks' })
   assert.deepEqual(next.lenses, s.lenses)
-  assert.equal(settingsScreen(next).refused, 'lacks · no Made-up at your router')
-  assert.equal(settingsScreen(picked(next, { recipe: 'plain' })).refused, '')
+  assert.equal(lineAt(next, 'refused'), 'lacks · no Made-up at your router')
+  assert.equal(lineAt(picked(next, { recipe: 'plain' }), 'refused'), undefined)
   assert.equal(picked(s, { recipe: 'none such' }), s)
 })
 
 test('the pane lists the recipes with what each does, and none where the answer holds none', () => {
-  const sc = settingsScreen(opened())
-  assert.deepEqual([sc.asks, sc.recipes.map(r => r.label)], ['recipe', [PLAIN.said, APART.said, LACKS.said]])
-  assert.equal(sc.recipe, undefined) // who reviews now is no recipe's
-  assert.deepEqual(settingsScreen(opened({ recipes: undefined })).recipes, [])
+  const s = opened()
+  assert.deepEqual([rowAt(s, 'recipe')?.label, texts(s, 'recipe')], ['recipe', [PLAIN.said, APART.said, LACKS.said]])
+  assert.equal(on(s, 'recipe'), undefined) // who reviews now is no recipe's
+  assert.equal(rowAt(opened({ recipes: undefined }), 'recipe'), undefined)
 })

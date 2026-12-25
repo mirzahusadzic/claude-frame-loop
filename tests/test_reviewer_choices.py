@@ -48,6 +48,11 @@ class ReviewerChoicesTests(unittest.TestCase):
         self.assertEqual(said[MODEL], f"{MODEL} · code to made-up · billed to your router's account")
         self.assertEqual(said[CLAUDE], f"{CLAUDE} · code to Anthropic · billed to your router's account")
 
+    def test_the_pane_is_told_what_its_rows_are_called(self):
+        said = self.shown(Scene(self))
+        self.assertEqual((said["often"]["asked"], said["limited"], said["recipe"]), ("asked", "limits", "recipe"))
+        self.assertEqual([each["asked"] for each in said["limits"]], ["tokens in", "tokens out", "money for a plan"])
+
     def test_only_a_model_whose_price_bounds_a_call_can_be_held_to_money(self):
         price = {"input": 1, "output": 2}
         for prices, held in (([priced(MODEL, price), priced(CLAUDE, price, basis="endpoint")], [MODEL]), (None, [])):
