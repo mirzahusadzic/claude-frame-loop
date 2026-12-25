@@ -11,22 +11,16 @@
 
 A Claude Code plugin that holds what you asked for against what was built.
 
+![A recording of one plan, from the request to the checked work. Someone asks Claude to let them share a note by a link that stops working after a day and can be turned off. A plan opens beside the prompt, with five tabs: Decide, Work, Found, Checks and Lenses. They look through the tabs, tick Security and Concurrency, say yes to three tasks and press OK. Claude builds it. The review says that all three tasks passed, and the concurrency lens found that a link its owner was told is turned off can work again. Claude mends that, and the next review finds nothing.](docs/images/frame-loop.gif)
+
+*A real session on a small made-up app, cut and sped up.*
+
 The agent is asked to restate your request as a plan before it works, and you read it and approve it in a picker beside
 the prompt. When a piece of the work is done, the commands you approved for it run at that turn's end, and with the
 check on it is reviewed against its rows. The check never approves anything: you do.
 
 With the check off, as it is in every project until you switch it on, frame-loop calls no model and sends nothing to
 one. It still runs the commands you approve and the Git filters you trust.
-
-<p align="center">
-  <a href="docs/images/cross-cut-dark.svg">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/images/cross-cut-dark.svg">
-      <img src="docs/images/cross-cut-light.svg" width="830" alt="A cross-cut of the loop. Your sentence goes down as a plan you approve whole, laid out before any code. Your request is taken apart into what you asked, what was assumed and what is unknown; then come your tasks in plain words, the pieces of the work with their parts and commands, and what only you decide. A change of yours lays the plan out again. Each turn the work becomes code. When a piece is done your commands run first, and with the check on, one fresh call to your own Claude reads the piece's code change and answers yes or no for each of its parts. What does not hold goes back to the agent and rises to you with its reason, and a pass is a mark.">
-    </picture>
-  </a>
-</p>
-<p align="center"><em>The loop: down as your plan, round through the code, up as the check, and back to your words.</em></p>
 
 - **A plan asked for first.** The agent is asked to lay your request out as a plan before it works: a plain row for each
   thing you asked for, the pieces of work under them, and the questions only you can answer. frame-loop builds it by
@@ -107,6 +101,14 @@ The check is off in a project until you switch it on there. The switch is yours:
 
 With the check off, the picker still opens and you still approve plans. Your commands and path rules still run, but
 nothing is read and no row is said to pass.
+
+The settings show who reviews your rows and each lens, and every model you can pick. A
+[recipe](docs/setup.md#recipes) fills them in for you, and nothing changes until you press Save.
+
+![The settings pane. Scope, which is your rows, is reviewed by a model of the person's router, and Security goes with it as Scope. Concurrency and Failures are each looked at by Opus, once per step. Under them stands every model to pick from, in groups by who gets the code and who pays.](docs/images/settings.png)
+
+*The settings after the recipe for infrastructure. Your own list holds what your router serves, and Claude's models
+alone where you have no router.*
 
 ---
 

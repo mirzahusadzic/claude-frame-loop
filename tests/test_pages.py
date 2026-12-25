@@ -165,15 +165,8 @@ class PagesTests(unittest.TestCase):
         self.assertTrue((ROOT / "assets" / "icon.svg").is_file())
         self.assertEqual(re.findall(r"^### (.+)$", readme, re.M), SECTIONS)
         self.assertNotIn("```mermaid", readme)
-        picture = re.search(r"<picture>(.*?)</picture>", readme, re.S).group(1)
-        for file in re.findall(r'(?:srcset|src)="([^"]+)"', picture):
-            self.assertTrue((ROOT / file).is_file(), file)
-        self.assertRegex(picture, r'alt="[^"]{80,}"')
-        self.assertRegex(picture, r'<img [^>]*width="830"')  # brought down to the page's width, as Crossings'
-        self.assertRegex(readme, r'<a href="docs/images/cross-cut-dark.svg">\s*<picture>')  # and a link to the whole
         badges = re.findall(r"^\[?!\[([^\]]+)\]", readme.split("\n\n", 2)[1], re.M)
         self.assertEqual(len(badges), 8, badges)  # CI, DOI, paper, licence, plugin, Python, platforms and status
-        self.assertRegex(readme.split("</picture>", 1)[1], r'<p align="center"><em>[^<]+</em></p>')
         bullets = re.findall(r"^- \*\*[^*]+\.\*\* ", readme.split("\n---\n", 1)[0], re.M)
         self.assertTrue(4 <= len(bullets) <= 8, bullets)
 
@@ -299,38 +292,6 @@ class PagesTests(unittest.TestCase):
             for quoted in re.findall(r"«(frame-loop: [^»]*)»", text):
                 with self.subTest(page=relative(page), quoted=quoted):
                     self.assertTrue(any(re.fullmatch(pattern, quoted) for pattern in said), quoted)
-
-    def test_the_light_drawing_is_made_from_the_dark_and_the_figure_tells_no_removed_road(self):
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location("make_light", ROOT / "scripts" / "make-light.py")
-        made = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(made)
-        images = ROOT / "docs" / "images"
-        dark = (images / "cross-cut-dark.svg").read_text("utf-8")
-        self.assertEqual(made.light(dark), (images / "cross-cut-light.svg").read_text("utf-8"))
-        alt = re.search(
-            r'<img src="docs/images/cross-cut-light.svg"[^>]*? alt="([^"]*)"', (ROOT / "README.md").read_text("utf-8")
-        )
-        for told in (alt.group(1), dark):
-            for gone in ("crossing", "split", "one part deeper", "Each place", "Gadfly", "gadfly", "reader", "account"):
-                self.assertNotIn(gone, told)
-
-    def test_the_figure_is_told_as_it_is_drawn_in_the_words_a_person_reads(self):
-        dark = (ROOT / "docs" / "images" / "cross-cut-dark.svg").read_text("utf-8")
-        readme = (ROOT / "README.md").read_text("utf-8")
-        desc = re.search(r'<desc id="d">([^<]+)</desc>', dark).group(1)
-        alt = re.search(r'<img src="docs/images/cross-cut-light.svg"[^>]*? alt="([^"]*)"', readme).group(1)
-        caption = re.search(r'</picture>\s*</a>\s*</p>\s*<p align="center"><em>([^<]+)</em></p>', readme).group(1)
-        loop = re.search(r">(the loop: [^<]+)</text>", dark).group(1)
-        self.assertEqual(caption, loop[0].upper() + loop[1:] + ".")  # the caption is the drawing's own last line
-        headings = [h.strip("▲ ").replace(",", "") for h in re.findall(r'class="[hb]\b[^"]*"[^>]*>([^<]+)', dark)]
-        self.assertGreaterEqual(len(headings), 12, headings)  # the two at the sides, the bands and each box
-        for heading in headings:  # the description names every heading drawn, so it follows the drawing
-            self.assertIn(heading.lower(), desc.replace(",", "").lower())
-        for told in (desc, alt, caption):  # the plan's words, never the machinery's
-            self.assertNotRegex(told, r"(?i)\b(?:sieve|rows?|claims?)\b")
-        self.assertNotIn("SKETCH", dark)  # placed, with no mark of a draft left in it
 
     def test_the_pages_say_what_guards_your_word_as_far_as_the_code_keeps_it(self):
         trust = (DOCS / "trust.md").read_text("utf-8").replace("\n", " ")

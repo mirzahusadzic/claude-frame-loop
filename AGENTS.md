@@ -48,7 +48,6 @@ python3 tests/journey.py --write
 python3 tests/test_git_once.py --write
 python3 tests/test_contract.py --write
 python3 scripts/told.py > docs/told.md
-python3 scripts/make-light.py docs/images/cross-cut-dark.svg docs/images/cross-cut-light.svg
 python3 scripts/reviews.py <project folder>
 python3 scripts/reach.py
 claude plugin validate . --strict --profile directory
@@ -68,7 +67,6 @@ hooks/hand.sh status
 | `python3 tests/test_git_once.py --write` | Makes the golden files of `tests/git-once/` again from the records, only after a change meant to move what the chain, the pieces or the person's lines give. |
 | `python3 tests/test_contract.py --write` | Writes `contract/MANIFEST` again, only after a change to the shared cases, with `contract/VERSION` raised. |
 | `python3 scripts/told.py > docs/told.md` | Makes the page again after any change to `words.py` or `labels.ts`. |
-| `python3 scripts/make-light.py docs/images/cross-cut-dark.svg docs/images/cross-cut-light.svg` | Makes the README's light drawing from the dark one, the drawing that is drawn, after any change to it. |
 | `python3 scripts/reviews.py` | Each review kept for a project, the oldest first: who answered it and what it took, or why there is none, then its answer for each row and each lens, and last each attempt of a reviewer asked once a step. It calls no model and writes nothing. |
 | `python3 scripts/reach.py` | Starts one real session, a stand-in answering for the API, and holds each text of the band's tools, as sent, to `labels.ts`. It calls no model, and needs `claude` and `node`. |
 | `claude plugin validate . --strict --profile directory` | Checks the manifest, the hooks and the band's module, and fails on a warning. |
@@ -968,7 +966,7 @@ Which file holds what, and the names to look for.
 | `tests/reviewed.py` | A plan of two steps and the reviewer's answers, for the tests of a turn's end. |
 | `tests/desk.py` | A project two sessions work in at once, for the tests of whose each change is. |
 | `tests/midturn.py` | A turn the hooks of v0.3.6 left open, as `tests/records/mid-turn` keeps it, for the tests of an update and of an older miss. |
-| `scripts/` | `told.py`, `coverage.sh`, `reviews.py`, `reach.py` and `make-light.py`, as Commands gives them. |
+| `scripts/` | `told.py`, `coverage.sh`, `reviews.py` and `reach.py`, as Commands gives them. |
 | `.github/workflows/ci.yml` | The pipeline, which pins the Claude Code version the host's kit tests the band with. The pages name no version of it. |
 
 ---
@@ -1020,7 +1018,7 @@ The README is the short way in, and `docs/` holds the detail for people. A page 
 
 | Page | Shape |
 | --- | --- |
-| `README.md` | `# frame-loop` with the icon, badges, a lead, the drawn schematic with its alt text and caption, four to eight bold-label bullets; then `###` sections under `---` rules in a fixed order, and a footer that maps every page of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence |
+| `README.md` | `# frame-loop` with the icon, badges, a line of what it is, the recording with its description and caption, a lead, four to eight bold-label bullets; then `###` sections under `---` rules in a fixed order, and a footer that maps every page of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence |
 | `docs/words.md` | Each of the tool's own words in a line or two, with a link to where a page tells it in full |
 | `docs/setup.md` | What the tool needs and how each part is set up, who reviews and what a check costs, the one variable, and the person's own hand from a terminal |
 | `docs/proposing.md` | The sieve and the ledger, the two roads, the picker and its keys, a mismatch, a piece too large, finished plans, and older frames |
@@ -1037,7 +1035,7 @@ The layout rules, which `tests/test_pages.py` holds, all but the plain words, on
 - **Limits.** A paragraph or a lead holds three sentences at most, a bullet two, and a sentence forty words. A code span and a «quoted sentence of the tool» count as one word.
 - **Plain words.** A sentence holds one thought, in short plain words, about 25 of them. No marketing words.
 - **Shape.** A page starts with `# Title` and a lead, and every `###` section stands under a `---` rule and opens with a lead, never a heading, table, list or code block. Parts are `####`.
-- **The README.** Its sections come in a fixed order, it holds no Mermaid chart, and its footer names exactly the pages of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence.
+- **The README.** Its sections come in a fixed order, it holds no Mermaid chart, and its footer names exactly the pages of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence. Its two pictures are of the real tool with no word in them changed, and `tests/test_pictures.py` keeps the words they show, so one renamed means the picture is made again.
 - **Links.** Every relative link of a page and of this file leads to a file and a heading that exist.
 - **The loop chart** in `docs/checking.md` keeps the house style: `layout: elk`, `look: neo`, the wrapping width and padding, `themeCSS`, a title and a detail in every node, a dashed optional path, translucent fills by role, and a caption.
 - **Who reviews.** Trust says the review goes to Anthropic under the person's own sign-in until they name a model of their router's, and that keeping or training follows their plan there, which the tool neither sets nor checks. It says what the router is asked of training and that the tool cannot check it, and no page promises more, nor names a setting that is gone.
