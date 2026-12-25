@@ -2187,9 +2187,12 @@ def _lens_by(by: dict) -> str:
 
 
 def lens_told(looked: list) -> list[str]:
-    """Each finding of `looked` as the session alone is told it, a line each."""
-    given = lens_lines([each for each in looked if "sentence" in each[1]])
-    return [SEP.join([BLOCK_NAME, name, said, *facts]) for name, said, facts in given]
+    """What each lens of `looked` came to, as the session alone is told it: what the person's block says of it
+    (`lens_lines`), with one line for all the lenses that came to the same, as those that found nothing."""
+    same: dict = {}
+    for name, said, facts in lens_lines(looked):
+        same.setdefault((said, *facts), []).append(name)
+    return [SEP.join([BLOCK_NAME, listed(names), *said]) for said, names in same.items()]
 
 
 def alerted(block: str, alerts: list[str]) -> str:

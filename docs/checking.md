@@ -224,6 +224,8 @@ others look for a fault, and what one finds is its finding.
   code it does not see.
 - **A finding fails nothing.** No row or task moves by it. You read it in your block, and it goes back to the agent
   once.
+- **What the agent hears.** Each lens you ticked is named to the agent as in your block, with what it found, that it
+  found nothing, or why it read nothing. So where you ask it what the review said, it can tell you.
 - **What the agent does with it.** It is told to mend a finding where it judges it right, and the mend small and within
   what you asked. Else it is to change nothing for it and tell you why, and you decide.
 - **Once for each version.** A piece mended and declared done again is reviewed again, its new answer in the old one's

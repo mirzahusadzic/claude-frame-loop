@@ -1593,8 +1593,8 @@ def _pieces_block(
     no check ran in the turn, what each review took by `shares`, and who reviewed by `by`. With `touched`, the tasks
     listed are those it names, and where the turn is held open each it sends back, none for a step in another session's
     hands alone (`others`); the head counts all. Beside it, for
-    the session alone, the way to close each task the block tells the person to ask Claude to fix or close, and each
-    finding of a lens where the turn is not held open, whose block it then does not read."""
+    the session alone, the way to close each task the block tells the person to ask Claude to fix or close, and what
+    each lens came to where the turn is not held open, whose block it then does not read."""
     if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
         holds = [
             (said_, "held" if ok else "failed", None, (), False)
