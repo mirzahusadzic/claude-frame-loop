@@ -88,6 +88,7 @@ class Owners(dict):
     taken: dict = {}  # by path, each stretch taken out and not back, as a work.Cut
     adopted: dict = {}  # the piece that took in an earlier turn's edits, with the commit they began at
     beside: frozenset = frozenset()  # the paths only other sessions at work changed meanwhile, which they tell
+    stood: dict = {}  # by path changed for no piece, the tree that holds it as it stood before its first such change
 
     def took(self, cid: str, path: str) -> list:
         """The digest of each stretch the piece's windows took out of a path and put nothing in the place of."""
@@ -1095,10 +1096,10 @@ def turn_owners(
     since `out` among it; and where a turn of theirs ended inside this one, the work is followed from before this
     one's, and each line that end left a piece stays that piece's (`_settled`).
     With them the windows walked (`Owners`), and each path that still holds work no piece took: work outside the
-    plan."""
+    plan, each as it stood before under `stood`."""
     boundary = watch.request_boundary(where)
     last, upto, adopted = _taken_up(held, rows, session, boundary, machine.turn_start(rows, session))
-    strayed, earlier = set(), set()
+    strayed, earlier, stood = set(), set(), {}
     walked = [row for row in rows[last + 1 :] if isinstance(row.get("tree"), str)]
     mine = [row for row in walked if row.get("session") == session]
     markers = [row for row in mine if row.get("event") == "marker"]
@@ -1117,11 +1118,13 @@ def turn_owners(
         busy = start and beside.at_work(rows[: rows.index(start[0])]) - {session} - watch.left(where)
         earlier |= set(paths) if busy else set()
         strayed |= set() if busy else set(paths)
+        stood.update(dict.fromkeys(paths, tree))
         tree = base
     walked = walked[walked.index(start[0]) + 1 :] if start else walked
     first = watch.number(start[0]) if start else boundary
     parted = beside.parted(project, where, rows, walked, session, tree, now, out, first)
     less = beside.held_at(project, where, tree, parted.alone)
+    stood = {**dict.fromkeys(parted.left, tree), **stood}
     owners, tree = _followed(project, where, owners, tree, less, BESIDE)[0], less
     gone = dropped(project, owners, stands) if stands is not None else frozenset()
     carried = carried_on(rows[: last + 1], session) or UNSAID
@@ -1130,11 +1133,14 @@ def turn_owners(
         less = _less(project, where, owners, tree, over, gone) if gone and not _nobody(owner) else tree
         for left in dict.fromkeys((less, after)):
             owners, paths = _followed(project, where, owners, tree, left, owner)
-            strayed |= set(paths) if owner == UNSAID else set()
+            if owner == UNSAID:
+                strayed |= set(paths)
+                stood = {**dict.fromkeys(paths, tree), **stood}
             tree = left
     if ended is not None:
         owners = _settled(project, where, owners, held.snaps[ended], now, gone)
-    owners.adopted, owners.beside = adopted, frozenset((parted.alone.keys() | earlier) - strayed - parted.left)
+    owners.adopted, owners.stood = adopted, stood
+    owners.beside = frozenset((parted.alone.keys() | earlier) - strayed - parted.left)
     told = parted.left | {path for path in strayed if not _theirs(owners.get(path))}
     return owners, frozenset(path for path in told if outside(owners, path))
 

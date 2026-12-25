@@ -553,10 +553,12 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
     the turn's end. Under a carry that began with a split step's lines still in the work, each call's work is kept too,
     with nothing told, so what is set aside there is known as made again; and so it is while another session is at work
     here (`beside.others`), with the work as it was before what the call changed, so neither takes the other's. Nothing
-    for a call that changes nothing, with no plan, or where no snapshot can be had."""
+    for a call that changes nothing or puts a file back as it stood (`_put_back`), with no plan, or where no snapshot
+    can be had."""
     if event["hook_event_name"] not in ("PostToolUse", "PostToolUseFailure") or event.get("tool_name") not in EDITS:
         return []
-    root, filed = claims.load(project).frames.get(""), approval.read(where)
+    tree, filed = claims.load(project), approval.read(where)
+    root = tree.frames.get("")
     # a plan stands here unless every plan of the root waits apart, as approved elsewhere
     planned = root is not None and (
         filed.fault is not None or bool(claims.plans(root) - approval.unnamed(root, filed.ticks, filed.sets))
@@ -581,13 +583,24 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
             own, kept = beside.own_change(project, where, rows, since, now, _file_named(event, project))
         elif since is not None and carry is None:
             own, kept = beside.own_change(project, where, mine[-1:], since, now, None)
+        back = _put_back(project, where, tree, rows, mine, own, now) if own and carry is None else set()
     except (work.Filters, work.GitFailed, OSError):
         return []
     if own or now != was:
         if own and carry is None:  # the piece named next takes it in
             kept = {"from": kept["before"], "begun": kept["begun"]}
         watch.kept(where, (), rows=({"event": "stray", "session": session, "tree": now, **kept},))
-    return [words.strayed(own)] if own and carry is None else []
+    left = [path for path in own if path not in back] if carry is None else []
+    return [words.strayed(left)] if left else []
+
+
+def _put_back(project: Path, where: Path, tree: claims.Tree, rows: list, mine: list, paths: list, now: str) -> set:
+    """Those of `paths` a call left as they stood at this turn's last marker, or its prompt where it has none, or
+    before their first change for no piece in an earlier turn: the step named next has nothing of them to take."""
+    since = next((row["tree"] for row in reversed(mine) if row.get("event") != "stray"), now)
+    there, was = (_stands(project, where, at, paths) for at in (now, since))
+    before = _outside_before(_outside_last(tree, rows))
+    return {path for path in paths if there[path] in (was[path], before.get(path, was[path]))}
 
 
 def _file_named(event: dict, project: Path) -> Optional[str]:
@@ -696,6 +709,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     aways: list = []  # the lines for work no piece was declared for, where any
     unplanned = None  # the files outside the plan as this turn's end leaves them, which its row keeps for the next
     unlinked: list = []  # of those, each changed while a task of the plan stood open: its line kept with the event
+    stood: dict = {}  # each file changed outside the plan as it stood before that, so one put back is told no more
     task_open = False  # whether a task of the plan stood open as this turn's files changed
     first_told: set = set()  # those this turn's end tells for the first time
     heading = None  # in a plan, the block's head alone, which an alert told for the first time stands under
@@ -717,6 +731,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         waited = watch.waiting(where, session) or []  # what the picker held as this turn ended: a later plan is none's
         unplanned = _outside_kept(seen, rows)  # until this turn's own change says more
         unlinked = _unlinked_kept(rows, unplanned)  # each kept with the line it was first told by
+        stood = _outside_before(_outside_last(seen.tree, rows))
         task_open = bool(_open_tasks(seen))  # as the work stood before this turn's end read it
         mine = steps.declared(rows, session) or _carried_before(rows, session)  # this turn's, or one left standing
         finished = steps.declared(rows, session, "done")
@@ -916,6 +931,13 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         theirs = getattr(owners, "beside", frozenset())  # what only other sessions at work changed, theirs to tell
         undeclared = _undeclared(seen, ours, mine, finished, strayed, theirs)
         prior = [path for path in prior if path not in theirs] if _pieced(seen) and not _all_apart(seen) else []
+        stood = _stood(project, where, owners, {*undeclared, *prior}, stood)
+        there = _stands(project, where, now, sorted(stood))
+        back = {path for path, at in stood.items() if there[path] == at}  # no change for none is left in it
+        undeclared, prior = ([path for path in paths if path not in back] for paths in (undeclared, prior))
+        # kept until a step takes the file; one told now stays, as where a step's own line was only taken out
+        away = {path for path in stood.keys() - back if path in (*undeclared, *prior) or piece.outside(owners, path)}
+        stood = {path: at for path, at in stood.items() if path in away}
         if changed and (seen.tree.frames or seen.sets or seen.tree.faults):
             checks = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets, ruled), *done_checks]
             holds = _held_rows(seen, checks)
@@ -1078,7 +1100,11 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 **({"standing": standing} if standing else {}),
                 **({"owed": kept} if kept else {}),
                 **({"unapproved": waited} if waited else {}),
-                **({"outside": _outside_row(unplanned, unlinked, _pieces_now(seen))} if unplanned else {}),
+                **(
+                    {"outside": _outside_row(unplanned or [], unlinked, _pieces_now(seen), stood)}
+                    if unplanned or stood
+                    else {}
+                ),
                 **({"way": text_of(late)} if held else {}),  # the way on, told with the next prompt where it waited
                 **({"ended": True} if ended else {}),  # where it began is logged before it: no turn starts here
             }
@@ -1813,17 +1839,48 @@ def _pieces_now(seen: Seen) -> list[str]:
     return sorted(cid for _, cid in piece.of(seen.tree))
 
 
-def _outside_kept(seen: Seen, rows: list) -> list[str]:
-    """The files the newest turn's end told outside the plan, where they still are: none once a plan is approved
-    after it, which a piece it did not know shows; none a piece carried since took whole, as the owners the newest
-    turn's end kept show; and none gone or blank in the work as it stands. What is read never turns on them; they
-    are told in the block and counted on the band."""
+def _outside_last(tree: claims.Tree, rows: list) -> dict:
+    """What the newest turn's end kept of the files outside the plan (`_outside_row`): nothing once a plan is approved
+    after it, which a piece it did not know shows."""
     turns = [row for row in rows if row.get("event") == "turn"]
     kept = turns[-1].get("outside") if turns else None
-    if not _pieced(seen) or not isinstance(kept, dict) or not isinstance(kept.get("pieces"), list):
-        return []
-    if not set(_pieces_now(seen)) <= set(kept["pieces"]):
-        return []
+    if "" not in tree.frames or not isinstance(kept, dict) or not isinstance(kept.get("pieces"), list):
+        return {}
+    return kept if {cid for _, cid in piece.of(tree)} <= set(kept["pieces"]) else {}
+
+
+def _outside_before(kept: dict) -> dict:
+    """Of what a turn's end kept (`_outside_last`), by path, how each file stood before it was first changed for no
+    piece: its mode and object, None for one that was not there."""
+    before = kept.get("before")
+    held = before.items() if isinstance(before, dict) else ()
+    return {path: at for path, at in held if at is None or isinstance(at, str)}
+
+
+def _stands(project: Path, where: Path, tree: str, paths: list) -> dict:
+    """By path, its mode and object in a snapshot, as one text; None for one it does not hold."""
+    there = work.entries(project, where, tree, paths)
+    return {path: ":".join(there[path]) if path in there else None for path in paths}
+
+
+def _stood(project: Path, where: Path, owners, paths: set, before: dict) -> dict:
+    """By path, how each file changed for no piece stood before its first such change: as the last turn's end kept
+    it, `before`, else as the tree that change began at holds it (`piece.Owners.stood`)."""
+    trees: dict = {}
+    for path in sorted(paths - before.keys()):
+        if path in getattr(owners, "stood", {}):
+            trees.setdefault(owners.stood[path], []).append(path)
+    found = dict(before)
+    for tree, those in trees.items():
+        found.update(_stands(project, where, tree, those))
+    return found
+
+
+def _outside_kept(seen: Seen, rows: list) -> list[str]:
+    """The files the newest turn's end told outside the plan, where they still are: none a piece carried since took
+    whole, as the owners the newest turn's end kept show; and none gone, blank, or put back as it stood before, in the
+    work as it stands. What is read never turns on them; they are told in the block and counted on the band."""
+    kept = _outside_last(seen.tree, rows)
     paths = [path for path in kept.get("paths") or [] if isinstance(path, str)]
     turn = None
     if paths and seen.project is not None:  # the chain is read once an event, and kept
@@ -1834,7 +1891,9 @@ def _outside_kept(seen: Seen, rows: list) -> list[str]:
     if paths and seen.project is not None and seen.snap is not None:  # a file gone, or blank, is no work left
         there = work.entries(seen.project, seen.where, seen.snap, paths)
         blank = work.blank(seen.project, seen.where, seen.snap, [path for path in paths if path in there])
-        paths = [path for path in paths if path in there and path not in blank]
+        before = _outside_before(kept)
+        back = {path for path in paths if path in there and ":".join(there[path]) == before.get(path)}
+        paths = [path for path in paths if path in there and path not in blank and path not in back]
     return paths
 
 
@@ -1854,10 +1913,11 @@ def _aways(paths: list, unlinked: list) -> list[str]:
     return [*([words.not_linked(len(unlinked))] if unlinked else []), *([words.outside_plan(rest)] if rest else [])]
 
 
-def _outside_row(paths: list, unlinked: list, pieces: list) -> dict:
-    """What a turn's row keeps of the files outside the plan: the files, the plan's pieces then, and which of them were
-    changed while a task stood open."""
-    return {"paths": paths, "pieces": pieces, **({"unlinked": unlinked} if unlinked else {})}
+def _outside_row(paths: list, unlinked: list, pieces: list, before: dict) -> dict:
+    """What a turn's row keeps of the files outside the plan: the files, the plan's pieces then, which of them were
+    changed while a task stood open, and how each stood before, one gone since among them."""
+    more = {"unlinked": unlinked, "before": before}
+    return {"paths": paths, "pieces": pieces, **{key: held for key, held in more.items() if held}}
 
 
 def _carried_before(rows: list, session: str) -> dict:
