@@ -447,13 +447,14 @@ def prompt(event: dict, project: Path) -> tuple:
         return out, AS_WAS, None, _anchor(closed or looked), words.FILTERS_UNTRUSTED
     seen = see(project, now, _trust(closed or looked, where))
     started = steps.start(where, seen.tree, seen.ticks, commit or work.head(where) or "")
+    untold = {*started, *steps.untold(project, where, rows, session, commit)}  # whichever session's prompt found it
     named = {cid: handle for (_, cid), handle in steps.handles(seen.tree).items()}
     owned = {
         claims.row_id(place, each): each["words"]
         for place, frame in seen.tree.frames.items()
         for each in frame["claims"]
     }
-    pairs = [(owned[cid], named[cid]) for cid in started if cid in named]
+    pairs = [(owned[cid], named[cid]) for cid in sorted(untold) if cid in named]
     again = _amended(seen)  # a piece an approved amend opened again: its done stands no more
     if pairs or again:  # each piece's handle, for the session alone: the person declares nothing
         context = out.get("hookSpecificOutput", {}).get("additionalContext")

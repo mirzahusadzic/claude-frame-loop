@@ -104,6 +104,20 @@ def start(where: Path, tree: claims.Tree, ticks: set, commit: str) -> list:
     return sorted(new) if commit else []
 
 
+def untold(project: Path, where: Path, rows: list, session: str, commit: Optional[str]) -> list:
+    """The ids of the claims this session was told no handle of, at its prompt that `commit` keeps: each first found
+    ticked, by whichever session's prompt, since its own prompt before and its last start, which told what stood then.
+    With neither kept, it was told of none."""
+    snaps = work.chain(project, where).snaps
+    at = {snap.commit: n for n, snap in enumerate(snaps)}
+    told = [at[snap.commit] for snap in snaps if (snap.kind, snap.session) == ("prompt", session)]
+    told = [n for n in told if snaps[n].commit != commit]
+    begun = watch.started(where, session)
+    if begun is not None:  # each prompt kept by then, of any session
+        told += [at[row["commit"]] for row in rows if row.get("commit") in at and not watch.after(row, begun)]
+    return sorted(cid for cid, found in machine.starts(where).items() if at.get(found, -1) > max(told, default=-1))
+
+
 def declared(rows: list, session: str, event: str = "carries") -> dict:
     """What this session declared its work in this turn carries, or with "done" the pieces it declared done: the
     claims named since its last turn's end, by (place, claim id), with their words. A declaration is the session's

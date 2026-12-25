@@ -32,6 +32,8 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
   turn once another session's turn has ended since.
 - **Two sessions at work in one project** each keep their own steps. A change goes to the session whose call made it,
   and a step one of them finished stays finished as the other's turn ends.
+- **A plan approved in one session** is known in every other open in the project: each is told the plan's steps with
+  your next message there.
 - **What it cannot tell apart.** A file you change while a call of the agent's runs counts as the agent's, and so do
   your lines in a file its next call edits, or a file you delete beside it. The marker's answer names each file it took
   in, so one that is not the step's shows there.

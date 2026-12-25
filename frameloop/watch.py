@@ -547,6 +547,16 @@ def left(where: Path) -> set:
     return {session for session, event in newest.items() if event == "SessionEnd"}
 
 
+def started(where: Path, session: str) -> Optional[int]:
+    """The number of the entry a session's last start left; None where none is kept."""
+    held, how = _read(where)
+    for n in reversed(_numbers(held)) if how == "ok" else ():
+        entry = held["chain"][str(n)]
+        if entry.get("event") == "SessionStart" and entry.get("session") == session:
+            return n
+    return None
+
+
 def out(where: Path) -> list[str]:
     """The tools of the calls out on this machine, of any session: the person's own hand writes nothing while one is."""
     held, how = _read(where)

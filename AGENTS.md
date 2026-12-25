@@ -632,7 +632,7 @@ These keep [the markers](docs/working.md#n11) of `carries` and `done` to the ste
 - **A marker's name** is read out of its quotes, after the word `handle`, in either case, and by its handle where its words follow (`steps._named`). One that names two steps is told both, and takes neither.
 - **The marker's permission.** The hook before a call answers the host's permission prompt with `allow` only where the whole command is marker lines in their strict form (`hooks.ALLOWED`): single spaces, words of letters, digits and `.,:_-`, a line each. Every other call gets no answer, and `tests/test_marker_allow.py` holds the hostile lines.
 - **A marker's writes** go through `watch.kept` before the call is let go, so the person's own hand refuses until it ends. Where the hook before could not take the watch, no marker runs, and the hook after says so.
-- **Handles** go to the session alone, as it starts and at the prompt that first finds a piece ticked (`words.handles_now`, `steps.handles`), and `status` shows them. A marker naming a piece's row or part by its words is its piece's (`steps._named`, `claims.piece_of`).
+- **Handles** go to the session alone, as it starts and at its next prompt once a plan is approved, in whichever session's picker (`words.handles_now`, `steps.untold`), and `status` shows them. A marker naming a piece's row or part by its words is its piece's (`steps._named`, `claims.piece_of`).
 - **Done.** The turn's end commits its session's `done` rows with its snapshot. A carry lasts into later turns until its done or the next carry (`piece.carried_on`, `hooks._carried_before`).
 - **A marker's answer** is the session's alone; the person sees after the call only what another hand changed.
 
