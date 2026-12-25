@@ -96,6 +96,28 @@ class OneFileTests(unittest.TestCase):
         self.assertEqual(desk.sent("old", "found = 1"), [["old"], ["found = 1"]])
         self.assertEqual(desk.stand(), (PASSED, PASSED), block)
 
+    def test_a_file_made_no_text_and_text_again_goes_to_the_step_that_wrote_it_last(self):
+        desk = Desk(self, sessions=())
+        desk.scene.write("notes.py", text())
+        desk.prompt(FIRST)
+        desk.ends(FIRST)
+        for session in (SECOND, FIRST):
+            desk.prompt(session)
+        desk.carry(SECOND, FINDS)
+        desk.write(SECOND, "find.py", "found = 1\n")
+        desk.done(SECOND, FINDS)
+        desk.ends(SECOND)
+        desk.carry(FIRST, KEEPS)
+        desk.write(FIRST, "keep.py", "kept = 1\n")
+        desk.write(FIRST, "notes.py", "kept\0\n")
+        desk.done(FIRST, KEEPS)
+        desk.carry(FIRST, FINDS)
+        desk.write(FIRST, "notes.py", text("found = 2\n"))
+        desk.done(FIRST, FINDS)
+        block = desk.ends(FIRST)
+        self.assertEqual(desk.sent("kept", "found"), [["found"], ["kept"], ["found"]])
+        self.assertEqual(desk.stand(), (PASSED, PASSED), block)
+
     def test_what_a_session_changed_while_still_alone_stays_its_own_in_a_file_the_other_edits(self):
         desk = Desk(self, sessions=())
         desk.scene.write("both.py", text())
