@@ -64,14 +64,14 @@ class LockHeldTests(unittest.TestCase):
             told = behind(self.scene)
         self.assertEqual(head(self.scene), before)  # the history before it, still the hooks' own
         self.assertNotIn("failed (", told)
-        self.assertIn(f"{KEEPS} · {words.READING_LOCKED}", told)
+        self.assertIn(f"{KEEPS} · {words.BLOCK_DUE}", told)
         self.assertIn(words.locked(""), machine.logged(self.scene.where)[-1]["said"])
         self.assertEqual(self.scene.calls(), [])  # no review is paid for what no history holds
 
         children[0].kill()
         children[0].wait()
         told = self.scene.person(lambda: self.scene.write("README.md", "A list of notes, kept.\n"))
-        self.assertNotIn(words.READING_LOCKED, told)
+        self.assertNotIn(words.BLOCK_DUE, told)
         self.assertEqual(states(self.scene)[KEEPS], "fulfilled")
 
 

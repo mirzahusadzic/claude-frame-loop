@@ -3,6 +3,7 @@ another's as it is made, a history another hand broke while a check ran, and the
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
+import json
 import time
 import unittest
 from unittest import mock
@@ -61,6 +62,24 @@ class BesideTheLockTests(unittest.TestCase):
         self.assertNotIn("failed (", told)
         self.assertIn(f"{KEEPS} · {words.BLOCK_DUE}", told)
         self.assertEqual(scene.calls(), [])
+
+    def test_a_step_done_while_the_lock_was_held_a_moment_is_due_and_no_check_reads_failed(self):
+        scene, real = self.scene, hooks._mark
+        work(scene, KEEPS, CODE)
+
+        def mark(*args, **more):
+            child = hold_lock.holder(self, scene.where)
+            made = real(*args, **more)
+            child.kill()
+            child.wait()
+            return made
+
+        with impatient(0.2, 0.05), mock.patch.object(hooks, "_mark", side_effect=mark):
+            told = ends(scene)[1]
+        self.assertIn(f"{KEEPS} · {words.BLOCK_DUE}", told)
+        shown = json.loads((scene.where / "live" / f"{scene.session}.json").read_text("utf-8"))
+        self.assertIsNone(shown.get("alert"))  # the band names no failure, as the turn goes on
+        self.assertTrue(machine.logged(scene.where)[-1]["owed"])
 
     def test_the_waits_of_one_event_share_its_patience_and_the_bands_line_never_waits_it(self):
         hold_lock.holder(self, self.scene.where)

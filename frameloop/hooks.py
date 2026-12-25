@@ -909,9 +909,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                         project, where, seen.tree, seen.ticks, held, event, session, deadline, rows, judge, documents
                     )
                     if recorded
-                    else steps.none_read(
-                        seen.tree, seen.ticks, late, words.READING_LOCKED if commit is None else words.BLOCK_DUE
-                    )
+                    else steps.none_read(seen.tree, seen.ticks, late, words.BLOCK_DUE)  # the turn goes on
                 )
             failing_ = {key: {**mended, **addresses}[key[1]] for key in unjudged}  # a command of each did not hold
             block.setdefault("lenses", []).extend(steps.unlooked(where, seen.tree, documents))
