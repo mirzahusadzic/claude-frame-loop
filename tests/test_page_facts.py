@@ -331,6 +331,22 @@ class WaysTests(unittest.TestCase):
         self.assertIn(f"`{router.CLAUDE}claude-opus-", setup)  # the names the router sends on by the person's own key
         self.assertIn("your sign-in reviews in its place, and that call counts against your subscription", setup)
 
+    def test_setup_says_where_openais_models_go(self):
+        setup = self.line(self.part("docs/setup.md", "#### Beside a Claude subscription"))
+        self.assertRegex("openrouter/openai/gpt-6.3-astra", recipes.ASTRA.form)  # their names, as a router gives them
+        self.assertIn("Their names start with `openrouter/openai/`", setup)
+        self.assertIn("where your router has an OpenAI API key, the review goes to OpenAI itself, on that key", setup)
+        self.assertIn("Without one it runs on your OpenRouter account", setup)
+
+    def test_setup_says_when_a_review_moves_to_openrouter(self):
+        setup = self.line(self.part("docs/setup.md", "#### Beside a Claude subscription"))
+        self.assertIn("your router sends the review to OpenRouter instead, paid from your OpenRouter account", setup)
+        self.assertIn(f"A review by an `{router.CLAUDE}` model never moves, nor does a lens asked once per step", setup)
+        name, stays = "openrouter/openai/gpt-6.3-astra", {"X-Codex-Router-Fallback": "none"}
+        self.assertNotIn("X-Codex-Router-Fallback", router.headers({"model": name}, "token"))
+        for given in ({"model": name, "once": True}, {"model": f"{router.CLAUDE}claude-opus-5-6"}):
+            self.assertLessEqual(stays.items(), router.headers(given, "token").items())
+
     def test_setup_tells_both_ways_before_anything_else(self):
         part = self.part("docs/setup.md", "### Who reviews")
         rows = self.sides(part.split("\n#### ", 1)[0])

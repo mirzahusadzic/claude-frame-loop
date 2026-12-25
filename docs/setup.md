@@ -114,6 +114,10 @@ run on an API account of yours instead, and leave the subscription's usage to yo
   `anthropic/`, as `anthropic/claude-opus-5-6`. The review goes to Anthropic on that key, and to no other provider.
 - **Claude through OpenRouter.** A name that starts with `openrouter/anthropic/` is Claude too, but on your OpenRouter
   account.
+- **OpenAI's models.** Their names start with `openrouter/openai/`, but where your router has an OpenAI API key, the
+  review goes to OpenAI itself, on that key. Without one it runs on your OpenRouter account.
+- **Where OpenAI refuses the key,** as with its credits used up, your router sends the review to OpenRouter instead, paid
+  from your OpenRouter account. A review by an `anthropic/` model never moves, nor does a lens asked once per step.
 - **What still counts.** Where the router gives no answer for your rows, your sign-in reviews in its place, and that call
   counts against your subscription. So does each call of a lens you gave to `opus` or another model of your sign-in.
 - **Credits that come with a plan.** Some Claude plans bring API credits each month. What those cover is Anthropic's to
