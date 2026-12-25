@@ -683,6 +683,8 @@ These keep [a file nobody can read](docs/checking.md#n24) from stopping anything
 
 - **A file nobody can read** stands as it was last read, under one line of `work.SHUT` with when it was written where it was written since (`work._closed`). So writing it again changes the work, each line keeps its owner, and that first line is the window's that last wrote it.
 - **Once it is read,** what is new in it is that window's piece's, whoever opened it (`piece._writer`), and a review reads it as it was first read since (`piece._until_read`).
+- **Only opened.** To make such a file readable is no change of it (`hooks._only_opened`), so neither the call that does
+  nor the turn's end tells it as changed for no step. A marker's answer names it only where no step had written it.
 - **A folder nobody can look into** is named as git warns of it (`work._closed_folders`), and its files stand as they were last read. What was made in it while it was closed is the step's under whose carry the session opens it, and no step's where another hand does.
 - **Its piece** reads not read, no call made, while a file of its own a review would be sent cannot be read (`review.unread`, `steps._none_passes`), a no as it was. Each such file is named as a standing fault (`words.SHUT`).
 

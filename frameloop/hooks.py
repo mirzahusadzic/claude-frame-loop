@@ -583,11 +583,18 @@ def _shell_elsewhere(event: dict, project: Path) -> list[str]:
 
 def _took_in(project: Path, where: Path, session: str, window: dict) -> list[str]:
     """The files a marker's piece takes in: what the session's own calls changed before it, with no piece carried
-    (`piece.waiting`), so edits meant for another piece are seen as they are named."""
+    (`piece.waiting`), so edits meant for another piece are seen as they are named; none that a call only made readable
+    and a step had written, as it stays that step's."""
     boundary = watch.request_boundary(where)
     late = piece.waiting(_recorded(where), session, boundary, window["claim"], window["tree"])
     with contextlib.suppress(work.GitFailed):  # a tree gone from git's store names no file
-        return sorted({path for row in late for path in work.changed(project, where, row["from"], row["tree"])})
+        found = set()
+        for was, now in ((row["from"], row["tree"]) for row in late):
+            paths = work.changed(project, where, was, now)
+            opened = _only_opened(project, where, [was, now], paths)
+            owners = piece.owners_at(project, where, was) if opened else None
+            found.update(path for path in paths if path not in opened or piece.outside(owners, path))
+        return sorted(found)
     return []
 
 
@@ -641,6 +648,8 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
             kept = {"from": kept["before"], "begun": kept["begun"]}
         watch.kept(where, (), rows=({"event": "stray", "session": session, "tree": now, **kept},))
     left = [path for path in own if path not in back] if carry is None else []
+    opened = _only_opened(project, where, [was, now], left)
+    left = [path for path in left if path not in opened]
     return [words.strayed(left)] if left else []
 
 
@@ -1002,6 +1011,10 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         acted = bool(set(ours) - theirs or finished or rules_broke or _owed_miss(rows, session, block, seen))
         undeclared = _undeclared(seen, ours, mine, finished, strayed, theirs)
         prior = [path for path in prior if path not in theirs] if _pieced(seen) and not _all_apart(seen) else []
+        since = next((n for n in range(len(rows), 0, -1) if rows[n - 1].get("tree") == base), len(rows))
+        trees = [row["tree"] for row in rows[since:] if isinstance(row.get("tree"), str)]
+        opened = _only_opened(project, where, [base, *trees, now], [*undeclared, *prior])
+        undeclared, prior = ([path for path in paths if path not in opened] for paths in (undeclared, prior))
         stood = _stood(project, where, owners, {*undeclared, *prior}, stood)
         back = _back(project, where, owners, now, stood)  # no change for none is left in it
         undeclared, prior = ([path for path in paths if path not in back] for paths in (undeclared, prior))
@@ -1969,6 +1982,24 @@ def _stands(project: Path, where: Path, tree: str, paths: list) -> dict:
     """By path, its mode and object in a snapshot, as one text; None for one it does not hold."""
     there = work.entries(project, where, tree, paths)
     return {path: ":".join(there[path]) if path in there else None for path in paths}
+
+
+def _only_opened(project: Path, where: Path, trees: list, paths: list) -> set:
+    """Those of `paths` nobody could read at the first of these snapshots, and that hold at the last what they held as
+    they were first read after it: to make a file readable is no change of it, and what was written in it while it was
+    closed was told as it was written. One taken away is none."""
+
+    def shut(stood: Optional[str]) -> bool:
+        return stood is not None and work.is_shut(work.lines_of(project, where, stood.partition(":")[2]))
+
+    then = _stands(project, where, trees[0], paths) if paths else {}
+    found = set()
+    for path in (path for path in paths if shut(then[path])):
+        later = (_stands(project, where, tree, [path])[path] for tree in trees[1:])
+        read = next((stood for stood in later if not shut(stood)), None)
+        if read is not None and read == _stands(project, where, trees[-1], [path])[path]:
+            found.add(path)
+    return found
 
 
 def _back(project: Path, where: Path, owners, tree: str, stood: dict) -> set:
