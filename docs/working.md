@@ -47,8 +47,8 @@ Files changed with no piece carried are told, so nothing is built beside the pla
 - **Until no such line is left.** The line comes back at each later turn's end that shows a block, and the band counts
   those files while a task is open. It ends once a piece's own work replaced every line changed while no piece was
   carried, or a plan is approved after them.
-- **A file put back** as it stood before leaves nothing to tell. It leaves the line and the count at once, whoever put
-  it back, and putting it back is not told as a change of its own.
+- **A file put back** as it stood before, but for the lines a step has changed since, leaves nothing to tell. It leaves
+  the line and the count at once, whoever put it back, and putting it back is not told as a change of its own.
 
 #### Other sessions and worktrees
 

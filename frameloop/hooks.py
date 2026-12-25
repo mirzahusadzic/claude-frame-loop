@@ -641,12 +641,17 @@ def _strayed(event: dict, project: Path, where: Path, session: str) -> list[str]
 
 def _put_back(project: Path, where: Path, tree: claims.Tree, rows: list, mine: list, paths: list, now: str) -> set:
     """Those of `paths` a call left as they stood at this turn's last marker, or its prompt where it has none, or as
-    its first row has them, or before their first change for no piece in an earlier turn: the step named next has
-    nothing of them to take."""
+    its first row has them, or before their first change for no piece in an earlier turn, or nearer to that and no
+    line changed anew: the step named next has nothing of them to take."""
     since = next((row["tree"] for row in reversed(mine) if row.get("event") != "stray"), mine[0]["tree"])
     there, was = (_stands(project, where, at, paths) for at in (now, since))
     before = _outside_before(_outside_last(tree, rows))
-    return {path for path in paths if there[path] in (was[path], before.get(path, was[path]))}
+    return {
+        path
+        for path in paths
+        if there[path] in (was[path], before.get(path, was[path]))
+        or (path in before and piece.nothing_new(project, where, before[path], was[path], there[path]))
+    }
 
 
 def _file_named(event: dict, project: Path) -> Optional[str]:
@@ -993,8 +998,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         undeclared = _undeclared(seen, ours, mine, finished, strayed, theirs)
         prior = [path for path in prior if path not in theirs] if _pieced(seen) and not _all_apart(seen) else []
         stood = _stood(project, where, owners, {*undeclared, *prior}, stood)
-        there = _stands(project, where, now, sorted(stood))
-        back = {path for path, at in stood.items() if there[path] == at}  # no change for none is left in it
+        back = _back(project, where, owners, now, stood)  # no change for none is left in it
         undeclared, prior = ([path for path in paths if path not in back] for paths in (undeclared, prior))
         # kept until a step takes the file; one told now stays, as where a step's own line was only taken out
         away = {path for path in stood.keys() - back if path in (*undeclared, *prior) or piece.outside(owners, path)}
@@ -1023,7 +1027,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             # carried, as the band's alert says it, and a change before the turn began, no piece's
             first_told = {*undeclared, *prior}  # work outside the plan, now or before
             # told while its file holds a line no piece took, until a plan is approved after it
-            kept = (path for path in unplanned if piece.outside(owners, path))
+            kept = (path for path in unplanned if path not in back and piece.outside(owners, path))
             unplanned = sorted({*first_told, *kept})
             unlinked = sorted(path for path in unplanned if path in unlinked or (task_open and path in first_told))
             aways = _aways(unplanned, unlinked)
@@ -1948,6 +1952,17 @@ def _stands(project: Path, where: Path, tree: str, paths: list) -> dict:
     return {path: ":".join(there[path]) if path in there else None for path in paths}
 
 
+def _back(project: Path, where: Path, owners, tree: str, stood: dict) -> set:
+    """Of the files changed for no piece, by how each `stood` before, those that hold no such change in a snapshot: put
+    back whole, or but for the lines a piece changed there since (`piece.as_stood`)."""
+    there = _stands(project, where, tree, sorted(stood))
+    return {
+        path
+        for path, at in stood.items()
+        if there[path] == at or (there[path] and piece.as_stood(project, where, owners, path, at, there[path]))
+    }
+
+
 def _stood(project: Path, where: Path, owners, paths: set, before: dict) -> dict:
     """By path, how each file changed for no piece stood before its first such change: as the last turn's end kept
     it, `before`, else as the tree that change began at holds it (`piece.Owners.stood`)."""
@@ -1976,8 +1991,9 @@ def _outside_kept(seen: Seen, rows: list) -> list[str]:
     if paths and seen.project is not None and seen.snap is not None:  # a file gone, or blank, is no work left
         there = work.entries(seen.project, seen.where, seen.snap, paths)
         blank = work.blank(seen.project, seen.where, seen.snap, [path for path in paths if path in there])
-        before = _outside_before(kept)
-        back = {path for path in paths if path in there and ":".join(there[path]) == before.get(path)}
+        before = {path: at for path, at in _outside_before(kept).items() if path in paths and path in there}
+        followed = piece.owners_at(seen.project, seen.where, seen.snap) if before else None
+        back = _back(seen.project, seen.where, followed, seen.snap, before)
         paths = [path for path in paths if path in there and path not in blank and path not in back]
     return paths
 

@@ -4,6 +4,7 @@ here calls a model; git is asked through work, on the hooks' own snapshots."""
 
 from __future__ import annotations
 
+import collections
 import difflib
 import functools
 import json
@@ -1393,6 +1394,52 @@ def outside(owners: Optional[dict], path: str) -> bool:
     if isinstance(tags, work.Whole):
         return not owned(tags)
     return tags is None or tags == work.UNREAD or any(_nobody(tag) for tag in tags)
+
+
+def as_stood(project: Path, where: Path, owners: Optional[Owners], path: str, was: Optional[str], now: str) -> bool:
+    """Whether a file changed for no piece holds no such change any more, though a piece has changed it since: from how
+    it stood before, `was`, to `now`, each its mode and object, every line put in is a piece's own, and every line gone
+    is one a piece took out there. False where its lines are not followed, or cannot be read."""
+    tags = (owners or {}).get(path)
+    if not isinstance(tags, list) or not (owners.taken.get(path) or any(tag and not _nobody(tag) for tag in tags)):
+        return False  # no piece changed a line of it: it is as it was only where it is so whole
+    texts = _states(project, where, was, now)
+    if texts is None or len(tags) != len(texts[1]):
+        return False
+    before, after = texts
+    for kind, i1, i2, j1, j2 in _steps(before, after):
+        if kind == "equal":
+            continue
+        there = [cut for cut in owners.taken.get(path, ()) if cut.first <= j2 and cut.last >= j1]
+        taken = collections.Counter(line for cut in there for line in _cut(project, where, path, cut))
+        if collections.Counter(before[i1:i2]) - taken or any(tag is None or _nobody(tag) for tag in tags[j1:j2]):
+            return False
+    return True
+
+
+def nothing_new(project: Path, where: Path, before: Optional[str], was: Optional[str], now: Optional[str]) -> bool:
+    """Whether a file at `now` differs from `before` by no line put in or gone that `was` did not differ by already,
+    each its mode and object, None for a file not there: what changed between the two only put lines back."""
+    texts = _states(project, where, before, was, now)
+    if texts is None:
+        return False
+
+    def differs(text) -> collections.Counter:
+        found: collections.Counter = collections.Counter()
+        for kind, i1, i2, j1, j2 in _steps(texts[0], text):
+            if kind != "equal":
+                found.update([*(("-", line) for line in texts[0][i1:i2]), *(("+", line) for line in text[j1:j2])])
+        return found
+
+    return not differs(texts[2]) - differs(texts[1])
+
+
+def _states(project: Path, where: Path, *stood: Optional[str]) -> Optional[list]:
+    """A file's lines at each of its states, given as its mode and object, none where it was not there; None where its
+    mode is not one and the same, or one of them cannot be read as text."""
+    texts = [work.lines_of(project, where, at.partition(":")[2]) if at else [] for at in stood]
+    modes = {at.partition(":")[0] for at in stood if at}
+    return texts if len(modes) <= 1 and all(isinstance(text, list) for text in texts) else None
 
 
 _AT: dict = {}

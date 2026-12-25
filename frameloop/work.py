@@ -1565,13 +1565,19 @@ def _whole_of(said: dict) -> Optional[Whole]:
 def lines(project: Path, where: Path, tree: str, path: str):
     """A file's lines at a snapshot, each with its end, as git keeps them: [] where it is not there, and UNREAD where
     it is past TEXT_BYTES or is not text."""
+    found = lines_of(project, where, f"{tree}:{path}")
+    return [] if found is None else found
+
+
+def lines_of(project: Path, where: Path, name: str):
+    """The lines of an object by the name git knows it by, as `lines` gives them; None where there is none."""
     objects = store(project, where)
-    size = git(project, "cat-file", "-s", f"{tree}:{path}", more=objects)
+    size = git(project, "cat-file", "-s", name, more=objects)
     if size is None:
-        return []
+        return None
     if int(size.strip() or 0) > TEXT_BYTES:
         return UNREAD
-    text = git(project, "cat-file", "blob", f"{tree}:{path}", more=objects)
+    text = git(project, "cat-file", "blob", name, more=objects)
     if text is None:
         return UNREAD
     try:
