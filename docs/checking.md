@@ -420,25 +420,15 @@ Lines that stand there only where they bear on what you do next.
 Where a piece gets no answer, what happened decides what it reads and when it is reviewed again:
 
 | What happened | The piece reads | Reviewed again |
-
 | --- | --- | --- |
-
 | Every call failed, or none gave a yes or no for every row | not reviewed | at its next done |
-
 | The `claude` command is not installed, or the review itself broke | not reviewed | at its next done |
-
 | Its change holds no code, nothing of it may be sent, or git cannot show it | not reviewed | at its next done |
-
 | Later pieces rewrote every line it changed | open again, then not reviewed once declared done; not reviewed at once where they did so in the turn it was done | once its lines are made again and it is declared done |
-
 | The turn ran out of time, another turn's end held the check, or the session closed on it | not read | at the next turn's end |
-
 | A file of its own cannot be read | not read | at its next done once it can be |
-
 | It was done with the check off | not read | at the first turn's end with the check on |
-
 | You switched the check off while it ran | not read, «no review kept» | at its next done |
-
 | Its code change is over 256 KB | open | never as it is |
 
 - <a id="n24"></a>**A check that could not run is owed to the next turn's end.** Your block says «not read» with why,

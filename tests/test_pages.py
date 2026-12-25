@@ -670,6 +670,14 @@ class RuleTests(unittest.TestCase):
                 with self.subTest(page=relative(page), heading=heading):
                     self.assertNotRegex(after, r"^(?:#|\||[-*+] |\d+[.)] |```|<p)")
 
+    def test_each_table_is_drawn_as_one(self):
+        for page in held():  # a blank line between two rows ends a table, and the rest is drawn as text
+            for table in re.findall(r"(?:^\|.*\n+)+", without_code(page.read_text("utf-8")), re.M):
+                rows = table.rstrip("\n").split("\n")
+                with self.subTest(page=relative(page), table=rows[0][:60]):
+                    self.assertNotIn("", rows)
+                    self.assertRegex(rows[1], r"^\|(?: :?-+:? \|)+$")
+
     def test_no_page_for_people_links_twice_to_one_place(self):
         for page in self.PAGES:
             text = page.read_text("utf-8")
