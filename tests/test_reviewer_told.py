@@ -64,18 +64,19 @@ class ReviewerToldTests(unittest.TestCase):
 
     def test_who_gets_the_code_is_a_company_the_name_gives_or_the_routers_choice(self):
         for model, who in (
-            ("openrouter/openai/a-model", "openai"),
+            ("openrouter/openai/a-model", "OpenAI"),
             ("openrouter/made-up/a-model", "made-up"),
-            ("anthropic/claude-made-up", "anthropic"),
-            ("deepseek/a-model", "deepseek"),
+            ("anthropic/claude-made-up", "Anthropic"),
+            ("deepseek/a-model", "DeepSeek"),
             ("a-road/deepseek-made-up", CHOSEN),  # the road's own name, and no company
             ("openrouter/a-model", CHOSEN),
             ("a-road/made-up/a-model", CHOSEN),
         ):
             with self.subTest(model=model):
                 named = router.chosen(model)
-                self.assertEqual(words.reviewer_offered(named), f"{model} · code to {who} · your router pays")
-                self.assertTrue(words.reviewer_set(named).endswith(f" · code to {who} · your router pays"))
+                costs = f"code to {who} · billed to your router's account"
+                self.assertEqual(words.reviewer_offered(named), f"{model} · {costs}")
+                self.assertTrue(words.reviewer_set(named).endswith(f" · {costs}"))
 
     def test_a_step_nobody_could_review_names_no_reviewer(self):
         shown = self.after(KEEPS, stand_in=[(401, {"error": {"code": "made_up"}})], claude=({"exit": 1}, {"exit": 1}))
@@ -98,7 +99,7 @@ class ReviewerToldTests(unittest.TestCase):
         self.assertIsNone(planned_.by_hand("show", str(ident))[1]["reviewer"])
         machine.set_reviewer(planned_.where, NAMED)
         said = planned_.by_hand("show", str(ident))[1]["reviewer"]
-        self.assertEqual(said, f"{MODEL} at high · code to made-up · your router pays")
+        self.assertEqual(said, f"{MODEL} at high · code to made-up · billed to your router's account")
         self.assertNotIn(
             "reviewer", json.dumps(planned_.by_hand("show", str(ident))[1]["proposal"])
         )  # none of its bytes

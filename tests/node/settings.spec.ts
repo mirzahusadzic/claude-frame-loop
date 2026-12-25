@@ -10,10 +10,10 @@ import type { Offer } from '../../types'
 
 const CLAUDE = ['low', 'medium', 'high', 'xhigh', 'max']
 const own = (model: string | null, efforts = CLAUDE) =>
-  ({ model, efforts, who: model ?? 'this session\'s own model', said: `${model ?? 'this session\'s own model'} · code to Anthropic · your Claude sign-in pays` })
+  ({ model, efforts, who: model ?? 'this session\'s own model', said: `${model ?? 'this session\'s own model'} · code to Anthropic · on your Claude sign-in` })
 const ROUTED = 'openrouter/made-up/large'
 const OWN = [own('opus'), own('sonnet'), own('fable'), own(null, [])]
-const SERVED = [{ model: ROUTED, who: ROUTED, efforts: ['none', ...CLAUDE], said: `${ROUTED} · code to made-up · your router pays` }]
+const SERVED = [{ model: ROUTED, who: ROUTED, efforts: ['none', ...CLAUDE], said: `${ROUTED} · code to made-up · billed to your router’s account` }]
 const answer = (more: { reviewer?: unknown; said?: string } & Record<string, unknown> = {}, exitCode = 0): Ran => {
   const said = { reviewer: { model: 'opus', effort: 'medium' }, said: 'frame-loop: reviewer · opus at medium', router: null, ...more }
   const lenses = [{ name: 'scope', reviewer: said.reviewer, who: '', said: said.said }]
@@ -72,7 +72,7 @@ test('a pick changes what is drawn and nothing else, and one that was never offe
 
 test('with no router it says so, offers their Claude models alone, and shows a choice that is not offered now', () => {
   const s = opened({ router: 'router not installed', choices: OWN, reviewer: { model: ROUTED, effort: 'high' },
-    said: `frame-loop: reviewer · ${ROUTED} at high · code to made-up · your router pays` })
+    said: `frame-loop: reviewer · ${ROUTED} at high · code to made-up · billed to your router’s account` })
   const screen = settingsScreen(s)
   assert.equal(screen.router, 'router not installed')
   assert.deepEqual(screen.models.map(o => o.value), ['opus', 'sonnet', 'fable', 'session'])
@@ -94,7 +94,7 @@ test('a refusal stands in the pane until the next pick, and an answer with no ch
 
 test('where the list has to cut the model picked, its line stands whole under it, with who gets the code and who pays', () => {
   const s = picked(opened(), { model: ROUTED })
-  const said = `${ROUTED} · code to made-up · your router pays`
+  const said = `${ROUTED} · code to made-up · billed to your router’s account`
   assert.deepEqual([settingsScreen(s, 60).whole, settingsScreen(s, 96).whole], [said, ''])
   assert.deepEqual([settingsScreen(opened(), 60).whole, settingsScreen(opened(), 96).whole], [OWN[0]?.said, ''])
   assert.equal(settingsScreen({ ...s, lenses: [] }, 60).whole, '') // nothing picked, nothing to tell

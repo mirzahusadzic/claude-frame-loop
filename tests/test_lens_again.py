@@ -187,8 +187,8 @@ class ToldTests(Again):
     def test_what_bounds_no_price_says_so_and_who_pays(self):
         for named, prices, last in (
             (NAMED, [priced(MODEL, PRICE)], r"costs up to \$0\.\d\d"),
-            (NAMED, [], "the most it costs is not known · code to made-up · your router pays"),
-            (OTHER, None, "the most it costs is not known · code to Anthropic · your Claude sign-in pays"),
+            (NAMED, [], "the most it costs is not known · code to made-up · billed to your router's account"),
+            (OTHER, None, "the most it costs is not known · code to Anthropic · on your Claude sign-in"),
         ):
             with self.subTest(named=named, prices=prices):
                 scene = self.scene(named)

@@ -7,9 +7,9 @@ import type { Ran } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 import { listed, picked, saves, settingsOf, settingsRows, settingsScreen } from '../../hooks/band/settings'
 
-const OWN = 'code to Anthropic · your Claude sign-in pays'
-const MADE = 'code to made-up · your router pays'
-const OTHER = 'code to another · your router pays'
+const OWN = 'code to Anthropic · on your Claude sign-in'
+const MADE = 'code to made-up · billed to your router’s account'
+const OTHER = 'code to another · billed to your router’s account'
 const choice = (model: string | null, costs: string, efforts = ['low', 'medium']) => {
   const who = model ?? 'this session’s own model'
   return { model, who, costs, said: `${who} · ${costs}`, efforts }

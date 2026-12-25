@@ -42,11 +42,11 @@ class ReviewerChoicesTests(unittest.TestCase):
     def test_each_choice_says_who_pays_and_who_gets_the_code(self):
         Router(self, models=SERVED)
         said = {each["model"]: each["said"] for each in self.shown(Scene(self))["choices"]}
-        own = "code to Anthropic · your Claude sign-in pays"
+        own = "code to Anthropic · on your Claude sign-in"
         self.assertEqual(said["opus"], f"opus · {own}")
         self.assertEqual(said[None], f"this session's own model · {own}")
-        self.assertEqual(said[MODEL], f"{MODEL} · code to made-up · your router pays")
-        self.assertEqual(said[CLAUDE], f"{CLAUDE} · code to anthropic · your router pays")
+        self.assertEqual(said[MODEL], f"{MODEL} · code to made-up · billed to your router's account")
+        self.assertEqual(said[CLAUDE], f"{CLAUDE} · code to Anthropic · billed to your router's account")
 
     def test_only_a_model_whose_price_bounds_a_call_can_be_held_to_money(self):
         price = {"input": 1, "output": 2}

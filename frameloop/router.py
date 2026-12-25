@@ -18,6 +18,8 @@ HOST, PORT = "127.0.0.1", 18766  # the router's one address: no name to look up,
 KEYS = (".codex", "unified-router", "openrouter.env")  # the router's own file in the home, by its folders
 MODEL = re.compile(r"[A-Za-z0-9][\w.@:-]*(?:/[\w.@:-]+)+")  # a model by the router's own name: its road, then the model
 MAKER = re.compile(r"(?:openrouter/([^/]+)|(anthropic|deepseek))/[^/]+")  # the names that give a model's own company
+# How a company spells its own name, where its models' names do not; any other stands as those have it.
+MAKERS = {"anthropic": "Anthropic", "deepseek": "DeepSeek", "meta": "Meta", "openai": "OpenAI"}
 EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")  # how hard a model may be told to think
 OWN = re.compile(r"opus|sonnet|fable|haiku|claude-[a-z0-9][a-z0-9.-]*")  # a Claude model of the person's own sign-in
 OWN_EFFORTS = EFFORTS[2:]  # and how hard Claude Code lets one think
@@ -78,9 +80,11 @@ def chosen(model: str, effort: Optional[str] = None) -> Optional[Named]:
 
 
 def maker(model: str) -> Optional[str]:
-    """The company whose model it is, where its name gives one; None where that names only a road of the router's."""
+    """The company whose model it is, as it spells its name, where the model's name gives one; None where that names
+    only a road of the router's."""
     found = MAKER.fullmatch(model)
-    return (found[1] or found[2]) if found else None
+    named = (found[1] or found[2]) if found else None
+    return MAKERS.get(named, named)
 
 
 def written(named: Optional[Named], lenses: Optional[dict] = None, terms: Optional[dict] = None) -> str:

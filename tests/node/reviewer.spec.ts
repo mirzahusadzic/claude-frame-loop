@@ -1,5 +1,5 @@
 // Who reviews, where the person chose one: named under the picker's header and by /frame-loop, with who gets the code
-// and who pays, read as `show` and `line` answer it. The default is never named.
+// and who is billed, read as `show` and `line` answer it. The default is never named.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Ran } from '../../hooks/band/frameloop'
@@ -10,7 +10,7 @@ import { cells } from '../../hooks/band/cells'
 import { heightOf, plain, screen } from '../../hooks/band/view'
 import { PIECES_FILE, proposed, read, run } from './fixtures'
 
-const WHO = 'openrouter/made-up/large at high · code to made-up · your router pays'
+const WHO = 'openrouter/made-up/large at high · code to made-up · billed to your router’s account'
 const answer = (out: object): Ran => ({ exitCode: 0, stderr: '', stdout: JSON.stringify(out) })
 const showing = (reviewer?: string) => {
   const o = run([{ ...proposed(PIECES_FILE), ...(reviewer ? { reviewer } : {}) } as ReturnType<typeof proposed>]).state.open
@@ -19,8 +19,8 @@ const showing = (reviewer?: string) => {
 }
 const at = (o: ReturnType<typeof showing>, width: number, alert = '') => screen(o, width, 'notes', alert, false, true)
 
-test('the picker names the one they chose under its header, with who gets the code and who pays', () => {
-  const [head, line] = plain(at(showing(WHO), 90))
+test('the picker names the one they chose under its header, with who gets the code and who is billed', () => {
+  const [head, line] = plain(at(showing(WHO), 110))
   assert.ok(head?.includes(LABELS.pick))
   assert.equal(line?.trim(), `${LABELS.reviewer} · ${WHO}`)
   assert.ok(!plain(at(showing(), 90)).some(each => each.includes(LABELS.reviewer))) // the default is never named

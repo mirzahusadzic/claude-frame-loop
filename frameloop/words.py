@@ -908,8 +908,8 @@ LIMITS = {
     "unpriced": "the most it costs is not known",
     "dollars": "${n}",
 }
-REVIEWER_OWN = "{what} to Anthropic · your Claude sign-in pays"
-REVIEWER_ROUTED = "{what} to {who} · your router pays"
+REVIEWER_OWN = "{what} to Anthropic · on your Claude sign-in"
+REVIEWER_ROUTED = "{what} to {who} · billed to your router's account"
 ON = "on"
 OFF = "off"
 # The command line's usage, one line naming every verb, printed where it is given words it does not take; who may call
@@ -2502,8 +2502,8 @@ def reviewed_by(record: Optional[dict], named) -> Optional[str]:
 
 
 def reviewer_offered(named, terms=None) -> str:
-    """One choice of reviewer as the settings pane offers it: its name, who gets the code and who pays; and one a lens
-    has, how it is asked by its `terms`."""
+    """One choice of reviewer as the settings pane offers it: its name, who gets the code and who is billed; and one a
+    lens has, how it is asked by its `terms`."""
     return SEP.join([reviewer(named, None, terms), reviewer_costs(named)])
 
 
@@ -2516,7 +2516,7 @@ def reviewer_asked(named, terms, papers: bool, most: Optional[float], left: Opti
 
 
 def reviewer_costs(named, papers: bool = False) -> str:
-    """Who gets the code, and with `papers` the documents, and who pays for the review: for one of the router's the
+    """Who gets the code, and with `papers` the documents, and who is billed for the review: for one of the router's the
     maker its name gives, and where it gives none, whoever the router picks; and that a lens reviewed as Scope is takes
     no call more."""
     from frameloop import router

@@ -81,9 +81,9 @@ const ok = (out: unknown, exitCode = 0): { value: Ran } => ({ value: { exitCode,
 // What the verb with no words offers the settings pane: Claude's own, the session's and one of the router's.
 const OFTEN = { asked: 'asked', every: 'every revision', once: 'once per step' }
 const CHOICES = [
-  { model: 'opus', who: 'opus', costs: 'code to Anthropic · your Claude sign-in pays', said: 'opus · code to Anthropic · your Claude sign-in pays', efforts: ['low', 'medium', 'high'] },
-  { model: null, who: 'this session’s own model', costs: 'code to Anthropic · your Claude sign-in pays', said: 'this session’s own model · code to Anthropic · your Claude sign-in pays', efforts: [] },
-  { model: 'openrouter/made-up/large', who: 'openrouter/made-up/large', costs: 'code to made-up · your router pays', said: 'openrouter/made-up/large · code to made-up · your router pays', efforts: ['low', 'medium', 'high'] },
+  { model: 'opus', who: 'opus', costs: 'code to Anthropic · on your Claude sign-in', said: 'opus · code to Anthropic · on your Claude sign-in', efforts: ['low', 'medium', 'high'] },
+  { model: null, who: 'this session’s own model', costs: 'code to Anthropic · on your Claude sign-in', said: 'this session’s own model · code to Anthropic · on your Claude sign-in', efforts: [] },
+  { model: 'openrouter/made-up/large', who: 'openrouter/made-up/large', costs: 'code to made-up · billed to your router’s account', said: 'openrouter/made-up/large · code to made-up · billed to your router’s account', efforts: ['low', 'medium', 'high'] },
 ]
 
 // Who reviews as `show` and `line` answer it: none for the default.

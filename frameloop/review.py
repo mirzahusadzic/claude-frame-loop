@@ -505,7 +505,7 @@ def at_once(
 def forecast(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, own: lens.Own) -> list[str]:
     """What one more call to a lens's own reviewer would take as the step stands now, as pieces of a line, with nothing
     asked: why it would not be sent, or what it reads, the most it can cost and what is left of its money for the plan;
-    or, where no price bounds it, who pays."""
+    or, where no price bounds it, who is billed."""
     (named, terms), change_ = own, _patched(project, where, held, cid, asked)
     why = change_.shut or (None if change_.patch or change_.papers else change_.kept["why"])
     if why is not None:

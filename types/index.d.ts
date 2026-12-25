@@ -55,7 +55,7 @@ export type Proposal = {
 // the checks, and the lenses.
 export type Group = 'decide' | 'work' | 'found' | 'checks' | 'lenses'
 // What a review may look for, by its name: the question it asks, whether the person ticked it, and who reviews it, who
-// gets the code and who pays, where it has a reviewer of its own and so takes a call more; `papers`, the same where the
+// gets the code and who is billed, where it has a reviewer of its own and so takes a call more; `papers`, the same where the
 // documents go too; `who`, which tells one reviewer from another; `once`, asked once a step. Last among them stands the
 // tick that lets the lenses read documents too, which is no lens, with what the person should know of it as its `note`.
 export type Lens = { name: string; asks: string; on: boolean; by?: string; papers?: string; who?: string; once?: true; note?: string }
@@ -71,7 +71,7 @@ export type Open = {
   beside?: string[]
   // each Git filter that waits for the person's yes, by its name and what it runs, asked once
   filters?: string[]
-  // who reviews, who gets the code and who pays, where the person chose one; none where the default reviews
+  // who reviews, who gets the code and who is billed, where the person chose one; none where the default reviews
   reviewer?: string
   // the lenses the person may tick for this plan, `scope`, its own rows, the first; none where the plan offers none
   lenses?: Lens[]
@@ -138,7 +138,7 @@ export type Laid = { session: string; asked: string; laid: string }
 export type Answer = { to: string; at: number; root: string; folder: string }
 
 // The settings pane as the person has it open: why their router offers nothing, '' where it does; each model they may
-// pick, `session` the session's own, by its name, with who gets the code and who pays, both in a line, how hard it may
+// pick, `session` the session's own, by its name, with who gets the code and who is billed, both in a line, how hard it may
 // be told to think, and whether its calls can be held to an amount of money; `same`, the choice a lens has beside them, to go with the
 // plan's rows; `at`, how a model and its effort read; `often`, the words for how often one is asked; `limits`, what a
 // lens's own reviewer may be held to; each lens of `lenses`, `scope` the plan's rows, the first; `of`, the lens whose

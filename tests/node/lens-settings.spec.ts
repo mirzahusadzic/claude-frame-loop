@@ -12,7 +12,7 @@ import { PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
 
 const EFFORTS = ['low', 'medium', 'high']
 const ROUTED = 'openrouter/made-up/large'
-const COSTS = 'code to Anthropic · your Claude sign-in pays'
+const COSTS = 'code to Anthropic · on your Claude sign-in'
 const choice = (model: string | null, efforts = EFFORTS, costs = COSTS) => {
   const who = model ?? 'this session’s own model'
   return { model, who, said: `${who} · ${costs}`, efforts }
@@ -23,7 +23,7 @@ const AS_SCOPE = 'as Scope'
 const answer = (more: object = {}): Ran => ({ exitCode: 0, stderr: '', stdout: JSON.stringify({
   reviewer: { model: 'opus', effort: 'medium' }, said: 'frame-loop: reviewer · opus at medium', router: null,
   at: '{model} at {effort}', same: { model: 'scope', who: AS_SCOPE, said: 'as Scope · no call of its own', efforts: [] },
-  choices: [choice('opus'), choice('sonnet'), choice(null, []), choice(ROUTED, EFFORTS, 'code to made-up · your router pays')],
+  choices: [choice('opus'), choice('sonnet'), choice(null, []), choice(ROUTED, EFFORTS, 'code to made-up · billed to your router’s account')],
   lenses: [
     lens('scope', { model: 'opus', effort: 'medium' }, 'opus at medium'), lens('security', 'scope', AS_SCOPE),
     lens('concurrency', { model: ROUTED, effort: null }, ROUTED), lens('failures', null, 'this session’s own model'),
@@ -99,7 +99,7 @@ test('a reviewer no longer offered stays as it is and leaves the others to pick'
   assert.deepEqual(saves(picked(at, { model: 'opus' })), [{ of: 'concurrency', to: 'opus' }])
 })
 
-const BY = `${ROUTED} at high · code to made-up · your router pays`
+const BY = `${ROUTED} at high · code to made-up · billed to your router’s account`
 const LENSES: Lens[] = [
   { name: 'scope', asks: 'does it do what your plan says', on: true },
   { name: 'security', asks: 'can it harm, or leak user data', on: true, by: BY },
@@ -113,7 +113,7 @@ const tab = (lenses: Lens[], raw = QUIET_FILE) => {
 test('the picker names who reviews a lens of its own, and counts the calls as they are ticked', () => {
   const lines = tab(LENSES)
   const at = lines.findIndex(l => l.includes('Security'))
-  assert.ok(lines[at + 1]?.includes(`${LABELS.reviewer} · ${BY}`), lines.join('\n'))
+  assert.ok(lines.slice(at + 1, at + 3).join(' ').includes(`${LABELS.reviewer} · ${BY}`), lines.join('\n'))
   assert.ok(lines.includes('2 model calls for each finished step'), lines.join('\n'))
   const calls = (...on: [boolean, string?][]) =>
     callsOf({ lenses: on.map(([on_, by], n) => ({ name: `${n}`, asks: '', on: on_, ...(by ? { by } : {}) })) } as never)

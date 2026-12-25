@@ -553,8 +553,8 @@ frame-loop: check on
 frame-loop: check off · commands still run
 frame-loop: Git filters · trusted · snapshots run them
 frame-loop: reviewer · {who}
-{what} to Anthropic · your Claude sign-in pays
-{what} to {who} · your router pays
+{what} to Anthropic · on your Claude sign-in
+{what} to {who} · billed to your router's account
 on
 off
 usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> [--lenses <names>] | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [<lens>] [scope|session|<model> [<effort>] [once] [reads <tokens>] [writes <tokens>] [usd <dollars>] [--given <seconds>]] | again [<name>|record yes [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>

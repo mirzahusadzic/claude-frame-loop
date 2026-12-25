@@ -57,7 +57,7 @@ const ticksOf = (o: Open): string[] => {
 // `revision`: for a plan laid out again, the checks its plan held before, read as a proposal's are, and the tasks and
 // commands it adds, revises and carries, each as [tasks, commands]; `beside`: the plans open already that it would be
 // added to, each by its first task, where they are asked about it; `filters`: each Git filter they never answered for;
-// `reviewer`: who the person chose to review, who gets the code and who pays, '' where the default reviews; `lenses`:
+// `reviewer`: who the person chose to review, who gets the code and who is billed, '' where the default reviews; `lenses`:
 // what its reviews may look for, each ticked or not, with who reviews it where that is a call more; none where the plan
 // offers none; `ticked`: what the picker says of the calls those take
 export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; reviewer: string; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }

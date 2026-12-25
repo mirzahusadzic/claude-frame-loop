@@ -747,8 +747,8 @@ def show(ref: str) -> int:
 
 
 def _reviewer_told(where: Path) -> Optional[str]:
-    """Who reviews, who gets the code and who pays, for the picker and the bare command to tell: None for the default,
-    which the person never chose."""
+    """Who reviews, who gets the code and who is billed, for the picker and the bare command to tell: None for the
+    default, which the person never chose."""
     named = machine.reviewer(where)
     return None if named == router.DEFAULT else words.reviewer_offered(named)
 
@@ -1035,8 +1035,8 @@ def _limits(asked) -> list[dict]:
 
 
 def _choice(named, priced=()) -> dict:
-    """One choice of reviewer for the settings pane: its model, its name, who gets the code and who pays, how hard it
-    may be told to think, and whether its calls can be held to an amount of money, as only one can whose price the
+    """One choice of reviewer for the settings pane: its model, its name, who gets the code and who is billed, how hard
+    it may be told to think, and whether its calls can be held to an amount of money, as only one can whose price the
     router tells (`router.prices`)."""
     model, efforts = (named.model, named.efforts) if isinstance(named, router.Named) else (named, ())
     return {

@@ -23,7 +23,7 @@ export type Line = {
   check: boolean | null // whether the check is on, as `line` read the switch; null where it did not say
   faults: string[] // each standing fault's line, in the one shape, for /frame-loop while it stands
   tasks: string[] // each open task of the person's, as the block lists it, for /frame-loop
-  reviewer: string // who the person chose to review, who gets the code and who pays; '' where the default reviews
+  reviewer: string // who the person chose to review, who gets the code and who is billed; '' where the default reviews
 }
 const KEYS = ['open', 'fulfilled', 'rest', 'unreviewed', 'skipped'] as const
 // What needs the person's eye, each counted: pieces done that wait on the switch, rows a change opened, files nobody
