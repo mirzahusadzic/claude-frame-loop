@@ -7,6 +7,7 @@ the tool's own machine folders, where a review runs, every hook stands aside.
 from __future__ import annotations
 
 import contextlib
+import errno
 import importlib
 import json
 import os
@@ -108,6 +109,7 @@ def respond(text: str) -> str:
     except Exception as error:  # a hook that fails must not break the person's session
         out = {"systemMessage": words.broke(error)}
         _band_anyway(event, out["systemMessage"])
+        _note_broke(event, error)
     return json.dumps(out) if out else ""
 
 
@@ -2389,6 +2391,7 @@ def _began(held: work.Chain, session: str):
     return first
 
 
+BROKE_STEPS = 12  # how much of the way to where a hook broke its row keeps: its last steps, as one may call itself
 MARK_SECONDS = 5  # how long a commit waits for another's: a commit takes a moment, a prompt's hook 30 s in all
 MARK_TRIES = 5  # how many times one passed by another's is made again after it
 
@@ -2605,12 +2608,42 @@ def _band_anyway(event, said: str) -> None:
     """The band's line says a failure too, where the event names a project; a failure in that is let be, since
     the hook has already failed once and must still answer."""
     try:
-        try:
-            project = work.root(str(event.get("cwd") or ""))
-        except work.GitFailed:
-            project = work.nearest(Path(_named_folder() or str(event.get("cwd") or "")))
+        project = _project_anyway(event)
         if project is not None:
             _band(project, _session(event), said, None, alert=said)
+    except Exception:
+        pass
+
+
+def _project_anyway(event) -> Optional[Path]:
+    """The project an event names, even where git cannot say."""
+    try:
+        return work.root(str(event.get("cwd") or ""))
+    except (work.GitFailed, work.GitMissing):
+        return work.nearest(Path(_named_folder() or str(event.get("cwd") or "")))
+
+
+def _note_broke(event, error: Exception) -> None:
+    """A row of the log for a hook that broke, so its cause can be found: which event it was, the kinds of the error
+    and of what it came from, and the way there through the tool's own code, each step its file, line and function. No
+    value of the project's is in it, as an error's own words may hold one. A failure in that is let be, as above."""
+    try:
+        project = _project_anyway(event)
+        if project is None:
+            return
+        kinds, each = [], error
+        while each is not None and len(kinds) < BROKE_STEPS:
+            code = errno.errorcode.get(getattr(each, "errno", None))
+            kinds.append(" ".join(filter(None, [type(each).__name__, code])))
+            each = each.__cause__ or each.__context__
+        way, at = [], error.__traceback__
+        while at is not None:
+            code = at.tb_frame.f_code
+            if Path(code.co_filename).parent == Path(__file__).parent:
+                way.append(f"{Path(code.co_filename).name}:{at.tb_lineno} {code.co_name}")
+            at = at.tb_next
+        row = {"event": "broke", "session": _session(event), "hook": str(event.get("hook_event_name") or "")}
+        watch.kept(machine.folder(project), (), rows=({**row, "error": kinds, "where": way[-BROKE_STEPS:]},))
     except Exception:
         pass
 
