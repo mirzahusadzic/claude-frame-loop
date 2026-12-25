@@ -2186,6 +2186,11 @@ def _lens_by(by: dict) -> str:
     return reviewer(router.Named(by["model"], by["effort"]) if by["model"] else None)
 
 
+def told_back(paths: list) -> list[str]:
+    """The files held back from what was reviewed as the session alone is told them, in a line; none where none was."""
+    return [SEP.join([BLOCK_NAME, WHO["review"], *held_back(paths)[:2]])] if paths else []
+
+
 def lens_told(looked: list) -> list[str]:
     """What each lens of `looked` came to, as the session alone is told it: what the person's block says of it
     (`lens_lines`), with one line for all the lenses that came to the same, as those that found nothing."""

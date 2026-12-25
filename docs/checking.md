@@ -367,7 +367,7 @@ Claude goes on with these.
   «nothing found in this change». A lens with a reviewer of its own names it at the end of its line.
 - **What was held back** has a line there too, whichever lenses you ticked, as «held back .env.py, other.py»: each file
   that was not sent, or not whole, as git hides it or it may hold a key or a secret. The piece still passes on what was
-  read, so those files are yours to look at.
+  read, so those files are yours to look at, and the agent is told their names too.
 - **A reviewer asked once per step** says there why it was not asked, or that it saw an earlier version only. Its lens is
   never told as having read a version it did not see.
 - **Then the checks,** commands, path rules and contracts alike: those that held in one count, and each that did not,

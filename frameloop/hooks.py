@@ -1594,7 +1594,7 @@ def _pieces_block(
     listed are those it names, and where the turn is held open each it sends back, none for a step in another session's
     hands alone (`others`); the head counts all. Beside it, for
     the session alone, the way to close each task the block tells the person to ask Claude to fix or close, and what
-    each lens came to where the turn is not held open, whose block it then does not read."""
+    each lens came to and the files held back where the turn is not held open, whose block it then does not read."""
     if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
         holds = [
             (said_, "held" if ok else "failed", None, (), False)
@@ -1618,7 +1618,7 @@ def _pieces_block(
         if ((state == "failed" and not held_open) or detail == words.BLOCK_NO_PIECE) and (listed is None or n in listed)
     ]
     settled += _amend_ways(seen, parts)
-    settled += [] if held_open else words.lens_told(looked)
+    settled += [] if held_open else [*words.lens_told(looked), *words.told_back(back)]
     read = bool(parts or rows or any(words.lens_read(said) or "why" in said for _, said in looked))
     # spent for none: no step reviewed passed, and no row of one either, as a step takes its worst row's
     passed = any(outcome == "rests" for _, outcome, _ in rows)
