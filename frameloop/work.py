@@ -24,6 +24,7 @@ from frameloop import claims, host, machine, now, watch
 LINK = "120000"  # the mode git gives a symbolic link
 OBJECTS = "objects"  # the store of the tool's snapshots, in the machine folder
 HIDDEN = "hidden"  # the paths a snapshot holds though git hides them, by the tree or blob git gives them
+NAMED_BYTES = 8192  # of a worktree's `.git` file, which holds one path
 GITLINK = "160000"  # the mode git gives a submodule, and the snapshot a repository of its own under the project
 LINGER_SECONDS = 0.2  # what a command's output is waited for once the command has ended
 GIT_SECONDS = 20  # a clean filter or a lock can hold git forever, and a hook past its time gives no answer at all
@@ -663,18 +664,21 @@ def snapshot(project: Path, scratch: Path) -> str:
         _reveal(project, indexed)
         listed = _must(git(project, "ls-files", "-o", "--exclude-standard", "-z", more={**fresh, "LC_ALL": "C"}))
         listed, closed = listed.split("\0"), _closed_folders()
-        hidden, nested, excluded, tracked_ignored = _hidden(project, fresh)
-        nested += [name.rstrip("/") for name in listed if name.endswith("/") and _repository(project / name)]
+        hidden, shaded, excluded, tracked_ignored = _hidden(project, fresh)
+        # those git sees, for it to leave out: one under a rule it leaves by itself, and it refuses to be told to
+        plain = [name.rstrip("/") for name in listed if name.endswith("/") and _repository(project / name)]
+        nested = {*shaded, *plain}
+        own = {name for name in nested if _own_worktree(project, project / name)}  # its work is that worktree's
         if reused:
-            _drop_excluded(project, indexed, excluded)
+            _drop_excluded(project, indexed, [*excluded, *sorted(own)])
         forced = sorted({name for name in (*hidden, *tracked_ignored) if os.path.lexists(project / name)})
-        if not _added(project, indexed, nested, forced):
-            closed += _past(project, scratch, indexed, nested, hidden, forced, since)
+        if not _added(project, indexed, plain, forced):
+            closed += _past(project, scratch, indexed, plain, hidden, forced, since)
         _SHUT[str(scratch)] = sorted(name for name in closed if not name.startswith(f"{claims.FRAME}/"))
         # A repository of its own under the project is counted by its HEAD, as a submodule is, so a commit there
         # opens the place it lies in; one with no commit yet stands as an empty commit, so its coming opens it too.
         # It takes the place of what the kept index still holds there, as the files of a folder taken out for it.
-        for name in sorted(set(nested)):
+        for name in sorted(nested - own):
             head = git(project / name, "rev-parse", "--verify", "-q", "HEAD") or _no_commit(project, objects)
             entry = f"{GITLINK},{head.strip()},{name}"
             _must(git(project, "update-index", "--add", "--replace", "--cacheinfo", entry, more=indexed))
@@ -826,7 +830,8 @@ def _keep_index(where: Path, mine: Path) -> None:
 
 def _drop_excluded(project: Path, indexed: dict, names: list[str]) -> None:
     """Takes from the tool's index the paths the person's index leaves ignored by a tracked or outside rule, so a
-    rule that came since the index was last kept hides them now as it would a fresh copy. Forced, as a file changed
+    rule that came since the index was last kept hides them now as it would a fresh copy, and what an index kept
+    before holds of another worktree of the project's. Forced, as a file changed
     since it was staged is refused otherwise, and only the tool's own index is touched, never a file."""
     if not names:
         return
@@ -1042,6 +1047,19 @@ def hidden_changed(where: Path, before: str, after: str, changed: list[str]) -> 
 
 def _repository(folder: Path) -> bool:
     return os.path.lexists(folder / ".git")
+
+
+def _own_worktree(project: Path, folder: Path) -> bool:
+    """Whether a repository's folder is another worktree of the project's own, as Claude Code makes one inside it: its
+    `.git` is a file that names a folder among the worktrees of the project's repository."""
+    at = folder / ".git"
+    if not at.is_file():
+        return False
+    with contextlib.suppress(OSError, ValueError), at.open("rb") as held:
+        said = os.fsdecode(held.read(NAMED_BYTES))
+        kept = (folder / said.partition("gitdir: ")[2].rstrip("\r\n")).resolve().parent
+        return kept.name == "worktrees" and kept.parent == _objects(project).parent.resolve()
+    return False
 
 
 def _empty_tree(project: Path, objects: dict) -> str:
