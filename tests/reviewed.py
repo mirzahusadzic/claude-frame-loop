@@ -23,11 +23,13 @@ FILES = {KEEPS: "keep.py", FINDS: "find.py"}
 RULE = "The kept notes stay as they are."  # the words of a path rule, where a plan has one
 
 
-def planned(test, steps=PLAN, tasks=(ONE, TWO), on=True, command="true", rule=()):
+def planned(test, steps=PLAN, tasks=(ONE, TWO), on=True, command="true", rule=(), files=None):
     """A scene with a plan approved: each task, each step with its rows, each resting on the task named, and a
-    command of its own, but where `command` is None; and a path rule over the paths of `rule`, where any."""
+    command of its own, but where `command` is None; and a path rule over the paths of `rule`, where any. `files`, by
+    path, are there before the plan."""
     scene = Scene(test)
-    scene.write("README.md", "A list of notes.\n")
+    for path, text in {"README.md": "A list of notes.\n", **(files or {})}.items():
+        scene.write(path, text)
     items = [declared(f"T{n}", said) for n, said in enumerate(tasks, 1)]
     items += [entry("U", RULE, by_paths(RULE, rule))] if rule else []
     order = []
