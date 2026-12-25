@@ -267,7 +267,7 @@ Claude goes on with these.
 no piece
 next turn's end
 no review kept
-commands {n} of {m}
+checks {n} of {m}
 not done
 command failed
 ````

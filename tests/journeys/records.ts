@@ -1103,7 +1103,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ held    commands 1 of 1"
+      "text": "frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ held    checks 1 of 1"
      }
     ],
     "see": [
@@ -1115,7 +1115,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 1 of 1 task passed · {time} · {spent}\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ held    commands 1 of 1"
+      "text": "frame-loop · 1 of 1 task passed · {time} · {spent}\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ held    checks 1 of 1"
      },
      {
       "kind": "at rest",
@@ -1716,7 +1716,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 2 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed    1  Notes are listed in the order they came.\n  ✓ passed    2  Notes can be exported.\n  ◦ failures  «Two notes whose words make the same name leave as one file, and the second is lost with nothing said.» · notes.py:37\n  ◦ security  nothing found in this change\n  ✓ held      commands 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 1 model call, 110 tokens\nClaude goes on with these."
+      "text": "frame-loop · 2 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed    1  Notes are listed in the order they came.\n  ✓ passed    2  Notes can be exported.\n  ◦ failures  «Two notes whose words make the same name leave as one file, and the second is lost with nothing said.» · notes.py:37\n  ◦ security  nothing found in this change\n  ✓ held      checks 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 1 model call, 110 tokens\nClaude goes on with these."
      }
     ],
     "see": [
@@ -1733,7 +1733,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 2 of 2 tasks passed · {time} · {spent}\n  ✓ passed    1  Notes are listed in the order they came.\n  ✓ passed    2  Notes can be exported.\n  ◦ failures  «{what the lens found}» · notes.py:37\n  ◦ security  nothing found in this change\n  ✓ held      commands 1 of 1\n  The list keeps the order notes came in. · {spent}\n  Notes leave as files. · {spent}\nClaude goes on with these."
+      "text": "frame-loop · 2 of 2 tasks passed · {time} · {spent}\n  ✓ passed    1  Notes are listed in the order they came.\n  ✓ passed    2  Notes can be exported.\n  ◦ failures  «{what the lens found}» · notes.py:37\n  ◦ security  nothing found in this change\n  ✓ held      checks 1 of 1\n  The list keeps the order notes came in. · {spent}\n  Notes leave as files. · {spent}\nClaude goes on with these."
      },
      {
       "kind": "at rest",
@@ -1742,7 +1742,7 @@ export const JOURNEYS: Record<string, any> = {
      }
     ],
     "sent back": [
-     "frame-loop · 2 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed    1  Notes are listed in the order they came.\n  ✓ passed    2  Notes can be exported.\n  ◦ failures  «Two notes whose words make the same name leave as one file, and the second is lost with nothing said.» · notes.py:37\n  ◦ security  nothing found in this change\n  ✓ held      commands 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 1 model call, 110 tokens\nClaude goes on with these."
+     "frame-loop · 2 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed    1  Notes are listed in the order they came.\n  ✓ passed    2  Notes can be exported.\n  ◦ failures  «Two notes whose words make the same name leave as one file, and the second is lost with nothing said.» · notes.py:37\n  ◦ security  nothing found in this change\n  ✓ held      checks 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 1 model call, 110 tokens\nClaude goes on with these."
     ],
     "step": {
      "kind": "the session",
@@ -2333,7 +2333,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ held    commands 1 of 1"
+      "text": "frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ held    checks 1 of 1"
      }
     ],
     "see": [
@@ -2345,7 +2345,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 1 of 1 task passed · {time} · {spent}\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ held    commands 1 of 1"
+      "text": "frame-loop · 1 of 1 task passed · {time} · {spent}\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ held    checks 1 of 1"
      },
      {
       "kind": "at rest",
@@ -2749,7 +2749,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\n  ✓ passed  1  Notes can be searched.\n  ✓ held    commands 1 of 1"
+      "text": "frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\n  ✓ passed  1  Notes can be searched.\n  ✓ held    checks 1 of 1"
      }
     ],
     "see": [
@@ -2761,7 +2761,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 1 of 1 task passed · {time} · {spent}\n  ✓ passed  1  Notes can be searched.\n  ✓ held    commands 1 of 1"
+      "text": "frame-loop · 1 of 1 task passed · {time} · {spent}\n  ✓ passed  1  Notes can be searched.\n  ✓ held    checks 1 of 1"
      },
      {
       "kind": "at rest",
@@ -3362,7 +3362,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 1 of 2 tasks passed · 1 not reviewed · 0 s · 3 model calls, 110 tokens\n  ✓ passed        1  Notes are listed in the order they came.\n  ! not reviewed  2  Notes can be exported.\n      ! not reviewed  Notes leave as files. · review gave no answer\n  ✓ held          commands 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 2 model calls"
+      "text": "frame-loop · 1 of 2 tasks passed · 1 not reviewed · 0 s · 3 model calls, 110 tokens\n  ✓ passed        1  Notes are listed in the order they came.\n  ! not reviewed  2  Notes can be exported.\n      ! not reviewed  Notes leave as files. · review gave no answer\n  ✓ held          checks 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 2 model calls"
      }
     ],
     "see": [
@@ -3379,7 +3379,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 1 of 2 tasks passed · 1 not reviewed · {time} · {spent}\n  ✓ passed        1  Notes are listed in the order they came.\n  ! not reviewed  2  Notes can be exported.\n      ! not reviewed  Notes leave as files. · review gave no answer\n  ✓ held          commands 1 of 1\n  The list keeps the order notes came in. · {spent}\n  Notes leave as files. · {calls}"
+      "text": "frame-loop · 1 of 2 tasks passed · 1 not reviewed · {time} · {spent}\n  ✓ passed        1  Notes are listed in the order they came.\n  ! not reviewed  2  Notes can be exported.\n      ! not reviewed  Notes leave as files. · review gave no answer\n  ✓ held          checks 1 of 1\n  The list keeps the order notes came in. · {spent}\n  Notes leave as files. · {calls}"
      },
      {
       "kind": "at rest",
@@ -3980,7 +3980,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 1 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✗ failed  2  Notes can be exported.\n      ✗ failed  The export writes one file per note. · «The line changes the work.»\n  ✓ held    commands 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 1 model call, 110 tokens\nClaude goes on with these."
+      "text": "frame-loop · 1 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✗ failed  2  Notes can be exported.\n      ✗ failed  The export writes one file per note. · «The line changes the work.»\n  ✓ held    checks 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 1 model call, 110 tokens\nClaude goes on with these."
      }
     ],
     "see": [
@@ -3997,7 +3997,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 1 of 2 tasks passed · {time} · {spent}\n  ✓ passed  1  Notes are listed in the order they came.\n  ✗ failed  2  Notes can be exported.\n      ✗ failed  The export writes one file per note. · «{what the reviewer said}»\n  ✓ held    commands 1 of 1\n  The list keeps the order notes came in. · {spent}\n  Notes leave as files. · {spent}\nClaude goes on with these."
+      "text": "frame-loop · 1 of 2 tasks passed · {time} · {spent}\n  ✓ passed  1  Notes are listed in the order they came.\n  ✗ failed  2  Notes can be exported.\n      ✗ failed  The export writes one file per note. · «{what the reviewer said}»\n  ✓ held    checks 1 of 1\n  The list keeps the order notes came in. · {spent}\n  Notes leave as files. · {spent}\nClaude goes on with these."
      },
      {
       "kind": "at rest",
@@ -4006,7 +4006,7 @@ export const JOURNEYS: Record<string, any> = {
      }
     ],
     "sent back": [
-     "frame-loop · 1 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✗ failed  2  Notes can be exported.\n      ✗ failed  The export writes one file per note. · «The line changes the work.»\n  ✓ held    commands 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 1 model call, 110 tokens\nClaude goes on with these."
+     "frame-loop · 1 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✗ failed  2  Notes can be exported.\n      ✗ failed  The export writes one file per note. · «The line changes the work.»\n  ✓ held    checks 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 1 model call, 110 tokens\nClaude goes on with these."
     ],
     "step": {
      "kind": "the session",
@@ -4709,7 +4709,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 2 tasks open · check off\n  – skipped   1  Notes are listed in the order they came. · check off\n      ! not read  The list keeps the order notes came in.\n  – skipped   2  Notes can be exported. · check off\n      ! not read  Notes leave as files.\n  ✓ held      commands 1 of 1"
+      "text": "frame-loop · 2 tasks open · check off\n  – skipped   1  Notes are listed in the order they came. · check off\n      ! not read  The list keeps the order notes came in.\n  – skipped   2  Notes can be exported. · check off\n      ! not read  Notes leave as files.\n  ✓ held      checks 1 of 1"
      }
     ],
     "see": [
@@ -4721,7 +4721,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 2 tasks open · check off\n  – skipped   1  Notes are listed in the order they came. · check off\n      ! not read  The list keeps the order notes came in.\n  – skipped   2  Notes can be exported. · check off\n      ! not read  Notes leave as files.\n  ✓ held      commands 1 of 1"
+      "text": "frame-loop · 2 tasks open · check off\n  – skipped   1  Notes are listed in the order they came. · check off\n      ! not read  The list keeps the order notes came in.\n  – skipped   2  Notes can be exported. · check off\n      ! not read  Notes leave as files.\n  ✓ held      checks 1 of 1"
      },
      {
       "kind": "at rest",
@@ -4867,7 +4867,7 @@ export const JOURNEYS: Record<string, any> = {
     "saw": [
      {
       "from": "Stop",
-      "text": "frame-loop · 2 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ passed  2  Notes can be exported.\n  ✓ held    commands 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 1 model call, 110 tokens"
+      "text": "frame-loop · 2 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ passed  2  Notes can be exported.\n  ✓ held    checks 1 of 1\n  The list keeps the order notes came in. · 1 model call, 110 tokens\n  Notes leave as files. · 1 model call, 110 tokens"
      }
     ],
     "see": [
@@ -4879,7 +4879,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "hooks",
-      "text": "frame-loop · 2 of 2 tasks passed · {time} · {spent}\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ passed  2  Notes can be exported.\n  ✓ held    commands 1 of 1\n  The list keeps the order notes came in. · {spent}\n  Notes leave as files. · {spent}"
+      "text": "frame-loop · 2 of 2 tasks passed · {time} · {spent}\n  ✓ passed  1  Notes are listed in the order they came.\n  ✓ passed  2  Notes can be exported.\n  ✓ held    checks 1 of 1\n  The list keeps the order notes came in. · {spent}\n  Notes leave as files. · {spent}"
      },
      {
       "kind": "at rest",

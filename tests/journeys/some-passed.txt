@@ -10,7 +10,7 @@ you see       frame-loop · 1 of 2 tasks passed · {time} · {spent}
                 ✓ passed  1  Notes are listed in the order they came.
                 ✗ failed  2  Notes can be exported.
                     ✗ failed  The export writes one file per note. · «{what the reviewer said}»
-                ✓ held    commands 1 of 1
+                ✓ held    checks 1 of 1
                 The list keeps the order notes came in. · {spent}
                 Notes leave as files. · {spent}
               Claude goes on with these.

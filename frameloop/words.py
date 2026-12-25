@@ -428,7 +428,7 @@ SETTLE = (
     "by proposing a title and a reason whose `about` names its words, with no items · each asked of the person · "
     "their yes closes it, never as passed"
 )
-BLOCK_CHECKS = "commands {n} of {m}"
+BLOCK_CHECKS = "checks {n} of {m}"  # commands, path rules and contracts, as the picker sets them out together
 STATE_NOT_DONE = "not done"
 BLOCK_PIECE_FAILED = "command failed"
 EXITED = "exit {code}"  # how a command that failed ended, its command in the plan and never in the block

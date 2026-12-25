@@ -46,7 +46,7 @@ class RuleTests(unittest.TestCase):
         return sorted(path for files in rules.values() for path in files), failed == [RULE]
 
     def holds(self, scene, said):
-        self.assertIn(said, ("✓ held commands 1 of 1", "✓ held commands 2 of 2"))
+        self.assertIn(said, ("✓ held checks 1 of 1", "✓ held checks 2 of 2"))
         self.assertEqual(self.failing(scene), ([], False))
 
     def broken(self, scene, said, *paths):
