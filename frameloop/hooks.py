@@ -939,13 +939,14 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             elif seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
                 owed = [list(key) for key in sorted(steps.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
         block["ruled"] = rules_broke  # a path rule this turn broke sends it back, once
+        block["others"] = _in_others_hands(seen, session)
         unapproved = _unapproved(seen, session, changed, now, waited)
         ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it
+        theirs = getattr(owners, "beside", frozenset())  # what only other sessions at work changed, theirs to tell
         # only what this turn did sends back what stays open: its own change, a piece it declared done, or a row owed
         # to it that it read now and that did not pass, or a path rule it broke; a carry is no act, said now or left
         # standing, or every turn after it would hold the next one open again
-        acted = bool(ours or finished or rules_broke or _owed_miss(rows, session, block, seen))
-        theirs = getattr(owners, "beside", frozenset())  # what only other sessions at work changed, theirs to tell
+        acted = bool(set(ours) - theirs or finished or rules_broke or _owed_miss(rows, session, block, seen))
         undeclared = _undeclared(seen, ours, mine, finished, strayed, theirs)
         prior = [path for path in prior if path not in theirs] if _pieced(seen) and not _all_apart(seen) else []
         stood = _stood(project, where, owners, {*undeclared, *prior}, stood)
@@ -964,6 +965,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             seen = see(project, now, watch.trust(where))
             # open again, and overlaps, by the turn as the history holds it
             reopened, overlaps = piece.moved(project, where, seen.tree, held, changed) if recorded else ([], [])
+            block["others"] -= {said for said, paths in reopened if set(paths) - theirs}  # this turn's own to mend
             shared = [words.pieces_overlap(owners, paths) for owners, paths in overlaps]
             moved = [*(words.piece_reopened(said, paths) for said, paths in reopened), *shared]
             whole = _replaced(seen, held, changed) if recorded else []  # files passed pieces held whole, now another's
@@ -1017,6 +1019,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                         block.get("by", ()),
                         _looked(block),
                         block.get("back", ()),
+                        block["others"],
                     )
                     aside = [*aside, *ways]  # the session's way to close each task the person is told to ask about
                     waited = [*filter(None, [_failed_work(unapproved)]), *undeclared_]  # work while one waited, first
@@ -1084,6 +1087,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                         block.get("by", ()),
                         _looked(block),
                         block.get("back", ()),
+                        block["others"],
                     )
                     aside = [*aside, *ways]
                     aways = _aways(unplanned or [], unlinked)  # still outside the plan, each in its first words
@@ -1575,12 +1579,14 @@ def _pieces_block(
     by: list = (),
     looked: list = (),
     back: list = (),
+    others: set = frozenset(),
 ) -> tuple[str, list[str]]:
     """The person's block at a turn's end in a root of pieces, one line a task of theirs: its state, and under it each
     row the review said no to with its sentence, or a step open again, failed, not done or not reviewed; then what each
     lens said by `looked`, the files held `back` from what was reviewed, the checks, those of the steps reviewed where
     no check ran in the turn, what each review took by `shares`, and who reviewed by `by`. With `touched`, the tasks
-    listed are those it names, and where the turn is held open each it sends back; the head counts all. Beside it, for
+    listed are those it names, and where the turn is held open each it sends back, none for a step in another session's
+    hands alone (`others`); the head counts all. Beside it, for
     the session alone, the way to close each task the block tells the person to ask Claude to fix or close, and each
     finding of a lens where the turn is not held open, whose block it then does not read."""
     if not holds and parts:  # read with no check run in the turn: the checks of the pieces read, as they held there
@@ -1591,7 +1597,11 @@ def _pieces_block(
         ]
     found = _task_rows(seen, rows, reopened, parts)
     sent = (  # where the turn is held open, each task the worker is sent back to settle
-        {n for n, _, _, state, _, under in found if state == "failed" or (state == "open" and under)}
+        {
+            n
+            for n, _, _, state, _, under in _task_rows(seen, rows, reopened, parts, others)
+            if state == "failed" or (state == "open" and under)
+        }
         if held_open
         else set()
     )
@@ -1663,10 +1673,13 @@ def _touched(seen: Seen, keys, rows: list, reopened: list, parts: Optional[dict]
     return numbers | {n for said, held in keeps.items() if said in pieces for n in held}
 
 
-def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional[dict] = None) -> list:
+def _task_rows(
+    seen: Seen, rows: list = (), reopened: list = (), parts: Optional[dict] = None, but: set = frozenset()
+) -> list:
     """Each task of the person's in a root of pieces as the block tells it, as (number, whether an extra, its words,
     its state, a detail or none, the rows under it that did not hold): by this turn's `rows` reviewed and pieces
-    `reopened`, else by what is kept, so the status and /frame-loop say what the block says."""
+    `reopened`, else by what is kept, so the status and /frame-loop say what the block says. The steps in `but` are
+    told under none."""
     tasks, keeps = _tasks(seen)
     if not tasks:
         return []
@@ -1679,7 +1692,7 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
     under: dict = {}
     for said, numbers in keeps.items():
         labels = {part["words"]: part for part in (claims_[said].get("ledger") or {}).get("parts") or []}
-        state = _piece_state(seen, said, judged, moved)
+        state = _piece_state(seen, said, judged, moved) if said not in but else None
         gone = recoil.let_go(frame, claims_[said], seen.pieces.get(_row_key(seen, said)), reach) if state else ()
         # a row the review said no to stands under the tasks it rests on alone, a step under every task it serves, but
         # those it serves by rows the person closed alone
@@ -1693,7 +1706,7 @@ def _task_rows(seen: Seen, rows: list = (), reopened: list = (), parts: Optional
         tension, detail = seen.shown[_row_key(seen, said)].tension, None
         mine = shown_ = under.get(n, [])
         if extra_:  # a piece the person kept as extra: its rows under it, its own state on its line alone
-            state = _piece_state(seen, said, judged, moved)
+            state = _piece_state(seen, said, judged, moved) if said not in but else None
             told = _step_rows(seen, said, state, parts) if state else []
             mine = [(got, text) for got, _, text in told]
             shown_ = [(got, text) for got, row, text in told if row is not None or got == "undone"]
@@ -1738,6 +1751,16 @@ def _holds_open(
     return _recoil(seen, block, frozenset(check[4] for check in done_checks if check[2] != "held"))
 
 
+def _in_others_hands(seen: Seen, session: str) -> set:
+    """The words of each step another session still open works on: the newest marker that names it is that session's.
+    What did not pass of it is that session's to mend, so it holds no other turn open, or two would mend it at once.
+    Once that session ended, it is whoever's turn comes next."""
+    marks = [row for row in _recorded(seen.where) if row.get("event") in ("carries", "done")]
+    newest = {(row.get("place"), row.get("claim")): row.get("session") for row in marks}
+    beside = watch.still_open(seen.where) - {session, None}
+    return {each["words"] for key, each in piece.of(seen.tree).items() if newest.get(key) in beside}
+
+
 def _owed_miss(rows: list, session: str, block: dict, seen: Optional[Seen]) -> bool:
     """Whether this turn's end reviewed now a step of the root owed to this session, and the answer, or what a lens
     found, sends it back: the turn's own act, though it changed nothing, as the review that could not be asked before
@@ -1777,19 +1800,19 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
     nothing, nor does one carried and not yet declared done: a step spans turns, and a turn may end to wait. With the
     check off, nothing a review said holds it open: only a path rule broken in this turn, and a step, an extra or a
     contract whose command did not hold in it, by the keys in `failed`. A no under tasks the person closed alone holds
-    nothing."""
+    nothing, nor does a step in another session's hands (`_in_others_hands`)."""
     if seen is None or not _pieced(seen):
         return False
     if _found(block) or block.get("ruled"):
         return True
-    frame = seen.tree.frames[""]
+    frame, others = seen.tree.frames[""], block.get("others", ())
     reach, rows = ledger.reach(frame), {claim["words"]: claim for claim in frame["claims"]}
     tasks = {
         (c.get("ledger") or {}).get("id"): c for c in frame["claims"] if c["owner"] == "parts" and not c["narrows"]
     }
     for said, outcome, _ in block["rows"]:
         row = rows.get(said)
-        if row is None or outcome not in steps.MISSED or row["state"] != "open":
+        if row is None or outcome not in steps.MISSED or row["state"] != "open" or said in others:
             continue
         labels = {part["words"]: part for part in (row.get("ledger") or {}).get("parts") or []}
         for part, got, _ in (block.get("parts") or {}).get(said, []):
@@ -1798,12 +1821,12 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
             ]
             if got in steps.MISSED and not (above and all(each["state"] != "open" for each in above)):
                 return True
-    told = {said for said, *_ in block["rows"]}
+    past = {said for said, *_ in block["rows"]} | set(others)
     failing = {hold.get("piece") for hold in frame["holds"] if claims.hold_tick("", hold) in failed}
     # an extra the person kept is a numbered row of its own, no task above it: its command failed now sends it back
     extras = {said for _, extra, said in _tasks(seen)[0] if extra and said in failing} if failing else set()
     for row in frame["claims"]:  # a piece moved, failed or unchecked where it holds a task open: never one not done
-        if row["owner"] != "work" or row["narrows"] is not None or row["state"] != "open" or row["words"] in told:
+        if row["owner"] != "work" or row["narrows"] is not None or row["state"] != "open" or row["words"] in past:
             continue
         if not seen.on and row["words"] not in failing:  # the check off: a command that failed now, alone
             continue

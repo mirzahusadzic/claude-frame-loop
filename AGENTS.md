@@ -411,6 +411,7 @@ These keep [two sessions' steps apart](docs/working.md#which-piece-the-work-is-f
 - **A call still out** of the other session, found by `watch.elsewhere` as the turn ends, counts its change so far as that session's too (`beside._so_far`).
 - **A turn that ended inside this one** has settled its lines: each it left a piece, and that still stands, stays that piece's (`piece._ended_since`, `piece._settled`), so no done is undone by the turn that ends after it.
 - **A session that ended** with its turn unfinished (`watch.left`) tells nothing more, so the next turn's end of another tells its files (`Parted.left`).
+- **A step in another's hands,** as the newest marker that names it is another session's still open, holds no turn open here, or two would mend it at once (`hooks._in_others_hands`). One this turn's own change opened again does, and so does any once that session has ended or the watch keeps no entry of it (`watch.still_open`).
 
 #### When a done piece opens again
 
@@ -477,7 +478,7 @@ These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch s
 
 - **One text at a stop.** The reason is the person's block, which the host shows them and the session reads too, its last line `words.BLOCK_GOES_ON`. Nothing stands beside it, since the host prints every field of a stop.
 - **How to settle,** each state the block can show, is told the session once as it starts (`words.NEXT_ACTS`), never at a stop.
-- **Only the turn's own act.** A turn holds open only where it changed the work, declared a piece done, or read now a check owed to it that does not pass (`hooks._owed_miss`). A carry, said or left standing, is no act, nor a miss kept from before (`hooks._holds_open`).
+- **Only the turn's own act.** A turn holds open only where it changed the work itself, never by what another session changed meanwhile, declared a piece done, or read now a check owed to it that does not pass (`hooks._owed_miss`). A carry, said or left standing, is no act, nor a miss kept from before (`hooks._holds_open`).
 - **What holds it open** (`hooks._recoil`): a row answered no now or a change too large to review, an extra whose own command did not hold in that turn, or a path rule broken in it. So does a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept no of the review (`steps.MISSED`), or a broken contract.
 - **What was not reviewed** holds nothing open, since nothing in the work can mend it, nor does what was skipped.
 - **With the check off,** only a path rule broken in that turn, and a piece, an extra or a contract whose command did not hold in it, since nothing a review said holds a turn open then.

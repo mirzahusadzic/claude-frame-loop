@@ -312,6 +312,9 @@ What a turn's end found goes two ways: back to the agent while it still has the 
 - **The same block.** The agent reads the same block you do, the reviewer's sentences in it, and was told as it started
   how to settle each state there.
 - **What was not reviewed** holds no turn open, since nothing in the work can mend it.
+- **Two sessions at once.** What another session changed while this turn ran sends nothing back from here.
+- **A piece another open session works on** goes back to that session alone, so no two mend it at once. Once that
+  session ends, or where this turn's own change opened the piece again, it goes back from here.
 - **Work in the middle.** A piece the agent carries and has not declared done holds nothing open, since a piece may
   span turns and a turn may end to wait. Its task stands open in the block.
 - **Only what the turn did.** A turn that changed no work, declared no piece done and read no check owed to it holds

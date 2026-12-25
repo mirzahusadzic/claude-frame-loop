@@ -540,11 +540,19 @@ def elsewhere(where: Path, session: str, tools) -> Optional[float]:
 
 def left(where: Path) -> set:
     """The sessions that ended, by the newest entry of each."""
+    return {session for session, event in _newest(where).items() if event == "SessionEnd"}
+
+
+def still_open(where: Path) -> set:
+    """The sessions that have not ended, by the newest entry of each; one whose entries are all let go is none."""
+    return {session for session, event in _newest(where).items() if event != "SessionEnd"}
+
+
+def _newest(where: Path) -> dict:
+    """The event of the newest entry kept of each session."""
     held, how = _read(where)
-    newest: dict = {}
-    for n in _numbers(held) if how == "ok" else ():
-        newest[held["chain"][str(n)].get("session")] = held["chain"][str(n)].get("event")
-    return {session for session, event in newest.items() if event == "SessionEnd"}
+    entries = [held["chain"][str(n)] for n in _numbers(held)] if how == "ok" else []
+    return {entry.get("session"): entry.get("event") for entry in entries}
 
 
 def started(where: Path, session: str) -> Optional[int]:
