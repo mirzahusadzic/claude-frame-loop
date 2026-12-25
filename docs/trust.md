@@ -233,6 +233,9 @@ What is cut out or held back before anything goes, and what slips through.
 - **A file held back.** Where a file still holds a secret after the cut, that file is not sent and the others are. Your
   block names each file kept back, whole or in part, and its piece passes on what was read (see [your
   block](checking.md#your-block)).
+- **A row about such a file.** The reviewer never sees a file held back, so it may answer no to a row that is about that
+  file alone. Ask the agent to have that row checked by a command instead, which runs on your computer and can read the
+  file there (see [two roads](proposing.md#two-roads)).
 - **When nothing is sent.** Nothing of a change is sent where no code of it is left, where the request still holds a
   secret, or where its code is over 256 KB. The piece then says so, and names the files where all of them were held
   back.
