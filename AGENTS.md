@@ -335,18 +335,27 @@ These keep [a new request over an earlier plan](docs/proposing.md#a-new-request-
 
 #### Holds and the person's commands
 
-These keep the command's road of [two roads](docs/proposing.md#two-roads), [a command held by exit 0](docs/checking.md#n15) and [path rules against every change](docs/checking.md#n16). A command the person approved runs on the machine as them, at a turn's end, until it holds.
+These keep the command's road of [two roads](docs/proposing.md#two-roads) and [a command held by exit 0](docs/checking.md#n15). A command the person approved runs on the machine as them, at a turn's end, until it holds.
 
 - **A hold's command** runs from the top of the project as the person, with no sandbox around it (`work.run`), and holds only where it exits 0 (`hold._run`); the shell's 126 and 127 are not started, never failed (`hold.NOT_STARTED`). A child that closes its output or leaves its group may outlive the stop by group.
 - **A command's run is a call out** of no session in the watch, with the hook's process id, so `watch._age` lets it go once that hook is gone. A run the watch's lock refuses is not started.
 - **A rise from a hold.** A check that did not hold stays in `holds.json` (`machine.RISES`) and keeps its own piece open, never its place (`hooks.see`); a path rule keeps its place open.
-- **A path rule** is held against every change at every turn's end, whichever piece the work was for (`hold.checks`).
 - **A failed command's last lines** go to the session alone, under its check's line (`work.TAIL_LINES`, `hold.TAILS`, `words.failed_tails`), and none at all where one looks like a secret (`screen.secret_in`).
 - **Run once more.** A command cut short runs again after the others, once, where it may now take `hold.RESERVE` longer than it had and left nothing running (`hold._again`). A second run that came to no result of its own, as one the person stopped, leaves the first result standing.
 - **The time told.** The seconds a command had stand in its check alone (`words.given`), for that turn's line and row. `holds.json` keeps none, so its shape stands, and a later turn says «timed out» with no time.
 - **A command mended.** A command never run where its piece's work still stands as last done runs at the next turn's end, the piece judged as at that done (`piece.mended`).
 - **Another hand.** A change to `holds.json` by another hand makes every result there unknown.
 - **With the check off** no row of a piece passes, but commands, path rules and contracts still run.
+
+#### Path rules
+
+These keep [path rules against every change](docs/checking.md#n16): a rule follows the files themselves, whichever piece the work was for.
+
+- **Broken until put back.** A turn's end keeps with its turn, under `rules`, each file a rule of the person's holds that stands otherwise than they left it, with the entry it should have (`hold.broken`, `work.Snap.rules`). So one left broken stays failed whatever else a later turn changes, and one put back holds in that same turn, whoever does it.
+- **As the person left it.** What changed after the last turn's end and before the next prompt is their own change, and is what the rule holds from then on. What a turn's own commands write at its end breaks nothing.
+- **Read from its own beginning.** Where another session's turn ended while this one ran, or the host sent this one on with no prompt, this turn's changes are read from where it began too (`hooks._ruled`). A rule approved since the last turn's end is held from the prompt that took it (`hold._taken_at`).
+- **Sent back once.** A file newly broken holds the turn open, with the check off too, and one broken before does not (`hooks._recoil`).
+- **Where git cannot say,** as for a tree gone, a rule is held to that turn's change alone, and what was broken is carried on.
 
 #### The turn's end
 
@@ -456,9 +465,9 @@ These keep [what goes back to the agent](docs/checking.md#n22) and [a mismatch s
 - **One text at a stop.** The reason is the person's block, which the host shows them and the session reads too, its last line `words.BLOCK_GOES_ON`. Nothing stands beside it, since the host prints every field of a stop.
 - **How to settle,** each state the block can show, is told the session once as it starts (`words.NEXT_ACTS`), never at a stop.
 - **Only the turn's own act.** A turn holds open only where it changed the work, declared a piece done, or read now a check owed to it that does not pass (`hooks._owed_miss`). A carry, said or left standing, is no act, nor a miss kept from before (`hooks._holds_open`).
-- **What holds it open** (`hooks._recoil`): a row answered no now or a change too large to review, or an extra whose own command did not hold in that turn. So does a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept no of the review (`steps.MISSED`), or a broken contract.
+- **What holds it open** (`hooks._recoil`): a row answered no now or a change too large to review, an extra whose own command did not hold in that turn, or a path rule broken in it. So does a piece opened again, failed or unchecked that holds a task open, never one carried and not yet done, a kept no of the review (`steps.MISSED`), or a broken contract.
 - **What was not reviewed** holds nothing open, since nothing in the work can mend it, nor does what was skipped.
-- **With the check off,** only a piece, an extra or a contract whose command did not hold in that turn, since nothing a review said holds a turn open then.
+- **With the check off,** only a path rule broken in that turn, and a piece, an extra or a contract whose command did not hold in it, since nothing a review said holds a turn open then.
 - **Settled in the picker.** The worker fixes the work, or proposes the plan again with the mismatch as its `reason`, displacing each row, piece, check and found item of its own plan it names again by its id (`proposal._displace`). A row in the words of work under no task it lays out again moves from that work's step, which leaves once nothing is left in it (`proposal._moved`).
 - **Its own plan's rows.** Its reason may name several rows of one plan (`ledger.abouts`), and it may give any id of its own plan new words or a new check, the picker asking each again (`ledger.taken`). An id of that work given other words is named anew, free in every plan, so that work stays whole (`ledger.stranded`, `ledger.kept_work`).
 - **Dismissed.** A plan proposed again about a task, all that rests on it as it was (`ledger.stands`), asks the person to keep it closed (`words.RECOIL_DISMISS`, `proposal._dismissed`); a closed task recoils no more.

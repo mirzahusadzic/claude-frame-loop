@@ -8,7 +8,7 @@ import contextlib
 import json
 from unittest import mock
 
-from scene import Scene, by_command, declared, entry, lay, on_item, shown
+from scene import Scene, by_command, by_paths, declared, entry, lay, on_item, shown
 
 from frameloop import claims, hooks, ledger, machine, proposal
 
@@ -20,12 +20,16 @@ PLAN = [(KEEPS, {SORTED: "T1", LISTED: "T1"}), (FINDS, {HITS: "T2"})]
 FILES = {KEEPS: "keep.py", FINDS: "find.py"}
 
 
-def planned(test, steps=PLAN, tasks=(ONE, TWO), on=True, command="true"):
+RULE = "The kept notes stay as they are."  # the words of a path rule, where a plan has one
+
+
+def planned(test, steps=PLAN, tasks=(ONE, TWO), on=True, command="true", rule=()):
     """A scene with a plan approved: each task, each step with its rows, each resting on the task named, and a
-    command of its own, but where `command` is None."""
+    command of its own, but where `command` is None; and a path rule over the paths of `rule`, where any."""
     scene = Scene(test)
     scene.write("README.md", "A list of notes.\n")
     items = [declared(f"T{n}", said) for n, said in enumerate(tasks, 1)]
+    items += [entry("U", RULE, by_paths(RULE, rule))] if rule else []
     order = []
     for n, (said, rows) in enumerate(steps, 1):
         mine = [entry(f"R{n}{m}", row, rests=[on_item(task)]) for m, (row, task) in enumerate(rows.items(), 1)]
@@ -88,7 +92,7 @@ def work(scene, said, text):
 
 def ends(scene, **event):
     """The turn's end hook alone: what it answered, and what the person is shown of it."""
-    out = scene.hook("Stop", stop_hook_active=False, **event)
+    out = scene.hook("Stop", **{"stop_hook_active": False, **event})
     return out, shown(out)
 
 

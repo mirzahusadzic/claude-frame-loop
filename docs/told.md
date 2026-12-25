@@ -84,10 +84,10 @@ frame-loop · next acts
   a request for work with no approved plan for it → propose before any edit
   failed, «what the reviewer said» → mend the work by that sentence and declare the piece done again; where it is wrong about the work, propose the plan again, or the reason alone, to close it
   open again, files changed after done → finish the piece; declare it done
-  not done → declare the piece done
+  not done, or not read, no review kept → declare the piece done
   command failed, exit <code> → run the command yourself; then fix the work, or propose the plan again where the command is at fault
+  failed, touched: <files> → put those files back as they were; where the work needs the change, change nothing more of them and tell the person why, as the person decides
   no piece carried → name the step: its marker takes in what this session edited since the one before
-  not read, no review kept → declare the piece done again
   not read, next turn's end → nothing: it is reviewed at the next turn's end
   not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again
   ◦ a lens, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that piece's carry and declare the piece done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides

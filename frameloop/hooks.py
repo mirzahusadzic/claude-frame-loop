@@ -806,6 +806,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 else {}
             )
             left = {**{cid: at for cid, (_, at) in tested.items()}, **left}  # kept with the turn, read as its done's
+            ruled, rules_moved, rules_broke = _ruled(project, where, held, rows, event, seen, now)
             judge, unjudged = piece.judged(
                 seen.tree, {**mended, **addresses}, done_checks, seen.sets
             )  # judged once, where its checks held; a piece whose mended command now held, as at its done
@@ -825,6 +826,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 windows=() if kept_owners is None else kept_owners.windows,
                 adopted=None if owners is None else owners.adopted,
                 taken=None if kept_owners is None else piece.stored_cuts(project, kept_owners, seen.tree, seen.sets),
+                rules=hold.last_rules(held) if ruled is None else ruled,
             )
         held = work.chain(project, where)
         # a piece of documents alone is never read, nor owed
@@ -888,16 +890,17 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 owed = [list(key) for key in about_to]
             elif seen.tree.frames and judge:  # a piece done with the check off is owed: read once the check is on
                 owed = [list(key) for key in sorted(steps.owed_of(_recorded(where)) | _rows_of(seen.tree, judge))]
+        block["ruled"] = rules_broke  # a path rule this turn broke sends it back, once
         unapproved = _unapproved(seen, session, changed, now, waited)
         ours, prior = _turned(project, where, held, began, now, changed)  # the turn's own change, and one before it
         # only what this turn did sends back what stays open: its own change, a piece it declared done, or a row owed
-        # to it that it read now and that did not pass; a carry is no act, said now or left standing, or every turn
-        # after it would hold the next one open again
-        acted = bool(ours or finished or _owed_miss(rows, session, block, seen))
+        # to it that it read now and that did not pass, or a path rule it broke; a carry is no act, said now or left
+        # standing, or every turn after it would hold the next one open again
+        acted = bool(ours or finished or rules_broke or _owed_miss(rows, session, block, seen))
         undeclared = _undeclared(seen, ours, mine, finished, strayed)
         prior = prior if _pieced(seen) and not _all_apart(seen) else []
         if changed and (seen.tree.frames or seen.sets or seen.tree.faults):
-            checks = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets), *done_checks]
+            checks = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets, ruled), *done_checks]
             holds = _held_rows(seen, checks)
             _keep_lasts(seen, checks, _done_words(seen, finished))
             # the tension again, with what held and what was read, and each write of the person's own hand made while
@@ -984,11 +987,15 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             hid = [words.hidden_changed(len(hidden))] if hidden else []
             said = "\n".join([said, *filter(None, [_failed_work(unapproved)]), *hid])  # the failure, first
         else:  # no work changed: what stays open is told all the same, until it is mended
-            if done_checks:  # a piece declared done with no change: its commands ran all the same
-                _keep_lasts(seen, done_checks, _done_words(seen, finished))
-            ran = frozenset(check[4] for check in done_checks)
-            seen = see(project, now, watch.trust(where)) if read or done_checks else seen
-            routine, faults = words.held(done_checks), [*words.check_faults(done_checks), *_open_faults(seen, ran)]
+            # a piece declared done with no change ran its commands all the same, and a path rule may stand otherwise
+            # than the last turn's end left it, as where that one's commands put a file back
+            rules = hold.checks(seen.tree, seen.ticks, [], seen.sets, ruled)
+            checks = [*(each for each in rules if each[4] in rules_moved), *done_checks]
+            if checks:
+                _keep_lasts(seen, checks, _done_words(seen, finished))
+            ran = frozenset(check[4] for check in checks)
+            seen = see(project, now, watch.trust(where)) if read or checks else seen
+            routine, faults = words.held(checks), [*words.check_faults(checks), *_open_faults(seen, ran)]
             standing, fresh = _open_faults(seen), _fresh(faults, told_before)
             written = [words.commands_wrote(len(wrote))] if wrote else []  # the commands' own, once
             said = "\n".join(
@@ -1000,12 +1007,12 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             )
             held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
             if block["rows"] or _pieced(seen):  # in a plan: the tasks a piece done again touched, no work changed
-                words_ran = {check[1] for check in done_checks}
+                words_ran = {check[1] for check in checks}
                 touched = _touched(seen, {*addresses, *again, *judge}, block["rows"], [], block.get("parts"), words_ran)
-                rowed = _fresh([*words.check_faults(done_checks, rowed=True), *_open_faults(seen, ran)], told_before)
+                rowed = _fresh([*words.check_faults(checks, rowed=True), *_open_faults(seen, ran)], told_before)
                 heading = _pieces_block(seen, took, [], [], [], None, False, set())[0]
-                if touched or done_checks or failure or held_open:  # it checked something
-                    held_ = _held_rows(seen, done_checks)
+                if touched or checks or failure or held_open:  # it checked something
+                    held_ = _held_rows(seen, checks)
                     parts_ = block.get("parts")
                     person, ways = _pieces_block(
                         seen,
@@ -1702,15 +1709,16 @@ def _goes_on(rows: list, session: str) -> bool:
 
 def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) -> bool:
     """Whether a turn's end in a root of pieces holds the turn open, for the worker to settle what its block lists: what
-    a lens found now, which fails nothing, a row of a step reviewed now that did not pass, a step opened again, failed,
-    unchecked or not passed at its last review where it holds a task open, an extra the person kept whose own command
-    failed in this turn, or a contract that did not hold. A step not reviewed holds nothing, nor does one carried and
-    not yet declared done: a step spans turns, and a turn may end to wait. With the check off, nothing a review said
-    holds it open: only a step, an extra or a contract whose command did not hold in this turn, by the keys in `failed`.
-    A no under tasks the person closed alone holds nothing."""
+    a lens found now, which fails nothing, a path rule broken in this turn, a row of a step reviewed now that did not
+    pass, a step opened again, failed, unchecked or not passed at its last review where it holds a task open, an extra
+    the person kept whose own command failed in this turn, or a contract that did not hold. A step not reviewed holds
+    nothing, nor does one carried and not yet declared done: a step spans turns, and a turn may end to wait. With the
+    check off, nothing a review said holds it open: only a path rule broken in this turn, and a step, an extra or a
+    contract whose command did not hold in it, by the keys in `failed`. A no under tasks the person closed alone holds
+    nothing."""
     if seen is None or not _pieced(seen):
         return False
-    if _found(block):
+    if _found(block) or block.get("ruled"):
         return True
     frame = seen.tree.frames[""]
     reach, rows = ledger.reach(frame), {claim["words"]: claim for claim in frame["claims"]}
@@ -1932,6 +1940,25 @@ def _crossed(last: dict) -> list:
     """The pieces a plan's contract that did not hold opened across it, as its last result keeps them."""
     held = last.get("across")
     return [said for said in held if claims.is_text(said)] if isinstance(held, list) else []
+
+
+def _ruled(
+    project: Path, where: Path, held: work.Chain, rows: list, event: dict, seen: Seen, now: str
+) -> tuple[Optional[dict], set, set]:
+    """The person's path rules as this turn's end finds them (`hold.broken`), the keys of those with other files broken
+    than the last turn's end left, and of those with a file broken since. None where git cannot give a tree of them, as
+    one gone: each rule is then held to this turn's change alone, and what was broken is carried on."""
+    before, session = hold.last_rules(held), _session(event)
+    turns = [n for n, snap in enumerate(held.snaps) if (snap.kind, snap.session) == ("turn", session)]
+    # a turn its own end held open went on from there, as the host marks it: no prompt of the person's began it
+    prompt = held.index(getattr(_began(held, session), "commit", None))
+    at = turns[-1] if turns and event.get("stop_hook_active") else prompt
+    try:
+        found = hold.broken(project, where, held, rows, at, seen.tree, seen.ticks, seen.sets, now)
+    except work.GitFailed:
+        return None, set(), set()
+    moved = {key for key, files in found.items() if set(files) != set(before.get(key, {}))}
+    return found, moved, {key for key in moved if set(found[key]) - set(before.get(key, {}))}
 
 
 def _keep_lasts(seen: Seen, checks: list[tuple], done: frozenset = frozenset()) -> None:

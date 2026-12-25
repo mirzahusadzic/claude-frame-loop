@@ -1295,6 +1295,7 @@ class Snap(NamedTuple):
     left: tuple = ()  # each piece at its done as the turn's commands began, with its address as they left the work
     windows: Optional[tuple] = None  # each stretch of the turn as (whose it was, the tree it left); None: not kept
     taken: tuple = ()  # by path, each stretch a piece's window took out, as a Cut
+    rules: dict = {}  # by the key of each path rule of the person's, each file broken, with what it should stand as
 
 
 class Cut(NamedTuple):
@@ -1377,14 +1378,15 @@ def mark(
     windows: tuple = (),
     taken: Optional[dict] = None,
     adopted: Optional[dict] = None,
+    rules: Optional[dict] = None,
 ) -> str:
     """A snapshot committed into the tool's own store, the chain's head its parent: what the work was at a prompt or a
     turn's end, for whose session, and for a turn's end where that session's turn began, what it declared, the pieces
     it declared done with the address of each and what their commands gave there, in a root of pieces the owner of
     each line the pieces changed, with what else those owners hold (`piece.Owners`), each piece whose address the
-    commands' write moved, with the address they left it at (`piece.left_by_commands`), and each that took in work of
-    an earlier turn, with the commit that work began at (`piece.turn_owners`). Gives the commit; the hooks write it as
-    the head, as their own write."""
+    commands' write moved, with the address they left it at (`piece.left_by_commands`), each that took in work of an
+    earlier turn, with the commit that work began at (`piece.turn_owners`), and each path rule of the person's with its
+    broken files (`hold.broken`). Gives the commit; the hooks write it as the head, as their own write."""
     parent, held = _head(where)
     parent = parent if held else None
     objects = {**store(project, where), **_STAMP}
@@ -1406,6 +1408,7 @@ def mark(
             **({"windows": [list(each) for each in windows]} if windows else {}),
             **({"taken": taken} if taken else {}),
             **({"adopted": dict(sorted(adopted.items()))} if adopted else {}),
+            **({"rules": rules} if rules else {}),
             **({"lost": True} if lost else {}),
         },
         sort_keys=True,
@@ -1488,6 +1491,16 @@ def _taken(said) -> tuple:
             return ()
         found.append((path, tuple(Cut(*each) for each in held)))
     return tuple(found)
+
+
+def _path_rules(said) -> dict:
+    """The path rules a commit keeps, each with its broken files by path; none out of form, as an older release's."""
+    if not isinstance(said, dict) or not all(
+        isinstance(files, dict) and all(each is None or isinstance(each, str) for each in files.values())
+        for files in said.values()
+    ):
+        return {}
+    return said
 
 
 def _whole_of(said: dict) -> Optional[Whole]:
@@ -1573,6 +1586,7 @@ def _only_trusted(snaps: list, own: bool) -> list:
             left=(),
             windows=None,
             taken=(),
+            rules={},
         ),
     ]
 
@@ -1612,6 +1626,7 @@ def _parsed(listed: str) -> tuple:
                 tuple((key, value) for key, value in sorted(left.items()) if isinstance(value, str)),
                 _windows(said.get("windows")),
                 _taken(said.get("taken")),
+                _path_rules(said.get("rules")),
             )
         )
     cut = len(snaps) > CHAIN_COMMITS

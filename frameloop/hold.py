@@ -1,5 +1,5 @@
-"""What holds: paths a change must not touch, held against every change; a piece's commands, run once as the piece
-is declared done; and a plan's contracts, each run as a piece it joins is done.
+"""What holds: paths a turn must not touch, each file of them broken until it is put back; a piece's commands, run once
+as the piece is declared done; and a plan's contracts, each run as a piece it joins is done.
 
 Only what the person ticked is run: a command that arrives in a frame file is the project's until then, and is
 never run. Only a command that ran and passed holds. A contract's command that does not hold opens the pieces
@@ -13,24 +13,91 @@ import time
 from pathlib import Path
 from typing import Callable, Iterator, Optional
 
-from frameloop import approval, claims, now, piece, screen, words, work
+from frameloop import approval, claims, machine, now, piece, screen, watch, words, work
 
 NOT_STARTED = (126, 127)  # the shell's exit for a command it could not execute, or could not find
 RESERVE = 30.0  # seconds a turn's end keeps for each command still to come, so one slow command fails alone
 MOMENT = 1.0  # the least time a command is given, however many follow it
 
 
-def checks(tree: claims.Tree, ticks: set[str], changed: list[str], sets: Optional[dict] = None) -> list[tuple]:
-    """Each path rule a change bears on, as (kind, name, result, paths, key, place): held against every change,
-    failed where the change touched a path it keeps untouched, or unticked where the person did not tick it. The
-    holds of a place are its frame file's, and the person's own as they ticked them there, so a hold gone from the
-    file by another hand is held all the same. A command is run as its piece is done (`done`), never here."""
+def checks(
+    tree: claims.Tree, ticks: set[str], changed: list[str], sets: Optional[dict] = None, down: Optional[dict] = None
+) -> list[tuple]:
+    """Each path rule a change bears on, as (kind, name, result, paths, key, place): the person's failed where `down`
+    names files of it broken (`broken`), or where the change touched any it keeps, with no `down` to go by; and
+    unticked where the person did not tick it. The holds of a place are its frame file's, and the person's own as they
+    ticked them there, so a hold gone from the file by another hand is held all the same. A command is run as its piece
+    is done (`done`), never here."""
     found = []
     for place, kind, thing, key in applying(tree, sets):
         if kind == "path":
             persons = approval.hold_is_persons(ticks, place, thing)
-            found += [(*each, key, place) for each in _untouched(thing, changed, persons)]
+            paths = sorted(down[key]) if persons and key in (down or {}) else changed
+            found += [(*each, key, place) for each in _untouched(thing, paths, persons)]
     return found
+
+
+def last_rules(held: work.Chain, upto: Optional[int] = None) -> dict:
+    """The path rules as the newest turn's end of the chain left them, before its index `upto` where one is given."""
+    return next((snap.rules for snap in reversed(held.snaps[:upto]) if snap.kind == "turn"), {})
+
+
+def broken(
+    project: Path,
+    where: Path,
+    held: work.Chain,
+    rows: list,
+    at: Optional[int],
+    tree: claims.Tree,
+    ticks: set[str],
+    sets: dict,
+    work_now: str,
+) -> dict:
+    """By the key of each path rule of the person's, each file of it that does not stand as they left it, with the entry
+    it should have, None where none: what a turn's end keeps with its turn, so a file broken stays so until it is put
+    back. What changed after the last turn's end and before the next prompt is the person's own, and stands as they left
+    it. Where this session's turn began before that end, at `at`, another's ended while it ran, or its own held it open
+    and it went on with no prompt: its changes are read from there too. A rule approved since the last turn's end is
+    held from the prompt that took it, as nothing before was under it."""
+    mine = {
+        key: thing
+        for place, kind, thing, key in applying(tree, sets)
+        if kind == "path" and approval.hold_is_persons(ticks, place, thing)
+    }
+    last = max((n for n, snap in enumerate(held.snaps) if snap.kind == "turn"), default=None)
+    after = held.snaps[0 if last is None else last + 1 :]
+    if not mine or (last is None and not after):
+        return {}
+    end = after[0].tree if last is None else held.snaps[last].tree
+    left = after[0].tree if after and at != last else end  # the work as the person left it
+    beside = last_rules(held, at + 1) if at is not None and last is not None and at < last else {}
+    before, found = last_rules(held), {}
+    for key, thing in mine.items():
+        if key in before:
+            stood, theirs = (_entries(project, where, each, before[key]) for each in (end, left))
+            should = {path: entry for path, entry in before[key].items() if stood[path] == theirs[path]}
+            trees = [held.snaps[at].tree, left] if key in beside else [left]
+        else:
+            should, trees = {}, [_taken_at(where, rows) or left]
+        for each in trees:
+            paths = _under(thing, work.changed(project, where, each, work_now))
+            should = {**_entries(project, where, each, paths), **should}
+        stands = _entries(project, where, work_now, should)
+        found[key] = {path: entry for path, entry in sorted(should.items()) if stands[path] != entry}
+    return found
+
+
+def _entries(project: Path, where: Path, tree: str, paths) -> dict:
+    """Each path's mode and object in a snapshot, as one word; None where it holds no such file."""
+    held = work.entries(project, where, tree, sorted(paths))
+    return {path: ":".join(held[path]) if path in held else None for path in paths}
+
+
+def _taken_at(where: Path, rows: list) -> Optional[str]:
+    """The work at the prompt that took the newest approval, where that came since the last turn's end."""
+    boundary = watch.request_boundary(where)
+    since = rows[max((n for n, row in enumerate(rows) if machine.ends_turn(row)), default=-1) + 1 :]
+    return next((row.get("tree") for row in since if row.get("event") == "prompt" and watch.after(row, boundary)), None)
 
 
 def _persons(ticks: set[str], now: Callable[[str], bool], place: str, hold: dict) -> Callable[[], bool]:
@@ -173,12 +240,17 @@ def applying(tree: claims.Tree, sets: Optional[dict] = None) -> list[tuple]:
     return found
 
 
-def _untouched(hold: dict, changed: list[str], persons: bool) -> list[tuple]:
+def _under(hold: dict, paths: list[str]) -> list[str]:
+    """Those of the paths a path rule keeps untouched."""
     patterns = [pattern for glob in hold["untouched"] if (pattern := claims.path_pattern(glob)) is not None]
-    broken = [path for path in changed if any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)]
+    return [path for path in paths if any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns)]
+
+
+def _untouched(hold: dict, changed: list[str], persons: bool) -> list[tuple]:
+    touched = _under(hold, changed)
     if not persons:
-        return [("path", hold["words"], "unticked", broken)] if broken else []
-    return [("path", hold["words"], "failed" if broken else "held", broken)]
+        return [("path", hold["words"], "unticked", touched)] if touched else []
+    return [("path", hold["words"], "failed" if touched else "held", touched)]
 
 
 STOPPED = "stopped"  # a command the person's off stopped, or kept from starting: no result of its own

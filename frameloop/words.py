@@ -384,13 +384,17 @@ NEXT_ACTS = (
         "the plan again, or the reason alone, to close it",
     ),
     ("open again, files changed after done", "finish the piece; declare it done"),
-    ("not done", "declare the piece done"),
+    (f"not done, or not read, {NO_REVIEW_KEPT}", "declare the piece done"),
     (
         "command failed, exit <code>",
         "run the command yourself; then fix the work, or propose the plan again where the command is at fault",
     ),
+    (
+        "failed, touched: <files>",
+        "put those files back as they were; where the work needs the change, change nothing more of them and tell the "
+        "person why, as the person decides",
+    ),
     (NOT_CARRIED, "name the step: its marker takes in what this session edited since the one before"),
-    (f"not read, {NO_REVIEW_KEPT}", "declare the piece done again"),
     ("not read, next turn's end", "nothing: it is reviewed at the next turn's end"),
     ("not reviewed, <why>", "nothing: it never passed, and holds nothing; its next done asks again"),
     (
