@@ -1008,6 +1008,10 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         # kept until a step takes the file; one told now stays, as where a step's own line was only taken out
         away = {path for path in stood.keys() - back if path in (*undeclared, *prior) or piece.outside(owners, path)}
         stood = {path: at for path, at in stood.items() if path in away}
+        # told while its file holds a line no piece took, until a plan is approved after it: a turn that changed no
+        # file lets go of those a step took too, as one that only carried and finished it
+        unplanned = [path for path in unplanned if path not in back and piece.outside(owners, path)]
+        unlinked = [path for path in unlinked if path in unplanned]
         if changed and (seen.tree.frames or seen.sets or seen.tree.faults):
             checks = [*hold.checks(seen.tree, seen.ticks, changed, seen.sets, ruled), *done_checks]
             holds = _held_rows(seen, checks)
@@ -1031,9 +1035,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             # what the turn declared that does not fit, a line each after the turn's: work changed while no piece was
             # carried, as the band's alert says it, and a change before the turn began, no piece's
             first_told = {*undeclared, *prior}  # work outside the plan, now or before
-            # told while its file holds a line no piece took, until a plan is approved after it
-            kept = (path for path in unplanned if path not in back and piece.outside(owners, path))
-            unplanned = sorted({*first_told, *kept})
+            unplanned = sorted({*first_told, *unplanned})
             unlinked = sorted(path for path in unplanned if path in unlinked or (task_open and path in first_told))
             aways = _aways(unplanned, unlinked)
             undeclared_ = aways
