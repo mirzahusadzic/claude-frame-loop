@@ -143,6 +143,11 @@ until you press Save, and you can change any of it before.
 
 - **Which model a name means.** Astra, Cyber and Flash are the newest of their kind your router serves. Opus is your own
   sign-in's, but your router's in pre-release, where money can be limited.
+- **How hard they think.** Astra and Opus review at medium effort and Cyber at high. Flash decides that itself.
+- **Every lens a recipe does not name** goes back to «as Scope». A reviewer or a limit you gave it is gone once you
+  save.
+- **The limits of pre-release.** Cyber and Opus each get at most 32,000 tokens in and 16,000 tokens out for a call, and
+  $2 for a plan. Where your router tells no price for one, its tokens alone are held.
 - **Where your router lacks one,** the recipe says which, and picking it changes nothing.
 - **Your ticks are the picker's.** A recipe ticks no lens: a reviewer it names is asked only where you tick its lens as
   you approve a plan.

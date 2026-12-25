@@ -124,6 +124,7 @@ def facts() -> dict:
             f"on your sign-in {limits.CLAUDE_CODE:,} more",
             f"up to {WORDS[limits.ANSWERS - 1]} times, so on your sign-in each one gets {share(limits.ANSWERS)} of it",
             f"takes at most {router.OUTPUT_TOKENS:,} tokens where you pick no limit",
+            f"at most {recipes.CAPPED.reads:,} tokens in and {recipes.CAPPED.writes:,} tokens out",
             "Two calls at most for one model",
             "it has two calls as well",
         ],
@@ -279,6 +280,36 @@ class ChoiceTests(unittest.TestCase):
         model, effort = router.DEFAULT
         said = f"Until you choose, {model.capitalize()} reviews each finished piece at {effort} effort"
         self.assertIn(said, prose("docs/setup.md"))
+
+
+class RecipeTests(unittest.TestCase):
+    """What setup says a recipe changes, beside who reviews what, which its table tells."""
+
+    def setUp(self):
+        (part,) = re.findall(r"^#### Recipes\n(.*?)^####", written("docs/setup.md"), re.M | re.S)
+        self.said = re.sub(r"\s+", " ", part.replace("**", ""))
+
+    def test_setup_says_where_every_other_lens_goes(self):
+        self.assertIn(f"Every lens a recipe does not name goes back to «{words.REVIEWERS['scope']}»", self.said)
+        self.assertIn("A reviewer or a limit you gave it is gone once you save", self.said)
+
+    def test_setup_gives_the_limits_a_recipe_sets(self):
+        limited = {name: [use for use in uses.values() if use.terms.usd] for name, uses in recipes.RECIPES.items()}
+        self.assertEqual([name for name, uses in limited.items() if uses], ["release"])
+        self.assertEqual({use.terms for use in limited["release"]}, {recipes.CAPPED})
+        who = " and ".join(use.who.word for use in limited["release"])
+        reads, writes, usd = recipes.CAPPED.reads, recipes.CAPPED.writes, recipes.CAPPED.usd
+        call = f"{who} each get at most {reads:,} tokens in and {writes:,} tokens out for a call, and ${usd} for a plan"
+        self.assertIn(call, self.said)
+
+    def test_setup_says_how_hard_each_model_of_a_recipe_thinks(self):
+        hard = {}
+        for use in (use for uses in recipes.RECIPES.values() for use in uses.values()):
+            family = isinstance(use.who, recipes.Family)
+            who, effort = (use.who.word, use.effort) if family else (use.who.model.capitalize(), use.who.effort)
+            hard.setdefault(who, set()).add(effort)
+        self.assertEqual(hard, {"Astra": {"medium"}, "Opus": {"medium"}, "Cyber": {"high"}, "Flash": {None}})
+        self.assertIn("Astra and Opus review at medium effort and Cyber at high. Flash decides that itself", self.said)
 
 
 if __name__ == "__main__":
