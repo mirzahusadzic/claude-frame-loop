@@ -53,8 +53,9 @@ def held_in(owners, cid: str) -> set:
 
 def took(held: work.Chain, cid: str) -> bool:
     """Whether the newest turn's end gives the piece a path it had no line of before that turn."""
-    kept = [snap.owners for snap in held.snaps if snap.kind == "turn" and snap.owners is not None][-2:]
-    return bool(kept) and bool(held_in(kept[-1], cid) - (held_in(kept[0], cid) if len(kept) > 1 else set()))
+    ends = (snap.owners for snap in reversed(held.snaps) if snap.kind == "turn")  # each read only as it is asked for
+    kept = (owners for owners in ends if owners is not None)
+    return bool(held_in(next(kept, None), cid) - held_in(next(kept, None), cid))
 
 
 def of(tree: claims.Tree, sets: Optional[dict] = None) -> dict:

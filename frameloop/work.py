@@ -1276,6 +1276,22 @@ def _resolved(project: Path, commit: str) -> set:
     return {path for path in listed.split("\0") if path}
 
 
+class Kept:
+    """What a snapshot keeps of who changed which line, as its commit's text holds it. It is read only where it is asked
+    for, and once: it is nearly all of a long history's text, and few of its snapshots are asked."""
+
+    def __init__(self, text: str) -> None:
+        self.text: Optional[str] = text
+        self.held: Optional[tuple] = None
+
+    def read(self) -> Optional[tuple]:
+        if self.text is not None:
+            with contextlib.suppress(ValueError):  # no JSON, as no hook writes it: none are kept
+                self.held = _owners(json.loads(self.text))
+            self.text = None
+        return self.held
+
+
 class Snap(NamedTuple):
     """A snapshot the hooks committed into the tool's own store: its commit, its tree, its kind (prompt or turn), the
     session it was made for, and for a turn's end the commit of that session's prompt and the claims it declared."""
@@ -1290,12 +1306,17 @@ class Snap(NamedTuple):
     done: tuple = ()  # the pieces the session declared done in the turn this snapshot ends
     addresses: tuple = ()  # each of those pieces with its address as the turn left it, as (claim id, address)
     checked: tuple = ()  # each of their commands that ran, as (digest of its tick and the address, its result)
-    owners: Optional[tuple] = None  # by path, each line's owner as runs (owner, count), Whole or UNREAD; None: not kept
+    kept: Optional[Kept] = None  # who changed which line, unread until `owners` asks for it; None: not kept
     adopted: tuple = ()  # each piece that took in work of an earlier turn, with the commit that work began at
     left: tuple = ()  # each piece at its done as the turn's commands began, with its address as they left the work
     windows: Optional[tuple] = None  # each stretch of the turn as (whose it was, the tree it left); None: not kept
     taken: tuple = ()  # by path, each stretch a piece's window took out, as a Cut
     rules: dict = {}  # by the key of each path rule of the person's, each file broken, with what it should stand as
+
+    @property
+    def owners(self) -> Optional[tuple]:
+        """By path, each line's owner as runs (owner, count), a Whole or UNREAD; None where none are kept."""
+        return None if self.kept is None else self.kept.read()
 
 
 class Cut(NamedTuple):
@@ -1581,7 +1602,7 @@ def _only_trusted(snaps: list, own: bool) -> list:
             done=(),
             addresses=(),
             checked=(),
-            owners=None,
+            kept=None,
             adopted=(),
             left=(),
             windows=None,
@@ -1591,22 +1612,39 @@ def _only_trusted(snaps: list, own: bool) -> list:
     ]
 
 
+# In a snapshot's record, the key it begins to say who changed which line by, and the two that may come after it.
+OWNERS, RULES, SESSION = (f", {json.dumps(key)}: " for key in ("owners", "rules", "session"))
+
+
+def _record(text: str) -> tuple:
+    """A snapshot's record as (what it says, who changed which line), the second left as its text (`Kept`). It ends
+    before the key that follows it, in the order `mark` writes them. A file may be named as such a key is, but a cut
+    there leaves a brace too many, which is no JSON, so the next is tried, and last the record is read whole."""
+    start, end = text.find(OWNERS), text.rfind(f'}}{SESSION}"')
+    for stop in (text.rfind(f"}}{RULES}{{", 0, end + 1), end) if start >= 0 else ():
+        if stop > start:
+            with contextlib.suppress(ValueError):
+                return json.loads(text[:start] + text[stop + 1 :]), Kept(text[start + len(OWNERS) : stop + 1])
+    try:
+        said = json.loads(text)
+    except ValueError:
+        return None, None
+    held = said.get("owners") if isinstance(said, dict) else None
+    return said, None if held is None else Kept(json.dumps(held))
+
+
 def _parsed(listed: str) -> tuple:
     """The chain a log gives, as (its snapshots oldest first, whether it is cut, whether it is lost)."""
     snaps = []
     for entry in filter(None, (each.strip("\n") for each in listed.split("\x1e"))):
         commit, tree, subject = (entry.split("\x1f") + ["", ""])[:3]
-        try:
-            said = json.loads(subject)
-        except ValueError:
-            said = None
+        said, kept = _record(subject)
         if not isinstance(said, dict) or said.get("kind") not in ("prompt", "turn"):
             return tuple(reversed(snaps)), True, True  # a commit that is no snapshot of the hooks' ends it
         carries = said.get("carries") if isinstance(said.get("carries"), list) else []
         done = said.get("done") if isinstance(said.get("done"), list) else []
         addresses = said.get("addresses") if isinstance(said.get("addresses"), dict) else {}
         checked = said.get("checked") if isinstance(said.get("checked"), dict) else {}
-        owners = _owners(said.get("owners"))
         adopted = said.get("adopted") if isinstance(said.get("adopted"), dict) else {}
         left = said.get("left") if isinstance(said.get("left"), dict) else {}
         snaps.append(
@@ -1621,7 +1659,7 @@ def _parsed(listed: str) -> tuple:
                 tuple(each for each in done if isinstance(each, str)),
                 tuple((key, value) for key, value in sorted(addresses.items()) if isinstance(value, str)),
                 tuple((key, value) for key, value in sorted(checked.items()) if isinstance(value, str)),
-                owners,
+                kept,
                 tuple((key, value) for key, value in sorted(adopted.items()) if isinstance(value, str)),
                 tuple((key, value) for key, value in sorted(left.items()) if isinstance(value, str)),
                 _windows(said.get("windows")),
