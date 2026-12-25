@@ -10,8 +10,7 @@ from scene import Scene
 from frameloop import lens, machine, recipes, router, words
 
 ASTRA, OLDER = "openrouter/openai/gpt-6.10-astra", "openrouter/openai/gpt-6.9-astra"
-CYBER, FLASH, OPUS = (
-    "openrouter/openai/gpt-6.2-cyber",
+FLASH, OPUS = (
     "deepseek/deepseek-v4.1-flash-1214",
     "anthropic/claude-opus-5-6",
 )
@@ -19,7 +18,6 @@ SERVED = [
     OLDER,
     ASTRA,
     "openrouter/openai/gpt-6.10-astra-mini",
-    CYBER,
     "deepseek/deepseek-v4.1-flash-1017",
     FLASH,
     OPUS,
@@ -38,7 +36,7 @@ class RecipesTests(unittest.TestCase):
         self.assertEqual([each["needs"] for each in found.values()], [""] * 5)
         self.assertEqual(self.who(found["everyday"]), {"scope": (ASTRA, "medium")})
         self.assertEqual(self.who(found["economy"]), {"scope": (FLASH, None)})
-        self.assertEqual(self.who(found["sensitive"]), {"scope": tuple(router.DEFAULT), "security": (CYBER, "high")})
+        self.assertEqual(self.who(found["sensitive"]), {"scope": tuple(router.DEFAULT), "security": (ASTRA, "medium")})
         opus = tuple(router.DEFAULT)
         held = {"scope": (ASTRA, "medium"), "concurrency": opus, "failures": opus}
         self.assertEqual(self.who(found["infrastructure"]), held)
@@ -47,16 +45,18 @@ class RecipesTests(unittest.TestCase):
     def test_the_one_before_a_release_limits_each_reviewer_apart(self):
         rows, *lenses = self.given(SERVED)["release"]["sets"]
         self.assertEqual((rows["once"], rows["usd"]), (False, None))
-        self.assertEqual([(each["name"], each["model"]) for each in lenses], [("security", CYBER), ("failures", OPUS)])
+        self.assertEqual([(each["name"], each["model"]) for each in lenses], [("security", OPUS), ("failures", OPUS)])
         for each in lenses:
             self.assertEqual({name: each[name] for name in recipes.CAPPED._fields}, recipes.CAPPED._asdict())
 
     def test_one_whose_reviewer_is_not_served_says_which_and_gives_nobody(self):
         found = self.given([ASTRA])
-        self.assertEqual(found["release"]["needs"], "no Cyber, Opus at the router")
+        self.assertEqual(found["release"]["needs"], "no Opus at the router")
         self.assertEqual(
-            (found["release"]["said"], found["release"]["sets"]), ("pre-release · no Cyber, Opus at the router", [])
+            (found["release"]["said"], found["release"]["sets"]), ("pre-release · no Opus at the router", [])
         )
+        none = self.given([])["release"]
+        self.assertEqual(none["needs"], "no Astra, Opus at the router")
         self.assertEqual((found["everyday"]["needs"], found["infrastructure"]["needs"]), ("", ""))
         self.assertEqual({each["needs"] != "" for each in self.given([]).values()}, {True})
 

@@ -641,10 +641,10 @@ no attempt by that name
 
 ````text
 everyday · Astra reviews, and every lens goes with it
-sensitive data · Opus reviews, and Cyber looks at security once per step
+sensitive data · Opus reviews, and Astra looks at security once per step
 infrastructure · Astra reviews, and Opus looks at concurrency and failures once per step
 economy · Flash reviews, and every lens goes in its call
-pre-release · Astra reviews, Cyber and Opus look once at security and failures, each limited
+pre-release · Astra reviews, and Opus looks once at security and failures, with limits
 recipe
 no {models} at the router
 ````

@@ -382,9 +382,9 @@ class RecipeTests(unittest.TestCase):
         limited = {name: [use for use in uses.values() if use.terms.usd] for name, uses in recipes.RECIPES.items()}
         self.assertEqual([name for name, uses in limited.items() if uses], ["release"])
         self.assertEqual({use.terms for use in limited["release"]}, {recipes.CAPPED})
-        who = " and ".join(use.who.word for use in limited["release"])
+        (who,) = {use.who.word for use in limited["release"]}
         reads, writes, usd = recipes.CAPPED.reads, recipes.CAPPED.writes, recipes.CAPPED.usd
-        call = f"{who} each get at most {reads:,} tokens in and {writes:,} tokens out for a call, and ${usd} for a plan"
+        call = f"{who} gets at most {reads:,} tokens in and {writes:,} tokens out for a call, and ${usd} for a plan"
         self.assertIn(call, self.said)
 
     def test_setup_says_how_hard_each_model_of_a_recipe_thinks(self):
@@ -393,8 +393,8 @@ class RecipeTests(unittest.TestCase):
             family = isinstance(use.who, recipes.Family)
             who, effort = (use.who.word, use.effort) if family else (use.who.model.capitalize(), use.who.effort)
             hard.setdefault(who, set()).add(effort)
-        self.assertEqual(hard, {"Astra": {"medium"}, "Opus": {"medium"}, "Cyber": {"high"}, "Flash": {None}})
-        self.assertIn("Astra and Opus review at medium effort and Cyber at high. Flash decides that itself", self.said)
+        self.assertEqual(hard, {"Astra": {"medium"}, "Opus": {"medium"}, "Flash": {None}})
+        self.assertIn("Astra and Opus review at medium effort. Flash decides that itself", self.said)
 
 
 if __name__ == "__main__":

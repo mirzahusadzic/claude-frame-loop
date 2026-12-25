@@ -390,10 +390,10 @@ at the next turn's end its step passes · unassigned
 a new record · unassigned
 no attempt by that name · unassigned
 everyday · Astra reviews, and every lens goes with it · unassigned
-sensitive data · Opus reviews, and Cyber looks at security once per step · unassigned
+sensitive data · Opus reviews, and Astra looks at security once per step · unassigned
 infrastructure · Astra reviews, and Opus looks at concurrency and failures once per step · unassigned
 economy · Flash reviews, and every lens goes in its call · unassigned
-pre-release · Astra reviews, Cyber and Opus look once at security and failures, each limited · unassigned
+pre-release · Astra reviews, and Opus looks once at security and failures, with limits · unassigned
 recipe · unassigned
 no {models} at the router · unassigned
 does it do what your plan says · test_lens_ticks.LensTicksTests

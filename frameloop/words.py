@@ -872,10 +872,10 @@ ONCE = {
 # The arrangements of who reviews the settings pane can fill in (recipes.RECIPES): each by its name and what it does.
 RECIPES = {
     "everyday": "everyday · Astra reviews, and every lens goes with it",
-    "sensitive": "sensitive data · Opus reviews, and Cyber looks at security once per step",
+    "sensitive": "sensitive data · Opus reviews, and Astra looks at security once per step",
     "infrastructure": "infrastructure · Astra reviews, and Opus looks at concurrency and failures once per step",
     "economy": "economy · Flash reviews, and every lens goes in its call",
-    "release": "pre-release · Astra reviews, Cyber and Opus look once at security and failures, each limited",
+    "release": "pre-release · Astra reviews, and Opus looks once at security and failures, with limits",
 }
 RECIPE = {"asked": "recipe", "lacks": "no {models} at the router"}
 AGAIN_CHARS = 6  # how much of an attempt's id names it to the person

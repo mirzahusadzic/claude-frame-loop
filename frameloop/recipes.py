@@ -18,7 +18,6 @@ class Family(NamedTuple):
 
 
 ASTRA = Family("Astra", r"openrouter/openai/gpt-([\d.]+)-astra")
-CYBER = Family("Cyber", r"openrouter/openai/gpt-([\d.]+)-cyber")
 FLASH = Family("Flash", r"deepseek/deepseek-v([\d.]+)-flash-(\d+)")
 OPUS = Family("Opus", r"anthropic/claude-opus-([\d-]+)")  # one whose calls an amount of money can hold
 
@@ -35,10 +34,11 @@ class Use(NamedTuple):
 ONCE = lens.Terms(once=True)
 CAPPED = lens.Terms(True, 32_000, 16_000, 2)  # its money holds where the router tells a price, its tokens wherever not
 # By the name the person reads, who has the plan's rows and each lens with a reviewer of its own; every other lens goes
-# with the rows.
+# with the rows. None names a model given only under an agreement with its maker, and where Security has a reviewer of
+# its own, that is another company's model than the one that has the rows.
 RECIPES = {
     "everyday": {lens.SCOPE: Use(ASTRA, "medium")},
-    "sensitive": {lens.SCOPE: Use(router.DEFAULT), "security": Use(CYBER, "high", ONCE)},
+    "sensitive": {lens.SCOPE: Use(router.DEFAULT), "security": Use(ASTRA, "medium", ONCE)},
     "infrastructure": {
         lens.SCOPE: Use(ASTRA, "medium"),
         "concurrency": Use(router.DEFAULT, None, ONCE),
@@ -47,7 +47,7 @@ RECIPES = {
     "economy": {lens.SCOPE: Use(FLASH)},
     "release": {
         lens.SCOPE: Use(ASTRA, "medium"),
-        "security": Use(CYBER, "high", CAPPED),
+        "security": Use(OPUS, "medium", CAPPED),
         "failures": Use(OPUS, "medium", CAPPED),
     },
 }

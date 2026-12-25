@@ -206,19 +206,19 @@ of it before.
 | Recipe | Reviews your rows | Asked once per step |
 | --- | --- | --- |
 | everyday | Astra | nobody |
-| sensitive data | Opus | Cyber, for Security |
+| sensitive data | Opus | Astra, for Security |
 | infrastructure | Astra | Opus, for Concurrency and Failures |
 | economy | Flash | nobody |
-| pre-release | Astra | Cyber for Security and Opus for Failures, each with limits |
+| pre-release | Astra | Opus, for Security and Failures, with limits |
 
-- **Which model a name means.** Astra and Cyber are OpenAI's models and Flash is DeepSeek's, each the newest of its kind
-  your router serves. Opus is your own sign-in's in each recipe but pre-release, where it is your router's, so that
-  money can be limited.
-- **How hard they think.** Astra and Opus review at medium effort and Cyber at high. Flash decides that itself.
+- **Which model a name means.** Astra is OpenAI's model and Flash is DeepSeek's, each the newest of its kind your router
+  serves. Opus is your own sign-in's in each recipe but pre-release, where it is your router's, so that money can be
+  limited.
+- **How hard they think.** Astra and Opus review at medium effort. Flash decides that itself.
 - **Every lens a recipe does not name** goes back to «as Scope». A reviewer or a limit you gave it is gone once you
   save.
-- **The limits of pre-release.** Cyber and Opus each get at most 32,000 tokens in and 16,000 tokens out for a call, and
-  $2 for a plan. Where your router tells no price for one, its tokens alone are held.
+- **The limits of pre-release.** Opus gets at most 32,000 tokens in and 16,000 tokens out for a call, and $2 for a plan.
+  Where your router tells no price for it, its tokens alone are held.
 - **Where your router lacks one,** or you have no router, the recipe says which, and picking it changes nothing.
 - **Your ticks are the picker's.** A recipe ticks no lens: a reviewer it names is asked only where you tick its lens as
   you approve a plan.
