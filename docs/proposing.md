@@ -314,6 +314,8 @@ turn's end says so where the agent declared a step done.
 - **One open, the rest wait.** A plan kept while another is open waits behind it, and opens once that one is approved or
   withdrawn. Only a plan about the same thing takes a place: the same plan brought back, a new plan in the place of a
   new one, or the same check amended again.
+- **Each project has its own picker.** Where the session moves to another project, the plans that wait stay with the one
+  they are for, with your answers, and open again as it comes back. The band says meanwhile where a plan waits.
 - **The next plan is yours to read first.** OK builds nothing in the first second after a plan opens in another's place,
   so a key you meant for the one before never approves it.
 - **What gives way is told.** The older one is dropped with nothing written, and the agent is told so at once. A plan

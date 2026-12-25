@@ -336,7 +336,7 @@ frame-loop · 1 of 3 tasks passed · 1 m 40 s · 2 model calls, 12.3k tokens
       ✗ failed  The export writes one file per note. · «The changed lines write every note into one file.»
   · open    3  Notes can be searched.
       · not done  A search finds a note by its words.
-  ✓ held    commands 1 of 1
+  ✓ held    checks 1 of 1
   The list keeps the order notes came in. · 1 model call, 6.1k tokens
   Notes leave as files. · 1 model call, 6.2k tokens
 Claude goes on with these.
@@ -365,7 +365,8 @@ Claude goes on with these.
   read, so those files are yours to look at.
 - **A reviewer asked once per step** says there why it was not asked, or that it saw an earlier version only. Its lens is
   never told as having read a version it did not see.
-- **Then the checks,** those that held in one count, and each that did not, whole.
+- **Then the checks,** commands, path rules and contracts alike: those that held in one count, and each that did not,
+  whole.
 - **Who reviewed** stands after the checks, where you chose the reviewer, as «reviewer · sonnet at medium». Where
   another model answered in its place, the line says which and why, and that `/frame-loop settings` is where you pick.
 - **What else it found** stands under the tasks, without the tool's name, as «3 files’ changes weren’t linked to a
@@ -443,12 +444,15 @@ Where a piece gets no answer, what happened decides what it reads and when it is
   again, files outside the plan, files changed outside a task or not linked to one, commands or rules that failed, frame
   files left out, and files not as approved. Once every task has settled, the files changed while no piece was carried
   are left to the block that told them.
-- **After you approve,** the band says what you approved, dim, for five seconds, and a warning takes its place.
+- **After you approve,** the band says what you approved, dim, for five seconds, and a warning takes its place. It
+  counts every task of the plan as it now stands, as the agent is told.
 - **While a check runs.** It shows a spinner, what runs and how long it has run, as `running 2 commands` while your
   commands run. A review is shown from the moment it starts, as `reviewing 2 of 3`, with the model calls so far, so no
   gap follows the commands.
 - **While a plan waits in the picker,** a running check and what it spent are shown all the same, in a row over the one
   that says the plan waits.
+- **A plan that waits in another project** has a line of its own, as `frame-loop · a plan waits in notes`, once the
+  session has moved on to a second one.
 - **A check gone silent.** If a check's hook went silent, it says «ended · no answer».
 - **An alert.** A failure or another hand's change takes the band's place until the next session start, prompt or
   turn's end. One a check's end set stays until your next prompt, so it never flashes past unread.

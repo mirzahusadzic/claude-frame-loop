@@ -30,14 +30,21 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 - **What no step takes in.** Your own edits between turns or beside the agent's calls, another session's, and what a
   pull or a change of branch brought go to no step. Nor does work from before a plan's approval, or from an earlier
   turn once another session's turn has ended since.
-- **What it cannot tell apart.** A file you or another session change while a call of the agent's runs counts as the
-  agent's, and so do your lines in a file its next call edits, or a file you delete beside it. The marker's answer
-  names each file it took in, so one that is not the step's shows there.
+- **Two sessions at work in one project** each keep their own steps. A change goes to the session whose call made it,
+  and a step one of them finished stays finished as the other's turn ends.
+- **What it cannot tell apart.** A file you change while a call of the agent's runs counts as the agent's, and so do
+  your lines in a file its next call edits, or a file you delete beside it. The marker's answer names each file it took
+  in, so one that is not the step's shows there.
+- **Nor always two sessions.** It cannot tell them apart in a file both write in the same instant, or where shell
+  commands of both write at once. A file one session writes just as the other's command ends may count for the other
+  too.
 - **Beside a step's lines.** Work of no step stands around a piece's lines as context when it is reviewed, never as its
   change.
 - **Until no such line is left.** The line comes back at each later turn's end that shows a block, and the band counts
   those files while a task is open. It ends once a piece's own work replaced every line changed while no piece was
   carried, or a plan is approved after them.
+- **A file put back** as it stood before leaves nothing to tell. It leaves the line and the count at once, whoever put
+  it back, and putting it back is not told as a change of its own.
 - **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line.
 - **A declaration with no change.** A piece the agent declared but whose place nothing changed in is told too.
 
