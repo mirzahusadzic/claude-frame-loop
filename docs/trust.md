@@ -168,10 +168,12 @@ change both reach each model asked: earlier releases kept the two apart, and thi
   Slack, DigitalOcean and Shopify, and Twilio's keys.
 - **Keys it knows by their name.** A key, secret, token or password given a value of 32 characters or more that holds a
   digit.
-- **A file held back.** Where a file still holds a secret after the cut, that file is not sent and the others are. Only
-  a lens you ticked beside Scope says so, as «1 file held back».
+- **A file held back.** Where a file still holds a secret after the cut, that file is not sent and the others are. Your
+  block names each file kept back, whole or in part, and its piece passes on what was read (see [your
+  block](checking.md#your-block)).
 - **When nothing is sent.** Nothing of a change is sent where no code of it is left, where the request still holds a
-  secret, or where its code is over 256 KB. The piece then says so.
+  secret, or where its code is over 256 KB. The piece then says so, and names the files where all of them were held
+  back.
 - **A failed command's last lines.** The agent is told the last 20 lines of a command that failed, and none of them
   where any looks like a secret.
 - <a id="n37"></a>**The reviewer runs with nothing of yours loaded.** For Claude it is your own `claude` command, run with

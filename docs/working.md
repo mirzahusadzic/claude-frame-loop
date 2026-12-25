@@ -78,6 +78,8 @@ them through later changes. This is how a piece is known again later.
 - **Lines taken over.** Where later work rewrote or deleted every line a piece changed, the piece is open again first.
   Declared done once more, it has no work of its own left, so it reads not reviewed and names the pieces that took its
   lines over. The agent is told to make its lines again or to close it with a reason.
+- **Taken over in the turn it was done.** Where that later work came in the very same turn, the piece reads not reviewed
+  at once, with the same words.
 
 A pass says something only about the work it read. When that work changes the pass no longer stands, and a change
 elsewhere does not open work it did not touch unless a check of that work then fails.

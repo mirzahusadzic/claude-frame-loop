@@ -250,6 +250,8 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
   It is off for each new plan.
 - **What they cost** stands under them, as «2 model calls for each finished step», with the most the whole plan can take.
   Who makes each call, and when a lens adds one, is yours to set (see [setup](setup.md#a-reviewer-for-each-lens)).
+- **Over a plan laid out again,** that most counts the steps it keeps too: each that has not passed yet, and each that
+  passed where a reviewer asked once per step has not looked. A step you closed counts for none.
 - **Whoever is asked once per step** is named right above OK, and in Lenses under its lens: what is sent to whom, who
   pays, and your limits. Where the same reviewer sees each later version for another lens all the same, that line says so.
 - **A step in other words is a new one.** In a plan laid out again, it brings such a reviewer one look more, and the
@@ -283,8 +285,9 @@ turn's end says so where the agent declared a step done.
 #### Approving it
 
 - <a id="n5"></a>**You answer every question, and approve the plan whole.** OK, build it is offered only once no row is
-  left to review, and approving writes every row and every check at once. Where you marked rows No, OK sends them back to the agent as your change, and builds nothing. A piece approved with half its checks would
-  pass on the half that remains.
+  left to review, and approving writes every row and every check at once. Where you marked rows No, OK sends them back
+  to the agent as your change, and builds nothing. A piece approved with half its checks would pass on the half that
+  remains.
 - **While a command runs.** Your approval cannot be written while the agent's tool call or a check's command runs, so
   a press of OK then waits, dim, with your answers kept, and OK is offered again a moment later. Pressed while the
   command still runs, it waits again.
@@ -306,7 +309,8 @@ turn's end says so where the agent declared a step done.
 - **The plan comes back.** The agent proposes it again, and the new plan takes the old one's place in the picker. If
   your message was not about the plan, the same plan opens again unchanged once the agent's turn ends.
 - **Withdrawn only at your word.** The agent can withdraw a plan only while a change of yours to it stands unanswered,
-  or in the turn of a message you sent with the picker closed, until you open it again. It is told to do so only where you asked to drop it.
+  or in the turn of a message you sent with the picker closed, until you open it again. It is told to do so only where
+  you asked to drop it.
 - **One open, the rest wait.** A plan kept while another is open waits behind it, and opens once that one is approved or
   withdrawn. Only a plan about the same thing takes a place: the same plan brought back, a new plan in the place of a
   new one, or the same check amended again.
@@ -341,9 +345,13 @@ the check found, and the row or part it is about. The picker shows the reason ab
   that passed as it is, and writes only those closed by you.
 - **One row of a step, closed.** The reason alone may also name one row of a step, as one the reviewer said no to and
   you take as it stands. Closed by you, it is never reviewed again, its step stands by its other rows, and nothing in
-  the file changes.
+  the frame file changes.
 - **A piece closed whole.** The reason alone may also name a piece by its step's words, whatever checks it, as one paused
   before its commands ran. Closed by you, its commands run no more, and its task no longer waits for it.
+- **Closed stays closed.** A row you closed stays so when its code changes later, and no review reads it. Where the
+  change opens its step's other rows again, those are asked again without it.
+- **Closed beside a command.** Where you closed every row of a step that a command holds too, the command runs again
+  after such a change, and the step stands while it holds.
 - **Work under closed tasks.** Once you close every task a piece serves, the piece stays closed too, and no edit opens
   it. Neither its commands nor a review run, the agent is told no more of it, and what they last gave keeps no plan from
   finishing.
