@@ -170,7 +170,8 @@ def answer(event: dict) -> dict:
         return _context(name, words.MACHINE_INSIDE) if name == "SessionStart" else {}
     # The session's project, wherever its shell has moved: the host's folder for it, as the band's calls take it, and
     # else the one its start noted, where the watch still vouches for that note; the shell's own folder only after both.
-    began = (_host_project() or machine.session_started(session)) if name != "SessionStart" else None
+    # A start takes the host's too, as one after a cut comes with the shell wherever the turn before left it.
+    began = _host_project() or (machine.session_started(session) if name != "SessionStart" else None)
     if began is not None and began != project:
         try:
             rooted = work.root(str(began))
@@ -225,7 +226,10 @@ def answer(event: dict) -> dict:
 
 
 def _elsewhere(project: Path, event: dict) -> list[str]:
-    """The watch of another project the session worked in, at this event: what changed there, under its name."""
+    """The watch of another project the session worked in, at this event: what changed there, under its name. A call
+    that begins is out there only where it touches that project, so no other keeps the person's OK, on or off waiting
+    in it; its end is told either way, as the shell may have moved meanwhile."""
+    out = event.get("hook_event_name") != "PreToolUse" or _touches(event, project)
     try:
         _finish_cut(project)
         looked = watch.look(
@@ -233,13 +237,37 @@ def _elsewhere(project: Path, event: dict) -> list[str]:
             project,
             event.get("hook_event_name"),
             _session(event),
-            _call(event),
+            _call(event) if out else "",
             _tool(event),
             _agent(event),
         )
     except machine.Locked:
         return [words.elsewhere(str(project), words.locked(_tool(event)))]
     return [words.elsewhere(str(project), line) for line in _watch_lines(project, looked.changes)]
+
+
+def _touches(event: dict, project: Path) -> bool:
+    """Whether a call of a session at work in another project may reach this one: its shell stands in it, or what the
+    call was given names this project's folder or its machine folder as a whole step of a path."""
+    names = "|".join(re.escape(each) for each in (project.name, machine.folder(project).name))
+    step = re.compile(rf"(?<![\w.-])(?:{names})(?![\w-]|\.\w)", re.IGNORECASE)
+    return _stands_in(event.get("cwd"), project) or any(step.search(text) for text in _texts(event.get("tool_input")))
+
+
+def _texts(given) -> list[str]:
+    """Every text in what a call was given, however deep it lies."""
+    if isinstance(given, str):
+        return [given]
+    inner = given.values() if isinstance(given, dict) else given if isinstance(given, list) else ()
+    return [text for each in inner for text in _texts(each)]
+
+
+def _stands_in(shell, project: Path) -> bool:
+    """Whether a shell's folder is the project's or lies below it."""
+    if not isinstance(shell, str) or not shell:
+        return False
+    stands, top = Path(os.path.realpath(shell)), Path(os.path.realpath(project))
+    return stands == top or top in stands.parents
 
 
 def _finish_cut(project: Path) -> None:
@@ -533,10 +561,10 @@ def _shell_elsewhere(event: dict, project: Path) -> list[str]:
     """A shell call made from a folder outside the project, told in its own result: what the session runs next there,
     a commit among it, lands in another repository or in none, out of the plan's sight. Nothing for a call made in
     the project or below it."""
-    if event.get("tool_name") != "Bash" or not isinstance(event.get("cwd"), str) or not event["cwd"]:
+    shell = event.get("cwd")
+    if event.get("tool_name") != "Bash" or not isinstance(shell, str) or not shell or _stands_in(shell, project):
         return []
-    shell, top = Path(os.path.realpath(event["cwd"])), Path(os.path.realpath(project))
-    return [] if shell == top or top in shell.parents else [words.shell_elsewhere(str(shell), str(top))]
+    return [words.shell_elsewhere(os.path.realpath(shell), os.path.realpath(project))]
 
 
 def _took_in(project: Path, where: Path, session: str, window: dict) -> list[str]:

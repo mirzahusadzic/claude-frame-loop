@@ -21,7 +21,8 @@ Who may write your answers, when one is written, and what no program can promise
 - **Never inside a hook or a call.** Even run from inside a hook, the writer of your ticks and switch refuses. It writes
   nothing either while any call of any session in this project is still out, or a check's command runs.
 - **An answer that waits.** What you typed then waits for that call or command to end, though `/frame-loop off` stops
-  this session's own check at once.
+  this session's own check at once. A call of a session at work in another project counts here only where its shell
+  stands in this one, or it names this project's folder.
 - **Your reviewer, by the same hand.** Only Save in the settings pane, or `hooks/hand.sh` where you run it yourself,
   chooses who reviews. One another hand wrote is told and counts for nothing, so Opus on your own sign-in reviews.
 - **Your lenses, with your approval.** The lenses you tick are kept as you approve a plan, and are in no frame file, so
