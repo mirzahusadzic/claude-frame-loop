@@ -488,17 +488,19 @@ def prompt(event: dict, project: Path) -> tuple:
     seen = see(project, now, _trust(closed or looked, where))
     started = steps.start(where, seen.tree, seen.ticks, commit or work.head(where) or "")
     untold = {*started, *steps.untold(project, where, rows, session, commit)}  # whichever session's prompt found it
+    if steps.approved_since(where, rows, session):  # a plan brought back keeps the words of steps told long before
+        untold |= _to_do(seen)
     named = {cid: handle for (_, cid), handle in steps.handles(seen.tree).items()}
     owned = {
         claims.row_id(place, each): each["words"]
         for place, frame in seen.tree.frames.items()
         for each in frame["claims"]
     }
-    pairs = [(owned[cid], named[cid]) for cid in sorted(untold) if cid in named]
     again = _amended(seen)  # a piece an approved amend opened again: its done stands no more
+    pairs = [(owned[cid], named[cid]) for cid in sorted(untold - again.keys()) if cid in named]
     if pairs or again:  # each piece's handle, for the session alone: the person declares nothing
         context = out.get("hookSpecificOutput", {}).get("additionalContext")
-        text = "\n".join(filter(None, [context, words.handles_now(pairs) if pairs else "", *again]))
+        text = "\n".join(filter(None, [context, words.handles_now(pairs) if pairs else "", *again.values()]))
         out = {**out, **_context("UserPromptSubmit", text)}
     return out, AS_WAS, seen, _anchor(closed or looked), _alert(_persons([*lines, *late]))
 
@@ -1474,21 +1476,33 @@ def _amend_ways(seen: Seen, parts: Optional[dict]) -> list[str]:
     ]
 
 
-def _amended(seen: Seen) -> list[str]:
+def _to_do(seen: Seen) -> set:
+    """The ids of the steps an approval leaves to do: each the person ticked that asks work still, and that was not
+    declared done, or whose own work or checks changed since."""
+    held, found = work.chain(seen.project, seen.where), set()
+    for key in steps.handles(seen.tree):
+        now = seen.pieces.get(key)  # none with the check off and no review kept
+        undone = piece.last_done(held, key[1]) is None or (now is not None and now.moved)
+        if undone and seen.shown[key].tension not in ("project", *recoil.SETTLED):
+            found.add(key[1])
+    return found
+
+
+def _amended(seen: Seen) -> dict:
     """For the session alone, at each prompt: each piece declared done before an approved amend changed its check,
     as its new command's id shows (`ledger.REPLACES` in the plan's ledger, `.amend` in the frame), whose done stands no
-    more, with its handle, till it is declared done again."""
+    more, by its id the line with its handle, till it is declared done again."""
     root = seen.tree.frames.get("")
     if root is None:
-        return []
+        return {}
     named = {cid: handle for (_, cid), handle in steps.handles(seen.tree).items()}
     amended = {hold.get("piece") for hold in root["holds"] if AMENDED.search((hold.get("ledger") or {}).get("id", ""))}
-    found = []
+    found = {}
     for row in root["claims"]:
         cid = claims.row_id("", row)
         now = seen.pieces.get(("", cid))
         if row["words"] in amended and row["narrows"] is None and now is not None and now.done and now.moved:
-            found.append(words.amend_done_again(row["words"], named.get(cid, cid[:6])))
+            found[cid] = words.amend_done_again(row["words"], named.get(cid, cid[:6]))
     return found
 
 

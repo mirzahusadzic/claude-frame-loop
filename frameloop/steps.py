@@ -118,6 +118,16 @@ def untold(project: Path, where: Path, rows: list, session: str, commit: Optiona
     return sorted(cid for cid, found in machine.starts(where).items() if at.get(found, -1) > max(told, default=-1))
 
 
+def approved_since(where: Path, rows: list, session: str) -> bool:
+    """Whether the person approved anything since this session's last prompt that kept the work, which told it the
+    handles, and since its last start."""
+    boundary = watch.request_boundary(where)
+    if boundary is None or (watch.started(where, session) or 0) > boundary:
+        return False
+    heard = (row for row in rows if (row.get("event"), row.get("session")) == ("prompt", session) and row.get("commit"))
+    return not any(watch.after(row, boundary) for row in heard)
+
+
 def declared(rows: list, session: str, event: str = "carries") -> dict:
     """What this session declared its work in this turn carries, or with "done" the pieces it declared done: the
     claims named since its last turn's end, by (place, claim id), with their words. A declaration is the session's

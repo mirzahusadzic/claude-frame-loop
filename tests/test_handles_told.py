@@ -1,5 +1,5 @@
-"""Each open session is told the handles of the steps a plan brought, whichever session approved it: once, at its next
-prompt, and never one its own start told it."""
+"""Each open session is told the handles of the steps a plan brought and of those still to do beside it, whichever
+session approved it: once, at its next prompt, and never where its own start told them."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -31,10 +31,9 @@ class HandlesToldTests(unittest.TestCase):
         scene.ticked(ident, range(len(plan["items"])), proposal.shown(path.read_bytes()))
 
     def told(self, session) -> bool:
-        """Whether the session's next prompt tells it the new step's handle, and no step it knew of."""
+        """Whether the session's next prompt tells it the new step's handle, with a step's still to do, or none."""
         said = "\n".join(texts(self.desk.prompt(session)))
-        self.assertNotIn(KEEPS, said)
-        self.assertEqual(PRINTS in said, words.HANDLES_PIECES in said)
+        self.assertEqual([PRINTS in said, KEEPS in said], [words.HANDLES_PIECES in said] * 2)
         return PRINTS in said
 
     def test_each_open_session_is_told_a_new_step_once_whoever_approved_its_plan(self):
