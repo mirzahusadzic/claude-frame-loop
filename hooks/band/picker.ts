@@ -7,10 +7,12 @@
 // Effects are data the shell carries out: run the writer, read a waiting proposal back, submit the approval's
 // sentence, bring the pane's ring to the cursor or its open line, or tell the session one proposal took another's
 // place. Enter on a row opens one line under it with the keyboard in it.
-import type { About, Group, Lens, Open, Picker, Proposal } from '../../types'
+// Each project has a picker of its own, as its proposals are numbered on their own: the one of the project the session is
+// in is in hand, and those of the projects it left are put away as they stood, to be taken up as it comes back.
+import type { About, Group, Lens, Open, Picker, Place, Proposal } from '../../types'
 import { approveArgs, lensesOn } from './frameloop'
 import { LABELS } from './labels'
-import { answerKey, bare, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isAnswer, isOffered, noesOf, openCursor, rowsOf, stopsOf, toReview } from './view'
+import { answerKey, bare, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isAnswer, isOffered, noesOf, openCursor, rowsOf, shown, stopsOf, toReview } from './view'
 import type { RowView } from './view'
 
 type Shown = { id: string; proposal: Proposal; shown: string; check: 'on' | 'off'; settled?: string[]; leaves?: string[]; beside?: string[]; filters?: string[]; reviewer?: string; lenses?: Lens[]; ticked?: Open['ticked']; revision?: Open['revision'] }
@@ -49,6 +51,7 @@ export type Event =
   | { type: 'busy'; on: boolean } // OK waits for a call out, or is offered again
   | { type: 'waits'; id: string } // OK refused as a call was out: it waits, the answers kept, and no refusal drawn
   | { type: 'told' } // the session was told what the picker kept for it
+  | { type: 'arrived'; at: Place } // the session is in this project now
 
 export type Effect =
   | { kind: 'approve'; id: string; args: string[] }
@@ -153,6 +156,37 @@ const keptOf = (o: Open): string[] => {
   return rows.filter(r => r.status === 'Yes' && o.answered.includes(r.id)).map(r => keys.get(r.id)!)
 }
 
+// The picker of the project the session came to, as it was left, and the one before it put away, where it ever held a
+// proposal. A root moved inside one project moves nothing else.
+const arrived = (s: Picker, at: Place): Picker => {
+  if (!s.at || s.at.folder === at.folder) return { ...s, at }
+  const { away = {}, ...left } = s
+  const { [at.folder]: back = EMPTY, ...others } = away
+  return { ...back, at, away: left.ever ? { ...others, [s.at.folder]: left } : others }
+}
+// A main turn ended: the change the session was to answer stands no more, in any project.
+const turned = (s: Picker): Picker => {
+  const { spoken: _, ...rest } = s.open ?? {} as Open
+  const away = s.away && { away: Object.fromEntries(Object.entries(s.away).map(([folder, one]) => [folder, turned(one)])) }
+  return { ...s, ...away, closing: '', open: s.open && { ...rest, changed: '' } }
+}
+// The picker of one project, in hand or put away.
+export const pickerOf = (s: Picker, at?: Place): Picker =>
+  !at || !s.at || s.at.folder === at.folder ? s : s.away?.[at.folder] ?? { ...EMPTY, at }
+// An event of the picker of project `at`, as what was begun there may end once the session has left it: of one put away,
+// nothing is drawn, so its effects on the pane are let go.
+export const stepOf = (s: Picker, e: Event, at?: Place): Step => {
+  const one = pickerOf(s, at)
+  if (one === s || !at) return step(s, e)
+  const next = step(one, e)
+  return { state: { ...s, away: { ...s.away, [at.folder]: next.state } }, effects: next.effects.filter(fx => fx.kind !== 'focus' && fx.kind !== 'regain') }
+}
+// Where plans wait while the session is in another project, in one line above the prompt; '' where none does.
+export const elsewhere = (s: Picker): string => {
+  const names = Object.values(s.away ?? {}).filter(one => one.open).map(one => shown(one.at?.name ?? ''))
+  return names.length ? `${LABELS.name} · ${LABELS.waiting} ${LABELS.in} ${names.join(', ')}` : ''
+}
+
 // The line closed, nothing sent: the cursor back on the stop it opened under.
 const shut = (o: Open): Partial<Open> => ({ changing: '', typed: '', cursor: o.changing || o.cursor })
 
@@ -182,10 +216,8 @@ export const step = (s: Picker, e: Event): Step => {
   if (e.type === 'told') return { state: { ...s, told: [] }, effects: [] }
   if (e.type === 'prompted') return { state: { ...s, closing: '' }, effects: [] }
   if (e.type === 'faded') return { state: s.closing === e.closing ? { ...s, closing: '' } : s, effects: [] }
-  if (e.type === 'turned') {
-    const { spoken: _, ...rest } = o ?? {} as Open
-    return { state: { ...s, closing: '', open: o && { ...rest, changed: '' } }, effects: [] }
-  }
+  if (e.type === 'turned') return { state: turned(s), effects: [] }
+  if (e.type === 'arrived') return { state: arrived(s, e.at), effects: [] }
   if (e.type === 'lost') { // told as one closed with nothing written, never dropped in silence
     const left = { ...s, waiting: s.waiting.filter(w => w.id !== e.id), told: [...s.told, closedTold(e.id)] }
     return o ? { state: left, effects: [] } : after(left, [], false)

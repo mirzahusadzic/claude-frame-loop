@@ -112,8 +112,12 @@ export type Waiting = { id: string } & About
 // `told`: each proposal closed with nothing written, as the sentence the session is told at its next prompt;
 // `ever`: whether this session's picker ever held a proposal, so each prompt then says how it stands; `closing`:
 // the one line that tells what the person approved last, drawn in the band until their next prompt; `busy`: a call
-// out, so OK waits.
-export type Picker = { open: Open | null; waiting: Waiting[]; told: string[]; ever: boolean; closing: string; busy?: boolean }
+// out, so OK waits; `at`: the project this picker is of, and `away`: the pickers of the projects the session has left,
+// each as it stood, by its machine folder.
+export type Picker = { open: Open | null; waiting: Waiting[]; told: string[]; ever: boolean; closing: string; busy?: boolean
+  at?: Place; away?: Record<string, Picker> }
+// A project a session works in: its machine folder, '' outside a repository, the root it was asked from, and its name.
+export type Place = { folder: string; root: string; name: string }
 
 // What the band, as a second witness, found changed outside the picker: the sentence on its line, and whether the
 // session has been told it yet.

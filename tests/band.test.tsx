@@ -129,7 +129,8 @@ const world = async ($: any, on: any, given: Given = {}) => {
     seen.order.push(argv[1] ?? '')
     const [, verb, ...args] = argv
     if (verb === 'where' && given.whereHangs) return new Promise(() => undefined)
-    if (verb === 'where' && given.root) return ok({ folder: folderOf((e.init as any).cwd) })
+    const at = given.root ? folderOf((e.init as any).cwd) : FOLDER // the project it runs in, each with proposals of its own
+    if (verb === 'where' && given.root) return ok({ folder: at })
     if (verb === 'where') return given.aside ? ok({ folder: null, said: given.aside }, 1) : ok({ folder: FOLDER })
     if (verb === 'propose') {
       const draft = JSON.parse(seen.files[args[0] ?? ''] ?? '{}') as Record<string, unknown>
@@ -138,10 +139,10 @@ const world = async ($: any, on: any, given: Given = {}) => {
       }
       if (seen.refusing) return ok({ id: null, path: null, faults: [], said: seen.refusing }, 1)
       if (given.faults) return ok({ id: '', path: '', faults: given.faults, said: 'The proposal has faults.' }, 1)
-      const id = `p${seen.ran.filter(a => a[1] === 'propose').length}`
+      const id = `p${given.root ? 1 + Object.keys(seen.files).filter(path => path.startsWith(`${at}/proposals/`)).length : seen.ran.filter(a => a[1] === 'propose').length}`
       const { asked: _asked, laid: _laid, ...fields } = draft
-      seen.files[`${FOLDER}/proposals/${id}.json`] = JSON.stringify({ id, ...(seen.next ?? { kind: 'piece', place: '', holds: [], ...fields }) })
-      return ok({ id, path: `${FOLDER}/proposals/${id}.json`, faults: [], said: `Stored as ${id}.` })
+      seen.files[`${at}/proposals/${id}.json`] = JSON.stringify({ id, ...(seen.next ?? { kind: 'piece', place: '', holds: [], ...fields }) })
+      return ok({ id, path: `${at}/proposals/${id}.json`, faults: [], said: `Stored as ${id}.` })
     }
     if (verb === 'amend') { // an amend kept as the plan it rebuilds
       const path = `${FOLDER}/proposals/a1.json`
@@ -149,7 +150,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       return ok({ id: 'a1', path, faults: [], said: 'Stored as a1.' })
     }
     if (verb === 'line') { // the line as the hooks wrote it, where the watch recorded that write: a forged one is none
-      const text = seen.files[`${FOLDER}/live/${args[0]}.json`]
+      const text = seen.files[`${at}/live/${args[0]}.json`]
       if (text === undefined && given.fresh) return ok({ flags: {}, faults: [], tasks: [], ...given.fresh })
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null, ...(given.waits ? { waits: true } : {}) })
       const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks, parts } = JSON.parse(text) // spend as `line` says it
@@ -157,7 +158,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [], parts: parts ?? null, reviewer: named(seen.reviewer) })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
-      const held = seen.files[`${FOLDER}/proposals/${args[0]}.json`]
+      const held = seen.files[`${at}/proposals/${args[0]}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
       return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [], reviewer: named(seen.reviewer),
         lenses: (given.lenses ?? []).map(l => ({ ...l, by: l.name === 'security' && seen.security !== 'scope' ? named(seen.security) : null })) })
@@ -1108,6 +1109,53 @@ test('an answer typed after the session moved, and each look since, take the wor
   root = ROOT
   await $.prompt.submit(said('and here?'))
   expect(JSON.parse(seen.looks.filter(Boolean).at(-1)!)).toEqual({ 'approved.json': null, switch: null }) // its own, taken afresh, never the other's on
+})
+
+const WAITS_IN = (root: string) => `${LABELS.name} · ${LABELS.waiting} ${LABELS.in} ${root.split('/').pop()}`
+
+test('a plan of one project is not on screen in another, nor told there, and comes back with its answers', async ($, on) => {
+  let root = ROOT
+  const { seen, clock, propose } = await world($, on, { root: () => root })
+  await propose(BOTH) // two questions
+  const first = await pane($)
+  await first.ui.press({ key: 'key-y' })
+  await first.ui.unmount()
+  const asked = (await look($)).text
+  root = OTHER
+  await clock.advance(1000) // the band's clock finds the session moved
+  expect(seen.up).toBe(false)
+  expect((await peek($)).text).toBe(WAITS_IN(ROOT)) // the one line above the prompt
+  await $.prompt.submit(said('what is here?'))
+  expect((seen.contexts.at(-1) ?? []).join('\n')).not.toContain('p1') // nothing of it told, nor their line its change
+  expect(seen.lookArgs.at(-1)).toEqual(['--session', 's1', '--waiting', '']) // nor counted as waiting here
+  await propose(QUIET)
+  expect(seen.ran.filter(a => a[1] === 'propose').at(-1)).not.toContain('--waiting')
+  expect(Object.keys(seen.files).filter(path => path.endsWith('/proposals/p1.json'))).toHaveLength(2) // the same number in each
+  expect((await look($)).text).not.toBe(asked)
+  root = ROOT
+  await clock.advance(1000)
+  expect(seen.up).toBe(true)
+  expect((await look($)).text).toBe(asked) // as it was left, its yes with it
+  expect((await peek($)).text).toContain(WAITS_IN(OTHER))
+  await $.prompt.submit(said('make it one task'))
+  expect(seen.contexts.at(-1)!.join('\n')).toContain(`${LABELS.change} p1`) // here their line is its change
+})
+
+test('an OK pressed as the session leaves is written in the project whose plan was on screen', async ($, on) => {
+  let root = ROOT
+  const { seen, clock, propose } = await world($, on, { root: () => root })
+  await propose(QUIET)
+  await clock.advance(1000)
+  const drawn = await pane($)
+  root = OTHER // the session moves, and no clock has found it yet
+  await drawn.ui.press({ key: 'key-o' })
+  await drawn.ui.unmount()
+  await clock.settle()
+  const wrote = seen.ran.map((a, n) => [a[1], seen.inits[n]?.cwd]).filter(([verb]) => verb === 'approve' || verb === 'look').slice(-2)
+  expect(wrote).toEqual([['look', ROOT], ['approve', ROOT]])
+  expect(seen.submitted.at(-1)).toContain('I approved 2 rows.')
+  await clock.advance(1000)
+  expect((await peek($)).text).toBe('') // approved, so it waits nowhere
 })
 
 test('an answer that waited as the band was reloaded is taken up again, with when it was given', async ($, on) => {

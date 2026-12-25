@@ -6,14 +6,14 @@ import { againOf, argvOf, digestsOf, waitFor, waitsOf, droppedOf, lockedOf, faul
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
-import { changeTold, closedTold, EMPTY, held, INPUT, paneKey, pickerLine, pickerTold, replacedTold, step, withdrawable } from './band/picker'
+import { changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { LIST_IN, listed as listOpen, picked, refusedOf, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED } from './band/settings'
 import type { Pick } from './band/settings'
 import { closingOf, fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
 import { answeredBy, untilWritten } from './band/waits'
-import type { Answer, Lens, Open, Picker, Seat } from '../types'
+import type { Answer, Lens, Open, Picker, Place, Seat } from '../types'
 
 // The shell: host events into the picker's events, its effects carried out, the picker drawn in a pane of its own and
 // the line in the band above the prompt. What it decides is in hooks/band/, plain functions; the Python side, run
@@ -121,16 +121,36 @@ const where = async ($: $): Promise<string> => {
   const root = await $.session.root()
   if (root !== rootAt) asking = null
   rootAt = root
-  asking ??= run($, 'where', [], 15000, undefined, root).then(ran => {
+  asking ??= run($, 'where', [], 15000, undefined, root).then(async ran => {
     if (root !== rootAt) return asking ?? folder // moved again meanwhile: the newer ask answers
     folder = whereOf(ran)
     whyNot = folder ? '' : saidOf(ran, 'where') // the refusal's own sentence, in the one shape of a fault
     project = nameOf(root)
+    await arrived($)
     return folder
   })
   const found = await asking
   if (!found) asking = null
   return found
+}
+// The project as last asked: where the session is now.
+const placeNow = (): Place => ({ folder, root: rootAt, name: project })
+// The session in this project now: its own picker is in hand, and its pane drawn anew, as two projects number their
+// proposals alike; what the line above the prompt said of the project before is let go. An ask that failed in the same
+// place moves nothing.
+const ELSEWHERE = '\u0000' // no proposal's id: the pane shows another project's plan
+const arrived = async ($: $) => {
+  const at = placeNow(), was = (await read($, picker)).at
+  if (was && was.root === at.root && (was.folder === at.folder || !at.folder)) return
+  if (was && was.folder !== at.folder) {
+    if (paneFor) paneFor = ELSEWHERE
+    top = { id: '', at: 0 }
+    onNext = false
+    reask = false
+    lastLive = ASK_AGAIN
+    await update($, live, () => '')
+  }
+  await dispatch($, { type: 'arrived', at })
 }
 // The person switched the check on here, and no prompt has taken it yet: `show` answers off until their next prompt,
 // as the watch takes the switch there, so the picker's header says the check is on from that prompt. Dropped by a
@@ -144,13 +164,17 @@ const taken = async ($: $) => {
   onNext = false
 }
 // The folder as known, asked again only where the session's root moved since: no word of one project is then kept or
-// looked with under another's.
-const here = async ($: $): Promise<string> => (rootAt && (await $.session.root()) !== rootAt ? where($) : folder)
+// looked with under another's, nor a plan of one shown in another. An ask under way is waited for.
+const here = async ($: $): Promise<string> => {
+  if (!rootAt) return folder
+  return (await $.session.root()) !== rootAt ? where($) : asking ?? folder
+}
 // A prompt that went in, as a submit answers it: no other hook dropped it.
 const entered = (done: unknown) => !(done !== null && typeof done === 'object' && 'drop' in done)
-// A proposal as the picker shows it, through `show`: what the Python side read, and the digests it read it by.
-const show = async ($: $, id: string) => {
-  const got = shownOf(await run($, 'show', [id], 15000), id)
+// A proposal as the picker shows it, through `show`: what the Python side read, and the digests it read it by. `at` is
+// the project it is of, where the session may have left it.
+const show = async ($: $, id: string, at?: Place) => {
+  const got = shownOf(await run($, 'show', [id], 15000, undefined, at?.root), id)
   if (got?.check === 'on') onNext = false
   return got
 }
@@ -185,9 +209,9 @@ const answeredAlone = (all: Record<string, Answer>, verb: string) => Object.from
 // project it was typed in. While it waits the host keeps it, and `held` is one a reload of the module found there; asked
 // again it says when it was given, so the writer lets it go where the person gave a newer one in another window. A verb
 // of two words, as «reviewer security», is an answer of its own, asked by the first with the second before the answer.
-const handed = async ($: $, verb: string, to: string, held?: Answer): Promise<Ran> => {
-  const at = await here($)
-  const mine = held ?? { to, at: await $.clock.now(), root: rootAt, folder: at }
+const handed = async ($: $, verb: string, to: string, held?: Answer, of?: Place): Promise<Ran> => {
+  const at = of?.folder ?? (await here($))
+  const mine = held ?? { to, at: await $.clock.now(), root: of?.root ?? rootAt, folder: at }
   let again = !!held
   const write = (stands: () => boolean) => inTurn(async () => {
     if (!stands()) return null
@@ -228,8 +252,8 @@ const switchedTo = async ($: $, ran: Ran) => {
 }
 // A picker open read again, as after the person's own hand moved what it tells beside the plan, never under the writer.
 const shownAgain = async ($: $, drawn = false) => {
-  const o = (await read($, picker)).open
-  if (o && !o.changed && !o.writing) await refresh($, o, drawn)
+  const { open: o, at } = await read($, picker)
+  if (o && !o.changed && !o.writing) await refresh($, o, drawn, at)
 }
 // The settings pane opened, or opened again to take the keys back: as wide as the picker may be, and as tall as its list
 // of models open where inline.
@@ -313,13 +337,13 @@ const firstWord = async ($: $, at = folder, root = rootAt): Promise<Word> => {
 const LOOK_TRIES = 5 // a look the watch's lock refused, asked again so many times
 const LOOK_WAIT = 200 // milliseconds apart
 const look = async ($: $): Promise<string> => inTurn(async () => ((await here($)) ? lookNow($) : ''))
-const lookNow = async ($: $): Promise<string> => {
+const lookNow = async ($: $, at = placeNow()): Promise<string> => {
   const session = await $.session.id()
-  const waiting = isPlain(session) ? ['--session', session, '--waiting', held(await read($, picker)).join(',')] : []
-  let ran = await run($, 'look', waiting, 15000, JSON.stringify(await wordHeld($)))
+  const waiting = isPlain(session) ? ['--session', session, '--waiting', held(pickerOf(await read($, picker), at)).join(',')] : []
+  let ran = await run($, 'look', waiting, 15000, JSON.stringify(await wordHeld($, at.folder, at.root)), at.root)
   for (let n = 1; lockedOf(ran) && n < LOOK_TRIES; n++) { // a hook's write holds the lock a moment: asked again
     await $.clock.sleep(LOOK_WAIT)
-    ran = await run($, 'look', waiting, 15000, JSON.stringify(await wordHeld($)))
+    ran = await run($, 'look', waiting, 15000, JSON.stringify(await wordHeld($, at.folder, at.root)), at.root)
   }
   if (lockedOf(ran)) { // still held: the next look, at the next prompt or turn's end, puts back what this one would
     $.ui.log('look: lock held after every try', { to: 'debug' })
@@ -329,7 +353,7 @@ const lookNow = async ($: $): Promise<string> => {
   if (!aside) return restoredOf(ran)
   // a word kept in a form the Python side no longer reads, as an older release kept it: set aside, a word is taken
   // afresh as a first look takes one and looked with, and its one line says so in the place of what was put back
-  await run($, 'look', waiting, 15000, JSON.stringify(await firstWord($)))
+  await run($, 'look', waiting, 15000, JSON.stringify(await firstWord($, at.folder, at.root)), at.root)
   return aside
 }
 const looked = async ($: $) => tellFound($, await look($))
@@ -414,18 +438,21 @@ const checked = async ($: $) => {
 }
 
 // One event through the picker and its effects in order; answers what an effect has for the session to be told. Then
-// the pane follows the picker: open while it holds a proposal, closed else.
-const dispatch = async ($: $, event: Event): Promise<string[]> => {
+// the pane follows the picker: open while it holds a proposal, closed else. `of`, the project whose picker it is for,
+// where what was begun there ends now, as the session may have left it meanwhile; else the one in hand.
+const dispatch = async ($: $, event: Event, of?: Place): Promise<string[]> => {
   const at = draws
   if (pressesOk(event, (await read($, picker)).open) && (await $.clock.now()) - overAt < SEEN_MS) return []
   let effects: Effect[] = []
+  let mine = of
   await update($, picker, s => {
-    const next = step(s, event)
+    const next = stepOf(s, event, of)
     effects = next.effects
+    mine = of ?? s.at
     return next.state
   })
   const notes: string[] = []
-  for (const fx of effects) notes.push(...(await carry($, fx, at)))
+  for (const fx of effects) notes.push(...(await carry($, fx, at, mine ?? placeNow())))
   await paneNow($).catch(() => undefined)
   return notes
 }
@@ -439,17 +466,17 @@ const moved = (got: { leaves: string[]; beside: string[]; filters: string[]; rev
 // The switch is not part of the proposal's digest. Read it with the proposal when the person asks to reopen, or after
 // their own switch, so the picker says whether the check is off; `drawn`, shown again all the same, where the header
 // changes with `onNext` alone.
-const refresh = async ($: $, o: Open, drawn = false) => {
-  const got = await show($, o.id)
-  if (got && (drawn || got.shown !== o.shown || got.check !== o.check || moved(got, o))) await dispatch($, { type: 'reshown', id: o.id, ...got })
+const refresh = async ($: $, o: Open, drawn = false, at?: Place) => {
+  const got = await show($, o.id, at)
+  if (got && (drawn || got.shown !== o.shown || got.check !== o.check || moved(got, o))) await dispatch($, { type: 'reshown', id: o.id, ...got }, at)
 }
 // A proposal `propose` or `amend` kept, opened in the picker at once: the call's result says where it stands, or why it
 // could not be placed.
-const placed = async ($: $, verb: string, got: Extract<Proposed, { kind: 'stored' }>) => {
-  const shownNowIs = await show($, got.id)
-  if (!shownNowIs) return { deny: faultLine(verb, `${LABELS.cannotRun}: ${pathOf(folder, 'proposals', `${got.id}.json`)}`) }
-  const notes = await dispatch($, { type: 'proposed', id: got.id, ...shownNowIs })
-  const now = await read($, picker)
+const placed = async ($: $, verb: string, got: Extract<Proposed, { kind: 'stored' }>, of: Place) => {
+  const shownNowIs = await show($, got.id, of)
+  if (!shownNowIs) return { deny: faultLine(verb, `${LABELS.cannotRun}: ${pathOf(of.folder, 'proposals', `${got.id}.json`)}`) }
+  const notes = await dispatch($, { type: 'proposed', id: got.id, ...shownNowIs }, of)
+  const now = pickerOf(await read($, picker), of)
   const told = (text: string) => ({ result: [got.said, ...notes, text, LABELS.pickerActs, LABELS.asked].filter(Boolean).join('\n') })
   if (now.open?.id === got.id) return told(LABELS.opened)
   const at = now.waiting.findIndex(w => w.id === got.id)
@@ -459,7 +486,7 @@ const placed = async ($: $, verb: string, got: Extract<Proposed, { kind: 'stored
   }
   return { deny: [got.said, ...notes, faultLine('picker', LABELS.unplaced)].filter(Boolean).join('\n') }
 }
-const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
+const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<string[]> => {
   if (fx.kind === 'replaced') return [replacedTold(fx.id)]
   if (fx.kind === 'focus' && paneFor) void ringTo($, fx.key, drawnAt).catch(() => undefined)
   if (fx.kind === 'regain') afterDraw($, () => regain($))
@@ -470,35 +497,34 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
     if (entered(await $.prompt.submit({ text: [fx.text, ...told].join('\n') }))) await taken($) // its hook takes the switch
   }
   if (fx.kind === 'decline') {
-    if (fx.unfiltered) await handed($, 'filters', 'off')
-    await sendDeclined($, fx.text)
+    if (fx.unfiltered) await handed($, 'filters', 'off', undefined, mine)
+    await sendDeclined($, fx.text, mine)
   }
   if (fx.kind === 'approve') {
-    const held = (await read($, picker)).open
+    const held = pickerOf(await read($, picker), mine).open // the plan they pressed OK on, in its own project
     const ran = await inTurn(async () => {
-      const at = await here($)
-      if (at) await tellFound($, await lookNow($)) // first, so nothing another hand wrote since the last look goes into the word with it
-      const wrote = await run($, 'approve', fx.args, 60000, undefined, rootAt)
+      if (mine.folder) await tellFound($, await lookNow($, mine)) // first, so nothing another hand wrote since the last look goes into the word with it
+      const wrote = await run($, 'approve', fx.args, 60000, undefined, mine.root)
       if (wrote.exitCode === 0 && fx.args.includes('--filters')) { // a no that waits is let go
         answeredBy('filters')
         await update($, answers, all => answeredAlone(all, 'filters'))
       }
-      await keep($, wrote, at)
+      await keep($, wrote, mine.folder)
       return wrote
     })
-    const again = againOf(ran), anew = again ? await show($, again) : null // its plan moved: shown as built on it now
+    const again = againOf(ran), anew = again ? await show($, again, mine) : null // its plan moved: shown as built on it now
     if (anew) {
-      await dispatch($, { type: 'unwritten', id: fx.id, text: '' })
-      return dispatch($, { type: 'proposed', id: again, ...anew })
+      await dispatch($, { type: 'unwritten', id: fx.id, text: '' }, mine)
+      return dispatch($, { type: 'proposed', id: again, ...anew }, mine)
     }
     const done = writtenOf(fx.id, ran)
-    const now = done.type === 'unwritten' && held ? await show($, fx.id) : null
+    const now = done.type === 'unwritten' && held ? await show($, fx.id, mine) : null
     if (done.type === 'unwritten' && held && now && moved(now, held)) { // refused over what moved since: it asks of it now
       const one = now.beside.join('\n') !== (held.beside ?? []).join('\n') // one plan more, whose question says why itself
-      await dispatch($, one ? { ...done, text: '' } : done)
-      return dispatch($, { type: 'reshown', id: fx.id, ...now })
+      await dispatch($, one ? { ...done, text: '' } : done, mine)
+      return dispatch($, { type: 'reshown', id: fx.id, ...now }, mine)
     }
-    if (done.type === 'waits') void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'busy', on: false })).catch(() => undefined)
+    if (done.type === 'waits') void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'busy', on: false }, mine)).catch(() => undefined)
     if (done.type === 'written') { // the plan finished: their next line starts afresh, and the request it was laid out
       await update($, fresh, () => true) // under is kept to bring it back, none where no message of theirs asked for it
       const under = held?.proposal.asked ?? requestOf(await read($, asked))
@@ -506,20 +532,20 @@ const carry = async ($: $, fx: Effect, drawnAt = 0): Promise<string[]> => {
       await update($, asked, () => under)
     }
     const retired = retiredOf(ran) // the finished plans this approval retired, said at the line's end
-    const closing = held ? `${closingOf(held, project)}${retired ? ` · ${retired}` : ''}` : ''
+    const closing = held ? `${closingOf(held, mine.name)}${retired ? ` · ${retired}` : ''}` : ''
     if (done.type === 'written' && closing) { // drawn its time, then gone: the transcript keeps the approval
-      void $.clock.sleep(CLOSING_SECONDS * 1000).then(() => dispatch($, { type: 'faded', closing })).catch(() => undefined)
+      void $.clock.sleep(CLOSING_SECONDS * 1000).then(() => dispatch($, { type: 'faded', closing }, mine)).catch(() => undefined)
     }
-    return dispatch($, done.type === 'written' && held ? { ...done, closing } : done)
+    return dispatch($, done.type === 'written' && held ? { ...done, closing } : done, mine)
   }
   if (fx.kind === 'load') { // read again where a read fails, as one cut at its time does, before it counts as gone
-    let got = await show($, fx.id)
+    let got = await show($, fx.id, mine)
     for (let k = 1; k < LOOK_TRIES && !got; k++) {
       await $.clock.sleep(LOOK_WAIT)
-      got = await show($, fx.id)
+      got = await show($, fx.id, mine)
     }
     if (!got) $.ui.log(closedTold(fx.id))
-    return dispatch($, got ? { type: 'proposed', id: fx.id, ...got } : { type: 'lost', id: fx.id })
+    return dispatch($, got ? { type: 'proposed', id: fx.id, ...got } : { type: 'lost', id: fx.id }, mine)
   }
   return []
 }
@@ -613,7 +639,7 @@ const regain = async ($: $) => {
 // a plugin's own prompt.submit hook does not see its own submit.
 let pendingChange: { text: string; told: string[] } | null = null
 const sendChange = async ($: $, typed: string) => {
-  const o = (await read($, picker)).open
+  const { open: o, at } = await read($, picker)
   if (!o || !o.changing || o.aside || o.changed) return
   if (!typed.trim()) return void (await dispatch($, { type: 'submit', text: typed }))
   const told = changeTold(o)
@@ -624,23 +650,23 @@ const sendChange = async ($: $, typed: string) => {
   const done = await $.prompt.submit({ text: typed, asUser: true }).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
   if ('drop' in done) {
     pendingChange = null // it never entered: nothing to tell
-    await dispatch($, { type: 'reopen' })
+    await dispatch($, { type: 'reopen' }, at)
   } else await taken($)
 }
 // OK with rows marked no: their noes go as their own change to the whole proposal, read bare, as a typed change goes,
 // and the picker closes while the session answers it; one that never entered opens the picker again at once.
-const sendDeclined = async ($: $, text: string) => {
-  const o = (await read($, picker)).open
+const sendDeclined = async ($: $, text: string, of: Place) => {
+  const o = pickerOf(await read($, picker), of).open
   if (!o || o.aside || o.changed) return
   const told = changeTold(o, true)
-  await dispatch($, { type: 'changed', text })
+  await dispatch($, { type: 'changed', text }, of)
   const now = pickerTold(await read($, picker))
   if (now.length) await dispatch($, { type: 'told' })
   pendingChange = { text, told: [...told, ...now] } // taken by the classic prompt event of this text, once
   const done = await $.prompt.submit({ text, asUser: true }).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
   if ('drop' in done) {
     pendingChange = null
-    await dispatch($, { type: 'reopen' })
+    await dispatch($, { type: 'reopen' }, of)
   } else await taken($)
 }
 // Page down and page up: the cursor a page of the list away, and the window with it, so it stays where it was.
@@ -696,7 +722,7 @@ const tick = async ($: $) => {
     if (drawn !== (await read($, live))) await update($, live, () => drawn)
   }
   const l = lineOf(await read($, live))
-  const open = (await read($, picker)).open
+  const { open, at } = await read($, picker)
   if (l.now) {
     const now = await seconds($)
     if (now !== (await read($, beat))) await update($, beat, () => now)
@@ -704,10 +730,10 @@ const tick = async ($: $) => {
   await seatNow($)
   await paneNow($, true)
   if (!open || open.writing) return
-  const kept = await text($, pathOf(folder, 'proposals', `${open.id}.json`))
+  const kept = await text($, pathOf(at?.folder ?? folder, 'proposals', `${open.id}.json`))
   if (kept === null || (await shownNow(kept)) === open.shown) return
-  const got = await show($, open.id)
-  if (got && got.shown !== open.shown) await dispatch($, { type: 'reshown', id: open.id, ...got })
+  const got = await show($, open.id, at)
+  if (got && got.shown !== open.shown) await dispatch($, { type: 'reshown', id: open.id, ...got }, at)
 }
 // Where the host seated the pane, as its list says: undrawn, drawn without the keyboard since it opened, or shown. A
 // pane the host listed and no longer lists, gone with no close the band heard, leaves the proposal waiting as esc does.
@@ -790,6 +816,7 @@ export const register: Register = on => {
   // The tool call keeps the proposal and opens the picker with it in its pane, its rows shown at once.
   on('tool.call', { tool: TOOL }, async ($, e) => {
     if (!(await where($))) return { deny: whyNot }
+    const at = placeNow() // the project the plan is for, whatever the session does next
     const given = e as unknown as Record<string, unknown>
     const fields = Object.fromEntries(FIELDS.filter(k => k in given).map(k => [k, given[k]]))
     const session = await $.session.id()
@@ -799,8 +826,8 @@ export const register: Register = on => {
     const gave = await read($, laid)
     const prompt = gave.session === session && gave.asked === request ? gave.laid : null
     await $.fs.write(draft, `${JSON.stringify({ ...fields, asked: request, laid: prompt }, null, 2)}\n`)
-    const beside = held(await read($, picker)) // it is held to those of them that stay in the picker beside it
-    const got = proposedOf(await run($, 'propose', [draft, ...(beside.length ? ['--waiting', beside.join(',')] : [])]))
+    const beside = held(pickerOf(await read($, picker), at)) // it is held to those of them that stay in the picker beside it
+    const got = proposedOf(await run($, 'propose', [draft, ...(beside.length ? ['--waiting', beside.join(',')] : [])], 60000, undefined, at.root))
     if (got.kind === 'lay') { // the first call of a request: nothing kept, and the prompt that lays it out its answer
       await update($, laid, () => ({ session, asked: request, laid: got.laid }))
       // laid under the request its plan was approved under: said, so a session that meant a new plan can tell
@@ -812,22 +839,23 @@ export const register: Register = on => {
       return { deny: `${got.text}\n\n${got.rules}${back ? `\n${LABELS.laidUnderApproved}` : ''}` }
     }
     if (got.kind !== 'stored') return { deny: got.kind === 'failed' ? faultLine('propose', `${LABELS.cannotRun}: ${got.text}`) : got.text }
-    return placed($, 'propose', got)
+    return placed($, 'propose', got, at)
   }).catch(() => ({ deny: faultLine('propose', LABELS.cannotRun) }))
 
   // The amend call: one check of an approved plan, read in the work, kept as that plan with a command in its place,
   // and opened in the picker as one row, as a proposal is; the plan's own request is the command line's to find.
   on('tool.call', { tool: AMEND }, async ($, e) => {
     if (!(await where($))) return { deny: whyNot }
+    const at = placeNow()
     const given = e as unknown as Record<string, unknown>
     const fields = Object.fromEntries(AMEND_FIELDS.filter(k => k in given).map(k => [k, given[k]]))
     const session = await $.session.id()
     const draft = pathOf((await $.process.hookEnv()).CLAUDE_PLUGIN_DATA ?? '', 'drafts', `${isPlain(session, windowsNow()) ? session : 'session'}-amend.json`)
     await $.fs.write(draft, `${JSON.stringify(fields, null, 2)}\n`)
-    const got = proposedOf(await run($, 'amend', [draft]))
+    const got = proposedOf(await run($, 'amend', [draft], 60000, undefined, at.root))
     if (got.kind === 'lay') return { deny: faultLine('amend', LABELS.cannotRun) } // amend lays out nothing: no prompt comes
     if (got.kind !== 'stored') return { deny: got.kind === 'failed' ? faultLine('amend', `${LABELS.cannotRun}: ${got.text}`) : got.text }
-    return placed($, 'amend', got)
+    return placed($, 'amend', got, at)
   }).catch(() => ({ deny: faultLine('amend', LABELS.cannotRun) }))
 
   // The pane's ring walks the list as the host moves it, each stop an element of the host's. A move onto the header is
@@ -914,6 +942,7 @@ export const register: Register = on => {
   // The session's withdrawal of the open proposal: only while a change of the person's to it stands unanswered, which
   // only their own line sets, so the session cannot close a picker of its own accord.
   on('tool.call', { tool: WITHDRAW }, async ($, e) => {
+    await here($) // the picker of the project it is in: two projects number their proposals alike
     const id = String((e as unknown as { id?: unknown }).id ?? '')
     const o = (await read($, picker)).open
     if (!o || !withdrawable(o) || (id && id !== o.id)) return { deny: faultLine('withdraw', `${LABELS.withdrawRefused} ${o?.id ?? id}`) }
@@ -1251,6 +1280,7 @@ export const register: Register = on => {
   // With no picker open: what runs, while a run goes on;
   // else what the band's look put back, or an alert the hooks wrote; else the line that tells what was approved, dim,
   // for CLOSING_SECONDS or until the turn it starts ends; else the band at rest, what needs the person's eye alone,
+  // and under any of these the project where a plan waits while the session is in another (`elsewhere`);
   // never the tasks' counts or the spend, which /frame-loop gives, so a plan at rest or settled draws nothing. The
   // event's own sentence is never drawn. A line in the warning tone tells a failure or an alert, and wraps whole; every
   // other line puts its state and counts first, so a cut at its end takes no count.
@@ -1268,6 +1298,8 @@ export const register: Register = on => {
     const unapproved = unapprovedOf(s, text_)
     // work done while a proposal waited is the picker's to show: once none of its proposals waits, it is gone
     const alert = l.unapproved && l.alert === l.unapproved.said && !unapproved ? '' : alertOf(l)
+    const there = elsewhere(s)
+    const last = there ? <Text key="elsewhere" wrap="truncate-end">{there}</Text> : null
     if (o) {
       const placed = where_.id === o.id ? where_.seat : ''
       const away = placed === 'away' ? ((await read($, drafted)) ? LABELS.emptyFirst : LABELS.opens) : ''
@@ -1275,40 +1307,46 @@ export const register: Register = on => {
       const line = o.changed ? `${LABELS.name} · ${LABELS.changeSent} · ${LABELS.opensAgain}` : opens ? `${LABELS.name} · ${LABELS.waiting} · ${opens}` : ''
       const warned = unapproved || (w ? shown(w) : '') || alert
       const rows = waitingRows(l, at, warned, line)
-      if (!rows.length) return next(e)
+      if (!rows.length && !last) return next(e)
       return (
         <Box flexDirection="column">
           {rows.map(r => <Text key={r.key} color={r.warns ? 'warning' : undefined} wrap={r.warns ? 'wrap' : 'truncate-end'}>{r.text}</Text>)}
+          {last}
         </Box>
       )
     }
-    if (isQuiet(l) && !w && !s.closing) return next(e)
+    if (isQuiet(l) && !w && !s.closing) return last ? <Box>{last}</Box> : next(e)
     if (l.now) {
       const ended = isEnded(l.now, at)
       return (
-        <Box>
+        <Box flexDirection="column">
           <Text color={ended ? 'warning' : undefined} wrap={ended ? 'wrap' : 'truncate-end'}>{nowText(l.now, at, l.units)}</Text>
+          {last}
         </Box>
       )
     }
     if (w || alert) { // a warning before an approval's confirmation, which the transcript keeps
       // a row a line, each wrapping whole: the lines the hooks wrote it in stay apart (`shownLines`)
       const rows = (w ? shown(w) : alert).split('\n')
-      return <Box flexDirection="column">{rows.map((each, n) => <Text key={`alert-${n}`} color="warning" wrap="wrap">{each || ' '}</Text>)}</Box>
+      return <Box flexDirection="column">{rows.map((each, n) => <Text key={`alert-${n}`} color="warning" wrap="wrap">{each || ' '}</Text>)}{last}</Box>
     }
     if (s.closing) { // dim, for CLOSING_SECONDS
       return (
-        <Box>
+        <Box flexDirection="column">
           <Text dimColor wrap="truncate-end">{s.closing}</Text>
+          {last}
         </Box>
       )
     }
     return (
-      <Box>
-        <Box flexShrink={0}>
-          <Text bold>{LABELS.name}</Text>
+      <Box flexDirection="column">
+        <Box>
+          <Box flexShrink={0}>
+            <Text bold>{LABELS.name}</Text>
+          </Box>
+          <Text wrap="truncate-end">{restFlags(l)}</Text>
         </Box>
-        <Text wrap="truncate-end">{restFlags(l)}</Text>
+        {last}
       </Box>
     )
   })
