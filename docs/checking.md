@@ -475,8 +475,8 @@ The switch is written between calls, so what you type during one is kept until i
   then.
 - **How long it waits.** A call you stopped is let go as its turn ends or at your next message, and a background agent's
   can hold it off for up to an hour. Closing the session lets a waiting answer go, but reloading plugins does not.
-- **Your newest word counts.** Typed again meanwhile, in this window or another, the older answer is let go. It is
-  written in the project you typed it in, even where the session has moved to another since.
+- **Your newest word counts.** Typed again meanwhile in the same project, in this window or another, the older answer is
+  let go. An answer is written in the project you typed it in, and what you type in another leaves it as it is.
 - **A lock that cannot be opened** makes nothing wait: your answer is refused with «watch.lock cannot be opened for
   writing». The file lies in the project's machine folder (see [trust](trust.md#n35)).
 

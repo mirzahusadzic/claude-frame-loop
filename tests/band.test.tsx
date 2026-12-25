@@ -1085,6 +1085,24 @@ test('an answer that waits is written where it was typed, though the session has
   expect(seen.logs.filter(l => l.includes('The check is on'))).toEqual([`The check is on. · ${ROOT.split('/').pop()}`]) // which project's
 })
 
+test('an answer that waits in one project stays as the person types one in another, and both are written', async ($, on) => {
+  let root = ROOT
+  const out = new Set([ROOT, OTHER])
+  const { seen, clock } = await world($, on, { check: 'on', root: () => root, left: {}, calls: () => (out.has(seen.inits.at(-1)?.cwd) ? 'frame-loop: switch · waits for a Bash call to end' : '') })
+  await $.command.run(typed('off'))
+  root = OTHER
+  await $.command.run(typed('on'))
+  expect(Object.values((seen.answers as any).value).map((a: any) => [a.root, a.to])).toEqual([[ROOT, 'off'], [OTHER, 'on']]) // a reload takes up both
+  out.delete(ROOT)
+  await clock.advance(2000)
+  expect(seen.logs.filter(l => l.includes('The check is'))).toEqual([`The check is off. Commands still run. · ${ROOT.split('/').pop()}`])
+  expect(Object.values((seen.answers as any).value).map((a: any) => a.root)).toEqual([OTHER]) // the other waits on
+  out.delete(OTHER)
+  await clock.advance(2000)
+  expect(seen.logs.filter(l => l.includes('The check is'))).toHaveLength(2)
+  expect((seen.answers as any).value).toEqual({})
+})
+
 test('an on that waited for a call takes no approval into the word that another hand wrote in that call', async ($, on) => {
   let out = true
   const kept = { 'approved.json': 'theirs', switch: null }

@@ -12,7 +12,7 @@ import { LIST_IN, listed as listOpen, picked, refusedOf, savedOf, saves, setting
 import type { Pick } from './band/settings'
 import { closingOf, fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
-import { answeredBy, untilWritten } from './band/waits'
+import { answeredBy, keyOf, untilWritten, verbOf, without } from './band/waits'
 import type { Answer, Lens, Open, Picker, Place, Seat } from '../types'
 
 // The shell: host events into the picker's events, its effects carried out, the picker drawn in a pane of its own and
@@ -204,7 +204,6 @@ const keepSwitch = async ($: $, ran: Ran, at: string, root: string) => {
   const w = wordOf(ran)
   if (w && at) await $.store.set(`${WORD}${at}`, { ...(await wordHeld($, at, root)), switch: w.switch })
 }
-const answeredAlone = (all: Record<string, Answer>, verb: string) => Object.fromEntries(Object.entries(all).filter(([k]) => k !== verb))
 // The person's own on, off, filters or reviewer answer, written at once or, while a call is out, as soon as it has ended, in the
 // project it was typed in. While it waits the host keeps it, and `held` is one a reload of the module found there; asked
 // again it says when it was given, so the writer lets it go where the person gave a newer one in another window. A verb
@@ -219,11 +218,11 @@ const handed = async ($: $, verb: string, to: string, held?: Answer, of?: Place)
     const wrote = await run($, name, [...of, ...to.split(' '), ...(again ? ['--given', String(mine.at / 1000)] : [])], 15000, undefined, mine.root)
     again = true
     await keepSwitch($, wrote, mine.folder, mine.root) // an answer to filters gives no word
-    await update($, answers, all => (waitFor(wrote) ? { ...all, [verb]: mine } : answeredAlone(all, verb)))
+    await update($, answers, all => ({ ...without(all, verb, mine), ...(waitFor(wrote) ? { [keyOf(verb, mine)]: mine } : {}) }))
     return wrote
   })
   const pause = () => $.clock.sleep(WAIT_AGAIN_MS)
-  return (await untilWritten(verb, write, pause, late => landed($, verb, late, mine))) as Ran // the first try always writes
+  return (await untilWritten(keyOf(verb, mine), write, pause, late => landed($, verb, late, mine))) as Ran // the first try always writes
 }
 // An answer that waited, carried out since: the transcript says so, with the project's name where the session has left it.
 const landed = async ($: $, verb: string, ran: Ran, mine: Answer) => {
@@ -236,7 +235,8 @@ const landed = async ($: $, verb: string, ran: Ran, mine: Answer) => {
 const inProject = (said: string, root: string) => `${said} · ${nameOf(root)}`
 // What waited as the module was reloaded, taken up again.
 const takenUp = async ($: $) => {
-  for (const [verb, held] of Object.entries(await read($, answers))) {
+  for (const [key, held] of Object.entries(await read($, answers))) {
+    const verb = verbOf(key)
     const ran = await handed($, verb, held.to, held)
     if (!waitFor(ran)) await landed($, verb, ran, held)
   }
@@ -513,8 +513,8 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
       if (mine.folder) await tellFound($, await lookNow($, mine)) // first, so nothing another hand wrote since the last look goes into the word with it
       const wrote = await run($, 'approve', fx.args, 60000, undefined, mine.root)
       if (wrote.exitCode === 0 && fx.args.includes('--filters')) { // a no that waits is let go
-        answeredBy('filters')
-        await update($, answers, all => answeredAlone(all, 'filters'))
+        answeredBy(keyOf('filters', mine))
+        await update($, answers, all => without(all, 'filters', mine))
       }
       await keep($, wrote, mine.folder)
       return wrote

@@ -183,11 +183,11 @@ These keep [only what you ticked is run](docs/checking.md#n14): the watch decide
 
 These keep [an on or off typed while a call is out](docs/checking.md#n25) until it can be written, and only where and while it is the person's newest.
 
-- **An answer that waits.** Refused for a call out or the lock alone, `switch`, `filters`, `reviewer` and `again` answer `busy` with `waits`, what it waits for (`__main__._by_hand`). The band keeps the person's newest answer by each verb, and by the lens or the attempt it names, and asks again every `WAIT_AGAIN_MS` until it is written (`waits.ts`, `band.tsx`'s `handed`), and at a terminal the verb waits itself.
+- **An answer that waits.** Refused for a call out or the lock alone, `switch`, `filters`, `reviewer` and `again` answer `busy` with `waits`, what it waits for (`__main__._by_hand`). The band keeps the newest by each verb, and by the lens or the attempt it names, and asks again every `WAIT_AGAIN_MS` until it is written (`waits.ts`, `band.tsx`'s `handed`), and at a terminal the verb waits itself.
 - **A lock that cannot be opened** at all makes nothing wait, as no wait would ever have it (`machine.Unopened`, `words.hand_unopened`).
 - **An older answer never undoes a newer one.** One asked again carries `--given`, when the person gave it, which the hand's entry in the watch keeps as `given`. Where they gave a later one, from any window, `watch.hand` raises `Answered`, and the answer says how it stands, with no `word`.
 - **Of the same lens alone.** A lens's reviewer gives way only to a later one of that lens, which the hand's entry names under `of`, as it does the attempt one more was given for.
-- **An answer is its project's,** written from the root it was typed in, its word kept under that folder. The band asks `where` again once the session's root moved, so no look takes one project's word to another (`band.tsx`'s `here`).
+- **An answer is its project's,** written from the root it was typed in, its word kept under that folder, and only a newer one there lets it go (`waits.keyOf`). The band asks `where` again once the session's root moved, so no look takes one project's word to another (`band.tsx`'s `here`).
 - **Kept over a reload.** What waits stands in the `answers` atom, which the module takes up as it starts (`takenUp`), and ends with the session.
 
 #### What leaves the machine
