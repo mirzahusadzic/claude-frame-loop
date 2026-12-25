@@ -452,7 +452,7 @@ A row of a piece stands with its piece at the address the work holds now, and is
 
 #### What the person closed
 
-These keep [one row of a step closed, and work under closed tasks](docs/proposing.md#when-the-check-finds-a-mismatch): what the person closed is left alone, whatever its code becomes.
+These keep [one row of a step closed, and work under closed tasks](docs/proposing.md#closed-as-it-stands): what the person closed is left alone, whatever its code becomes.
 
 - **Closed whole.** A row whose every part the person closed, its piece with no command, stands closed by them however its lines change, as the first thing `recoil.piece_standing` reads. With no snapshot, as with the check off, the ticks alone give it (`steps.closed_alone`).
 - **Closed beside a command.** Where a command holds a piece whose every row the person closed, no change of its lines moves it: its commands run again, as after a change to its tests alone. While they hold, it stands where its done left it (`piece.tested_only`).
@@ -1018,7 +1018,7 @@ The README is the short way in, and `docs/` holds the detail for people. A page 
 
 | Page | Shape |
 | --- | --- |
-| `README.md` | `# frame-loop` with the icon, badges, a line of what it is, the recording with its description and caption, a lead, four to eight bold-label bullets; then `###` sections under `---` rules in a fixed order, and a footer that maps every page of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence |
+| `README.md` | `# frame-loop` with the icon, badges, a line of what it is, the recording with its description and caption, a lead, five bold-label bullets of one sentence each; then `###` sections under `---` rules in a fixed order, and a footer that maps every page of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence. It holds 1,300 words at most, and what it leaves out stands on another page |
 | `docs/words.md` | Each of the tool's own words in a line or two, with a link to where a page tells it in full |
 | `docs/setup.md` | What the tool needs and how each part is set up, who reviews and what a check costs, the one variable, and the person's own hand from a terminal |
 | `docs/proposing.md` | The sieve and the ledger, the two roads, the picker and its keys, a mismatch, a piece too large, finished plans, and older frames |
@@ -1032,15 +1032,15 @@ The README is the short way in, and `docs/` holds the detail for people. A page 
 
 The layout rules, which `tests/test_pages.py` holds, all but the plain words, on every page above but `docs/told.md`:
 
-- **Limits.** A paragraph or a lead holds three sentences at most, a bullet two, and a sentence forty words. A code span and a «quoted sentence of the tool» count as one word.
+- **Limits.** A paragraph or a lead holds three sentences at most and a bullet two, and a sentence thirty words on a page for people and forty here. A code span and a «quoted sentence of the tool» count as one word.
 - **Plain words.** A sentence holds one thought, in short plain words, about 25 of them. No marketing words.
-- **Shape.** A page starts with `# Title` and a lead, and every `###` section stands under a `---` rule and opens with a lead, never a heading, table, list or code block. Parts are `####`.
+- **Shape.** A page starts with `# Title` and a lead, and every `###` section stands under a `---` rule and opens with a lead, never a heading, table, list or code block. Parts are `####`, and on a page for people each opens with a sentence too.
 - **The README.** Its sections come in a fixed order, it holds no Mermaid chart, and its footer names exactly the pages of `docs/`, this file, `CONTRIBUTING.md`, `SECURITY.md` and the licence. Its two pictures are of the real tool with no word in them changed, and `tests/test_pictures.py` keeps the words they show, so one renamed means the picture is made again.
-- **Links.** Every relative link of a page and of this file leads to a file and a heading that exist.
+- **Links.** Every relative link of a page and of this file leads to a file and a heading that exist. No page for people links twice to one place.
 - **The loop chart** in `docs/checking.md` keeps the house style: `layout: elk`, `look: neo`, the wrapping width and padding, `themeCSS`, a title and a detail in every node, a dashed optional path, translucent fills by role, and a caption.
 - **Who reviews.** Trust says the review goes to Anthropic under the person's own sign-in until they name a model of their router's, and that keeping or training follows their plan there, which the tool neither sets nor checks. It says what the router is asked of training and that the tool cannot check it, and no page promises more, nor names a setting that is gone.
 - **No one person.** No page, nor this file, tells a thing about one person. The person is "the person" or "they", never a pronoun of one sex.
-- **Long lists.** A run of more than ten bullets in this file is split under `####` parts.
+- **Long lists.** A run of more than ten bullets, on a page or in this file, is split under `####` parts.
 - **Home paths.** No page names a folder of the home but the tool's own `~/.frame/...`.
 
 How a page is written:

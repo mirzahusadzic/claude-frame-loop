@@ -10,38 +10,37 @@ how the agent says which piece its work is for, and how frame-loop knows a piece
 The agent says, as it works, which piece its work is for and when each piece is done. You may see it in the transcript
 as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: frame-loop done 019d87`.
 
+#### The agent's markers
+
+What a marker takes in, and what comes back where one is not read.
+
 - <a id="n11"></a>**The agent says which piece its work is for, and when the piece is done.** A piece declared done has
   its checks run at that turn's end. The agent's word is taken only from a call that ran nothing else and ended well, so
   it cannot be slipped into another command.
-- **A marker that is not read says why,** with one cause and the way on: sent beside another command, its call failed or
-  not watched, or a name that fits no step or several. A name that fits none is answered with the handles of the steps
-  there.
+- **A marker that is not read says why,** with one cause and the way on.
+- **Why one is not read.** It was sent beside another command, its call failed or was not watched, or its name fits no
+  step or several. A name that fits none is answered with the steps' handles.
+- **Edits made before a marker** count for the step named next. The agent's `carries` or `done` takes in what its own
+  calls changed since its marker before, in that turn or an earlier one, and its answer names the files.
+- **A step named by mistake** is put right by naming another before any more is edited: what the first took in goes to
+  that one.
+- **A declaration with no change.** A piece the agent declared but whose place nothing changed in is told too.
+
+#### Work for no piece
+
+Files changed with no piece carried are told, so nothing is built beside the plan in silence.
+
 - <a id="n12"></a>**Work declared for no piece is told.** When a turn changes the work of an approved plan while no
   piece is carried, one line says how many files. While a task of the plan stands open it reads «3 files’ changes
   weren’t linked to a task», and with every task settled «3 files changed outside a task».
 - **The first words stay.** While a task is open the band shows that line as its alert. Each file keeps the words it was
   first told by, so a task settled later never rewords it, and the agent alone is told that no piece was carried.
-- **Edits made before a marker** count for the step named next. The agent's `carries` or `done` takes in what its own
-  calls changed since its marker before, in that turn or an earlier one, and its answer names the files.
 - **Told in the call.** An edit or a shell call made while no piece is carried is told so in its own result, with the
   files it changed. A carry lasts into later turns until the piece's done or the next carry.
-- **A step named by mistake** is put right by naming another before any more is edited: what the first took in goes to
-  that one.
 - **What no step takes in.** Your own edits between turns or beside the agent's calls, another session's, and what a
   pull or a change of branch brought go to no step. Nor does work from before a plan's approval, or from an earlier
   turn once another session's turn has ended since.
-- **Two sessions at work in one project** each keep their own steps. A change goes to the session whose call made it,
-  and a step one of them finished stays finished as the other's turn ends.
-- **A plan approved in one session** is known in every other open in the project: each is told the plan's steps with
-  your next message there.
-- **Another worktree inside the project,** as Claude Code makes one for an agent to work in, is no change of the
-  project's. A submodule or any other repository inside is one each time its newest commit moves.
-- **What it cannot tell apart.** A file you change while a call of the agent's runs counts as the agent's, and so do
-  your lines in a file its next call edits, or a file you delete beside it. The marker's answer names each file it took
-  in, so one that is not the step's shows there.
-- **Nor always two sessions.** It cannot tell them apart in a file both write in the same instant, or where shell
-  commands of both write at once. A file one session writes just as the other's command ends may count for the other
-  too.
+- **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line.
 - **Beside a step's lines.** Work of no step stands around a piece's lines as context when it is reviewed, never as its
   change.
 - **Until no such line is left.** The line comes back at each later turn's end that shows a block, and the band counts
@@ -49,8 +48,23 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
   carried, or a plan is approved after them.
 - **A file put back** as it stood before leaves nothing to tell. It leaves the line and the count at once, whoever put
   it back, and putting it back is not told as a change of its own.
-- **Work before the turn.** Work that changed between turns, before this turn began, is counted in the same line.
-- **A declaration with no change.** A piece the agent declared but whose place nothing changed in is told too.
+
+#### Other sessions and worktrees
+
+More than one session can work in a project at once, and each keeps its own steps.
+
+- **Two sessions at work in one project** each keep their own steps. A change goes to the session whose call made it,
+  and a step one of them finished stays finished as the other's turn ends.
+- **A plan approved in one session** is known in every other open in the project: each is told the plan's steps with
+  your next message there.
+- **Another worktree inside the project,** as Claude Code makes one for an agent to work in, is no change of the
+  project's. A submodule or any other repository inside is one each time its newest commit moves.
+- **What it cannot tell apart.** A file you change while a call of the agent's runs counts as the agent's. So do your
+  lines in a file its next call edits, and a file you delete beside it.
+- **Where you see that.** The marker's answer names each file it took in, so one that is not the step's shows there.
+- **Nor always two sessions.** It cannot tell them apart in a file both write in the same instant, or where shell
+  commands of both write at once. A file one session writes just as the other's command ends may count for the other
+  too.
 
 ---
 
@@ -59,17 +73,27 @@ as shell calls that do nothing, such as `: frame-loop carries 019d87` and `: fra
 The lines the agent changes between a piece's `carries` and its next marker are that piece's own, and frame-loop follows
 them through later changes. This is how a piece is known again later.
 
+#### Which lines are its own
+
+What counts as a piece's work, from its first line to its last change.
+
 - **Lines of no piece.** A line changed before its plan is approved, or by another hand while no piece is carried,
   belongs to none, whichever piece is carried later. A later change made outside every piece's work opens only a
   piece whose own lines it changes or comes between.
 - **Code it deleted** is its work too, so a piece that only deletes code is reviewed like any other. A review shows a
   deletion to no piece but the one that made it.
-- **A piece that owns no line** and deleted none has no work of its own to read, unless its work was the last to change
-  a file frame-loop cannot follow line by line.
-- **Followed through later changes.** A line left as it was keeps its piece. A file frame-loop cannot follow line by
-  line, such as one that is not text or is larger than 256 KiB, is held whole by the piece whose work changed it last.
-- **Known again.** A piece is known by its rows, its plan, and the text of its own lines, so the same content under
-  the same question in the same plan is the same piece.
+- **A piece that owns no line** and deleted none has no work of its own to read. One whose work was the last to change a
+  file held whole has.
+- **Followed through later changes.** A line left as it was keeps its piece. A file that is not text or is larger than
+  256 KiB cannot be followed line by line, so the piece whose work changed it last holds it whole.
+- **Known again.** A piece is known by its rows, its plan, and the text of its own lines. So the same lines under the
+  same rows of the same plan are the same piece.
+
+#### What opens it again
+
+A pass says something only about the work it read, so it no longer stands once that work changes. A change elsewhere
+does not open work it did not touch, unless a check of that work then fails.
+
 - <a id="n13"></a>**A piece's work is known by its own lines, and a change to them opens it again.** When a later turn
   changes the lines of a piece that was done, the piece is "open again", with the files that moved it. Its rows wait for
   it to be declared done again.
@@ -83,14 +107,18 @@ them through later changes. This is how a piece is known again later.
 - **Its tests or documents alone.** When a change touches only the tests or the documents of a piece that was done, the
   piece is not opened again, as no row is ever answered from either. Its commands run again at that turn's end, since
   they may read them.
-- **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next.
-  Such a change opens no piece that held it before, only one whose own work changes it again. The turn's end tells
-  how many such files were replaced, and how many passed pieces that held them are not read again.
+- **A file held whole,** such as a PDF built again after each edit, passes to the piece whose work changes it next. Such
+  a change opens no piece that held it before, only one whose own work changes it again.
+- **What is told of it.** The turn's end tells how many files held whole were replaced, and how many passed pieces that
+  held them are not read again.
+
+#### Lines taken over
+
+Later work can replace every line a piece had.
+
 - **Lines taken over.** Where later work rewrote or deleted every line a piece changed, the piece is open again first.
   Declared done once more, it has no work of its own left, so it reads not reviewed and names the pieces that took its
-  lines over. The agent is told to make its lines again or to close it with a reason.
+  lines over.
+- **The way on from there.** The agent is told to make those lines again, or to close the piece with a reason.
 - **Taken over in the turn it was done.** Where that later work came in the very same turn, the piece reads not reviewed
   at once, with the same words.
-
-A pass says something only about the work it read. When that work changes the pass no longer stands, and a change
-elsewhere does not open work it did not touch unless a check of that work then fails.

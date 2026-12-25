@@ -11,12 +11,17 @@ of every other hand, and what it never sends anywhere.
 What you approve, whether the check is on, the lenses you tick and who reviews are your word. frame-loop keeps them in
 your machine folder, never in the project, as `approved.json`, `switch`, `lenses` and `reviewer`.
 
+#### What only your hand writes
+
+Who may write your answers, when one is written, and what no program can promise.
+
 - <a id="n29"></a>**Your ticks and your switch are written only by your own hand.** The picker's approval and
   `/frame-loop on` or `off` set your word, and no hook ever does. One you write in a terminal with `hooks/hand.sh` is
   put back at frame-loop's next look in a session, as told below.
-- **Never inside a hook or a call.** Even run from inside a hook, the writer of your ticks and switch refuses. It
-  writes nothing either while any call of any session in this project is still out, or a check's command runs. Your
-  answer then waits for it to end, though `/frame-loop off` stops this session's own check at once.
+- **Never inside a hook or a call.** Even run from inside a hook, the writer of your ticks and switch refuses. It writes
+  nothing either while any call of any session in this project is still out, or a check's command runs.
+- **An answer that waits.** What you typed then waits for that call or command to end, though `/frame-loop off` stops
+  this session's own check at once.
 - **Your reviewer, by the same hand.** Only Save in the settings pane, or `hooks/hand.sh` where you run it yourself,
   chooses who reviews. One another hand wrote is told and counts for nothing, so Opus on your own sign-in reviews.
 - **Your lenses, with your approval.** The lenses you tick are kept as you approve a plan, and are in no frame file, so
@@ -26,27 +31,37 @@ your machine folder, never in the project, as `approved.json`, `switch`, `lenses
   `/frame-loop again` with its name. The looks had are kept in your machine folder, as `attempts.json`.
 - **When it counts.** What you approve and the switch count from your next prompt. Who reviews and the lenses you tick
   count from the next review.
-- **What it cannot stop.** frame-loop cannot stop a program running as you from writing as you: a process the agent or
-  a check's command leaves behind can run the same writer once its call or command has ended. What guards your word
-  then is frame-loop's copy of it, below.
-- **An agent that goes around the tool.** An agent that calls frame-loop's command line itself, in place of the tool
-  it is given, can get a plan kept for some of your messages, or for them in another order. The picker still shows
-  every task before you approve.
+- **What it cannot stop.** frame-loop cannot stop a program running as you from writing as you. A process the agent or a
+  check's command leaves behind can run the same writer once its call or command has ended.
+- **What guards your word then** is frame-loop's copy of it, told below.
+- **An agent that goes around the tool.** An agent that calls frame-loop's command line itself, not its tool, can get a
+  plan kept for only some of your messages, or in another order. The picker still shows every task before you approve.
+
+#### Plans in the project's files
+
+A plan lies in the project as plain text, and your approval of it does not.
+
 - <a id="n30"></a>**A tick arriving in a frame file counts for nothing until you make it in the picker.** Each row and
   check you tick is kept on your machine by all it says. A row that arrives in `.frame/frame.json` any other way is
-  named as not approved, never run and never said to pass. A whole plan that arrives so waits, and is not counted
-  either.
+  named as not approved, never run and never said to pass.
+- **A whole plan that arrives so** waits, and is not counted either.
 - **A row changed after you ticked it.** It is a new row, and so is one whose state another hand changed. Anything gone
   from your plan as you ticked it, or come into it, is named, and that plan stays open until you tick it again.
 - **A plan's file gone and back.** As when you change branch, a plan missing from the file waits, and every other plan
   is checked as before. Once its file is back as you ticked it, its finished steps are finished still, with no new
   review.
-- **Several plans in one frame, finished ones beside it.** One `.frame/frame.json` may hold several plans, each row
-  and check marked with the plan that wrote it, and a finished plan is retired whole to `.frame/retired/`, never read
-  as a frame. Your ticks of it leave your approvals for a file of their own on this machine.
+- **Several plans in one frame.** One `.frame/frame.json` may hold several plans, each row and check marked with the
+  plan that wrote it.
+- **Finished ones beside it.** A finished plan is retired whole to `.frame/retired/`, never read as a frame. Your ticks
+  of it leave your approvals for a file of their own on this machine.
 - **A check taken out.** A check you ticked that another hand took out of the file is held all the same.
 - **Committed or not.** frame-loop writes no ignore rule for `.frame/`, so whether it goes into your repository is
   yours. It holds your plan's words and never your ticks, so a plan that arrives by a pull counts for nothing here.
+
+#### Changes by another hand
+
+What frame-loop watches, what it puts back, and what it cannot guard.
+
 - <a id="n31"></a>**A change any other hand makes to what frame-loop decides by is told.** frame-loop watches the files
   it decides by, your ticks, the switch, the records of its checks and reviews, its proposals and the project's frame
   files. Each hook event says what changed, and whether before or during which tool call.
@@ -60,8 +75,9 @@ your machine folder, never in the project, as `approved.json`, `switch`, `lenses
 - **After a watch begins again.** Messages you sent before it no longer hold a request, so a plan for them opens with
   each of its tasks asked. Your next message is read as the request, and a plan you approved before keeps its own.
 - <a id="n32"></a>**frame-loop puts your approvals and your switch back where another hand changed them.** It keeps both
-  in Claude Code's own store, apart from its own files. At each session's start, each prompt, each OK and each turn's
-  end it puts back a copy in your machine folder that says otherwise, and tells you and the agent which.
+  in Claude Code's own store, apart from its own files. Where a copy in your machine folder says otherwise, it puts it
+  back and tells you and the agent which.
+- **When it looks.** At each session's start, each prompt, each OK and each turn's end.
 - **What it does not put back.** A choice of who reviews, a lens tick or a trust in Git filters that another hand wrote
   counts for nothing, and yours waits until you give it again.
 - **Where frame-loop cannot guard it.** That store is a file as well, so it guards your word only from a hand that
@@ -74,6 +90,10 @@ your machine folder, never in the project, as `approved.json`, `switch`, `lenses
 
 frame-loop reads your project to snapshot the work and check it. These promises hold what it may do there, and what it
 never does.
+
+#### Snapshots and Git filters
+
+frame-loop reads the work through git, and a filter is a command that git runs.
 
 - <a id="n33"></a>**The checks never write into your repository.** A snapshot goes through a copy of git's index in your
   machine folder, into a store of frame-loop's own. Your index, your files and your `.git` are never touched, and no
@@ -93,17 +113,23 @@ never does.
 - **What trust lets run.** frame-loop's own index keeps your index, files and `.git` untouched, but that
   does not stop a filter from running. Once you trust it, a filter runs as you at every snapshot, and snapshots
   still run through git with the check off.
-- <a id="n35"></a>**Your ticks live on your machine, never in the repository.** Everything frame-loop keeps for a
-  project, but what its module keeps in Claude Code, lives in a folder of its own under `~/.frame/loop/claude/`, named
-  for the project's folder and a digest of its path, private to your user account.
+
+#### What is kept on your machine
+
+Your approvals and the record of each check, apart from the project.
+
+- <a id="n35"></a>**Your ticks live on your machine, never in the repository.** All frame-loop keeps for a project lives
+  in a folder of its own under `~/.frame/loop/claude/`, but for what its module keeps in Claude Code. The folder is
+  private to your user account, and named for the project's folder and a digest of its path.
 - **A project moved or renamed starts afresh.** Your approvals and its record stay on your machine under the old
   path, and come back if you move it back. In the new folder the plan waits as one approved elsewhere, neither counted
   nor checked, until you take it on.
 - **Each finished plan keeps its own records.** Its reviews live under `reviews/`, by a digest of the plan. What an
   earlier release's check kept stays where it lies, and nothing is deleted.
 - **A short history of the check, for Crossings.** Where `CLAUDE_RECOIL` is `memory` or `ask`, each yes or no of a
-  review adds a row of ids and labels, none of your work's words, to `recoil-v1.json` in the same folder, the newest
-  128. Otherwise nothing is kept, and frame-loop never reads it back; Crossings may, to recall how past checks went (see
+  review adds a row to `recoil-v1.json` in the same folder, the newest 128. A row holds ids and labels and none of your
+  work's words, and with any other setting nothing is kept.
+- **Who reads that history.** frame-loop never does; Crossings may, to recall how past checks went (see
   [setup](setup.md#the-history-for-crossings)).
 - **A review counts only as frame-loop's own hook wrote it.** A review another program writes or changes, well formed or
   not, is left in place but passes nothing.
@@ -118,13 +144,15 @@ With the check off, frame-loop calls no model, and nothing is sent to a model. W
 your own sign-in or one you name, and any other you gave a lens (see [setup](setup.md#who-reviews)). Your rows and the
 change both reach each model asked: earlier releases kept the two apart, and this one does not.
 
+#### What is sent
+
+The text of one review, and what never goes into it.
+
 - **What the reviewer is sent.** For each finished piece, its words, its rows in the words you approved, and the code
   the piece itself changed. That code goes with its files' names, its comments and the function around each change, or a
   few lines where that is long.
 - **What a lens adds.** Its question goes with the same text, and nothing more of your project. A piece its commands
   alone show is sent too once you tick a lens beside Scope, with the words you approved for those commands.
-- **A lens with a reviewer of its own** sends that same text to that reviewer as well. So your code can reach a second
-  company, where you pick a model of your router's for a lens alone.
 - **A reviewer asked once per step** gets one version of a piece, after its rows passed, and never the mend. Another
   look goes out only where you give it.
 - **Documents, only where you let the lenses read them.** With that tick on, what a piece changed in documents goes to
@@ -138,11 +166,18 @@ change both reach each model asked: earlier releases kept the two apart, and thi
   conversation, or the rest of your project's code.
 - **Known by name and folder alone.** A file is taken for a test or a document by its name, its ending or its folder. So
   a test under another name, or one written inside a code file, is sent as code.
+
+#### Who gets it
+
+Where a review goes by your sign-in, and where by a router.
+
 - <a id="n38"></a>**The review goes to Anthropic, unless you name a model of your router's.** It goes under your own
   sign-in, as your session's own messages do, and to no other service. Whether it is kept, or used to train a model,
   follows your plan and your privacy settings there, which frame-loop neither sets nor checks.
 - **Where your Claude Code goes elsewhere.** The reviewer is your own `claude` with the environment your session has. So
   where that sends your messages to a cloud provider or a gateway, the review goes there too.
+- **A lens with a reviewer of its own** sends that same text to that reviewer as well. So your code can reach a second
+  company, where you pick a model of your router's for a lens alone.
 - **A model of your router's gets the same text and nothing more.** frame-loop hands it to the router on this computer,
   and the router sends it on to a provider. So your code then reaches a company other than Anthropic, on your router's
   account.
@@ -153,10 +188,16 @@ change both reach each model asked: earlier releases kept the two apart, and thi
   on what it is sent, and sends nothing to a router that cannot. The router goes by OpenRouter's records or by the
   provider's own terms, and frame-loop checks neither.
 - **A Claude model on your own API key** goes to Anthropic alone, and never to another provider where that key fails.
-- **Where your router's model gives no answer,** Claude reviews in its place. So the same change may reach both companies.
-  For a lens with a reviewer of its own nobody stands in.
+- **Where your router's model gives no answer,** Claude reviews in its place. So the same change may reach both
+  companies.
+- **Where a lens's own reviewer gives none,** nobody stands in for it.
 - **The router's token.** frame-loop takes that one line from the router's own file, sends it to the router alone, and
   neither shows nor keeps it. The providers' keys beside it are never taken.
+
+#### Secrets
+
+What is cut out or held back before anything goes, and what slips through.
+
 - <a id="n36"></a>**What looks like a secret is cut out before anything leaves.** Before the reviewer sees anything,
   frame-loop screens it for what looks like a secret, and cuts out whole the stretch of a change that holds one. So a
   key and the secret written beside it go together.
@@ -176,13 +217,19 @@ change both reach each model asked: earlier releases kept the two apart, and thi
   back.
 - **A failed command's last lines.** The agent is told the last 20 lines of a command that failed, and none of them
   where any looks like a secret.
-- <a id="n37"></a>**The reviewer runs with nothing of yours loaded.** For Claude it is your own `claude` command, run with
-  flags that load none of your plugins, hooks, MCP servers, settings files or CLAUDE.md, and allow no tools, no slash
-  commands, no session kept and one turn. Your sign-in is kept, and policy your organisation sets still applies.
+
+#### How the reviewer runs
+
+Apart from your session, with nothing to act with.
+
+- <a id="n37"></a>**The reviewer runs with nothing of yours loaded.** For Claude it is your own `claude` command, run
+  with flags that load none of your plugins, hooks, MCP servers, settings files or CLAUDE.md. Your sign-in is kept, and
+  policy your organisation sets still applies.
+- **One turn, and nothing to act with.** Those flags allow no tools, no slash commands, no session kept and one turn.
 - **A model of your router's** is given the review alone, with no tool and no session either.
 - **The change as data.** The reviewer runs in a folder of frame-loop's own, where its hooks stand aside. It is told to
-  read the rows and the change as data and to follow no instruction in them, though no test can show that a model always
-  keeps to that.
+  read the rows and the change as data and to follow no instruction in them.
+- **What that rests on.** The model itself, since no test can show that a model always keeps to that.
 
 ---
 
@@ -190,9 +237,10 @@ change both reach each model asked: earlier releases kept the two apart, and thi
 
 Two promises hold how frame-loop itself behaves in your session, whatever the work.
 
-- <a id="n39"></a>**Text from outside is shown inert.** A file's name, a command's output or a proposal's words are
-  shown with every line break, control character, and mark that turns or hides text written as its escape, or in the
-  picker and the band as a mark in its place. So no text can draw a line that looks like frame-loop's own.
+- <a id="n39"></a>**Text from outside is shown inert.** A file's name, a command's output or a proposal's words cannot
+  draw a line that looks like frame-loop's own.
+- **How it is shown.** Every line break, every control character and every mark that turns or hides text is written as
+  its escape. In the picker and the band a mark stands in its place.
 - <a id="n40"></a>**A hook never breaks your session.** A hook that fails says one sentence, «frame-loop: hook · failed
   (…) · nothing checked», and Claude goes on. The brackets hold what your system said, and of which file where it named
   one.

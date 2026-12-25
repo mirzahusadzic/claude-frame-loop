@@ -32,7 +32,8 @@ SECTIONS = [
     "Cite",
 ]
 SENTENCES, BULLET_SENTENCES, WORDS = 3, 2, 40
-LONGEST_RUN = 10  # bullets in a row in the guide; a longer run is split under #### parts
+LONGEST_RUN = 10  # bullets in a row on any page; a longer run is split under #### parts
+LONGEST_SENTENCE = 30  # words of one sentence on a page for people, where about 25 are asked
 
 
 def relative(path: Path) -> str:
@@ -83,13 +84,16 @@ def headings(path: Path) -> set[str]:
 
 def plain(text: str) -> str:
     """A piece of prose as it is read: code and quoted sentences of the tool as one word each, links as their words."""
+    text = re.sub(r"<a id=[^>]*></a>", "", text)
     text = re.sub(r"`[^`]*`", "code", text)
     text = re.sub(r"«[^»]*»", "quoted", text)
     return re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", text)
 
 
 def sentences(text: str) -> list[str]:
-    return [each for each in re.split(r"(?<=[.!?:])\s+(?=[A-Z«\[`*])", plain(text).strip()) if each]
+    """Each sentence of a piece of prose, its bold label apart. One may begin with the tool's name or a code span."""
+    read = re.sub(r"\*+", "", plain(text)).strip()
+    return [each for each in re.split(r"(?<=[.!?])\)?\s+(?=[A-Z(]|frame-loop\b|code\b|quoted\b)", read) if each]
 
 
 def sentence_count(text: str) -> int:
@@ -111,6 +115,8 @@ def prose_units(path: Path) -> list[tuple[str, str]]:
                     found.append(("paragraph", "\n".join(current)))
                     current = []
                 found.append(("bullet", re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line)))
+            elif found and found[-1][0] == "bullet" and not current and line.startswith(" "):
+                found[-1] = ("bullet", f"{found[-1][1]} {line.strip()}")  # a bullet's wrapped line is the bullet's
             else:
                 current.append(line)
         if current:
@@ -357,7 +363,8 @@ class PagesTests(unittest.TestCase):
         self.assertIn("joins the plans before it in the same frame", part)  # proposal._written adds to the root
         self.assertIn("A finished plan is retired whole", part)  # proposal._composed retires it beside the frame
         self.assertIn("A new plan starts fresh", part)  # claims.claim_id covers the plan
-        self.assertIn("Rows it no longer lays out under a task it lays out again are kept", part)  # proposal._omitted
+        again = rows.split("#### A plan laid out again", 1)[1].split("\n#### ", 1)[0]
+        self.assertIn("Rows it no longer lays out under a task it lays out again are kept", again)  # proposal._omitted
 
     def test_the_proposing_page_says_a_reason_alone_closes_named_tasks(self):
         rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
@@ -630,6 +637,46 @@ class PagesTests(unittest.TestCase):
         for page in pages():
             with self.subTest(page=page.name):
                 self.assertEqual(claim.findall(page.read_text("utf-8")), [])
+
+
+class RuleTests(unittest.TestCase):
+    """The writing rules of the guide's Docs section, held on each page for people as they are read, not as wrapped."""
+
+    PAGES = [page for page in pages() if relative(page) not in MADE | PENDING]
+
+    def test_no_sentence_for_people_is_over_thirty_words(self):
+        for page in self.PAGES:
+            for _, text in prose_units(page):
+                if " · " in text and page.name == "README.md":
+                    continue  # its footer, a row of links
+                for sentence in sentences(text):
+                    with self.subTest(page=relative(page), sentence=sentence[:60]):
+                        self.assertLessEqual(len(sentence.split()), LONGEST_SENTENCE)
+
+    def test_no_page_for_people_runs_more_than_ten_bullets(self):
+        for page in self.PAGES:
+            run = 0
+            for line in [*without_code(page.read_text("utf-8")).splitlines(), "#"]:
+                if re.match(r"^(?:[-*+]|\d+[.)])\s+", line):
+                    run += 1
+                elif line.strip() and not line.startswith(" "):
+                    with self.subTest(page=relative(page), before=line[:60]):
+                        self.assertLessEqual(run, LONGEST_RUN)
+                    run = 0
+
+    def test_each_heading_is_followed_by_a_sentence(self):
+        for page in self.PAGES:
+            for heading, after in re.findall(r"^#{3,4} (.+)\n+(.*)$", without_code(page.read_text("utf-8")), re.M):
+                with self.subTest(page=relative(page), heading=heading):
+                    self.assertNotRegex(after, r"^(?:#|\||[-*+] |\d+[.)] |```|<p)")
+
+    def test_no_page_for_people_links_twice_to_one_place(self):
+        for page in self.PAGES:
+            text = page.read_text("utf-8")
+            body = text.rsplit("\n---\n", 1)[0] if page.name == "README.md" else text  # its footer repeats the body's
+            for target in set(links(body)):
+                with self.subTest(page=relative(page), target=target):
+                    self.assertEqual(links(body).count(target), 1)
 
 
 class ShortTests(unittest.TestCase):

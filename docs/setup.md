@@ -38,6 +38,8 @@ more.
 
 #### Python and git
 
+frame-loop finds both on your `PATH`, and needs no setting for either.
+
 - **Python.** frame-loop uses the first `python3` on your `PATH` if it is 3.9 or later, else the first `python` if that
   is. With neither, its hooks stand aside in silence, and `/frame-loop` says it could not run.
 - **Kept apart from the project.** Python runs isolated from your own Python settings and from the project's files, so
@@ -55,6 +57,8 @@ Without the command, a piece Claude was to review reads "not reviewed", with the
 
 #### Without a review, and where it runs
 
+What still works where a review cannot be made, and on which systems.
+
 - <a id="n42"></a>**Where no review can be made, frame-loop still holds what it can.** The picker, your ticks, the
   telling of another hand's change, path rules and commands all work as ever. Only the review is missing, and its piece
   reads "not reviewed" with the reason, and holds nothing.
@@ -70,7 +74,7 @@ with. Type `/frame-loop settings` to choose another.
 
 | | Your Claude sign-in | Your router |
 | --- | --- | --- |
-| Needs | nothing more | [a model router](#a-model-router) running on this computer |
+| Needs | nothing more | a model router running on this computer |
 | Who can review | Opus, Sonnet, Fable or this session's own model | the models it serves, Claude's among them |
 | Your code goes to | Anthropic | the provider your router sends it to |
 | Who pays | your Claude sign-in | your router's account |
@@ -116,12 +120,14 @@ run on an API account of yours instead, and leave the subscription's usage to yo
   account.
 - **OpenAI's models.** Their names start with `openrouter/openai/`, but where your router has an OpenAI API key, the
   review goes to OpenAI itself, on that key. Without one it runs on your OpenRouter account.
-- **Where OpenAI refuses the key,** as with its credits used up, your router sends the review to OpenRouter instead, paid
-  from your OpenRouter account. A review by an `anthropic/` model never moves, nor does a lens asked once per step.
-- **What still counts.** Where the router gives no answer for your rows, your sign-in reviews in its place, and that call
-  counts against your subscription. So does each call of a lens you gave to `opus` or another model of your sign-in.
+- **Where OpenAI refuses the key,** as with its credits used up, your router sends the review to OpenRouter instead,
+  paid from your OpenRouter account. A review by an `anthropic/` model never moves, nor does a lens asked once per step.
+- **What still counts.** Where the router gives no answer for your rows, your sign-in reviews in its place, and that
+  call counts against your subscription. So does each call of a lens you gave to `opus` or another model of your
+  sign-in.
 - **Credits that come with a plan.** Some Claude plans bring API credits each month. What those cover is Anthropic's to
-  say, on [its own page](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans).
+  say, on [its own
+  page](https://support.claude.com/en/articles/17154008-monthly-api-credits-for-max-ultra-and-team-plans).
 
 #### In the settings pane
 
@@ -135,8 +141,8 @@ run on an API account of yours instead, and leave the subscription's usage to yo
   project keeps its own.
 - **Where the session moved** to another project with the pane open, Save still writes for the one you opened it in, and
   says which.
-- **You read who it is.** The picker, `/frame-loop` and your block at a turn's end name a reviewer you chose. The default
-  is not named.
+- **You read who it is.** The picker, `/frame-loop` and your block at a turn's end name a reviewer you chose. The
+  default is not named.
 
 #### A reviewer for each lens
 
@@ -144,8 +150,8 @@ Each [lens](checking.md#lenses) is reviewed by whoever reviews your rows, in the
 of its own. `/frame-loop settings` lists the lenses above the models. Pick a lens, then who reviews it, and Save writes
 every reviewer you changed.
 
-- **«as Scope»** is what each lens says at first: Scope is your plan's own rows, so whoever reviews those reviews the lens
-  too. Pick it again to give a lens back.
+- **«as Scope»** is what each lens says at first: Scope is your plan's own rows, so whoever reviews those reviews the
+  lens too. Pick it again to give a lens back.
 - **A call of its own.** Each reviewer beside that of your rows makes one call more, which the lenses you gave it share.
   The picker names who reviews such a lens, and says how many calls a finished piece takes, before you approve.
 - **Asked once per step, or with a limit,** a lens takes a call apart even from the reviewer of your rows. One other
@@ -179,9 +185,9 @@ and costs nothing.
 
 #### Recipes
 
-A recipe fills in the pane for you: who reviews your rows, and which lens has a reviewer of its own. Every recipe needs a
-router, as each names at least one model of a router's. Nothing changes until you press Save, and you can change any of
-it before.
+A recipe fills in the pane for you: who reviews your rows, and which lens has a reviewer of its own. Every recipe needs
+a router, as each names at least one model of a router's. Nothing changes until you press Save, and you can change any
+of it before.
 
 | Recipe | Reviews your rows | Asked once per step |
 | --- | --- | --- |
@@ -207,15 +213,15 @@ it before.
 The check makes one model call for each finished piece that changed code, and one more for each other reviewer you gave
 a lens. It spends your own Claude usage, or your router's account where you picked one of its models.
 
-- **On your sign-in.** A review by Claude runs through your own `claude` command, so its calls count against your sign-in
-  as any call of yours does.
+- **On your sign-in.** A review by Claude runs through your own `claude` command, so its calls count against your
+  sign-in as any call of yours does.
 - **Opus costs more than a smaller model.** Where you work with a cheaper one, a review by Opus costs more than one by
   your session's model would. Pick that model in the pane to spend less.
 - **Two calls at most for one model.** A call that fails where a second may mend it, or gives no yes or no for every
   row, is made once more. Where Claude is then asked in place of the reviewer you chose, it has two calls as well.
-- **One call alone** for a reviewer asked once per step, and for one whose money you limit.
+- **One call alone** for one whose money you limit, and for a reviewer asked once per step, however often the piece is
+  mended.
 - **A lens adds no call** while the reviewer of your rows reviews it too, though that call then takes a little more.
-- **A reviewer asked once per step** makes one call for a piece, however often the piece is mended.
 - **Documents** take up to one call more for a piece that changes code and documents, where you let the lenses read
   them. A piece of documents alone then takes one for each reviewer of a lens you ticked.
 - **A piece checked by commands alone** takes no call, until you tick a lens beside Scope.
@@ -229,10 +235,11 @@ a lens. It spends your own Claude usage, or your router's account where you pick
 ### The history for Crossings
 
 The variable `CLAUDE_RECOIL`, in the environment Claude Code runs in, decides whether frame-loop keeps a short history
-of its checks for Crossings. Set to `memory` or `ask`, each yes or no of a review adds a row of ids and labels to
-`recoil-v1.json` in the project's machine folder, and Crossings recalls from it by the same setting. Unset, empty or any
-other value keeps nothing, and leaves what was kept before.
+of its checks for Crossings. Unset, empty or any value but `memory` and `ask` keeps nothing, and leaves what was kept
+before.
 
+- **What is kept.** With `memory` or `ask`, each yes or no of a review adds a row of ids and labels to `recoil-v1.json`
+  in the project's machine folder. Crossings recalls from it by the same setting.
 - **Off is off.** A run with recoil off leaves no row, so nothing it did is recalled once recoil is on again.
 - **The check goes on either way.** A row that does not pass goes back to the agent with the reviewer's sentence,
   whatever the setting says.
@@ -250,13 +257,13 @@ list --json` gives the plugin's folder as its `installPath`.
 
 - **`hooks/hand.sh status`** prints the frame whole: each row the frame holds now with its state, and each check. What
   is retired to `.frame/retired/` is not listed.
-- **`hooks/hand.sh filters on` or `off`** trusts or refuses the project's Git filters, as your answer in the picker
-  does (see [trust](trust.md#n34)).
-  Once trusted, Git filters still run at each snapshot, even with the check off. Typed while a call is out, it waits in
-  your terminal until the call has ended.
+- **`hooks/hand.sh filters on` or `off`** trusts or refuses the project's Git filters, as your answer in the picker does
+  (see [trust](trust.md#n34)). Once trusted, Git filters still run at each snapshot, even with the check off.
+- **Typed while a call is out,** an answer waits in your terminal until the call has ended.
 - **`hooks/hand.sh reviewer <model> <effort>`** names who reviews, as Save does in the pane, also a Claude model the
-  pane does not list, as `claude-opus-5-6`. With no effort named, the model decides it. `reviewer session` picks your
-  session's own model, and `reviewer` alone prints who reviews now and who could.
+  pane does not list, as `claude-opus-5-6`. With no effort named, the model decides it.
+- **`hooks/hand.sh reviewer session`** picks your session's own model, and `reviewer` alone prints who reviews now and
+  who could.
 - **`hooks/hand.sh reviewer <lens> <model> <effort>`** does the same for one lens, as `reviewer security opus high`.
   `reviewer security scope` gives it back to the reviewer of your rows.
 - **How a lens's own reviewer is asked** follows the model there, as `once`, `reads 32000`, `writes 16000` or `usd 2`,

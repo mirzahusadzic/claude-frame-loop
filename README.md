@@ -30,7 +30,6 @@ change against your plan. The review is off until you switch the check on, and u
 - **Back to the agent.** What does not hold [goes back to the agent](docs/checking.md#n22) by itself, and you read the
   outcome in one small block.
 
-
 ---
 
 ### How it works
@@ -47,7 +46,6 @@ command.
 [Proposing](docs/proposing.md) tells steps 1 and 2, [working](docs/working.md) step 3, and
 [checking](docs/checking.md) step 4. [Setup](docs/setup.md) tells what frame-loop needs, [trust](docs/trust.md) whose
 word counts, and [the words](docs/words.md) what each of its own words means.
-
 
 ---
 
@@ -133,14 +131,12 @@ What frame-loop cannot promise:
 - **That nothing else touches its files.** An agent with a shell can write any file you can. frame-loop tells of it and
   puts your approvals back: it keeps [a record](docs/trust.md#n31), not a wall.
 
-
 ---
 
 ### Status
 
 frame-loop 0.3.6 is an alpha. It runs on macOS and Linux, and Windows is not supported yet. [Known
 limits](docs/limits.md) tells where it has been tried and what it cannot hold.
-
 
 ---
 
@@ -153,7 +149,6 @@ python3 tests/run.py
 ```
 
 The [repository guide](AGENTS.md) has the other commands, the rules every change keeps, and where the code is.
-
 
 ---
 

@@ -28,13 +28,17 @@ frame-loop has been tried in few places so far.
 
 Where frame-loop records and checks, and cannot enforce.
 
+#### What a review cannot tell
+
+A review is one model's reading of a change.
+
 - **A review is a judgement, not a proof.** A row passes when the reviewer, a model, found that the changed lines do what
   it says, so what must hold as the software runs takes a command. The reviewer can pass a row the work misses or fail
   one it meets, and a row failed wrongly closes by its reason in one press.
 - **The change, not the code around it.** The reviewer sees a piece's change and the lines near it, not the code that
   did not change. What depends on other files is better checked by a command.
-- **One answer.** A row stands on one yes or no, not on several askings. The reviewer is by default the same family of
-  model that wrote the code, so it can miss what the agent missed. You can choose one of another family.
+- **One answer.** A row stands on one yes or no, not on several askings. The reviewer is by default of the same family
+  of model that wrote the code, so it can miss what the agent missed, unless you choose one of another.
 - **A lens reads one piece at a time.** A fault that takes two pieces to see, as a value logged in one and filled with
   an address in another, is seen by no lens. Nor is one that shows only in code the piece did not change.
 - **A lens can be wrong both ways.** It is a model's judgement, so it can miss a fault or tell one that is none. That is
@@ -43,6 +47,11 @@ Where frame-loop records and checks, and cannot enforce.
   itself, even for a reviewer asked once per step. It goes to the same place, and a refused one is not paid.
 - **Looks and money are counted here alone.** Who was asked once per step, and what of a limit is spent, is kept on this
   computer. A plan taken on from elsewhere starts with nothing counted.
+
+#### How much, and how long
+
+Bounds of size and time that a piece of work has to fit.
+
 - **256 KB of code a piece.** A larger change is not sent for review: it is split, or you accept it without one (see
   [proposing](proposing.md#a-piece-too-large-to-review)).
 - **540 seconds a turn's end.** frame-loop gives a turn's end 540 seconds, to fit the 600 Claude Code gives its hook,
@@ -50,15 +59,18 @@ Where frame-loop records and checks, and cannot enforce.
   again at its piece's next done.
 - **A command that hangs.** It may take both its runs whole, up to all of those 540 seconds. What was to be reviewed
   then waits for the next turn's end.
+
+#### What the record cannot stop
+
+frame-loop keeps a record of whose hand changed what, and it holds no lock.
+
 - **The watch tells, it cannot lock.** Everything frame-loop decides by lies in files your own account owns. A change by
   another hand is told, and frame-loop puts your ticks and the switch back as you gave them.
 - **What it cannot stop.** A program running as you that rewrites the kept checks together with the watch over them is
   neither stopped nor told.
 - **Your word is a file too.** frame-loop keeps your word in Claude Code's store, a file as well. A hand that writes it
   too, writes between its look and the hook's read, or writes where its module does not run, is taken as yours.
-- **An agent that goes around the tool.** An agent that calls frame-loop's command line itself, in place of the tool it
-  is given, can get a plan kept for some of your messages, or for them in another order. The picker still shows every
-  task before you approve.
-- **Secrets by their known forms.** A short password, a secret under a name the screening does not know, or one in a
-  form it does not know, as split across lines or encoded, is not recognised. Such a secret goes to the reviewer with
-  the change.
+- **An agent that goes around the tool.** An agent that calls frame-loop's command line itself, not its tool, can get a
+  plan kept for only some of your messages, or in another order. The picker still shows every task before you approve.
+- **Secrets by their known forms.** A short password, or a secret whose name or form the screening does not know, as
+  split across lines or encoded, is not recognised. Such a secret goes to the reviewer with the change.
