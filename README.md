@@ -107,10 +107,10 @@ nothing is read and no row is said to pass.
 The settings show who reviews your rows and each lens, and every model you can pick. A
 [recipe](docs/setup.md#recipes) fills them in for you, and nothing changes until you press Save.
 
-![The settings pane. Scope, which is your rows, is reviewed by a model of the person's router, and Security goes with it as Scope. Concurrency and Failures are each looked at by Opus, once per step. Under them stands every model to pick from, in groups by who gets the code and who pays.](docs/images/settings.png)
+<p align="center"><img src="docs/images/settings.png" width="75%" alt="The settings pane. Scope, which is your rows, is reviewed by a model of the person's router, and Security goes with it as Scope. Concurrency and Failures are each looked at by Opus, once per step. Under them stands every model to pick from, in groups by who gets the code and who pays."></p>
 
-*The settings after the recipe for infrastructure. Your own list holds what your router serves, and Claude's models
-alone where you have no router.*
+<p align="center"><em>The settings after the recipe for infrastructure. Your own list holds what your router serves, and Claude's models
+alone where you have no router.</em></p>
 
 ---
 

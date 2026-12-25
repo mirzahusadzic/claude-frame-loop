@@ -15,10 +15,12 @@ ROOT = Path(__file__).resolve().parent.parent
 IMAGES = ROOT / "docs" / "images"
 README = (ROOT / "README.md").read_text("utf-8")
 RECORDING_BYTES, STILL_BYTES = 3_000_000, 300_000  # each install of the plugin downloads them
-# A picture of the README, its description and its file: one at the left, and one in the middle, which takes HTML.
-LEFT = re.compile(r"!\[(?P<said>[^\]]*)\]\(docs/images/(?P<file>[\w.-]+)\)")
-MIDDLE = re.compile(r'<p align="center"><img src="docs/images/(?P<file>[\w.-]+)" alt="(?P<said>[^"]*)"></p>')
-CAPTION = "A real session on a small made-up app, cut and sped up."
+# A picture of the README in the middle of the page, and the caption under it: its file, how much of the page's width it
+# takes where that is not all of it, its description and the caption.
+SHOWN = re.compile(
+    r'<p align="center"><img src="docs/images/(?P<file>[\w.-]+)"(?: width="(?P<wide>\d+%)")? alt="(?P<said>[^"]*)"></p>'
+    r'\n\n<p align="center"><em>(?P<caption>[^<]+)</em></p>\n'
+)
 
 # What each picture shows in the tool's own words, read from it as it was made. One of them renamed means the picture is
 # old: it is made again and these are read again, never changed alone.
@@ -56,9 +58,14 @@ SETTINGS = (
 )
 
 
+def shown(text: str) -> dict:
+    """Each picture by its file, as it stands on the page."""
+    return {found["file"]: found for found in SHOWN.finditer(text)}
+
+
 def pictures(text: str) -> dict:
     """Each picture's description by its file, for a reader who does not see it."""
-    return {found["file"]: found["said"] for form in (LEFT, MIDDLE) for found in form.finditer(text)}
+    return {file: found["said"] for file, found in shown(text).items()}
 
 
 class RecordingTests(unittest.TestCase):
@@ -67,10 +74,9 @@ class RecordingTests(unittest.TestCase):
         self.assertEqual(list(pictures(opening)), ["frame-loop.gif"])
 
     def test_it_stands_in_the_middle_with_its_caption(self):
-        middle = MIDDLE.search(README)
-        self.assertIsNotNone(middle)
-        self.assertEqual(middle["file"], "frame-loop.gif")
-        self.assertTrue(README[middle.end() :].startswith(f'\n\n<p align="center"><em>{CAPTION}</em></p>\n\n'))
+        found = shown(README)["frame-loop.gif"]
+        self.assertEqual(found["caption"], "A real session on a small made-up app, cut and sped up.")
+        self.assertIsNone(found["wide"])  # as wide as the page
 
     def test_a_reader_who_does_not_see_it_is_told_what_happens_in_it(self):
         told = pictures(README).get("frame-loop.gif", "")
@@ -91,6 +97,11 @@ class SettingsTests(unittest.TestCase):
         section = README.split("\n### Switch it on\n", 1)[1].split("\n---\n", 1)[0]
         self.assertIn("/frame-loop settings", section)
         self.assertEqual(list(pictures(section)), ["settings.png"])
+
+    def test_it_stands_smaller_in_the_middle_with_its_caption(self):
+        found = shown(README)["settings.png"]
+        self.assertEqual(found["wide"], "75%")  # its text is then about as large as what is typed in the recording
+        self.assertIn("The settings after the recipe for infrastructure.", found["caption"])
 
     def test_a_reader_who_does_not_see_it_is_told_what_it_lists(self):
         told = pictures(README).get("settings.png", "")
