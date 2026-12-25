@@ -32,7 +32,7 @@ def pulled(scene, path, edit):
 
 
 class ApprovalTests(unittest.TestCase):
-    def test_a_finished_plan_changed_after_it_is_read_is_not_retired(self):
+    def test_a_finished_plan_opened_after_it_is_read_is_not_retired_by_the_approval_written_beside_it(self):
         scene = Scene(self)
         old = "The old task is closed."
         closed = claim(
@@ -57,10 +57,10 @@ class ApprovalTests(unittest.TestCase):
         def finished_then_changed(seen):
             found = real(seen)
             held = json.loads(path.read_text("utf-8"))
-            held["claims"][0].pop("ground")
-            held["claims"][0].pop("whose")
-            held["claims"][0]["state"] = "open"
-            path.write_text(json.dumps(held, indent=1) + "\n", "utf-8")
+            if held["claims"][0].pop("ground", None):  # once: what is worked out again finds it open
+                held["claims"][0].pop("whose")
+                held["claims"][0]["state"] = "open"
+                path.write_text(json.dumps(held, indent=1) + "\n", "utf-8")
             return found
 
         out = io.StringIO()
@@ -71,8 +71,8 @@ class ApprovalTests(unittest.TestCase):
             mock.patch.object(command.sys, "stdout", out),
         ):
             code = command.approve(kept, [0], shown["shown"])
-        self.assertEqual(code, 1)
-        self.assertEqual(json.loads(out.getvalue())["said"], words.FRAME_MOVED)
+        answer = json.loads(out.getvalue())
+        self.assertEqual((code, answer["retired"]), (0, None), answer)
         self.assertIn(old, [row["words"] for row in claims.load(scene.project).frames[""]["claims"]])
 
     def test_a_claim_arriving_in_a_file_with_no_approval_here_is_never_read_as_the_persons(self):

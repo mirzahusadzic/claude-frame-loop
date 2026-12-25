@@ -42,7 +42,8 @@ class Refused(Exception):
 
 
 class _Moved(Exception):
-    """A record the finished plans were worked out from is another now, so they are worked out again."""
+    """A record the finished plans were worked out from is another now, so they are worked out again; its argument is
+    whether the frame itself is."""
 
 
 class Stale(Refused):
@@ -318,13 +319,14 @@ def tick(
     hold already there takes its place. A plan past the open ones is written beside as many as the person said yes to,
     `beside`. Which plans are finished, `finished_now` works out before the lock is taken, as that reads the whole
     history and a check beside it needs the lock meanwhile. Under the lock their records must stand as they did, or
-    they are worked out again, up to AGAIN times. Raises Refused, or machine.Locked before anything is written."""
+    they are worked out again, up to AGAIN times. Where the frame still moved, another hand changes a plan in it, and
+    that is the reason; else a check writes on. Raises Refused, or machine.Locked before anything is written."""
     from frameloop import watch  # it reads the machine's files, so it is reached only when asked
 
     def write() -> watch.Wrote:
         proposal, raw = _as_shown(where, ref, seen)
-        if finished_now is not None and _finished_by(where, project) != stood:
-            raise _Moved()
+        if stood is not None and (now := _finished_by(where, project)) != stood:
+            raise _Moved(now.get(claims.file_of("")) != stood.get(claims.file_of("")))
         if AMEND in proposal:  # its plan as the amend found it, or nothing: another plan's approval leaves it standing
             base = amend_base(claims.load(project).frames.get(""), proposal["plan"], approval.read(where).ticks)
             if base != proposal[AMEND]["base"]:
@@ -343,8 +345,10 @@ def tick(
         current, current_from = finished_now()
         try:
             return watch.hand(where, write, project, strict, journal=True)
-        except _Moved:
-            continue
+        except _Moved as moved:
+            frame_moved = moved.args[0]
+    if frame_moved:
+        raise Refused(words.FRAME_MOVED)
     raise machine.Locked()  # a check beside it writes on: the person's OK waits, as it does while the lock is held
 
 
