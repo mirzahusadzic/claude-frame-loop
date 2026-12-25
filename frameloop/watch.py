@@ -148,10 +148,18 @@ def files(where: Path, project: Path) -> dict:
 
 
 def look(
-    where: Path, project: Path, event: str, session: str, call: str = "", tool: str = "", agent: str = ""
+    where: Path,
+    project: Path,
+    event: str,
+    session: str,
+    call: str = "",
+    tool: str = "",
+    agent: str = "",
+    ended: float = 0,
 ) -> Looked:
     """What changed since the tool last looked, and how; the calls out kept, this one added or let go; the person's
-    own writes taken where the turn allows it; and an entry of this event appended. Raises machine.Locked."""
+    own writes taken where the turn allows it; and an entry of this event appended. `ended` is when the session's last
+    turn ended, where a prompt says so. Raises machine.Locked."""
     with machine._locked(where):
         held, changes = _opened(where, project, session, call, tool)
         plans = _active(project)
@@ -166,7 +174,7 @@ def look(
             changes += found
         took = _take(held, event, session)
         changes = [change for change in changes if change.kind != "hand" or _pending(held, change.name)]
-        changes = _calls(held, event, session, call, tool, changes, agent)
+        changes = _calls(held, event, session, call, tool, changes, agent, ended)
         held["files"] = now
         entry = {"by": "hook", "event": event, "session": session, "call": call, "at": time.time()}
         _append(held, {**entry, **({"took": took} if took else {})})
@@ -1085,9 +1093,12 @@ def _turn_start(held: dict, session: str) -> float:
     return float(begun[-1]) if begun else float(mine[0]) if mine else float("inf")
 
 
-def _calls(held: dict, event: str, session: str, call: str, tool: str, changes: list, agent: str = "") -> list:
+def _calls(
+    held: dict, event: str, session: str, call: str, tool: str, changes: list, agent: str = "", stopped: float = 0
+) -> list:
     """The calls out: each change found goes to every call out, to be told after it; a call begun is added, with
-    what was found as it began; a call ended is let go, and what was found while it was out is told with this."""
+    what was found as it began; a call ended is let go, and what was found while it was out is told with this. A turn
+    the person stopped, or ended by refusing a call, raises no Stop: `stopped` is when the last one ended."""
     _age(held)
     calls = held["calls"]
     if event == "Stop":  # a turn ends with none of its own calls in flight but an agent's: the rest were denied
@@ -1101,12 +1112,12 @@ def _calls(held: dict, event: str, session: str, call: str, tool: str, changes: 
                 for entry in held["chain"].values()
                 if entry.get("event") == "Stop" and entry.get("session") == session
             ),
-            default=None,
+            default=0,
         )
         held["calls"] = calls = {
             key: each
             for key, each in calls.items()
-            if not (each.get("session") == session and ended is not None and each["at"] < ended)
+            if not (each.get("session") == session and each["at"] < max(ended, stopped))
         }
     if event in ("PostToolUse", "PostToolUseFailure"):
         ended = calls.pop(call, None)

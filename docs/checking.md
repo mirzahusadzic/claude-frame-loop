@@ -473,8 +473,9 @@ The switch is written between calls, so what you type during one is kept until i
   itself once that has ended, and your transcript says so.
 - **An off for this session's own check** waits for nothing: the check stops where it is, and the switch is written
   then.
-- **How long it waits.** A call you stopped is let go as its turn ends or at your next message, and a background agent's
-  can hold it off for up to an hour. Closing the session lets a waiting answer go, but reloading plugins does not.
+- **How long it waits.** A call you refused or stopped is let go as its turn ends, or at your next message where it
+  ended the turn. A background agent's can hold it off for up to an hour.
+- **Closed or reloaded.** Closing the session drops an answer that waits, and reloading plugins keeps it.
 - **Your newest word counts.** Typed again meanwhile in the same project, in this window or another, the older answer is
   let go. An answer is written in the project you typed it in, and what you type in another leaves it as it is.
 - **A lock that cannot be opened** makes nothing wait: your answer is refused with «watch.lock cannot be opened for

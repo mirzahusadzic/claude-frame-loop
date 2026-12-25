@@ -36,6 +36,7 @@ proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("st
 running, beside = _Later("now"), _Later("beside")  # `now` is a snapshot's tree id here
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
+ENDED = "frame_loop_ended"  # set by the band on a prompt it passes on: when the session's last turn ended, in seconds
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
 STOP_SECONDS = 540  # what holds and the reviews may take at a turn's end, inside the Stop hook's 600 seconds
 # One marker of a shell call and what ends it: its verb and its name, in the shell's quotes or bare, where nothing in it
@@ -240,6 +241,7 @@ def _elsewhere(project: Path, event: dict) -> list[str]:
             _call(event) if out else "",
             _tool(event),
             _agent(event),
+            _ended(event),
         )
     except machine.Locked:
         return [words.elsewhere(str(project), words.locked(_tool(event)))]
@@ -315,7 +317,14 @@ def _look(where: Path, project: Path, event: dict) -> tuple[Optional[watch.Looke
     so."""
     try:
         looked = watch.look(
-            where, project, event.get("hook_event_name"), _session(event), _call(event), _tool(event), _agent(event)
+            where,
+            project,
+            event.get("hook_event_name"),
+            _session(event),
+            _call(event),
+            _tool(event),
+            _agent(event),
+            _ended(event),
         )
     except machine.Locked:
         return None, [words.locked(_tool(event))]
@@ -2735,6 +2744,12 @@ def _call(event: dict) -> str:
 
 def _session(event: dict) -> str:
     return str(event.get("session_id") or "")
+
+
+def _ended(event: dict) -> float:
+    """When the session's last turn ended, however it did, as the band says it with a prompt; 0 where it says none."""
+    given = event.get(ENDED)
+    return given if type(given) in (int, float) else 0
 
 
 def _agent(event: dict) -> str:

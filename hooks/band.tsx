@@ -62,6 +62,9 @@ const witnessed = atom({ plugin: 'frame-loop', key: 'witness' } as const, { line
 const blocks = atom({ plugin: 'frame-loop', key: 'blocks' } as const, {} as Record<string, string[]>)
 // The person's answers that wait to be written, kept by the host so a reload of the module takes them up again.
 const answers = atom({ plugin: 'frame-loop', key: 'answers' } as const, {} as Record<string, Answer>, { shape: 'answers-1' })
+// When the last main turn ended, by the band's clock, 0 where none has: a turn the person stopped, or ended by refusing a
+// call, raises no turn's end hook, so each prompt says it, and the hooks let go what that turn left.
+const turnEnded = atom({ plugin: 'frame-loop', key: 'turnEnded' } as const, 0)
 // The settings pane as the person has it open, their picks kept through a reload of this module.
 const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-5' })
 // The blocks this module placed, read by its render at once; and the module's load, so an id is never one placed
@@ -717,6 +720,7 @@ let prompts = 0 // every prompt of the session so far, the person's and the band
 let ended: Promise<void> = Promise.resolve() // settles as the check that runs ends
 let stoppedHere = false // the person's off stopped the check that runs: it has no way on
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
+const ENDED = 'frame_loop_ended' // as hooks.ENDED
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
 const tick = async ($: $) => {
   if (!(await here($))) return
@@ -998,7 +1002,8 @@ export const register: Register = on => {
   // The prompt of a change typed under a row: what it changes, told to the session alone, beside their words.
   on('classic.UserPromptSubmit', async ($, e, next) => {
     prompts += 1 // counted before it may wait for a check: a way on found meanwhile is then this prompt's to carry
-    const done = await next(e)
+    const at = await read($, turnEnded)
+    const done = await next(at ? ({ ...e, [ENDED]: at / 1000 } as typeof e) : e)
     const mine = pendingChange
     if (!mine || (e as { prompt?: unknown }).prompt !== mine.text) return done
     pendingChange = null
@@ -1066,6 +1071,10 @@ export const register: Register = on => {
   // A main turn ended: the picker their change closed opens again, on the same proposal where the session made no new
   // one, with their answers; and the line that told what they approved gives way to the band at rest.
   on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      const now = await $.clock.now()
+      await update($, turnEnded, () => now)
+    }
     const done = await next(e)
     if (e.agentId === undefined) await dispatch($, { type: 'turned' })
     if (e.agentId === undefined && reask) { // a prompt took the switch the person turned on: the header as `show` reads it now

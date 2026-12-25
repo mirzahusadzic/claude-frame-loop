@@ -98,7 +98,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
     order: [] as string[], looks: [] as (string | undefined)[], forged: [] as string[], check: given.check ?? 'on',
     lookArgs: [] as string[][], refused: 0, opened: [] as any[], closed: 0, up: false, placed: false, holding: true, narrow: given.narrow ?? false,
     paneChecks: 0,
-    stops: [] as Record<string, unknown>[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
+    stops: [] as Record<string, unknown>[], prompts: [] as Record<string, unknown>[], spawned: [] as { argv: readonly string[]; input?: string }[], logs: [] as string[], rows: [] as string[],
     next: undefined as Record<string, unknown> | undefined, // what the Python side builds from the ledger sent now
     refusing: given.refusing ?? '', // the sentence `propose` refuses with now, none where it keeps the ledger
     taken: given.check ?? 'on', // the switch as the last prompt's hook took it
@@ -286,7 +286,10 @@ const world = async ($: any, on: any, given: Given = {}) => {
   })
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
-  on('classic.UserPromptSubmit', () => ({})) // the prompt's hooks beneath the band
+  on('classic.UserPromptSubmit', (_: unknown, e: Record<string, unknown>) => { // the prompt's hooks beneath the band
+    seen.prompts.push(e)
+    return {}
+  })
   on('classic.Stop', (_: unknown, e: Record<string, unknown>) => { // the turn's end hook, beneath the band: it reads the copies as the band left them
     seen.order.push('Stop hook')
     seen.stops.push(e)
@@ -2558,6 +2561,24 @@ test('where no row can stand in a conversation, the block goes in a line a call,
 })
 
 const PROMPT = { hook_event_name: 'UserPromptSubmit', session_id: 's1', prompt: 'And the next thing?' }
+
+test('each prompt says when the last main turn ended, however it did, so a call it left is let go', async ($, on) => {
+  const { seen, clock } = await world($, on, { now: 1_700_000_000_000 })
+  const said = async () => {
+    await $.classic.UserPromptSubmit(PROMPT as any)
+    return seen.prompts.at(-1)?.frame_loop_ended
+  }
+  expect(await said()).toBeUndefined() // none has ended here yet
+  await clock.advance(5000)
+  await $.turn.complete({ ...ended, isAborted: true, reason: 'aborted' }) // stopped, or ended by a refused call
+  await clock.advance(3000)
+  expect(await said()).toBe(1_700_000_005)
+  await $.turn.complete({ ...ended, agentId: 'a1' }) // an agent's own turn, while the main one runs
+  expect(await said()).toBe(1_700_000_005) // sent in mid-turn: the turn before it ended then
+  await $.turn.complete(ended)
+  expect(await said()).toBe(1_700_000_008)
+  expect(seen.prompts.at(-1)?.prompt).toBe(PROMPT.prompt)
+})
 
 test('where a prompt came while the check ran, the band sends no way on of its own, and the person sees it', async ($, on) => {
   const gate = gated()

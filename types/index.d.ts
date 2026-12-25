@@ -168,7 +168,7 @@ declare module 'claude-code' {
     'frame-loop': {
       picker: Shaped<Picker>; live: string; witness: Shaped<Witness>; beat: number; asked: string; drafted: boolean; seat: Shaped<Seat>
       laid: Shaped<Laid>; fresh: boolean; approvedAsked: string; blocks: Record<string, string[]>; answers: Shaped<Record<string, Answer>>
-      settings: Shaped<Offer>
+      settings: Shaped<Offer>; turnEnded: number
     }
   }
 }
