@@ -11,7 +11,7 @@ from test_turn_without_prompt import row
 
 from frameloop import piece, work
 
-THIRD = "third"  # a session whose prompts are never kept
+THIRD = "s1-third"  # a session whose prompts are never kept
 KEPT = "def kept(notes):\n    return notes\n"
 FOUND = "def found(notes, word):\n    return [note for note in notes if word in note]\n"
 UNREAD = "unread"

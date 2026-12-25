@@ -37,6 +37,7 @@ running, beside = _Later("now"), _Later("beside")  # `now` is a snapshot's tree 
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
 ENDED = "frame_loop_ended"  # set by the band on a prompt it passes on: when the session's last turn ended, in seconds
+ROOT = "frame_loop_root"  # set by the band on each event but one before a call: the folder the session works in now
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
 STOP_SECONDS = 540  # what holds and the reviews may take at a turn's end, inside the Stop hook's 600 seconds
 # One marker of a shell call and what ends it: its verb and its name, in the shell's quotes or bare, where nothing in it
@@ -136,7 +137,7 @@ def _git_failed(event: dict, said: str) -> dict:
     """What an event answers where git could not read the project: to the person once while it stands, and again at a
     turn's end in which a step was done; to the session as it starts, and where a marker was lost to it. Nothing at a
     prompt or after it in a project frame-loop never kept anything for."""
-    name, top = event.get("hook_event_name"), work.nearest(Path(_named_folder() or str(event.get("cwd") or "")))
+    name, top = event.get("hook_event_name"), work.nearest(Path(_named_folder(event) or str(event.get("cwd") or "")))
     where = machine.folder(top) if top is not None else None
     if where is None or not where.is_dir():
         return _context(name, said) if name == "SessionStart" else {}
@@ -169,10 +170,11 @@ def answer(event: dict) -> dict:
         return _context(name, words.NO_GIT) if name == "SessionStart" else {}
     if project is not None and machine.held_by(project):
         return _context(name, words.MACHINE_INSIDE) if name == "SessionStart" else {}
-    # The session's project, wherever its shell has moved: the host's folder for it, as the band's calls take it, and
-    # else the one its start noted, where the watch still vouches for that note; the shell's own folder only after both.
-    # A start takes the host's too, as one after a cut comes with the shell wherever the turn before left it.
-    began = _host_project() or (machine.session_started(session) if name != "SessionStart" else None)
+    # The session's project, wherever its shell has moved: the folder the band or the host names for it, as the band's
+    # calls take it, and else the one its start noted, where the watch still vouches for that note; the shell's own
+    # folder only after them. A start takes the one named too, as one after a cut comes with the shell wherever the turn
+    # before left it.
+    began = _works_in(event) or (machine.session_started(session) if name != "SessionStart" else None)
     if began is not None and began != project:
         try:
             rooted = work.root(str(began))
@@ -242,6 +244,7 @@ def _elsewhere(project: Path, event: dict) -> list[str]:
             _tool(event),
             _agent(event),
             _ended(event),
+            away=True,
         )
     except machine.Locked:
         return [words.elsewhere(str(project), words.locked(_tool(event)))]
@@ -2702,7 +2705,7 @@ def _project_anyway(event) -> Optional[Path]:
     try:
         return work.root(str(event.get("cwd") or ""))
     except (work.GitFailed, work.GitMissing):
-        return work.nearest(Path(_named_folder() or str(event.get("cwd") or "")))
+        return work.nearest(Path(_named_folder(event) or str(event.get("cwd") or "")))
 
 
 def _note_broke(event, error: Exception) -> None:
@@ -2773,18 +2776,29 @@ def _agent(event: dict) -> str:
     return str(event.get("agent_id") or "")
 
 
-def _named_folder() -> Optional[str]:
-    """The session's folder as the host names it; none where it names none, or none whole."""
+def _works_in(event: dict) -> Optional[Path]:
+    """The project the session works in, as `_host_project` finds it; before a call, the one its last event went to,
+    as the host passes nothing on there of what the band adds."""
+    last = machine.session_projects(_session(event))[-1:] if event.get("hook_event_name") == "PreToolUse" else []
+    return next((each for each in last if each.is_dir()), None) or _host_project(event)
+
+
+def _named_folder(event: dict) -> Optional[str]:
+    """The session's folder: as the band says it with the event, since the host goes on naming the one the session began
+    in once it moved into a worktree; else as the host names it. None where neither names one, or none whole."""
+    said = event.get(ROOT)
+    if isinstance(said, str) and Path(said).is_absolute():
+        return said
     named = os.environ.get(HOST_PROJECT)
     return named if named and Path(named).is_absolute() else None
 
 
-def _host_project() -> Optional[Path]:
-    """The top of the repository the host names as the session's folder, as the band's calls run in it: so an event
-    goes to the project the session works in, never in silence to wherever its shell has moved, even where the watch
-    began again and vouches for no start. None where the host names no folder, or one in no repository, or one that
+def _host_project(event: dict) -> Optional[Path]:
+    """The top of the repository the band or the host names as the session's folder, as the band's calls run in it: so
+    an event goes to the project the session works in, never in silence to wherever its shell has moved, even where the
+    watch began again and vouches for no start. None where neither names a folder, or one in no repository, or one that
     holds its own machine folder."""
-    named = _named_folder()
+    named = _named_folder(event)
     if named is None:
         return None
     try:

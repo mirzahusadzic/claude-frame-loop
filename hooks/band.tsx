@@ -721,6 +721,10 @@ let ended: Promise<void> = Promise.resolve() // settles as the check that runs e
 let stoppedHere = false // the person's off stopped the check that runs: it has no way on
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
 const ENDED = 'frame_loop_ended' // as hooks.ENDED
+const ROOT = 'frame_loop_root' // as hooks.ROOT
+// An event as our own hooks get it, with the folder the session works in now: the host goes on naming the one it began
+// in once it moved into a worktree. Before a call the host passes nothing added on, so that event is left as it is.
+const rooted = async <E,>($: $, e: E): Promise<E> => ({ ...e, [ROOT]: await $.session.root() })
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
 const tick = async ($: $) => {
   if (!(await here($))) return
@@ -1003,7 +1007,8 @@ export const register: Register = on => {
   on('classic.UserPromptSubmit', async ($, e, next) => {
     prompts += 1 // counted before it may wait for a check: a way on found meanwhile is then this prompt's to carry
     const at = await read($, turnEnded)
-    const done = await next(at ? ({ ...e, [ENDED]: at / 1000 } as typeof e) : e)
+    const given = await rooted($, e)
+    const done = await next(at ? ({ ...given, [ENDED]: at / 1000 } as typeof e) : given)
     const mine = pendingChange
     if (!mine || (e as { prompt?: unknown }).prompt !== mine.text) return done
     pendingChange = null
@@ -1013,9 +1018,13 @@ export const register: Register = on => {
   // As a session starts and before each turn's end hook: the band looks first, so the hooks read the person's word.
   on('classic.SessionStart', async ($, e, next) => {
     if (await where($)) await looked($)
-    return next(e)
+    return next(await rooted($, e))
   }).catch(($, e, next) => next(e))
-  on('classic.Stop', async ($, e, next) => {
+  on('classic.PostToolUse', async ($, e, next) => next(await rooted($, e))).catch(($, e, next) => next(e))
+  on('classic.PostToolUseFailure', async ($, e, next) => next(await rooted($, e))).catch(($, e, next) => next(e))
+  on('classic.SessionEnd', async ($, e, next) => next(await rooted($, e))).catch(($, e, next) => next(e))
+  on('classic.Stop', async ($, stop, next) => {
+    const e = await rooted($, stop)
     if (!(await where($))) return next(e)
     await looked($)
     // every settings hook runs as before, our own answering at once; the check itself runs behind the prompt, never

@@ -62,6 +62,8 @@ More than one session can work in a project at once, and each keeps its own step
   your next message there.
 - **Another worktree inside the project,** as Claude Code makes one for an agent to work in, is no change of the
   project's. A submodule or any other repository inside is one each time its newest commit moves.
+- **A session that moves into a worktree** midway is checked there from then on, by the plan you approve there. A step
+  declared done right before the move is checked once the session is back.
 - **What it cannot tell apart.** A file you change while a call of the agent's runs counts as the agent's. So do your
   lines in a file its next call edits, and a file you delete beside it.
 - **Where you see that.** The marker's answer names each file it took in, so one that is not the step's shows there.

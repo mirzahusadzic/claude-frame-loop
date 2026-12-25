@@ -156,10 +156,12 @@ def look(
     tool: str = "",
     agent: str = "",
     ended: float = 0,
+    away: bool = False,
 ) -> Looked:
     """What changed since the tool last looked, and how; the calls out kept, this one added or let go; the person's
     own writes taken where the turn allows it; and an entry of this event appended. `ended` is when the session's last
-    turn ended, where a prompt says so. Raises machine.Locked."""
+    turn ended, where a prompt says so; `away` where the session is at work in another project by now, so it leaves its
+    turn here as one that ended does. Raises machine.Locked."""
     with machine._locked(where):
         held, changes = _opened(where, project, session, call, tool)
         plans = _active(project)
@@ -177,7 +179,7 @@ def look(
         changes = _calls(held, event, session, call, tool, changes, agent, ended)
         held["files"] = now
         entry = {"by": "hook", "event": event, "session": session, "call": call, "at": time.time()}
-        _append(held, {**entry, **({"took": took} if took else {})})
+        _append(held, {**entry, **({"took": took} if took else {}), **({"away": True} if away else {})})
         _write(where, held)
         return Looked(changes, trust_of(held), anchor_of(held))
 
@@ -547,20 +549,24 @@ def elsewhere(where: Path, session: str, tools) -> Optional[float]:
 
 
 def left(where: Path) -> set:
-    """The sessions that ended, by the newest entry of each."""
-    return {session for session, event in _newest(where).items() if event == "SessionEnd"}
+    """The sessions that ended, or went on in another project, by the newest entry of each."""
+    return {session for session, entry in _newest(where).items() if entry.get("away") or _over(entry)}
 
 
 def still_open(where: Path) -> set:
     """The sessions that have not ended, by the newest entry of each; one whose entries are all let go is none."""
-    return {session for session, event in _newest(where).items() if event != "SessionEnd"}
+    return {session for session, entry in _newest(where).items() if not _over(entry)}
+
+
+def _over(entry: dict) -> bool:
+    return entry.get("event") == "SessionEnd"
 
 
 def _newest(where: Path) -> dict:
-    """The event of the newest entry kept of each session."""
+    """The newest entry kept of each session."""
     held, how = _read(where)
     entries = [held["chain"][str(n)] for n in _numbers(held)] if how == "ok" else []
-    return {entry.get("session"): entry.get("event") for entry in entries}
+    return {entry.get("session"): entry for entry in entries}
 
 
 def started(where: Path, session: str) -> Optional[int]:

@@ -2562,6 +2562,36 @@ test('where no row can stand in a conversation, the block goes in a line a call,
 
 const PROMPT = { hook_event_name: 'UserPromptSubmit', session_id: 's1', prompt: 'And the next thing?' }
 
+test('each event our hooks get names the folder the session works in now, as the host names the one it began in', async ($, on) => {
+  let root = ROOT
+  const got: Record<string, unknown>[] = []
+  const keep = (_: unknown, e: Record<string, unknown>) => {
+    got.push(e)
+    return {}
+  }
+  on('classic.SessionStart', keep as any)
+  on('classic.PostToolUse', keep as any)
+  on('classic.PostToolUseFailure', keep as any)
+  on('classic.SessionEnd', keep as any)
+  const { seen } = await world($, on, { root: () => root })
+  const named = async () => {
+    got.length = 0
+    const call = { session_id: 's1', tool_name: 'EnterWorktree', tool_use_id: 'c1', tool_input: {} }
+    await $.classic.SessionStart({ hook_event_name: 'SessionStart', session_id: 's1', source: 'startup' } as any)
+    await $.classic.PostToolUse({ ...call, hook_event_name: 'PostToolUse', tool_response: {} } as any)
+    await $.classic.PostToolUseFailure({ ...call, hook_event_name: 'PostToolUseFailure', error: 'No.' } as any)
+    await $.classic.UserPromptSubmit(PROMPT as any)
+    await $.classic.Stop(STOP as any)
+    await pause(30)
+    const check = JSON.parse(seen.spawned.at(-1)?.input ?? '{}') // the check itself, run as the band's child
+    await $.classic.SessionEnd({ hook_event_name: 'SessionEnd', session_id: 's1', reason: 'other' } as any)
+    return [...got, seen.prompts.at(-1), seen.stops.at(-1), check].map(e => e?.frame_loop_root)
+  }
+  expect(await named()).toEqual(Array(7).fill(ROOT))
+  root = `${ROOT}/.claude/worktrees/side` // moved there midway
+  expect(await named()).toEqual(Array(7).fill(root))
+})
+
 test('each prompt says when the last main turn ended, however it did, so a call it left is let go', async ($, on) => {
   const { seen, clock } = await world($, on, { now: 1_700_000_000_000 })
   const said = async () => {

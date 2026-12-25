@@ -268,13 +268,13 @@ class VouchedSessionTests(unittest.TestCase):
     def test_the_hosts_folder_is_taken_only_where_it_is_a_repository_git_can_answer_for(self):
         scene = Scene(self)
         with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(scene.project)}):
-            self.assertEqual(hooks._host_project(), scene.project)
+            self.assertEqual(hooks._host_project({}), scene.project)
             with mock.patch.object(work, "root", side_effect=work.GitMissing()):
-                self.assertIsNone(hooks._host_project())  # no git to ask
+                self.assertIsNone(hooks._host_project({}))  # no git to ask
             with mock.patch.object(machine, "held_by", return_value=True):
-                self.assertIsNone(hooks._host_project())  # a repository that holds its own machine folder
+                self.assertIsNone(hooks._host_project({}))  # a repository that holds its own machine folder
         with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": "shop"}):
-            self.assertIsNone(hooks._host_project())  # no absolute folder
+            self.assertIsNone(hooks._host_project({}))  # no absolute folder
 
     def test_with_no_host_folder_in_a_repository_the_start_and_then_the_shell_decide_as_before(self):
         for named in ("", "a folder in no repository"):

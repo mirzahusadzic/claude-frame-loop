@@ -157,7 +157,11 @@ These keep [your ticks and your switch](docs/trust.md#n29) and [your word put ba
 - **Another project's calls.** A session is watched in each project it worked in, but a call it begins elsewhere is out
   here only where its shell stands here or it names this project's folder or machine folder (`hooks._touches`). Else a
   long command there would keep the person's OK waiting here.
-- **A call let go.** A call whose later hook never comes is let go as its turn ends, or an agent's at its session's next prompt or after `watch.CALL_SECONDS` (`watch.AGENTS`).
+- **A session that moved.** The host goes on naming the folder a session began in once it entered a worktree, so the
+  band names the one it works in now with each event it passes on (`band.tsx`'s `rooted`, `hooks.ROOT`). Before a call
+  the host passes nothing added on, so that event goes where the session's last one went (`hooks._works_in`).
+- **A call let go.** A call whose later hook never comes is let go as its turn ends, or an agent's at its session's next
+  prompt or after `watch.CALL_SECONDS` (`watch.AGENTS`).
 - **A turn with no turn's end hook.** One the person stopped, or ended by refusing a call, raises none, so the band says with each prompt when the last main turn ended (`hooks.ENDED`), and the calls begun before that go (`watch._calls`). One sent while a turn runs carries the end of the turn before it, and lets none of its calls go.
 - **The word.** The band keeps the text of `approved.json` and the switch under `word:<folder>` in the host's store, as `approve` answers it, and the switch's half alone as `switch` does (`band.tsx`'s `keepSwitch`). It looks as a session starts, at each prompt, before each turn's end hook, as each main turn completes, and right before an approval is written, so no other hand's change goes into the word with it.
 - **A look** waits for any write of the band's own under way (`band.tsx`'s `inTurn`), then puts back each copy that differs from the word, never the watch's record, and tells which (`words.restored`). The record heals only through a hook's recorded hand, the band's look, or an anchor the watch can still check.
@@ -413,7 +417,8 @@ These keep [two sessions' steps apart](docs/working.md#which-piece-the-work-is-f
 - **A call still out** of the other session, found by `watch.elsewhere` as the turn ends, counts its change so far as that session's too (`beside._so_far`).
 - **Changed before any of them began.** Where others are at work as this turn began, what changed since the last turn's end and before the first prompt still open is no session's, so whichever ends first tells it (`piece._unattended`). Left to the others, each would leave it to the next, and a file the person changed by hand would never be told.
 - **A turn that ended inside this one** has settled its lines: each it left a piece, and that still stands, stays that piece's (`piece._ended_since`, `piece._settled`), so no done is undone by the turn that ends after it.
-- **A session that ended** with its turn unfinished (`watch.left`) tells nothing more, so the next turn's end of another tells its files (`Parted.left`).
+- **A session that ended** with its turn unfinished, or went on in another project (`watch.left`), tells nothing more
+  here, so the next turn's end of another tells its files (`Parted.left`).
 - **A turn with no prompt kept** leaves a `stray` row at its first change, whatever it carries (`hooks._strayed`), so its end knows where it began. What others at work had changed before that is theirs (`piece._found_at`).
 - **A step in another's hands,** as the newest marker that names it is another session's still open, holds no turn open here, or two would mend it at once (`hooks._in_others_hands`). One this turn's own change opened again does, and so does any once that session has ended or the watch keeps no entry of it (`watch.still_open`).
 
@@ -903,7 +908,7 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `watch.json` | Each event's entry, the files' states, the calls out, what counts as the person's, the newest approval's number, the digests of the last `watch.ROWS` log rows, and of the bytes each write of the tool's own left, a hook's in a record it decides by or the person's hand in an answer of theirs, and of an older release's readings. |
 | `watch.lock`, `commands.lock`, `mark.lock`, `reading.lock` | The watch's lock, held through a write; the commands', held while a turn's end runs commands and commits its turn; the mark's, held while any snapshot is committed and the head written; and the reading's, held while it reviews. Never deleted. |
 | `writer/` | Where a review's call runs, empty, so every hook stands aside there. |
-| `~/.frame/loop/claude/sessions/<session id>.json` | The last `machine.SESSION_PROJECTS` projects a session worked in, latest last, and under `started` the one its last start was in. Every event of the session, a start after a cut too, takes the repository of the host's `CLAUDE_PROJECT_DIR`, which no shell moves and the band's calls run in (`hooks._host_project`); where the host names none, a start takes its shell's folder and a later event `started`, only where the bytes in a project's watch are the file's own (`machine._session_held`). |
+| `~/.frame/loop/claude/sessions/<session id>.json` | The last `machine.SESSION_PROJECTS` projects a session worked in, latest last, and under `started` the one its last start was in. Every event of the session, a start after a cut too, takes the repository of the folder the band names with it, else of the host's `CLAUDE_PROJECT_DIR`, which no shell moves (`hooks._host_project`); where neither names one, a start takes its shell's folder and a later event `started`, only where the bytes in a project's watch are the file's own (`machine._session_held`). |
 | `drafts/<session id>.json`, `drafts/<session id>-amend.json`, in the host's data folder | The session's last ledger's fields, with the request and the prompt's digest, for `propose`, and its last amend; never deleted. |
 | The host's store | `word:<folder>`, the person's word; `kept-digests:<folder>`, read once to take the word from the copies. |
 

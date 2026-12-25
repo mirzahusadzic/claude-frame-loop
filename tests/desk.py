@@ -8,6 +8,8 @@ import re
 
 from reviewed import FINDS, KEEPS, ends, planned, states
 
+from frameloop import machine
+
 FIRST, SECOND = "s1", "s1-other"  # the sessions
 PASSED = "fulfilled"
 CHANGED = re.compile(r"\[\d+\] [+-]")  # a line a review is given as added or taken out
@@ -15,6 +17,8 @@ CHANGED = re.compile(r"\[\d+\] [+-]")  # a line a review is given as added or ta
 
 class Desk:
     def __init__(self, test, sessions=(SECOND, FIRST), **more):
+        for kept in machine._session_file(FIRST).parent.glob(f"{FIRST}*.json"):
+            kept.unlink()  # the sessions are new ones, as each has an id of its own, and worked in no desk before
         self.scene, self.calls = planned(test, **more), 0
         self.scene.hook("SessionEnd", reason="other")  # the one that approved the plan
         for session in sessions:
