@@ -227,13 +227,12 @@ class FootprintTests(unittest.TestCase):
     def test_nothing_is_told_of_pieces_where_there_is_none_or_no_change(self):
         rows = Scene(self)  # no frame, so no piece
         held = chain(rows)
-        self.assertEqual(pieces.told(rows.project, rows.where, claims.load(rows.project), held, ["a.py"]), [])
+        self.assertEqual(pieces.moved(rows.project, rows.where, claims.load(rows.project), held, ["a.py"]), ([], []))
         scene, _ = approved(self)
-        self.assertEqual(pieces.told(scene.project, scene.where, claims.load(scene.project), chain(scene), []), [])
-        self.assertEqual(
-            pieces.told(scene.project, scene.where, claims.load(scene.project), work.Chain([], False, False), ["a.py"]),
-            [],
-        )
+        tree = claims.load(scene.project)
+        self.assertEqual(pieces.moved(scene.project, scene.where, tree, chain(scene), []), ([], []))
+        nothing = work.Chain([], False, False)
+        self.assertEqual(pieces.moved(scene.project, scene.where, tree, nothing, ["a.py"]), ([], []))
 
 
 CALLS = itertools.count()
