@@ -861,7 +861,7 @@ in this project alone
 reviewer
 thinks
 left to the model
-save
+save {n} change{s}
 frame-loop · picker: open in a pane of its own
 frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message
 frame-loop · picker: waits behind proposal

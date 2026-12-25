@@ -142,10 +142,10 @@ export type Answer = { to: string; at: number; root: string; folder: string }
 // may be told to think, and whether its calls can be held to an amount of money; `same`, the choice a lens has beside
 // them, to go with the plan's rows; `at`, how a model and its effort read; `often`, the words for how often one is
 // asked; `limits`, what a lens's own reviewer may be held to, and `limited`, their row's name; each lens of `lenses`,
-// `scope` the plan's rows, the first; `of`, the tab shown, a lens whose reviewer the lists pick or `recipes`; why Save was refused; the `list` that
-// is open, by its row, '' for none, with its `page`, and the `row` whose list was the last one open, where the keys go
-// back; and the `place` it was opened in, where Save writes though the session has moved since, none in one a reload of
-// the module found from before.
+// `scope` the plan's rows, the first; `of`, the tab shown, a lens whose reviewer the lists pick or `recipes`; why Save was
+// refused; the `list` that is open, by its row, '' for none, with its `page`, and the `row` whose list was the last one
+// open, where the keys go back; and the `place` it was opened in, where Save writes though the session has moved since,
+// none in one a reload of the module found from before.
 export type Choice = { model: string; who: string; costs: string; said: string; efforts: string[]; priced: boolean }
 // One limit, by the name the verb takes: what it is of, the words for none, and each amount to pick, alone and in a line.
 export type Limit = { name: string; asked: string; none: string; offers: { value: string; said: string; whole: string }[] }

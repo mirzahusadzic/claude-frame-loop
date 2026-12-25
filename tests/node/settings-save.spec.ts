@@ -1,0 +1,103 @@
+// The tab of the recipes, each recipe in columns with who reviews each lens under them, and Save, which is there only
+// once something changed and says how much. Plain data: no host.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import type { Ran } from '../../hooks/band/frameloop'
+import { LABELS } from '../../hooks/band/labels'
+import { picked, pressed, refusedOf, savedOf, saves, settingsOf, settingsRows, settingsScreen } from '../../hooks/band/settings'
+import type { Offer } from '../../types'
+
+const ROUTED = 'openrouter/made-up/large'
+const AS_SCOPE = 'as Scope'
+const choice = (model: string, costs: string) => ({ model, who: model, costs, said: `${model} · ${costs}`, efforts: ['low', 'medium'], priced: true })
+const lens = (name: string, reviewer: unknown, who: string) => ({ name, asks: 'what it asks', reviewer, who, said: `frame-loop: reviewer · ${who}` })
+const RECIPES = [
+  { name: 'plain', said: 'plain · one reviews all', needs: '', sets: [{ name: 'scope', model: ROUTED, effort: 'low' }] },
+  { name: 'apart', said: 'set apart · one reviews, and another looks once at failures, with limits', needs: '',
+    sets: [{ name: 'scope', model: 'opus', effort: 'medium' }, { name: 'failures', model: ROUTED, effort: 'low', once: true, reads: 16 }] },
+  { name: 'lacks', said: 'lacks · no Made-up at the router', needs: 'no Made-up at the router', sets: [] },
+]
+const answer = (more: object = {}): Ran => ({ exitCode: 0, stderr: '', stdout: JSON.stringify({
+  said: 'frame-loop: reviewer · opus at medium', router: null, at: '{model} at {effort}', choices: [choice('opus', 'code to A'), choice(ROUTED, 'code to B')],
+  same: { model: 'scope', who: AS_SCOPE, costs: 'no call of its own', said: `${AS_SCOPE} · no call of its own`, efforts: [] },
+  often: { asked: 'asked', every: 'every revision', once: 'once per step' }, limited: 'limits', recipe: 'recipes', recipes: RECIPES,
+  limits: [{ name: 'reads', asked: 'tokens in', none: 'no limit', offers: [{ value: '16', said: '16', whole: 'at most 16' }] }],
+  lenses: [lens('scope', { model: 'opus', effort: 'medium' }, 'opus at medium'), lens('security', 'scope', AS_SCOPE), lens('failures', 'scope', AS_SCOPE)], ...more }) })
+const opened = (more: object = {}) => settingsOf(answer(more))!
+const recipes = (s = opened()) => pressed(s, { of: 'recipes' })
+const lines = (s: Offer, width = 100, rows = 60) => settingsScreen(s, width, rows).lines
+const at = (s: Offer, key: string, width = 100, rows = 60) => lines(s, width, rows).find(l => l.key === key)
+const saved = (s: Offer) => at(s, 'save')?.text
+
+test('the recipes stand in columns, each by its name and what it does, and what one lacks', () => {
+  const drawn = lines(recipes()).filter(l => l.key.startsWith('recipe-')).map(l => l.text)
+  assert.deepEqual(drawn, [
+    '    plain       one reviews all',
+    '    set apart   one reviews, and another looks once at failures, with limits',
+    '    lacks       no Made-up at the router',
+  ])
+})
+
+test('what a recipe does goes on under itself in a narrow pane, never under the names', () => {
+  const said = at(recipes(), 'recipe-apart', 44)!.text.split('\n')
+  assert.ok(said.length > 1 && said.every(x => x.length < 44), said.join('\n'))
+  assert.ok(said.slice(1).every(x => /^ {16}\S/.test(x)), said.join('\n'))
+})
+
+test('under the recipes stands who reviews each lens, in the same columns', () => {
+  const s = recipes()
+  assert.deepEqual(['scope', 'security', 'failures'].map(name => at(s, `who-${name}`)?.text), [
+    '    Scope       opus at medium', '    Security    as Scope', '    Failures    as Scope',
+  ])
+  const keys = lines(s).map(l => l.key)
+  assert.ok(keys.indexOf('who-scope') > keys.indexOf('recipe-lacks'))
+  assert.ok(lines(s).filter(l => l.key.startsWith('who-')).every(l => !l.to)) // told, not picked
+  for (const tab of ['scope', 'failures']) assert.ok(!lines(pressed(s, { of: tab })).some(l => l.key.startsWith('who-')))
+})
+
+test('a recipe filled in shows beside each lens who would review it, until Save', () => {
+  const s = pressed(recipes(), { recipe: 'apart' })
+  assert.equal(at(s, 'who-scope')?.text, '    Scope       opus at medium') // as it was
+  assert.equal(at(s, 'who-failures')?.text, `    Failures    as Scope → ${ROUTED} at low · once per step · at most 16`)
+  const narrow = at(s, 'who-failures', 44)!.text.split('\n')
+  assert.ok(narrow.length > 1 && narrow.slice(1).every(x => /^ {16}\S/.test(x)), narrow.join('\n'))
+  const mine = pressed(pressed(s, { of: 'security' }), { model: 'opus' })
+  assert.equal(at(recipes(mine), 'who-security')?.text, '    Security    as Scope → opus') // a pick of their own too
+})
+
+test('Save is there only once something changed, in every tab, and says how much', () => {
+  const s = opened()
+  for (const tab of ['scope', 'security', 'failures', 'recipes']) assert.equal(saved(pressed(s, { of: tab })), undefined, tab)
+  assert.deepEqual(saves(s), [])
+  const one = picked(s, { effort: 'low' })
+  assert.equal(saved(one), 'save 1 change')
+  const two = pressed(pressed(one, { of: 'security' }), { model: ROUTED })
+  assert.deepEqual(['scope', 'security', 'failures', 'recipes'].map(of => saved(pressed(two, { of }))), Array(4).fill('save 2 changes'))
+  assert.deepEqual(saves(two), [{ of: '', to: 'opus low' }, { of: 'security', to: ROUTED }])
+  assert.equal(saved(picked(pressed(two, { of: 'scope' }), { effort: 'medium' })), 'save 1 change') // one put back is none
+  assert.equal(saved(pressed(recipes(), { recipe: 'plain' })), 'save 1 change')
+})
+
+test('what is written is no change any more, so a Save refused midway counts the others', () => {
+  const s = pressed(pressed(picked(opened(), { effort: 'low' }), { of: 'security' }), { model: ROUTED })
+  const held = refusedOf(savedOf(s, '', 'opus low'), 'frame-loop: reviewer · refused · lock held')
+  assert.equal(saved(held), 'save 1 change')
+  assert.equal(at(held, 'refused')?.text, 'reviewer · refused · lock held')
+})
+
+test('a recipe whose reviewer is not there says why under the list, and leaves nothing to save', () => {
+  const s = pressed(recipes(), { recipe: 'lacks' })
+  assert.deepEqual([at(s, 'refused')?.text, saved(s)], ['lacks · no Made-up at the router', undefined])
+})
+
+test('a short pane gives up its blank lines, then who reviews each lens, then pages the recipes, and keeps Save', () => {
+  const s = pressed(recipes(), { recipe: 'apart' })
+  const keys = (rows: number) => lines(s, 100, rows).map(l => l.key)
+  assert.ok(keys(60).some(key => key.startsWith('blank-')))
+  assert.ok(!keys(9).some(key => key.startsWith('blank-')) && keys(9).includes('who-scope'))
+  assert.ok(!keys(8).some(key => key.startsWith('who-')) && keys(8).includes('recipe-lacks'))
+  assert.ok(keys(5).includes('more') && keys(5).includes('recipe-apart')) // the page of the one filled in
+  for (const rows of [60, 9, 8, 5]) assert.deepEqual([keys(rows)[0], ...keys(rows).filter(key => !key.startsWith('blank-')).slice(-2)], ['tabs', 'save', 'keys'])
+  assert.ok(!lines(s, 60, settingsRows(s, 60)).some(l => l.key === 'more'))
+})

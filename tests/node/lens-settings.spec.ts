@@ -68,9 +68,8 @@ test('each pick waits for Save, which writes every one of them', () => {
   assert.deepEqual(saves(refused), [{ of: 'security', to: `${ROUTED} high` }]) // what is written is not written again
 })
 
-test('with nothing changed Save gives the lens shown as it stands', () => {
-  assert.deepEqual(saves(opened()), [{ of: '', to: 'opus medium' }])
-  assert.deepEqual(saves(picked(opened(), { of: 'failures' })), [{ of: 'failures', to: 'session' }])
+test('with nothing changed there is nothing to save, whichever lens is shown', () => {
+  assert.deepEqual([saves(opened()), saves(picked(opened(), { of: 'failures' }))], [[], []])
 })
 
 test('a reviewer no longer offered stays as it is and leaves the others to pick', () => {
@@ -137,7 +136,7 @@ test('how often is offered neither for Scope nor for a lens that goes with it', 
 test('a lens asked once opens so, and is every revision again at a pick', () => {
   const asked = lens('failures', { model: null, effort: null }, 'this session’s own model · once per step')
   const s = picked(opened({ often: OFTEN, lenses: [lens('scope', 'opus', 'opus'), { ...asked, once: true }] }), { of: 'failures' })
-  assert.deepEqual([on(s, 'often'), saves(s)], ['once', [{ of: 'failures', to: 'session once' }]])
+  assert.deepEqual([on(s, 'often'), saves(s)], ['once', []])
   assert.deepEqual(saves(picked(s, { often: 'every' })), [{ of: 'failures', to: 'session' }])
 })
 
@@ -177,6 +176,6 @@ test('a limit set before opens so, and one of money stays where the router tells
   const choices = [choice('opus'), choice(ROUTED)]
   const s = picked(opened({ ...PRICED, choices, lenses: [lens('scope', 'opus', 'opus'), asked] }), { of: 'failures' })
   assert.deepEqual(lists(s), [['tokens in', '16000'], ['tokens out', '-'], ['money for a plan', '5']])
-  assert.deepEqual(saves(s), [{ of: 'failures', to: `${ROUTED} reads 16000 usd 5` }])
+  assert.deepEqual(saves(s), [])
   assert.deepEqual(saves(picked(s, { often: 'once' })), [{ of: 'failures', to: `${ROUTED} once reads 16000 usd 5` }])
 })

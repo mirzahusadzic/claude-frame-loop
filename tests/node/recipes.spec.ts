@@ -64,7 +64,7 @@ test('one whose reviewer is not there says so, and changes nothing', () => {
 
 test('the pane lists the recipes with what each does, and none where the answer holds none', () => {
   const s = opened()
-  assert.deepEqual(recipesOf(s).flatMap(g => g.rows).map(r => r.text), [PLAIN.said, APART.said, LACKS.said])
+  assert.deepEqual(recipesOf(s).flatMap(g => g.rows).map(r => `${r.lead?.trim()} · ${r.text}`), [PLAIN.said, APART.said, LACKS.said])
   assert.equal(filledIn(s), undefined) // who reviews now is no recipe's
   assert.ok(!settingsScreen(opened({ recipes: undefined })).lines[0]?.text.includes('Recipes'))
 })

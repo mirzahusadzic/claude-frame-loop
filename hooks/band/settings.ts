@@ -4,7 +4,7 @@
 import type { Choice, Limit, Look, Offer, Place, Recipe } from '../../types'
 import { cells, padTo } from './cells'
 import { list, obj, parsed, str, type Ran } from './frameloop'
-import { LABELS } from './labels'
+import { forms, LABELS } from './labels'
 import { answered } from './line'
 import { nameOf, shown, wrap } from './view'
 
@@ -24,9 +24,9 @@ const NOBODY: Choice = { model: '', who: '', costs: '', said: '', efforts: [], p
 export type Press = Pick | { list: string } | { page: number } | { save: true }
 export const UNASKED: Offer = { router: '', at: '', same: NOBODY, often: {}, limits: [], limited: '', recipe: '', recipes: [], choices: [], lenses: [], of: SCOPE, refused: '', list: '', page: AT_PICK, row: '' }
 // What a list offers, under a head where it has more than one kind of thing; a row of the pane with such a list under
-// it, by what it is of and what is picked; a tab of the bar, by the digit that opens it; and a line as drawn, one that
+// it, by what it is of and what is picked; a `lead` before what is offered, a column of its own; a tab of the bar, by the digit that opens it; and a line as drawn, one that
 // can be pressed saying what for, and the bar holding its tabs.
-export type Group = { head: string; rows: { key: string; text: string; on: boolean; to: Pick }[] }
+export type Group = { head: string; rows: { key: string; lead?: string; text: string; on: boolean; to: Pick }[] }
 export type Row = { key: string; label: string; value: string; groups: Group[] }
 export type Tab = { name: string; hotkey: string; label: string; lit: boolean }
 export type Line = { key: string; text: string; tone?: 'dim' | 'warning'; to?: Press; tabs?: Tab[] }
@@ -139,13 +139,10 @@ export const listed = (s: Offer, list: string): Offer => (s.list === list ? s : 
 export const pressed = (s: Offer, to: Press): Offer =>
   'list' in to ? listed(s, to.list === s.list ? '' : to.list) : 'page' in to ? { ...s, page: to.page } : 'save' in to ? s : picked(s, to)
 
-// What Save gives the person's own hand, a lens each, '' for the plan's rows: each reviewer they changed, or where they
-// changed none the one shown, so Save still says who reviews; none where nothing is picked.
-export const saves = (s: Offer): { of: string; to: string }[] => {
-  const all = s.lenses.filter(l => l.model).map(l => ({ l, to: wordsOf(s, l) }))
-  const changed = all.filter(({ l, to }) => to !== l.was)
-  return (changed.length ? changed : all.filter(({ l }) => l.name === s.of)).map(({ l, to }) => ({ of: l.name === SCOPE ? '' : l.name, to }))
-}
+// What Save gives the person's own hand, a lens each, '' for the plan's rows: each reviewer they changed, none where
+// they changed nothing.
+export const saves = (s: Offer): { of: string; to: string }[] =>
+  s.lenses.filter(l => l.model && wordsOf(s, l) !== l.was).map(l => ({ of: l.name === SCOPE ? '' : l.name, to: wordsOf(s, l) }))
 // One written: it is no change of theirs any more, so a Save after a refusal writes the others alone.
 export const savedOf = (s: Offer, of: string, to: string): Offer =>
   ({ ...s, lenses: s.lenses.map(l => (l.name === (of || SCOPE) ? { ...l, was: to } : l)) })
@@ -181,16 +178,36 @@ const rowsOf = (s: Offer): Row[] => {
   ]
   return rows.filter(r => r.groups.some(g => g.rows.length)).map(r => ({ ...r, label: shown(r.label), value: shown(r.value) }))
 }
-// What the tab of the recipes offers: each, the one the picks are now shown.
+// A name as a column, as wide as the widest of those beside it.
+const column = (name: string, wide: number): string => `${name}${padTo(name, wide)}   `
+const halves = (r: Recipe): string[] => shown(r.said).split(/ · (.*)/s) // its name, and what it does
+// How wide the names on the tab of the recipes are, theirs and the lenses' under them.
+const namesOf = (s: Offer): number => Math.max(...[...s.lenses.map(nameOf), ...s.recipes.map(r => halves(r)[0]!)].map(cells))
+// What the tab of the recipes offers: each by its name and what it does, the one the picks are now shown.
 export const recipesOf = (s: Offer): Group[] => {
   const on = s.recipes.find(r => !r.needs && same(s, filled(s, r)))
-  return [{ head: '', rows: s.recipes.map(r => ({ key: `recipe-${r.name}`, text: shown(r.said), on: r === on, to: { recipe: r.name } })) }]
+  const wide = namesOf(s)
+  return [{ head: '', rows: s.recipes.map(r => {
+    const [name, does] = halves(r)
+    return { key: `recipe-${r.name}`, lead: column(name!, wide), text: does ?? '', on: r === on, to: { recipe: r.name } }
+  }) }]
+}
+// Who reviews a lens now, and beside that who was picked in their place, until Save.
+const whoOf = (s: Offer, l: Look): string => {
+  const who = offered({ ...s, of: l.name }, l.model)?.who ?? ''
+  const hard = l.effort === LEFT ? who : s.at.replace('{model}', () => who).replace('{effort}', () => l.effort)
+  const held = limitsOf(s, l).map(each => each.offers.find(o => o.value === l.limits[each.name])?.whole)
+  const pick = [hard, ownOf(l) && l.often === ONCE ? s.often[ONCE] : '', ...held].filter(Boolean).join(' · ')
+  return [l.who, ...(l.model && wordsOf(s, l) !== l.was ? [pick] : [])].map(shown).join(LABELS.down)
 }
 
 // How many rows a line takes in a pane `width` cells wide, wrapped as the host wraps it.
 const tall = (lines: Line[], width: number): number =>
   lines.flatMap(l => l.text.split('\n')).reduce((n, x) => n + wrap(x, Math.max(1, width - 1)).length, 0)
-const offeredLine = (r: Group['rows'][number]): Line => ({ key: r.key, text: `${LIST_IN}${r.on ? LABELS.cursor : ' '} ${r.text}`, to: r.to })
+// What is said after a lead, going on under itself where the pane is too narrow for it.
+const hung = (lead: string, said: string, width: number): string => `${lead}${wrap(said, width - cells(lead) - 1).join(`\n${' '.repeat(cells(lead))}`)}`
+const offeredLine = (r: Group['rows'][number], width: number): Line =>
+  ({ key: r.key, text: hung(`${LIST_IN}${r.on ? LABELS.cursor : ' '} ${r.lead ?? ''}`, r.text, width), to: r.to })
 // An open list in pages of at most `room` rows, one at least of what it offers in each, the head of a kind again on
 // each page it goes on to.
 const pagesOf = (groups: Group[], width: number, room: number): Line[][] => {
@@ -199,8 +216,9 @@ const pagesOf = (groups: Group[], width: number, room: number): Line[][] => {
     const head: Line[] = g.head ? [{ key: `head-${n}`, text: g.head, tone: 'dim' }] : []
     for (const [k, r] of g.rows.entries()) {
       const page = pages.at(-1)!
-      const more = [...(k ? [] : head), offeredLine(r)]
-      if (page.some(l => l.to) && tall([...page, ...more], width) > room) pages.push([...head, offeredLine(r)])
+      const line = offeredLine(r, width)
+      const more = [...(k ? [] : head), line]
+      if (page.some(l => l.to) && tall([...page, ...more], width) > room) pages.push([...head, line])
       else page.push(...more)
     }
   }
@@ -247,11 +265,8 @@ export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity) => {
   const has = rowsOf(s)
   const open = has.find(r => r.key === s.list)
   const label = Math.max(0, ...has.map(r => cells(r.label)))
-  const lineOf = (r: Row): Line => {
-    const lead = `${r.label}${padTo(r.label, label)}   `
-    const value = `${r.value}${r.value ? ' ' : ''}${r === open ? LABELS.folds : LABELS.unfolds}`
-    return { key: r.key, text: `${lead}${wrap(value, width - cells(lead) - 1).join(`\n${' '.repeat(cells(lead))}`)}`, to: { list: r.key } }
-  }
+  const lineOf = (r: Row): Line =>
+    ({ key: r.key, text: hung(column(r.label, label), `${r.value}${r.value ? ' ' : ''}${r === open ? LABELS.folds : LABELS.unfolds}`, width), to: { list: r.key } })
   const text = (key: string, said: string, tone?: Line['tone']): Line[] => (said ? [{ key, text: said, tone }] : [])
   const tabs = tabsOf(s).length
   const bar = tabs > 1 ? [barOf(s, width)] : [] // no bar of one
@@ -259,7 +274,9 @@ export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity) => {
   const router = text('router', shown(s.router), 'warning')
   const digits = tabs > 1 ? [[groups.replace('{n}', `${tabs}`), groupsMeans]] : []
   const keys = text('keys', [...digits, [tab, next], [enter, change], [esc, close]].map(key => key.join(' ')).join(' · '), 'dim')
-  const save: Line[] = [...text('refused', shown(answered(s.refused)), 'warning'), ...(saves(s).length ? [{ key: 'save', text: LABELS.save, to: { save: true as const } }] : [])]
+  const changed = saves(s).length
+  const save: Line[] = [...text('refused', shown(answered(s.refused)), 'warning'),
+    ...(changed ? [{ key: 'save', text: forms(LABELS.save)[changed === 1 ? 0 : 1].replace('{n}', `${changed}`), to: { save: true as const } }] : [])]
   const laid = (...parts: Line[][]): Line[] | undefined => {
     const apart = parts.filter(part => part.length).flatMap((part, n) => [...(n ? [{ key: `blank-${n}`, text: ' ' }] : []), ...part])
     return [apart, parts.flat()].find(lines => tall(lines, width) <= rows)
@@ -271,7 +288,9 @@ export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity) => {
   }
   if (!mine) {
     const list = recipesOf(s)
-    const lines = laid(bar, router, pagesOf(list, width, Infinity)[0]!, save, keys) ?? paged([...bar, ...router], list, [...save, ...keys])
+    const who = s.lenses.map((l): Line => ({ key: `who-${l.name}`, text: hung(`${LIST_IN}  ${column(nameOf(l), namesOf(s))}`, whoOf(s, l), width) }))
+    const each = pagesOf(list, width, Infinity)[0]!
+    const lines = laid(bar, router, each, who, save, keys) ?? laid(bar, router, each, save, keys) ?? paged([...bar, ...router], list, [...save, ...keys])
     return { rows: has, first: firstOf(list, lines), lines }
   }
   if (open) {

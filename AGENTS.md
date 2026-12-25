@@ -617,7 +617,7 @@ These keep [the recipes](docs/setup.md#recipes): arrangements of who reviews tha
 
 - **By family.** `recipes.RECIPES` names a model of the router's by its family, and the newest the router serves is taken (`recipes.offered`), so no recipe names a model that is gone.
 - **Where one is not served,** the recipe says which and gives nothing to fill in, so none is taken in part.
-- **On screen alone.** `settings.ts` fills in each check a recipe says, gives every other lens back to Scope's reviewer, and leaves the writing to Save.
+- **On screen alone.** `settings.ts` fills in each check a recipe says, gives every other lens back to Scope's reviewer, and leaves the writing to Save. Under the recipes stands who reviews each lens, and beside that who would (`settings.whoOf`).
 
 #### What a turn's end tells of the lenses
 
@@ -827,7 +827,7 @@ These keep [the picker and its keys](docs/proposing.md#the-picker) and [a change
 
 - **The settings pane** is a pane of its own beside the picker's, by `/frame-loop settings` and the person's hand alone (`band.tsx`'s `settingsOpen`). Pure functions hold it (`settings.ts`), and its title says it is for this project alone.
 - **A tab for each lens** and one for the recipes, each on its digit, drawn as the picker's groups are (`settings.barOf`, `band.tsx`'s `barOf`). The bar stands first in every state, however short the pane, since a digit acts only while its Button is drawn, and a lens with a reviewer of its own bears a mark.
-- **Nothing before Save.** Opening it asks the verb `reviewer` with no words, and a pick changes the pane alone. Only Save gives the verb an answer, once for each lens changed, or for the one shown where none was (`settings.saves`).
+- **Nothing before Save.** Opening it asks the verb `reviewer` with no words, and a pick changes the pane alone. Only Save gives the verb an answer, once for each lens changed, and it is drawn only while something is, with how much (`settings.saves`).
 - **Saved where it was opened.** The pane keeps the project it was opened in (`Offer`'s `place`), and Save writes there though the session has moved to another since. The transcript then names that project (`band.tsx`'s `inProject`).
 - **Every list its own,** a Button a row, opened under the row it belongs to (`settings.rowsOf`), since the host's own takes every key while the ring is on it and shows about nine rows at any height. While one is open nothing stands under it but the keys.
 - **Esc in a list** closes it alone, as `settingsFolded` opens the pane again to take the keys back (`ui.close`), and a pick or another tab closes it too. A pick in the limits leaves theirs open, as they are three in one list.

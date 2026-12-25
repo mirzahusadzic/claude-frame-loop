@@ -1367,7 +1367,7 @@ test('/frame-loop settings opens a pane of who reviews and who could, and only S
   const { ui, drawn } = await settingsPane($)
   const first = await drawn()
   expect(first.text).not.toContain(said_) // the title and the reviewer's row say it
-  expect(first.lines).toEqual(['model', 'effort', CHOICES[0]?.costs, 'save', KEYS])
+  expect(first.lines).toEqual(['model', 'effort', CHOICES[0]?.costs, KEYS]) // nothing changed, nothing to save
   expect([first.parts.model, first.parts.effort].map(flat)).toEqual([`${LABELS.reviewer}   opus ${LABELS.unfolds}`, `${LABELS.thinks}     medium ${LABELS.unfolds}`])
   await pickModel(ui, 'openrouter/made-up/large')
   await pickIn(ui, 'effort', 'high')
@@ -1375,7 +1375,7 @@ test('/frame-loop settings opens a pane of who reviews and who could, and only S
   const then = await drawn()
   expect(then.lines).toEqual(['model', 'effort', CHOICES[2]?.costs, 'save', KEYS])
   expect([then.parts.model, then.parts.effort].map(flat)).toEqual([`${LABELS.reviewer}   openrouter/made-up/large ${LABELS.unfolds}`, `${LABELS.thinks}     high ${LABELS.unfolds}`])
-  expect(chosen(seen)).toEqual([]) // who reviews is as it was
+  expect([flat(then.parts.save), chosen(seen)]).toEqual(['save 1 change', []]) // who reviews is as it was
   await ui.press({ key: 'save' })
   await clock.settle()
   expect(chosen(seen)).toEqual([['openrouter/made-up/large', 'high']])
