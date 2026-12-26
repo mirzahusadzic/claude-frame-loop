@@ -26,19 +26,22 @@ SHOWN = re.compile(
 # old: it is made again and these are read again, never changed alone.
 TABS = ["Decide", "Work", "Found", "Checks", "Lenses"]
 LENSES = {
-    "scope": "does it do what your plan says",
-    "security": "can it harm, or leak user data",
-    "concurrency": "can two things at once break it",
-    "failures": "old data, or stopping halfway",
-    "documents": "the lenses read changed documents too",
+    "scope": "Reviews each change against the plan you approved",
+    "security": "Looks for unauthorized access and exposed secrets or personal data",
+    "concurrency": "Looks for simultaneous operations that interfere with each other",
+    "failures": "Looks for data loss caused by errors, interruptions or upgrades",
+    "documents": "Lets the lenses read changed documents as well",
 }
 RECORDED = (
     "pick",
+    "I'd build",
     "To answer",
     "Review",
     "Yes",
     "OK, build it",
+    "only the lenses read documents · accuracy not yet measured",
     "model call{s} for each finished step",
+    "up to {n} for the plan, with one review per step and no retries",
     "reviewing {n} of {total}",
     "{passed} of {total} {tasks} passed",
     "nothing found in this change",
