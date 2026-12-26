@@ -43,7 +43,7 @@ class UnrulyWaitingTests(unittest.TestCase):
         self.assertEqual(code, 0, said)
         told = scene.ended()
         failed = words.unapproved_work(1, [ident])
-        self.assertIn(failed, told.splitlines()[1:])
+        self.assertIn(failed, told.splitlines())
         self.assertEqual(unmade(told), [])
         code, line = by_hand(scene, "line", scene.session)
         self.assertEqual(code, 0, line)

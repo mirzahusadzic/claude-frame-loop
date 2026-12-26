@@ -65,7 +65,7 @@ class WaitingTests(unittest.TestCase):
             self.assertEqual(command.main(["propose", str(file)]), 0)
         ident = json.loads(out.getvalue())["id"]
         self.looked(ident)
-        self.assertIn(words.unapproved_work(1, [ident]), self.scene.ended().splitlines()[1:])
+        self.assertIn(words.unapproved_work(1, [ident]), self.scene.ended().splitlines())
 
     def test_a_proposal_is_kept_where_git_cannot_show_the_work_and_its_wait_counts_every_change(self):
         self.kept_with_no_work_noted(mock.patch.object(work, "snapshot", side_effect=work.GitFailed()))
@@ -88,7 +88,7 @@ class WaitingTests(unittest.TestCase):
         second = self.scene.propose(plan())["id"]
         self.looked(first, second)
         told = self.scene.ended()
-        self.assertIn(words.unapproved_work(1, [first, second]), told.splitlines()[1:])
+        self.assertIn(words.unapproved_work(1, [first, second]), told.splitlines())
         self.assertEqual(self.line()["unapproved"]["files"], 1)
 
     def test_a_proposal_kept_in_an_earlier_turn_counts_a_change_in_this_one(self):
@@ -100,7 +100,7 @@ class WaitingTests(unittest.TestCase):
         self.scene.write("jot.py", "print('notes')\n")
         self.looked(ident)
         told = self.scene.ended()
-        self.assertIn(words.unapproved_work(1, [ident]), told.splitlines()[1:])
+        self.assertIn(words.unapproved_work(1, [ident]), told.splitlines())
         self.assertEqual(self.line()["unapproved"]["files"], 1)
 
     def test_a_proposal_whose_tree_is_gone_counts_the_change_as_before(self):
@@ -122,7 +122,7 @@ class WaitingTests(unittest.TestCase):
 
         told = self.turn(build, "4")
         failed = words.unapproved_work(2, ["4"])
-        self.assertIn(failed, told.splitlines()[1:])
+        self.assertIn(failed, told.splitlines())
         self.assertEqual(unmade(told), [])
         line = self.line()
         self.assertEqual(line["alert"], failed)  # the band's alert is the same line
@@ -137,7 +137,7 @@ class WaitingTests(unittest.TestCase):
         self.scene.write("search.py", "print('search')\n")
         self.looked("4")
         told = self.scene.ended()
-        self.assertIn(words.unapproved_work(2, ["4"]), told.splitlines()[1:])  # both files since it waited
+        self.assertIn(words.unapproved_work(2, ["4"]), told.splitlines())  # both files since it waited
         self.looked()  # approved, or closed by the person: the picker holds none
         self.scene.hook("UserPromptSubmit", prompt="Thanks.")
         self.assertIsNone(self.line()["unapproved"])
