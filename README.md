@@ -11,7 +11,7 @@
 
 A Claude Code plugin that holds what you asked for against what was built.
 
-<p align="center"><img src="docs/images/frame-loop.gif" alt="A recording of one plan, from the request to the checked work. Someone asks Claude to let them share a note by a link that stops working after a day and can be turned off. A plan opens beside the prompt, with five tabs: Decide, Work, Found, Checks and Lenses. They look at the work, the checks and the lenses, tick Security and Concurrency, say yes to three tasks and one question, and press OK. Claude builds it. The review says that all three tasks passed, and the concurrency lens found two faults: requests that overlap can lose a new note, or bring back a link that was turned off. Claude mends both, and the next review finds nothing."></p>
+<p align="center"><img src="docs/images/frame-loop.gif" alt="A recording of one plan, from the request to the checked work. Someone asks Claude to let them share a note by a link that stops working after a day and can be turned off. A plan opens beside the prompt, with five tabs: Decide, Work, Found, Checks and Lenses. They look at the work, the checks and the lenses, tick Security and Concurrency, say yes to the three tasks, and press OK. Claude builds it. The review says that all three tasks passed, and the concurrency lens found two faults: requests that overlap can lose a new note, or bring back a link that was turned off. Claude mends both, and the next review finds nothing."></p>
 
 <p align="center"><em>A real session on a small made-up app, cut and sped up.</em></p>
 
@@ -108,7 +108,7 @@ and leave your subscription's usage alone ([how, and what still counts](docs/set
 under Scope. With a router, a [recipe](docs/setup.md#recipes) from the last tab fills in every tab for you, and nothing
 changes until you press Save.
 
-<p align="center"><img src="docs/images/settings.gif" alt="A recording of the settings, tab by tab. Scope is reviewed by Opus at medium effort, and Security, Concurrency and Failures share its reviewer. The tab Recipes lists five, and the one for infrastructure is picked. Scope then goes to a model of the person's router, and Concurrency and Failures to Opus, once per step. The lists of how often a lens reviews, and of its limits, open in turn. Last, three changes are saved, and each reviewer is named with who gets the code."></p>
+<p align="center"><img src="docs/images/settings.gif" alt="A recording of the settings, tab by tab. Scope is reviewed by Opus at medium effort, and Security, Concurrency and Failures share its reviewer. The tab Recipes lists five, and the one for infrastructure is picked. Scope then goes to a model of the person's router, and Concurrency and Failures to Opus, once per step. The lists of how often a lens reviews, and of its limits, open in turn. Last, three changes are saved, and the new reviewers are named."></p>
 
 <p align="center"><em>Every tab of the settings, with a router, and the recipe for infrastructure.</em></p>
 

@@ -32,13 +32,24 @@ LENSES = {
     "failures": "Looks for data loss caused by errors, interruptions or upgrades",
     "documents": "Lets the lenses read changed documents as well",
 }
-RECORDED = (
-    "pick",
+PICKER = (  # what the look of the picker is known by
+    "lenses · ",
     "I'd build",
+    "Check",
     "To answer",
     "Review",
     "Yes",
     "OK, build it",
+    " · {n} left to answer",
+    "same as Scope",
+    "enter",
+    "change",
+    "tabs",
+    "help",
+    "esc",
+    "close",
+)
+RECORDED = (
     "only the lenses read documents · accuracy not yet measured",
     "model call{s} for each finished step",
     "up to {n} for the plan, with one review per step and no retries",
@@ -78,6 +89,9 @@ SETTINGS = (
     "esc",
     "close",
 )
+# The backgrounds of the open tab and of the row at the cursor, by the band's name for each, as the pictures show them:
+# a dark terminal of 256 colours.
+GROUNDS = {"TAB": ("selectionBg", (0, 95, 135)), "ROW": ("userMessageBackground", (48, 48, 48))}
 
 
 def shown(text: str) -> dict:
@@ -146,6 +160,31 @@ class SettingsTests(unittest.TestCase):
         self.assertGreater(held.count(b"\x21\xf9\x04"), 20)
         self.assertIn(b"NETSCAPE2.0", held)
         self.assertLess(len(held), SETTINGS_BYTES)
+
+
+def colours(name: str) -> list:
+    """The colours a recording is drawn in, by the one table that all its pictures share."""
+    held = (IMAGES / name).read_bytes()
+    table = held[13 : 13 + 3 * (2 << (held[10] & 7))]
+    return [tuple(table[at : at + 3]) for at in range(0, len(table), 3)]
+
+
+class NewLookTests(unittest.TestCase):
+    def test_both_are_drawn_with_the_backgrounds_of_the_tab_and_of_the_row(self):
+        band = (ROOT / "hooks" / "band.tsx").read_text("utf-8")
+        for name, (said, colour) in GROUNDS.items():
+            self.assertIn(f"\nconst {name} = '{said}'\n", band)
+            for picture in ("frame-loop.gif", "settings.gif"):
+                with self.subTest(picture=picture, background=name):
+                    self.assertLess(min(math.dist(colour, drawn) for drawn in colours(picture)), 2)
+
+    def test_the_picker_still_says_what_the_first_one_shows(self):
+        said = set((ROOT / "docs" / "told.md").read_text("utf-8").splitlines())
+        self.assertEqual([each for each in PICKER if each not in said], [])
+
+    def test_the_description_tells_what_is_answered_in_it(self):
+        told = pictures(README)["frame-loop.gif"]
+        self.assertIn("say yes to the three tasks, and press OK", told)
 
 
 class IconTests(unittest.TestCase):
