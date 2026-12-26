@@ -40,8 +40,10 @@ BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, 
 # agents that run on.
 ENDED = "frame_loop_ended"
 RUNNING = "frame_loop_running"
+AUTOMATIC = "frame_loop_automatic"  # set by the band on a prompt nobody sent by hand, as a background task's ending
 ROOT = "frame_loop_root"  # set by the band on each event but one before a call: the folder the session works in now
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
+REPAIRS = 2  # how often a turn's end may send the agent back for one message of the person's, over all causes
 STOP_SECONDS = 540  # what holds and the reviews may take at a turn's end, inside the Stop hook's 600 seconds
 # One marker of a shell call and what ends it: its verb and its name, in the shell's quotes or bare, where nothing in it
 # makes the shell run more, or read or write a file; a comment before or after it runs nothing.
@@ -497,7 +499,7 @@ def prompt(event: dict, project: Path) -> tuple:
         where,
         project,
         event,
-        lambda late: {"event": "prompt", "session": session, **(begins or {}), **_asked(event)},
+        lambda late: {"event": "prompt", "session": session, **(begins or {}), **_asked(event), **_by_itself(event)},
     )
     out = _context("UserPromptSubmit", words.landed(told_since)) if told_since else {}
     out = _told_too(out, "UserPromptSubmit", [*lines, *late])
@@ -790,6 +792,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     took = running.Spent(0, 0, 0)  # what the reviews spent: nothing where none ran
     unapproved = AS_WAS  # work done while the band's picker holds a proposal, none of it approved
     acted = False  # the turn changed the work, declared a piece or missed a row owed to it: only such a turn holds open
+    worked, sent = False, _sent(where, session)  # whether it changed the work, and how often it was sent back before
     aways: list = []  # the lines for work no piece was declared for, where any
     unplanned = None  # the files outside the plan as this turn's end leaves them, which its row keeps for the next
     unlinked: list = []  # of those, each changed while a task of the plan stood open: its line kept with the event
@@ -799,6 +802,10 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     heading = None  # in a plan, the block's head alone, which an alert told for the first time stands under
     ended = False  # the row that says where this turn's end began is logged: a new turn's rows after it are its own
     recorded = False  # its snapshot is in the history: until then the turn has not ended, so what it did is still due
+
+    def sends_back(seen: Optional[Seen]) -> list:  # what holds the turn open, as things stand now
+        return _sends_back(seen, block, done_checks, acted, where, session, event, sent, worked)
+
     try:
         held = work.chain(project, where)
         rows, asked = _recorded(where), getattr(_began(held, session), "commit", None)
@@ -1027,6 +1034,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
         # to it that it read now and that did not pass, or a path rule it broke; a carry is no act, said now or left
         # standing, or every turn after it would hold the next one open again
         acted = bool(set(ours) - theirs or finished or rules_broke or _owed_miss(rows, session, block, seen))
+        worked = bool(set(ours) - theirs)
         undeclared = _undeclared(seen, ours, mine, finished, strayed, theirs)
         prior = [path for path in prior if path not in theirs] if _pieced(seen) and not _all_apart(seen) else []
         since = next((n for n in range(len(rows), 0, -1) if rows[n - 1].get("tree") == base), len(rows))
@@ -1085,7 +1093,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             # with no plan to show, that the work changed is no news to the person: its line only where it says more
             lead = [own] if checks or spend else []
             person = "\n".join([*lead, *read, *moved, *whole, *written, *failing, *_fresh(faults, told_before)])
-            held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
+            held_open = bool(sends_back(seen))
             if block["rows"] or _pieced(seen):  # in a plan, a turn's end that changed the work: one line a task
                 ran = {check[1] for check in checks}
                 touched = _touched(seen, {*addresses, *again, *judge}, block["rows"], reopened, block.get("parts"), ran)
@@ -1153,7 +1161,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             person = "\n".join(
                 [*([words.still([*routine, *spend])] if routine or spend else []), *read, *written, *fresh]
             )
-            held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
+            held_open = bool(sends_back(seen))
             if block["rows"] or _pieced(seen):  # in a plan: the tasks a piece done again touched, no work changed
                 words_ran = {check[1] for check in checks}
                 touched = _touched(seen, {*addresses, *again, *judge}, block["rows"], [], block.get("parts"), words_ran)
@@ -1194,7 +1202,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             return "\n".join(filter(None, [said if person is None else person, *extra]))
 
         def row(late: list[str]) -> dict:  # `aside`: told to this session at its next prompt, never to the person
-            held = not person_stopped() and _holds_open(seen, block, done_checks, acted, where, session, event)
+            back = [] if person_stopped() else sends_back(seen)
             kept = owed if owed is not None else [list(key) for key in sorted(steps.owed_of(_recorded(where)))]
             waited = (
                 {"proposals": unapproved["proposals"], "paths": unapproved["paths"]}
@@ -1215,7 +1223,8 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                     if unplanned or stood
                     else {}
                 ),
-                **({"way": text_of(late)} if held else {}),  # the way on, told with the next prompt where it waited
+                # the way on, told with the next prompt where it waited, and what it is sent back for
+                **({"way": text_of(late), "sent": back} if back else {}),
                 **({"ended": True} if ended else {}),  # where it began is logged before it: no turn starts here
                 **({} if recorded else {machine.UNKEPT: True}),  # its turn goes on, by the history and the log alike
             }
@@ -1247,7 +1256,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
     )
     alert = shown["said"] if isinstance(shown, dict) and unapproved.get("new") else alert  # the failure comes first
     out = {"systemMessage": text} if text else {}
-    if not person_stopped() and _holds_open(seen, block, done_checks, acted, where, session, event):
+    if not person_stopped() and sends_back(seen):
         # the host shows a block's reason to the person, and every field beside it too: the reason is their block,
         # which the session reads as well, and how to settle each state it was told as it started
         out = {"decision": "block", "reason": text}
@@ -1844,17 +1853,47 @@ def _task_state(seen: Seen, tension: str, under: list, carried: bool) -> tuple:
     return "open", None if carried else words.BLOCK_NO_PIECE  # from an older frame or one made by hand
 
 
-def _holds_open(
-    seen: Optional[Seen], block: dict, done_checks: list, acted: bool, where: Path, session: str, event: dict
-) -> bool:
-    """Whether this turn's end holds the turn open: once a turn, only a turn that changed the work, declared a piece
-    or missed a row owed to it, never while the person's picker holds a proposal, which may settle it, and where the
-    recoil finds what to settle."""
-    if not acted or event.get("stop_hook_active") or watch.waiting(where, session):
-        return False
-    if _goes_on(_recorded(where), session):  # a turn the way on started is held once, as the host holds a turn once
-        return False
-    return _recoil(seen, block, frozenset(check[4] for check in done_checks if check[2] != "held"))
+def _sends_back(
+    seen: Optional[Seen],
+    block: dict,
+    done_checks: list,
+    acted: bool,
+    where: Path,
+    session: str,
+    event: dict,
+    sent: list,
+    worked: bool,
+) -> list:
+    """What this turn's end sends the agent back for, none where it holds nothing open: only a turn that changed the
+    work, declared a piece or missed a row owed to it sends any, never while the person's picker holds a proposal,
+    which may settle it. It is sent back REPAIRS times for a message of theirs (`sent`, `_sent`): again only where the
+    turn before changed the work, or something else is wrong now, and once alone for what a lens finds."""
+    if not acted or len(sent) >= REPAIRS or watch.waiting(where, session):
+        return []
+    if event.get("stop_hook_active") and not sent:  # another's hook sent it on, or a row was lost: never without end
+        return []
+    causes = _recoil(seen, block, frozenset(check[4] for check in done_checks if check[2] != "held"))
+    before = [cause for row in sent for cause in row.get("sent") or []]
+    if any(cause[0] == LENS for cause in before):
+        causes = [cause for cause in causes if cause[0] != LENS]
+    return causes if worked or not sent or causes != sent[-1].get("sent") else []
+
+
+def _sent(where: Path, session: str) -> list[dict]:
+    """The turn's ends that sent the session's agent back since the person's newest own message, the oldest first.
+    Neither a message the band marked as nobody's, nor the way on it sent itself, begins a new count. A turn's end
+    counts though the watch could not record its row, so a lock not had never has one sent back without end."""
+    known, found, way = watch.recorded(where), [], None
+    for row in machine.tail(where):
+        if row.get("session") != session:
+            continue
+        ours = claims.digest("row", row) in known
+        if row.get("event") == "turn" and isinstance(row.get("way"), str):
+            found.append(row if ours else {})  # counted, and what it was sent back for not taken from another hand
+            way = ledger.asked_digest(ledger.folded(row["way"].rpartition("\n")[2]))
+        elif row.get("event") == "prompt" and not row.get("automatic") and ours:
+            found = found if way is not None and row.get("asked") == way else []
+    return found
 
 
 def _in_others_hands(seen: Seen, session: str) -> set:
@@ -1882,35 +1921,21 @@ def _owed_miss(rows: list, session: str, block: dict, seen: Optional[Seen]) -> b
     )
 
 
-def _goes_on(rows: list, session: str) -> bool:
-    """Whether the session's newest prompt is the way on of the turn held before it, whose last line the band sent as
-    its own message: that turn's end holds nothing more, whatever the band could mark on it, so no turn of the session
-    is held twice in a row by the same block."""
-    prompts = [n for n, row in enumerate(rows) if row.get("event") == "prompt" and row.get("session") == session]
-    if not prompts:
-        return False
-    ways = [
-        row["way"]
-        for row in rows[: prompts[-1]]
-        if row.get("event") == "turn" and row.get("session") == session and isinstance(row.get("way"), str)
-    ]
-    asked = rows[prompts[-1]].get("asked")
-    return bool(ways) and asked == ledger.asked_digest(ledger.folded(ways[-1].rpartition("\n")[2]))
+LENS = "lens"  # the kind of cause a lens's finding is, among those a turn's end sends the agent back for
 
 
-def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) -> bool:
-    """Whether a turn's end in a root of pieces holds the turn open, for the worker to settle what its block lists: what
-    a lens found now, which fails nothing, a path rule broken in this turn, a row of a step reviewed now that did not
-    pass, a step opened again, failed, unchecked or not passed at its last review where it holds a task open, an extra
-    the person kept whose own command failed in this turn, or a contract that did not hold. A step not reviewed holds
-    nothing, nor does one carried and not yet declared done: a step spans turns, and a turn may end to wait. With the
-    check off, nothing a review said holds it open: only a path rule broken in this turn, and a step, an extra or a
-    contract whose command did not hold in it, by the keys in `failed`. A no under tasks the person closed alone holds
-    nothing, nor does a step in another session's hands (`_in_others_hands`)."""
+def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) -> list:
+    """What a turn's end in a root of pieces holds the turn open for, for the worker to settle, each as its kind and the
+    words it is about: what a lens found now, which fails nothing, a path rule broken in this turn, a row of a step
+    reviewed now that did not pass, a step opened again, failed, unchecked or not passed at its last review where it
+    holds a task open, an extra the person kept whose own command failed in this turn, or a contract that did not hold.
+    A step not reviewed holds nothing, nor does one carried and not yet declared done: a step spans turns, and a turn
+    may end to wait. With the check off, nothing a review said holds it open: only a path rule broken in this turn, and
+    a step, an extra or a contract whose command did not hold in it, by the keys in `failed`. A no under tasks the
+    person closed alone holds nothing, nor does a step in another session's hands (`_in_others_hands`)."""
     if seen is None or not _pieced(seen):
-        return False
-    if _found(block) or block.get("ruled"):
-        return True
+        return []
+    found = {(LENS, step) for step in _found(block)} | {("rule", str(key)) for key in block.get("ruled") or ()}
     frame, others = seen.tree.frames[""], block.get("others", ())
     reach, rows = ledger.reach(frame), {claim["words"]: claim for claim in frame["claims"]}
     tasks = {
@@ -1926,7 +1951,7 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
                 tasks[ident] for ident in sorted(reach.get(labels.get(part, {}).get("id"), set())) if ident in tasks
             ]
             if got in steps.MISSED and not (above and all(each["state"] != "open" for each in above)):
-                return True
+                found.add((got, part))
     past = {said for said, *_ in block["rows"]} | set(others)
     failing = {hold.get("piece") for hold in frame["holds"] if claims.hold_tick("", hold) in failed}
     # an extra the person kept is a numbered row of its own, no task above it: its command failed now sends it back
@@ -1944,12 +1969,12 @@ def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) 
         left = state and (state[0] in ("failed", "reopened", *steps.MISSED) or unchecked)
         extra_failed = state and state[0] == "failed" and row["words"] in extras
         if (extra_failed or (left and above)) and row["predicts"] != "open":
-            return True
+            found.add((state[0], row["words"]))
     for place, thing, _ in hold.pacts(seen.tree, seen.sets):  # a contract that did not hold: the pieces across it open
         sides = _crossed(seen.lasts.get(claims.hold_tick(place, thing), {}))
         if sides and (seen.on or claims.hold_tick(place, thing) in failed):
-            return True
-    return False
+            found.add(("contract", thing["words"]))
+    return [list(cause) for cause in sorted(found)]  # as the turn's row keeps them
 
 
 def _commands_wrote(project: Path, where: Path, now: str, owners: Optional[dict]) -> tuple:
@@ -2651,6 +2676,11 @@ def _asked(event: dict) -> dict:
     they sent (`ledger.standing`); nothing where the prompt is not text."""
     said = event.get("prompt")
     return {"asked": ledger.asked_digest(ledger.folded(said))} if isinstance(said, str) and said.strip() else {}
+
+
+def _by_itself(event: dict) -> dict:
+    """The mark of a message nobody sent by hand, as the band names it: it begins no new count of repairs."""
+    return {"automatic": True} if event.get(AUTOMATIC) else {}
 
 
 def prompts(where: Path, current: bool = True) -> set:

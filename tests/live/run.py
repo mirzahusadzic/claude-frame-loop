@@ -94,6 +94,9 @@ def missing(desk: Desk, case: dict) -> list:
     """What a case expects and its screen lacks, or shows against it."""
     said = parts(desk.screen(), desk.asked)
     lacks = [f"not there: {want}" for want in case.get("see", ()) if not any(flat(want) in each for each in said)]
+    for words, times in case.get("times", {}).items():  # as often as the case says, no more and no less
+        shown = max(part.count(flat(words)) for part in said)
+        lacks += [f"there {shown} times: {words}"] if shown != times else []
     return lacks + [f"there: {each}" for each in case.get("not", ()) if any(flat(each) in part for part in said)]
 
 
@@ -127,7 +130,8 @@ def steps_of(desk: Desk, said: list) -> list:
             found.append(("Write", {"file_path": str(path), "content": step["text"]}))
         else:
             marker = [f": frame-loop {verb} {desk.handle(step[verb])}" for verb in ("carries", "done") if verb in step]
-            found.append(("Bash", {"command": "\n".join(marker) or step["run"], "description": "Work on it"}))
+            called = {"command": "\n".join(marker) or step["run"], "description": "Work on it"}
+            found.append(("Bash", {**called, **({"run_in_background": True} if step.get("behind") else {})}))
     return found
 
 
@@ -360,6 +364,7 @@ def listed() -> int:
                 {
                     **row,
                     "not": case.get("not", []),
+                    "times": case.get("times", {}),
                     "size": [width, height],
                     "theme": walk.get("start", {}).get("theme", "dark"),
                 }

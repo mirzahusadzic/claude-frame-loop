@@ -1,5 +1,5 @@
 """No workflow holds the person or the session in a loop. A turn holds open only for what it did itself, a carry left
-standing from before being no act; a turn the way on started is held no more, even where the band could not mark it;
+standing from before being no act; the turns the way on started are held once more at most (`test_two_repairs`);
 the person's prompt waits for the work to be committed and never for a reader; and a change to tests alone leaves a
 piece where its done left it, its commands run again and nothing read."""
 
@@ -15,7 +15,7 @@ from unittest import mock
 
 from test_judged import RISKY, P, done_turn, handle_for, tasked
 
-from frameloop import claims, hold, hooks, ledger, machine, steps, words
+from frameloop import claims, hold, hooks, machine, steps, words
 
 RUN = Path(__file__).resolve().parent.parent / "hooks" / "run.sh"  # a hook as the host starts it, its own process
 RAN = "The list tests pass."  # P's command, as the block names it
@@ -93,31 +93,15 @@ class StandingCarryTests(unittest.TestCase):
 
 
 class WayOnTests(unittest.TestCase):
-    """The way on, whose last line the band sends as its own message, starts a turn the host does not mark: its end
-    holds nothing."""
+    """The way on, whose last line the band sends as its own message, starts a turn that is no new message of the
+    person's: however often it comes, the turns after it are sent back once more at most."""
 
     def test_the_last_line_of_a_held_turns_block_is_what_the_band_sends(self):
         self.assertEqual(opened(self)[2].rpartition("\n")[2], words.BLOCK_GOES_ON)
 
-    def test_the_turn_the_way_on_started_holds_nothing_though_it_changed_the_work(self):
-        scene, _, _ = opened(self)
-        self.assertFalse(held(said_in(scene, None, moved(scene, 2), prompt=words.BLOCK_GOES_ON)))
-
     def test_the_persons_own_prompt_after_a_held_turn_is_held_again_where_the_turn_acts(self):
         scene, _, _ = opened(self)
         self.assertTrue(held(said_in(scene, None, moved(scene, 2), prompt="Fix it.")))
-
-    def test_a_way_on_sent_after_a_turn_that_held_nothing_is_held_once_too(self):
-        scene, _, _ = opened(self)
-        self.assertFalse(held(said_in(scene, None, prompt="And now?")))  # no act: no hold, the way on still unsent
-        self.assertFalse(held(said_in(scene, None, moved(scene, 2), prompt=words.BLOCK_GOES_ON)))  # sent late
-
-    def test_a_prompt_as_the_way_on_of_an_older_hold_than_the_last_is_held_once_and_no_more(self):
-        scene, other, _ = opened(self)
-        self.assertFalse(held(said_in(scene, None, moved(scene, 2), prompt=words.BLOCK_GOES_ON)))
-        later = said_in(scene, None, moved(scene, 3), prompt="Try again.")
-        self.assertTrue(held(later))
-        self.assertFalse(held(said_in(scene, other, moved(scene, 4), prompt=words.BLOCK_GOES_ON)))
 
     def test_another_sessions_way_on_holds_nothing_back_in_this_one(self):
         scene, other, _ = opened(self)
@@ -131,10 +115,10 @@ class WayOnTests(unittest.TestCase):
         moved(scene, 2)()
         self.assertTrue(held(scene.hook("Stop", stop_hook_active=False, session_id=session)))
 
-    def test_the_turn_the_way_on_started_is_held_no_more_however_many_times_it_comes(self):
+    def test_the_turns_the_way_on_started_are_held_once_more_however_many_times_it_comes(self):
         scene, _, _ = opened(self)
-        holds = [held(said_in(scene, None, moved(scene, n), prompt=words.BLOCK_GOES_ON)) for n in range(2, 6)]
-        self.assertEqual(holds, [False] * 4)
+        holds = [held(said_in(scene, None, moved(scene, n), prompt=words.BLOCK_GOES_ON)) for n in range(2, 7)]
+        self.assertEqual(holds, [True, False, False, False, False])
 
 
 class BehindTests(unittest.TestCase):
@@ -265,45 +249,6 @@ class StartTests(unittest.TestCase):
         for name, (rows, at) in cases.items():
             with self.subTest(name):
                 self.assertEqual(machine.turn_start(rows, me), at)
-
-
-class GoesOnTests(unittest.TestCase):
-    """Whether a turn's prompt is the band's own way on, by the session's log alone, in each shape it may hold."""
-
-    def test_a_prompt_is_the_way_on_only_where_it_is_the_last_held_turns_of_its_own_session(self):
-        me, them = "s-me", "s-them"
-        way = f"frame-loop · none of 1 task passed\n  ✗ failed    1  The page.\n{words.BLOCK_GOES_ON}"
-        asked = {"asked": ledger.asked_digest(ledger.folded(words.BLOCK_GOES_ON))}  # what the band sends of it
-        cases = {
-            "no prompt": ([{"event": "turn", "session": me, "way": way}], False),
-            "no turn held before it": ([{"event": "prompt", "session": me, **asked}], False),
-            "a prompt with no words": (
-                [{"event": "turn", "session": me, "way": way}, {"event": "prompt", "session": me}],
-                False,
-            ),
-            "the way on": (
-                [{"event": "turn", "session": me, "way": way}, {"event": "prompt", "session": me, **asked}],
-                True,
-            ),
-            "another session's way on": (
-                [{"event": "turn", "session": them, "way": way}, {"event": "prompt", "session": me, **asked}],
-                False,
-            ),
-            "a held turn after the prompt": (
-                [{"event": "prompt", "session": me, **asked}, {"event": "turn", "session": me, "way": way}],
-                False,
-            ),
-            "other words": (
-                [
-                    {"event": "turn", "session": me, "way": way},
-                    {"event": "prompt", "session": me, "asked": ledger.asked_digest("Fix it.")},
-                ],
-                False,
-            ),
-        }
-        for name, (rows, goes_on) in cases.items():
-            with self.subTest(name):
-                self.assertIs(hooks._goes_on(rows, me), goes_on)
 
 
 class TestsAloneTests(unittest.TestCase):

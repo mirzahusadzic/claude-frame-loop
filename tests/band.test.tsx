@@ -2851,7 +2851,7 @@ test('where a prompt came after the turn ended and before its check began, the b
 const GOES_ON = 'Claude goes on with these.'
 const HELD = ['frame-loop · none of 1 task passed', '  ✗ failed    1  The list is sorted.', '                 «sort() is never called.»']
 const HELD_WAY = [...HELD, GOES_ON].join('\n')
-test('where no prompt came since the turn ended, the band sends the way on once, and the next one holds nothing', async ($, on) => {
+test('where no prompt came since the turn ended, the band sends the way on once, and none after a check that holds nothing', async ($, on) => {
   let n = 0
   const { seen } = await world($, on, { behind: async () => (++n === 1 ? { decision: 'block', reason: HELD_WAY } : {}) })
   const before = seen.submitted.length
@@ -2864,7 +2864,7 @@ test('where no prompt came since the turn ended, the band sends the way on once,
   expect(seen.submitted.slice(before)).toEqual([GOES_ON]) // nothing more is sent
 })
 
-test('where nothing waited, the band sends the way on itself, and that turn\'s own end is held no more', async ($, on) => {
+test('where nothing waited, the band sends the way on itself, and marks that turn\'s own end as one sent on', async ($, on) => {
   const { seen } = await world($, on, { behind: async () => ({ decision: 'block', reason: HELD_WAY }) })
   await $.classic.Stop(STOP as any)
   await pause(30)
@@ -2873,9 +2873,35 @@ test('where nothing waited, the band sends the way on itself, and that turn\'s o
   expect(lines).toEqual(HELD) // so the block is a row of ours, all but the line that goes in
   expect(tree.children[2].children[0].props.width).toBe(17) // its sentence hangs under the words
   expect(seen.rows.length).toBe(1) // and is drawn once
-  await $.classic.Stop(STOP as any) // that turn's own end, as the host holds a turn once
+  await $.classic.Stop(STOP as any) // that turn's own end, marked as the host marks one a hook sent on
   await pause(30)
   expect(JSON.parse(seen.spawned.at(-1)?.input ?? '{}').stop_hook_active).toBe(true)
+})
+
+test('a way on that never entered marks no turn\'s end, as the next turn is the person\'s', async ($, on) => {
+  const { seen } = await world($, on, { drop: true, behind: async () => ({ decision: 'block', reason: HELD_WAY }) })
+  await $.classic.Stop(STOP as any)
+  await pause(30)
+  await $.classic.Stop(STOP as any)
+  await pause(30)
+  expect(JSON.parse(seen.spawned.at(-1)?.input ?? '{}').stop_hook_active).toBe(false)
+})
+
+test('a message nobody sent by hand is named so to its hook, once, and one of the person\'s never', async ($, on) => {
+  const { seen } = await world($, on)
+  const marked = async (text: string, origin?: object) => {
+    await $.prompt.submit({ text, wait: false, ...(origin ? { origin } : {}) } as any)
+    await $.classic.UserPromptSubmit({ ...PROMPT, prompt: text } as any)
+    return seen.prompts.at(-1)?.frame_loop_automatic
+  }
+  for (const kind of ['task-notification', 'scheduled-trigger', 'peer', 'peer-send-message', 'unclassified']) {
+    expect(await marked(`A made-up ${kind}.`, { kind })).toBe(true)
+  }
+  expect(await marked('Another plugin speaks.', { kind: 'plugin', name: 'other' })).toBe(true)
+  for (const kind of ['composer', 'bridge', 'sdk', 'channel', 'slack-ping']) expect(await marked(`Sent by ${kind}.`, { kind })).toBeUndefined()
+  expect(await marked('Pressed in a pane.', { kind: 'plugin', name: 'other', asUser: true })).toBeUndefined()
+  await $.classic.UserPromptSubmit({ ...PROMPT, prompt: 'A made-up peer.' } as any) // the same words typed by the person
+  expect(seen.prompts.at(-1)?.frame_loop_automatic).toBeUndefined()
 })
 
 test('where `line` says a prompt waits, the way on goes in with it unseen, so the person reads it as a row', async ($, on) => {

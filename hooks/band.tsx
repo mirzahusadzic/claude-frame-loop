@@ -480,7 +480,8 @@ const blockDrawn = ($: $, e: Parameters<$['ui']['resolve']>[0], lines: string[])
 // host draws a message of ours itself, a long line going on at its left edge. Where a prompt waits in its own hook (the
 // Python side's, which alone may hold it), that prompt carries the way on, from the turn's row. Else the block's last
 // line, that Claude goes on, goes in as the plugin's message, whose hook hands the agent the block in the same way; so
-// the agent goes on by itself, and that turn's own end is then held no more, as the host holds a turn once.
+// the agent goes on by itself, and that turn's own end is marked as the host marks one it sent on, so it is sent back
+// once more at most (hooks.REPAIRS).
 const checked = async ($: $) => {
   const way = wayOn
   wayOn = ''
@@ -491,7 +492,9 @@ const checked = async ($: $) => {
   const last = way.slice(way.lastIndexOf('\n') + 1)
   await drawBlock($, way.slice(0, -last.length))
   wayHeld = true
-  await $.prompt.submit({ text: last }).then(done => (entered(done) ? taken($) : undefined), () => undefined)
+  const went = await $.prompt.submit({ text: last }).then(entered, () => false)
+  if (went) await taken($)
+  else wayHeld = false // it never entered, so no turn goes on from it: the next one is the person's
 }
 
 // One event through the picker and its effects in order; answers what an effect has for the session to be told. Then
@@ -755,7 +758,7 @@ const unapprovedOf = (s: Picker, text: string) => {
 let lastLive = '', askedAt = 0
 // The check of a turn's end, run behind the prompt as the band's own child, one at a time: whether one runs, the
 // turn's ends that came meanwhile, each run in its turn after it, whether the band itself sent the agent its last way
-// on (that turn's own end then holds nothing more), and the way on a check found, for what goes in next.
+// on (that turn's own end is then marked so), and the way on a check found, for what goes in next.
 let checking = false
 const behind: Record<string, unknown>[] = []
 // How long OK waits after a press the hand refused as a call was out, the session's own, a check's command or another
@@ -773,6 +776,12 @@ const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers
 const ENDED = 'frame_loop_ended' // as hooks.ENDED
 const ROOT = 'frame_loop_root' // as hooks.ROOT
 const RUNNING = 'frame_loop_running' // as hooks.RUNNING
+const AUTOMATIC = 'frame_loop_automatic' // as hooks.AUTOMATIC
+// Where a message a person sent comes from: the keyboard, a phone, the program that runs the session, a chat it is
+// joined to. Any other, as a background task's ending, a schedule or another session, begins no new count of repairs.
+const BY_HAND = new Set(['composer', 'bridge', 'sdk', 'channel', 'slack-ping', 'auto-continuation'])
+const MOST_WAITING = 50 // so one that never enters is kept for a while alone
+let byItself: string[] = [] // each message nobody sent by hand, until its hook runs, which a queued one's does later
 const STOPPED = 'TurnStopped' // as watch.STOPPED
 // A main turn that ended with no answer, as one the person stopped or ended by refusing a call, raises no turn's end hook.
 // Our own is told at once, so what that turn left out is let go and nothing of theirs waits for their next message; and
@@ -1127,7 +1136,10 @@ export const register: Register = on => {
     const at = await read($, turnEnded)
     let waits = true // held while the check's commands run: the line above the prompt says so at once, not at its next beat
     void $.clock.sleep(WAIT_SHOWN_MS).then(() => { if (waits) lastLive = ASK_AGAIN }).catch(() => undefined)
-    const done = await next(await over($, e, at)).finally(() => { waits = false })
+    const by = byItself.indexOf(String((e as { prompt?: unknown }).prompt))
+    if (by >= 0) byItself = byItself.filter((_, n) => n !== by)
+    const passed = await over($, e, at)
+    const done = await next(by >= 0 ? { ...passed, [AUTOMATIC]: true } as typeof passed : passed).finally(() => { waits = false })
     const mine = pendingChange
     if (!mine || (e as { prompt?: unknown }).prompt !== mine.text) return done
     pendingChange = null
@@ -1163,6 +1175,7 @@ export const register: Register = on => {
   // told to the session once.
   on('prompt.submit', async ($, e, next) => {
     if (e.command || !(await where($))) return next(e)
+    if (e.origin && !BY_HAND.has(e.origin.kind) && !('asUser' in e.origin)) byItself = [...byItself, e.text].slice(-MOST_WAITING)
     let change: string[] = []
     if (e.origin?.kind === 'composer') {
       await typing($, '')

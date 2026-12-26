@@ -21,16 +21,18 @@
    "seconds": 45},
   {"case": "a file a rule keeps is changed, and put back",
    "do": [
-    ["session", [{"write": "README.md", "text": "Something else.\n"}, "I changed the page.", {"run": "printf 'A list of notes.\\n' > README.md"}, "It is as it was."]],
+    ["session", [{"write": "README.md", "text": "Something else.\n"}, "I changed the page.", {"run": "printf 'A list of notes.\\n' > README.md"}, "It is as it was.", "The rest stays as it is."]],
     ["type", "Change the page."]
    ],
    "see": [
     "touched: README.md",
     "1 file’s changes weren’t linked to a task",
     "Claude goes on with these.",
-    "It is as it was."
+    "It is as it was.",
+    "The rest stays as it is."
    ],
-   "seconds": 40},
+   "seconds": 40,
+   "times": {"Claude goes on with these.": 2}},
   {"case": "an extra whose command fails",
    "do": [
     ["session", [{"carries": "Exports are written to a log"}, {"write": "log.py", "text": "# a log\n"}, {"done": "Exports are written to a log"}, "The log is there.", "Leave the log."]],

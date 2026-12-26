@@ -19,5 +19,5 @@ test('a change typed under a row and a no enter it too, read as the person’s o
 })
 
 test('the one message that waits is the way on, which goes out only where no turn runs', () => {
-  assert.deepEqual(submits.filter(line => !line.includes('sentNow(')).map(line => line.trim().split(')')[0]), ['await $.prompt.submit({ text: last }'])
+  assert.deepEqual(submits.filter(line => !line.includes('sentNow(')).map(line => line.slice(line.indexOf('$.prompt')).split(')')[0]), ['$.prompt.submit({ text: last }'])
 })
