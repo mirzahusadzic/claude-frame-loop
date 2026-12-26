@@ -108,9 +108,9 @@ const tabsOf = (s: Offer): Tab[] => {
 // A tab to show, a pick for its lens in one of the lists, or a recipe for all of them, on screen alone. An effort the
 // model picked does not take is left to the model, how often it is asked and its limits are picked only for a reviewer
 // of its own, and one that cannot be held to an amount of money keeps none of another's. A pick closes the list it was
-// made in, but for the limits, which are three in one list.
+// made in.
 export const picked = (held: Offer, to: Pick): Offer => {
-  const s = 'limit' in to ? held : listed(held, '')
+  const s = listed(held, '')
   if ('of' in to) return tabsOf(s).some(t => t.name === to.of) ? { ...s, of: to.of, page: AT_PICK, row: '', refused: '' } : s
   if ('recipe' in to) {
     const r = s.recipes.find(each => each.name === to.recipe)

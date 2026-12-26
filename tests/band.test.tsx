@@ -1556,9 +1556,7 @@ test('the limits of a lens are a list of the pane, once it has a reviewer of its
   expect(flat((await drawn()).parts.limits)).toBe(`limits     no limit ${LABELS.unfolds}`)
   await ui.press({ key: 'limits' })
   await ui.press({ key: 'limit-reads-16000' })
-  const open = await drawn()
-  expect([open.parts['limit-reads--'], open.parts['limit-reads-16000']].map(flat)).toEqual(['    no limit', `  ${LABELS.cursor} 16,000`]) // still open, for the next
-  await ui.press({ key: 'limits' })
+  expect((await drawn()).lines).not.toContain('limit-reads--') // a pick closes it
   expect(flat((await drawn()).parts.limits)).toBe(`limits     reads at most 16,000 tokens ${LABELS.unfolds}`)
   await ui.press({ key: 'save' })
   await clock.settle()

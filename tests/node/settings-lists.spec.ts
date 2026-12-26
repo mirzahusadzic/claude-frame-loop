@@ -93,12 +93,13 @@ test('a lens may go with the rows, which heads its list', () => {
   assert.deepEqual([head?.text, first?.text], ['no call of its own', `  ${LABELS.cursor} as Scope`])
 })
 
-test('the limits are one row, whose list has each limit under what it is of and stays open for the next', () => {
+test('the limits are one row, whose list has each limit under what it is of, and closes at a pick as every list does', () => {
   let s = pressed(failures(), { list: 'limits' })
   assert.equal(rowAt(s, 'limits')?.value, 'no limit')
   assert.deepEqual(list(s).filter(l => !l.to).map(l => l.text), ['tokens in', 'tokens out', 'money for a plan'])
-  s = pressed(pressed(s, { limit: 'reads', to: '16' }), { limit: 'usd', to: '5' })
-  assert.equal(s.list, 'limits')
+  s = pressed(s, { limit: 'reads', to: '16' })
+  assert.deepEqual([s.list, settingsScreen(s, 100, 60).first], ['', 'limits']) // the keys on its row, for the next
+  s = pressed(pressed(pressed(s, { list: 'limits' }), { limit: 'usd', to: '5' }), { list: 'limits' })
   assert.deepEqual(list(s).filter(l => l.text.includes(LABELS.cursor)).map(l => l.key), ['limit-reads-16', 'limit-writes--', 'limit-usd-5'])
   assert.deepEqual(saves(s), [{ of: 'failures', to: 'made-up/model-1 reads 16 usd 5' }])
   const closed = pressed(s, { list: 'limits' })
