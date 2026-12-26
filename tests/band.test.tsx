@@ -955,6 +955,35 @@ test('the propose call is one quiet line in the transcript, and its result none'
   }
 })
 
+const quiet = async ($: any, tool: string, input: object, more: object = {}) => {
+  const row = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolUse', requestId: 'call-q', surface: 'terminal',
+    props: { tool_use_id: 'call-q', tool, input, isRunning: false, isErrored: false, isInterrupted: false, ...more } })
+  const said = (await row.findAll({ type: 'Text' })).map((t: any) => t.text)
+  await row.unmount()
+  return said
+}
+
+test('a close, and a plan sent with no order, stand in the picker and are never told as laid out', async ($, on) => {
+  await world($, on)
+  const said = [`${LABELS.name} · ${LABELS.inPicker} · ${LABELS.proposed} notes`]
+  expect(await quiet($, TOOL, { title: 'notes', reason: { words: 'It is done.', about: 'A task.' } })).toEqual(said)
+  expect(await quiet($, TOOL, { title: 'notes', items: [], order: null })).toEqual(said)
+  expect(await quiet($, TOOL, { title: 'notes', items: null })).toEqual([`${LABELS.name} · ${LABELS.layingOut} notes`])
+})
+
+test('the amend call is one quiet line that names its command, and its result none', async ($, on) => {
+  await world($, on)
+  const input = { target: 'abc123', reason: 'A run shows it.', check: { how: 'command', command: 'test -f pass' } }
+  const amend = 'mcp__frame-loop__amend'
+  expect(await quiet($, amend, input)).toEqual([`${LABELS.name} · ${LABELS.inPicker} · ${LABELS.proposed} ${LABELS.detailCommand}test -f pass`])
+  expect(await quiet($, amend, input, { isErrored: true })).toEqual([`${LABELS.name} · ${LABELS.sentBack} · ${LABELS.proposed} ${LABELS.detailCommand}test -f pass`])
+  expect(await quiet($, amend, input, { isRunning: true })).toEqual([`${LABELS.name} · ${LABELS.proposing} ${LABELS.detailCommand}test -f pass`])
+  const result = await $.ui.mount({ plugin: 'frame-loop', component: 'ToolResult', requestId: 'call-q', surface: 'terminal',
+    props: { tool_use_id: 'call-q', tool: amend, output: 'Stored as p1.', isErrored: false } })
+  expect(await result.findAll({ type: 'Text' })).toEqual([])
+  await result.unmount()
+})
+
 test('faults go back to the session as the tool’s answer, and no picker opens', async ($, on) => {
   const { seen, propose } = await world($, on, { faults: ['Claim 3 says two things.'] })
   const called = await propose()

@@ -1222,17 +1222,18 @@ export const register: Register = on => {
   }).catch(($, e, next) => next(e))
 
   // The propose call is one quiet line in the transcript, and its result none: the picker is the one place. Where it
-  // says it is, before the title, so a cut at the end takes only the session's words: laid out, as the first call
-  // keeps nothing; proposing while it runs; sent back where nothing was kept; else in the picker.
+  // says it is, before the title, so a cut at the end takes only the session's words: laid out, as a title alone keeps
+  // nothing; proposing while it runs; sent back where nothing was kept; else in the picker. An amend's names its command.
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {
-    if (e.props.tool !== TOOL || e.props.isExpanded) return next(e)
+    const amends = AMEND.test(e.props.tool)
+    if ((e.props.tool !== TOOL && !amends) || e.props.isExpanded) return next(e)
     const { Text } = $.ui.resolve(e)
-    const input = e.props.input as { title?: unknown; order?: unknown } | undefined
-    const title = shown(String(input?.title ?? ''))
-    const what = input?.order === undefined ? LABELS.layingOut
+    const input = (e.props.input ?? {}) as { title?: unknown; check?: { command?: unknown } | null }
+    const command = `${LABELS.detailCommand}${String(input.check?.command ?? '')}`
+    const what = !amends && Object.entries(input).every(([key, given]) => key === 'title' || given == null) ? LABELS.layingOut
       : e.props.isRunning ? LABELS.proposing
         : `${e.props.isErrored ? LABELS.sentBack : LABELS.inPicker} · ${LABELS.proposed}`
-    return <Text dimColor wrap="truncate-end">{`${LABELS.name} · ${what} ${title}`}</Text>
+    return <Text dimColor wrap="truncate-end">{`${LABELS.name} · ${what} ${shown(amends ? command : String(input.title ?? ''))}`}</Text>
   })
   // A block a turn's end placed: its lines one under another, no blank between them, a long one going on under its own
   // words and never at the left edge.
@@ -1241,7 +1242,7 @@ export const register: Register = on => {
     return lines ? blockDrawn($, e, lines) : next(e)
   })
   on('ui.render', { component: 'ToolResult' }, async ($, e, next) => {
-    if (e.props.tool !== TOOL || e.props.isExpanded) return next(e)
+    if ((e.props.tool !== TOOL && !AMEND.test(e.props.tool)) || e.props.isExpanded) return next(e)
     const { Box } = $.ui.resolve(e)
     return <Box />
   })

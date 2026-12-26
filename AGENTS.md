@@ -886,7 +886,7 @@ How proposals wait, how one closes, and what the session and the band's line say
 - **Closing.** OK, a change and esc close it, esc first backing out one layer (`regain`); closed by esc, it waits with its answers until `/frame-loop` (`Open.aside`).
 - **What each prompt says** once a session has proposed: what the picker holds, that nothing of it is approved, and to build nothing toward it. The band's own submit of a change sends the person's words alone, with `asUser`, and its `classic.UserPromptSubmit` hook adds the rest for that prompt alone, as a plugin's own `prompt.submit` hook does not see its own submit.
 - **The band's line** draws the first state that applies, or nothing: what runs with what it spent, a warning, the approval's line dim for `CLOSING_SECONDS`, then the flags that ask for the person's eye (`restFlags`). While a proposal is open it draws a warning, what runs with what it spent, and where the picker waits, a row each (`waitingRows`).
-- **What it leaves to others.** The counts and the session's spend are `/frame-loop`'s to give, and the `propose` call is one quiet line in the transcript (`ToolUse`).
+- **What it leaves to others.** The counts and the session's spend are `/frame-loop`'s to give, and the `propose` and `amend` calls are one quiet line each in the transcript (`ToolUse`).
 - **A settled plan** leaves the files changed while no piece was carried, and that notice as an alert, to the block that told them (`alertOf`).
 
 #### The picker's keys and its OK
