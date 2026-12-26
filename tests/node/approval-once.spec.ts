@@ -79,3 +79,9 @@ test('one check changed is told with the row it checks', () => {
   assert.equal(approvedText(o, 'I approved the plan: 1 task.\n  1  add stores the tags given.').split('\n').at(-1),
     `     add keeps every tag in order. · ${LABELS.detailCommand}grep -Fxq 'tags in order' notes.md`)
 })
+
+test('an extra with no stop of its own gets one before its question', () => {
+  const of = (words: string) => rowsOf(opened(plan([work(words, [])])))[0]!.text
+  assert.equal(of('Exports are written to a log'), `1  ${LABELS.extra}Exports are written to a log. ${LABELS.keepIt}`)
+  assert.equal(of('The log is «kept.»'), `1  ${LABELS.extra}The log is «kept.» ${LABELS.keepIt}`)
+})
