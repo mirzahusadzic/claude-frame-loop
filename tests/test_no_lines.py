@@ -6,6 +6,7 @@ import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 import unittest
 
 from reviewed import KEEPS, ends, session_told, states
+from scene import told_rows
 from test_lens_told import FIRST, SCOPE, SECOND, ticked
 
 WHY = "not reviewed · no lines changed"
@@ -24,7 +25,7 @@ class NoLinesTests(unittest.TestCase):
 
     def test_its_rows_say_that_no_lines_changed(self):
         block, told = self.finished("unreviewed", SCOPE, FIRST)
-        self.assertIn(f"      ! not reviewed  {KEEPS} · no lines changed", block)
+        self.assertIn(f"! not reviewed {KEEPS} · no lines changed", told_rows("\n".join(block)))
         self.assertIn(f"«{KEEPS}»: {WHY}", told)
         self.assertNotIn("not carried", "\n".join([*block, told]))
 
