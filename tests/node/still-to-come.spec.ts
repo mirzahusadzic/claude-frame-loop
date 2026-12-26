@@ -9,7 +9,7 @@ import { groupCount, mostOf } from '../../hooks/band/view'
 import type { Lens, Open } from '../../types'
 import { proposed, QUIET_FILE, run } from './fixtures'
 
-const TICKED = { plan: 'up to {n} for the plan', again: '{n} each time a step is done again' }
+const TICKED = { plan: 'up to {n} for the plan', again: '{n} for each later revision of a step' }
 const scope: Lens = { name: 'scope', asks: 'made up', on: true, who: 'opus medium' }
 const own = (name: string, on: boolean, who = 'made-up/large'): Lens =>
   ({ name, asks: 'made up', on, who, once: true, by: `${who} · once per step`, papers: `${who} · once per step` })

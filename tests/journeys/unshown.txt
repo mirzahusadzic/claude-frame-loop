@@ -408,16 +408,16 @@ Does a changed line repeat work that grows with the data, or make a slow or paid
 Do the changed lines show two runs at once, as two requests, workers, threads or processes, where one spoils or undoes what the other did? · test_lens_request.LensRequestTests
 Does a changed line lose or spoil something a person keeps, where a call fails, a run stops halfway, or data of an earlier version is read? · test_lens_request.LensRequestTests
 LENS_DOCUMENTS · unassigned
-nothing else reads a document here · how well they do is not measured yet · unassigned
+only the lenses read documents · accuracy not yet measured · unassigned
 design finding · unassigned
 code · unassigned
 code and documents · unassigned
-up to {n} for the plan, each step done once, each call answered at once · unassigned
-{n} each time a step is done again · unassigned
-up to one more for a step that changes documents · unassigned
-the same reviewer sees each later version for {lenses} · unassigned
-steps new or in other words · {n}, each with one look more · unassigned
-{lenses} · one look at each step here, whatever was sent elsewhere. · unassigned
+up to {n} for the plan, with one review per step and no retries · unassigned
+{n} for each later revision of a step · unassigned
+up to one additional call for a step that changes documents · unassigned
+the same reviewer also sees later revisions for {lenses} · unassigned
+new or reworded steps · {n}, each with one additional review · unassigned
+{lenses} · one review of each step here, in addition to any made elsewhere. · unassigned
 inside a hook · test_faults.RefusalTests
 a {tool} call is out · test_pages.PagesTests
 watch.lock cannot be opened for writing · test_cli_edges.CliEdgeTests
@@ -478,7 +478,7 @@ back, nothing sent · band.test.tsx › a line left open under a row as the keyb
 1–{n} · view.spec.ts › the last line shows only the keys that act at the cursor, and all of them fit one row of 81 columns
 [x] · lenses.spec.ts › the tab stands last, counts what is ticked, and gives each lens with its question
 model call{s} for each finished step · lenses.spec.ts › the tab stands last, counts what is ticked, and gives each lens with its question
-One stays ticked. /frame-loop off stops all reviews. · lenses.spec.ts › Scope comes off once another lens is ticked, and the last tick stays with why
+At least one must stay ticked. /frame-loop off stops all reviews. · lenses.spec.ts › Scope comes off once another lens is ticked, and the last tick stays with why
 ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end · the-groups
 a digit  show the tab of that number, as the bar counts the tabs that hold anything · the-groups
 n  no: marks the row under the cursor no; OK then sends the rows marked no back as your change, and builds nothing · view.spec.ts › the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n

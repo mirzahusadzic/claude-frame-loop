@@ -13,8 +13,8 @@ import type { Lens, Open } from '../../types'
 import { PIECES_FILE, proposed, QUIET_FILE, run } from './fixtures'
 
 const TICKED = {
-  plan: 'up to {n} for the plan', again: '{n} each time a step is done again', papers: 'one more for documents',
-  later: 'the same reviewer sees each later version for {lenses}',
+  plan: 'up to {n} for the plan', again: '{n} for each later revision of a step', papers: 'one more for documents',
+  later: 'the same reviewer also sees later revisions for {lenses}',
 }
 const ONCE = 'made-up/large at medium · once per step · up to $2.00 per plan'
 const own = (name: string, on: boolean, more: object = {}): Lens => ({
@@ -65,8 +65,8 @@ test('what is sent changes at once with the tick for documents', () => {
 
 test('a reviewer who sees each later version all the same is told, with what for', () => {
   const o = open([scope(), own('security', true, { who: 'opus medium' }), beside('failures')])
-  assert.ok(flat(o).includes('the same reviewer sees each later version for Scope, Failures'), flat(o))
-  assert.ok(!flat(open([scope(), own('security', true)])).includes('later version'))
+  assert.ok(flat(o).includes('the same reviewer also sees later revisions for Scope, Failures'), flat(o))
+  assert.ok(!flat(open([scope(), own('security', true)])).includes('later revisions'))
 })
 
 test('the tab counts the most calls a step, the plan and a step done again can take', () => {
@@ -78,18 +78,18 @@ test('the tab counts the most calls a step, the plan and a step done again can t
   }
   assert.deepEqual(tab(scope()).slice(0, 2), ['1 model call for each finished step', `up to ${steps} for the plan`])
   assert.deepEqual(tab(scope(), own('security', true)).slice(0, 3),
-    ['2 model calls for each finished step', `up to ${2 * steps} for the plan`, '1 each time a step is done again'])
+    ['2 model calls for each finished step', `up to ${2 * steps} for the plan`, '1 for each later revision of a step'])
   assert.deepEqual(tab(scope(), beside('failures'), own('security', true), papers(true)), // the lens that goes with the rows apart from them
-    ['2 model calls for each finished step', 'one more for documents', `up to ${3 * steps} for the plan`, '2 each time a step is done again'])
+    ['2 model calls for each finished step', 'one more for documents', `up to ${3 * steps} for the plan`, '2 for each later revision of a step'])
   assert.deepEqual(tab(scope(false), beside('failures'), papers(true)).slice(0, 2), // with Scope off that is its one call
     ['1 model call for each finished step', `up to ${steps} for the plan`])
-  assert.ok(tab(scope(false), own('security', true)).includes('0 each time a step is done again'))
+  assert.ok(tab(scope(false), own('security', true)).includes('0 for each later revision of a step'))
 })
 
 test('steps in other words are told only where a reviewer asked once is ticked', () => {
-  const fresh = { ...TICKED, fresh: 'steps new or in other words · 2' }
-  assert.ok(flat(open([scope(), own('security', true)], QUIET_FILE, fresh)).includes('in other words · 2'))
-  assert.ok(!flat(open([scope(), own('security', false)], QUIET_FILE, fresh)).includes('in other words'))
+  const fresh = { ...TICKED, fresh: 'new or reworded steps · 2' }
+  assert.ok(flat(open([scope(), own('security', true)], QUIET_FILE, fresh)).includes('reworded steps · 2'))
+  assert.ok(!flat(open([scope(), own('security', false)], QUIET_FILE, fresh)).includes('reworded'))
 })
 
 const ELSEWHERE = { ...TICKED, elsewhere: '{lenses} · one look here too.' }

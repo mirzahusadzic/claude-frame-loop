@@ -675,7 +675,7 @@ The documents field holds the lines the change adds to documents or takes out of
 ### Names: what is said where the lenses read documents too
 
 ````text
-nothing else reads a document here · how well they do is not measured yet
+only the lenses read documents · accuracy not yet measured
 design finding
 code
 code and documents
@@ -684,12 +684,12 @@ code and documents
 ### Names: what the picker says of the reviewers a plan's lenses are sent to
 
 ````text
-up to {n} for the plan, each step done once, each call answered at once
-{n} each time a step is done again
-up to one more for a step that changes documents
-the same reviewer sees each later version for {lenses}
-steps new or in other words · {n}, each with one look more
-{lenses} · one look at each step here, whatever was sent elsewhere.
+up to {n} for the plan, with one review per step and no retries
+{n} for each later revision of a step
+up to one additional call for a step that changes documents
+the same reviewer also sees later revisions for {lenses}
+new or reworded steps · {n}, each with one additional review
+{lenses} · one review of each step here, in addition to any made elsewhere.
 ````
 
 ### Names: why the person's own hand is refused
@@ -809,7 +809,7 @@ Checks
 Lenses
 [x]
 model call{s} for each finished step
-One stays ticked. /frame-loop off stops all reviews.
+At least one must stay ticked. /frame-loop off stops all reviews.
 To answer
 You take on by approving
 ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end

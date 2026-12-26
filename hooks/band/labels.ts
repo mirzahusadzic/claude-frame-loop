@@ -117,7 +117,7 @@ export const LABELS = {
   ticked: '[x]',
   unticked: '[ ]',
   lensCalls: 'model call{s} for each finished step',
-  lastLens: 'One stays ticked. /frame-loop off stops all reviews.',
+  lastLens: 'At least one must stay ticked. /frame-loop off stops all reviews.',
   decideAsks: 'To answer',
   decideTakes: 'You take on by approving',
   help: [

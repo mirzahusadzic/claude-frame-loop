@@ -972,7 +972,7 @@ LENS_ASKS = {
 # Where the lenses read documents too: what the person should know as they tick it, and what a finding there is called,
 # as a document is never what the software does.
 PAPERS = {
-    "note": "nothing else reads a document here · how well they do is not measured yet",
+    "note": "only the lenses read documents · accuracy not yet measured",
     "design": "design finding",
     "code": "code",
     "both": "code and documents",
@@ -980,12 +980,12 @@ PAPERS = {
 # What the picker says of the reviewers a plan's lenses are sent to, before it is approved: how many calls they take,
 # and of one asked once a step, who else sees its mend. The band sets the numbers and lenses in, as the ticks change.
 TICKED = {
-    "plan": "up to {n} for the plan, each step done once, each call answered at once",
-    "again": "{n} each time a step is done again",
-    "papers": "up to one more for a step that changes documents",
-    "later": "the same reviewer sees each later version for {lenses}",
-    "fresh": "steps new or in other words · {n}, each with one look more",
-    "elsewhere": "{lenses} · one look at each step here, whatever was sent elsewhere.",
+    "plan": "up to {n} for the plan, with one review per step and no retries",
+    "again": "{n} for each later revision of a step",
+    "papers": "up to one additional call for a step that changes documents",
+    "later": "the same reviewer also sees later revisions for {lenses}",
+    "fresh": "new or reworded steps · {n}, each with one additional review",
+    "elsewhere": "{lenses} · one review of each step here, in addition to any made elsewhere.",
 }
 SCOPE_OFF = "scope off"  # why a row was asked about by no review: the person ticked other lenses alone
 # A lens beside the tasks at a turn's end: its mark, and what it says where it found nothing. It read one step's change,
