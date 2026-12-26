@@ -1196,6 +1196,12 @@ def _omitted(frame: dict, proposal: dict, plan: str) -> dict:
     frame["holds"] = [each for each in frame["holds"] if each not in left["holds"]]
     frame[claims.FOUND] = [
         each for each in frame.get(claims.FOUND, []) if not (claims.plan_of(each) == plan and each["id"] in gone_found)
+    stays = {
+        key: [each for each in old[key] if each["words"] not in kept_words and not under(each)]
+        for key in ("claims", "holds")
+    }
+    by_id = ledger._items(old)  # what was found stays while work that stays rests on it, or that work names nothing
+    kept_found |= {ref for ident in ledger.ids(stays) for ref in ledger.rested_on(by_id, ident)}
     ]
     return left
 
