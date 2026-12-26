@@ -256,11 +256,12 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   const plain = (id: string, text: string, details: string[] = []): RowView => ({ id, text, status: '', notes: [], details, hang: 2 })
   if (g === 'lenses') {
     const all = o.lenses ?? []
+    const scoped = all.some(l => l.name === SCOPE && l.on) // a lens reviewed as Scope is says so only beside it
     const wide = Math.max(0, ...all.map(l => cells(nameOf(l))))
     return all.map((l, i) => ({
       ...plain(`l${i}`, `${l.on ? LABELS.ticked : LABELS.unticked} ${nameOf(l)}${padTo(nameOf(l), wide)}   ${shown(l.asks)}`),
       lens: l.name, hang: cells(LABELS.ticked) + wide + 4, notes: [(reads(o) ? l.papers : l.by) ?? l.by, l.note].filter(said => said !== undefined).map(shown),
-      details: [...(l.more ?? []).map(shown), ...laterOf(o, l)],
+      details: [...(l.name === SCOPE || l.apart || scoped ? l.more ?? [] : []).map(shown), ...laterOf(o, l)],
     }))
   }
   if (g === 'found') { // no kind word, as the group says it, but for what the person said; the files under d whole

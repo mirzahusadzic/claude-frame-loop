@@ -89,3 +89,10 @@ test('what `show` answers of a lens is read back whole', () => {
   const answer = { proposal: PIECES_FILE, shown: 'a', check: 'on', lenses: LENSES.map(l => ({ ...l, once: !!l.once, apart: !!l.apart, papers: l.papers ?? null })), ticked: TICKED }
   assert.deepEqual(shownOf({ exitCode: 0, stderr: '', stdout: JSON.stringify(answer) }, '1')?.lenses, LENSES)
 })
+
+test('a lens reviewed as Scope is says it goes with it only while Scope is ticked', () => {
+  const o = open([inLenses, { type: 'press', stop: 'l0' }, { type: 'focus', stop: 'l1' }, { type: 'details' }])
+  assert.deepEqual(under(o, 'Security').map(l => l.trim()), [SAME])
+  const own = open([inLenses, { type: 'press', stop: 'l0' }, { type: 'focus', stop: 'l3' }, { type: 'details' }])
+  assert.deepEqual(under(own, 'Failures').map(l => l.trim()).slice(1), LENSES[3]!.more)
+})
