@@ -795,6 +795,7 @@ const rooted = async <E,>($: $, e: E): Promise<E> => ({ ...e, [ROOT]: await $.se
 // The same for one that lets go what a turn left out: when that turn ended, where one has, and which agents run on.
 const over = async <E,>($: $, e: E, at?: number | null): Promise<E> =>
   ({ ...(await rooted($, e)), ...(await agentsOn($)), ...(at ? { [ENDED]: at / 1000 } : {}) })
+const WAIT_SHOWN_MS = 700 // how long a message may be on its way before the line is asked whether it waits
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
 const tick = async ($: $) => {
   if (!(await here($))) return
@@ -1121,7 +1122,9 @@ export const register: Register = on => {
   on('classic.UserPromptSubmit', async ($, e, next) => {
     prompts += 1 // counted before it may wait for a check: a way on found meanwhile is then this prompt's to carry
     const at = await read($, turnEnded)
-    const done = await next(await over($, e, at))
+    let waits = true // held while the check's commands run: the line above the prompt says so at once, not at its next beat
+    void $.clock.sleep(WAIT_SHOWN_MS).then(() => { if (waits) lastLive = ASK_AGAIN }).catch(() => undefined)
+    const done = await next(await over($, e, at)).finally(() => { waits = false })
     const mine = pendingChange
     if (!mine || (e as { prompt?: unknown }).prompt !== mine.text) return done
     pendingChange = null

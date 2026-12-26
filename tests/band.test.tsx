@@ -64,6 +64,7 @@ type Given = {
   slowRead?: number // the band's read of a proposal answers this many real milliseconds late, as on a slow runner
   fresh?: Record<string, unknown> // `line` with no live file yet: the line as the frame stands, as the start hook runs
   behind?: () => Promise<Record<string, unknown>> // the turn's end hook run behind the prompt: what it answers, when
+  promptWaits?: () => Promise<void> // the prompt's own hook, held while a check's commands run
   bare?: boolean // no conversation to place a row in, as a host with none
   waits?: boolean // `line` finds a prompt of the session waiting in its own hook for that check
   takes?: boolean // `show` answers the switch as the last prompt's hook took it, as the watch does, not as last written
@@ -301,8 +302,9 @@ const world = async ($: any, on: any, given: Given = {}) => {
   })
   on('turn.complete', (_: unknown, e: { answer: string }) => ({ text: e.answer }))
   on('session.start', (_: unknown, e: { cwd: string }) => ({ cwd: e.cwd }))
-  on('classic.UserPromptSubmit', (_: unknown, e: Record<string, unknown>) => { // the prompt's hooks beneath the band
+  on('classic.UserPromptSubmit', async (_: unknown, e: Record<string, unknown>) => { // the prompt's hooks beneath the band
     seen.prompts.push(e)
+    await given.promptWaits?.()
     return {}
   })
   on('classic.Stop', (_: unknown, e: Record<string, unknown>) => { // the turn's end hook, beneath the band: it reads the copies as the band left them
@@ -1305,6 +1307,27 @@ test('while a check goes on the band draws what runs in place of the rest, its s
   await clock.advance(1000)
   expect(await drawn()).toEqual([]) // the run ended, nothing for the eye: the band at rest draws nothing
   expect(seen.reached).toEqual([])
+})
+
+test('a message held by a check has the line asked again at once, and one that goes in does not', async ($, on) => {
+  const live = `${FOLDER}/live/s1.json`
+  let goesIn = () => {}
+  const { seen, clock } = await world($, on, { now: (T0 + 47) * 1000, promptWaits: () => new Promise(done => { goesIn = done }) })
+  seen.files[live] = JSON.stringify({ line: '', tension: { open: 1, fulfilled: 0, rest: 0 }, at: T0, now: running(T0 + 46) })
+  await clock.advance(1000)
+  const asked = () => verbs(seen).filter(verb => verb === 'line').length
+  const before = asked()
+  const held = $.classic.UserPromptSubmit(PROMPT as any)
+  await clock.advance(2000)
+  expect(asked()).toBe(before + 1) // its file still says the same: asked as the message waits, once
+  goesIn()
+  await held
+  const quick = $.classic.UserPromptSubmit(PROMPT as any)
+  await clock.settle()
+  goesIn()
+  await quick
+  await clock.advance(2000)
+  expect(asked()).toBe(before + 1)
 })
 
 test('a line that tells a failure or an alert wraps whole, and is never cut at its end', async ($, on) => {
