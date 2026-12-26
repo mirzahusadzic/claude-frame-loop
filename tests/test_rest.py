@@ -410,6 +410,16 @@ class PieceStateTests(unittest.TestCase):
             ],
         )
 
+    def test_the_file_a_rule_names_stands_once_where_it_is_the_one_touched(self):
+        for detail, touched, told in (
+            ("README.md", ("README.md",), "touched: README.md"),
+            ("a.md, b.md", ("a.md", "b.md"), "touched: a.md, b.md"),
+            ("a.md, b.md", ("a.md",), "a.md, b.md · touched: a.md"),  # which of the two it was
+        ):
+            with self.subTest(detail=detail):
+                *_, whys = words.hold_row("The page stays as it is.", "failed", detail, touched)
+                self.assertEqual(words.SEP.join(whys), told)
+
     def test_with_the_check_off_and_nothing_failed_the_head_says_what_the_band_says(self):
         spent = Spent(seconds=5, calls=0, tokens=0)
         tasks = [(1, False, TASK_ONE, "off", words.BLOCK_SKIPPED, []), (2, True, Q, "off", words.BLOCK_SKIPPED, [])]

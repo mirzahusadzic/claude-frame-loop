@@ -1987,9 +1987,11 @@ def hold_row(
 ) -> tuple:
     """A hold or a contract of the person's checked at a turn's end, as a row of the block: its mark, its state, its
     words, and after them its command or the paths it keeps untouched, then what else the tool tells of it where it
-    did not hold or left something running, as after how many `seconds` it timed out, every piece whole."""
+    did not hold or left something running, as after how many `seconds` it timed out, every piece whole. The paths of
+    a rule stand once, where those touched are the very ones it names."""
     state, why = (STATE_HOLDS, None) if result == "held" else COMMAND_SAID.get(result, COMMAND_SAID["failed"])
-    whys = [*filter(None, [detail, _timed_out(why, seconds)])]
+    named = bool(touched) and set((detail or "").split(", ")) <= set(touched[:SHOWN])
+    whys = [*filter(None, [None if named else detail, _timed_out(why, seconds)])]
     whys += [BLOCK_HOLD_TOUCHED.format(paths=listed(touched))] if touched else []
     whys += [BLOCK_HOLD_LINGERS] if lingers else []
     return BLOCK_HOLD_MARKS.get(result, "!"), state, said, whys
