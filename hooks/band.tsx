@@ -66,7 +66,7 @@ const answers = atom({ plugin: 'frame-loop', key: 'answers' } as const, {} as Re
 // call, raises no turn's end hook, so each prompt says it, and the hooks let go what that turn left.
 const turnEnded = atom({ plugin: 'frame-loop', key: 'turnEnded' } as const, 0)
 // The settings pane as the person has it open, their picks kept through a reload of this module.
-const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-7' })
+const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-8' })
 // The blocks this module placed, read by its render at once; and the module's load, so an id is never one placed
 // before a reload, whose row stands still.
 const placedHere = { rows: new Map<string, string[]>(), size_: 0 }

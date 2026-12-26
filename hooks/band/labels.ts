@@ -173,13 +173,12 @@ export const LABELS = {
   cannotRun: 'could not run',
   exitCode: 'exit code',
   command: 'The frame here and its tension; on or off switches the check, settings picks who reviews',
-  // The settings pane: who reviews now, as the Python side says it, and for where; its rows, the model and how hard it
-  // thinks; and Save, with how much it would change, before which nothing does.
-  here: 'in this project alone',
+  // The settings pane: who reviews now, as the Python side says it, and for where; the first of its rows, the others
+  // named by that side too; an effort nobody picked; and Save, with how much it would change, before which nothing does.
+  here: 'this project only',
   reviewer: 'reviewer',
-  thinks: 'thinks',
-  left: 'left to the model',
-  save: 'save {n} change{s}',
+  left: 'model default',
+  save: 'Save {n} change{s}',
   // What the session is told of the picker, which it alone reads.
   opened: 'frame-loop · picker: open in a pane of its own',
   pickerActs:

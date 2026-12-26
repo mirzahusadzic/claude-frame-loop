@@ -29,7 +29,9 @@ class OftenChosenTests(unittest.TestCase):
         scene = Scene(self)
         code, said = scene.by_hand("reviewer", FIRST, MODEL, "high", "once")
         self.assertEqual((code, said["reviewer"], said["once"]), (0, NAMED._asdict(), True))
-        self.assertTrue(said["said"].startswith(f"frame-loop: reviewer · {FIRST} · {WHO} · once per step · code to "))
+        self.assertTrue(
+            said["said"].startswith(f"frame-loop: reviewer · {FIRST} · {WHO} · once per step · code sent to ")
+        )
         self.assertEqual(self.kept(scene), (NAMED, ONCE))
         self.assertEqual(scene.by_hand("reviewer", SECOND, "sonnet")[0], 0)
         self.assertEqual(self.kept(scene), (NAMED, ONCE))  # as it was, while another is chosen
@@ -66,8 +68,8 @@ class OftenChosenTests(unittest.TestCase):
         scene.by_hand("reviewer", SECOND, "sonnet", "low", "once")
         _, said = scene.by_hand("reviewer")
         given = [(each["name"], each["once"], each["who"]) for each in said["lenses"]]
-        self.assertEqual(given[1:3], [(FIRST, False, "as Scope"), (SECOND, True, "sonnet at low · once per step")])
-        self.assertEqual(said["often"], {"asked": "asked", "every": "every revision", "once": "once per step"})
+        self.assertEqual(given[1:3], [(FIRST, False, "same as Scope"), (SECOND, True, "sonnet at low · once per step")])
+        self.assertEqual(said["often"], {"asked": "frequency", "every": "every revision", "once": "once per step"})
 
 
 class OftenSharedTests(unittest.TestCase):

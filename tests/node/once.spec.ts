@@ -16,9 +16,9 @@ const TICKED = {
   plan: 'up to {n} for the plan', again: '{n} each time a step is done again', papers: 'one more for documents',
   later: 'the same reviewer sees each later version for {lenses}',
 }
-const ONCE = 'made-up/large at medium · once per step · costs at most $2.00 for a plan'
+const ONCE = 'made-up/large at medium · once per step · up to $2.00 per plan'
 const own = (name: string, on: boolean, more: object = {}): Lens => ({
-  name, asks: 'made up', on, who: 'made-up/large medium', once: true, by: `${ONCE} · code to Made-up`, papers: `${ONCE} · code and documents to Made-up`, ...more })
+  name, asks: 'made up', on, who: 'made-up/large medium', once: true, by: `${ONCE} · code sent to Made-up`, papers: `${ONCE} · code and documents sent to Made-up`, ...more })
 const scope = (on = true): Lens => ({ name: 'scope', asks: 'made up', on, who: 'opus medium' })
 const beside = (name: string, on = true): Lens => ({ name, asks: 'made up', on, who: 'opus medium' })
 const papers = (on: boolean): Lens => ({ name: 'documents', asks: 'documents too', on, note: 'made up' })
@@ -30,7 +30,7 @@ const inLenses: Event = { type: 'group', to: 'lenses' }
 
 test('whoever is asked once is named right above OK, in Decide and wherever OK stands', () => {
   const o = open([scope(), own('security', true), own('failures', false)])
-  const line = `Security · ${ONCE} · code to Made-up`
+  const line = `Security · ${ONCE} · code sent to Made-up`
   assert.equal(groupOf(o), 'work') // nothing to answer: the plan opens on its work, one enter from approval
   assert.ok(flat(o).includes(`${line} ${LABELS.cursor} ${LABELS.ok}`), flat(o))
   assert.ok(flat({ ...o, group: 'decide' }).includes(line))
@@ -59,8 +59,8 @@ test('two lenses of one reviewer stand on one line, and take one call', () => {
 
 test('what is sent changes at once with the tick for documents', () => {
   const o = open([scope(), own('security', true), papers(false)], QUIET_FILE, TICKED, [inLenses, { type: 'press', stop: 'l2' }])
-  assert.ok(flat({ ...o, group: 'decide' }).includes('code and documents to Made-up'), flat(o))
-  assert.ok(flat(o).includes('code and documents to Made-up'))
+  assert.ok(flat({ ...o, group: 'decide' }).includes('code and documents sent to Made-up'), flat(o))
+  assert.ok(flat(o).includes('code and documents sent to Made-up'))
 })
 
 test('a reviewer who sees each later version all the same is told, with what for', () => {

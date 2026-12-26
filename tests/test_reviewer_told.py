@@ -16,7 +16,7 @@ NAMED = router.Named(MODEL, "high")
 SERVED = "a-made-up-model"  # who the stand-in `claude` says answered
 GONE = {"is_error": True, "exit": 1, "api_error_status": 404}
 ON = "set in /frame-loop settings"  # where they pick another, last
-CHOSEN = "the provider the router picks"
+CHOSEN = "the provider the router selects"
 
 
 def told(shown):
@@ -74,7 +74,7 @@ class ReviewerToldTests(unittest.TestCase):
         ):
             with self.subTest(model=model):
                 named = router.chosen(model)
-                costs = f"code to {who} · billed to your router's account"
+                costs = f"code sent to {who} · billed to your router's account"
                 self.assertEqual(words.reviewer_offered(named), f"{model} · {costs}")
                 self.assertTrue(words.reviewer_set(named).endswith(f" · {costs}"))
 
@@ -99,7 +99,7 @@ class ReviewerToldTests(unittest.TestCase):
         self.assertIsNone(planned_.by_hand("show", str(ident))[1]["reviewer"])
         machine.set_reviewer(planned_.where, NAMED)
         said = planned_.by_hand("show", str(ident))[1]["reviewer"]
-        self.assertEqual(said, f"{MODEL} at high · code to made-up · billed to your router's account")
+        self.assertEqual(said, f"{MODEL} at high · code sent to made-up · billed to your router's account")
         self.assertNotIn(
             "reviewer", json.dumps(planned_.by_hand("show", str(ident))[1]["proposal"])
         )  # none of its bytes

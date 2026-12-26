@@ -7,11 +7,11 @@ import { LABELS } from '../../hooks/band/labels'
 import { commandOf } from '../../hooks/band/line'
 import { LEFT, nowOf, picked, refusedOf, saves, settingsOf } from '../../hooks/band/settings'
 import type { Offer } from '../../types'
-import { lineAt, on, rowAt, texts, values } from './pane'
+import { begun, lineAt, on, rowAt, texts, values } from './pane'
 
 const CLAUDE = ['low', 'medium', 'high', 'xhigh', 'max']
-const ON_SIGN_IN = 'code to Anthropic · on your Claude sign-in'
-const BILLED = 'code to made-up · billed to your router’s account'
+const ON_SIGN_IN = 'code sent to Anthropic · on your Claude sign-in'
+const BILLED = 'code sent to made-up · billed to your router’s account'
 const own = (model: string | null, efforts = CLAUDE) =>
   ({ model, efforts, who: model ?? 'this session\'s own model', costs: ON_SIGN_IN, said: `${model ?? 'this session\'s own model'} · ${ON_SIGN_IN}` })
 const ROUTED = 'openrouter/made-up/large'
@@ -39,17 +39,17 @@ test('/frame-loop settings opens the pane, for the person alone', () => {
 
 test('it says who reviews now, and that the choice counts in this project alone', () => {
   assert.equal(nowOf(opened()), `reviewer · opus at medium · ${LABELS.here}`)
-  assert.ok(LABELS.here.includes('this project alone'))
+  assert.ok(LABELS.here.includes('this project only'))
   assert.equal(lineAt(opened(), 'keys'), 'tab next · enter change · esc close')
 })
 
 test('their own Claude models stand first, then their router’s, each under who gets the code and who is billed', () => {
   const s = opened()
   assert.deepEqual(values(s, 'model'), ['opus', 'sonnet', 'fable', 'session', ROUTED])
-  assert.deepEqual(rowAt(s, 'model')?.groups.map(g => [g.head, g.rows.length]), [[ON_SIGN_IN, 4], [BILLED, 1]])
+  assert.deepEqual(rowAt(s, 'model')?.groups.map(g => [g.head, g.rows.length]), [[begun(ON_SIGN_IN), 4], [begun(BILLED), 1]])
   assert.deepEqual([on(s, 'model'), on(s, 'effort'), lineAt(s, 'router')], ['opus', 'medium', undefined])
-  assert.equal(lineAt(s, 'costs'), ON_SIGN_IN)
-  assert.equal(lineAt(picked(s, { model: ROUTED }), 'costs'), BILLED) // and of the one picked, in a line of its own
+  assert.equal(lineAt(s, 'costs'), begun(ON_SIGN_IN))
+  assert.equal(lineAt(picked(s, { model: ROUTED }), 'costs'), begun(BILLED)) // and of the one picked, in a line of its own
 })
 
 test('how hard the model thinks is picked from what it takes, or left to it', () => {
@@ -77,8 +77,8 @@ test('a pick changes what is drawn and nothing else, and one that was never offe
 
 test('with no router it says so, offers their Claude models alone, and shows a choice that is not offered now', () => {
   const s = opened({ router: 'router not installed', choices: OWN, reviewer: { model: ROUTED, effort: 'high' },
-    said: `frame-loop: reviewer · ${ROUTED} at high · code to made-up · billed to your router’s account` })
-  assert.equal(lineAt(s, 'router'), 'router not installed')
+    said: `frame-loop: reviewer · ${ROUTED} at high · code sent to made-up · billed to your router’s account` })
+  assert.equal(lineAt(s, 'router'), 'Router not installed')
   assert.deepEqual(values(s, 'model'), ['opus', 'sonnet', 'fable', 'session'])
   assert.ok(nowOf(s).includes(`${ROUTED} at high`))
   assert.deepEqual([on(s, 'model'), rowAt(s, 'effort'), saved(s)], [undefined, undefined, '']) // nothing picked, so nothing to save
@@ -87,7 +87,7 @@ test('with no router it says so, offers their Claude models alone, and shows a c
 
 test('a refusal stands in the pane until the next pick, and an answer with no choices opens none', () => {
   const s = refusedOf(opened(), 'frame-loop: reviewer · refused · lock held')
-  assert.equal(lineAt(s, 'refused'), 'reviewer · refused · lock held')
+  assert.equal(lineAt(s, 'refused'), 'Reviewer · refused · lock held')
   assert.equal(lineAt(picked(s, { model: 'fable' }), 'refused'), undefined)
   for (const ran of [answer({}, 1), answer({ choices: [] }), answer({ choices: 'none' }), { exitCode: 0, stdout: 'no JSON', stderr: '' }]) {
     assert.equal(settingsOf(ran), null)
@@ -100,5 +100,5 @@ test('a name wider than the pane goes on under itself, never cut', () => {
   const s = picked(opened(), { model: ROUTED })
   const said = lineAt(s, 'model', 28)!
   assert.ok(said.split('\n').length > 1 && said.split('\n').every(x => x.length < 28), said)
-  assert.equal(said.replace(/\s/g, ''), `${LABELS.reviewer}${ROUTED}${LABELS.unfolds}`)
+  assert.equal(said.replace(/\s/g, ''), `${begun(LABELS.reviewer)}${ROUTED}${LABELS.unfolds}`)
 })

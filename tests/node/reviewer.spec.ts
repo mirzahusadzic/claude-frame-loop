@@ -10,7 +10,7 @@ import { cells } from '../../hooks/band/cells'
 import { heightOf, plain, screen } from '../../hooks/band/view'
 import { PIECES_FILE, proposed, read, run } from './fixtures'
 
-const WHO = 'openrouter/made-up/large at high · code to made-up · billed to your router’s account'
+const WHO = 'openrouter/made-up/large at high · code sent to made-up · billed to your router’s account'
 const answer = (out: object): Ran => ({ exitCode: 0, stderr: '', stdout: JSON.stringify(out) })
 const showing = (reviewer?: string) => {
   const o = run([{ ...proposed(PIECES_FILE), ...(reviewer ? { reviewer } : {}) } as ReturnType<typeof proposed>]).state.open

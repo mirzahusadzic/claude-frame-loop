@@ -8,10 +8,10 @@ import { LABELS } from '../../hooks/band/labels'
 import { listed, picked, pressed, saves, settingsOf, settingsRows, settingsScreen } from '../../hooks/band/settings'
 import type { Line } from '../../hooks/band/settings'
 import type { Offer } from '../../types'
-import { on, rowAt, rowsShown, values } from './pane'
+import { begun, on, rowAt, rowsShown, values } from './pane'
 
-const OWN = 'code to Anthropic · on your Claude sign-in'
-const MADE = 'code to made-up · billed to your router’s account'
+const OWN = 'code sent to Anthropic · on your Claude sign-in'
+const MADE = 'code sent to made-up · billed to your router’s account'
 const OTHER = 'code to another · billed to your router’s account'
 const choice = (model: string | null, costs: string, efforts = ['low', 'medium']) => {
   const who = model ?? 'this session’s own model'
@@ -22,16 +22,16 @@ const CHOICES = [choice('opus', OWN), choice('sonnet', OWN), choice(null, OWN, [
 const lens = (name: string, reviewer: unknown, who: string) => ({ name, reviewer, who, said: `frame-loop: reviewer · ${who}` })
 const amounts = (...of: string[]) => of.map(value => ({ value, said: `${value} at most`, whole: `at most ${value}` }))
 const LIMITS = [
-  { name: 'reads', asked: 'tokens in', none: 'no limit', offers: amounts('16', '32') },
-  { name: 'writes', asked: 'tokens out', none: 'no limit', offers: amounts('8') },
-  { name: 'usd', asked: 'money for a plan', none: 'no limit', offers: amounts('5') },
+  { name: 'reads', asked: 'input tokens per call', none: 'no limit', offers: amounts('16', '32') },
+  { name: 'writes', asked: 'output tokens per call', none: 'no limit', offers: amounts('8') },
+  { name: 'usd', asked: 'cost per plan', none: 'no limit', offers: amounts('5') },
 ]
 const answer: Ran = { exitCode: 0, stderr: '', stdout: JSON.stringify({
   said: 'frame-loop: reviewer · opus at medium', router: null, at: '{model} at {effort}', choices: CHOICES, limits: LIMITS, limited: 'limits',
-  often: { asked: 'asked', every: 'every revision', once: 'once per step' },
-  same: { model: 'scope', who: 'as Scope', costs: 'no call of its own', said: 'as Scope · no call of its own', efforts: [] },
+  thinks: 'effort', often: { asked: 'frequency', every: 'every revision', once: 'once per step' },
+  same: { model: 'scope', who: 'same as Scope', costs: 'reviewed together with Scope, in one call', said: 'same as Scope · reviewed together with Scope, in one call', efforts: [] },
   lenses: [
-    lens('scope', { model: 'opus', effort: 'medium' }, 'opus at medium'), lens('security', 'scope', 'as Scope'),
+    lens('scope', { model: 'opus', effort: 'medium' }, 'opus at medium'), lens('security', 'scope', 'same as Scope'),
     lens('failures', { model: 'made-up/model-1', effort: null }, 'made-up/model-1'),
   ] }) }
 const opened = () => settingsOf(answer)!
@@ -59,8 +59,8 @@ test('each list opens under its own row, with the rows after it out of the way',
 
 test('a list says what is picked in words and by a mark, and its row says it closed', () => {
   const s = failures()
-  assert.equal(settingsScreen(s, 100, 60).lines.find(l => l.key === 'model')?.text, `reviewer   made-up/model-1 ${LABELS.unfolds}`)
-  assert.deepEqual(drawn(pressed(s, { list: 'effort' })), [`      ${LABELS.cursor} left to the model`, '        low', '        medium'])
+  assert.equal(settingsScreen(s, 100, 60).lines.find(l => l.key === 'model')?.text, `Reviewer    made-up/model-1 ${LABELS.unfolds}`)
+  assert.deepEqual(drawn(pressed(s, { list: 'effort' })), [`      ${LABELS.cursor} model default`, '        low', '        medium'])
   assert.deepEqual(drawn(pressed(s, { list: 'often' })), [`      ${LABELS.cursor} every revision`, '        once per step'])
 })
 
@@ -84,27 +84,27 @@ test('the keys go to what is picked in the list that opens, and back to its row 
 
 test('the list of models has a row for each, none left out, under who gets the code and who is billed', () => {
   const lines = list(pressed(opened(), { list: 'model' }))
-  assert.deepEqual(lines.filter(l => !l.to).map(l => [l.text, l.tone]), [[OWN, 'dim'], [MADE, 'dim'], [OTHER, 'dim']])
+  assert.deepEqual(lines.filter(l => !l.to).map(l => [l.text, l.tone]), [OWN, MADE, OTHER].map(head => [begun(head), 'dim']))
   assert.deepEqual(lines.filter(l => l.to).map(l => l.text.trim().replace(`${LABELS.cursor} `, '')).sort(), CHOICES.map(c => c.who).sort())
   assert.deepEqual(rowAt(opened(), 'model')?.groups.map(g => g.rows.length), [3, 6, 6])
 })
 
 test('a lens may go with the rows, which heads its list', () => {
   const [head, first] = drawn(pressed(picked(opened(), { of: 'security' }), { list: 'model' }))
-  assert.deepEqual([head, first], ['      no call of its own', `      ${LABELS.cursor} as Scope`])
+  assert.deepEqual([head, first], ['      Reviewed together with Scope, in one call', `      ${LABELS.cursor} same as Scope`])
 })
 
 test('the limits are one row, whose list has each limit under what it is of, and closes at a pick as every list does', () => {
   let s = pressed(failures(), { list: 'limits' })
   assert.equal(rowAt(s, 'limits')?.value, 'no limit')
-  assert.deepEqual(list(s).filter(l => !l.to).map(l => l.text), ['tokens in', 'tokens out', 'money for a plan'])
+  assert.deepEqual(list(s).filter(l => !l.to).map(l => l.text), ['Input tokens per call', 'Output tokens per call', 'Cost per plan'])
   s = pressed(s, { limit: 'reads', to: '16' })
   assert.deepEqual([s.list, settingsScreen(s, 100, 60).first], ['', 'limits']) // the keys on its row, for the next
   s = pressed(pressed(pressed(s, { list: 'limits' }), { limit: 'usd', to: '5' }), { list: 'limits' })
   assert.deepEqual(list(s).filter(l => l.text.includes(LABELS.cursor)).map(l => l.key), ['limit-reads-16', 'limit-writes--', 'limit-usd-5'])
   assert.deepEqual(saves(s), [{ of: 'failures', to: 'made-up/model-1 reads 16 usd 5' }])
   const closed = pressed(s, { list: 'limits' })
-  assert.equal(settingsScreen(closed, 100, 60).lines.find(l => l.key === 'limits')?.text, `limits     at most 16 · at most 5 ${LABELS.unfolds}`)
+  assert.equal(settingsScreen(closed, 100, 60).lines.find(l => l.key === 'limits')?.text, `Limits      at most 16 · at most 5 ${LABELS.unfolds}`)
 })
 
 test('a list too long for the pane shows a page at a time, never one row more than the pane has', () => {

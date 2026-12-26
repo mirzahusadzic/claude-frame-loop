@@ -19,10 +19,10 @@ const RECIPES = [
   { name: 'apart', said: 'set apart · one reviews, and another reviews failures once per step, with limits', needs: '', sets: [{ name: 'failures', model: ROUTED, effort: 'low' }] },
 ]
 const answer: Ran = { exitCode: 0, stderr: '', stdout: JSON.stringify({
-  said: 'frame-loop: reviewer · opus at medium', router: 'made up: the router is away', at: '{model} at {effort}', choices: [choice('opus', 'code to A'), choice(ROUTED, 'code to B')],
-  same: { model: 'scope', who: 'as Scope', costs: 'one call', said: 'as Scope', efforts: [] },
-  often: { asked: 'often', every: 'every revision', once: 'once per step' }, limited: 'limits', recipe: 'recipes', recipes: RECIPES,
-  limits: [{ name: 'reads', asked: 'tokens in', none: 'no limit', offers: [{ value: '16', said: '16', whole: 'at most 16' }] }],
+  said: 'frame-loop: reviewer · opus at medium', router: 'made up: the router is away', at: '{model} at {effort}', choices: [choice('opus', 'code sent to A'), choice(ROUTED, 'code sent to B')],
+  same: { model: 'scope', who: 'same as Scope', costs: 'one call', said: 'same as Scope', efforts: [] },
+  thinks: 'effort', often: { asked: 'often', every: 'every revision', once: 'once per step' }, limited: 'limits', recipe: 'recipes', recipes: RECIPES,
+  limits: [{ name: 'reads', asked: 'input tokens per call', none: 'no limit', offers: [{ value: '16', said: '16', whole: 'at most 16' }] }],
   lenses: [lens('scope', { model: 'opus', effort: 'medium' }, 'opus at medium'), lens('failures', { model: ROUTED, effort: null }, ROUTED)] }) }
 const opened = (): Offer => pressed(pressed(refusedOf(settingsOf(answer)!, 'frame-loop: reviewer · made up'), { of: 'failures' }), { effort: 'low' })
 const SIZES = [[108, 60], [76, 60], [60, 14], [44, 60], [44, 9]] as const

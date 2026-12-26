@@ -71,7 +71,7 @@ class WhoTests(Shown):
         self.assertEqual((said["once"], said["who"]), (True, f"{MODEL} high"))
         who = words.reviewer(NAMED, None, lens.Terms(once=True))
         self.assertEqual(said["by"], f"{who} · {words.reviewer_costs(NAMED)}")
-        self.assertIn("code and documents to ", said["papers"])
+        self.assertIn("code and documents sent to ", said["papers"])
         self.assertEqual(said["papers"].replace("code and documents", "code"), said["by"])
 
     def test_one_that_goes_with_the_rows_is_told_apart_from_nobody_who_reviews_them(self):
@@ -89,13 +89,13 @@ class CostTests(Shown):
         said = self.lens(self.show(self.scene(once=True, reads=16_000, writes=8_000, usd=2), draft(STEP)))
         most = (16_000 * limits.BYTES_A_TOKEN * PRICE["cacheWrite"] + 8_000 * PRICE["output"]) / limits.PICO
         self.assertAlmostEqual(most, 0.176)
-        self.assertIn(" · up to $0.18 a call · ", said["by"])
+        self.assertIn(" · up to $0.18 per call · ", said["by"])
 
     def test_with_no_price_or_no_limit_of_what_it_reads_none_is_told(self):
         for prices, terms in ((None, {"reads": 16_000}), ([priced(MODEL, PRICE)], {"usd": 2})):
             with self.subTest(terms=terms):
                 Router(self, prices=prices)
-                self.assertNotIn(" a call", self.lens(self.show(self.scene(once=True, **terms), draft(STEP)))["by"])
+                self.assertNotIn(" per call", self.lens(self.show(self.scene(once=True, **terms), draft(STEP)))["by"])
 
     def test_a_plan_laid_out_again_tells_what_is_left_of_its_money(self):
         scene = self.scene(once=True, usd=2)

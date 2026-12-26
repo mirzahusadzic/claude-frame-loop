@@ -140,7 +140,7 @@ export type Answer = { to: string; at: number; root: string; folder: string }
 // The settings pane as the person has it open: why their router offers nothing, '' where it does; each model they may
 // pick, `session` the session's own, by its name, with who gets the code and who is billed, both in a line, how hard it
 // may be told to think, and whether its calls can be held to an amount of money; `same`, the choice a lens has beside
-// them, to go with the plan's rows; `at`, how a model and its effort read; `often`, the words for how often one is
+// them, to go with the plan's rows; `at`, how a model and its effort read, and `thinks`, its row's name; `often`, the words for how often one is
 // asked; `limits`, what a lens's own reviewer may be held to, and `limited`, their row's name; each lens of `lenses`,
 // `scope` the plan's rows, the first; `of`, the tab shown, a lens whose reviewer the lists pick or `recipes`; why Save was
 // refused; the `list` that is open, by its row, '' for none, with its `page`, and the `row` whose list was the last one
@@ -153,7 +153,7 @@ export type Limit = { name: string; asked: string; none: string; offers: { value
 // gives each check it says anything of, every other lens going with the plan's rows.
 export type Recipe = { name: string; said: string; needs: string; sets: { name: string; model: string; effort: string; often: string; limits: Record<string, string> }[] }
 export type Offer = {
-  router: string; at: string; often: Record<string, string>; limits: Limit[]; limited: string; recipe: string; recipes: Recipe[]
+  router: string; at: string; thinks: string; often: Record<string, string>; limits: Limit[]; limited: string; recipe: string; recipes: Recipe[]
   same: Choice; choices: Choice[]; lenses: Look[]; of: string; refused: string; list: string; page: number; row: string
   place?: Place
 }

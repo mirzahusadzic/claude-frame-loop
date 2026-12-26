@@ -164,8 +164,8 @@ Each [lens](checking.md#lenses) is reviewed by whoever reviews your rows, in the
 of its own. `/frame-loop settings` lists the lenses above the models. Pick a lens, then who reviews it, and Save writes
 every reviewer you changed.
 
-- **«as Scope»** is what each lens says at first: Scope is your plan's own rows, so whoever reviews those reviews the
-  lens too. Pick it again to give a lens back.
+- **«same as Scope»** is what each lens says at first: Scope is your plan's own rows, so whoever reviews those reviews
+  the lens too. Pick it again to give a lens back.
 - **A call of its own.** Each reviewer beside that of your rows makes one call more, which the lenses you gave it share.
   The picker names who reviews such a lens, and says how many calls a finished piece takes, before you approve.
 - **Asked once per step, or with a limit,** a lens takes a call apart even from the reviewer of your rows. One other
@@ -205,17 +205,17 @@ of it before.
 
 | Recipe | Reviews your rows | Asked once per step |
 | --- | --- | --- |
-| everyday | Astra | nobody |
-| sensitive data | Opus | Astra, for Security |
-| infrastructure | Astra | Opus, for Concurrency and Failures |
-| economy | Flash | nobody |
-| pre-release | Astra | Opus, for Security and Failures, with limits |
+| Everyday | Astra | nobody |
+| Sensitive data | Opus | Astra, for Security |
+| Infrastructure | Astra | Opus, for Concurrency and Failures |
+| Economy | Flash | nobody |
+| Pre-release | Astra | Opus, for Security and Failures, with limits |
 
 - **Which model a name means.** Astra is OpenAI's model and Flash is DeepSeek's, each the newest of its kind your router
   serves. Opus is your own sign-in's in each recipe but pre-release, where it is your router's, so that money can be
   limited.
 - **How hard they think.** Astra and Opus review at medium effort. Flash decides that itself.
-- **Every lens a recipe does not name** goes back to «as Scope». A reviewer or a limit you gave it is gone once you
+- **Every lens a recipe does not name** goes back to «same as Scope». A reviewer or a limit you gave it is gone once you
   save.
 - **The limits of pre-release.** Opus gets at most 32,000 tokens in and 16,000 tokens out for a call, and $2 for a plan.
   Where your router tells no price for it, its tokens alone are held.

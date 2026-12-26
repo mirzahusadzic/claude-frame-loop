@@ -14,3 +14,5 @@ export const on = (s: Offer, key: string): string | undefined => values(s, key)[
 // A line as the terminal shows it, row by row, set in as far as the pane sets it and wrapped as the host wraps it.
 export const rowsShown = (l: Line, width: number): string[] =>
   l.text.split('\n').flatMap(x => wrap(x, Math.max(1, width - 1 - (l.indent ?? 0)))).map(x => `${' '.repeat(l.indent ?? 0)}${x}`)
+// A sentence of the Python side as the pane begins a line with it.
+export const begun = (said: string): string => `${said.charAt(0).toUpperCase()}${said.slice(1)}`

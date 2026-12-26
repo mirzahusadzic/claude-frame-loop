@@ -351,10 +351,10 @@ a plan in the frame changed meanwhile · unassigned
 this session's own model · unassigned
 {model} at {effort} · unassigned
 {who} in place of {named} · {why} · set in /frame-loop settings · unassigned
-the provider the router picks · unassigned
-as Scope · test_lens_reviewer.LensChosenTests
-no call of its own · test_lens_reviewer.LensChosenTests
-asked · unassigned
+the provider the router selects · unassigned
+same as Scope · test_lens_reviewer.LensChosenTests
+reviewed together with Scope, in one call · test_lens_reviewer.LensChosenTests
+frequency · unassigned
 every revision · unassigned
 once per step · unassigned
 the record of who was asked is changed or gone · unassigned
@@ -366,20 +366,21 @@ its reviewer was asked about this step before · unassigned
 asked once and gave no answer · unassigned
 saw an earlier version only · unassigned
 version {version} · unassigned
-reads at most {n} tokens · unassigned
-writes at most {n} tokens · unassigned
-costs at most {n} for a plan · unassigned
-tokens in · unassigned
-tokens out · unassigned
-money for a plan · unassigned
+up to {n} input tokens · unassigned
+up to {n} output tokens · unassigned
+up to {n} per plan · unassigned
+input tokens per call · unassigned
+output tokens per call · unassigned
+cost per plan · unassigned
+limits · unassigned
 no limit · unassigned
 needs about {n} tokens, {limit} allowed · unassigned
 needs about {n} tokens · unassigned
 costs up to {usd} · unassigned
 costs up to {usd}, {left} left of {limit} · unassigned
 {left} left · unassigned
-up to {usd} a call · unassigned
-the most it costs is not known · unassigned
+up to {usd} per call · unassigned
+its maximum cost is unknown · unassigned
 ${n} · unassigned
 again · unassigned
 no reviewer asked once per step has been asked yet · unassigned
@@ -389,13 +390,13 @@ one more attempt · unassigned
 at the next turn's end its step passes · unassigned
 a new record · unassigned
 no attempt by that name · unassigned
-everyday · Astra reviews, and every lens goes with it · unassigned
-sensitive data · Opus reviews, and Astra looks at security once per step · unassigned
-infrastructure · Astra reviews, and Opus looks at concurrency and failures once per step · unassigned
-economy · Flash reviews, and every lens goes in its call · unassigned
-pre-release · Astra reviews, and Opus looks once at security and failures, with limits · unassigned
-recipe · unassigned
-no {models} at the router · unassigned
+Everyday · Astra reviews all lenses in one call · unassigned
+Sensitive data · Opus reviews, and Astra reviews security once per step · unassigned
+Infrastructure · Astra reviews, and Opus reviews concurrency and failures once per step · unassigned
+Economy · Flash reviews all lenses in one call · unassigned
+Pre-release · Astra reviews, and Opus reviews security and failures once per step, with limits · unassigned
+recipes · unassigned
+not available · the router does not offer {models} · unassigned
 Reviews each change against the plan you approved · test_lens_ticks.LensTicksTests
 Looks for unauthorized access and exposed secrets or personal data · test_lens_ticks.LensTicksTests
 Looks for repeated work and unnecessary slow or paid calls · test_lens_ticks.LensTicksTests
@@ -509,10 +510,10 @@ frame-loop: on, off, settings and again · refused · the person’s alone · un
 could not run · python.spec.ts › switch: its sentence, the sentence it refused with, or why it could not run
 exit code · python.spec.ts › propose: faults go back as the answer; a stored one by its id; a refusal by its sentence; else a failure
 The frame here and its tension; on or off switches the check, settings picks who reviews · unassigned
-in this project alone · unassigned
-thinks · unassigned
-left to the model · unassigned
-save · unassigned
+this project only · unassigned
+effort · unassigned
+model default · unassigned
+Save {n} change{s} · unassigned
 frame-loop · picker: open in a pane of its own · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · picker: waits behind proposal · band.test.tsx › a proposal sent after the switch on waits behind the one before it, neither checked before approval

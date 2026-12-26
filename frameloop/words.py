@@ -850,10 +850,11 @@ REVIEWERS = {
     "session": "this session's own model",
     "effort": "{model} at {effort}",
     "instead": "{who} in place of {named} · {why} · set in /frame-loop settings",
-    "sent": "the provider the router picks",
-    "scope": "as Scope",
-    "alone": "no call of its own",
-    "asked": "asked",
+    "sent": "the provider the router selects",
+    "scope": "same as Scope",
+    "alone": "reviewed together with Scope, in one call",
+    "thinks": "effort",
+    "asked": "frequency",
     "every": "every revision",
     "once": "once per step",
 }
@@ -871,13 +872,13 @@ ONCE = {
 }
 # The arrangements of who reviews the settings pane can fill in (recipes.RECIPES): each by its name and what it does.
 RECIPES = {
-    "everyday": "everyday · Astra reviews, and every lens goes with it",
-    "sensitive": "sensitive data · Opus reviews, and Astra looks at security once per step",
-    "infrastructure": "infrastructure · Astra reviews, and Opus looks at concurrency and failures once per step",
-    "economy": "economy · Flash reviews, and every lens goes in its call",
-    "release": "pre-release · Astra reviews, and Opus looks once at security and failures, with limits",
+    "everyday": "Everyday · Astra reviews all lenses in one call",
+    "sensitive": "Sensitive data · Opus reviews, and Astra reviews security once per step",
+    "infrastructure": "Infrastructure · Astra reviews, and Opus reviews concurrency and failures once per step",
+    "economy": "Economy · Flash reviews all lenses in one call",
+    "release": "Pre-release · Astra reviews, and Opus reviews security and failures once per step, with limits",
 }
-RECIPE = {"asked": "recipes", "lacks": "no {models} at the router"}
+RECIPE = {"asked": "recipes", "lacks": "not available · the router does not offer {models}"}
 AGAIN_CHARS = 6  # how much of an attempt's id names it to the person
 # One more attempt of a lens's own reviewer, which the person alone gives (once.give).
 AGAIN = {
@@ -892,12 +893,12 @@ AGAIN = {
 }
 # What a lens's own reviewer may use, as the person set it, and why a call past it was not made.
 LIMITS = {
-    "reads": "reads at most {n} tokens",
-    "writes": "writes at most {n} tokens",
-    "usd": "costs at most {n} for a plan",
-    "in": "tokens in",
-    "out": "tokens out",
-    "money": "money for a plan",
+    "reads": "up to {n} input tokens",
+    "writes": "up to {n} output tokens",
+    "usd": "up to {n} per plan",
+    "in": "input tokens per call",
+    "out": "output tokens per call",
+    "money": "cost per plan",
     "row": "limits",
     "none": "no limit",
     "tokens": "needs about {n} tokens, {limit} allowed",
@@ -905,12 +906,12 @@ LIMITS = {
     "most": "costs up to {usd}",
     "left": "costs up to {usd}, {left} left of {limit}",
     "rest": "{left} left",
-    "call": "up to {usd} a call",
-    "unpriced": "the most it costs is not known",
+    "call": "up to {usd} per call",
+    "unpriced": "its maximum cost is unknown",
     "dollars": "${n}",
 }
-REVIEWER_OWN = "{what} to Anthropic · on your Claude sign-in"
-REVIEWER_ROUTED = "{what} to {who} · billed to your router's account"
+REVIEWER_OWN = "{what} sent to Anthropic · on your Claude sign-in"
+REVIEWER_ROUTED = "{what} sent to {who} · billed to your router's account"
 ON = "on"
 OFF = "off"
 # The command line's usage, one line naming every verb, printed where it is given words it does not take; who may call

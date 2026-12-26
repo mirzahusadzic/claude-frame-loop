@@ -37,7 +37,7 @@ class RecipesOpenTests(unittest.TestCase):
         security = held["security"]
         self.assertEqual((security["model"], security["effort"], security["once"]), (ASTRA, "medium", True))
         self.assertEqual({security[name] for name in ("reads", "writes", "usd")}, {None})
-        self.assertIn("Astra looks at security once per step", self.found["sensitive"]["said"])
+        self.assertIn("Astra reviews security once per step", self.found["sensitive"]["said"])
 
     def test_before_a_release_one_call_to_opus_looks_at_security_and_failures_under_limits(self):
         held = self.sets("release")
@@ -50,7 +50,7 @@ class RecipesOpenTests(unittest.TestCase):
             choices[name] = router.Named(each["model"], each["effort"])
         self.assertEqual(set(asked.values()), {recipes.CAPPED})
         self.assertEqual(len(lens.apart(tuple(asked), choices, asked)), 1)
-        self.assertIn("Opus looks once at security and failures, with limits", self.found["release"]["said"])
+        self.assertIn("Opus reviews security and failures once per step, with limits", self.found["release"]["said"])
 
     def test_economy_takes_the_newest_flash(self):
         self.assertEqual(self.sets("economy")["scope"]["model"], FLASH)

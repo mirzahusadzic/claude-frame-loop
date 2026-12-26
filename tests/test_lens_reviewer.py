@@ -52,7 +52,7 @@ class LensChosenTests(unittest.TestCase):
             (code, said),
             (0, {"lens": FIRST, "reviewer": NAMED._asdict(), "once": False, "said": words.reviewer_set(NAMED, FIRST)}),
         )
-        self.assertTrue(said["said"].startswith(f"frame-loop: reviewer · {FIRST} · {WHO} · code to made-up"), said)
+        self.assertTrue(said["said"].startswith(f"frame-loop: reviewer · {FIRST} · {WHO} · code sent to made-up"), said)
         self.assertEqual(self.by(scene), {router.ROLE: DEFAULT, FIRST: NAMED})
         self.assertEqual(machine.reviewer(scene.where), DEFAULT)  # Scope's stands as it was
 
@@ -63,7 +63,7 @@ class LensChosenTests(unittest.TestCase):
         self.assertEqual(self.by(scene), {router.ROLE: OTHER, FIRST: NAMED, SECOND: None})
         code, said = scene.by_hand("reviewer", FIRST, "scope")
         self.assertEqual((code, said["reviewer"]), (0, "scope"))
-        self.assertEqual(said["said"], f"frame-loop: reviewer · {FIRST} · as Scope")
+        self.assertEqual(said["said"], f"frame-loop: reviewer · {FIRST} · same as Scope")
         self.assertEqual(self.by(scene), {router.ROLE: OTHER, SECOND: None})
 
     def test_the_settings_are_given_each_lens_with_who_reviews_it(self):
@@ -77,9 +77,9 @@ class LensChosenTests(unittest.TestCase):
             given,
             [
                 (SCOPE, DEFAULT._asdict(), "opus at medium"),
-                (FIRST, "scope", "as Scope"),
+                (FIRST, "scope", "same as Scope"),
                 (SECOND, named._asdict(), "claude-made-up at low"),
-                (THIRD, "scope", "as Scope"),
+                (THIRD, "scope", "same as Scope"),
             ],
         )
         self.assertEqual(
@@ -87,9 +87,9 @@ class LensChosenTests(unittest.TestCase):
         )
         same = {
             "model": "scope",
-            "who": "as Scope",
-            "costs": "no call of its own",
-            "said": "as Scope · no call of its own",
+            "who": "same as Scope",
+            "costs": "reviewed together with Scope, in one call",
+            "said": "same as Scope · reviewed together with Scope, in one call",
             "efforts": [],
         }
         self.assertEqual((said["same"], said["at"]), ({**same, "priced": False}, "{model} at {effort}"))

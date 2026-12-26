@@ -12,14 +12,14 @@ from scene import Scene
 from frameloop import machine, router, words
 
 ROUTED = "billed to your router's account"
-OWN = "code to Anthropic · on your Claude sign-in"
+OWN = "code sent to Anthropic · on your Claude sign-in"
 
 
 class BilledWordsTests(unittest.TestCase):
     def test_a_review_by_a_model_of_the_routers_is_billed_to_the_routers_account(self):
         named = router.Named(MODEL, "high")
-        self.assertEqual(words.reviewer_costs(named), f"code to made-up · {ROUTED}")
-        self.assertEqual(words.reviewer_costs(named, papers=True), f"code and documents to made-up · {ROUTED}")
+        self.assertEqual(words.reviewer_costs(named), f"code sent to made-up · {ROUTED}")
+        self.assertEqual(words.reviewer_costs(named, papers=True), f"code and documents sent to made-up · {ROUTED}")
         self.assertTrue(words.reviewer_set(named).endswith(f" · {ROUTED}"))
 
     def test_a_review_by_claude_itself_is_on_the_persons_sign_in(self):
@@ -38,13 +38,13 @@ class BilledWordsTests(unittest.TestCase):
             ("openrouter/made-up/a-model", "made-up"),  # one nobody told of stands as its model's name has it
         ):
             with self.subTest(model=model):
-                self.assertEqual(words.reviewer_costs(router.Named(model)), f"code to {who} · {ROUTED}")
+                self.assertEqual(words.reviewer_costs(router.Named(model)), f"code sent to {who} · {ROUTED}")
 
     def test_the_picker_of_a_plan_and_the_bare_command_say_it_so(self):
         scene = Scene(self)
         scene.hook("SessionStart")
         machine.set_reviewer(scene.where, router.Named(MODEL, "high"))
-        said = f"{MODEL} at high · code to made-up · {ROUTED}"
+        said = f"{MODEL} at high · code sent to made-up · {ROUTED}"
         self.assertEqual(scene.by_hand("line", "s1")[1]["reviewer"], said)
         plan = planned(self)
         machine.set_reviewer(plan.where, router.Named(MODEL, "high"))

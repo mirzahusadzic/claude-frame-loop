@@ -12,7 +12,7 @@ const EFFORTS = ['low', 'medium', 'high']
 const ROUTED = 'openrouter/made-up/large'
 const choice = (model: string, priced = false) => ({ model, who: model, said: `${model} · made up`, efforts: EFFORTS, priced })
 const lens = (name: string, reviewer: unknown, who: string) => ({ name, reviewer, who, said: `frame-loop: reviewer · ${who}` })
-const AS_SCOPE = 'as Scope'
+const AS_SCOPE = 'same as Scope'
 const filledIn = (s: Offer) => recipesOf(s)[0]?.rows.find(r => r.on)?.key.replace('recipe-', '')
 const amounts = (value: string) => [{ value, said: value, whole: `at most ${value}` }]
 const LIMITS = ['reads', 'writes', 'usd'].map(name => ({ name, asked: name, none: 'no limit', offers: amounts(name === 'usd' ? '5' : '16000') }))
@@ -26,7 +26,7 @@ const APART = { name: 'apart', said: 'apart · one looks at two lenses once', ne
 const LACKS = { name: 'lacks', said: 'lacks · no Made-up at your router', needs: 'no Made-up at your router', sets: [] }
 const opened = (more: object = {}): Offer => settingsOf({ exitCode: 0, stderr: '', stdout: JSON.stringify({
   said: 'made up', router: null, at: '{model} at {effort}', same: { ...choice('scope'), who: AS_SCOPE, efforts: [] },
-  often: { asked: 'asked', every: 'every revision', once: 'once per step' }, limits: LIMITS, recipe: 'recipes', recipes: [PLAIN, APART, LACKS],
+  thinks: 'effort', often: { asked: 'frequency', every: 'every revision', once: 'once per step' }, limits: LIMITS, recipe: 'recipes', recipes: [PLAIN, APART, LACKS],
   choices: [choice('opus'), choice(ROUTED, true)],
   lenses: [
     lens('scope', { model: 'opus', effort: 'medium' }, 'opus at medium'), lens('security', 'scope', AS_SCOPE),
@@ -57,7 +57,7 @@ test('one whose reviewer is not there says so, and changes nothing', () => {
   const s = opened()
   const next = picked(s, { recipe: 'lacks' })
   assert.deepEqual(next.lenses, s.lenses)
-  assert.equal(lineAt(next, 'refused'), 'lacks · no Made-up at your router')
+  assert.equal(lineAt(next, 'refused'), 'Lacks · no Made-up at your router')
   assert.equal(lineAt(picked(next, { recipe: 'plain' }), 'refused'), undefined)
   assert.equal(picked(s, { recipe: 'none such' }), s)
 })

@@ -42,18 +42,21 @@ class ReviewerChoicesTests(unittest.TestCase):
     def test_each_choice_says_who_pays_and_who_gets_the_code(self):
         Router(self, models=SERVED)
         said = {each["model"]: each["said"] for each in self.shown(Scene(self))["choices"]}
-        own = "code to Anthropic · on your Claude sign-in"
+        own = "code sent to Anthropic · on your Claude sign-in"
         self.assertEqual(said["opus"], f"opus · {own}")
         self.assertEqual(said[None], f"this session's own model · {own}")
-        self.assertEqual(said[MODEL], f"{MODEL} · code to made-up · billed to your router's account")
-        self.assertEqual(said[CLAUDE], f"{CLAUDE} · code to Anthropic · billed to your router's account")
+        self.assertEqual(said[MODEL], f"{MODEL} · code sent to made-up · billed to your router's account")
+        self.assertEqual(said[CLAUDE], f"{CLAUDE} · code sent to Anthropic · billed to your router's account")
 
     def test_the_pane_is_told_what_its_rows_are_called(self):
         said = self.shown(Scene(self))
-        self.assertEqual((said["often"]["asked"], said["limited"], said["recipe"]), ("asked", "limits", "recipes"))
+        self.assertEqual((said["often"]["asked"], said["limited"], said["recipe"]), ("frequency", "limits", "recipes"))
         asks = {name: words.LENS_ASKS[name] for name in (lens.SCOPE, *lens.OFFERED)}
         self.assertEqual({each["name"]: each["asks"] for each in said["lenses"]}, asks)  # what each tab tells of it
-        self.assertEqual([each["asked"] for each in said["limits"]], ["tokens in", "tokens out", "money for a plan"])
+        self.assertEqual(
+            [each["asked"] for each in said["limits"]],
+            ["input tokens per call", "output tokens per call", "cost per plan"],
+        )
 
     def test_only_a_model_whose_price_bounds_a_call_can_be_held_to_money(self):
         price = {"input": 1, "output": 2}

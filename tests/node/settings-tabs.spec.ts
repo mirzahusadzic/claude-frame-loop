@@ -13,7 +13,7 @@ const choice = (model: string, costs: string) => ({ model, who: model, costs, sa
 const lens = (name: string, asks: string, reviewer: unknown, who: string) => ({ name, asks, reviewer, who, said: `frame-loop: reviewer · ${who}` })
 const LENSES = [
   lens('scope', 'Reviews each change against the plan you approved', { model: 'opus', effort: 'medium' }, 'opus at medium'),
-  lens('security', 'Looks for unauthorized access and exposed secrets or personal data', 'scope', 'as Scope'),
+  lens('security', 'Looks for unauthorized access and exposed secrets or personal data', 'scope', 'same as Scope'),
   lens('failures', 'Looks for data loss caused by errors, interruptions or upgrades', { model: ROUTED, effort: null }, ROUTED),
 ]
 const RECIPES = [
@@ -21,10 +21,10 @@ const RECIPES = [
   { name: 'apart', said: 'apart · one looks at failures', needs: '', sets: [{ name: 'scope', model: 'opus', effort: 'medium' }, { name: 'failures', model: ROUTED, effort: 'low' }] },
 ]
 const answer = (more: object = {}): Ran => ({ exitCode: 0, stderr: '', stdout: JSON.stringify({
-  said: 'frame-loop: reviewer · opus at medium', router: null, at: '{model} at {effort}', choices: [choice('opus', 'code to A'), choice(ROUTED, 'code to B')],
-  same: { model: 'scope', who: 'as Scope', costs: 'no call of its own', said: 'as Scope · no call of its own', efforts: [] },
-  often: { asked: 'asked', every: 'every revision', once: 'once per step' }, limited: 'limits', recipe: 'recipes', recipes: RECIPES,
-  limits: [{ name: 'reads', asked: 'tokens in', none: 'no limit', offers: [{ value: '16', said: '16', whole: 'at most 16' }] }],
+  said: 'frame-loop: reviewer · opus at medium', router: null, at: '{model} at {effort}', choices: [choice('opus', 'code sent to A'), choice(ROUTED, 'code sent to B')],
+  same: { model: 'scope', who: 'same as Scope', costs: 'reviewed together with Scope, in one call', said: 'same as Scope · reviewed together with Scope, in one call', efforts: [] },
+  thinks: 'effort', often: { asked: 'frequency', every: 'every revision', once: 'once per step' }, limited: 'limits', recipe: 'recipes', recipes: RECIPES,
+  limits: [{ name: 'reads', asked: 'input tokens per call', none: 'no limit', offers: [{ value: '16', said: '16', whole: 'at most 16' }] }],
   lenses: LENSES, ...more }) })
 const opened = (more: object = {}) => settingsOf(answer(more))!
 const at = (s: Offer, width = 100, rows = 60) => settingsScreen(s, width, rows)
@@ -51,8 +51,8 @@ test('the bar stands first in every state, so its digits act whichever row or li
 
 test('a tab shows its own lens and no other: its question, its reviewer and its lists', () => {
   const shows = (of: string) => text(pressed(opened(), { of })).join('\n')
-  assert.ok(shows('scope').includes('Reviews each change against the plan you approved') && shows('scope').includes('code to A'))
-  assert.ok(shows('security').includes('Looks for unauthorized access and exposed secrets or personal data') && shows('security').includes('as Scope'))
+  assert.ok(shows('scope').includes('Reviews each change against the plan you approved') && shows('scope').includes('Code sent to A'))
+  assert.ok(shows('security').includes('Looks for unauthorized access and exposed secrets or personal data') && shows('security').includes('same as Scope'))
   assert.ok(shows('failures').includes('Looks for data loss caused by errors, interruptions or upgrades') && shows('failures').includes(`${ROUTED} ${LABELS.unfolds}`))
   for (const each of ['scope', 'security', 'failures']) {
     for (const other of LENSES.filter(l => l.name !== each)) assert.ok(!shows(each).includes(other.asks), `${each}: ${other.asks}`)
@@ -68,7 +68,7 @@ test('the dot follows what is picked, before it is saved', () => {
   const both = pressed(pressed(opened(), { of: 'security' }), { model: 'opus' })
   assert.deepEqual(dotted(both), ['security', 'failures'])
   assert.deepEqual(dotted(pressed(pressed(both, { of: 'failures' }), { model: 'scope' })), ['security'])
-  const gone = opened({ choices: [choice('opus', 'code to A')] }) // a reviewer not offered now is its own all the same
+  const gone = opened({ choices: [choice('opus', 'code sent to A')] }) // a reviewer not offered now is its own all the same
   assert.deepEqual(dotted(gone), ['failures'])
 })
 

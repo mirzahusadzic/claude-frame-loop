@@ -278,8 +278,8 @@ class ChosenTests(unittest.TestCase):
         terms = lens.Terms(True, 16_000, 8_000, 2.5)
         self.assertEqual((code, machine.arranged(scene.where)[1]), (0, {FIRST: terms}))
         self.assertEqual({name: answer[name] for name in terms._fields}, terms._asdict())
-        held = "reads at most 16,000 tokens · writes at most 8,000 tokens · costs at most $2.50 for a plan"
-        self.assertIn(f"{FIRST} · {WHO} · once per step · {held} · code to", answer["said"])
+        held = "up to 16,000 input tokens · up to 8,000 output tokens · up to $2.50 per plan"
+        self.assertIn(f"{FIRST} · {WHO} · once per step · {held} · code sent to", answer["said"])
         scene.by_hand("reviewer", FIRST, "sonnet", "reads", "2000")  # with no effort, and at every version
         self.assertEqual(machine.arranged(scene.where)[1], {FIRST: lens.Terms(reads=2_000)})
 
@@ -314,14 +314,17 @@ class ChosenTests(unittest.TestCase):
         scene.by_hand("reviewer", SECOND, "sonnet", "reads", "1000000")
         _, said = scene.by_hand("reviewer")
         reads, writes, usd = said["limits"]
-        self.assertEqual([each["asked"] for each in said["limits"]], ["tokens in", "tokens out", "money for a plan"])
+        self.assertEqual(
+            [each["asked"] for each in said["limits"]],
+            ["input tokens per call", "output tokens per call", "cost per plan"],
+        )
         self.assertEqual([each["none"] for each in said["limits"]], ["no limit"] * 3)
-        mine = {"value": "2000", "said": "2,000", "whole": "reads at most 2,000 tokens"}  # set by hand, so offered too
+        mine = {"value": "2000", "said": "2,000", "whole": "up to 2,000 input tokens"}  # set by hand, so offered too
         self.assertEqual((reads["offers"][0], reads["offers"][-1]["value"]), (mine, "1000000"))
         self.assertEqual(writes["offers"][0]["value"], "8000")
-        self.assertEqual(usd["offers"][0], {"value": "0.5", "said": "$0.50", "whole": "costs at most $0.50 for a plan"})
+        self.assertEqual(usd["offers"][0], {"value": "0.5", "said": "$0.50", "whole": "up to $0.50 per plan"})
         look = said["lenses"][1]
-        self.assertEqual((look["reads"], look["who"]), (2_000, "sonnet · reads at most 2,000 tokens"))
+        self.assertEqual((look["reads"], look["who"]), (2_000, "sonnet · up to 2,000 input tokens"))
 
 
 if __name__ == "__main__":

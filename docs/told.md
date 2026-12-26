@@ -553,8 +553,8 @@ frame-loop: check on
 frame-loop: check off · commands still run
 frame-loop: Git filters · trusted · snapshots run them
 frame-loop: reviewer · {who}
-{what} to Anthropic · on your Claude sign-in
-{what} to {who} · billed to your router's account
+{what} sent to Anthropic · on your Claude sign-in
+{what} sent to {who} · billed to your router's account
 on
 off
 usage: hooks/hand.sh propose <file> [--waiting <ids>] | amend <file> | approve <proposal> --ticked 0,2 --shown <digest> [--lenses <names>] | show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] | reviewer [<lens>] [scope|session|<model> [<effort>] [once] [reads <tokens>] [writes <tokens>] [usd <dollars>] [--given <seconds>]] | again [<name>|record yes [--given <seconds>]] | status | where | line <session id> | look [--session <id> --waiting <ids>] | contract check|canon <frame file>
@@ -582,10 +582,11 @@ a plan in the frame changed meanwhile
 this session's own model
 {model} at {effort}
 {who} in place of {named} · {why} · set in /frame-loop settings
-the provider the router picks
-as Scope
-no call of its own
-asked
+the provider the router selects
+same as Scope
+reviewed together with Scope, in one call
+effort
+frequency
 every revision
 once per step
 ````
@@ -607,12 +608,12 @@ version {version}
 ### Names: what a lens's own reviewer may use, and why it was not asked
 
 ````text
-reads at most {n} tokens
-writes at most {n} tokens
-costs at most {n} for a plan
-tokens in
-tokens out
-money for a plan
+up to {n} input tokens
+up to {n} output tokens
+up to {n} per plan
+input tokens per call
+output tokens per call
+cost per plan
 limits
 no limit
 needs about {n} tokens, {limit} allowed
@@ -620,8 +621,8 @@ needs about {n} tokens
 costs up to {usd}
 costs up to {usd}, {left} left of {limit}
 {left} left
-up to {usd} a call
-the most it costs is not known
+up to {usd} per call
+its maximum cost is unknown
 ${n}
 ````
 
@@ -641,13 +642,13 @@ no attempt by that name
 ### Names: the recipes of who reviews
 
 ````text
-everyday · Astra reviews, and every lens goes with it
-sensitive data · Opus reviews, and Astra looks at security once per step
-infrastructure · Astra reviews, and Opus looks at concurrency and failures once per step
-economy · Flash reviews, and every lens goes in its call
-pre-release · Astra reviews, and Opus looks once at security and failures, with limits
+Everyday · Astra reviews all lenses in one call
+Sensitive data · Opus reviews, and Astra reviews security once per step
+Infrastructure · Astra reviews, and Opus reviews concurrency and failures once per step
+Economy · Flash reviews all lenses in one call
+Pre-release · Astra reviews, and Opus reviews security and failures once per step, with limits
 recipes
-no {models} at the router
+not available · the router does not offer {models}
 ````
 
 ### Names: what each lens looks for
@@ -857,11 +858,10 @@ frame-loop: on, off, settings and again · refused · the person’s alone
 could not run
 exit code
 The frame here and its tension; on or off switches the check, settings picks who reviews
-in this project alone
+this project only
 reviewer
-thinks
-left to the model
-save {n} change{s}
+model default
+Save {n} change{s}
 frame-loop · picker: open in a pane of its own
 frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message
 frame-loop · picker: waits behind proposal
