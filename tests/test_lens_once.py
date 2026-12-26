@@ -18,7 +18,7 @@ FIRST, SECOND, THIRD = lens.OFFERED
 SCOPE = lens.SCOPE
 NAMED, OTHER = router.Named(MODEL, "high"), router.Named("sonnet", "low")
 ONCE = lens.Terms(once=True)
-SECRET_LINE = "kept only in the project\n"
+CODE_LINE = "kept only in the project\n"
 
 
 class Once(unittest.TestCase):
@@ -186,12 +186,12 @@ class OnceWrittenTests(Once):
             return "yes"
 
         Router(self, answer)
-        self.done(scene, SECRET_LINE)
+        self.done(scene, CODE_LINE)
         (first,) = json.loads(held[0])["attempts"]
         self.assertEqual((first["plan"], first["model"], first["lenses"]), (self.plan, MODEL, [FIRST]))
         self.assertAlmostEqual(first["at"], time.time(), delta=60)
         self.assertNotIn("answers", first)
-        self.assertNotIn(SECRET_LINE.strip(), (scene.where / machine.ATTEMPTS).read_text("utf-8"))
+        self.assertNotIn(CODE_LINE.strip(), (scene.where / machine.ATTEMPTS).read_text("utf-8"))
         self.assertEqual(self.kept(scene)[0]["answers"], {FIRST: {}})
 
     def test_one_cut_off_after_it_was_written_down_is_spent(self):
