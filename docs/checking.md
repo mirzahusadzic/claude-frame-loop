@@ -479,8 +479,8 @@ The switch is written between calls, so what you type during one is kept until i
   itself once that has ended, and your transcript says so.
 - **An off while this session's own check runs** stops that check at once. The switch is written then, or, where a call
   of another session is still out, once that has ended.
-- **How long it waits.** A call you refused or stopped is let go as its turn ends, or at your next message where it
-  ended the turn. One that an agent runs in the background can hold it off for up to an hour.
+- **How long it waits.** A call you refused or stopped is let go as its turn ends, so neither your OK in the picker nor
+  what you type waits for it. One that an agent runs in the background can hold it off for up to an hour.
 - **Closed or reloaded.** Closing the session drops an answer that waits, and reloading plugins keeps it.
 - **Your newest word counts.** Typed again meanwhile in the same project, in this window or another, the older answer is
   let go. An answer is written in the project you typed it in, and what you type in another leaves it as it is.

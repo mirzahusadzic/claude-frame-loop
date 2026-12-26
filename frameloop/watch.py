@@ -43,7 +43,8 @@ OWN = (approval.FILE, machine.SWITCH)  # what only the person's own hand writes
 ANSWERS = (machine.FILTERS, machine.REVIEWER, machine.LENSES, machine.ATTEMPTS)
 KINDS = ("foreign", "hand", "hand-in-call", "proposal", "frame", "watch", "watch-lost")
 ENDS = ("PostToolUse", "PostToolUseFailure")  # the events that end a call
-LET_GO = ("Stop", "UserPromptSubmit", "SessionEnd")  # the events that let a session's calls go, as `_calls` does
+STOPPED = "TurnStopped"  # the event the band makes of a turn that raised no turn's end, as one the person stopped
+LET_GO = ("Stop", STOPPED, "UserPromptSubmit", "SessionEnd")  # the events that let a session's calls go
 KEPT = "kept"  # the event of an entry that records a hook's own write in the middle of its event, which is no look
 # The tool of a call out that is a check's command a hook runs: it runs as the person, so the person's own hand
 # writes nothing while it runs, whatever the environment it was started with now says; refused as inside a hook.
@@ -598,6 +599,26 @@ def end(where: Path, session: str) -> None:
             _write(where, held)
 
 
+def stopped(where: Path, session: str, ended: float, away: bool = False) -> None:
+    """A session's turn ended at `ended` with no turn's end, as the person stopped it or refused a call: what it left
+    out is let go now, not first at their next message, so nothing of theirs waits for it. A prompt since carried that
+    word itself, and with nothing to let go nothing is recorded. It is no look: what another hand changed is found by
+    the next one. `away` where the session is at work in another project."""
+    with machine._locked(where):
+        held, how = _read(where)
+        if how != "ok" or any(
+            entry.get("event") == "UserPromptSubmit" and entry.get("session") == session and entry["at"] >= ended
+            for entry in held["chain"].values()
+        ):
+            return
+        calls = _less_ended(held["calls"], session, ended)
+        if len(calls) < len(held["calls"]):
+            held["calls"] = calls
+            entry = {"by": "hook", "event": STOPPED, "session": session, "call": "", "at": time.time()}
+            _append(held, {**entry, **({"away": True} if away else {})})
+            _write(where, held)
+
+
 def trust(where: Path, take: bool = True) -> Trust:
     """What counts as the person's, read without writing: what the tool took, and, as at a prompt, each write of
     the person's own hand made with no call out; with `take` false, what the tool took alone. A broken watch keeps
@@ -1039,14 +1060,15 @@ def _changed(where: Path, held: dict, now: dict, when: str, tool: str, plans=Non
 
 def _since_hook(held: dict) -> list[dict]:
     """The entries since the hooks last looked: a hook's own write in the middle of its event is no look, nor a
-    session's end, which lets its calls go and records no file, so a write of the person's own hand before it is
-    still theirs at the next look."""
+    session's end or a stopped turn, which lets calls go and records no file, so a write of the person's own hand
+    before it is still theirs at the next look."""
     numbers = _numbers(held)
     last = max(
         (
             n
             for n in numbers
-            if held["chain"][str(n)]["by"] == "hook" and held["chain"][str(n)].get("event") not in (KEPT, "SessionEnd")
+            if held["chain"][str(n)]["by"] == "hook"
+            and held["chain"][str(n)].get("event") not in (KEPT, "SessionEnd", STOPPED)
         ),
         default=-1,
     )
@@ -1099,6 +1121,11 @@ def _turn_start(held: dict, session: str) -> float:
     return float(begun[-1]) if begun else float(mine[0]) if mine else float("inf")
 
 
+def _less_ended(calls: dict, session: str, ended: float) -> dict:
+    """The calls out but those of the session begun before its turn ended, which never end now."""
+    return {key: each for key, each in calls.items() if each.get("session") != session or not each["at"] < ended}
+
+
 def _calls(
     held: dict, event: str, session: str, call: str, tool: str, changes: list, agent: str = "", stopped: float = 0
 ) -> list:
@@ -1120,11 +1147,7 @@ def _calls(
             ),
             default=0,
         )
-        held["calls"] = calls = {
-            key: each
-            for key, each in calls.items()
-            if not (each.get("session") == session and each["at"] < max(ended, stopped))
-        }
+        held["calls"] = calls = _less_ended(calls, session, max(ended, stopped))
     if event in ("PostToolUse", "PostToolUseFailure"):
         ended = calls.pop(call, None)
         carried = [Change(*each) for each in ended["found"]] if ended else []

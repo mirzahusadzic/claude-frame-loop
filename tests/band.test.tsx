@@ -2631,6 +2631,23 @@ test('each prompt says when the last main turn ended, however it did, so a call 
   expect(seen.prompts.at(-1)?.prompt).toBe(PROMPT.prompt)
 })
 
+test('a main turn that ended with no answer is told to our hooks at once, so what it left out is let go', async ($, on) => {
+  const { seen, clock } = await world($, on, { now: 1_700_000_000_000 })
+  const told = async (turn: Record<string, unknown>) => {
+    const before = seen.spawned.length
+    await clock.advance(1000)
+    await $.turn.complete({ ...ended, ...turn } as any)
+    await pause(30)
+    return seen.spawned.slice(before).map(each => JSON.parse(each.input ?? '{}'))
+  }
+  expect(await told({ isAborted: true, reason: 'aborted' })).toEqual([
+    { hook_event_name: 'TurnStopped', session_id: 's1', cwd: ROOT, frame_loop_root: ROOT, frame_loop_ended: 1_700_000_001 },
+  ])
+  expect((await told({ isAborted: false, reason: 'error' })).length).toBe(1)
+  expect(await told({})).toEqual([]) // one that answered has a turn's end of its own
+  expect(await told({ isAborted: true, reason: 'aborted', agentId: 'a1' })).toEqual([]) // an agent's, while the main one runs
+})
+
 test('where a prompt came while the check ran, the band sends no way on of its own, and the person sees it', async ($, on) => {
   const gate = gated()
   const way = 'frame-loop · none of 1 task passed'

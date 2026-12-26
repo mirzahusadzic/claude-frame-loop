@@ -63,7 +63,7 @@ const blocks = atom({ plugin: 'frame-loop', key: 'blocks' } as const, {} as Reco
 // The person's answers that wait to be written, kept by the host so a reload of the module takes them up again.
 const answers = atom({ plugin: 'frame-loop', key: 'answers' } as const, {} as Record<string, Answer>, { shape: 'answers-1' })
 // When the last main turn ended, by the band's clock, 0 where none has: a turn the person stopped, or ended by refusing a
-// call, raises no turn's end hook, so each prompt says it, and the hooks let go what that turn left.
+// call, raises no turn's end hook, so each prompt says it, and the hooks let go what that turn left where they had not.
 const turnEnded = atom({ plugin: 'frame-loop', key: 'turnEnded' } as const, 0)
 // The settings pane as the person has it open, their picks kept through a reload of this module.
 const settings = atom({ plugin: 'frame-loop', key: 'settings' } as const, UNASKED, { shape: 'settings-8' })
@@ -371,7 +371,7 @@ const tellFound = async ($: $, found: string) => {
   if (found) await update($, witnessed, () => ({ line: found, told: false }))
 }
 
-// The hook's own check of a turn's end, `hooks/run.sh` with the event as it came, as a child of the band's: what it
+// One of our own hooks with an event the band gives it, as a turn's end with its check, as a child of the band's: what it
 // answered, or nothing where it ended without a word (the band's line then says so, as for a run left behind).
 const hookOf = async ($: $, e: Record<string, unknown>): Promise<Record<string, unknown>> => {
   let out = ''
@@ -722,6 +722,14 @@ let stoppedHere = false // the person's off stopped the check that runs: it has 
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
 const ENDED = 'frame_loop_ended' // as hooks.ENDED
 const ROOT = 'frame_loop_root' // as hooks.ROOT
+const STOPPED = 'TurnStopped' // as watch.STOPPED
+// A main turn that ended with no answer, as one the person stopped or ended by refusing a call, raises no turn's end hook.
+// Our own is told at once, so what that turn left out is let go and nothing of theirs waits for their next message.
+const stopTold = async ($: $, at: number) => {
+  if (!(await here($))) return
+  const e = { hook_event_name: STOPPED, session_id: await $.session.id(), cwd: await $.session.root(), [ENDED]: at / 1000 }
+  await hookOf($, await rooted($, e))
+}
 // An event as our own hooks get it, with the folder the session works in now: the host goes on naming the one it began
 // in once it moved into a worktree. Before a call the host passes nothing added on, so that event is left as it is.
 const rooted = async <E,>($: $, e: E): Promise<E> => ({ ...e, [ROOT]: await $.session.root() })
@@ -1104,6 +1112,7 @@ export const register: Register = on => {
     if (e.agentId === undefined) {
       const now = await $.clock.now()
       await update($, turnEnded, () => now)
+      if (e.reason !== 'answer') void stopTold($, now).catch(() => undefined) // the next message says it too
     }
     const done = await next(e)
     if (e.agentId === undefined) await dispatch($, { type: 'turned' })
