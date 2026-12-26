@@ -5,7 +5,7 @@ import { cells } from './band/cells'
 import { againOf, argvOf, countedOf, digestsOf, waitFor, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
-import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
+import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
 import { changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { listed as listOpen, nowOf, pressed, refusedOf, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED } from './band/settings'
@@ -981,6 +981,12 @@ export const register: Register = on => {
     const after = pickerLine(await read($, picker)) // nothing where the picker holds no other
     return { result: [`${LABELS.name} · ${LABELS.pickerHolds} ${o.id}: ${LABELS.closedUnwritten}`, ...(after ? [`${LABELS.pickerNow} ${after}`] : [])].join('\n') }
   }).catch(() => ({ deny: faultLine('withdraw', LABELS.cannotRun) }))
+
+  // Tab after /frame-loop: the words that fit the letters typed join the rows of the plugins beneath.
+  on('prompt.autocomplete', { text: /^\/frame-loop[ \t]/ }, async (_, e, next) => {
+    const below = await next(e)
+    return { suggestions: [...below.suggestions, ...completions(e.text, e.cursor)] }
+  }).catch((_, e, next) => next(e))
 
   // /frame-loop: the whole state; asked by the person, it brings back the picker closed by esc, and draws a pane that
   // waits undrawn, at any width, with the keyboard.

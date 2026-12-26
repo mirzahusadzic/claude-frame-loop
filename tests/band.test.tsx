@@ -577,6 +577,21 @@ test('the switch turned on while the picker waits set aside: reopened, it no lon
   expect((await look($)).lines[0]).not.toContain(LABELS.checkOff)
 })
 
+test('the prompt offers the words after /frame-loop beside the rows of other plugins, and leaves every other prompt alone', async ($, on) => {
+  const theirs = { text: 'soon' }
+  on('prompt.autocomplete', () => ({ suggestions: [theirs] }))
+  await world($, on)
+  // the kit raises this event as any other, and its types leave it out
+  const asked = ($.prompt as unknown as { autocomplete: (e: object) => Promise<{ suggestions: { text: string }[] }> }).autocomplete
+  const rows = async (text: string) => {
+    const start = text.lastIndexOf(' ') + 1
+    return (await asked({ text, cursor: text.length, token: text.slice(start), start })).suggestions
+  }
+  expect((await rows('/frame-loop s')).map(row => row.text)).toEqual(['soon', 'settings'])
+  expect((await rows('/frame-loop o')).map(row => row.text)).toEqual(['soon', 'on', 'off'])
+  for (const text of ['/frame-loop on', 'write a s', 's']) expect(await rows(text)).toEqual([theirs])
+})
+
 test('/frame-loop on with the picker open: its header says the check is on from the next prompt, until a prompt takes it', async ($, on) => {
   const { seen, propose, clock } = await world($, on, { check: 'off', takes: true }) // `show` answers off until a prompt
   await propose()

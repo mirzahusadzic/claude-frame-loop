@@ -510,7 +510,7 @@ command{s} or rule{s} failed · unassigned
 frame file{s} left out · unassigned
 file{s} not as approved · unassigned
 ended · no answer · band.test.tsx › a line that tells a failure or an alert wraps whole, and is never cut at its end
-/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings · /frame-loop again · unassigned
+what you can type /frame-loop  show where the work stands /frame-loop on  turn the check on, so each finished step is reviewed /frame-loop off  turn the check off, so no model is called /frame-loop settings  choose who reviews, how often and at what limits /frame-loop again  give a reviewer asked once per step another attempt · unassigned
 no plan · line.spec.ts › /frame-loop never answers with the tool’s name alone, whatever state its line is in
 frame-loop: on, off, settings and again · refused · the person’s alone · unassigned
 could not run · python.spec.ts › switch: its sentence, the sentence it refused with, or why it could not run

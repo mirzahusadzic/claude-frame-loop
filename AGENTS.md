@@ -805,6 +805,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 - **The tool's schema.** `SCHEMA` in `labels.ts` asks for `title` alone, its lists held to `ledger.py` by a test. Its descriptions tell each rule that sends a plan back, so a first send can meet them (`tests/test_propose_text.py`).
 - **The band's gate.** Each ledger carries `asked`, the person's request, and `laid`, the digest `propose` last answered for it, to a title alone or beside a whole answer's faults (the `laid` atom); a change to an open proposal keeps `asked`.
 - **The request** is every message since the last plan was approved or withdrawn, a long paste folded (`frameloop.folded`, `frameloop.requestOf`). A plan proposed again with a reason goes under the request its own plan was approved under, read only where a row of it stands as ticked (`__main__._asked_before`), else the band's `approvedAsked`, and its prompt says so (`LABELS.laidUnderApproved`).
+- **The words after the command** stand once, in `LABELS.usage`, which the answer to an unknown word lists and the host's `prompt.autocomplete` offers by the letters typed (`line.completions`). The list opens on a heading, as the host puts the command's name before an answer's first line, which would break its columns.
 - **Sent again.** `propose` reads an older band's `--again` as no flag, since no plan it could keep is sent back.
 
 #### The live file

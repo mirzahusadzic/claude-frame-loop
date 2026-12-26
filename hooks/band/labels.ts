@@ -166,7 +166,15 @@ export const LABELS = {
   // While a run goes on: a frame of the spinner each second, how long it has run, and what it spends.
   spinner: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
   ended: 'ended · no answer',
-  usage: '/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings · /frame-loop again',
+  // What can be typed: a heading, then a line each, the command, two spaces and what it does. The prompt offers the
+  // same words.
+  usage:
+    'what you can type\n' +
+    '/frame-loop  show where the work stands\n' +
+    '/frame-loop on  turn the check on, so each finished step is reviewed\n' +
+    '/frame-loop off  turn the check off, so no model is called\n' +
+    '/frame-loop settings  choose who reviews, how often and at what limits\n' +
+    '/frame-loop again  give a reviewer asked once per step another attempt',
   // /frame-loop with nothing else to say and no proposal held: what is so, then the check where off.
   noPlan: 'no plan',
   personOnly: 'frame-loop: on, off, settings and again · refused · the person’s alone',

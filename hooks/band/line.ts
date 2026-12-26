@@ -2,6 +2,7 @@
 // draws only what bears value: at rest the tension of the whole tree with its total and a few counted flags; while a
 // run goes on, what runs, its seconds and the counts the hooks know; a run whose hook went silent, said to have ended
 // without a word; and an alert the hooks wrote, a failure or another hand's change. A naught is never drawn.
+import { cells, padTo } from './cells'
 import { forms, LABELS, many } from './labels'
 import { shown, shownLines } from './view'
 
@@ -213,7 +214,7 @@ export const commandText = (l: Line, seconds: number, held = false) => {
     ...(l.now ? [nowText(l.now, seconds, l.units)] : []),
   ]
   const who = l.reviewer ? [`${LABELS.reviewer} · ${l.reviewer}`] : [] // last, and beside «no plan» too: it stands in every plan
-  return [...(said.length ? said : held ? [LABELS.usage] : [noPlanText(l), LABELS.usage]), ...who].join('\n')
+  return [...(said.length ? said : held ? [usageText] : [noPlanText(l), usageRows]), ...who].join('\n')
 }
 
 // No plan yet, and what to do; then the check where `line` said it is off, as the usage after it says how to turn it
@@ -230,13 +231,29 @@ export const isPlain = (id: string, windows = false) =>
   /^[A-Za-z0-9_-]{1,128}$/.test(id) &&
   (!windows || (id === id.toLowerCase() && !WINDOWS_NAMES.has(id)))
 
+// What can be typed after the command: each line of the usage as the command and what it does, the list drawn of them
+// in two columns, and the words the prompt offers for the letters typed so far. The host puts the command's name before
+// an answer's first line, so the list alone stands under its heading. A word is offered only where nothing follows the
+// cursor, as the host writes it over what stands before it, and never once it is whole.
+const [HEADING, ...LINES] = LABELS.usage.split('\n')
+const TYPED = LINES.map(line => ({ command: line.split('  ')[0]!, does: line.split('  ')[1]! }))
+const WIDEST = Math.max(...TYPED.map(each => cells(each.command)))
+export const usageRows = TYPED.map(({ command, does }) => `${command}${padTo(command, WIDEST)}  ${does}`).join('\n')
+export const usageText = `${HEADING}\n${usageRows}`
+export const completions = (text: string, cursor: number): { text: string; description: string }[] => {
+  const typed = /^\/frame-loop[ \t]+(\S+)$/.exec(text.slice(0, cursor))?.[1]?.toLowerCase()
+  if (!typed || text.slice(cursor).trim()) return []
+  return TYPED.map(({ command, does }) => ({ text: command.split(' ')[1] ?? '', description: does }))
+    .filter(word => word.text !== typed && word.text.startsWith(typed))
+}
+
 export type Command = { kind: 'show' } | { kind: 'settings' } | { kind: 'switch'; to: 'on' | 'off' } | { kind: 'again'; of: string } | { kind: 'say'; text: string }
 const MORE = /^again(?:\s+([0-9a-z]+))?$/ // one more attempt of a reviewer asked once a step: with no name, what there is to give
 export const commandOf = (args: string, isPerson: boolean): Command => {
   const a = args.trim().toLowerCase()
   if (a === '') return { kind: 'show' }
   const more = MORE.exec(a)
-  if (a !== 'on' && a !== 'off' && a !== 'settings' && !more) return { kind: 'say', text: LABELS.usage }
+  if (a !== 'on' && a !== 'off' && a !== 'settings' && !more) return { kind: 'say', text: usageText }
   if (!isPerson) return { kind: 'say', text: LABELS.personOnly }
   if (more) return { kind: 'again', of: more[1] ?? '' }
   return a === 'settings' ? { kind: 'settings' } : { kind: 'switch', to: a as 'on' | 'off' }

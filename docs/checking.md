@@ -524,7 +524,10 @@ Typed alone, it tells where the plan stands.
 - **Each task still to settle** stands there with its state, and why it is so is in the block.
 - **A task you closed** is never counted as passed. Where you closed any, `/frame-loop` leads with those settled, as
   `8 of 8 tasks settled · 4 passed · 4 closed by you`.
-- **With no plan yet,** `/frame-loop` says «no plan», and «check off» where the check is off.
+- **With no plan yet,** `/frame-loop` says «no plan», and «check off» where the check is off. Under it stands each word
+  you can type after it, with what it does, and a word it does not know brings the same list.
+- **Tab completes the word,** as `s` to `settings` or `of` to `off`. While you type, each word that fits is listed above
+  the prompt with what it does.
 
 #### Time and spend
 

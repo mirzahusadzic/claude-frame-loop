@@ -857,7 +857,12 @@ command{s} or rule{s} failed
 frame file{s} left out
 file{s} not as approved
 ended · no answer
-/frame-loop · /frame-loop on · /frame-loop off · /frame-loop settings · /frame-loop again
+what you can type
+/frame-loop  show where the work stands
+/frame-loop on  turn the check on, so each finished step is reviewed
+/frame-loop off  turn the check off, so no model is called
+/frame-loop settings  choose who reviews, how often and at what limits
+/frame-loop again  give a reviewer asked once per step another attempt
 no plan
 frame-loop: on, off, settings and again · refused · the person’s alone
 could not run

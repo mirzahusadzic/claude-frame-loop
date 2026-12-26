@@ -199,8 +199,8 @@ class KeyTests(unittest.TestCase):
 
 class CommandTests(unittest.TestCase):
     def test_each_word_after_the_command_is_one_it_takes_and_each_it_takes_is_told(self):
-        usage = re.search(r"^  usage: '(.*)',", written("hooks/band/labels.ts"), re.M).group(1).split(" · ")
-        taken = {each.partition(" ")[2] for each in usage}
+        taken = set(re.findall(r"^    '/frame-loop ?(\w*)  ", written("hooks/band/labels.ts"), re.M))
+        self.assertGreater(len(taken), 4)
         told = set()
         for page in held():
             for each in spans(relative(page)):

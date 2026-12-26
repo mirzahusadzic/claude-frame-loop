@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { lineOfRan } from '../../hooks/band/frameloop'
 import { LABELS, many } from '../../hooks/band/labels'
-import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, duration, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restText, STALE_SECONDS, unitsOf } from '../../hooks/band/line'
+import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, duration, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restText, STALE_SECONDS, unitsOf, usageRows, usageText } from '../../hooks/band/line'
 import { EMPTY, step } from '../../hooks/band/picker'
 
 // The templates of time `line` hands from frameloop/words.py's TIME_UNITS, and what it says of a spend.
@@ -234,11 +234,11 @@ test('/frame-loop never answers with the tool’s name alone, whatever state its
     assert.ok(!said.split('\n').some(row => row.trim() === LABELS.name), `${state}: a row of the name alone`)
   }
   // nothing else to say and no proposal held: no plan, the check as `line` gave it, then what can be typed
-  const noPlan = (more: Record<string, unknown>) => answered(commandText(lineOf(live('', {}, more)), 0)).split('\n')
-  assert.deepEqual(noPlan({ check: true }), ['no plan', LABELS.usage])
-  assert.deepEqual(noPlan({ check: false }), ['no plan · check off', LABELS.usage])
-  assert.deepEqual(answered(commandText(lineOf(''), 0)).split('\n'), ['no plan', LABELS.usage]) // the check not known: not said
-  assert.equal(answered(commandText(lineOf(live('', {}, { check: true })), 0, true)), LABELS.usage) // a proposal held: the pane says what waits
+  const noPlan = (more: Record<string, unknown>) => answered(commandText(lineOf(live('', {}, more)), 0))
+  assert.equal(noPlan({ check: true }), `no plan\n${usageRows}`)
+  assert.equal(noPlan({ check: false }), `no plan · check off\n${usageRows}`)
+  assert.equal(answered(commandText(lineOf(''), 0)), `no plan\n${usageRows}`) // the check not known: not said
+  assert.equal(answered(commandText(lineOf(live('', {}, { check: true })), 0, true)), usageText) // a proposal held: the pane says what waits
 })
 
 test('/frame-loop on and off switch only by the person’s hand', () => {
@@ -246,14 +246,14 @@ test('/frame-loop on and off switch only by the person’s hand', () => {
   assert.deepEqual(commandOf(' OFF ', true), { kind: 'switch', to: 'off' })
   assert.deepEqual(commandOf('on', true), { kind: 'switch', to: 'on' })
   assert.deepEqual(commandOf('off', false), { kind: 'say', text: LABELS.personOnly })
-  assert.deepEqual(commandOf('review', true), { kind: 'say', text: LABELS.usage })
+  assert.deepEqual(commandOf('review', true), { kind: 'say', text: usageText })
 })
 
 test('/frame-loop again gives one more attempt by its name, and only by the person’s hand', () => {
   assert.deepEqual(commandOf('again', true), { kind: 'again', of: '' })
   assert.deepEqual(commandOf(' again  3FA2c1 ', true), { kind: 'again', of: '3fa2c1' })
   assert.deepEqual(commandOf('again 3fa2c1', false), { kind: 'say', text: LABELS.personOnly })
-  for (const said of ['again 3fa2c1 yes', 'again --given', 'againx', 'again;x']) assert.deepEqual(commandOf(said, true), { kind: 'say', text: LABELS.usage })
+  for (const said of ['again 3fa2c1 yes', 'again --given', 'againx', 'again;x']) assert.deepEqual(commandOf(said, true), { kind: 'say', text: usageText })
 })
 
 test('a session id names a file only when it is plain', () => {
