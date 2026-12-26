@@ -699,13 +699,14 @@ These keep [a file nobody can read](docs/checking.md#n24) from stopping anything
 These keep [filters run only where trusted](docs/trust.md#n34): a filter is a command of git's that runs as the person at each snapshot, and only their own word lets it.
 
 - **Filter commands.** Git takes a filter's command from its local, global and system configuration, not from the versioned `.gitattributes` alone (`work.FILTER_CONFIG`), so a filter runs as the person.
-- **Filter trust:** a snapshot refuses before `git add` where a clean or process filter is configured, a global one too, and trust is not the person's: `filters` says `on` and the watch took it from their hand (`machine.filters_on`, `watch.Trust.filters`). The alert `words.FILTERS_UNTRUSTED` gives `hooks/hand.sh filters on` with the `installPath` of `claude plugin list --json`.
+- **Filter trust:** a snapshot refuses before `git add` where a clean or process filter is configured, a global one too, and trust is not the person's: `filters` says `on` and the watch took it from their hand (`machine.filters_on`, `watch.Trust.filters`). After a no, the alert `words.FILTERS_UNTRUSTED` gives `hooks/hand.sh filters on` with the `installPath` of `claude plugin list --json`.
 - **Filters nobody answered for** cost no message and no plan. The prompt's row is kept with no snapshot (`hooks.prompt`), and a plan is built over the frame with the work not looked at (`hooks.see_anyway`).
+- **Told once a session.** Until the picker asked, `words.FILTERS_ASKED` goes to the person with their first message, and again only at the end of a turn with a step declared done (`hooks._filtered`). `/frame-loop` tells it all along, since a filter for a whole account, as Git LFS sets one up, meets projects with no plan.
 - **Asked once.** The picker asks with the next plan, each command under `d` (`__main__._filters_to_ask`), and `approve` writes the answer by the person's own hand before the plan (`--filters`). A no is an answer, so OK builds with it (`view.noesOf`), and it is kept as `off`, so no later plan asks (`machine.filters_answered`).
 - **What a yes covers.** It carries the very commands the picker showed, and with others configured since nothing is trusted or written (`__main__._answer_filters`). The approval's `said` then ends on `words.FILTERS_TRUSTED`, never on the question, which would read as work left to the agent.
 - **A no beside another no.** Where OK sends a row marked no as a change, nothing is approved, so the band writes the no to filters first (`unfiltered`, `filters off`).
 - **Whose no.** Only an `off` whose bytes the person's own hand left counts (`machine.filters_refused`), so one another hand wrote is asked about again.
-- **Told after a no.** The session is told at each prompt, and the band keeps the alert. The person's message says it only at a turn's end where a step was declared done, as silence there would read as a pass (`hooks._known`).
+- **Told after a no.** The session is told at each prompt, and the band keeps the alert. The person's message says it only at a turn's end where a step was declared done, as silence there would read as a pass (`hooks._filtered`).
 
 #### The head of the chain
 

@@ -278,6 +278,22 @@ class FilterTests(unittest.TestCase):
         marker.unlink(missing_ok=True)
         return marker
 
+    def test_with_nobody_asked_yet_the_person_is_told_once_a_session(self):
+        scene = Scene(self)
+        self.filtered(scene)
+        self.assertNotIn("systemMessage", scene.hook("SessionStart") or {})
+        first = scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
+        self.assertEqual(first["systemMessage"], words.FILTERS_ASKED)
+        scene.write("notes.py", "first = 1\n")
+        self.assertEqual(scene.hook("Stop", stop_hook_active=False) or {}, {})  # nor beside the answer
+        again = scene.hook("UserPromptSubmit", prompt="Go on.")
+        self.assertNotIn("systemMessage", again)
+        self.assertIn(words.FILTERS_ASKED, again["hookSpecificOutput"]["additionalContext"])  # the session, as ever
+        live = machine.live(scene.where, scene.session)
+        self.assertEqual(
+            (live.get("alert"), live["faults"]), (None, [words.FILTERS_ASKED])
+        )  # `/frame-loop` tells it still
+
     def asked(self, scene: Scene, ident: str) -> list:
         code, said = scene.by_hand("show", ident)
         self.assertEqual(code, 0, said)
@@ -291,7 +307,7 @@ class FilterTests(unittest.TestCase):
         scene = Scene(self)
         marker = self.filtered(scene)
         told = scene.hook("UserPromptSubmit", prompt="Keep my notes in order.")
-        self.assertEqual(told["systemMessage"], words.FILTERS_UNTRUSTED)
+        self.assertEqual(told["systemMessage"], words.FILTERS_ASKED)
         self.assertEqual(len(hooks.prompts(scene.where)), 1)  # the request a plan is laid out for
         said = scene.propose(command_plan("Count", PA, "A1", "The command passes."), current=True)
         self.assertIsNotNone(said["id"], said)

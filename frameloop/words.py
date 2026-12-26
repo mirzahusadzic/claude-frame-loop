@@ -36,6 +36,7 @@ MACHINE_INSIDE = "frame-loop: ~/.frame · inside this project · frame-loop stan
 # from them.
 TICKS_UNREADABLE = "frame-loop: approved.json · unreadable or out of its form · nothing approved"
 SWITCH_UNREADABLE = "frame-loop: switch · unreadable · check off"
+FILTERS_ASKED = "frame-loop: Git filters · not run · asked with the next plan"  # nobody answered yet
 FILTERS_UNTRUSTED = (
     "frame-loop: Git filters · not trusted · not run · hooks/hand.sh filters on "
     "(its path from claude plugin list --json)"
@@ -581,8 +582,7 @@ FOREIGN = "frame-loop: {name} · changed {when} by another hand · not counted"
 # check as they set it, in the switch's own words.
 HAND_IN_CALL = "frame-loop: {name} · set {when} · not counted"
 HAND_LATER = "frame-loop: {name} · set {when} · from next prompt"
-WATCHED_FRAME = "frame-loop: {file} · changed {when} · not approved"
-WATCHED_PROPOSAL = "frame-loop: {name} · changed {when} by another hand · checked again · not approved"
+WATCHED_FRAME = "frame-loop: {file} · changed {when} · not approved"  # a frame file, or a proposal the picker holds
 WATCH_CHANGED = "frame-loop: approvals and switch · record rewritten {when} · as last kept"
 WATCH_LOST = "frame-loop: approvals and switch · record rewritten {when} · nothing approved · check off"
 WHEN_SINCE = "after frame-loop's last look"
@@ -595,7 +595,6 @@ INSIDE += (ELSEWHERE, SAID, DATA, *WHO.values(), *FOUND.values())  # the lists' 
 # Where the watch's lock cannot be had in time: the event is not watched, and says so.
 LOCKED = "frame-loop: {tool} call · not watched · {why}"  # a name of HAND_WHY
 FAULTS += (FOREIGN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
-FAULTS += (WATCHED_PROPOSAL,)
 FAULTS += (WATCH_CHANGED, WATCH_LOST, LOCKED)
 # FAULTS gains the band's look below, where its sentences are.
 
@@ -935,7 +934,7 @@ WORD_SET_ASIDE = "frame-loop: approvals and switch · kept by an earlier release
 # The band's look: the person's word as the band keeps it in the host's own store, held to what this machine holds.
 RESTORED = "frame-loop: {things} · put back"
 FAULTS += (RESTORED, WORD_SET_ASIDE)
-FAULTS += (FAILED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, UNWRITTEN, NOT_SHOWN)
+FAULTS += (FAILED, FILTERS_ASKED, FILTERS_UNTRUSTED, UNAPPROVED_WORK, NO_PROPOSAL, UNWRITTEN, NOT_SHOWN)
 FAULTS += (CHANGED_SINCE_SHOWN, NOT_TAKEN, PIECE_WHOLE, IN_HOOK, DURING_CALL, HAND_LOCKED, HAND_UNOPENED)
 FAULTS += (AMEND_STALE, CLOSE_STALE, FRAME_MOVED)
 FAULTS += (NOT_TAKEN,)
@@ -1202,7 +1201,6 @@ TOLD = (
         "At any event, where a file the tool decides by changed by a hand it did not record",
         (FOREIGN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
         + (
-            WATCHED_PROPOSAL,
             *OWN_THINGS.values(),
             WATCH_CHANGED,
             WATCH_LOST,
@@ -1213,7 +1211,7 @@ TOLD = (
             LOCKED,
         ),
     ),
-    ("Where a hook fails", (FAILED, FILTERS_UNTRUSTED, SHUT)),
+    ("Where a hook fails", (FAILED, FILTERS_ASKED, FILTERS_UNTRUSTED, SHUT)),
     (
         "The band's look, at each prompt, before each turn's end and as a session starts",
         (RESTORED,),
@@ -1704,7 +1702,7 @@ def watched_frame(name: str, at: str) -> str:
 
 
 def watched_proposal(name: str, at: str) -> str:
-    return WATCHED_PROPOSAL.format(name=inert(name), when=at)
+    return WATCHED_FRAME.format(file=inert(name), when=at)
 
 
 def watch_changed(lost: bool, at: str) -> str:

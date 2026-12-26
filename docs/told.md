@@ -357,7 +357,6 @@ frame-loop: {name} · changed {when} by another hand · not counted
 frame-loop: {name} · set {when} · not counted
 frame-loop: {name} · set {when} · from next prompt
 frame-loop: {file} · changed {when} · not approved
-frame-loop: {name} · changed {when} by another hand · checked again · not approved
 approvals
 switch
 filter trust
@@ -376,6 +375,7 @@ frame-loop: {tool} call · not watched · {why}
 
 ````text
 frame-loop: {thing} · failed ({what}) · nothing checked
+frame-loop: Git filters · not run · asked with the next plan
 frame-loop: Git filters · not trusted · not run · hooks/hand.sh filters on (its path from claude plugin list --json)
 frame-loop: {files} · unreadable · make it readable, or have Git ignore it
 ````

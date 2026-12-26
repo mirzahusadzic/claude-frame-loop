@@ -106,9 +106,7 @@ def respond(text: str) -> str:
         event = json.loads(text)
         out = answer(event)
     except work.Filters:
-        out = {"systemMessage": words.FILTERS_UNTRUSTED}
-        _band_anyway(event, out["systemMessage"])
-        out = {} if _known(event) else out
+        out = _filtered(event)
     except work.GitFailed as error:
         out = _git_failed(event, words.git_failed(str(error)))
     except Exception as error:  # a hook that fails must not break the person's session
@@ -118,15 +116,20 @@ def respond(text: str) -> str:
     return json.dumps(out) if out else ""
 
 
-def _known(event: dict) -> bool:
-    """Whether an event that Git filters stopped before any snapshot says nothing of it to the person: they said
-    themselves that none may run, and the band keeps it. A turn's end in which a step was declared done still says it,
-    since silence there would read as a pass."""
+def _filtered(event: dict) -> dict:
+    """What an event that Git filters stopped before any snapshot answers. The person is told once a session, with its
+    first message (`prompt`), and at the end of a turn in which a step was declared done, as silence there would read
+    as a pass. The band keeps it where they said themselves that none may run, and `/frame-loop` tells it either way."""
+    said, tells = words.FILTERS_ASKED, True
     try:
         where = machine.folder(work.root(str(event.get("cwd") or "")))
-        return machine.filters_refused(where) and not _done_told(event, where)
+        said = words.FILTERS_UNTRUSTED if machine.filters_refused(where) else said
+        tells = _done_told(event, where)
     except Exception:  # the hook has already failed once and must still answer
-        return False
+        pass
+    if tells or said == words.FILTERS_UNTRUSTED or event.get("hook_event_name") != "Stop":
+        _band_anyway(event, said)
+    return {"systemMessage": said} if tells else {}
 
 
 def _done_told(event: dict, where: Path) -> bool:
@@ -488,7 +491,8 @@ def prompt(event: dict, project: Path) -> tuple:
         begins = {"tree": now, **({"commit": commit} if commit else {})}
     except work.Filters:  # the message is kept all the same, for the plan that asks whether they may run
         refused = machine.filters_refused(where)  # by the person, who knows: the session alone is told, and the band
-        begins, lines = None, [(Aside if refused else str)(words.FILTERS_UNTRUSTED), *lines]
+        filtered = words.FILTERS_UNTRUSTED if refused else words.FILTERS_ASKED
+        begins, lines = None, [(Aside if refused or mine else str)(filtered), *lines]  # else once a session
     closed, late = _close(
         where,
         project,
@@ -498,7 +502,7 @@ def prompt(event: dict, project: Path) -> tuple:
     out = _context("UserPromptSubmit", words.landed(told_since)) if told_since else {}
     out = _told_too(out, "UserPromptSubmit", [*lines, *late])
     if begins is None:
-        return out, AS_WAS, None, _anchor(closed or looked), words.FILTERS_UNTRUSTED
+        return out, AS_WAS, None, _anchor(closed or looked), filtered if refused or not mine else None
     seen = see(project, now, _trust(closed or looked, where))
     started = steps.start(where, seen.tree, seen.ticks, commit or work.head(where) or "")
     untold = {*started, *steps.untold(project, where, rows, session, commit)}  # whichever session's prompt found it
@@ -2593,6 +2597,9 @@ def _mark(
     return None
 
 
+FILTERED = (words.FILTERS_ASKED, words.FILTERS_UNTRUSTED)
+
+
 def _band(
     project: Path,
     session: str,
@@ -2626,6 +2633,8 @@ def _band(
         parts = held.get("parts") if isinstance(held.get("parts"), dict) else None
         was = held.get("faults")
         faults = [each for each in was if isinstance(each, str)] if isinstance(was, list) else []
+        if alert in FILTERED:  # stands for /frame-loop once the alert is gone
+            faults = [*(each for each in faults if each not in FILTERED), alert]
         tasks = held.get("tasks") if isinstance(held.get("tasks"), list) else []
     else:
         parts, faults = _parts(seen), _open_faults(seen)  # each standing fault, for /frame-loop while it stands

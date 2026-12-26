@@ -32,7 +32,7 @@ class CleanFilterTests(unittest.TestCase):
         clean(scene, marker)
         marker.unlink(missing_ok=True)
         told = scene.hook("UserPromptSubmit", prompt="Made up.").get("systemMessage", "")
-        self.assertEqual(told, words.FILTERS_UNTRUSTED)
+        self.assertEqual(told, words.FILTERS_ASKED)
         self.assertFalse(marker.exists())
 
     def test_while_stopped_for_filters_the_bands_line_says_why(self):
@@ -41,7 +41,7 @@ class CleanFilterTests(unittest.TestCase):
         clean(scene, marker)
         scene.hook("SessionStart")
         code, said = scene.by_hand("line", scene.session)
-        self.assertEqual((code, said["alert"]), (0, words.FILTERS_UNTRUSTED))  # drawn on the band and by /frame-loop
+        self.assertEqual((code, said["alert"]), (0, words.FILTERS_ASKED))  # drawn on the band and by /frame-loop
         self.assertFalse(marker.exists())
 
     def test_a_configured_clean_filter_waits_for_the_persons_trust(self):
@@ -66,7 +66,7 @@ class CleanFilterTests(unittest.TestCase):
         scene.hook("Stop", stop_hook_active=False)
         self.assertFalse(marker.exists())  # git ran no filter on a trust the person never gave
         self.assertFalse(machine.filters_on(scene.where))
-        self.assertIn(words.FILTERS_UNTRUSTED, told)
+        self.assertIn(words.FILTERS_ASKED, told)
 
     def test_a_filters_file_with_no_watch_lets_no_filter_run(self):
         scene = Scene(self)

@@ -105,7 +105,7 @@ frame-loop reads the work through git, and a filter is a command that git runs.
   since they are work all the same, but their content is never sent for review. A repository of its own inside the
   project counts by its last commit, and a cache of ruff, pytest or mypy that hides itself whole is no one's work.
 - <a id="n34"></a>**Git filters run only where you trust them.** Where a project configures Git filters, frame-loop
-  takes no snapshot and says why, and your next plan asks you once whether they may run (see
+  takes no snapshot, says so once a session, and your next plan asks you once whether they may run (see
   [proposing](proposing.md#questions-about-the-plan-itself)).
 - **Only your own word trusts them.** Your yes in the picker does, or `hooks/hand.sh filters on` run from the project,
   and `filters off` takes it back. A `filters` file another program writes is no trust, and no

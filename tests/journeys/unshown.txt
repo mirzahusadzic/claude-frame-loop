@@ -192,7 +192,6 @@ FOREIGN · test_band.DrawnTests
 HAND_IN_CALL · test_hooks.WatchTests
 HAND_LATER · test_hooks.TrustTests
 WATCHED_FRAME · test_approval.ApprovalTests
-WATCHED_PROPOSAL · test_hooks.WatchTests
 approvals · unassigned
 filter trust · unassigned
 lens ticks · test_lens_ticks.LensTicksTests
