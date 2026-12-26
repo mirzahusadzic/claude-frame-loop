@@ -47,14 +47,25 @@ RECORDED = (
     "Claude goes on with these.",
 )
 SETTINGS = (
-    "reviewer",
-    "in this project alone",
+    "Everyday",
+    "Astra reviews every revision, with all lenses in one call",
+    "Sensitive data",
+    "Opus reviews every revision; Astra reviews security once per step",
+    "Infrastructure",
+    "Astra reviews every revision; Opus reviews concurrency and failures once per step",
+    "Economy",
+    "Flash reviews every revision, with all lenses in one call",
+    "Pre-release",
+    "Astra reviews every revision; Opus reviews security and failures once per step",
     "{model} at {effort}",
-    "as Scope",
+    "same as Scope",
     "once per step",
-    "this session's own model",
-    "{what} to Anthropic · your Claude sign-in pays",
-    "{what} to {who} · your router pays",
+    "Save {n} change{s}",
+    "tabs",
+    "enter",
+    "change",
+    "esc",
+    "close",
 )
 
 
@@ -101,7 +112,7 @@ class SettingsTests(unittest.TestCase):
     def test_it_stands_smaller_in_the_middle_with_its_caption(self):
         found = shown(README)["settings.png"]
         self.assertEqual(found["wide"], "75%")  # its text is then about as large as what is typed in the recording
-        self.assertIn("The settings with a router, after the recipe for infrastructure.", found["caption"])
+        self.assertIn("after the recipe for infrastructure and before Save", found["caption"])
 
     def test_a_reader_who_does_not_see_it_is_told_what_it_lists(self):
         told = pictures(README).get("settings.png", "")

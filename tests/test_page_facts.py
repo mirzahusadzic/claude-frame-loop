@@ -125,7 +125,7 @@ def facts() -> dict:
             f"up to {WORDS[limits.ANSWERS - 1]} more, so on your sign-in each of the {WORDS[limits.ANSWERS]} gets "
             f"{share(limits.ANSWERS)} of it",
             f"takes at most {router.OUTPUT_TOKENS:,} tokens where you pick no limit",
-            f"at most {recipes.CAPPED.reads:,} tokens in and {recipes.CAPPED.writes:,} tokens out",
+            f"at most {recipes.CAPPED.reads:,} input tokens and {recipes.CAPPED.writes:,} output tokens",
             "Two calls at most for one model",
             "it has two calls as well",
         ],
@@ -312,7 +312,7 @@ class WaysTests(unittest.TestCase):
             self.assertIn(model.capitalize(), rows["Who can review"][0])
         self.assertTrue(rows["Needs"][0].startswith("nothing more"))
         self.assertEqual(rows["Your code goes to"][0], "Anthropic")
-        self.assertEqual(rows["Who pays"], ("your Claude sign-in", "your router's account"))
+        self.assertEqual(rows["Who is billed"], ("your Claude sign-in", "your router's account"))
         return rows
 
     def test_the_readme_sets_the_two_ways_side_by_side(self):
@@ -351,7 +351,7 @@ class WaysTests(unittest.TestCase):
     def test_setup_tells_both_ways_before_anything_else(self):
         part = self.part("docs/setup.md", "### Who reviews")
         rows = self.sides(part.split("\n#### ", 1)[0])
-        self.assertEqual((rows["Recipes"][0], rows["A limit in money"][0]), ("none", "no"))
+        self.assertEqual((rows["Recipes"][0], rows["A limit on cost"][0]), ("none", "no"))
         order = ["Your Claude sign-in", "A model router", "Beside a Claude subscription", "In the settings pane"]
         order += ["A reviewer for each lens", "How often, and at what limits", "Recipes", "What a check costs"]
         self.assertEqual(re.findall(r"^#### (.+)$", part, re.M), order)
@@ -384,7 +384,9 @@ class RecipeTests(unittest.TestCase):
         self.assertEqual({use.terms for use in limited["release"]}, {recipes.CAPPED})
         (who,) = {use.who.word for use in limited["release"]}
         reads, writes, usd = recipes.CAPPED.reads, recipes.CAPPED.writes, recipes.CAPPED.usd
-        call = f"{who} gets at most {reads:,} tokens in and {writes:,} tokens out for a call, and ${usd} for a plan"
+        call = (
+            f"{who} gets at most {reads:,} input tokens and {writes:,} output tokens for a call, and ${usd} for a plan"
+        )
         self.assertIn(call, self.said)
 
     def test_setup_says_how_hard_each_model_of_a_recipe_thinks(self):
@@ -394,7 +396,7 @@ class RecipeTests(unittest.TestCase):
             who, effort = (use.who.word, use.effort) if family else (use.who.model.capitalize(), use.who.effort)
             hard.setdefault(who, set()).add(effort)
         self.assertEqual(hard, {"Astra": {"medium"}, "Opus": {"medium"}, "Flash": {None}})
-        self.assertIn("Astra and Opus review at medium effort. Flash decides that itself", self.said)
+        self.assertIn("Astra and Opus review at medium effort, and Flash at «model default»", self.said)
 
 
 if __name__ == "__main__":

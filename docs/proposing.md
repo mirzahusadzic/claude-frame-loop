@@ -202,7 +202,7 @@ The plan opens in a pane of its own, the picker, the moment it is kept. Its head
 it on. Under it a bar holds the plan's groups, each on the digit it shows, counting up those that hold anything, so
 with nothing found Checks is 3.
 
-Where you chose who reviews, the line under the header names the model, who gets your code and who pays (see
+Where you chose who reviews, the line under the header names the model, who gets your code and who is billed (see
 [setup](setup.md#who-reviews)).
 
 | Group | Holds |
@@ -250,7 +250,7 @@ The keys, while the pane holds the keyboard:
 #### What a review looks for
 
 The last group, Lenses, holds what the review of each finished piece looks for. Scope, the review of your plan's own
-rows, is ticked at first. Beside it stand Security, Concurrency and Failures, each with its question (see
+rows, is ticked at first. Beside it stand Security, Concurrency and Failures, each with what it looks for (see
 [checking](checking.md#lenses)).
 
 - **`space` ticks one,** as enter or a press does. One always stays ticked, since `/frame-loop off` is what stops every
@@ -262,9 +262,9 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
   take. Who makes each call, and when a lens adds one, is yours to set (see [setup](setup.md#a-reviewer-for-each-lens)).
 - **Over a plan laid out again,** that most counts the steps it keeps too, each that has not passed yet. One that passed
   counts where a reviewer asked once per step has not looked, and one you closed never does.
-- **Whoever is asked once per step** is named right above OK, and in Lenses under its lens: what is sent to whom, who
-  pays, and your limits. Where that reviewer also looks at every version for another lens, and so does see the mend, the
-  line says so.
+- **Whoever is asked once per step** is named right above OK, and in Lenses under its lens: what is sent to whom, who is
+  billed, and your limits. Where that reviewer also looks at every version for another lens, and so does see the mend,
+  the line says so.
 - **A step in other words is a new one.** In a plan laid out again, it brings such a reviewer one look more, and the
   picker counts those steps.
 - **Where there is nothing to tick.** The picker shows no Lenses where you only close rows or change one check.

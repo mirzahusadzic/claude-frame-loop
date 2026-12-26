@@ -98,19 +98,19 @@ Claude on an API key.
 | Needs | nothing more | [a model router](docs/setup.md#a-model-router) running on this computer |
 | Who can review | Opus, Sonnet, Fable or your session's own model | the models it serves, Claude's among them |
 | Your code goes to | Anthropic | the provider the router sends it to |
-| Who pays | your Claude sign-in | your router's account |
+| Who is billed | your Claude sign-in | your router's account |
 
 You can use both at once, as Claude for your rows and a router's model for one lens. With a Claude subscription, pick a
 Claude model that your router runs on your API key. Your subscription builds, while the reviews run on your API account
 and leave your subscription's usage alone ([how, and what still counts](docs/setup.md#beside-a-claude-subscription)).
 
-`/frame-loop settings` shows who reviews your rows and each lens, and every model you can pick. With a router, a
-[recipe](docs/setup.md#recipes) fills them in for you, and nothing changes until you press Save.
+`/frame-loop settings` opens a pane with a tab for each lens, where you pick who reviews it. Your plan's own rows are
+under Scope. With a router, a [recipe](docs/setup.md#recipes) from the last tab fills in every tab for you, and nothing
+changes until you press Save.
 
-<p align="center"><img src="docs/images/settings.png" width="75%" alt="The settings pane. Scope, which is your rows, is reviewed by a model of the person's router, and Security goes with it as Scope. Concurrency and Failures are each looked at by Opus, once per step. Under them stands every model to pick from, in groups by who gets the code and who pays."></p>
+<p align="center"><img src="docs/images/settings.png" width="75%" alt="The settings pane, with a tab each for Scope, Security, Concurrency and Failures, and the tab Recipes open. It lists five recipes, and Infrastructure is picked. Under them stands who reviews each lens. Scope goes from Opus to a model of the person's router, Security stays the same as Scope, and Concurrency and Failures go to Opus, once per step. Last comes Save 3 changes."></p>
 
-<p align="center"><em>The settings with a router, after the recipe for infrastructure. Without one, the list holds Claude's models
-alone.</em></p>
+<p align="center"><em>The settings with a router, after the recipe for infrastructure and before Save.</em></p>
 
 ---
 

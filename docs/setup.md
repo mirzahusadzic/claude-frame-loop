@@ -91,9 +91,9 @@ with. Type `/frame-loop settings` to choose another.
 | Needs | nothing more | a model router running on this computer |
 | Who can review | Opus, Sonnet, Fable or this session's own model | the models it serves, Claude's among them |
 | Your code goes to | Anthropic | the provider your router sends it to |
-| Who pays | your Claude sign-in | your router's account |
+| Who is billed | your Claude sign-in | your router's account |
 | Recipes | none | every one |
-| A limit in money | no | for a lens's own reviewer, where the router tells a price |
+| A limit on cost | no | for a lens's own reviewer, where the router tells a price |
 | With no answer for your rows | asked once more, then the piece reads "not reviewed" | your sign-in reviews in its place |
 
 You can use both at once: Claude for your rows and a router's model for one lens, or the other way round.
@@ -145,14 +145,22 @@ run on an API account of yours instead, and leave the subscription's usage to yo
 
 #### In the settings pane
 
-`/frame-loop settings` opens a pane of the models you can pick, by either way. Nothing changes until you press Save.
+`/frame-loop settings` opens a pane with a tab for each lens and one for the [recipes](#recipes): Scope, which is your
+plan's own rows, Security, Concurrency, Failures and Recipes. `1` to `5` open them. Nothing changes until you press
+Save.
 
-- **The list of models** opens at enter on the reviewer's row. It shows every model at once, in groups by who gets the
-  code and who pays, and esc closes it with nothing picked.
-- **With little room,** as in a narrow terminal, the pane shows a few models and scrolls through the rest.
-- **How hard it thinks.** The pane's second list sets it, or leaves it to the model.
-- **It counts from the next review,** in plans already open too. The choice is for this project alone, and each
-  project keeps its own.
+- **A lens's tab** says what its review looks for, who reviews it, who gets the code and who is billed. A dot after a
+  lens's name marks one with a reviewer of its own.
+- **Reviewer** lists every model you can pick, in groups by who gets the code and who is billed.
+- **Effort** is how hard the model thinks, and at «model default» the model decides that.
+- **A list opens under its row** at enter, one at a time. A pick, esc or another tab closes it.
+- **With little room,** as in a narrow terminal, a list shows a page at a time. Its last row says how many more stand
+  above and below, and enter there shows the next page.
+- **Save** is there once something is changed, in every tab, and counts the lenses it writes, as «Save 3 changes».
+- **While your prompt has the keyboard,** the pane's last line says «ctrl+x tab to use this pane». Its digits and other
+  keys act once the pane has it.
+- **It counts from the next review,** in plans already open too. The choice is for this project alone, and each project
+  keeps its own.
 - **Where the session moved** to another project with the pane open, Save still writes for the one you opened it in, and
   says which.
 - **You read who it is.** The picker, `/frame-loop` and your block at a turn's end name a reviewer you chose. The
@@ -161,11 +169,11 @@ run on an API account of yours instead, and leave the subscription's usage to yo
 #### A reviewer for each lens
 
 Each [lens](checking.md#lenses) is reviewed by whoever reviews your rows, in the same call, until you give it a reviewer
-of its own. `/frame-loop settings` lists the lenses above the models. Pick a lens, then who reviews it, and Save writes
-every reviewer you changed.
+of its own. Open the lens's tab in the settings pane, pick who reviews it under Reviewer, and Save writes every reviewer
+you changed.
 
-- **«same as Scope»** is what each lens says at first: Scope is your plan's own rows, so whoever reviews those reviews
-  the lens too. Pick it again to give a lens back.
+- **«same as Scope»** is what each lens says at first: whoever reviews your plan's own rows reviews the lens too. Pick
+  it again to give a lens back.
 - **A call of its own.** Each reviewer beside that of your rows makes one call more, which the lenses you gave it share.
   The picker names who reviews such a lens, and says how many calls a finished piece takes, before you approve.
 - **Asked once per step, or with a limit,** a lens takes a call apart even from the reviewer of your rows. One other
@@ -177,25 +185,25 @@ every reviewer you changed.
 
 #### How often, and at what limits
 
-For a lens with a reviewer of its own the pane has a few lists more: how often it is asked, and what it may use. Until
-you pick a limit there is none but the one on a router's answer, told below. Tokens in and money are held before a
-request leaves, so one past them is never sent and costs nothing.
+The tab of a lens with a reviewer of its own has two rows more: **Frequency**, how often it is asked, and **Limits**,
+what it may use. At «no limit» there is none but the one on a router's answer, told below. Input tokens and cost are
+held before a request leaves, so one past them is never sent and costs nothing.
 
 - **«every revision» or «once per step».** Every version of a piece goes to it, or one look and never the mend of what
   it found (see [checking](checking.md#a-reviewer-asked-once-per-step)).
-- **Tokens in.** The whole request counts, at about one token for every two bytes, and on your sign-in 2,000 more for
-  what Claude Code adds. One too large is not sent, and nothing is cut from it to make it fit.
-- **Tokens out.** This holds the answer with the thinking before it. Claude Code may go on with a long answer in up to
-  three more, so on your sign-in each of the four gets a quarter of it.
+- **Input tokens per call.** The whole request counts, at about one token for every two bytes, and on your sign-in 2,000
+  more for what Claude Code adds. One too large is not sent, and nothing is cut from it to make it fit.
+- **Output tokens per call.** This holds the answer with the thinking before it. Claude Code may go on with a long
+  answer in up to three more, so on your sign-in each of the four gets a quarter of it.
 - **An answer from your router's model** takes at most 16,000 tokens where you pick no limit, for your rows too. One
   that runs to its limit is paid all the same and answers nothing.
-- **Money for a plan.** The most a call can cost is set aside before it is sent, and settled by what its answer says it
+- **Cost per plan.** The most a call can cost is set aside before it is sent, and settled by what its answer says it
   took. With no answer it stays set aside, and a plan laid out again tells what is left.
-- **Where money can be limited.** Only for a model of your router's whose price bounds what a call costs. Your sign-in
+- **Where cost can be limited.** Only for a model of your router's whose price bounds what a call costs. Your sign-in
   tells no price before a call, so there the tokens alone can be held.
 - **Lenses that share a reviewer,** asked as often, share its call under the lowest limit of any of them.
-- **Past a limit of tokens in or of money,** the lens reads "not reviewed" with what the call needs and what you allow.
-  Your plan can finish without it.
+- **Past a limit of input tokens or of cost,** the lens reads "not reviewed" with what the call needs and what you
+  allow. Your plan can finish without it.
 
 #### Recipes
 
@@ -203,7 +211,7 @@ A recipe fills in the pane for you: who reviews your rows, and which lens has a 
 a router, as each names at least one model of a router's. Nothing changes until you press Save, and you can change any
 of it before.
 
-| Recipe | Reviews your rows | Asked once per step |
+| Recipe | Reviews every revision | Reviews once per step |
 | --- | --- | --- |
 | Everyday | Astra | nobody |
 | Sensitive data | Opus | Astra, for Security |
@@ -212,13 +220,15 @@ of it before.
 | Pre-release | Astra | Opus, for Security and Failures, with limits |
 
 - **Which model a name means.** Astra is OpenAI's model and Flash is DeepSeek's, each the newest of its kind your router
-  serves. Opus is your own sign-in's in each recipe but pre-release, where it is your router's, so that money can be
-  limited.
-- **How hard they think.** Astra and Opus review at medium effort. Flash decides that itself.
+  serves. Opus is your own sign-in's in each recipe but pre-release, where it is your router's, so that its cost can
+  be limited.
+- **At what effort.** Astra and Opus review at medium effort, and Flash at «model default».
+- **What you see before you save.** Under the recipes stands who reviews each lens now, and after an arrow who would,
+  with how often and each limit.
 - **Every lens a recipe does not name** goes back to «same as Scope». A reviewer or a limit you gave it is gone once you
   save.
-- **The limits of pre-release.** Opus gets at most 32,000 tokens in and 16,000 tokens out for a call, and $2 for a plan.
-  Where your router tells no price for it, its tokens alone are held.
+- **The limits of pre-release.** Opus gets at most 32,000 input tokens and 16,000 output tokens for a call, and $2 for a
+  plan. Where your router tells no price for it, its tokens alone are held.
 - **Where your router lacks one,** or you have no router, the recipe says which, and picking it changes nothing.
 - **Your ticks are the picker's.** A recipe ticks no lens: a reviewer it names is asked only where you tick its lens as
   you approve a plan.
