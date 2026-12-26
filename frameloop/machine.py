@@ -230,8 +230,9 @@ def reviewer(where: Path):
 
 def set_lenses(where: Path, plan: str, names: tuple, plans) -> None:
     """The lenses the person ticked for a plan, written only by their own hand as they approve it, and where the next
-    plan starts, which is never with the documents; the ticks of each plan not among `plans`, those open now, leave.
-    Nothing is written where they stand so already, so with Scope alone and never another there is no file."""
+    plan starts: a tick for the documents is that plan's alone. The ticks of each plan not among `plans`, those open
+    now, leave. Nothing is written where they stand so already, so with Scope alone and never another there is no
+    file."""
     from frameloop import lens, watch
 
     held, last = lenses(where), tuple(name for name in names if name != lens.DOCUMENTS)
@@ -240,10 +241,22 @@ def set_lenses(where: Path, plan: str, names: tuple, plans) -> None:
         return
 
     def write():
-        write_whole(where / LENSES, lens.written(lens.Ticks(last, {**kept, plan: names})))
+        write_whole(where / LENSES, lens.written(lens.Ticks(last, {**kept, plan: names}, lenses(where).documents)))
         return watch.Wrote(None, [LENSES])
 
     watch.hand(where, write, strict=True)
+
+
+def set_documents(where: Path, on: bool, strict: bool = False, given: Optional[float] = None) -> None:
+    """Whether each new plan starts with the documents ticked, written only by the person's own hand; `given` as for
+    the switch. No plan's own ticks move."""
+    from frameloop import lens, watch
+
+    def write():
+        write_whole(where / LENSES, lens.written(lenses(where)._replace(documents=on)))
+        return watch.Wrote(None, [LENSES])
+
+    watch.hand(where, write, strict=strict, answer=LENSES, given=given, of=lens.DOCUMENTS)
 
 
 def lenses(where: Path):

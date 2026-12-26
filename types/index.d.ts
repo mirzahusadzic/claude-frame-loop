@@ -153,8 +153,11 @@ export type Recipe = { name: string; said: string; needs: string; sets: { name: 
 export type Offer = {
   router: string; at: string; thinks: string; often: Record<string, string>; limits: Limit[]; limited: string; recipe: string; recipes: Recipe[]
   same: Choice; choices: Choice[]; lenses: Look[]; of: string; refused: string; list: string; page: number; row: string
-  place?: Place; ring?: string
+  place?: Place; ring?: string; papers?: Papers
 }
+// Whether each new plan starts with the documents ticked, `on` or `off`, in the settings pane: what that tick does, what is
+// picked and, under `was`, what is kept, the words for either, and what one they saved waits for.
+export type Papers = { name: string; asks: string; on: string; was: string; said: Record<string, string>; waits?: string }
 // A lens in the settings pane: what it asks; who reviews it now, by name and as the Python side says it whole, and as the
 // verb takes it under `was`; and the model, the effort, how often it is asked and its limits, '' for none, picked for it, on screen
 // alone until Save. `waits` where one they saved is not written yet: it is picked then, and stands under `was`.

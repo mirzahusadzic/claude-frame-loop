@@ -60,10 +60,12 @@ class Own(NamedTuple):
 
 
 class Ticks(NamedTuple):
-    """The person's ticks: as they left them at their newest approval, where the next plan starts, and by plan."""
+    """The person's ticks: as they left them at their newest approval, where the next plan starts, and by plan; and
+    whether each new plan starts with the documents ticked, as they set it."""
 
     last: tuple = START
     plans: dict = {}
+    documents: bool = False
 
 
 def chosen(names) -> Optional[tuple]:
@@ -76,8 +78,9 @@ def chosen(names) -> Optional[tuple]:
 
 
 def written(ticks: Ticks) -> str:
-    """The text the person's ticks are kept as."""
-    return json.dumps(ticks._asdict(), sort_keys=True) + "\n"
+    """The text the person's ticks are kept as, with no word of the documents where new plans start without them."""
+    held = {name: said for name, said in ticks._asdict().items() if name != DOCUMENTS or said}
+    return json.dumps(held, sort_keys=True) + "\n"
 
 
 def read(raw: bytes) -> Ticks:
@@ -89,7 +92,8 @@ def read(raw: bytes) -> Ticks:
     plans = held.get("plans") if isinstance(held, dict) else None
     found = {plan: chosen(names) for plan, names in plans.items()} if isinstance(plans, dict) else {}
     last = chosen(held.get("last")) if isinstance(held, dict) else None
-    return Ticks(last or START, {plan: names for plan, names in found.items() if names})
+    papers = isinstance(held, dict) and held.get(DOCUMENTS) is True
+    return Ticks(last or START, {plan: names for plan, names in found.items() if names}, papers)
 
 
 def ticked(ticks: Ticks, plan: str) -> tuple:
@@ -104,11 +108,13 @@ def documents(ticks: Ticks, plan: str) -> bool:
 
 def starts(ticks: Ticks, plan: Optional[str], stands: bool = False, taken: bool = False) -> tuple:
     """What the picker opens with: a plan laid out again with its own ticks, Scope alone where it `stands` in the frame
-    with none kept, as nothing is written for one approved so; and a new one, or one `taken` on, with Scope and the
-    others as the person left them last, never with the documents."""
+    with none kept, as nothing is written for one approved so; and a new one with Scope and the others as the person
+    left them last, and the documents where they set that. One `taken` on starts as a new one, without the documents,
+    as nobody here ticked them for it."""
     if plan in ticks.plans or (stands and not taken):
         return (*ticked(ticks, plan), *([DOCUMENTS] if documents(ticks, plan) else []))
-    return (SCOPE, *(n for n in _offered(ticks.last) if n != SCOPE))
+    papers = ticks.documents and not taken
+    return (SCOPE, *(n for n in _offered(ticks.last) if n != SCOPE), *([DOCUMENTS] if papers else []))
 
 
 def _offered(names) -> tuple:

@@ -263,7 +263,8 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
 - **How they are asked** stands under `d`: how hard the model thinks, your limits, and who is billed.
 - **They ask nothing of you.** No lens needs a yes or keeps OK waiting, and OK keeps the ticks with your approval.
 - **The last tick** lets the lenses you ticked read documents too (see
-  [checking](checking.md#documents-for-the-lenses)). It is off for each new plan.
+  [checking](checking.md#documents-for-the-lenses)). It counts for this plan alone, and a new plan starts with it as
+  you set it in the settings, off until then.
 - **What they cost** stands under them, as «2 model calls for each finished step», with the most the whole plan can
   take. Who makes each call, and when a lens adds one, is yours to set (see [setup](setup.md#a-reviewer-for-each-lens)).
 - **Over a plan laid out again,** that most counts the steps it keeps too, each that has not passed yet. One that passed

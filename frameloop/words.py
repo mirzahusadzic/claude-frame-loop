@@ -925,6 +925,7 @@ USAGE = (
     "| show <proposal> | switch on|off [--given <seconds>] | filters on|off [--given <seconds>] "
     "| reviewer [<lens>] [scope|session|<model> [<effort>] [once] "
     "[reads <tokens>] [writes <tokens>] [usd <dollars>] [--given <seconds>]] "
+    "| reviewer documents on|off [--given <seconds>] "
     "| again [<name>|record yes [--given <seconds>]] | status | where "
     "| line <session id> "
     "| look [--session <id> --waiting <ids>] | contract check|canon <frame file>"
@@ -972,9 +973,11 @@ LENS_ASKS = {
     "failures": "Looks for data loss caused by errors, interruptions or upgrades",
     "documents": "Lets the lenses read changed documents as well",
 }
-# Where the lenses read documents too: what the person should know as they tick it, and what a finding there is called,
-# as a document is never what the software does.
+# Where the lenses read documents too: what the person should know as they tick it, whether each new plan starts with it
+# ticked, and what a finding there is called, as a document is never what the software does.
 PAPERS = {
+    "on": "on in new plans",
+    "off": "off in new plans",
     "note": "only the lenses read documents · accuracy not yet measured",
     "design": "design finding",
     "code": "code",
@@ -2533,6 +2536,11 @@ def reviewer_set(named, name: Optional[str] = None, terms=None) -> str:
     the router's who gets the code."""
     said = REVIEWER_SET.format(who=reviewer(named, name, terms))
     return SEP.join([said, reviewer_costs(named)]) if getattr(named, "routed", False) else said
+
+
+def documents_set(on: bool) -> str:
+    """The answer to whether each new plan starts with the documents ticked."""
+    return FAULT.format(thing="documents", reason=PAPERS[ON if on else OFF])
 
 
 def reviewed_by(record: Optional[dict], named) -> Optional[str]:

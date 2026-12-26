@@ -281,7 +281,8 @@ is mended, your rows are reviewed again, and that lens is not.
 #### Documents, for the lenses
 
 The last tick in the picker's Lenses lets every lens you ticked beside Scope read what a piece changed in documents
-too. It is off for each new plan, and your rows are never answered from a document.
+too. A new plan starts with it as you set it under Documents in `/frame-loop settings`, off until then, and your rows
+are never answered from a document.
 
 - **A design finding.** What a lens finds in a document is told as a «design finding». It says something of what the
   document plans, and nothing of what the software does.

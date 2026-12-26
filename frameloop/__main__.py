@@ -99,6 +99,9 @@ def _main(argv: list[str]) -> int:
         return (switch if argv[0] == "switch" else filters)(argv[1] == "on", *given)
     if argv == ["reviewer"]:
         return reviewer_named()
+    given = _given(argv[3:]) if argv[:2] == ["reviewer", lens.DOCUMENTS] and argv[2:3] in (["on"], ["off"]) else None
+    if given is not None:
+        return documents(argv[2] == "on", *given)
     picked = _reviewer(argv[1:]) if argv[:1] == ["reviewer"] else None
     if picked is not None:
         return reviewer(*picked)
@@ -975,6 +978,16 @@ def reviewer(named, name: Optional[str] = None, terms: lens.Terms = lens.AS_EVER
     return _answer({**said, **(kept or {})}, 1 if kept else 0)
 
 
+def documents(on: bool, given: Optional[float] = None) -> int:
+    """The person's own choice of whether each new plan starts with the documents ticked, by the settings pane or typed:
+    the answer says how it now stands, and why where theirs was not written."""
+    where, kept = _by_hand(lens.DOCUMENTS, words.PAPERS[_said_on(on)], partial(machine.set_documents, on=on), given)
+    if kept is not None:
+        on = where is not None and machine.lenses(where).documents
+    said = {lens.DOCUMENTS: _said_on(on), "said": words.documents_set(on)}
+    return _answer({**said, **(kept or {})}, 1 if kept else 0)
+
+
 def again(name: str, given: Optional[float] = None) -> int:
     """The person's own hand gives a lens's own reviewer one more attempt at one step, by the name `again` told, or
     begins the record of the attempts again where it can no longer be trusted."""
@@ -1007,8 +1020,9 @@ def reviewer_named() -> int:
     """Who reviews as it stands, the plan's rows and each lens offered, and who could, for the settings pane to show:
     the person's own Claude models, the session's among them, then each their router serves, or `router`, why it serves
     none. `same` is the choice that gives a lens back to whoever reviews the rows, `at` how a model and its effort
-    read, `often` the words for how often a lens's own reviewer is asked, `limits` what it may be held to, and
-    `recipes` the arrangements that may be filled in, `recipe` the word for them."""
+    read, `often` the words for how often a lens's own reviewer is asked, `limits` what it may be held to, `recipes` the
+    arrangements that may be filled in, `recipe` the word for them, and `documents` whether each new plan starts with
+    them ticked, with what that tick does and the words for either."""
     project, refused = _project()
     if refused is not None:
         return _answer({**_named(None), "said": refused}, 1)
@@ -1036,6 +1050,8 @@ def reviewer_named() -> int:
     said.update(often={each: words.REVIEWERS[each] for each in ("asked", "every", lens.ONCE)})
     said.update(limits=_limits(asked.values()), limited=words.LIMITS["row"])
     said.update(recipe=words.RECIPE["asked"], recipes=recipes.offered(served))
+    papers = {"name": lens.DOCUMENTS, "asks": words.LENS_ASKS[lens.DOCUMENTS], "on": machine.lenses(where).documents}
+    said[lens.DOCUMENTS] = {**papers, "said": {each: words.PAPERS[each] for each in (words.OFF, words.ON)}}
     return _answer({**_named(who[router.ROLE]), **said}, 0)
 
 

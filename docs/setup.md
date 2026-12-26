@@ -151,17 +151,19 @@ background, as in the picker. Nothing changes until you press Save.
 
 - **A lens's tab** says what its review looks for, who reviews it, who gets the code and who is billed. A dot after a
   lens's name marks one with a reviewer of its own.
-- **Reviewer** lists every model you can pick, in groups by who gets the code and who is billed.
-- **Effort** is how hard the model thinks, and at «model default» the model decides that.
+- **Reviewer** lists every model you can pick, by who gets the code and who is billed, and **Effort** says how hard it
+  thinks. At «model default» the model decides that.
+- **Documents,** on Scope's tab, sets whether each new plan starts with the last tick of the picker's Lenses, which
+  lets them read [documents](checking.md#documents-for-the-lenses). It is off until you set it, and no recipe changes it.
 - **A list opens under its row** at enter, one at a time. A pick, esc or another tab closes it.
 - **With little room,** as in a narrow terminal, a list shows a page at a time. Its last row says how many more stand
   above and below, and enter there shows the next page.
-- **Save** is there once something is changed, in every tab, and counts the lenses it writes, as «Save 3 changes».
+- **Save** is there once something is changed, in every tab, and counts what it writes, as «Save 3 changes».
   While a call runs, your choice is written once that ends, and the pane shows it with what it waits for.
 - **While your prompt has the keyboard,** the pane's last line says «ctrl+x tab to use this pane». Its digits and other
   keys act once the pane has it.
-- **It counts from the next review,** in plans already open too. The choice is for this project alone, and each project
-  keeps its own.
+- **It counts from the next review,** in plans already open too, and Documents from your next plan. The choice is for
+  this project alone, and each project keeps its own.
 - **Where the session moved** to another project with the pane open, Save still writes for the one you opened it in, and
   says which.
 - **You read who it is.** The picker names who reviews each lens, in its tab Lenses, and `/frame-loop` each reviewer
@@ -288,8 +290,8 @@ and name the script by its whole path, in the folder `claude plugin list --json`
 
 Each verb below is typed the same way, after that path.
 
-- **`hooks/hand.sh status`** prints the frame whole: each row the frame holds now with its state, and each check. What
-  is retired to `.frame/retired/` is not listed.
+- **`hooks/hand.sh status`** prints the frame whole: each row it holds now with its state, and each check, with nothing
+  that is retired. `where` names the project's machine folder.
 - **`hooks/hand.sh filters on` or `off`** trusts or refuses the project's Git filters, as your answer in the picker does
   (see [trust](trust.md#n34)). Once trusted, Git filters still run at each snapshot, even with the check off.
 - **Typed while a call is out,** an answer waits in your terminal until the call has ended.
@@ -301,9 +303,10 @@ Each verb below is typed the same way, after that path.
   `reviewer security scope` gives it back to the reviewer of your rows.
 - **How a lens's own reviewer is asked** follows the model there, as `once`, `reads 32000`, `writes 16000` or `usd 2`,
   each as in the pane. What you leave out is every revision, or no limit.
+- **`hooks/hand.sh reviewer documents on` or `off`** sets whether each new plan starts with the lenses' documents
+  ticked.
 - **`hooks/hand.sh again`** lists the looks reviewers asked once per step have had, and `again <name> yes` gives one
   more, as `/frame-loop again <name>` does.
-- **`hooks/hand.sh where`** names the project's machine folder.
 - **Approving and switching are the picker's and `/frame-loop`'s,** and `hooks/hand.sh approve` and `switch` are how
   they write it. Run by yourself, either is put back at frame-loop's next look in an open session (see
   [trust](trust.md#n32)).

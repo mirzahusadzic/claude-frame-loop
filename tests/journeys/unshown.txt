@@ -202,6 +202,7 @@ WHEN_BEFORE · test_hooks.SaidTests
 WHEN_DURING · test_word.WordTests
 LOCKED · test_hooks.BoundTests
 FAILED · test_faults.RefusalTests
+FILTERS_ASKED · test_asked.FilterTests
 FILTERS_UNTRUSTED · test_cli.HandTests
 SHUT · test_passage.UnreadableTests
 RESTORED · test_word.WordTests
@@ -413,6 +414,8 @@ Does a changed line repeat work that grows with the data, or make a slow or paid
 Do the changed lines show two runs at once, as two requests, workers, threads or processes, where one spoils or undoes what the other did? · test_lens_request.LensRequestTests
 Does a changed line lose or spoil something a person keeps, where a call fails, a run stops halfway, or data of an earlier version is read? · test_lens_request.LensRequestTests
 LENS_DOCUMENTS · unassigned
+on in new plans · test_documents_setting.DocumentsTests
+off in new plans · test_documents_setting.DocumentsTests
 only the lenses read documents · accuracy not yet measured · unassigned
 design finding · unassigned
 code · unassigned
