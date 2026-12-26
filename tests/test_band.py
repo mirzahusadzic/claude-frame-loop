@@ -245,7 +245,7 @@ class DrawnTests(unittest.TestCase):
                     ],
                     "check": None,  # said only where there is no row yet
                     "waits": False,  # no prompt of the session waits for a check behind the prompt
-                    "reviewer": None,  # the default reviews: named only where the person chose one
+                    "reviewers": [],  # the default reviews: named only where the person chose one
                 },
             ),
         )

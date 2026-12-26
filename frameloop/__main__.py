@@ -745,11 +745,19 @@ def show(ref: str) -> int:
     )
 
 
-def _reviewer_told(where: Path) -> Optional[str]:
-    """Who reviews, who gets the code and who is billed, for the bare command to tell: None for the
-    default, which the person never chose."""
-    named = machine.reviewer(where)
-    return None if named == router.DEFAULT else words.reviewer_offered(named)
+def _reviewers_told(where: Path) -> list[dict]:
+    """Who reviews, who gets the code and who is billed, for the bare command to tell: none where the person chose
+    nobody. One entry with no lens named where one reviewer has them all; else each lens with a reviewer of its own by
+    itself, how it is asked too, after Scope and every lens reviewed with it."""
+    who, asked = machine.arranged(where)
+    rows, own = who[router.ROLE], lens.own(who, asked)
+    if not own:
+        return [] if rows == router.DEFAULT else [{"lenses": [], "said": words.reviewer_offered(rows)}]
+    alike = [name for name in (lens.SCOPE, *lens.OFFERED) if name not in own]
+    return [
+        {"lenses": alike, "said": words.reviewer_offered(rows)},
+        *({"lenses": [name], "said": words.reviewer_offered(*own[name])} for name in lens.OFFERED if name in own),
+    ]
 
 
 def _open_now(project: Path, held: dict) -> list[str]:
@@ -1165,7 +1173,7 @@ def line(session: str) -> int:
             "parts": parts,
             "faults": faults,
             "tasks": tasks,
-            "reviewer": _reviewer_told(where),
+            "reviewers": _reviewers_told(where),
             "check": _check_said(where, held["tension"]),
             # a prompt of the session waits in its own hook for its check behind the prompt: the band then sends no
             # way on of its own, as that prompt carries it in

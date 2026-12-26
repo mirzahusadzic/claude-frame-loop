@@ -207,7 +207,7 @@ export const lineOfRan = (ran: Ran): string => {
   return ran.exitCode === 0 && typeof out?.line === 'string' && out.tension !== null && typeof out?.tension === 'object'
     ? JSON.stringify({ line: out.line, tension: out.tension, flags: out.flags ?? {}, alert: out.alert ?? null, now: out.now ?? null, spent: out.spent ?? '',
       units: out.units ?? null, unapproved: out.unapproved ?? null, parts: out.parts ?? null, faults: out.faults ?? [],
-      tasks: out.tasks ?? [], check: typeof out.check === 'boolean' ? out.check : null, reviewer: typeof out.reviewer === 'string' ? out.reviewer : null })
+      tasks: out.tasks ?? [], check: typeof out.check === 'boolean' ? out.check : null, reviewers: out.reviewers ?? [] })
     : ''
 }
 

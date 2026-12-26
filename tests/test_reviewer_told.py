@@ -1,5 +1,5 @@
 """What the person reads about who reviews: the report at a turn's end names the model they chose, and says why another
-answered in its place; the picker is given who reviews each lens, and the bare command its name."""
+answered in its place; the picker is given who reviews each lens, and the bare command each reviewer they chose."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -10,7 +10,7 @@ from reviewed import FINDS, KEEPS, answers, ends, planned, work
 from routed import MODEL, Router
 from scene import Scene, told_rows
 
-from frameloop import machine, router, words
+from frameloop import lens, machine, router, words
 
 NAMED = router.Named(MODEL, "high")
 SERVED = "a-made-up-model"  # who the stand-in `claude` says answered
@@ -104,10 +104,11 @@ class ReviewerToldTests(unittest.TestCase):
     def test_the_picker_and_the_bare_command_are_given_the_one_they_chose(self):
         scene = Scene(self)
         scene.hook("SessionStart")
-        self.assertIsNone(scene.by_hand("line", "s1")[1]["reviewer"])
+        self.assertEqual(scene.by_hand("line", "s1")[1]["reviewers"], [])
         for named in (NAMED, router.Named("sonnet"), None):
             machine.set_reviewer(scene.where, named)
-            self.assertEqual(scene.by_hand("line", "s1")[1]["reviewer"], words.reviewer_offered(named))
+            told_ = [{"lenses": [], "said": words.reviewer_offered(named)}]
+            self.assertEqual(scene.by_hand("line", "s1")[1]["reviewers"], told_)
         planned_ = planned(self)
         ident = max(int(path.stem) for path in (planned_.where / "proposals").glob("*.json"))
         scope = planned_.by_hand("show", str(ident))[1]["lenses"][0]
@@ -118,6 +119,43 @@ class ReviewerToldTests(unittest.TestCase):
         self.assertNotIn(
             "reviewer", json.dumps(planned_.by_hand("show", str(ident))[1]["proposal"])
         )  # none of its bytes
+
+
+class EachLensTests(unittest.TestCase):
+    """The answer to /frame-loop names who reviews every lens, not Scope alone."""
+
+    def setUp(self):
+        self.scene = Scene(self)
+        self.scene.hook("SessionStart")
+
+    def told(self):
+        return [(each["lenses"], each["said"]) for each in self.scene.by_hand("line", "s1")[1]["reviewers"]]
+
+    def test_a_lens_with_a_reviewer_of_its_own_has_a_line_with_who_gets_the_code(self):
+        machine.set_reviewer(self.scene.where, NAMED, name="security")
+        self.assertEqual(
+            self.told(),
+            [
+                (["scope", "concurrency", "failures"], words.reviewer_offered(router.DEFAULT)),
+                (["security"], words.reviewer_offered(NAMED)),
+            ],
+        )
+        self.assertIn("code sent to Anthropic", self.told()[0][1])  # Scope's too, though nobody chose it
+        self.assertIn("code sent to made-up", self.told()[1][1])
+
+    def test_each_such_lens_has_its_own_and_every_lens_stands_once(self):
+        once = lens.Terms(True, 64_000)
+        machine.set_reviewer(self.scene.where, router.Named("sonnet"))
+        machine.set_reviewer(self.scene.where, NAMED, name="failures", terms=once)
+        machine.set_reviewer(self.scene.where, NAMED, name="security")
+        self.assertEqual([names for names, _ in self.told()], [["scope", "concurrency"], ["security"], ["failures"]])
+        self.assertEqual(self.told()[2][1], words.reviewer_offered(NAMED, once))  # with how often and at what limits
+        self.assertIn(words.REVIEWERS["once"], self.told()[2][1])
+
+    def test_a_lens_given_back_to_scopes_reviewer_has_no_line_any_more(self):
+        machine.set_reviewer(self.scene.where, NAMED, name="security")
+        machine.set_reviewer(self.scene.where, router.AS_SCOPE, name="security")
+        self.assertEqual(self.told(), [])  # and nothing is told of the default nobody chose
 
 
 if __name__ == "__main__":

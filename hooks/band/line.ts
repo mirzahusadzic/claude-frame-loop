@@ -4,7 +4,7 @@
 // without a word; and an alert the hooks wrote, a failure or another hand's change. A naught is never drawn.
 import { cells, padTo } from './cells'
 import { forms, LABELS, many } from './labels'
-import { shown, shownLines } from './view'
+import { nameOf, shown, shownLines } from './view'
 
 // What runs now, as the hooks wrote it: its sentence, when it began and last wrote (seconds since the epoch), when
 // its hook's limit ends it, and what it spent so far, said by `line` ('' for naught); and `ended`, where `line` found
@@ -24,7 +24,7 @@ export type Line = {
   check: boolean | null // whether the check is on, as `line` read the switch; null where it did not say
   faults: string[] // each standing fault's line, in the one shape, for /frame-loop while it stands
   tasks: string[] // each open task of the person's, as the block lists it, for /frame-loop
-  reviewer: string // who the person chose to review, who gets the code and who is billed; '' where the default reviews
+  reviewers: string[] // who the person chose to review, by the lenses each has, who gets the code and who is billed; none where the default reviews
 }
 const KEYS = ['open', 'fulfilled', 'rest', 'unreviewed', 'skipped'] as const
 // What needs the person's eye, each counted: pieces done that wait on the switch, rows a change opened, files nobody
@@ -70,10 +70,14 @@ export const unapprovedOf = (x: unknown): Unapproved | null => {
   return typeof v.said === 'string' && v.said && n(v.files) > 0 && ids.length ? { said: shown(v.said), files: n(v.files), proposals: ids } : null
 }
 
+// One reviewer as `line` says them, after the lenses they have, where not every lens is theirs.
+const whoOf = (who: { lenses?: unknown; said: string }): string =>
+  [Array.isArray(who.lenses) ? who.lenses.filter((x): x is string => typeof x === 'string').map(name => nameOf({ name })).join(', ') : '', shown(who.said)].filter(Boolean).join(' · ')
+
 export const lineOf = (text: string): Line => {
   let v: {
     line?: unknown; tension?: Record<string, unknown>; flags?: Record<string, unknown>; alert?: unknown; now?: unknown; spent?: unknown
-    units?: unknown; unapproved?: unknown; parts?: Record<string, unknown>; faults?: unknown; tasks?: unknown; check?: unknown; reviewer?: unknown
+    units?: unknown; unapproved?: unknown; parts?: Record<string, unknown>; faults?: unknown; tasks?: unknown; check?: unknown; reviewers?: unknown
   } = {}
   try {
     v = JSON.parse(text) ?? {}
@@ -90,7 +94,7 @@ export const lineOf = (text: string): Line => {
     plan: v.parts !== null && typeof v.parts === 'object', check: typeof v.check === 'boolean' ? v.check : null,
     faults: Array.isArray(v.faults) ? v.faults.filter((x): x is string => typeof x === 'string').map(shownLines) : [], // a row a line
     tasks: Array.isArray(v.tasks) ? v.tasks.filter((x): x is string => typeof x === 'string').map(shown) : [],
-    reviewer: typeof v.reviewer === 'string' ? shown(v.reviewer) : '',
+    reviewers: Array.isArray(v.reviewers) ? v.reviewers.filter(who => typeof who?.said === 'string').map(whoOf) : [],
   }
 }
 
@@ -222,7 +226,7 @@ export const commandText = (l: Line, seconds: number, held = false) => {
     ...l.faults.filter(fault => fault !== l.alert),
     ...(l.now ? [nowText(l.now, seconds, l.units)] : []),
   ]
-  const who = l.reviewer ? [`${LABELS.reviewer} · ${l.reviewer}`] : [] // last, and beside «no plan» too: it stands in every plan
+  const who = l.reviewers.map(each => `${LABELS.reviewer} · ${each}`) // last, and beside «no plan» too: it stands in every plan
   return [...(said.length ? said : held ? [usageText] : [noPlanText(l), usageRows]), ...who].join('\n')
 }
 

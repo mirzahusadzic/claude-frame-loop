@@ -45,7 +45,7 @@ class BilledWordsTests(unittest.TestCase):
         scene.hook("SessionStart")
         machine.set_reviewer(scene.where, router.Named(MODEL, "high"))
         said = f"{MODEL} at high · code sent to made-up · {ROUTED}"
-        self.assertEqual(scene.by_hand("line", "s1")[1]["reviewer"], said)
+        self.assertEqual(scene.by_hand("line", "s1")[1]["reviewers"], [{"lenses": [], "said": said}])
         plan = planned(self)
         machine.set_reviewer(plan.where, router.Named(MODEL, "high"))
         ident = max(int(path.stem) for path in (plan.where / "proposals").glob("*.json"))

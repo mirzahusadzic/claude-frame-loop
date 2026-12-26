@@ -92,7 +92,7 @@ const CHOICES = [
 // Who reviews as `show` and `line` answer it: none for the default.
 const named = (who: any): string =>
   `${who?.model ?? 'this session’s own model'} · code sent to made-up`
-// And as `line` gives /frame-loop the reviewer they chose, none where they chose nobody.
+// And as `line` gives /frame-loop each reviewer they chose, none where they chose nobody.
 const toldOf = ({ reviewer, security }: any) => (security !== 'scope'
   ? [{ lenses: ['scope'], said: named(reviewer) }, { lenses: ['security'], said: named(security) }]
   : reviewer?.model === 'opus' && reviewer.effort === 'medium' ? [] : [{ lenses: [], said: named(reviewer) }])
@@ -162,7 +162,7 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null, ...(given.waits ? { waits: true } : {}) })
       const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks, parts } = JSON.parse(text) // spend as `line` says it
       const switched = seen.check === 'on' && flags?.off ? { ...flags, off: 0 } : flags // as `line` lets the off flag go once on
-      return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [], parts: parts ?? null, reviewer: toldOf(seen)[0]?.said ?? null })
+      return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [], parts: parts ?? null, reviewers: toldOf(seen) })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${at}/proposals/${args[0]}.json`]
