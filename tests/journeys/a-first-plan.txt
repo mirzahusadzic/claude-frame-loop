@@ -15,7 +15,7 @@ you see        frame-loop · pick · shop
                  1  Notes are listed in the order they came.                          │
                       The list keeps the order notes came in.                         │
                ❯ OK, build it
-               o: build · enter build · 1–4 groups · h: help · esc close
+               o: build · enter build · 1–4 tabs · h: help · esc close
 
 you press     o
 you see       I approved the plan: 1 task and 1 command.

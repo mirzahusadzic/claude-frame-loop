@@ -354,6 +354,7 @@ this session's own model · unassigned
 the provider the router selects · unassigned
 same as Scope · test_lens_reviewer.LensChosenTests
 reviewed together with Scope, in one call · test_lens_reviewer.LensChosenTests
+effort · unassigned
 frequency · unassigned
 every revision · unassigned
 once per step · unassigned
@@ -511,9 +512,9 @@ could not run · python.spec.ts › switch: its sentence, the sentence it refuse
 exit code · python.spec.ts › propose: faults go back as the answer; a stored one by its id; a refusal by its sentence; else a failure
 The frame here and its tension; on or off switches the check, settings picks who reviews · unassigned
 this project only · unassigned
-effort · unassigned
 model default · unassigned
 Save {n} change{s} · unassigned
+ctrl+x tab to use this pane · unassigned
 frame-loop · picker: open in a pane of its own · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · picker: waits behind proposal · band.test.tsx › a proposal sent after the switch on waits behind the one before it, neither checked before approval

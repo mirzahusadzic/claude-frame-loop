@@ -105,7 +105,7 @@ export const LABELS = {
     close: 'close',
     back: 'back, nothing sent',
     groups: '1–{n}', // the digits of the tabs shown
-    groupsMeans: 'groups',
+    groupsMeans: 'tabs',
     space: 'space',
     tick: 'tick or untick',
   },
@@ -174,11 +174,13 @@ export const LABELS = {
   exitCode: 'exit code',
   command: 'The frame here and its tension; on or off switches the check, settings picks who reviews',
   // The settings pane: who reviews now, as the Python side says it, and for where; the first of its rows, the others
-  // named by that side too; an effort nobody picked; and Save, with how much it would change, before which nothing does.
+  // named by that side too; an effort nobody picked; Save, with how much it would change, before which nothing does; and
+  // the last line while the prompt has the keyboard.
   here: 'this project only',
   reviewer: 'reviewer',
   left: 'model default',
   save: 'Save {n} change{s}',
+  takeKeys: 'ctrl+x tab to use this pane',
   // What the session is told of the picker, which it alone reads.
   opened: 'frame-loop · picker: open in a pane of its own',
   pickerActs:

@@ -266,11 +266,11 @@ export const nowOf = (s: Offer): string => `${shown(answered(s.lenses.find(l => 
 
 // What is drawn in a pane `width` cells wide with `rows` rows, a line each: the tabs; then of the lens shown what it asks,
 // why the router offers nothing, its rows with their lists, and who gets the code and who is billed, or on the tab of the
-// recipes each of them and who reviews each lens; why the last Save was refused; Save; and the keys that act in every
-// state. The parts are set apart by blank lines, which go first where the pane is short, and then what the lens asks.
+// recipes each of them and who reviews each lens; why the last Save was refused; Save; and the keys that act, or where
+// the pane is not `focused` how to give it the keyboard. The parts are set apart by blank lines, which go first where the pane is short, and then what the lens asks.
 // While a list is open nothing stands under it but the keys, and where the pane is too short for it all, only its own
 // row above it. All of it but the tabs and the keys starts in one column. `first` is the line the keys go to.
-export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity) => {
+export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity, focused = true) => {
   const mine = lookOf(s)
   const { groups, groupsMeans, tab, next, enter, change, esc, close } = LABELS.keys
   const has = rowsOf(s)
@@ -284,7 +284,8 @@ export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity) => {
   const asks = text('asks', begun(mine?.asks ?? ''), 'dim')
   const router = text('router', begun(s.router), 'warning')
   const digits = tabs > 1 ? [[groups.replace('{n}', `${tabs}`), groupsMeans]] : []
-  const keys = text('keys', [...digits, [tab, next], [enter, change], [esc, close]].map(key => key.join(' ')).join(' · '), 'dim', 0)
+  const acts = [...digits, [tab, next], [enter, change], [esc, close]].map(key => key.join(' ')).join(' · ')
+  const keys = text('keys', focused ? acts : LABELS.takeKeys, 'dim', 0)
   const changed = saves(s).length
   const save: Line[] = [...text('refused', begun(answered(s.refused)), 'warning'),
     ...(changed ? [{ key: 'save', text: forms(LABELS.save)[changed === 1 ? 0 : 1].replace('{n}', `${changed}`), indent: COLUMN, to: { save: true as const } }] : [])]

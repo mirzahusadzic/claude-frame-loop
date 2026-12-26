@@ -1411,6 +1411,17 @@ test('a list opens under its row with the keys on what is picked, and closes wit
   await ui.unmount()
 })
 
+test('the settings pane without the keyboard says how to reach it, and with it names its keys', async ($, on) => {
+  await world($, on)
+  await $.command.run(typed('settings'))
+  const away = await settingsPane($, { isFocused: false })
+  expect((await away.drawn()).lines.at(-1)).toBe(LABELS.takeKeys)
+  await away.ui.unmount()
+  const held = await settingsPane($)
+  expect((await held.drawn()).lines.at(-1)).toBe(KEYS)
+  await held.ui.unmount()
+})
+
 test('a list longer than a short pane goes on by a page, the keys with it', async ($, on) => {
   const { seen, clock } = await world($, on)
   await $.command.run(typed('settings'))

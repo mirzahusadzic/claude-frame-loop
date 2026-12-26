@@ -932,7 +932,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    3: Checks 1    4: Lenses 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n   1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n ❯ OK, build it\n o: build · enter build · 1–4 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    3: Checks 1    4: Lenses 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n   1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n ❯ OK, build it\n o: build · enter build · 1–4 tabs · h: help · esc close"
      }
     ],
     "step": {
@@ -5252,7 +5252,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide 2    2: Work 1    3: Found 1    4: Checks 1    5: Lenses 1\n To answer\n ❯ 1a  You said order; I take it as the time added. OK?                 │ Review\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Review\n   OK, build it\n y: yes · n: no · enter change · 1–5 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide 2    2: Work 1    3: Found 1    4: Checks 1    5: Lenses 1\n To answer\n ❯ 1a  You said order; I take it as the time added. OK?                 │ Review\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Review\n   OK, build it\n y: yes · n: no · enter change · 1–5 tabs · h: help · esc close"
      }
     ],
     "step": {
@@ -5311,7 +5311,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide    2: Work 1    3: Found 1    4: Checks 1    5: Lenses 1\n To answer\n   1a  You said order; I take it as the time added. OK?                 │ Yes\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes\n ❯ OK, build it\n o: build · enter build · 1–5 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide    2: Work 1    3: Found 1    4: Checks 1    5: Lenses 1\n To answer\n   1a  You said order; I take it as the time added. OK?                 │ Yes\n You take on by approving\n   1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes\n ❯ OK, build it\n o: build · enter build · 1–5 tabs · h: help · esc close"
      }
     ],
     "step": {
@@ -5403,7 +5403,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide    2: Work 1  ❯ 3: Found 1    4: Checks 1    5: Lenses 1\n ❯ The list is built in notes.py.                                       notes.py\n   OK, build it\n o: build · enter change · d: details · 1–5 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide    2: Work 1  ❯ 3: Found 1    4: Checks 1    5: Lenses 1\n ❯ The list is built in notes.py.                                       notes.py\n   OK, build it\n o: build · enter change · d: details · 1–5 tabs · h: help · esc close"
      }
     ],
     "step": {
@@ -5436,7 +5436,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide    2: Work 1    3: Found 1  ❯ 4: Checks 1    5: Lenses 1\n ❯ The list tests pass.\n   OK, build it\n n: no · o: build · enter change · d: details · 1–5 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide    2: Work 1    3: Found 1  ❯ 4: Checks 1    5: Lenses 1\n ❯ The list tests pass.\n   OK, build it\n n: no · o: build · enter change · d: details · 1–5 tabs · h: help · esc close"
      }
     ],
     "step": {
@@ -5500,7 +5500,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    3: Found 1    4: Checks 1    5: Lenses 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n ❯ 1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n   OK, build it\n n: no · o: build · enter change · 1–5 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 1    3: Found 1    4: Checks 1    5: Lenses 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n ❯ 1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n   OK, build it\n n: no · o: build · enter change · 1–5 tabs · h: help · esc close"
      }
     ],
     "step": {
@@ -6526,7 +6526,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1    5: Lenses 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ Nothing here is planned for it. Leave it for later?              │\n   OK, build it\n y: yes · n: no · enter change · 1–5 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1    5: Lenses 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ Nothing here is planned for it. Leave it for later?              │\n   OK, build it\n y: yes · n: no · enter change · 1–5 tabs · h: help · esc close"
      }
     ],
     "step": {
@@ -6819,7 +6819,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 2    3: Found 3    4: Checks 1    5: Lenses 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n   1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n   2  Nothing is ever deleted.                                          │\n        Delete is refused.                                              │\n ❯ OK, build it\n o: build · enter build · 1–5 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n   1: Decide  ❯ 2: Work 2    3: Found 3    4: Checks 1    5: Lenses 1\n I'd build                                                              │ Check\n ───────────────────────────────────────────────────────────────────────┼───────\n   1  Notes are listed in the order they came.                          │\n        The list keeps the order notes came in.                         │\n   2  Nothing is ever deleted.                                          │\n        Delete is refused.                                              │\n ❯ OK, build it\n o: build · enter build · 1–5 tabs · h: help · esc close"
      }
     ],
     "step": {
@@ -7272,7 +7272,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1    5: Lenses 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ Nothing here is planned for it. Leave it for later?              │\n   OK, build it\n y: yes · n: no · enter change · 1–5 groups · h: help · esc close"
+      "text": " frame-loop · pick · shop\n ❯ 1: Decide 1    2: Work 1    3: Found 4    4: Checks 1    5: Lenses 1\n To answer\n ❯ Your words: Nothing is ever deleted.                                 │ Review\n     ↳ Nothing here is planned for it. Leave it for later?              │\n   OK, build it\n y: yes · n: no · enter change · 1–5 tabs · h: help · esc close"
      }
     ],
     "step": {

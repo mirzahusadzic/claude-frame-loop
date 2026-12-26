@@ -977,7 +977,7 @@ test('a plan laid out again shows each row that would leave under one question',
     '       list.                                                             │',
     '   OK, build it',
     '',
-    ' y yes · n no · enter change · 1–3 groups · h help · esc close',
+    ' y yes · n no · enter change · 1–3 tabs · h help · esc close',
   ])
   assert.equal(isOffered(o), false) // one OK gate: nothing offered while an omitted row is left to answer
   const answered = at(o, ...rowsOf(o).filter(r => r.status === 'Review').flatMap(r => [{ type: 'go' as const, stop: r.id }, { type: 'yes' as const }]))

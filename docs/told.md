@@ -799,7 +799,7 @@ esc
 close
 back, nothing sent
 1–{n}
-groups
+tabs
 space
 tick or untick
 Decide
@@ -862,6 +862,7 @@ this project only
 reviewer
 model default
 Save {n} change{s}
+ctrl+x tab to use this pane
 frame-loop · picker: open in a pane of its own
 frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message
 frame-loop · picker: waits behind proposal

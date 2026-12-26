@@ -12,7 +12,7 @@ you see        frame-loop · pick · shop
                You take on by approving
                  1b  Risk: Notes saved before this keep the order they had. OK?       │ Review
                  OK, build it
-               y: yes · n: no · enter change · 1–5 groups · h: help · esc close
+               y: yes · n: no · enter change · 1–5 tabs · h: help · esc close
 
 you press     y
 you press     y
@@ -23,7 +23,7 @@ you see        frame-loop · pick · shop
                You take on by approving
                  1b  Risk: Notes saved before this keep the order they had. OK?       │ Yes
                ❯ OK, build it
-               o: build · enter build · 1–5 groups · h: help · esc close
+               o: build · enter build · 1–5 tabs · h: help · esc close
 
 you press     h
 you see        frame-loop · pick · shop
@@ -58,14 +58,14 @@ you see        frame-loop · pick · shop
                  1: Decide    2: Work 1  ❯ 3: Found 1    4: Checks 1    5: Lenses 1
                ❯ The list is built in notes.py.                                       notes.py
                  OK, build it
-               o: build · enter change · d: details · 1–5 groups · h: help · esc close
+               o: build · enter change · d: details · 1–5 tabs · h: help · esc close
 
 you press     4
 you see        frame-loop · pick · shop
                  1: Decide    2: Work 1    3: Found 1  ❯ 4: Checks 1    5: Lenses 1
                ❯ The list tests pass.
                  OK, build it
-               n: no · o: build · enter change · d: details · 1–5 groups · h: help · esc close
+               n: no · o: build · enter change · d: details · 1–5 tabs · h: help · esc close
 
 you press     2
 you see        frame-loop · pick · shop
@@ -75,7 +75,7 @@ you see        frame-loop · pick · shop
                ❯ 1  Notes are listed in the order they came.                          │
                       The list keeps the order notes came in.                         │
                  OK, build it
-               n: no · o: build · enter change · 1–5 groups · h: help · esc close
+               n: no · o: build · enter change · 1–5 tabs · h: help · esc close
 
 you press     o
 you see       I approved the plan: 1 task and 1 command.

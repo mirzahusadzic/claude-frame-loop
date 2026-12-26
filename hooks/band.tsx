@@ -1264,7 +1264,7 @@ export const register: Register = on => {
     const { Box, Button, Text } = $.ui.resolve(e)
     if (!s.lenses.length) return <Box />
     const { bodyColumns: width, scroll: { bodyRows: rows } } = e.props
-    const sc = settingsScreen(s, width, rows)
+    const sc = settingsScreen(s, width, rows, e.props.isFocused)
     const press = (to: Press) => () => void settingsPressed($, to, width, rows)
     settingsDrawn++
     return (

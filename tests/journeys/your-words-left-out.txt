@@ -10,7 +10,7 @@ you see        frame-loop · pick · shop
                ❯ Your words: Nothing is ever deleted.                                 │ Review
                    ↳ Nothing here is planned for it. Leave it for later?              │
                  OK, build it
-               y: yes · n: no · enter change · 1–5 groups · h: help · esc close
+               y: yes · n: no · enter change · 1–5 tabs · h: help · esc close
 
 you press     y
 you press     o
