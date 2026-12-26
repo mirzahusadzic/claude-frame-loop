@@ -251,8 +251,8 @@ others look for a fault, and what one finds is its finding.
   held back from the review, which your block names in a line of its own (see [your block](#your-block)).
 - **No answer from a lens.** It reads "not reviewed" with the reason, and is asked again at the piece's next done, but
   never where its reviewer is asked once per step. Your rows stand as they were answered.
-- **No code to read.** Where a piece changed tests or documents alone, each lens says «no code to read». Where you let
-  the lenses read documents, they read what changed there.
+- **No code to read.** Where a piece changed tests or documents alone, a lens says «no code to read», but only where it
+  read nothing else in that turn. Where you let the lenses read documents, they read what changed there.
 - **A piece checked by commands alone** is reviewed for the lenses you ticked beside Scope, once its commands held. It
   passes by those commands, with Scope or without.
 - **Without Scope,** each row a review would answer reads "skipped", never passed. Commands still run and hold their

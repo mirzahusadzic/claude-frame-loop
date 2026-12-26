@@ -2190,10 +2190,10 @@ def lens_read(said: dict) -> bool:
 
 def lens_lines(looked: list) -> list[tuple]:
     """What each lens said, as (its name, what it says, the facts after it), from `looked`, each as (its name, its
-    answer): a finding first, in its own words with where it stands; then a lens that read nothing, with why, or that
-    was asked once and saw an earlier version only; then one that found nothing, only where it has no other line. A
-    lens with a reviewer of its own names it."""
-    ranked = sorted(looked, key=lambda each: 0 if "sentence" in each[1] else 1 if _LENS_UNREAD & each[1].keys() else 2)
+    answer): a finding first, in its own words with where it stands; then a lens that gave no answer, with why, or that
+    was asked once and saw an earlier version only; then one that found nothing, and last one that had no code to read,
+    each only where that lens has no other line. A lens with a reviewer of its own names it."""
+    ranked = sorted(looked, key=lambda each: _lens_rank(each[1]))
     found: list = []
     for name, said in ranked:
         who = [_lens_by(said["by"])] if "by" in said else []
@@ -2202,6 +2202,8 @@ def lens_lines(looked: list) -> list[tuple]:
             told = [sentence(said["sentence"]), places(said["at"]), *saw, *who]
             told = [PAPERS["design"], *told] if "design" in said else told
             line = name, told[0], told[1:]
+        elif _lens_rank(said) > 1 and any(name == each[0] for each in found):
+            continue
         elif said.get("why") == REVIEW_NO_CODE:
             line = name, REVIEW_NO_CODE, []
         elif "why" in said:
@@ -2210,12 +2212,18 @@ def lens_lines(looked: list) -> list[tuple]:
             line = name, ONCE["waits" if "waits" in said else "not"], [said.get("waits") or said["unasked"], *who]
         elif "saw" in said:
             line = name, said["saw"], who
-        elif any(name == each[0] for each in found):
-            continue
         else:
             line = name, LENS_NONE, who
         found += [line] if line not in found else []
     return found
+
+
+def _lens_rank(said: dict) -> int:
+    """Where what a lens said of a step stands among the lines of a turn's lenses: what it found, why it gave no answer
+    now, that it found nothing, or that there was no code to read."""
+    if said.get("why") == REVIEW_NO_CODE:
+        return 3
+    return 0 if "sentence" in said else 1 if _LENS_UNREAD & said.keys() else 2
 
 
 def _lens_by(by: dict) -> str:
