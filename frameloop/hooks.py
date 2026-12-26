@@ -374,7 +374,7 @@ def _watch_lines(project: Path, changes: list) -> list[str]:
         elif change.kind == "hand-in-call":
             lines.append(words.hand_in_call(change.name, when))
         elif change.kind == "hand":
-            lines.append(words.hand_later(change.name, when))
+            lines.append(Aside(words.hand_later(change.name, when)))  # the person knows what they set
         else:  # what is the person's own is told them too; a record of the tool's, the session alone
             said = words.foreign(change.name, when, on)
             lines.append(said if change.name in words.OWN_THINGS else Aside(said))
