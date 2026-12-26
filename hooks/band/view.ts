@@ -472,8 +472,8 @@ const footOf = (o: Open, drafted: boolean, focused: boolean, paged: boolean): Fo
   const keys = keysAt(o, paged).filter(k => !moves(k))
   return { lead: `${hint} · ${keys.length ? LABELS.toAnswer : LABELS.takeKeys}`, keys }
 }
-// A key as every last line writes it, `y: yes`, as the host draws a hotkey; alone where its meaning is left out.
-export const keyText = (key: string, means: string): string => (means ? `${key}: ${means}` : key)
+// A key as every last line writes it, `y: yes`, as the host draws a hotkey.
+export const keyText = (key: string, means: string): string => `${key}: ${means}`
 // The last line as text: its lead, then each key and its meaning joined by a middle dot.
 export const footerText = (f: Foot) => {
   const keys = f.keys.map(k => keyText(k.key, k.means)).join(' · ')
@@ -650,7 +650,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   if (lines.at(-1) === GAP) lines.pop() // nothing stands under the rows
   lines.push({ kind: 'blank', segs: [{ text: '' }] })
   return {
-    lines, foot: inOneRow(footOf(o, drafted, focused, paged), w), help: focused && o.help && !o.changing ? [...LABELS.help] : [], stops: stopsOf(o), head,
+    lines, foot: inFewRows(footOf(o, drafted, focused, paged), w), help: focused && o.help && !o.changing ? [...LABELS.help] : [], stops: stopsOf(o), head,
     cursor: o.cursor, focused, width: w,
   }
 }
@@ -666,25 +666,21 @@ export const footPieces = ({ foot: f }: Pick<Screen, 'foot'>): string[] => [
   ...(f.lead ? [`${f.lead}${f.keys.length ? ' ' : ''}`] : []),
   ...f.keys.map((k, i) => `${keyText(k.key, k.means)}${i < f.keys.length - 1 ? ' · ' : ''}`),
 ]
-// The last line in one row where it can be: with no room for it all, the keys that page, close and show a tab go without
-// what they do, in that order and no more of them than it takes, only where that brings it to one row. The help list
-// tells each whole.
-const inOneRow = (f: Foot, w: number): Foot => {
-  const known = [keyText(LABELS.keys.page, LABELS.keys.pageMeans), keyText(LABELS.keys.esc, LABELS.keys.close)]
-  const isKnown = (k: Key) => (k.means === LABELS.keys.groupsMeans ? 2 : known.indexOf(keyText(k.key, k.means)))
-  const briefs = [0, 1, 2].map(n => ({ ...f, keys: f.keys.map(k => (isKnown(k) >= 0 && isKnown(k) <= n ? { ...k, means: '' } : k)) }))
-  return [f, ...briefs].find(foot => cells(footPieces({ foot }).join('')) <= w - 1) ?? f
+// The last line in the fewest rows it can take: with no room for every key, the tabs' digits, which the bar shows too,
+// and then the keys that page leave it whole, only where that takes a row less. No key ever stands without what it does,
+// and the help list tells each.
+const inFewRows = (f: Foot, w: number): Foot => {
+  const leaves = (k: Key) => (k.means === LABELS.keys.groupsMeans ? 0 : k.key === LABELS.keys.page ? 1 : 2)
+  const rows = (foot: Foot) => rowsOfPieces(footPieces({ foot }), w - 1)
+  return [0, 1].map(n => ({ ...f, keys: f.keys.filter(k => leaves(k) > n) })).reduce((best, less) => (rows(less) < rows(best) ? less : best), f)
 }
 // The rows a text takes at the picker's width.
 const heightAt = (x: string, width: number) => Math.max(1, Math.ceil(cells(x) / Math.max(1, width)))
-// The rows the last line takes: the help list a line each, wrapped; else its pieces laid out in rows, a piece wider
-// than a row taking rows of its own.
-const footRows = (sc: Screen) => {
-  if (sc.help.length) return footLines(sc).reduce((n, l) => n + heightAt(l, sc.width), 0)
-  const width = sc.width - 1
+// The rows pieces take in rows of `width`, each piece whole, one wider than a row taking rows of its own.
+const rowsOfPieces = (pieces: string[], width: number): number => {
   let rows = 0
   let used = width
-  for (const x of footPieces(sc)) {
+  for (const x of pieces) {
     if (used + cells(x) <= width) used += cells(x)
     else {
       rows += heightAt(x, width)
@@ -692,6 +688,11 @@ const footRows = (sc: Screen) => {
     }
   }
   return Math.max(1, rows)
+}
+// The rows the last line takes: the help list a line each, wrapped; else its pieces laid out in rows.
+const footRows = (sc: Screen) => {
+  if (sc.help.length) return footLines(sc).reduce((n, l) => n + heightAt(l, sc.width), 0)
+  return rowsOfPieces(footPieces(sc), sc.width - 1)
 }
 // A tab as it is drawn, a cell of its background at either side; and a bar of them in the rows it takes, a cell between
 // two, broken between tabs where the pane is narrow, as the host breaks it.

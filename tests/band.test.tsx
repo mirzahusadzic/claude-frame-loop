@@ -1694,13 +1694,14 @@ test('a picker open names who reviews a lens as they save it, with the call it a
   await ui.unmount()
 })
 
-test('a key whose meaning a tight row leaves out leaves no gap where it stood', async ($, on) => {
+test('a key a tight row has no room for leaves whole, and no key is drawn alone', async ($, on) => {
   const { propose } = await world($, on, { lenses: TWO_LENSES })
   await propose(QUIET)
   const rows = []
-  for (const bodyColumns of [48, 50, 52, 54, 56, 58]) rows.push((await look($, { bodyColumns })).lines.join(' '))
-  expect(rows.some(row => row.includes('· 1–3 · '))).toBe(true) // the tabs by their digits alone
-  expect(rows.filter(row => row.includes('1–3  ·'))).toEqual([])
+  for (const bodyColumns of [48, 52, 56, 60, 64]) rows.push((await look($, { bodyColumns })).lines.join(' '))
+  expect(rows.some(row => row.includes(': tabs · '))).toBe(true) // the tabs' digits, where there is room for them
+  expect(rows.some(row => !row.includes('1–3'))).toBe(true) // and none of them where there is not
+  expect(rows.filter(row => !row.includes('esc: close') || /(?:1–3|pgup pgdn|esc)\s*(?:·|$)/.test(row))).toEqual([])
 })
 
 test('/frame-loop on and off are the person’s own: run by anyone else, nothing switches', async ($, on) => {

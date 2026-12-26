@@ -5436,7 +5436,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": " frame-loop · shop                                               lenses · Scope\n  1: Decide   2: Work 1   3: Found 1  [4: Checks 1]  5: Lenses 1\n Checks\n ❯ The list tests pass.\n   OK, build it\n n: no · o: build · enter: change · d: details · 1–5: tabs · h: help · esc"
+      "text": " frame-loop · shop                                               lenses · Scope\n  1: Decide   2: Work 1   3: Found 1  [4: Checks 1]  5: Lenses 1\n Checks\n ❯ The list tests pass.\n   OK, build it\n n: no · o: build · enter: change · d: details · h: help · esc: close"
      }
     ],
     "step": {

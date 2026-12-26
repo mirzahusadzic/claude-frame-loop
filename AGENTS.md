@@ -93,7 +93,7 @@ The plan is the document, and what the person sees and what the session is told 
 - **One word for one thing.** The nouns the person meets are those `docs/words.md` tells, each by one name everywhere.
 - **A row too long to read at a glance is refused** by the form (`ledger._readable`), and any other wording reaches the person as it came. The reviewer is asked the row's own words, so what the person approves is what is answered.
 - **Two views, never mixed.** A stop's reason is the person's block alone, and the band and its alerts are drawn from the person's lines.
-- **Keys that act.** The picker's last line holds only the keys that act at the cursor, each written `y: yes` in one colour, and with the pane holding the keys they fit one row of 81 columns (`view.keyText`, `band.tsx`'s `keyDrawn`). Without the keys it first says what a line typed at the prompt is, or what enter sends once words stand there, and how to reach the keys, and may take a second row, each piece whole (`view.footPieces`).
+- **Keys that act.** The picker's last line holds the keys that act at the cursor, each as `y: yes` in one colour, never without its word (`band.tsx`'s `keyDrawn`), and with the pane holding the keys they fit one row of 81 columns. Without the keys it first says what a line typed at the prompt is, or what enter sends once words stand there, and how to reach the keys, and may take a second row, each piece whole (`view.footPieces`).
 
 #### The parts and how they talk
 
@@ -145,7 +145,7 @@ Four rules hold for every length, width and cut the tool makes. The screen's sta
 - **A list stops at five** in a line the person reads (`words.listed`, `words.SHOWN`), and so do the rows not as ticked. A line the session alone reads may keep the whole list.
 - **The request, cut by the person's choice.** Against rule 1, it keeps their newest messages and folds a long paste to one line (`frameloop.requestOf`, `folded`), a bound the person chose, and says what was left out.
 - **Found's files** take at most a third of the picker's width, a path cut from the left at a slash, several as the first and «+N» (`view.filesIn`); `d` shows them whole (2).
-- **Counted or cut too (2):** the rows left out under their question (`view.LEAVES`), the value a fault got (`words.GOT_CELLS`), an attempt's name (`words.AGAIN_CHARS`) and, for the session, the frame as it starts (`hooks.START_CHARS`). A last line with too little room leaves out what its page keys, esc and tabs do (`view.inOneRow`).
+- **Counted or cut too (2):** the rows left out under their question (`view.LEAVES`), the value a fault got (`words.GOT_CELLS`), an attempt's name (`words.AGAIN_CHARS`) and, for the session, the frame as it starts (`hooks.START_CHARS`). A last line with too little room leaves out whole the tabs' digits, then its page keys (`view.inFewRows`).
 - **A new length, width or cut** names the rule that allows it, in a comment beside it and in this list.
 
 #### The person's word and their own hand

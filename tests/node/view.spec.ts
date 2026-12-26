@@ -71,7 +71,7 @@ test('the plan in the pane: Decide first, with what to answer and OK; then Work,
     '        delete removes the note --list shows as n.                   │',
     ' ❯ 3  Extra: The README names every command. Keep it?                │ Review', // a row that asks, here as in Decide
     '',
-    ` y: yes · n: no · enter: change · d: details · ${TABS}: tabs · h: help · esc`, // esc alone, where one row has no room for the rest
+    ' y: yes · n: no · enter: change · d: details · h: help · esc: close', // one row has no room for the digits, which the bar shows
   ])
   assert.deepEqual(drawn(group(opened(PLAN), 'checks')), [
     HEAD,
@@ -488,7 +488,7 @@ test('taller than the pane: the header and the last line stay, the rest is windo
   const rows = 14
   let o = opened(MANY)
   const sc = paneScreen(o, 78, rows, 'notes', '', false, true)
-  assert.ok(footerText(sc.foot).includes(` · ${LABELS.keys.page} · `)) // the page keys, where there is a page to move by
+  assert.ok(footerText(sc.foot).includes(` · ${LABELS.keys.page}: ${LABELS.keys.pageMeans} · `)) // the page keys, where there is a page to move by
   const first = shownIn(sc, rows)
   assert.ok(first.lines.length <= rows, first.lines.join('\n'))
   assert.deepEqual(first.lines.slice(0, 3), [HEAD, '  1: Decide 12   2: Work 1   3: Checks 1 ', ' To answer']) // all above the first under review
@@ -526,14 +526,15 @@ test('page down and page up move the cursor a window’s room of lines, at least
 test('the keys line is counted as the pane lays it out: each piece whole, on the next row where this one has no room', () => {
   const o = opened(MANY)
   const sc = paneScreen(o, 60, 14, 'notes', '', false, true)
-  assert.deepEqual(footPieces(sc), ['y: yes · ', 'n: no · ', 'enter: change · ', 'pgup pgdn: a page · ',
-    `${TABS}: ${LABELS.keys.groupsMeans} · `, 'h: help · ', `esc: ${LABELS.keys.close}`])
-  // in 59 cells after the margin: y, enter, pgup and the digits (56); h and esc (19); and the header in two rows
-  const lines = sc.lines.length
-  assert.equal(heightOf(sc), lines + 2)
+  assert.deepEqual(footPieces(sc), ['y: yes · ', 'n: no · ', 'enter: change · ', 'h: help · ', `esc: ${LABELS.keys.close}`])
+  // in 59 cells after the margin one row; in 39 y, n and enter (32), then h and esc (20), whatever else would act
+  assert.equal(heightOf(sc), sc.lines.length + 1)
+  const narrow = paneScreen(o, 40, 14, 'notes', '', false, true)
+  assert.equal(footerText(narrow.foot), footerText(sc.foot))
+  assert.equal(footRows(narrow), 2)
   // at the widest, the page keys and the groups both in it, the keys line takes one row: every key fits
   assert.equal(heightOf(paneScreen(o, 110, 14, 'notes', '', false, true)) - paneScreen(o, 110, 14, 'notes', '', false, true).lines.length, 1)
-  assert.ok(fit(sc, 14, 0).lines.length + 2 <= 14) // the window never draws past the pane, its wrapped rows counted
+  assert.ok(fit(sc, 14, 0).lines.length + 1 <= 14) // the window never draws past the pane, its wrapped rows counted
 })
 
 test('four, five and six rows draw only what the pane holds, the header and footer wrapping counted', () => {
@@ -552,27 +553,37 @@ test('four, five and six rows draw only what the pane holds, the header and foot
   }
 })
 
-test('a last line with no room for all keeps one row, what paging, esc and the tabs do left out in that order and no more than it takes', () => {
+test('a last line with no room for all lets whole keys go, the digits and then the page keys, and no more than it takes', () => {
   const o = opened(MANY)
-  const at = (width: number) => footerText(paneScreen(o, width, 14, 'notes', '', false, true).foot).split(' · ').slice(-4)
-  assert.deepEqual(at(100), ['pgup pgdn: a page', '1–3: tabs', 'h: help', 'esc: close'])
-  assert.deepEqual(at(78), ['pgup pgdn', '1–3: tabs', 'h: help', 'esc: close'])
-  assert.deepEqual(at(72), ['pgup pgdn', '1–3: tabs', 'h: help', 'esc'])
-  assert.deepEqual(at(66), ['pgup pgdn', '1–3', 'h: help', 'esc'])
-  assert.deepEqual(at(40), at(100)) // no one row to be had: all of it, in two
+  const at = (width: number) => footerText(paneScreen(o, width, 14, 'notes', '', false, true).foot).split(' · ')
+  const acts = ['y: yes', 'n: no', 'enter: change']
+  assert.deepEqual(at(100), [...acts, 'pgup pgdn: a page', '1–3: tabs', 'h: help', 'esc: close'])
+  assert.deepEqual(at(81), [...acts, 'pgup pgdn: a page', 'h: help', 'esc: close'])
+  assert.deepEqual(at(60), [...acts, 'h: help', 'esc: close'])
+  assert.deepEqual(at(40), at(60)) // in two rows, where all of it would take three
 })
 
-test('a paged review row with details keeps every acting key on one 81-column line', () => {
+test('no key of the last line stands without what it does, however narrow the pane', () => {
+  const many = opened(MANY)
+  const row = run([{ type: 'group', to: 'work' }, { type: 'focus', stop: 'c4' }],
+    { open: opened(PIECES_FILE), waiting: [], told: [], ever: true, closing: '' }).state.open!
+  for (const o of [many, row, at(many, { type: 'focus', stop: 'ok' })]) {
+    for (let width = 30; width <= 110; width++) {
+      const { keys } = paneScreen(o, width, 9, 'notes', '', false, true).foot
+      assert.ok(keys.every(k => k.key && k.means), `${width}: ${footerText({ lead: '', keys })}`)
+      assert.deepEqual(keys.slice(-2).map(k => k.key), ['h', LABELS.keys.esc]) // the way to the others, and the way out
+    }
+  }
+})
+
+test('a paged review row with details keeps every key that acts on the row on one 81-column line', () => {
   const o = run([{ type: 'group', to: 'work' }, { type: 'focus', stop: 'c4' }],
     { open: opened(PIECES_FILE), waiting: [], told: [], ever: true, closing: '' }).state.open!
   const sc = paneScreen(o, 81, 9, 'notes', '', false, true)
-  assert.ok(sc.foot.keys.some(k => k.key === LABELS.keys.page))
   assert.equal(footRows(sc), 1)
   assert.ok(cells(footPieces(sc).join('')) <= sc.width - 1)
   assert.ok(cells(` ${footerText(sc.foot)}`) <= sc.width)
-  for (const key of ['y', LABELS.keys.enter, 'd', LABELS.keys.page, TABS, 'h', LABELS.keys.esc]) {
-    assert.ok(sc.foot.keys.some(k => k.key === key), key)
-  }
+  assert.deepEqual(sc.foot.keys.map(k => k.key), ['y', 'n', LABELS.keys.enter, 'd', 'h', LABELS.keys.esc])
 })
 
 test('a proposal of pieces shows each task numbered, its pieces as rows under it with their parts counted, then its questions', () => {

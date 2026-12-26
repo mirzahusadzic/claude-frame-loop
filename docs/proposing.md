@@ -225,7 +225,7 @@ anything, so with nothing found Checks is 3. The tab shown stands on a backgroun
 - **The row you are on** has a bar behind it, across the whole pane, and `❯` before it.
 - **The last line** holds the keys that act on that row, each as `y: yes`.
 - **With little room.** In a short pane the blank lines go first, and only then does the list scroll. In a narrow one the
-  lenses of the header stand on the line under it.
+  lenses of the header stand on the line under it, and `h` still lists each key the last line has no room for.
 - **Any script.** Rows in Chinese, Japanese or Korean, or with emoji, fit the pane as Latin rows do. The picker counts
   the columns each character takes on screen, and wraps only between whole characters.
 - **Without the keyboard.** Where the pane does not hold the keys, its last line says so, and `ctrl+x tab` gives them to

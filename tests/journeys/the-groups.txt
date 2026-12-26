@@ -68,7 +68,7 @@ you see        frame-loop · shop                                               
                Checks
                ❯ The list tests pass.
                  OK, build it
-               n: no · o: build · enter: change · d: details · 1–5: tabs · h: help · esc
+               n: no · o: build · enter: change · d: details · h: help · esc: close
 
 you press     2
 you see        frame-loop · shop                                               lenses · Scope
