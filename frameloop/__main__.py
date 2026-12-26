@@ -106,7 +106,7 @@ def _main(argv: list[str]) -> int:
         project, refused = _project()
         return _answer({"said": refused or hooks.again_told(project)}, 1 if refused else 0)
     given = _given(argv[3:]) if argv[:1] == [words.AGAIN["verb"]] and argv[2:3] == ["yes"] else None
-    if given is not None and re.fullmatch(rf"{once.ANEW}|[0-9a-f]{{{words.AGAIN_CHARS},32}}", argv[1]):
+    if given is not None:
         return again(argv[1], *given)
     if argv == ["status"]:
         project, refused = _project()
@@ -977,6 +977,8 @@ def reviewer(named, name: Optional[str] = None, terms: lens.Terms = lens.AS_EVER
 def again(name: str, given: Optional[float] = None) -> int:
     """The person's own hand gives a lens's own reviewer one more attempt at one step, by the name `again` told, or
     begins the record of the attempts again where it can no longer be trusted."""
+    if name != once.ANEW and not re.fullmatch(rf"[0-9a-f]{{{words.AGAIN_CHARS},32}}", name):
+        return _answer({"said": words.again_unknown()}, 1)  # too short to name one, or no name of one
     project, _ = _project()
     where = machine.folder(project) if project is not None else None
     attempt = None

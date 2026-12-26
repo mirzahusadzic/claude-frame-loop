@@ -157,7 +157,8 @@ class GivenTests(Again):
         self.done(scene, "notes = []\n")
         self.assertEqual(self.gives(scene, "0" * 32), (1, {"said": words.again_unknown()}))
         for name in ("", "0", "yes", "ALL"):
-            self.assertEqual(self.gives(scene, name or " "), (2, words.usage()))
+            told = self.gives(scene, name or " ")
+            self.assertEqual(told, (1, {"said": words.again_unknown()}))  # never the shell's usage
         self.assertEqual(self.gives(scene)[0], 0)
         self.assertEqual(self.gives(scene)[0], 1)  # given before
 
