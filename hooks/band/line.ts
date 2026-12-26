@@ -200,6 +200,15 @@ export const waitingRows = (l: Line, seconds: number, warned: string, waits: str
 // «frame-loop: The check is now on.» reads «frame-loop: frame-loop: …» on the screen otherwise.
 export const answered = (text: string) => text.replace(new RegExp(`^${LABELS.name}(?:: | · )`), '')
 
+// A line of the person's block in two: what stands before its words, as the mark, the state and a task's number, or the
+// room before a line under them; and its words, which wrap under themselves. Python sets the words after the first two
+// spaces in a row, so past LEAD cells those stood in the words, and the line hangs by the room before it alone.
+const LEAD = 32
+export const hung = (line: string): { lead: string; words: string } => {
+  const lead = /^ {2,4}\S+(?: \S+)* {2,}(?:\d+ {2})?/.exec(line)?.[0] ?? ''
+  const at = lead && cells(lead) <= LEAD ? lead : /^ */.exec(line)![0]
+  return { lead: at, words: line.slice(at.length) }
+}
 // /frame-loop: the line at rest where it counts anything, no count of naught in it, each open task, the alert where
 // there is one, each standing fault's line, never a turn's routine sentence, and what runs, where a run goes on; and
 // never the tool's name alone: with nothing else to say and no proposal `held` in the picker, that there is no plan

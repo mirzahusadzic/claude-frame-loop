@@ -10,7 +10,7 @@ from unittest import mock
 from scene import C, Scene, shop
 from test_judged import done_turn, tasked
 
-from frameloop import claims, hold, hooks, steps
+from frameloop import claims, hold, hooks, steps, words
 
 
 def extra(test, command: str = "false", on: bool = True):
@@ -52,7 +52,7 @@ class ExtraRecoilTests(unittest.TestCase):
         change(scene, handle)
         first = scene.hook("Stop", stop_hook_active=False)
         self.assertTrue(held(first), first)
-        scene.hook("UserPromptSubmit", prompt=first["reason"])  # the band's way on, sent as its own message
+        scene.hook("UserPromptSubmit", prompt=words.BLOCK_GOES_ON)  # the band's way on, sent as its own message
         scene.done(C)
         self.assertFalse(held(scene.hook("Stop", stop_hook_active=False)))
         scene.hook("UserPromptSubmit", prompt="Update a different file.")

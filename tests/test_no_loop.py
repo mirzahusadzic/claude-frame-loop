@@ -93,32 +93,36 @@ class StandingCarryTests(unittest.TestCase):
 
 
 class WayOnTests(unittest.TestCase):
-    """The way on the band sends as its own message starts a turn the host does not mark: its end holds nothing."""
+    """The way on, whose last line the band sends as its own message, starts a turn the host does not mark: its end
+    holds nothing."""
+
+    def test_the_last_line_of_a_held_turns_block_is_what_the_band_sends(self):
+        self.assertEqual(opened(self)[2].rpartition("\n")[2], words.BLOCK_GOES_ON)
 
     def test_the_turn_the_way_on_started_holds_nothing_though_it_changed_the_work(self):
-        scene, _, way = opened(self)
-        self.assertFalse(held(said_in(scene, None, moved(scene, 2), prompt=way)))
+        scene, _, _ = opened(self)
+        self.assertFalse(held(said_in(scene, None, moved(scene, 2), prompt=words.BLOCK_GOES_ON)))
 
     def test_the_persons_own_prompt_after_a_held_turn_is_held_again_where_the_turn_acts(self):
         scene, _, _ = opened(self)
         self.assertTrue(held(said_in(scene, None, moved(scene, 2), prompt="Fix it.")))
 
     def test_a_way_on_sent_after_a_turn_that_held_nothing_is_held_once_too(self):
-        scene, _, way = opened(self)
+        scene, _, _ = opened(self)
         self.assertFalse(held(said_in(scene, None, prompt="And now?")))  # no act: no hold, the way on still unsent
-        self.assertFalse(held(said_in(scene, None, moved(scene, 2), prompt=way)))  # sent late: held no more
+        self.assertFalse(held(said_in(scene, None, moved(scene, 2), prompt=words.BLOCK_GOES_ON)))  # sent late
 
     def test_a_prompt_as_the_way_on_of_an_older_hold_than_the_last_is_held_once_and_no_more(self):
-        scene, other, first = opened(self)
-        self.assertFalse(held(said_in(scene, None, moved(scene, 2), prompt=first)))
+        scene, other, _ = opened(self)
+        self.assertFalse(held(said_in(scene, None, moved(scene, 2), prompt=words.BLOCK_GOES_ON)))
         later = said_in(scene, None, moved(scene, 3), prompt="Try again.")
         self.assertTrue(held(later))
-        self.assertFalse(held(said_in(scene, other, moved(scene, 4), prompt=later["reason"])))
+        self.assertFalse(held(said_in(scene, other, moved(scene, 4), prompt=words.BLOCK_GOES_ON)))
 
     def test_another_sessions_way_on_holds_nothing_back_in_this_one(self):
-        scene, other, way = opened(self)
+        scene, other, _ = opened(self)
         session = f"other-{uuid.uuid4().hex[:8]}"
-        scene.hook("UserPromptSubmit", prompt=way, session_id=session)  # the same words, in another session
+        scene.hook("UserPromptSubmit", prompt=words.BLOCK_GOES_ON, session_id=session)  # in another session
         call = {"command": f": frame-loop carries {other}"}
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="o-1", tool_input=call, session_id=session)
         scene.hook(
@@ -128,8 +132,8 @@ class WayOnTests(unittest.TestCase):
         self.assertTrue(held(scene.hook("Stop", stop_hook_active=False, session_id=session)))
 
     def test_the_turn_the_way_on_started_is_held_no_more_however_many_times_it_comes(self):
-        scene, _, way = opened(self)
-        holds = [held(said_in(scene, None, moved(scene, n), prompt=way)) for n in range(2, 6)]
+        scene, _, _ = opened(self)
+        holds = [held(said_in(scene, None, moved(scene, n), prompt=words.BLOCK_GOES_ON)) for n in range(2, 6)]
         self.assertEqual(holds, [False] * 4)
 
 
@@ -267,8 +271,9 @@ class GoesOnTests(unittest.TestCase):
     """Whether a turn's prompt is the band's own way on, by the session's log alone, in each shape it may hold."""
 
     def test_a_prompt_is_the_way_on_only_where_it_is_the_last_held_turns_of_its_own_session(self):
-        me, them, way = "s-me", "s-them", "frame-loop · none of 1 task passed"
-        asked = {"asked": ledger.asked_digest(ledger.folded(way))}
+        me, them = "s-me", "s-them"
+        way = f"frame-loop · none of 1 task passed\n  ✗ failed    1  The page.\n{words.BLOCK_GOES_ON}"
+        asked = {"asked": ledger.asked_digest(ledger.folded(words.BLOCK_GOES_ON))}  # what the band sends of it
         cases = {
             "no prompt": ([{"event": "turn", "session": me, "way": way}], False),
             "no turn held before it": ([{"event": "prompt", "session": me, **asked}], False),
@@ -357,9 +362,9 @@ class EleventhTests(unittest.TestCase):
     that change nothing. The turn is held once, and never again until the work changes."""
 
     def test_the_turn_is_held_once_and_no_turn_after_it_is_held_until_the_work_changes(self):
-        scene, other, way = opened(self)  # held once, by the change
+        scene, other, _ = opened(self)  # held once, by the change
         holds = [
-            held(said_in(scene, None, prompt=way)),  # the band's own message
+            held(said_in(scene, None, prompt=words.BLOCK_GOES_ON)),  # the band's own message
             held(said_in(scene, None, prompt="this was very slow, why?")),
             held(said_in(scene, None, prompt="propose a design draft")),
             held(said_in(scene, other, prompt="I thought we solved this very case?")),  # a carry said, no change

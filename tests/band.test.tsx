@@ -2533,11 +2533,20 @@ const placed = async ($: any, id: string) => {
 // The block as the person reads it, single-spaced, the name once: what a turn's end that held the turn open shows.
 const SKETCH = [
   'frame-loop · 1 of 2 tasks passed · 31 s · 9.8k tokens',
-  '  ✓ passed  1  Add a --date flag to clock.py that prints the date today',
-  '  ✗ failed  2  It comes with a test.',
-  '      ✗ failed  The suite passes. · exit 1',
+  '  ✓ passed    1  Add a --date flag to clock.py that prints the date today',
+  '  ✗ failed    2  It comes with a test.',
+  '    ✗ failed     The suite passes. · exit 1',
   'Claude goes on with these.',
 ]
+test('a report is drawn with a long line going on under its own words', async ($, on) => {
+  const { seen } = await world($, on, { behind: async () => ({ systemMessage: SKETCH.join('\n') }) })
+  await $.classic.Stop(STOP as any)
+  await pause(30)
+  const hangs = (tree: any) => (tree?.children ?? []).map((row: any) => row.children?.[0]?.props?.width ?? 0)
+  const { tree, lines } = await placed($, seen.rows[0] ?? '')
+  expect(lines).toEqual(SKETCH)
+  expect(hangs(tree)).toEqual([0, 17, 17, 17, 0])
+})
 
 // The check of a turn's end runs behind the prompt (W8): the gate is opened by the test, as a check ends.
 const gated = () => {
@@ -2593,10 +2602,10 @@ test('a turn\'s end block is one row in the transcript: its lines one under anot
   expect(tree.type).toBe('Box') // one row of the transcript, one column
   expect(tree.props.flexDirection).toBe('column')
   expect(lines).toEqual(SKETCH) // in order, none blank between them
-  expect(tree.children.every((child: any) => child.type === 'Text' && !flat(child).includes('\n'))).toBe(true) // none runs on
+  expect(tree.children.every((child: any) => !flat(child).includes('\n'))).toBe(true) // none runs on
   expect(lines.filter(said => /^\s*frame-loop\s*[:·]/.test(said))).toEqual([SKETCH[0]]) // the name once, on the head
   expect(lines.slice(1, 3).every(said => /^  [✓✗?·–] /.test(said))).toBe(true) // each task one line, under the head
-  expect(lines[3]?.startsWith('      ✗ ')).toBe(true) // the row that did not hold, under its task
+  expect(lines[3]?.startsWith('    ✗ ')).toBe(true) // the row that did not hold, under its task
   expect(seen.logs).toEqual([])
   await $.classic.Stop(STOP as any) // a second turn's end: a row of its own, the first still drawn
   await pause(30)
@@ -2712,27 +2721,33 @@ test('where a prompt came after the turn ended and before its check began, the b
   expect(seen.submitted.slice(before)).toEqual([]) // the session went on: no message of the band's, no turn held twice
 })
 
+// The block of a turn held open, as the hook gives it: the person reads all but its last line as a row of the band's, and
+// that line goes in as the band's own message, whose hook hands the agent the block.
+const GOES_ON = 'Claude goes on with these.'
+const HELD = ['frame-loop · none of 1 task passed', '  ✗ failed    1  The list is sorted.', '                 «sort() is never called.»']
+const HELD_WAY = [...HELD, GOES_ON].join('\n')
 test('where no prompt came since the turn ended, the band sends the way on once, and the next one holds nothing', async ($, on) => {
-  const way = 'frame-loop · none of 1 task passed'
   let n = 0
-  const { seen } = await world($, on, { behind: async () => (++n === 1 ? { decision: 'block', reason: way } : {}) })
+  const { seen } = await world($, on, { behind: async () => (++n === 1 ? { decision: 'block', reason: HELD_WAY } : {}) })
   const before = seen.submitted.length
   await $.classic.Stop(STOP as any)
   await pause(30)
-  expect(seen.submitted.slice(before)).toEqual([way]) // the session idle: the band's own message
-  await $.classic.UserPromptSubmit({ ...PROMPT, prompt: way } as any) // that message, as the host submits it
+  expect(seen.submitted.slice(before)).toEqual([GOES_ON]) // the session idle: the band's own message
+  await $.classic.UserPromptSubmit({ ...PROMPT, prompt: GOES_ON } as any) // that message, as the host submits it
   await $.classic.Stop(STOP as any) // its turn's end: a check that holds nothing
   await pause(30)
-  expect(seen.submitted.slice(before)).toEqual([way]) // nothing more is sent
+  expect(seen.submitted.slice(before)).toEqual([GOES_ON]) // nothing more is sent
 })
 
 test('where nothing waited, the band sends the way on itself, and that turn\'s own end is held no more', async ($, on) => {
-  const way = 'Part «the list is sorted» did not pass: nothing in what changed speaks to it.'
-  const { seen } = await world($, on, { behind: async () => ({ decision: 'block', reason: way }) })
+  const { seen } = await world($, on, { behind: async () => ({ decision: 'block', reason: HELD_WAY }) })
   await $.classic.Stop(STOP as any)
   await pause(30)
-  expect(seen.submitted.at(-1)).toBe(way) // the band's own message, so the agent goes on by itself
-  expect(seen.rows).toEqual([]) // drawn once, in that message: never a row above it as well
+  expect(seen.submitted.at(-1)).toBe(GOES_ON) // the band's own message, so the agent goes on by itself
+  const { tree, lines } = await placed($, seen.rows[0] ?? '') // the host draws our message itself, a long line at its edge
+  expect(lines).toEqual(HELD) // so the block is a row of ours, all but the line that goes in
+  expect(tree.children[2].children[0].props.width).toBe(17) // its sentence hangs under the words
+  expect(seen.rows.length).toBe(1) // and is drawn once
   await $.classic.Stop(STOP as any) // that turn's own end, as the host holds a turn once
   await pause(30)
   expect(JSON.parse(seen.spawned.at(-1)?.input ?? '{}').stop_hook_active).toBe(true)

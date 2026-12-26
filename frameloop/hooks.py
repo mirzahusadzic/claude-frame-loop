@@ -457,7 +457,6 @@ def prompt(event: dict, project: Path) -> tuple:
     looked, lines = _look(where, project, event)
     rows = _recorded(where)
     mine = [n for n, row in enumerate(rows) if row.get("event") == "prompt" and row.get("session") == session]
-    asked = event.get("prompt")
     told_since = (
         [
             said
@@ -467,7 +466,7 @@ def prompt(event: dict, project: Path) -> tuple:
             for said in [
                 row.get("said"),
                 *(row.get("aside") or [] if own else []),
-                *([row["way"]] if own and isinstance(row.get("way"), str) and row["way"] != asked else []),
+                *([row["way"]] if own and isinstance(row.get("way"), str) else []),
             ]
         ]
         if mine
@@ -1866,9 +1865,9 @@ def _owed_miss(rows: list, session: str, block: dict, seen: Optional[Seen]) -> b
 
 
 def _goes_on(rows: list, session: str) -> bool:
-    """Whether the session's newest prompt is the way on of the turn held before it, sent by the band as its own
-    message: that turn's end holds nothing more, whatever the band could mark on it, so no turn of the session is
-    held twice in a row by the same block."""
+    """Whether the session's newest prompt is the way on of the turn held before it, whose last line the band sent as
+    its own message: that turn's end holds nothing more, whatever the band could mark on it, so no turn of the session
+    is held twice in a row by the same block."""
     prompts = [n for n, row in enumerate(rows) if row.get("event") == "prompt" and row.get("session") == session]
     if not prompts:
         return False
@@ -1878,7 +1877,7 @@ def _goes_on(rows: list, session: str) -> bool:
         if row.get("event") == "turn" and row.get("session") == session and isinstance(row.get("way"), str)
     ]
     asked = rows[prompts[-1]].get("asked")
-    return bool(ways) and asked == ledger.asked_digest(ledger.folded(ways[-1]))
+    return bool(ways) and asked == ledger.asked_digest(ledger.folded(ways[-1].rpartition("\n")[2]))
 
 
 def _recoil(seen: Optional[Seen], block: dict, failed: frozenset = frozenset()) -> bool:

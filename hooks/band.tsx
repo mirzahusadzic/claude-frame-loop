@@ -5,7 +5,7 @@ import { cells } from './band/cells'
 import { againOf, argvOf, countedOf, digestsOf, waitFor, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
-import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
+import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
 import { changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
@@ -418,7 +418,7 @@ const runBehind = async ($: $): Promise<void> => {
     const sendsOn = !stoppedHere // a stop of theirs sends none
     if (answer.decision === 'block' && typeof answer.reason === 'string' && sendsOn) {
       if (wayOn) await drawBlock($, wayOn) // one a later check takes the place of: the person reads it here
-      wayOn = answer.reason // drawn once, where it goes: in the band's own message, or as a row where a prompt waits
+      wayOn = answer.reason // drawn once, as it is known who carries it to the agent
       wayAt = at
     } else await drawBlock($, block)
   } finally {
@@ -443,20 +443,40 @@ const drawBlock = async ($: $, block: string) => {
   $.ui.log(`place ${id} ${lines.length} ${placed?.isPlaced ? 'placed' : placed ? placed.reason : 'refused'}`, { to: 'debug' })
   if (!placed || (!placed.isPlaced && placed.requestId === undefined)) lines.forEach((said, n) => $.ui.log(n === 0 ? answered(said) : said))
 }
-// A check ended and none waits behind it, with a way on: where a prompt waits in its own hook (the Python side's, which
-// alone may hold it), the way on goes in with it from the turn's row; else the band sends it as the plugin's message,
-// so the agent goes on by itself, and that turn's own end is then held no more, as the host holds a turn once.
+// A block's lines drawn, each long one going on under its own words.
+const blockDrawn = ($: $, e: Parameters<$['ui']['resolve']>[0], lines: string[]) => {
+  const { Box, Text } = $.ui.resolve(e)
+  return (
+    <Box flexDirection="column">
+      {lines.map((said, n) => {
+        const { lead, words } = hung(said)
+        if (!lead) return <Text key={String(n)} wrap="wrap">{said}</Text>
+        return (
+          <Box key={String(n)}>
+            <Box flexShrink={0} width={cells(lead)}><Text>{lead}</Text></Box>
+            <Text wrap="wrap">{words}</Text>
+          </Box>
+        )
+      })}
+    </Box>
+  )
+}
+// A check ended and none waits behind it, with a way on: the person reads its block as a row the band draws, since the
+// host draws a message of ours itself, a long line going on at its left edge. Where a prompt waits in its own hook (the
+// Python side's, which alone may hold it), that prompt carries the way on, from the turn's row. Else the block's last
+// line, that Claude goes on, goes in as the plugin's message, whose hook hands the agent the block in the same way; so
+// the agent goes on by itself, and that turn's own end is then held no more, as the host holds a turn once.
 const checked = async ($: $) => {
   const way = wayOn
   wayOn = ''
   if (!way) return
-  // a prompt since that turn ended: the session went on, and its next prompt carries the way on from the turn's row,
-  // so the band sends none of its own, which would be told twice and hold a turn of the person's in its place
-  if (prompts !== wayAt) return drawBlock($, way)
-  const ran = await run($, 'line', [await $.session.id()], 15000)
-  if (waitsOf(ran)) return drawBlock($, way) // the waiting prompt carries it unseen: the person reads it as a row
+  // a prompt since that turn ended: the session went on, and its next prompt carries the way on, so the band sends none
+  // of its own, which would be told twice and hold a turn of the person's in its place
+  if (prompts !== wayAt || waitsOf(await run($, 'line', [await $.session.id()], 15000))) return drawBlock($, way)
+  const last = way.slice(way.lastIndexOf('\n') + 1)
+  await drawBlock($, way.slice(0, -last.length))
   wayHeld = true
-  await $.prompt.submit({ text: way }).then(done => (entered(done) ? taken($) : undefined), () => drawBlock($, way))
+  await $.prompt.submit({ text: last }).then(done => (entered(done) ? taken($) : undefined), () => undefined)
 }
 
 // One event through the picker and its effects in order; answers what an effect has for the session to be told. Then
@@ -1157,16 +1177,11 @@ export const register: Register = on => {
         : `${e.props.isErrored ? LABELS.sentBack : LABELS.inPicker} · ${LABELS.proposed}`
     return <Text dimColor wrap="truncate-end">{`${LABELS.name} · ${what} ${title}`}</Text>
   })
-  // A block a turn's end placed: its lines one under another in one column, each its own line, no blank between them.
+  // A block a turn's end placed: its lines one under another, no blank between them, a long one going on under its own
+  // words and never at the left edge.
   on('ui.render', { component: 'Placed' }, async ($, e, next) => {
     const lines = e.props.plugin !== LABELS.name ? undefined : placedHere.rows.get(e.props.id) ?? (await read($, blocks))[e.props.id]
-    if (!lines) return next(e)
-    const { Box, Text } = $.ui.resolve(e)
-    return (
-      <Box flexDirection="column">
-        {lines.map((said, n) => <Text key={String(n)} wrap="wrap">{said}</Text>)}
-      </Box>
-    )
+    return lines ? blockDrawn($, e, lines) : next(e)
   })
   on('ui.render', { component: 'ToolResult' }, async ($, e, next) => {
     if (e.props.tool !== TOOL || e.props.isExpanded) return next(e)

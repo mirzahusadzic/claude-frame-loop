@@ -752,14 +752,15 @@ class BehindTests(unittest.TestCase):
     def test_the_way_on_is_told_with_the_next_prompt_once(self):
         scene = shop(Scene(self))
         scene.hook("UserPromptSubmit", prompt="Change the page.")
-        way = "frame-loop · none of 1 task passed"
+        way = f"frame-loop · none of 1 task passed\n  ✗ failed    1  The page.\n{words.BLOCK_GOES_ON}"
         row = {"event": "turn", "session": scene.session, "tree": "0", "said": "", "way": way}
-        watch.kept(scene.where, (), rows=(row,))
-        told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt="Next.")))
-        self.assertIn(way, told)  # it rides with the prompt that waited for it
-        watch.kept(scene.where, (), rows=(row,))
-        told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt=way)))
-        self.assertNotIn(way, told)  # the band's own message is the way on: never told twice in one
+        for prompt in ("Next.", words.BLOCK_GOES_ON):  # the person's own, or the band's message, which holds no block
+            with self.subTest(prompt=prompt):
+                watch.kept(scene.where, (), rows=(row,))
+                told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt=prompt)))
+                self.assertEqual(told.count(way), 1)
+                told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt="And then?")))
+                self.assertNotIn(way, told)
 
 
 class BoundTests(unittest.TestCase):
