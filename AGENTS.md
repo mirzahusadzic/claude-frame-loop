@@ -834,6 +834,7 @@ These keep [the picker and its keys](docs/proposing.md#the-picker) and [a change
 - **Its last line** holds the keys that act, and while the host's prompt has the keyboard how to give it to the pane
   (`settingsScreen`'s `focused`), never a key that would do nothing.
 - **Nothing before Save.** Opening it asks the verb `reviewer` with no words, and a pick changes the pane alone. Only Save gives the verb an answer, once for each lens changed, and it is drawn only while something is, with how much (`settings.saves`).
+- **A saved one that waits is shown.** While a call keeps it from being written the verb still answers the one before, so the pane draws the pick `answers` holds, with why it waits and nothing left to save (`settings.waited`). Once it is written or refused for good the open pane asks the verb again, and what they picked since stays (`settings.renewed`, `band.tsx`'s `settingsAgain`).
 - **Saved where it was opened.** The pane keeps the project it was opened in (`Offer`'s `place`), and Save writes there though the session has moved to another since. The transcript then names that project (`band.tsx`'s `inProject`).
 - **Every list its own,** a Button a row, opened under the row it belongs to (`settings.rowsOf`), since the host's own takes every key while the ring is on it and shows about nine rows at any height. While one is open nothing stands under it but the keys.
 - **Esc in a list** closes it alone, as `settingsFolded` opens the pane again to take the keys back (`ui.close`), and a pick or another tab closes it too.

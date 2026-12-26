@@ -8,7 +8,7 @@ import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
 import { changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
-import { listed as listOpen, nowOf, pressed, refusedOf, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED } from './band/settings'
+import { listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
 import type { Press } from './band/settings'
 import { closingOf, fit, heightOf, helpLines, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
@@ -221,7 +221,7 @@ const handed = async ($: $, verb: string, to: string, held?: Answer, of?: Place)
     const wrote = await run($, name, [...of, ...to.split(' '), ...(again ? ['--given', String(mine.at / 1000)] : [])], 15000, undefined, mine.root)
     again = true
     await keepSwitch($, wrote, mine.folder, mine.root) // an answer to filters gives no word
-    await update($, answers, all => ({ ...without(all, verb, mine), ...(waitFor(wrote) ? { [keyOf(verb, mine)]: mine } : {}) }))
+    await update($, answers, all => ({ ...without(all, verb, mine), ...(waitFor(wrote) ? { [keyOf(verb, mine)]: { ...mine, waits: waitFor(wrote) } } : {}) }))
     return wrote
   })
   const pause = () => $.clock.sleep(WAIT_AGAIN_MS)
@@ -232,6 +232,7 @@ const landed = async ($: $, verb: string, ran: Ran, mine: Answer) => {
   if (verb === 'filters') return
   const home = mine.folder === (await here($))
   if (home && verb === 'switch') await switchedTo($, ran)
+  if (verb.startsWith('reviewer')) await settingsAgain($, mine)
   if (home && verb.startsWith('reviewer')) await shownAgain($)
   $.ui.log(answered(home ? saidOf(ran, verb) : inProject(saidOf(ran, verb), mine.root)))
 }
@@ -259,11 +260,21 @@ const shownAgain = async ($: $, drawn = false) => {
   const { open: o, at } = await read($, picker)
   if (o && !o.changed && !o.writing) await refresh($, o, drawn, at)
 }
+// The settings pane as it is to be drawn: what they picked, and what each reviewer saved and not written yet waits for.
+const settingsNow = async ($: $) => waitsIn(await read($, settings), await read($, answers))
+// One that waited was written, or refused for good: a settings pane of its project reads who reviews again.
+const settingsAgain = async ($: $, { folder: of, root }: Answer) => {
+  const { place } = await read($, settings)
+  if (!place || place.folder !== of) return
+  const now = settingsOf(await run($, 'reviewer', [], 15000, undefined, root), place)
+  const all = await read($, answers)
+  if (now) await update($, settings, held => (held.place?.folder === of ? renewed(held, waited(now, all)) : held))
+}
 // The settings pane opened, or opened again to take the keys back: its title says which project it is for, and it is as
 // wide as the picker may be, and as tall as its longest list open where inline.
 const settingsPane = async ($: $) => {
   await $.ui.open({ id: SETTINGS, title: `${LABELS.name} · ${LABELS.reviewer} · ${LABELS.here}`, focus: true, closeOnEscape: true, backgroundColor: 'transparent',
-    columns: MAX_WIDTH, rows: settingsRows(await read($, settings), MAX_WIDTH) + 1 }).catch(() => null)
+    columns: MAX_WIDTH, rows: settingsRows(await settingsNow($), MAX_WIDTH) + 1 }).catch(() => null)
 }
 // /frame-loop settings: who reviews and who could, asked of the Python side as it stands now, in a pane of its own with
 // the keyboard asked for. Answers who reviews now, or why the pane cannot open.
@@ -271,8 +282,9 @@ const settingsOpen = async ($: $): Promise<string> => {
   await here($)
   const at = placeNow()
   const ran = await run($, 'reviewer', [], 15000, undefined, at.root)
-  const s = settingsOf(ran, at)
-  if (!s) return saidOf(ran, 'reviewer')
+  const stands = settingsOf(ran, at)
+  if (!stands) return saidOf(ran, 'reviewer')
+  const s = waited(stands, await read($, answers))
   await update($, settings, () => s)
   await settingsPane($)
   return nowOf(s)
@@ -292,9 +304,9 @@ const settingsRing = async ($: $, key: string) => {
 }
 const settingsPressed = async ($: $, to: Press, width: number, rows: number) => {
   if ('save' in to) return settingsSaved($)
-  const was = await read($, settings)
+  const was = await settingsNow($)
   await update($, settings, held => pressed(held, to))
-  const s = await read($, settings)
+  const s = await settingsNow($)
   const { first } = settingsScreen(s, width, rows)
   if (s.list === was.list && s.page === was.page && s.of === was.of && first === settingsScreen(was, width, rows).first) return
   void settingsRing($, first).catch(() => undefined)
@@ -317,7 +329,7 @@ const settingsSaved = async ($: $) => {
   const s = await read($, settings)
   const away = s.place && s.place.folder !== (await here($)) ? s.place : null
   for (const { of, to } of saves(s)) {
-    const ran = await handed($, ['reviewer', of].filter(Boolean).join(' '), to, undefined, s.place)
+    const ran = await handed($, verbFor(of), to, undefined, s.place)
     const waits = waitFor(ran)
     if (ran.exitCode !== 0 && !waits) return void (await update($, settings, held => refusedOf(held, saidOf(ran, 'reviewer'))))
     await update($, settings, held => savedOf(held, of, to))
@@ -1275,7 +1287,7 @@ export const register: Register = on => {
   // one that can be pressed the host's Button, and a list the pane's own rows. The host's own list takes every key while the ring is on it, a digit too, and shows a few of
   // its rows however tall the pane is. A press changes the pane alone, and esc closes it with who reviews as it was.
   on('ui.render', { component: 'Pane', requestId: SETTINGS }, async ($, e) => {
-    const s = await read($, settings)
+    const s = await settingsNow($)
     const { Box, Button, Text } = $.ui.resolve(e)
     if (!s.lenses.length) return <Box />
     const { bodyColumns: width, scroll: { bodyRows: rows } } = e.props

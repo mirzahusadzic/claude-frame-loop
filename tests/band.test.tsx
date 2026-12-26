@@ -1500,6 +1500,36 @@ test('a Save while a call is out closes the pane, says what it waits for, and sa
   await ui.unmount()
 })
 
+test('the settings opened again while a call is out show the reviewer saved and what it waits for, and once written say so', async ($, on) => {
+  let out = true
+  const waits = 'frame-loop: reviewer opus at low · waits for a Bash call to end'
+  const { seen, clock } = await world($, on, { calls: () => (out ? waits : '') })
+  await $.command.run(typed('settings'))
+  const first = await settingsPane($)
+  await pickIn(first.ui, 'effort', 'low')
+  await first.ui.press({ key: 'save' })
+  await clock.settle()
+  await first.ui.unmount()
+
+  const told = (await $.command.run(typed('settings'))).text!
+  expect(told.split('\n')).toEqual([`reviewer · opus at medium · ${LABELS.here}`, answered(waits)])
+  const { ui, drawn } = await settingsPane($)
+  const again = await drawn()
+  expect(flat(again.parts.effort)).toBe(`Effort     low ${LABELS.unfolds}`)
+  expect(again.text).toContain('Waits for a Bash call to end')
+  expect(again.lines).not.toContain('save') // it is saved: nothing is left to press
+
+  await pickIn(ui, 'effort', 'high') // another pick on top of it is theirs until they save it
+  out = false
+  await clock.advance(10_000)
+  expect(seen.reviewer).toEqual({ model: 'opus', effort: 'low' })
+  const then = await drawn()
+  expect(flat(then.parts.effort)).toBe(`Effort     high ${LABELS.unfolds}`)
+  expect(then.text).not.toContain('Waits for')
+  expect(then.lines).toContain('save')
+  await ui.unmount()
+})
+
 test('a picker open names the reviewer they save, and /frame-loop tells it', async ($, on) => {
   const { seen, clock, propose } = await world($, on)
   seen.files[`${FOLDER}/live/s1.json`] = JSON.stringify({ line: 'Checked.', tension: { open: 1 }, at: 5 })

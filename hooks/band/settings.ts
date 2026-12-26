@@ -1,12 +1,13 @@
 // The settings pane: who reviews the person's steps, the plan's rows and each lens, and who they may pick, a tab for each
 // lens and one for the recipes, with nothing written before Save. Pure, as the picker is: what the verb answered in, what
 // is drawn and the words for the person's own hand out.
-import type { Choice, Limit, Look, Offer, Place, Recipe } from '../../types'
+import type { Answer, Choice, Limit, Look, Offer, Place, Recipe } from '../../types'
 import { cells, padTo } from './cells'
 import { list, obj, parsed, str, type Ran } from './frameloop'
 import { forms, LABELS } from './labels'
 import { answered } from './line'
 import { nameOf, shown, wrap } from './view'
+import { keyOf } from './waits'
 
 export const SESSION = 'session' // the session's own model, as the verb takes it
 export const SCOPE = 'scope' // the plan's own rows; and picked for a lens, whoever reviews them
@@ -90,6 +91,38 @@ export const settingsOf = (ran: Ran, place?: Place): Offer | null => {
   }
   return { ...s, of: SCOPE, recipe: str(said.recipe), recipes: list(said.recipes).map(recipeOf(s)).filter(r => r.name) }
 }
+// The verb a lens's reviewer is written by, the plan's rows with no name.
+export const verbFor = (of: string): string => (of && of !== SCOPE ? `reviewer ${of}` : 'reviewer')
+// A reviewer as `wordsOf` gives it, read back as the picks that make it.
+const picksOf = (s: Offer, to: string): [{ model: string }, ...Pick[]] => {
+  const [model = '', ...said] = to.split(' ')
+  const names = s.limits.map(l => l.name)
+  const effort = said[0] && ![ONCE, ...names].includes(said[0]) ? said[0] : LEFT
+  const limits = names.map(limit => ({ limit, to: (said.includes(limit) && said[said.indexOf(limit) + 1]) || NONE }))
+  return [{ model }, { effort }, { often: said.includes(ONCE) ? ONCE : EVERY }, ...limits]
+}
+// What each lens's reviewer waits for, of the answers that wait: those of the pane's own project alone.
+export const waitsIn = (s: Offer, all: Record<string, Answer>): Offer =>
+  ({ ...s, lenses: s.lenses.map(l => ({ ...l, waits: (s.place && all[keyOf(verbFor(l.name), s.place)]?.waits) || '' })) })
+// The pane with each reviewer they saved that is not written yet picked, as no change to save: where a call keeps it
+// from being written, the verb still answers the one before. One that is offered no more is told by its words alone.
+export const waited = (s: Offer, all: Record<string, Answer>): Offer => {
+  const lenses = s.lenses.map(l => {
+    const mine = s.place && all[keyOf(verbFor(l.name), s.place)]
+    const picks = mine && picksOf(s, mine.to)
+    if (!picks || !offered({ ...s, of: l.name }, picks[0].model)) return l
+    const next = lookOf(picks.reduce(picked, { ...s, of: l.name }))!
+    return { ...next, was: wordsOf(s, next) }
+  })
+  return waitsIn({ ...s, lenses }, all)
+}
+// The pane open as one that waited was written: who reviews as it stands now, with what they picked since and have not
+// saved, and where they are in the pane.
+export const renewed = (s: Offer, now: Offer): Offer => ({ ...now, of: s.of, list: s.list, page: s.page, row: s.row, refused: s.refused,
+  lenses: now.lenses.map(l => {
+    const { model, effort, often, limits } = s.lenses.find(each => each.name === l.name && each.model && wordsOf(s, each) !== each.was) ?? l
+    return { ...l, model, effort, often, limits }
+  }) })
 // A recipe filled in, on screen alone: each check as it says, and every lens it says nothing of with the plan's rows.
 const filled = (s: Offer, r: Recipe): Offer => {
   const next = s.lenses.reduce((held, l) => {
@@ -196,13 +229,18 @@ export const recipesOf = (s: Offer): Group[] => {
     return { key: `recipe-${r.name}`, lead: column(name!, wide), text: does ?? '', on: r === on, to: { recipe: r.name } }
   }) }]
 }
-// Who reviews a lens now, and beside that who was picked in their place, until Save.
+// Why one waits, by the last part of what was said of it.
+const reasonOf = (l: Look): string => shown((l.waits ?? '').split(' · ').at(-1)!)
+// Who reviews a lens now, and beside that who was picked in their place, until Save, or who was saved and what that waits
+// for until it is written.
 const whoOf = (s: Offer, l: Look): string => {
   const who = offered({ ...s, of: l.name }, l.model)?.who ?? ''
   const hard = l.effort === LEFT ? who : s.at.replace('{model}', () => who).replace('{effort}', () => l.effort)
   const held = limitsOf(s, l).map(each => each.offers.find(o => o.value === l.limits[each.name])?.whole)
   const pick = [hard, ownOf(l) && l.often === ONCE ? s.often[ONCE] : '', ...held].filter(Boolean).join(' · ')
-  return [l.who, ...(l.model && wordsOf(s, l) !== l.was ? [pick] : [])].map(shown).join(LABELS.down)
+  const changed = !!l.model && wordsOf(s, l) !== l.was
+  const said = [l.who, ...(changed || (l.waits && pick !== l.who) ? [pick] : [])].map(shown).join(LABELS.down)
+  return l.waits && !changed ? `${said} · ${reasonOf(l)}` : said
 }
 
 // How many rows a line takes in a pane `width` cells wide, wrapped as the host wraps it.
@@ -261,13 +299,17 @@ const barOf = (s: Offer, width: number): Line => {
   }
   return { key: 'tabs', text: lines.join('\n'), tabs }
 }
-// Who reviews the plan's rows now, which is so until Save, as the command that opens the pane answers it.
-export const nowOf = (s: Offer): string => `${shown(answered(s.lenses.find(l => l.name === SCOPE)?.said ?? ''))} · ${LABELS.here}`
+// Who reviews the plan's rows now, which is so until Save, as the command that opens the pane answers it; then each
+// reviewer they saved that is not written yet, with what it waits for.
+export const nowOf = (s: Offer): string =>
+  [`${shown(answered(s.lenses.find(l => l.name === SCOPE)?.said ?? ''))} · ${LABELS.here}`,
+    ...s.lenses.flatMap(l => (l.waits ? [shown(answered(l.waits))] : []))].join('\n')
 
 // What is drawn in a pane `width` cells wide with `rows` rows, a line each: the tabs; then of the lens shown what it asks,
-// why the router offers nothing, its rows with their lists, and who gets the code and who is billed, or on the tab of the
-// recipes each of them and who reviews each lens; why the last Save was refused; Save; and the keys that act, or where
-// the pane is not `focused` how to give it the keyboard. The parts are set apart by blank lines, which go first where the pane is short, and then what the lens asks.
+// why the router offers nothing, its rows with their lists, who gets the code and who is billed, and what one saved and
+// not written yet waits for, or on the tab of the recipes each of them and who reviews each lens; why the last Save was
+// refused; Save; and the keys that act, or where the pane is not `focused` how to give it the keyboard. The parts are set
+// apart by blank lines, which go first where the pane is short, and then what the lens asks.
 // While a list is open nothing stands under it but the keys, and where the pane is too short for it all, only its own
 // row above it. All of it but the tabs and the keys starts in one column. `first` is the line the keys go to.
 export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity, focused = true) => {
@@ -311,7 +353,8 @@ export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity, focu
     const lines = laid(bar, asks, router, [...above, ...pagesOf(list, width, Infinity)[0]!], keys) ?? paged([...bar, lineOf(open)], list, keys)
     return { rows: has, first: firstOf(list, lines), lines }
   }
-  const under = [has.map(lineOf), text('costs', begun(offered(s, mine.model)?.costs ?? ''), 'dim'), save, keys]
+  const waits = text('waits', begun(reasonOf(mine)))
+  const under = [has.map(lineOf), text('costs', begun(offered(s, mine.model)?.costs ?? ''), 'dim'), waits, save, keys]
   return { rows: has, first: has.some(r => r.key === s.row) ? s.row : 'model', lines: laid(bar, asks, router, ...under) ?? [...bar, ...router, ...under.flat()] }
 }
 // The most rows the pane takes in a width, whichever of its tabs is shown and whichever list is open.

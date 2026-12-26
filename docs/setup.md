@@ -157,6 +157,7 @@ Save.
 - **With little room,** as in a narrow terminal, a list shows a page at a time. Its last row says how many more stand
   above and below, and enter there shows the next page.
 - **Save** is there once something is changed, in every tab, and counts the lenses it writes, as «Save 3 changes».
+  While a call runs, your choice is written once that ends, and the pane shows it with what it waits for.
 - **While your prompt has the keyboard,** the pane's last line says «ctrl+x tab to use this pane». Its digits and other
   keys act once the pane has it.
 - **It counts from the next review,** in plans already open too. The choice is for this project alone, and each project

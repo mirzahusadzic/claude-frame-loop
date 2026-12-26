@@ -134,8 +134,8 @@ export type Laid = { session: string; asked: string; laid: string }
 
 // The person's own on, off, filters or reviewer answers that wait to be written, by their verb, a lens's reviewer by the
 // verb and the lens, and by the project it was typed in: the newest of each there, when it was given, and that project,
-// by its root and its machine folder.
-export type Answer = { to: string; at: number; root: string; folder: string }
+// by its root and its machine folder; and what it waits for, as the Python side last said it.
+export type Answer = { to: string; at: number; root: string; folder: string; waits?: string }
 
 // The settings pane as the person has it open: why their router offers nothing, '' where it does; each model they may
 // pick, `session` the session's own, by its name, with who gets the code and who is billed, both in a line, how hard it
@@ -159,10 +159,10 @@ export type Offer = {
 }
 // A lens in the settings pane: what it asks; who reviews it now, by name and as the Python side says it whole, and as the
 // verb takes it under `was`; and the model, the effort, how often it is asked and its limits, '' for none, picked for it, on screen
-// alone until Save.
+// alone until Save. `waits` where one they saved is not written yet: it is picked then, and stands under `was`.
 export type Look = {
   name: string; asks: string; who: string; said: string; was: string
-  model: string; effort: string; often: string; limits: Record<string, string>
+  model: string; effort: string; often: string; limits: Record<string, string>; waits?: string
 }
 
 declare module 'claude-code' {
