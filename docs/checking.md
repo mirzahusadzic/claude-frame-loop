@@ -363,14 +363,18 @@ path rule or holds the turn open shows one. So does one where a piece was declar
 
 ```text
 frame-loop · 1 of 3 tasks passed · 1 m 40 s · 2 model calls, 12.3k tokens
-  ✓ passed  1  Notes are listed in the order they came.
-  ✗ failed  2  Notes can be exported.
-      ✗ failed  The export writes one file per note. · «The changed lines write every note into one file.»
-  · open    3  Notes can be searched.
-      · not done  A search finds a note by its words.
-  ✓ held    checks 1 of 1
-  The list keeps the order notes came in. · 1 model call, 6.1k tokens
-  Notes leave as files. · 1 model call, 6.2k tokens
+  ✓ passed       1  Notes are listed in the order they came.
+  ✗ failed       2  Notes can be exported.
+    ✗ failed        The export writes one file per note.
+                    «The changed lines write every note into one file.»
+  · open         3  Notes can be searched.
+    · not done      A search finds a note by its words.
+  ◦ concurrency     «Two exports at once write over each other's file.»
+                    notes.py:37, 41
+  ◦ security        nothing found in this change
+  ✓ held            checks 1 of 1
+    review          The list keeps the order notes came in. · 1 model call, 6.1k tokens
+                    Notes leave as files. · 1 model call, 6.2k tokens
 Claude goes on with these.
 ```
 
@@ -385,15 +389,15 @@ Claude goes on with these.
 - **Then each task,** numbered as the picker numbered them, with its state: passed, failed, not reviewed, open, skipped
   with the check or Scope off, or closed by you. A task fails only where the reviewer said no to a row under it or a
   command failed.
-- **Then the rows under it.** Each row of its work that did not hold stands under the task with its own state, and after
-  it the reviewer's sentence or the reason. Nothing stands under a task you closed.
-- **Then the lenses you ticked,** a line each under `◦`: a finding with its file and line, as `notes.py:37`, or
-  «nothing found in this change». A lens with a reviewer of its own names it at the end of its line.
+- **Then the rows under it.** Each row of its work that did not hold stands under the task with its own state, and
+  nothing stands under one you closed. The reviewer's sentence stands on a line of its own under its row.
+- **Then the lenses you ticked,** each under `◦`: a finding, with the file and its lines under it, or «nothing found in
+  this change». A lens with a reviewer of its own names it last.
 - **Then the checks,** commands, path rules and contracts alike: those that held in one count, and each that did not,
   whole.
-- **What each piece took.** Where two or more pieces were reviewed, a line for each stands after the checks, with its
-  own model calls and tokens.
-- **Who reviewed** stands after the checks, where you chose the reviewer, as «reviewer · sonnet at medium». Where
+- **What each piece took.** Where two or more pieces were reviewed, a line for each stands after the checks under
+  «review», with its own model calls and tokens.
+- **Who reviewed** stands last under «reviewer», where you chose it, as «sonnet at medium». Where
   another model answered in its place, the line says which and why, and that `/frame-loop settings` is where you pick.
 
 #### What else your block tells
@@ -411,12 +415,12 @@ Lines that stand there only where they bear on what you do next.
 - **Until no such line is left.** Those files come back in each later block, and are counted on the band while a task is
   open. It ends once a piece's own work replaced every line changed while no piece was carried, or a plan is approved
   after them.
-- **Where the turn is held open,** a last line says so, and the agent reads this same block. It is sent as a message to
-  the agent, where you read it too, or drawn in your transcript where you sent a message since.
+- **Where the turn is held open,** a last line says so, and is sent to the agent as frame-loop's own message. The agent
+  reads this same block with it, or with your message where you sent one since.
 - **With nothing checked,** a turn's end shows no block, unless it finds something new, which then stands under the head
   alone.
-- **Long lines wrap.** The state comes first, so a long line wraps rather than hides. Only a reviewer's sentence is cut,
-  and only past 500 characters.
+- **Long lines wrap.** The words of every line start in one column, and a long line goes on under its own words at any
+  width. Only a reviewer's sentence is cut, and only past 500 characters.
 
 #### When a check cannot run, or is switched off
 
