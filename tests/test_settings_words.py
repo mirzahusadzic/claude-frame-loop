@@ -7,14 +7,14 @@ import unittest
 
 from scene import Scene
 
-from frameloop import lens, router, words
+from frameloop import lens, recipes, router, words
 
 RECIPES = [
-    "Everyday · Astra reviews all lenses in one call",
-    "Sensitive data · Opus reviews, and Astra reviews security once per step",
-    "Infrastructure · Astra reviews, and Opus reviews concurrency and failures once per step",
-    "Economy · Flash reviews all lenses in one call",
-    "Pre-release · Astra reviews, and Opus reviews security and failures once per step, with limits",
+    "Everyday · Astra reviews every revision, with all lenses in one call",
+    "Sensitive data · Opus reviews every revision; Astra reviews security once per step",
+    "Infrastructure · Astra reviews every revision; Opus reviews concurrency and failures once per step",
+    "Economy · Flash reviews every revision, with all lenses in one call",
+    "Pre-release · Astra reviews every revision; Opus reviews security and failures once per step",
 ]
 ROUTED = router.Named("openrouter/openai/gpt-1", None)
 
@@ -59,7 +59,9 @@ class SettingsWordsTests(unittest.TestCase):
         self.assertIn(" · up to $0.15 per call · $1.50 left · ", words.reviewer_asked(ROUTED, terms, False, 0.15, 1.5))
 
     def test_each_recipe_says_who_reviews_what_and_one_that_lacks_a_model_says_so(self):
-        self.assertEqual([*words.RECIPES.values()], RECIPES)
+        self.assertEqual([words.recipe(name, [])[0] for name in recipes.RECIPES], RECIPES)
+        for said in RECIPES:  # who has the rows is told by how often too, never the second reviewer alone
+            self.assertRegex(said, r" · (Astra|Opus|Flash) reviews every revision[;,] ")
         lacks = words.recipe("release", ["Astra", "Opus"])
         self.assertEqual(lacks[0], "Pre-release · not available · the router does not offer Astra, Opus")
 

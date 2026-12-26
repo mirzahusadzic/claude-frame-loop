@@ -870,13 +870,17 @@ ONCE = {
     "saw": "saw an earlier version only",
     "version": "version {version}",
 }
-# The arrangements of who reviews the settings pane can fill in (recipes.RECIPES): each by its name and what it does.
+# The arrangements of who reviews the settings pane can fill in (recipes.RECIPES): each by its name, with who reviews
+# what and how often.
 RECIPES = {
-    "everyday": "Everyday · Astra reviews all lenses in one call",
-    "sensitive": "Sensitive data · Opus reviews, and Astra reviews security once per step",
-    "infrastructure": "Infrastructure · Astra reviews, and Opus reviews concurrency and failures once per step",
-    "economy": "Economy · Flash reviews all lenses in one call",
-    "release": "Pre-release · Astra reviews, and Opus reviews security and failures once per step, with limits",
+    "everyday": ("Everyday", "Astra reviews every revision, with all lenses in one call"),
+    "sensitive": ("Sensitive data", "Opus reviews every revision; Astra reviews security once per step"),
+    "infrastructure": (
+        "Infrastructure",
+        "Astra reviews every revision; Opus reviews concurrency and failures once per step",
+    ),
+    "economy": ("Economy", "Flash reviews every revision, with all lenses in one call"),
+    "release": ("Pre-release", "Astra reviews every revision; Opus reviews security and failures once per step"),
 }
 RECIPE = {"asked": "recipes", "lacks": "not available · the router does not offer {models}"}
 AGAIN_CHARS = 6  # how much of an attempt's id names it to the person
@@ -1276,7 +1280,7 @@ TOLD = (
     ("Names: where a reviewer asked once per step stands, and why it was not asked", tuple(ONCE.values())),
     ("Names: what a lens's own reviewer may use, and why it was not asked", tuple(LIMITS.values())),
     ("Names: one more attempt of a reviewer asked once per step", tuple(AGAIN.values())),
-    ("Names: the recipes of who reviews", (*RECIPES.values(), *RECIPE.values())),
+    ("Names: the recipes of who reviews", (*sum(RECIPES.values(), ()), *RECIPE.values())),
     ("Names: what each lens looks for", tuple(LENS_ASKS.values())),
     ("Names: what each lens asks the model that reviews", (*LENSES.values(), LENS_DOCUMENTS)),
     ("Names: what is said where the lenses read documents too", tuple(PAPERS.values())),
@@ -2441,8 +2445,8 @@ def reviewer(named, name: Optional[str] = None, terms=None) -> str:
 def recipe(name: str, lacks: list) -> tuple[str, str]:
     """A recipe as the settings pane offers it, and what of it the person's router does not serve, or nothing."""
     needs = RECIPE["lacks"].format(models=listed(lacks)) if lacks else ""
-    said = RECIPES[name]
-    return (SEP.join([said.split(SEP)[0], needs]) if needs else said), needs
+    title, does = RECIPES[name]
+    return SEP.join([title, needs or does]), needs
 
 
 def terms_said(terms) -> list[str]:

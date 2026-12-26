@@ -642,11 +642,16 @@ no attempt by that name
 ### Names: the recipes of who reviews
 
 ````text
-Everyday · Astra reviews all lenses in one call
-Sensitive data · Opus reviews, and Astra reviews security once per step
-Infrastructure · Astra reviews, and Opus reviews concurrency and failures once per step
-Economy · Flash reviews all lenses in one call
-Pre-release · Astra reviews, and Opus reviews security and failures once per step, with limits
+Everyday
+Astra reviews every revision, with all lenses in one call
+Sensitive data
+Opus reviews every revision; Astra reviews security once per step
+Infrastructure
+Astra reviews every revision; Opus reviews concurrency and failures once per step
+Economy
+Flash reviews every revision, with all lenses in one call
+Pre-release
+Astra reviews every revision; Opus reviews security and failures once per step
 recipes
 not available · the router does not offer {models}
 ````

@@ -23,11 +23,11 @@ const ONCE = told('once per step')
 const own = told('{what} sent to Anthropic · on your Claude sign-in', { what: told('code') })
 const routed = told("{what} sent to {who} · billed to your router's account", { what: 'code', who: 'Made-up' })
 const RECIPES = [
-  'Everyday · Astra reviews all lenses in one call',
-  'Sensitive data · Opus reviews, and Astra reviews security once per step',
-  'Infrastructure · Astra reviews, and Opus reviews concurrency and failures once per step',
-  'Economy · Flash reviews all lenses in one call',
-  'Pre-release · Astra reviews, and Opus reviews security and failures once per step, with limits',
+  'Everyday · Astra reviews every revision, with all lenses in one call',
+  'Sensitive data · Opus reviews every revision; Astra reviews security once per step',
+  'Infrastructure · Astra reviews every revision; Opus reviews concurrency and failures once per step',
+  'Economy · Flash reviews every revision, with all lenses in one call',
+  'Pre-release · Astra reviews every revision; Opus reviews security and failures once per step',
 ]
 const choice = (model: string, costs: string) => ({ model, who: model, costs, said: `${model} · ${costs}`, efforts: ['low', 'medium'], priced: true })
 const lens = (name: string, reviewer: unknown, who: string) => ({ name, asks: 'Looks for something made up', reviewer, who, said: `frame-loop: reviewer · ${who}` })
@@ -38,7 +38,7 @@ const answer: Ran = { exitCode: 0, stderr: '', stdout: JSON.stringify({
   choices: [choice('opus', own), choice('made-up/large', routed)],
   same: { model: 'scope', who: AS_SCOPE, costs: TOGETHER, said: AS_SCOPE, efforts: [] },
   often: { asked: told('frequency'), every: told('every revision'), once: ONCE }, limited: told('limits'), recipe: told('recipes'),
-  recipes: RECIPES.map(said => ({ name: said.split(' · ')[0], said: told(said), needs: '', sets: [] })),
+  recipes: RECIPES.map(said => ({ name: said.split(' · ')[0], said: said.split(' · ').map(x => told(x)).join(' · '), needs: '', sets: [] })),
   limits: [limit('reads', 'input tokens per call', 'up to {n} input tokens', '16,000'), limit('writes', 'output tokens per call', 'up to {n} output tokens', '8,000'),
     limit('usd', 'cost per plan', 'up to {n} per plan', '$2.00')],
   lenses: [lens('scope', { model: 'opus', effort: 'medium' }, 'opus at medium'), lens('failures', 'scope', AS_SCOPE)] }) }

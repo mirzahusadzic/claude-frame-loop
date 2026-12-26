@@ -391,11 +391,16 @@ one more attempt · unassigned
 at the next turn's end its step passes · unassigned
 a new record · unassigned
 no attempt by that name · unassigned
-Everyday · Astra reviews all lenses in one call · unassigned
-Sensitive data · Opus reviews, and Astra reviews security once per step · unassigned
-Infrastructure · Astra reviews, and Opus reviews concurrency and failures once per step · unassigned
-Economy · Flash reviews all lenses in one call · unassigned
-Pre-release · Astra reviews, and Opus reviews security and failures once per step, with limits · unassigned
+Everyday · unassigned
+Astra reviews every revision, with all lenses in one call · unassigned
+Sensitive data · unassigned
+Opus reviews every revision; Astra reviews security once per step · unassigned
+Infrastructure · unassigned
+Astra reviews every revision; Opus reviews concurrency and failures once per step · unassigned
+Economy · unassigned
+Flash reviews every revision, with all lenses in one call · unassigned
+Pre-release · unassigned
+Astra reviews every revision; Opus reviews security and failures once per step · unassigned
 recipes · unassigned
 not available · the router does not offer {models} · unassigned
 Reviews each change against the plan you approved · test_lens_ticks.LensTicksTests

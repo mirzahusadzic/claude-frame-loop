@@ -50,7 +50,7 @@ class RecipesOpenTests(unittest.TestCase):
             choices[name] = router.Named(each["model"], each["effort"])
         self.assertEqual(set(asked.values()), {recipes.CAPPED})
         self.assertEqual(len(lens.apart(tuple(asked), choices, asked)), 1)
-        self.assertIn("Opus reviews security and failures once per step, with limits", self.found["release"]["said"])
+        self.assertIn("Opus reviews security and failures once per step", self.found["release"]["said"])
 
     def test_economy_takes_the_newest_flash(self):
         self.assertEqual(self.sets("economy")["scope"]["model"], FLASH)

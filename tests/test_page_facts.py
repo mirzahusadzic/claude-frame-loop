@@ -271,7 +271,7 @@ class ChoiceTests(unittest.TestCase):
     def test_the_recipes_and_the_lenses_the_pages_list_are_the_ones_offered(self):
         setup, checking = written("docs/setup.md"), written("docs/checking.md")
         (rows,) = re.findall(r"^\| Recipe \|.*\n\|[-| ]+\|\n((?:\|.*\n)+)", setup, re.M)
-        named = [words.RECIPES[each].partition(words.SEP)[0] for each in recipes.RECIPES]
+        named = [words.RECIPES[each][0] for each in recipes.RECIPES]
         self.assertEqual([row.split("|")[1].strip() for row in rows.splitlines()], named)
         (rows,) = re.findall(r"^\| Lens \|.*\n\|[-| ]+\|\n((?:\|.*\n)+)", checking, re.M)
         told = [row.split("|")[1].strip().lower() for row in rows.splitlines()]
