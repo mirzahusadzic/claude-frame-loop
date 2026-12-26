@@ -2122,7 +2122,7 @@ def pieces_block(
             found.append((mark, state, "", said, whys))
     whole = (sum(calls for _, calls, _ in shares), sum(used for _, _, used in shares))
     told = shares if len(shares) > 1 and whole == (spent.calls, spent.tokens) else ()
-    for n, (said, calls, used) in enumerate(told):  # named once, before the first
+    for n, (said, calls, used) in enumerate(told):  # a line a step, its cost after its words; named before the first
         found.append((" ", "" if n else WHO["review"], "", said, [spent_said(used, calls)]))
     for each in by:
         state, _, who = _unnamed(REVIEWER_SET.format(who=each)).partition(SEP)
@@ -2139,14 +2139,13 @@ def _beneath(said: str, facts: list) -> tuple[str, list]:
 
 
 def places(at: list) -> str:
-    """Where a finding stands, each as path:line: a file once with its lines after it, the first few and the rest
-    counted, as `listed` does."""
-    shown, last = [], None
+    """Where a finding stands, each as path:line: of the first few, a file once with its lines after it, wherever they
+    come among those of others, and the rest counted, as `listed` does."""
+    files: dict = {}
     for each in at[:SHOWN]:
         path, _, line = each.rpartition(":")
-        shown.append(line if path == last else each)
-        last = path
-    return listed([*shown, *at[SHOWN:]])
+        files[path] = [*files.get(path, []), line if path in files else each]
+    return listed([*(each for lines in files.values() for each in lines), *at[SHOWN:]])
 
 
 def again_unsure() -> str:

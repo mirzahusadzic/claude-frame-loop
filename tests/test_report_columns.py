@@ -74,7 +74,7 @@ class ReportColumnsTests(unittest.TestCase):
             [
                 "  ✓ passed    1  Task of number 1.",
                 f"  ◦ security     {SAID}",
-                "                 src/a.py:1, 4, src/b.py:9, 10, src/a.py:20 and 2 more",
+                "                 src/a.py:1, 4, 20, src/b.py:9, 10 and 2 more",
                 "  ◦ failures     design finding",
                 f"                 {SAID}",
                 "                 d.md:1 · opus at high",
