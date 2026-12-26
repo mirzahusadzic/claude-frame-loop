@@ -17,9 +17,10 @@
   {"case": "a step done says why nothing was checked",
    "do": [
     ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
-    ["type", "Go on."]
+    ["type", "Go on."],
+    ["until", "Done."]
    ],
-   "see": ["filters"],
+   "see": ["Git filters · not trusted · not run"],
    "seconds": 40},
   {"case": "/frame-loop says it",
    "do": [["type", "/frame-loop"]],
