@@ -9,6 +9,24 @@ from scene import Scene, shop
 from frameloop import host, machine, words
 
 
+class LineTests(unittest.TestCase):
+    def test_with_no_plan_a_turns_end_says_nothing_of_where_the_work_changed(self):
+        scene = Scene(self)
+        scene.hook("UserPromptSubmit", prompt="Change the page.")
+        scene.write("web/page.py", "changed\n")
+        self.assertEqual(scene.hook("Stop").get("systemMessage", ""), "")
+
+    def test_a_frame_left_out_is_told_with_no_line_about_the_work_beside_it(self):
+        scene = shop(Scene(self))
+        scene.hook("UserPromptSubmit", prompt="Change the page.")
+        scene.write("web/page.py", "changed\n")
+        (scene.project / ".frame" / "frame.json").write_text("{", "utf-8")
+        told = scene.hook("Stop")["systemMessage"]
+        self.assertIn("left out", told)
+        self.assertNotIn(words.TURN.split("{")[0], told)
+        self.assertNotIn(words.STILL, told)
+
+
 class FileTests(unittest.TestCase):
     def test_a_file_that_cannot_be_written_is_named_by_itself(self):
         scene = shop(Scene(self))

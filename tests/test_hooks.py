@@ -877,14 +877,17 @@ class StopTests(unittest.TestCase):
     def test_a_file_in_no_claims_place_rises_unless_it_holds_nothing_but_whitespace(self):
         scene = earlier(Scene(self))
         lead = words.UNCOVERED.split("{")[0]
-        for text in ("", " \n\t\n"):
-            pieces = told_pieces(scene.turn(lambda text=text: scene.write("pkg/__init__.py", text)))
-            self.assertEqual([piece for piece in pieces if piece.startswith(lead)], [], repr(text))
-        pieces = told_pieces(scene.turn(lambda: scene.write("pkg/__init__.py", "VERSION = 1\n")))
-        self.assertIn(words.UNCOVERED.format(paths="pkg/__init__.py"), pieces)
         left = words.fault(words.EARLIER_RELEASE, ".frame/frame.json")  # the file's own line, standing since the first
-        self.assertNotIn(left, pieces)  # told the person once, and on the band since
-        said = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]["said"]
+
+        def told(text: str) -> tuple:  # what the person reads, and the session's lines
+            person = scene.person(lambda: scene.write("pkg/__init__.py", text))
+            return person, [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]["said"]
+
+        self.assertEqual(told("")[0].splitlines(), [left])  # told the person once, and on the band since
+        self.assertNotIn(lead, told(" \n\t\n")[1])
+        person, said = told("VERSION = 1\n")
+        self.assertEqual(person, "")  # with no plan it can read, the person is told of no work outside it
+        self.assertIn(words.UNCOVERED.format(paths="pkg/__init__.py"), said.splitlines()[0])
         self.assertIn(left, said.splitlines())  # the session, every time
 
     def test_work_that_lands_between_turns_is_read_at_the_next_turns_end(self):

@@ -1073,7 +1073,9 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             faults, standing = _turn_faults(seen, checks, gone, hidden), _open_faults(seen)
             written = [words.commands_wrote(len(wrote))] if wrote else []  # the commands' own, once
             said = "\n".join([own, *read, *moved, *whole, *written, *failing, *faults])
-            person = "\n".join([own, *read, *moved, *whole, *written, *failing, *_fresh(faults, told_before)])
+            # with no plan to show, that the work changed is no news to the person: its line only where it says more
+            lead = [own] if checks or spend else []
+            person = "\n".join([*lead, *read, *moved, *whole, *written, *failing, *_fresh(faults, told_before)])
             held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
             if block["rows"] or _pieced(seen):  # in a plan, a turn's end that changed the work: one line a task
                 ran = {check[1] for check in checks}
@@ -1121,7 +1123,8 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 ready=False,
             )
             hid = [words.hidden_changed(len(hidden))] if hidden else []
-            said = "\n".join([said, *filter(None, [_failed_work(unapproved)]), *hid])  # the failure, first
+            person = "\n".join([*filter(None, [_failed_work(unapproved)]), *hid])  # the failure, first
+            said = f"{said}\n{person}"
         else:  # no work changed: what stays open is told all the same, until it is mended
             # a piece declared done with no change ran its commands all the same, and a path rule may stand otherwise
             # than the last turn's end left it, as where that one's commands put a file back
@@ -1139,7 +1142,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             )
             # the person: a fault that stands unchanged is on the band, so nothing new shows them nothing
             person = "\n".join(
-                [*([words.still([*routine, *spend])] if routine or spend or fresh else []), *read, *written, *fresh]
+                [*([words.still([*routine, *spend])] if routine or spend else []), *read, *written, *fresh]
             )
             held_open = _holds_open(seen, block, done_checks, acted, where, session, event)
             if block["rows"] or _pieced(seen):  # in a plan: the tasks a piece done again touched, no work changed
