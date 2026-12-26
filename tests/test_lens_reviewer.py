@@ -246,11 +246,14 @@ class LensAskedTests(unittest.TestCase):
         self.assertEqual(said["by"], {"model": MODEL, "effort": "high", "served": SERVED})
         self.assertEqual((said["sentence"], said["at"]), (SENTENCE, ["keep.py:1"]))
 
-    def test_the_picker_is_given_who_reviews_a_lens_only_where_it_makes_a_call_more(self):
+    def test_the_picker_is_given_who_reviews_each_lens_and_which_makes_a_call_more(self):
         scene = self.scene(SCOPE, **{FIRST: NAMED, SECOND: DEFAULT})
         kept = sorted((scene.where / "proposals").glob("*.json"))[0].stem
-        said = {each["name"]: each["by"] for each in scene.by_hand("show", kept)[1]["lenses"] if "by" in each}
-        self.assertEqual(said, {SCOPE: None, FIRST: words.reviewer_offered(NAMED), SECOND: None, THIRD: None})
+        lenses = [each for each in scene.by_hand("show", kept)[1]["lenses"] if "by" in each]
+        same = "same as Scope"
+        said = {SCOPE: words.lens_reviewer(DEFAULT), FIRST: words.lens_reviewer(NAMED), SECOND: same, THIRD: same}
+        self.assertEqual({each["name"]: each["by"] for each in lenses}, said)
+        self.assertEqual([each["name"] for each in lenses if each["apart"]], [FIRST])
 
 
 class LensTimeTests(Asked):

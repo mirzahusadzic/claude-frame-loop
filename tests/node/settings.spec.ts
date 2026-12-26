@@ -40,7 +40,7 @@ test('/frame-loop settings opens the pane, for the person alone', () => {
 test('it says who reviews now, and that the choice counts in this project alone', () => {
   assert.equal(nowOf(opened()), `reviewer · opus at medium · ${LABELS.here}`)
   assert.ok(LABELS.here.includes('this project only'))
-  assert.equal(lineAt(opened(), 'keys'), 'tab next · enter change · esc close')
+  assert.equal(lineAt(opened(), 'keys'), 'tab: next · enter: change · esc: close')
 })
 
 test('their own Claude models stand first, then their router’s, each under who gets the code and who is billed', () => {

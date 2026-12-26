@@ -47,7 +47,7 @@ const apart = (): Offer => pressed(pressed(opened(), { of: 'failures' }), { mode
 const drawn = (s: Offer) => settingsScreen(s, 108, 60).lines.filter(l => !l.tabs && l.text.trim()).flatMap(l => rowsShown(l, 108)).map(l => l.trim())
 
 test('the rows are Reviewer, Effort, Frequency and Limits, each with what is set', () => {
-  assert.deepEqual(drawn(apart()).slice(1, 5), [
+  assert.deepEqual(drawn(apart()).slice(2, 6), [
     `Reviewer    made-up/large ${LABELS.unfolds}`,
     `Effort      model default ${LABELS.unfolds}`,
     `Frequency   every revision ${LABELS.unfolds}`,

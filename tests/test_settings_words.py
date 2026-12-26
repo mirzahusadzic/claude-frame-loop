@@ -56,7 +56,7 @@ class SettingsWordsTests(unittest.TestCase):
         said = words.reviewer(ROUTED, None, terms)
         limits = "up to 32,000 input tokens · up to 16,000 output tokens · up to $2.00 per plan"
         self.assertEqual(said, f"openrouter/openai/gpt-1 · once per step · {limits}")
-        self.assertIn(" · up to $0.15 per call · $1.50 left · ", words.reviewer_asked(ROUTED, terms, False, 0.15, 1.5))
+        self.assertIn(f"{limits} · up to $0.15 per call · $1.50 left", words.lens_details(ROUTED, terms, 0.15, 1.5))
 
     def test_each_recipe_says_who_reviews_what_and_one_that_lacks_a_model_says_so(self):
         self.assertEqual([words.recipe(name, [])[0] for name in recipes.RECIPES], RECIPES)

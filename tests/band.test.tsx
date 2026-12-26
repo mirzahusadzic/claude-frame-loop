@@ -4,6 +4,7 @@ import { shownNow } from '../hooks/band/frameloop'
 import { LABELS, many } from '../hooks/band/labels'
 import { answered, CLOSING_SECONDS, STALE_SECONDS } from '../hooks/band/line'
 import { closedTold, INPUT } from '../hooks/band/picker'
+import { barLine, rowLines } from './drawn'
 import { begun } from './node/pane'
 
 // The shell, through the engine's own kit (`claude plugin test .`). Each hook here stands for the engine.
@@ -89,8 +90,12 @@ const CHOICES = [
 ]
 
 // Who reviews as `show` and `line` answer it: none for the default.
-const named = (who: { model: string; effort: string | null } | null) =>
-  who?.model === 'opus' && who.effort === 'medium' ? null : `${who?.model ?? 'this session’s own model'} · code sent to made-up`
+const named = (who: any): string =>
+  `${who?.model ?? 'this session’s own model'} · code sent to made-up`
+// And as `line` gives /frame-loop the reviewer they chose, none where they chose nobody.
+const toldOf = ({ reviewer, security }: any) => (security !== 'scope'
+  ? [{ lenses: ['scope'], said: named(reviewer) }, { lenses: ['security'], said: named(security) }]
+  : reviewer?.model === 'opus' && reviewer.effort === 'medium' ? [] : [{ lenses: [], said: named(reviewer) }])
 const world = async ($: any, on: any, given: Given = {}) => {
   const seen = {
     ran: [] as string[][], inits: [] as any[], commands: [] as any[], files: { ...given.files } as Record<string, string>,
@@ -157,13 +162,13 @@ const world = async ($: any, on: any, given: Given = {}) => {
       if (text === undefined || seen.forged.includes(text)) return ok({ line: null, ...(given.waits ? { waits: true } : {}) })
       const { line, tension, flags, alert, now, spent, units, unapproved, faults, tasks, parts } = JSON.parse(text) // spend as `line` says it
       const switched = seen.check === 'on' && flags?.off ? { ...flags, off: 0 } : flags // as `line` lets the off flag go once on
-      return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [], parts: parts ?? null, reviewer: named(seen.reviewer) })
+      return ok({ line, tension, flags: switched ?? {}, alert: alert ?? null, now: now ?? null, spent: spent ?? '', units: units ?? UNITS, unapproved: unapproved ?? null, faults: faults ?? [], tasks: tasks ?? [], parts: parts ?? null, reviewer: toldOf(seen)[0]?.said ?? null })
     }
     if (verb === 'show') { // the proposal and its examination as the files hold them, with the digests they are shown by
       const held = seen.files[`${at}/proposals/${args[0]}.json`]
       if (held === undefined) return ok({ proposal: null, said: 'No such proposal.' }, 1)
-      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [], reviewer: named(seen.reviewer),
-        lenses: (given.lenses ?? []).map(l => ({ ...l, by: l.name === 'security' && seen.security !== 'scope' ? named(seen.security) : null })) })
+      return ok({ proposal: JSON.parse(held), shown: await shownNow(held), check: given.takes ? seen.taken : seen.check, beside: given.beside ?? [], filters: given.filters ?? [],
+        lenses: (given.lenses ?? []).map(l => ({ ...l, ...(l.name === 'security' && seen.security === 'scope' ? { by: 'same as Scope' } : { by: named(l.name === 'security' ? seen.security : seen.reviewer), apart: l.name === 'security' }) })) })
     }
     if (verb === 'approve') {
       if ((given.beside?.length ?? 0) > (args.includes('--beside') ? Number(args.at(-1)) : 0)) return ok({ written: [], approved: 0, said: 'The frame is full.' }, 1)
@@ -362,6 +367,7 @@ const HAND = expect.stringMatching(/^\/.+\/hooks\/hand\.sh$/) // the plugin's ow
 const said = (text: string) => ({ text, wait: false, origin: { kind: 'composer' } }) as any
 const ended = { answer: 'Done.', durationMs: 5, isAborted: false, turnId: 't1', reason: 'answer' } as any
 const flat = (x: any): string => (typeof x === 'string' ? x : (x.children ?? []).map(flat).join('') + (x.props?.label && !x.children?.length ? x.props.label : ''))
+const rowText = (x: any): string => flat(x).trim() // the words of such a row, without the room that fills it
 // The band as drawn, each line its text, with every colour left out: what the person reads.
 const band = async ($: any) => {
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -380,7 +386,7 @@ const peek = async ($: any) => {
 // in, each hotkey as its meaning alone (the host draws `y: ` before it).
 const inputOf = (x: any): any => (x?.type === 'Input' ? x : (x?.children ?? []).map(inputOf).find(Boolean))
 const linesOf = (tree: any): string[] => (tree.children ?? []).flatMap((child: any) => {
-  if (child?.props?.flexWrap === 'wrap') return [` ${flat(child)}`]
+  if (child?.props?.flexWrap === 'wrap') return [barLine(child, flat) ?? ` ${flat(child)}`]
   const input = inputOf(child)
   if (input) {
     const text = input.props.value || input.props.placeholder || ''
@@ -392,7 +398,7 @@ const linesOf = (tree: any): string[] => (tree.children ?? []).flatMap((child: a
       return ruled ? line.padEnd(width) + '│' : line
     })
   }
-  return flat(child).split('\n')
+  return rowLines(child, flat) ?? flat(child).split('\n')
 })
 const pane = async ($: any, props: Record<string, unknown> = {}) => {
   const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, ...props }, surface: 'terminal' })
@@ -404,7 +410,7 @@ const look = async ($: any, props: Record<string, unknown> = {}) => {
   await p.ui.unmount()
   return p
 }
-const HEAD = ` ${LABELS.name} · ${LABELS.pick}`
+const HEAD = ` ${LABELS.name}`
 test('the band registers propose once, its own words alone and short enough to arrive whole', async ($, on) => {
   const { seen } = await world($, on, { whereHangs: true }) // `where` never holds a session's start
   const proposes = seen.registered.filter(each => each.name === 'propose')
@@ -412,8 +418,8 @@ test('the band registers propose once, its own words alone and short enough to a
   expect(LABELS.tool.length < 4096).toBe(true) // what the host hands the model
 })
 
-// What is left to answer, as the bar says it beside Decide on the second line: none where it shows no number.
-const leftOf = (lines: string[]) => Number(new RegExp(`${LABELS.groups.decide} (\\d+)`).exec(lines[1] ?? '')?.[1] ?? 0)
+// What is left to answer, as the bar says it beside Decide under the header: none where it shows no number.
+const leftOf = (lines: string[]) => Number(new RegExp(`${LABELS.groups.decide} (\\d+)`).exec(lines.slice(1, 4).join(''))?.[1] ?? 0)
 // The row the cursor is on, as drawn under the bar, up to the table's rule.
 const cursorRow = (lines: string[]) => lines.slice(2).find(l => l.startsWith(` ${LABELS.cursor}`))?.split('│')[0]?.trimEnd() ?? ''
 
@@ -432,7 +438,7 @@ test('the tool call keeps the proposal and opens the picker in its pane with the
   expect(seen.opened).toHaveLength(1)
   const { ui, lines } = await pane($)
   expect(lines.length).toBeLessThanOrEqual(seen.opened[0].rows)
-  expect(lines.slice(0, 3)).toEqual([`${HEAD} · notes`, ` ${LABELS.cursor} ${LABELS.groups.decide} 1    ${LABELS.groups.work} 1`, ` ${LABELS.decideAsks}`])
+  expect(lines.slice(0, 5)).toEqual([`${HEAD} · notes`, ' ', ` [${LABELS.groups.decide} 1]  ${LABELS.groups.work} 1`, ' ', ` ${LABELS.decideAsks}`])
   expect(lines.join('\n')).not.toContain('You said') // their own words stay in the host's window, not again here
   expect(lines.join('\n')).toContain(`↳ ${QUESTION}`)
   const cursor = await ui.find({ key: 'c1' }) // the first row under review, an element of the host's, with its question
@@ -450,7 +456,7 @@ test('with the check off the picker opens at once, says so, and OK approves the 
   expect((await propose(QUIET)).result).toBe(`Stored as p1.\n${LABELS.opened}\n${LABELS.pickerActs}\n${LABELS.asked}`)
   expect(verbs(seen)).not.toContain('examine')
   const { ui, lines } = await pane($)
-  expect(lines.slice(0, 2)).toEqual([`${HEAD} · ${LABELS.checkOff} · notes`, `   ${LABELS.groups.decide}  ${LABELS.cursor} ${LABELS.groups.work} 1`]) // nothing asked: no number, Work shown
+  expect([lines[0], lines[2]]).toEqual([`${HEAD} · notes · ${LABELS.checkOff}`, `  ${LABELS.groups.decide}  [${LABELS.groups.work} 1]`]) // nothing asked: no number, Work shown
   await ui.press({ key: 'key-o' })
   expect(seen.ran.at(-1)?.slice(1, 4)).toEqual(['approve', 'p1', '--ticked'])
   expect(seen.ran.at(-1)?.[4]).toBe('0,1,2')
@@ -599,17 +605,17 @@ test('the prompt offers the words after /frame-loop beside the rows of other plu
 test('/frame-loop on with the picker open: its header says the check is on from the next prompt, until a prompt takes it', async ($, on) => {
   const { seen, propose, clock } = await world($, on, { check: 'off', takes: true }) // `show` answers off until a prompt
   await propose()
-  expect((await look($)).lines[0]).toBe(`${HEAD} · ${LABELS.checkOff} · notes`)
+  expect((await look($)).lines[0]).toBe(`${HEAD} · notes · ${LABELS.checkOff}`)
   await $.command.run(typed('on'))
   await clock.settle()
   expect([seen.check, seen.taken]).toEqual(['on', 'off']) // switched, and no prompt has taken it yet
-  expect((await look($)).lines[0]).toBe(`${HEAD} · ${LABELS.checkNext} · notes`)
+  expect((await look($)).lines[0]).toBe(`${HEAD} · notes · ${LABELS.checkNext}`)
   await $.command.run(typed('off')) // their off drops it at once
   await clock.settle()
-  expect((await look($)).lines[0]).toBe(`${HEAD} · ${LABELS.checkOff} · notes`)
+  expect((await look($)).lines[0]).toBe(`${HEAD} · notes · ${LABELS.checkOff}`)
   await $.command.run(typed('on'))
   await clock.settle()
-  expect((await look($)).lines[0]).toBe(`${HEAD} · ${LABELS.checkNext} · notes`)
+  expect((await look($)).lines[0]).toBe(`${HEAD} · notes · ${LABELS.checkNext}`)
   await $.prompt.submit(said('Keep it short.')) // their change to the whole proposal: the prompt's hook takes the switch
   expect(seen.taken).toBe('on')
   await $.turn.complete(ended) // the picker back, as `show` now reads it
@@ -744,13 +750,13 @@ test('a plan that asks nothing opens with the cursor on OK under its tasks; one 
   expect([task >= 0, ok > task]).toEqual([true, true]) // Work shown, OK under the tasks
   expect(flat(await first.ui.find({ key: 'ok' }))).toContain(`${LABELS.cursor} ${LABELS.ok}`)
   expect((await first.ui.find({ key: 'ok' }))?.props.autoFocus).toBe(true) // the ring on OK
-  expect(first.lines.at(-1)).toContain(`enter ${LABELS.keys.build}`)
+  expect(first.lines.at(-1)).toContain(`enter: ${LABELS.keys.build}`)
   await first.ui.press({ key: 'c0' }) // moved up to a row, enter
   await clock.settle()
   await first.ui.unmount()
   const open = await pane($)
   expect((await open.ui.find({ key: INPUT }))?.props).toMatchObject({ autoFocus: true, value: '' }) // its change line
-  expect(open.lines.at(-1)).toBe(` enter ${LABELS.keys.close} · esc ${LABELS.keys.back}`)
+  expect(open.lines.at(-1)).toBe(` enter: ${LABELS.keys.close} · esc: ${LABELS.keys.back}`)
   await open.ui.input({ key: INPUT, text: '' }) // enter in the empty line: closed, nothing sent
   await clock.settle()
   await open.ui.unmount()
@@ -1354,7 +1360,8 @@ const settingsPane = async ($: any, props: Record<string, unknown> = {}) => {
     const each = boxes.map((box: any) => ((box.key ?? box.props?.key ?? '').startsWith('in-') ? box.children.find(Boolean) : box))
     const named = (child: any) => child.key ?? child.props?.key
     const parts = Object.fromEntries(each.map((child: any) => [named(child) ?? child.type, child]))
-    const indents = Object.fromEntries(each.map((child: any, n: number) => [named(child) ?? flat(child), boxes[n].props?.paddingLeft ?? 0]))
+    const inward = (box: any) => (rowLines(box, flat) ? rowLines(box, flat)![0]!.search(/\S/) - 1 : (box.props?.paddingLeft ?? 0) - 1)
+    const indents = Object.fromEntries(each.map((child: any, n: number) => [named(child) ?? flat(child), inward(boxes[n])]))
     return { tree, parts, indents, text: flat(tree), lines: each.map((child: any) => (child.type === 'Text' ? undefined : named(child)) ?? flat(child)).filter((line: string) => line.trim()) }
   }
   return { ui, drawn }
@@ -1364,7 +1371,7 @@ const pickIn = async (ui: any, list: string, pick: string) => {
   await ui.press({ key: list })
   await ui.press({ key: `${list}-${pick}` })
 }
-const KEYS = 'tab next · enter change · esc close'
+const KEYS = 'tab: next · enter: change · esc: close'
 const pickModel = (ui: any, model: string) => pickIn(ui, 'model', model)
 const chosen = (seen: any) => seen.ran.filter((a: string[]) => a[1] === 'reviewer' && a.length > 2).map((a: string[]) => a.slice(2))
 
@@ -1393,14 +1400,14 @@ test('/frame-loop settings opens a pane of who reviews and who could, and only S
   const first = await drawn()
   expect(first.text).not.toContain(said_) // the title and the reviewer's row say it
   expect(first.lines).toEqual(['model', 'effort', begun(CHOICES[0]!.costs), KEYS]) // nothing changed, nothing to save
-  expect([first.parts.model, first.parts.effort].map(flat)).toEqual([`${begun(LABELS.reviewer)}   opus ${LABELS.unfolds}`, `Effort     medium ${LABELS.unfolds}`])
+  expect([first.parts.model, first.parts.effort].map(rowText)).toEqual([`${begun(LABELS.reviewer)}   opus ${LABELS.unfolds}`, `Effort     medium ${LABELS.unfolds}`])
   await pickModel(ui, 'openrouter/made-up/large')
   await pickIn(ui, 'effort', 'high')
   await clock.settle()
   const then = await drawn()
   expect(then.lines).toEqual(['model', 'effort', begun(CHOICES[2]!.costs), 'save', KEYS])
-  expect([then.parts.model, then.parts.effort].map(flat)).toEqual([`${begun(LABELS.reviewer)}   openrouter/made-up/large ${LABELS.unfolds}`, `Effort     high ${LABELS.unfolds}`])
-  expect([flat(then.parts.save), chosen(seen)]).toEqual(['Save 1 change', []]) // who reviews is as it was
+  expect([then.parts.model, then.parts.effort].map(rowText)).toEqual([`${begun(LABELS.reviewer)}   openrouter/made-up/large ${LABELS.unfolds}`, `Effort     high ${LABELS.unfolds}`])
+  expect([rowText(then.parts.save), chosen(seen)]).toEqual(['Save 1 change', []]) // who reviews is as it was
   await ui.press({ key: 'save' })
   await clock.settle()
   expect(chosen(seen)).toEqual([['openrouter/made-up/large', 'high']])
@@ -1418,13 +1425,13 @@ test('a list opens under its row with the keys on what is picked, and closes wit
   await clock.settle()
   const open = await drawn()
   expect(open.lines).toEqual(['model', begun(CHOICES[0]!.costs), 'model-opus', 'model-session', begun(CHOICES[2]!.costs), 'model-openrouter/made-up/large', KEYS]) // no Save under it
-  expect([open.parts['model-opus'], open.parts['model-session']].map(flat)).toEqual([`${LABELS.cursor} opus`, '  this session’s own model'])
+  expect([open.parts['model-opus'], open.parts['model-session']].map(rowText)).toEqual([`${LABELS.cursor} opus`, 'this session’s own model'])
   expect([open.indents.model, open.indents['model-opus'], open.indents[KEYS]]).toEqual([4, 6, 0]) // in from its row
   expect(JSON.stringify(open.tree).includes('Select')).toBe(false) // the host's own takes every key
   expect(seen.focused.at(-1)).toMatchObject({ requestId: 'settings', element: 'model-opus' })
   await ui.press({ key: 'model' }) // pressed again it closes with nothing picked
   await clock.settle()
-  expect(flat((await drawn()).parts.model)).toBe(`${begun(LABELS.reviewer)}   opus ${LABELS.unfolds}`)
+  expect(rowText((await drawn()).parts.model)).toBe(`${begun(LABELS.reviewer)}   opus ${LABELS.unfolds}`)
   expect(seen.focused.at(-1)).toMatchObject({ requestId: 'settings', element: 'model' })
   expect([chosen(seen), seen.closed]).toEqual([[], 0])
   await ui.unmount()
@@ -1482,7 +1489,7 @@ test('a Save refused for good stands in the pane with the pick kept', async ($, 
   await ui.press({ key: 'save' })
   const then = await drawn()
   expect(then.text).toContain('Reviewer · refused · inside a hook')
-  expect([flat(then.parts.effort), seen.closed]).toEqual([`Effort     low ${LABELS.unfolds}`, 0])
+  expect([rowText(then.parts.effort), seen.closed]).toEqual([`Effort     low ${LABELS.unfolds}`, 0])
   await ui.unmount()
 })
 
@@ -1519,7 +1526,7 @@ test('the settings opened again while a call is out show the reviewer saved and 
   expect(told.split('\n')).toEqual([`reviewer · opus at medium · ${LABELS.here}`, answered(waits)])
   const { ui, drawn } = await settingsPane($)
   const again = await drawn()
-  expect(flat(again.parts.effort)).toBe(`Effort     low ${LABELS.unfolds}`)
+  expect(rowText(again.parts.effort)).toBe(`Effort     low ${LABELS.unfolds}`)
   expect(again.text).toContain('Waits for a Bash call to end')
   expect(again.lines).not.toContain('save') // it is saved: nothing is left to press
 
@@ -1528,54 +1535,64 @@ test('the settings opened again while a call is out show the reviewer saved and 
   await clock.advance(10_000)
   expect(seen.reviewer).toEqual({ model: 'opus', effort: 'low' })
   const then = await drawn()
-  expect(flat(then.parts.effort)).toBe(`Effort     high ${LABELS.unfolds}`)
+  expect(rowText(then.parts.effort)).toBe(`Effort     high ${LABELS.unfolds}`)
   expect(then.text).not.toContain('Waits for')
   expect(then.lines).toContain('save')
   await ui.unmount()
 })
 
-test('a picker open names the reviewer they save, and /frame-loop tells it', async ($, on) => {
-  const { seen, clock, propose } = await world($, on)
+const TWO_LENSES = [{ name: 'scope', asks: 'Reviews each change against the plan you approved', on: true }, { name: 'security', asks: 'can it harm', on: true }]
+// The picker turned to its tab Lenses, as its digit does it.
+const lensesShown = async ($: any, clock: any) => {
+  const { ui } = await pane($)
+  await ui.press({ key: 'group-lenses' })
+  await clock.settle()
+  await ui.unmount()
+}
+
+test('a picker open names the reviewer they save in its tab Lenses, and /frame-loop tells it', async ($, on) => {
+  const { seen, clock, propose } = await world($, on, { lenses: TWO_LENSES })
   seen.files[`${FOLDER}/live/s1.json`] = JSON.stringify({ line: 'Checked.', tension: { open: 1 }, at: 5 })
   await propose(QUIET)
-  expect((await look($)).text).not.toContain(`${LABELS.reviewer} · `) // the default is never named
+  expect((await look($)).text).not.toContain('code sent to') // in the tab Lenses alone
+  await lensesShown($, clock)
+  expect((await look($)).text).toContain('opus · code sent to made-up') // the default too
   await $.command.run(typed('settings'))
   const { ui } = await settingsPane($)
   await pickModel(ui, 'openrouter/made-up/large')
   await ui.press({ key: 'save' })
   await clock.settle()
-  const who = `${LABELS.reviewer} · openrouter/made-up/large · code sent to made-up`
+  const who = 'openrouter/made-up/large · code sent to made-up'
   expect((await look($)).text).toContain(who)
-  expect((await $.command.run(typed(''))).text).toContain(who)
+  expect((await $.command.run(typed(''))).text).toContain(`${LABELS.reviewer} · ${who}`)
   seen.reviewer = { model: 'opus', effort: 'medium' } // chosen in another window, which writes no live file here
-  expect((await $.command.run(typed(''))).text).not.toContain(who)
+  expect((await $.command.run(typed(''))).text).not.toContain(`${LABELS.reviewer} · `) // the default is never named there
   expect((await look($)).text).not.toContain(who)
   await ui.unmount()
 })
 
 test('a picker open names the reviewer once a Save that waited for a call is written', async ($, on) => {
   let out = 2
-  const { clock, propose } = await world($, on, { calls: () => (out-- > 0 ? 'frame-loop: reviewer · waits' : '') })
+  const { clock, propose } = await world($, on, { lenses: TWO_LENSES, calls: () => (out-- > 0 ? 'frame-loop: reviewer · waits' : '') })
   await propose(QUIET)
+  await lensesShown($, clock)
   await $.command.run(typed('settings'))
   const { ui } = await settingsPane($)
   await pickModel(ui, 'openrouter/made-up/large')
   await ui.press({ key: 'save' })
   await clock.settle()
-  expect((await look($)).text).not.toContain('code sent to made-up')
+  expect((await look($)).text).not.toContain('openrouter/made-up/large')
   await clock.advance(10_000)
-  expect((await look($)).text).toContain(`${LABELS.reviewer} · openrouter/made-up/large · code sent to made-up`)
+  expect((await look($)).text).toContain('openrouter/made-up/large · code sent to made-up')
   await ui.unmount()
 })
-
-const TWO_LENSES = [{ name: 'scope', asks: 'Reviews each change against the plan you approved', on: true }, { name: 'security', asks: 'can it harm', on: true }]
 
 test('the settings pane has a tab for each lens by its digit, and one Save writes each reviewer changed', async ($, on) => {
   const { seen, clock } = await world($, on, { lenses: TWO_LENSES })
   await $.command.run(typed('settings'))
   const { ui, drawn } = await settingsPane($)
   const first = await drawn()
-  expect([first.lines[0], flat(first.parts.tabs)]).toEqual(['tabs', `${LABELS.cursor} Scope    Security`])
+  expect([first.lines[0], barLine(first.parts.tabs, flat)]).toEqual(['tabs', ' [Scope]  Security'])
   for (const [name, hotkey] of [['scope', '1'], ['security', '2']]) expect((await ui.find({ key: `tab-${name}` }))?.props.hotkey).toBe(hotkey)
   expect(first.parts.model.props.autoFocus).toBe(true)
   await pickIn(ui, 'effort', 'low')
@@ -1583,10 +1600,10 @@ test('the settings pane has a tab for each lens by its digit, and one Save write
   await ui.press({ key: 'tab-security' })
   await clock.settle()
   const then = await drawn()
-  expect([flat(then.parts.model), then.lines.includes('effort')]).toEqual([`${begun(LABELS.reviewer)}   same as Scope ${LABELS.unfolds}`, false]) // it thinks as Scope's does
+  expect([rowText(then.parts.model), then.lines.includes('effort')]).toEqual([`${begun(LABELS.reviewer)}   same as Scope ${LABELS.unfolds}`, false]) // it thinks as Scope's does
   expect(seen.focused.at(-1)).toMatchObject({ requestId: 'settings', element: 'model' }) // the keys go on to its list
   await pickModel(ui, 'openrouter/made-up/large')
-  expect(flat((await drawn()).parts.tabs)).toBe(`  Scope  ${LABELS.cursor} Security ${LABELS.own}`)
+  expect(barLine((await drawn()).parts.tabs, flat)).toBe(`  Scope  [Security ${LABELS.own}]`)
   expect(chosen(seen)).toEqual([])
   await ui.press({ key: 'save' })
   await clock.settle()
@@ -1603,9 +1620,9 @@ test('how often a lens is asked is a list of the pane, once it has a reviewer of
   await clock.settle()
   expect((await drawn()).lines).not.toContain('often') // as Scope: asked with the plan's rows
   await pickModel(ui, 'openrouter/made-up/large')
-  expect(flat((await drawn()).parts.often)).toBe(`Frequency   every revision ${LABELS.unfolds}`)
+  expect(rowText((await drawn()).parts.often)).toBe(`Frequency   every revision ${LABELS.unfolds}`)
   await pickIn(ui, 'often', 'once')
-  expect(flat((await drawn()).parts.often)).toBe(`Frequency   once per step ${LABELS.unfolds}`)
+  expect(rowText((await drawn()).parts.often)).toBe(`Frequency   once per step ${LABELS.unfolds}`)
   await ui.press({ key: 'save' })
   await clock.settle()
   expect(chosen(seen)).toEqual([['security', 'openrouter/made-up/large', 'once']])
@@ -1620,11 +1637,11 @@ test('the limits of a lens are a list of the pane, once it has a reviewer of its
   await ui.press({ key: 'tab-security' })
   await clock.settle()
   await pickModel(ui, 'openrouter/made-up/large')
-  expect(flat((await drawn()).parts.limits)).toBe(`Limits      no limit ${LABELS.unfolds}`)
+  expect(rowText((await drawn()).parts.limits)).toBe(`Limits      no limit ${LABELS.unfolds}`)
   await ui.press({ key: 'limits' })
   await ui.press({ key: 'limit-reads-16000' })
   expect((await drawn()).lines).not.toContain('limit-reads--') // a pick closes it
-  expect(flat((await drawn()).parts.limits)).toBe(`Limits      up to 16,000 input tokens ${LABELS.unfolds}`)
+  expect(rowText((await drawn()).parts.limits)).toBe(`Limits      up to 16,000 input tokens ${LABELS.unfolds}`)
   await ui.press({ key: 'save' })
   await clock.settle()
   expect(chosen(seen)).toEqual([['security', 'openrouter/made-up/large', 'reads', '16000']])
@@ -1663,10 +1680,7 @@ test('two reviewers saved while a call is out each wait, and neither drops the o
 test('a picker open names who reviews a lens as they save it, with the call it adds', async ($, on) => {
   const { clock, propose } = await world($, on, { lenses: TWO_LENSES })
   await propose(QUIET)
-  const first = await pane($)
-  await first.ui.press({ key: 'group-lenses' })
-  await clock.settle()
-  await first.ui.unmount()
+  await lensesShown($, clock)
   expect((await look($)).text).toContain('1 model call for each finished step')
   await $.command.run(typed('settings'))
   const { ui } = await settingsPane($)
@@ -1675,7 +1689,7 @@ test('a picker open names who reviews a lens as they save it, with the call it a
   await ui.press({ key: 'save' })
   await clock.settle()
   const { text } = await look($)
-  expect(text).toContain(`${LABELS.reviewer} · openrouter/made-up/large · code sent to made-up`)
+  expect(text).toContain('openrouter/made-up/large · code sent to made-up')
   expect(text).toContain('2 model calls for each finished step')
   await ui.unmount()
 })
@@ -1792,13 +1806,13 @@ test('the last line is always there: without the keyboard it says how to give it
   await propose()
   const before = await pane($, { isFocused: false })
   expect(before.lines[0]).toBe(`${HEAD} · notes`) // no hint in the header
-  expect(before.lines.at(-1)).toBe(` ${LABELS.hintAll} · ${LABELS.toAnswer} y yes · n no · enter change`) // the task's cursor row has no details: d would do nothing
+  expect(before.lines.at(-1)).toBe(` ${LABELS.hintAll} · ${LABELS.toAnswer} y: yes · n: no · enter: change`) // the task's cursor row has no details: d would do nothing
   expect(await before.ui.find({ key: 'key-y' })).toBeUndefined()
   expect((await before.ui.find({ key: 'c1' }))?.props.autoFocus).toBe(true) // ctrl+x tab: the ring starts on the cursor
   await before.ui.unmount()
   const after = await pane($)
   expect(after.lines[0]).toBe(before.lines[0])
-  expect(after.lines.at(-1)).toContain(`esc ${LABELS.keys.close}`)
+  expect(after.lines.at(-1)).toContain(`esc: ${LABELS.keys.close}`)
   expect((await after.ui.find({ key: 'key-y' }))?.props.hotkey).toBe('y')
   expect((await after.ui.find({ key: 'key-h' }))?.props.hotkey).toBe('h')
   expect(await after.ui.find({ key: 'key-x' })).toBeUndefined() // nothing closes it but OK, a change and esc
@@ -1822,7 +1836,7 @@ test('h opens the key list; h again closes it on the same mark, whose enter appr
   expect(seen.uiCalls.slice(first)[0]).toBe('panes')
   expect((await held.ui.find({ key: 'ok' }))?.props.autoFocus).toBe(true)
   expect((await held.ui.find({ key: 'key-h' }))?.props.hotkey).toBe('h') // the list's own h closes it
-  expect(linesOf(await held.ui.drawn()).at(-1)).toBe(` ${LABELS.keys.close} · ${LABELS.keys.esc} ${LABELS.keys.close}`)
+  expect(linesOf(await held.ui.drawn()).at(-1)).toBe(` ${LABELS.keys.close} · ${LABELS.keys.esc}: ${LABELS.keys.close}`)
   const second = seen.uiCalls.length
   const again = seen.paneChecks
   await held.ui.press({ key: 'key-h' })
@@ -1873,7 +1887,7 @@ test('tab, shift+tab and the arrows walk the stops and never close the pane: twe
   const cursor = async () => cursorRow(linesOf(await held.ui.drawn()))
   for (let k = 0; k < 23; k++) await ring('key-h') // past the last stop onto the last line: the cursor down, round again
   expect(stops[23 % stops.length]).toBe('ok')
-  expect(await cursor()).toBe(` ${LABELS.cursor} ${LABELS.ok}`)
+  expect(await cursor()).toBe(` ${LABELS.cursor} ${LABELS.ok}${LABELS.okLeft.replace('{n}', '2')}`)
   expect((await held.ui.find({ key: 'ok' }))?.props.autoFocus).toBe(true)
   for (let k = 0; k < 23; k++) await ring('head') // past the first onto the header: up, round again
   expect(await cursor()).toContain('add saves the note')
@@ -1897,7 +1911,7 @@ test('page down and page up move the cursor a page of the list, the window with 
   const shown = async () => (await look($, { scroll: { offset: 0, bodyRows: rows } })).lines
   const first = await shown()
   expect(first.length).toBeLessThanOrEqual(rows) // the header and the last line stay; the rest windowed
-  expect(first.slice(0, 2)).toEqual([`${HEAD} · ${LABELS.checkOff} · notes`, ` ${LABELS.cursor} ${LABELS.groups.decide} 12    ${LABELS.groups.work}`])
+  expect([first[0], first[1]]).toEqual([`${HEAD} · notes · ${LABELS.checkOff}`, ` [${LABELS.groups.decide} 12]  ${LABELS.groups.work}`])
   expect(first.at(-2)).toMatch(new RegExp(`^ ${LABELS.below} \\d+ ${LABELS.more}$`))
   await scroll(rows) // page down
   const down = await shown()
@@ -1907,7 +1921,7 @@ test('page down and page up move the cursor a page of the list, the window with 
   expect(cursorRow(down)).toBe(` ${LABELS.cursor} ${String(at).padEnd(2)}  row ${at - 1} of a long list`) // the names in one column
   expect(down.at(-2)).toMatch(new RegExp(`^ ${LABELS.above} \\d+ ${LABELS.more} · ${LABELS.below} \\d+ ${LABELS.more}$`))
   for (let k = 0; k < 10; k++) await scroll(rows)
-  expect(cursorRow(await shown())).toBe(` ${LABELS.cursor} ${LABELS.ok}`) // no further than OK
+  expect(cursorRow(await shown())).toBe(` ${LABELS.cursor} ${LABELS.ok}${LABELS.okLeft.replace('{n}', '12')}`) // no further than OK
   for (let k = 0; k < 10; k++) await scroll(-rows)
   expect(cursorRow(await shown())).toContain('row 0 of a long list')
   await scroll(1, true) // a wheel's tick: the next stop
@@ -1950,16 +1964,16 @@ test('enter on a row opens one line under it with the keyboard in it; enter with
   const { seen, propose, clock } = await world($, on)
   await propose()
   const first = await pane($)
-  expect(first.lines.at(-1)).toContain(`enter ${LABELS.keys.change}`)
+  expect(first.lines.at(-1)).toContain(`enter: ${LABELS.keys.change}`)
   await first.ui.press({ key: 'c1' }) // enter on the row under review
   await clock.settle()
   await first.ui.unmount()
   const open = await pane($)
   const row = open.lines.findIndex((l: string) => l.includes('--list prints every note'))
   expect(open.lines[row]?.trimEnd().endsWith(LABELS.review)).toBe(true) // nothing answered or changed yet
-  expect(open.lines[row + 2]).toBe(`     ${LABELS.inputHint}`.padEnd(70) + '│') // under the row and its question
+  expect(open.lines[row + 2]).toBe(`     ${LABELS.inputHint}`.padEnd(69) + '│') // under the row and its question
   expect((await open.ui.find({ key: INPUT }))?.props).toMatchObject({ placeholder: LABELS.inputHint, submitLabel: '', autoFocus: true, rows: 1, value: '' })
-  expect(open.lines.at(-1)).toBe(` enter ${LABELS.keys.confirm} · esc ${LABELS.keys.back}`)
+  expect(open.lines.at(-1)).toBe(` enter: ${LABELS.keys.confirm} · esc: ${LABELS.keys.back}`)
   expect(open.lines.filter((l: string) => /type|write/i.test(l))).toEqual([open.lines[row + 2]]) // the hint to write is only in the line
   expect((await open.ui.findAll({ type: 'Button' })).filter((b: any) => b.props.autoFocus)).toEqual([])
   expect((await open.ui.findAll({ type: 'Input' })).filter((i: any) => i.props.autoFocus)).toHaveLength(1)
@@ -1968,9 +1982,9 @@ test('enter on a row opens one line under it with the keyboard in it; enter with
   await open.ui.unmount()
   const typing = await pane($)
   expect(typing.lines[row]?.trimEnd().endsWith(LABELS.review)).toBe(true)
-  expect(typing.lines[row + 2]).toBe(`     start the numbers at 0`.padEnd(70) + '│')
+  expect(typing.lines[row + 2]).toBe(`     start the numbers at 0`.padEnd(69) + '│')
   expect((await typing.ui.find({ key: INPUT }))?.props).toMatchObject({ autoFocus: true, value: 'start the numbers at 0' })
-  expect(typing.lines.at(-1)).toBe(` enter ${LABELS.keys.send} · esc ${LABELS.keys.back}`)
+  expect(typing.lines.at(-1)).toBe(` enter: ${LABELS.keys.send} · esc: ${LABELS.keys.back}`)
   expect(await typing.ui.find({ key: 'key-y' })).toBeUndefined() // every key is their words while they type
   expect(seen.submitted).toEqual([]) // nothing sent until they press enter there
   await typing.ui.input({ key: INPUT, text: 'start the numbers at 0' })
@@ -2005,7 +2019,7 @@ test('enter in the empty line answers a row under review yes, as y does; spaces 
   await clock.settle()
   await typed_.ui.unmount()
   const spaces = await pane($)
-  expect(spaces.lines.at(-1)).toBe(` enter ${LABELS.keys.confirm} · esc ${LABELS.keys.back}`) // spaces alone are empty
+  expect(spaces.lines.at(-1)).toBe(` enter: ${LABELS.keys.confirm} · esc: ${LABELS.keys.back}`) // spaces alone are empty
   expect(seen.submitted).toEqual([])
   expect(seen.closed).toBe(0)
   await spaces.ui.input({ key: INPUT, text: '  ' }) // enter in the empty line
@@ -2118,7 +2132,7 @@ test('a change longer than its line is drawn whole above it inside the table: th
   expect(field).toMatchObject({ value: long, rows: 1 })
   const line = (await grown.ui.drawn()).children.find((c: any) => inputOf(c))
   expect(flat(line.children[1]).split('\n')).toHaveLength(1)
-  expect(line.children[0].props.width).toBe(70) // up to the table's rule, at the pane's 78 columns
+  expect(line.children[0].props.width).toBe(69) // up to the table's rule, at the pane's 78 columns
   const drawn = flat(await grown.ui.drawn())
   expect(drawn.replace(/[\s│]+/g, ' ')).toContain('of at most eighty characters please') // whole, above the field
   await grown.ui.unmount()
@@ -2171,7 +2185,7 @@ test('a plugin focus retry, or a focus with no element, leaves the line and its 
   await ring(undefined, 'person') // the ring did not move off the line
   const held = await pane($)
   expect((await held.ui.find({ key: INPUT }))?.props.value).toBe('keep this change')
-  expect(held.lines.at(-1)).toBe(` enter ${LABELS.keys.send} · esc ${LABELS.keys.back}`)
+  expect(held.lines.at(-1)).toBe(` enter: ${LABELS.keys.send} · esc: ${LABELS.keys.back}`)
   await held.ui.unmount()
 })
 
@@ -2327,7 +2341,7 @@ test('a line left open under a row as the keyboard leaves the pane closes, nothi
   await clock.settle()
   await first.ui.unmount()
   const open = await pane($)
-  expect(open.lines.at(-1)).toBe(` enter ${LABELS.keys.confirm} · esc ${LABELS.keys.back}`)
+  expect(open.lines.at(-1)).toBe(` enter: ${LABELS.keys.confirm} · esc: ${LABELS.keys.back}`)
   await open.ui.unmount()
   const sent = seen.submitted.length
   const asked = seen.focused.length
@@ -2335,7 +2349,7 @@ test('a line left open under a row as the keyboard leaves the pane closes, nothi
   await clock.advance(1000)
   const shut = await look($, { isFocused: false })
   expect(shut.lines.some((l: string) => l.includes(LABELS.inputHint))).toBe(false) // the line closed with nothing sent
-  expect(shut.lines.at(-1)).not.toBe(` enter ${LABELS.keys.confirm} · esc ${LABELS.keys.back}`)
+  expect(shut.lines.at(-1)).not.toBe(` enter: ${LABELS.keys.confirm} · esc: ${LABELS.keys.back}`)
   expect(seen.submitted).toHaveLength(sent)
   expect(seen.focused).toHaveLength(asked) // no keys asked back from where the person put them
 })

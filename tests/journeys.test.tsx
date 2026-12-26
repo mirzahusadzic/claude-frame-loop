@@ -3,6 +3,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import { LABELS } from '../hooks/band/labels'
 import { INPUT } from '../hooks/band/picker'
 import { GROUPS } from '../hooks/band/view'
+import { barLine, rowLines } from './drawn'
 import { JOURNEYS } from './journeys/records'
 
 // The band's half of each journey (tests/journey.py walks the hooks' half): the record of what the real command line
@@ -34,7 +35,7 @@ const keyOf = (verb: string, args: readonly string[], stdin: string | null | und
 const flat = (x: any): string => (typeof x === 'string' ? x
   : (x?.props?.hotkey ? `${x.props.hotkey}: ` : '') + (x.children ?? []).map(flat).join('') + (x.props?.label && !x.children?.length ? x.props.label : ''))
 const linesOf = (tree: any): string[] => (tree.children ?? []).flatMap((child: any) =>
-  child?.props?.flexWrap === 'wrap' ? [` ${flat(child)}`] : flat(child).split('\n'))
+  child?.props?.flexWrap === 'wrap' ? [barLine(child, flat) ?? ` ${flat(child)}`] : (rowLines(child, flat) ?? flat(child).split('\n')))
 // A text as a storyboard holds it: each line without the spaces at its end, and no blank line.
 const trimmed = (text: string) => text.split('\n').map(l => l.trimEnd()).filter(Boolean).join('\n')
 // What a storyboard's step says, as a pattern: word for word, a name in braces standing for any words. A command's

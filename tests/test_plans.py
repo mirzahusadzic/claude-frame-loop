@@ -42,7 +42,6 @@ SHOWN = (
     "revision",
     "beside",
     "filters",
-    "reviewer",
     "lenses",
     "ticked",
 )

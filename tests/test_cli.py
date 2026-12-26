@@ -434,7 +434,6 @@ class CheckTests(unittest.TestCase):
             "leaves",
             "lenses",
             "proposal",
-            "reviewer",
             "revision",
             "settled",
             "shown",

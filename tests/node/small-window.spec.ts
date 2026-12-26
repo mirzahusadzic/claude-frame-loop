@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { EMPTY, declineText, step } from '../../hooks/band/picker'
-import { fit, rowsOf, screen } from '../../hooks/band/view'
+import { fit, paneScreen, rowsOf, screen } from '../../hooks/band/view'
 import { PIECES_FILE, proposed, run } from './fixtures'
 
 type Raw = typeof PIECES_FILE & { items: any[]; holds: any[] }
@@ -17,19 +17,18 @@ test('the line being typed stays in view where its row, details open, is taller 
   const typing = run([{ type: 'group', to: 'work' }, { type: 'focus', stop: 'w2' }, { type: 'details' }, { type: 'press', stop: 'w2' },
     { type: 'typed', text: long }], run([proposed(PLAN, 'off')]).state).state.open!
   assert.equal(typing.changing, 'w2')
-  const sc = screen(typing, 50, 'notes', '', false, true)
-  const block = sc.lines.filter(l => l.stop === 'w2').length
+  const block = screen(typing, 50, 'notes', '', false, true).lines.filter(l => l.stop === 'w2').length
   let taller = 0
   for (let rows = 5; rows <= 30; rows++) {
     for (const top of [0, 7, 99]) {
-      const win = fit(sc, rows, top)
+      const win = fit(paneScreen(typing, 50, rows, 'notes', '', false, true), rows, top)
       assert.ok(win.lines.some(l => l.kind === 'input'), `the field is out of view in ${rows} rows from ${top}`)
       if (win.lines.filter(l => l.stop === 'w2').length < block) taller += 1
     }
   }
   assert.ok(taller > 0) // some of the windows were too small for the whole row
   const still = { ...typing, changing: '', typed: '' } // with no line open the row itself leads, as before
-  assert.equal(fit(screen(still, 50, 'notes', '', false, true), 6, 0).lines.find(l => l.stop === 'w2')?.kind, 'row')
+  assert.equal(fit(paneScreen(still, 50, 6, 'notes', '', false, true), 6, 0).lines.find(l => l.stop === 'w2')?.kind, 'row')
 })
 
 // Two questions in the same words, each of another row of the work.

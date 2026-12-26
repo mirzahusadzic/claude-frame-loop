@@ -1,5 +1,5 @@
 """What the person reads about who reviews: the report at a turn's end names the model they chose, and says why another
-answered in its place; and the picker and the bare command are given its name. The default is never told."""
+answered in its place; the picker is given who reviews each lens, and the bare command its name."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -78,6 +78,20 @@ class ReviewerToldTests(unittest.TestCase):
                 self.assertEqual(words.reviewer_offered(named), f"{model} · {costs}")
                 self.assertTrue(words.reviewer_set(named).endswith(f" · {costs}"))
 
+    def test_the_line_under_a_lens_names_the_model_and_who_gets_the_code_and_no_more(self):
+        cases = {
+            router.Named("openrouter/openai/gpt-6.3-astra", "medium"): "gpt-6.3-astra · code sent to OpenAI",
+            router.Named("openrouter/made-up/large"): "large · code sent to made-up",
+            router.Named("sonnet", "high"): "sonnet · code sent to Anthropic",
+            router.Named(
+                "a-road/large"
+            ): f"large · code sent to {CHOSEN}",  # the name gives a road of the router's alone
+            None: f"{words.REVIEWERS['session']} · code sent to Anthropic",
+        }
+        for named, said in cases.items():
+            with self.subTest(named=named):
+                self.assertEqual(words.lens_reviewer(named), said)
+
     def test_a_step_nobody_could_review_names_no_reviewer(self):
         shown = self.after(KEEPS, stand_in=[(401, {"error": {"code": "made_up"}})], claude=({"exit": 1}, {"exit": 1}))
         self.assertIn(words.REVIEW_SILENT, shown)
@@ -96,10 +110,11 @@ class ReviewerToldTests(unittest.TestCase):
             self.assertEqual(scene.by_hand("line", "s1")[1]["reviewer"], words.reviewer_offered(named))
         planned_ = planned(self)
         ident = max(int(path.stem) for path in (planned_.where / "proposals").glob("*.json"))
-        self.assertIsNone(planned_.by_hand("show", str(ident))[1]["reviewer"])
+        scope = planned_.by_hand("show", str(ident))[1]["lenses"][0]
+        self.assertEqual(scope["by"], "opus · code sent to Anthropic")  # in the tab Lenses, the default too
         machine.set_reviewer(planned_.where, NAMED)
-        said = planned_.by_hand("show", str(ident))[1]["reviewer"]
-        self.assertEqual(said, f"{MODEL} at high · code sent to made-up · billed to your router's account")
+        scope = planned_.by_hand("show", str(ident))[1]["lenses"][0]
+        self.assertEqual(scope["by"], f"{MODEL.rpartition('/')[2]} · code sent to made-up")
         self.assertNotIn(
             "reviewer", json.dumps(planned_.by_hand("show", str(ident))[1]["proposal"])
         )  # none of its bytes

@@ -38,7 +38,7 @@ const bar = (s: Offer) => settingsScreen(s).lines.find(l => l.tabs)?.text
 
 test('the pane has a tab for each lens, a mark on one with a reviewer of its own, and opens on Scope', () => {
   const s = opened()
-  assert.equal(bar(s), `${LABELS.cursor} 1: Scope    2: Security    3: Concurrency ${LABELS.own}    4: Failures ${LABELS.own}`)
+  assert.equal(bar(s), ` 1: Scope   2: Security   3: Concurrency ${LABELS.own}   4: Failures ${LABELS.own} `)
   assert.equal(nowOf(s), `reviewer · opus at medium · ${LABELS.here}`)
   assert.deepEqual(values(s, 'model'), ['opus', 'sonnet', 'session', ROUTED]) // Scope is never as Scope
 })
@@ -46,7 +46,7 @@ test('the pane has a tab for each lens, a mark on one with a reviewer of its own
 test('with no lens but Scope there is no bar of one, nor a digit for it', () => {
   const s = opened({ lenses: [lens('scope', null, 'this session’s own model')] })
   assert.equal(bar(s), undefined)
-  assert.equal(lineAt(s, 'keys'), 'tab next · enter change · esc close')
+  assert.equal(lineAt(s, 'keys'), 'tab: next · enter: change · esc: close')
 })
 
 test('a lens picked shows who reviews it, and may go back to Scope', () => {
@@ -54,7 +54,7 @@ test('a lens picked shows who reviews it, and may go back to Scope', () => {
   assert.equal(nowOf(s), nowOf(opened())) // the plan's rows still
   assert.deepEqual([on(s, 'model'), rowAt(s, 'effort'), lineAt(s, 'costs')], ['scope', undefined, 'Reviewed together with Scope, in one call']) // it thinks as Scope's does
   assert.deepEqual(texts(s, 'model')[0], 'same as Scope')
-  assert.ok(bar(s)?.includes(`${LABELS.cursor} 2: Security`))
+  assert.deepEqual(settingsScreen(s).lines.find(l => l.tabs)?.tabs?.filter(t => t.lit).map(t => t.name), ['security'])
   assert.deepEqual(saves(picked(picked(opened(), { of: 'concurrency' }), { model: 'scope' })), [{ of: 'concurrency', to: 'scope' }])
   assert.equal(picked(s, { of: 'taste' }), s)
 })
@@ -81,11 +81,11 @@ test('a reviewer no longer offered stays as it is and leaves the others to pick'
   assert.deepEqual(saves(picked(at, { model: 'opus' })), [{ of: 'concurrency', to: 'opus' }])
 })
 
-const BY = `${ROUTED} at high · code sent to made-up · billed to your router’s account`
+const BY = `${ROUTED} at high · code sent to made-up`
 const LENSES: Lens[] = [
   { name: 'scope', asks: 'Reviews each change against the plan you approved', on: true },
-  { name: 'security', asks: 'Looks for unauthorized access and exposed secrets or personal data', on: true, by: BY },
-  { name: 'failures', asks: 'Looks for data loss caused by errors, interruptions or upgrades', on: false, by: BY },
+  { name: 'security', asks: 'Looks for unauthorized access and exposed secrets or personal data', on: true, by: BY, who: ROUTED, apart: true },
+  { name: 'failures', asks: 'Looks for data loss caused by errors, interruptions or upgrades', on: false, by: BY, who: ROUTED, apart: true },
 ]
 const tab = (lenses: Lens[], raw = QUIET_FILE) => {
   const o = run([{ ...proposed(raw), lenses } as never, { type: 'group', to: 'lenses' }]).state.open!
@@ -94,11 +94,11 @@ const tab = (lenses: Lens[], raw = QUIET_FILE) => {
 
 test('the picker names who reviews a lens of its own, and counts the calls as they are ticked', () => {
   const lines = tab(LENSES)
-  const at = lines.findIndex(l => l.includes('Security'))
-  assert.ok(lines.slice(at + 1, at + 3).join(' ').includes(`${LABELS.reviewer} · ${BY}`), lines.join('\n'))
+  const at = lines.findIndex(l => l.includes('] Security'))
+  assert.ok(lines.slice(at + 1, at + 3).join(' ').includes(BY), lines.join('\n'))
   assert.ok(lines.includes('2 model calls for each finished step'), lines.join('\n'))
   const calls = (...on: [boolean, string?][]) =>
-    callsOf({ lenses: on.map(([on_, by], n) => ({ name: `${n}`, asks: '', on: on_, ...(by ? { by } : {}) })) } as never)
+    callsOf({ lenses: on.map(([on_, who], n) => ({ name: `${n}`, asks: '', on: on_, ...(who ? { who, apart: true } : {}) })) } as never)
   assert.equal(calls([true], [true], [false, 'a']), 1) // as Scope, in its call
   assert.equal(calls([true], [true, 'a'], [true, 'a']), 2) // one reviewer, one call
   assert.equal(calls([true], [true, 'a'], [true, 'b']), 3)

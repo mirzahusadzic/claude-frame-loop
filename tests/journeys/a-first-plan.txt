@@ -1,5 +1,6 @@
 # A first plan, as the tool shows it today: the check turned on, a request laid out and proposed, approved,
 # worked, and read at its piece's done.
+# In the bar of tabs, brackets stand for the background the tab shown is drawn on. Blank lines are left out.
 # shows: PLAN_ROW
 
 you type      /frame-loop on
@@ -8,14 +9,13 @@ you see       frame-loop: check on
 you type      Notes are listed in the order they came.
 the session   lays the request out
 the session   proposes its plan
-you see        frame-loop · pick · shop
-                 1: Decide  ❯ 2: Work 1    3: Checks 1    4: Lenses 1
-               I'd build                                                              │ Check
-               ───────────────────────────────────────────────────────────────────────┼───────
-                 1  Notes are listed in the order they came.                          │
-                      The list keeps the order notes came in.                         │
+you see        frame-loop · shop                                               lenses · Scope
+                1: Decide  [2: Work 1]  3: Checks 1   4: Lenses 1
+               I'd build                                                             │ Check
+                 1  Notes are listed in the order they came.                         │
+                      The list keeps the order notes came in.                        │
                ❯ OK, build it
-               o: build · enter build · 1–4 tabs · h: help · esc close
+               o: build · enter: build · 1–4: tabs · h: help · esc: close
 
 you press     o
 you see       I approved the plan: 1 task and 1 command.

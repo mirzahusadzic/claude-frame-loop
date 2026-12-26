@@ -144,7 +144,7 @@ test('it opens at the page of what is picked, goes on from the last to the first
 test('a short pane keeps the row of the open list and gives the list the rest; a tall one keeps all above it', () => {
   const s = pressed(failures(), { list: 'limits' })
   const short = settingsScreen(s, 100, 10).lines.map(l => l.key)
-  assert.deepEqual(short.slice(0, 2), ['tabs', 'limits']) // and the tabs, whose digits act in every state
+  assert.deepEqual(short.slice(0, 3), ['tabs', 'name', 'limits']) // and the tabs, whose digits act in every state, and whose list it is
   assert.ok(settingsScreen(s, 100, 60).lines.some(l => l.key === 'model'))
 })
 

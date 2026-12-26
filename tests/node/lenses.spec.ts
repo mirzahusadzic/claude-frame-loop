@@ -61,7 +61,7 @@ test('Scope comes off once another lens is ticked, and the last tick stays with 
 test('a lens takes no yes, no no and no words, and never keeps OK waiting', () => {
   const at = tab([down])
   assert.equal(run([{ type: 'no' }, { type: 'yes' }, { type: 'details' }], at).state.open!.declined ?? undefined, undefined)
-  assert.equal(footerText(screen(at.open!, 100, '/home/a/shop', '', false, true).foot).startsWith(`${LABELS.keys.space} ${LABELS.keys.tick}`), true)
+  assert.equal(footerText(screen(at.open!, 100, '/home/a/shop', '', false, true).foot).startsWith(`${LABELS.keys.space}: ${LABELS.keys.tick}`), true)
   assert.ok(stopsOf(at.open!).includes('ok')) // nothing asked, so OK stands under the lenses too
   assert.ok(!stopsOf(tab([], PIECES_FILE).open!).includes('ok')) // its questions stand first
   assert.deepEqual(groupRows(at.open!, 'decide').map(r => r.lens).filter(Boolean), [])

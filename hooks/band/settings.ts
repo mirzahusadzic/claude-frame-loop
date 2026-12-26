@@ -6,7 +6,7 @@ import { cells, padTo } from './cells'
 import { list, obj, parsed, str, type Ran } from './frameloop'
 import { forms, LABELS } from './labels'
 import { answered } from './line'
-import { nameOf, shown, wrap } from './view'
+import { barRows, keyText, nameOf, shown, wrap } from './view'
 import { keyOf } from './waits'
 
 export const SESSION = 'session' // the session's own model, as the verb takes it
@@ -32,7 +32,7 @@ export const UNASKED: Offer = { router: '', at: '', thinks: '', same: NOBODY, of
 export type Group = { head: string; rows: { key: string; lead?: string; text: string; on: boolean; to: Pick }[] }
 export type Row = { key: string; label: string; value: string; groups: Group[] }
 export type Tab = { name: string; hotkey: string; label: string; lit: boolean }
-export type Line = { key: string; text: string; indent?: number; tone?: 'dim' | 'warning'; to?: Press; tabs?: Tab[] }
+export type Line = { key: string; text: string; indent?: number; tone?: 'dim' | 'warning' | 'bold'; to?: Press; tabs?: Tab[]; keys?: string[][] }
 
 // A line of its own as the pane begins it, with a capital.
 const begun = (said: string): string => nameOf({ name: said })
@@ -287,17 +287,16 @@ const listIn = (s: Offer, list: Listed, width: number, room: number, after: Line
   return [...pages[at]!, { key: 'more', text: said, indent: list.indent + 2, to: { page: (at + 1) % pages.length } }]
 }
 
-// The bar of tabs, first in every state, as a digit acts only while its tab is drawn: broken between two tabs where the
-// pane is narrow, as the host breaks it.
+// A line that can be pressed as the pane draws it, each of its rows `width` cells wide with its room at the left in it,
+// so the background of the one the ring is on runs from edge to edge, as in the picker.
+export const across = (l: Line, width: number): string[] =>
+  l.text.split('\n').map(x => ' '.repeat(l.indent ?? 0) + x).map(x => x + padTo(x, width))
+
+// The bar of tabs, first in every state, as a digit acts only while its tab is drawn: the picker's own bar, the tab
+// shown, by its `lit`, on the same background there and with no mark before it.
 const barOf = (s: Offer, width: number): Line => {
   const tabs = tabsOf(s)
-  const lines = ['']
-  for (const [n, t] of tabs.entries()) {
-    const said = `${n ? '  ' : ''}${t.lit ? LABELS.cursor : ' '} ${t.hotkey}: ${t.label}`
-    if (n && cells(lines.at(-1)! + said) > width - 1) lines.push(said)
-    else lines.push(lines.pop()! + said)
-  }
-  return { key: 'tabs', text: lines.join('\n'), tabs }
+  return { key: 'tabs', text: barRows(tabs.map(t => `${t.hotkey}: ${t.label}`), width - 1).join('\n'), tabs }
 }
 // Who reviews the plan's rows now, which is so until Save, as the command that opens the pane answers it; then each
 // reviewer they saved that is not written yet, with what it waits for.
@@ -323,16 +322,18 @@ export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity, focu
   const text = (key: string, said: string, tone?: Line['tone'], indent = COLUMN): Line[] => (said ? [{ key, text: said, indent, tone }] : [])
   const tabs = tabsOf(s).length
   const bar = tabs > 1 ? [barOf(s, width)] : [] // no bar of one
+  const name = tabs > 1 ? text('name', nameOf({ name: mine?.name ?? s.recipe }), 'bold') : []
   const asks = text('asks', begun(mine?.asks ?? ''), 'dim')
   const router = text('router', begun(s.router), 'warning')
   const digits = tabs > 1 ? [[groups.replace('{n}', `${tabs}`), groupsMeans]] : []
-  const acts = [...digits, [tab, next], [enter, change], [esc, close]].map(key => key.join(' ')).join(' · ')
-  const keys = text('keys', focused ? acts : LABELS.takeKeys, 'dim', 0)
+  // the keys that act, each written and drawn as the picker's are
+  const acts = [...digits, [tab, next], [enter, change], [esc, close]]
+  const keys = text('keys', focused ? acts.map(([key, means]) => keyText(key!, means!)).join(' · ') : LABELS.takeKeys, 'dim', 0).map(l => (focused ? { ...l, keys: acts } : l))
   const changed = saves(s).length
   const save: Line[] = [...text('refused', begun(answered(s.refused)), 'warning'),
     ...(changed ? [{ key: 'save', text: forms(LABELS.save)[changed === 1 ? 0 : 1].replace('{n}', `${changed}`), indent: COLUMN, to: { save: true as const } }] : [])]
   const laid = (...parts: Line[][]): Line[] | undefined => {
-    const apart = parts.filter(part => part.length).flatMap((part, n) => [...(n ? [{ key: `blank-${n}`, text: ' ' }] : []), ...part])
+    const apart = parts.filter(part => part.length).flatMap((part, n) => [...(n || bar.length ? [{ key: `blank-${n}`, text: ' ' }] : []), ...part]) // one above the tabs too
     return [apart, parts.flat()].find(lines => tall(lines, width) <= rows)
   }
   const paged = (above: Line[], list: Listed, below: Line[], after: Line[] = []) =>
@@ -344,18 +345,18 @@ export const settingsScreen = (s: Offer, width = Infinity, rows = Infinity, focu
   if (!mine) {
     const list = { groups: recipesOf(s), indent: COLUMN - 2 } // the mark of the one picked stands before the column
     const who = s.lenses.map((l): Line => ({ key: `who-${l.name}`, ...hung(column(nameOf(l), namesOf(s)), whoOf(s, l), width, COLUMN) }))
-    const lines = laid(bar, router, pagesOf(list, width, Infinity)[0]!, who, save, keys) ?? paged([...bar, ...router], list, [...save, ...keys], who)
+    const lines = laid(bar, router, [...name, ...pagesOf(list, width, Infinity)[0]!], who, save, keys) ?? paged([...bar, ...router, ...name], list, [...save, ...keys], who)
     return { rows: has, first: firstOf(list, lines), lines }
   }
   if (open) {
     const above = has.slice(0, has.indexOf(open) + 1).map(lineOf)
     const list = { groups: open.groups, indent: COLUMN + LIST_IN }
-    const lines = laid(bar, asks, router, [...above, ...pagesOf(list, width, Infinity)[0]!], keys) ?? paged([...bar, lineOf(open)], list, keys)
+    const lines = laid(bar, [...name, ...asks], router, [...above, ...pagesOf(list, width, Infinity)[0]!], keys) ?? paged([...bar, ...name, lineOf(open)], list, keys)
     return { rows: has, first: firstOf(list, lines), lines }
   }
   const waits = text('waits', begun(reasonOf(mine)))
   const under = [has.map(lineOf), text('costs', begun(offered(s, mine.model)?.costs ?? ''), 'dim'), waits, save, keys]
-  return { rows: has, first: has.some(r => r.key === s.row) ? s.row : 'model', lines: laid(bar, asks, router, ...under) ?? [...bar, ...router, ...under.flat()] }
+  return { rows: has, first: has.some(r => r.key === s.row) ? s.row : 'model', lines: laid(bar, [...name, ...asks], router, ...under) ?? laid(bar, name, router, ...under) ?? [...bar, ...router, ...under.flat()] }
 }
 // The most rows the pane takes in a width, whichever of its tabs is shown and whichever list is open.
 export const settingsRows = (s: Offer, width: number): number => {

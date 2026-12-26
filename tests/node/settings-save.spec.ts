@@ -113,6 +113,6 @@ test('a short pane gives up its blank lines, then goes on by pages, and leaves n
     }
     assert.deepEqual(seen, ['recipe-plain', 'recipe-apart', 'recipe-lacks', 'who-scope', 'who-security', 'who-failures'], `${width}x${rows}`)
   }
-  for (const rows of [60, 9, 8, 5]) assert.deepEqual([keys(rows)[0], ...keys(rows).filter(key => !key.startsWith('blank-')).slice(-2)], ['tabs', 'save', 'keys'])
+  for (const rows of [60, 9, 8, 5]) assert.deepEqual([0, -2, -1].map(n => keys(rows).filter(key => !key.startsWith('blank-')).at(n)), ['tabs', 'save', 'keys'])
   assert.ok(!lines(s, 60, settingsRows(s, 60)).some(l => l.key === 'more'))
 })

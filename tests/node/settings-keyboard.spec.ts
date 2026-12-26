@@ -20,8 +20,8 @@ const last = (s: Offer, focused: boolean, width = 100, rows = 60) => settingsScr
 const states = (): Offer[] => [opened(), pressed(opened(), { list: 'model' }), pressed(opened(), { of: 'recipes' }), pressed(pressed(opened(), { of: 'recipes' }), { recipe: 'plain' })]
 
 test('with the keyboard the last line names each key that acts, the digits as tabs', () => {
-  for (const s of states()) assert.equal(last(s, true).text, '1–3 tabs · tab next · enter change · esc close')
-  assert.equal(last(opened([]), true).text, 'tab next · enter change · esc close') // one tab: no digit acts
+  for (const s of states()) assert.equal(last(s, true).text, '1–3: tabs · tab: next · enter: change · esc: close')
+  assert.equal(last(opened([]), true).text, 'tab: next · enter: change · esc: close') // one tab: no digit acts
 })
 
 test('without it the line says how to reach the pane, and names no key that would do nothing', () => {

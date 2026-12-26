@@ -69,18 +69,19 @@ class WhoTests(Shown):
     def test_who_is_asked_once_is_named_with_what_goes_to_them_and_what_goes_with_the_documents(self):
         said = self.lens(self.show(self.scene(once=True), draft(STEP)))
         self.assertEqual((said["once"], said["who"]), (True, f"{MODEL} high"))
-        who = words.reviewer(NAMED, None, lens.Terms(once=True))
-        self.assertEqual(said["by"], f"{who} · {words.reviewer_costs(NAMED)}")
+        self.assertEqual(said["by"], "large · once per step · code sent to made-up")
+        self.assertEqual(said["more"], [f"{MODEL} at high", "billed to your router's account"])
         self.assertIn("code and documents sent to ", said["papers"])
         self.assertEqual(said["papers"].replace("code and documents", "code"), said["by"])
 
     def test_one_that_goes_with_the_rows_is_told_apart_from_nobody_who_reviews_them(self):
         said = self.show(self.scene(once=True), draft(STEP))
         rows, other = self.lens(said, SCOPE), self.lens(said, SECOND)
-        self.assertEqual(
-            (rows["who"], rows["once"], rows["by"], rows["papers"]), (" ".join(router.DEFAULT), False, None, None)
-        )
-        self.assertEqual((other["who"], other["by"]), (rows["who"], None))
+        self.assertEqual((rows["who"], rows["once"], rows["apart"]), (" ".join(router.DEFAULT), False, False))
+        self.assertEqual((rows["by"], rows["papers"]), ("opus · code sent to Anthropic",) * 2)  # never documents
+        self.assertEqual((other["who"], other["by"], other["apart"]), (rows["who"], "same as Scope", False))
+        self.assertEqual(other["papers"], "same as Scope · code and documents sent to Anthropic")
+        self.assertTrue(self.lens(said)["apart"])
 
 
 class CostTests(Shown):
@@ -89,22 +90,24 @@ class CostTests(Shown):
         said = self.lens(self.show(self.scene(once=True, reads=16_000, writes=8_000, usd=2), draft(STEP)))
         most = (16_000 * limits.BYTES_A_TOKEN * PRICE["cacheWrite"] + 8_000 * PRICE["output"]) / limits.PICO
         self.assertAlmostEqual(most, 0.176)
-        self.assertIn(" · up to $0.18 per call · ", said["by"])
+        self.assertTrue(said["more"][1].endswith(" · up to $0.18 per call"), said["more"])
+        self.assertNotIn("$", said["by"])
 
     def test_with_no_price_or_no_limit_of_what_it_reads_none_is_told(self):
         for prices, terms in ((None, {"reads": 16_000}), ([priced(MODEL, PRICE)], {"usd": 2})):
             with self.subTest(terms=terms):
                 Router(self, prices=prices)
-                self.assertNotIn(" per call", self.lens(self.show(self.scene(once=True, **terms), draft(STEP)))["by"])
+                said = self.lens(self.show(self.scene(once=True, **terms), draft(STEP)))
+                self.assertNotIn(" per call", " ".join(said["more"]))
 
     def test_a_plan_laid_out_again_tells_what_is_left_of_its_money(self):
         scene = self.scene(once=True, usd=2)
         plan = self.approve(scene, draft(STEP))
         again = draft(STEP, reason={"words": "Not so.", "about": TASK})
-        self.assertNotIn(" left", self.lens(self.show(scene, again))["by"])  # none of it is spent
+        self.assertNotIn(" left", " ".join(self.lens(self.show(scene, again))["more"]))  # none of it is spent
         call = once.Attempt(plan, "made-up", KEEPS, *NAMED[:2], (FIRST,), "", "", True, limits.PICO // 2)
         once.begin(scene.where, call, 1.0, {plan})
-        self.assertIn(" · $1.50 left · ", self.lens(self.show(scene, again))["by"])
+        self.assertTrue(self.lens(self.show(scene, again))["more"][1].endswith(" · $1.50 left"))
 
 
 class PlanTests(Shown):

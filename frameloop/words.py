@@ -2553,12 +2553,29 @@ def reviewer_offered(named, terms=None) -> str:
     return SEP.join([reviewer(named, None, terms), reviewer_costs(named)])
 
 
-def reviewer_asked(named, terms, papers: bool, most: Optional[float], left: Optional[float]) -> str:
-    """A lens's own reviewer as the picker names them before a plan is approved: as they are offered, with what is sent
-    to them, the most one call can cost and what is left of their money for the plan, where either is known."""
-    more = [] if most is None else [LIMITS["call"].format(usd=dollars(most))]
-    more += [] if left is None else [LIMITS["rest"].format(left=dollars(max(left, 0), down=True))]
-    return SEP.join([reviewer(named, None, terms), *more, reviewer_costs(named, papers)])
+def lens_reviewer(named, terms=None, papers: bool = False) -> str:
+    """Who reviews a lens as the picker names them under it: the model by the last of its name, that it is asked once a
+    step where it is, by its `terms`, and who gets the code, with `papers` the documents too. The rest of it stands
+    under its details (`lens_details`)."""
+    who = named.model.rpartition("/")[2] if named else REVIEWERS["session"]
+    once = [REVIEWERS["once"]] if terms and terms.once else []
+    return SEP.join([who, *once, reviewer_costs(named, papers).split(SEP)[0]])
+
+
+def lens_alike(named, papers: bool = False) -> str:
+    """A lens reviewed in the call of the rows, by whoever reviews those: that it is, and with `papers` who gets the
+    documents too, as Scope's own line names the code alone."""
+    return SEP.join([REVIEWERS["scope"], *([reviewer_costs(named, True).split(SEP)[0]] if papers else [])])
+
+
+def lens_details(named, terms=None, most: Optional[float] = None, left: Optional[float] = None) -> list[str]:
+    """What the picker leaves to the details of a lens, a line each: its reviewer's whole name and how hard it thinks;
+    what it may use, the most one call can cost and what is left of its money for the plan, where there is any; and who
+    is billed."""
+    held = terms_said(terms._replace(once=False)) if terms else []
+    held += [] if most is None else [LIMITS["call"].format(usd=dollars(most))]
+    held += [] if left is None else [LIMITS["rest"].format(left=dollars(max(left, 0), down=True))]
+    return [reviewer(named), *([SEP.join(held)] if held else []), reviewer_costs(named).split(SEP)[1]]
 
 
 def reviewer_costs(named, papers: bool = False) -> str:

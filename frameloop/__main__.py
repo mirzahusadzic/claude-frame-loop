@@ -738,7 +738,6 @@ def show(ref: str) -> int:
             "revision": proposal.revision(project, held[0]),
             "beside": _open_now(project, held[0]),
             "filters": _filters_to_ask(project, where, held[0]),
-            "reviewer": _reviewer_told(where),
             "lenses": _lenses_told(where, held[0]),
             "ticked": _ticked_told(project, where, held[0]),
         },
@@ -747,7 +746,7 @@ def show(ref: str) -> int:
 
 
 def _reviewer_told(where: Path) -> Optional[str]:
-    """Who reviews, who gets the code and who is billed, for the picker and the bare command to tell: None for the
+    """Who reviews, who gets the code and who is billed, for the bare command to tell: None for the
     default, which the person never chose."""
     named = machine.reviewer(where)
     return None if named == router.DEFAULT else words.reviewer_offered(named)
@@ -808,9 +807,10 @@ def _lensed(held: dict) -> bool:
 
 def _lenses_told(where: Path, held: dict) -> list[dict]:
     """Each lens the picker offers with a plan, by its name, with the question it asks, whether it is ticked, and who
-    reviews it: `who`, one word that tells reviewers apart, `once` where they are asked once a step, and `by`, who gets
-    the code where that is a call more, None for one that goes with the rows, with `papers`, the same where the
-    documents go too. Last the tick that lets them read documents, with what that is worth."""
+    reviews it: `by`, their name and who gets the code, `papers`, the same where the documents go too, and `more`, a
+    line each, what stands under its details; `who`, one word that tells reviewers apart, `once` where they are asked
+    once a step, and `apart` where that is a call more than the one the rows go in. Last the tick that lets them read
+    documents, with what that is worth."""
     if not _lensed(held):
         return []
     who, asked = machine.arranged(where)
@@ -818,28 +818,37 @@ def _lenses_told(where: Path, held: dict) -> list[dict]:
     offered = []
     for name in (lens.SCOPE, *lens.OFFERED):
         named, terms = own.get(name, lens.Own(who[router.ROLE]))
-        said = (
-            [_asked_of(where, held, name, own[name], papers) for papers in (False, True)] if name in own else [None] * 2
+        alike = name not in own and name != lens.SCOPE
+        by = [
+            words.lens_alike(named, papers) if alike else words.lens_reviewer(named, terms, papers)
+            for papers in (False, name != lens.SCOPE)  # the rows are never read with documents
+        ]
+        rest = (
+            [words.REVIEWERS["alone"]] if alike else words.lens_details(named, terms, *_money(where, held, name, own))
         )
         offered.append(
             {
                 "name": name,
                 "asks": words.LENS_ASKS[name],
                 "on": name in on,
-                "by": said[0],
-                "papers": said[1],
+                "by": by[0],
+                "papers": by[1],
+                "more": rest,
                 "who": " ".join(filter(None, named or ())),
                 "once": terms.once,
+                "apart": name in own,
             }
         )
     papers = {"asks": words.LENS_ASKS[lens.DOCUMENTS], "on": lens.DOCUMENTS in on, "note": words.PAPERS["note"]}
     return [*offered, {"name": lens.DOCUMENTS, **papers}]
 
 
-def _asked_of(where: Path, held: dict, name: str, own: lens.Own, papers: bool) -> str:
-    """A lens's own reviewer as the picker names them, with the most a call can cost where the router's price and the
-    person's limits bound it, and what is left of their money for a plan that spent some of it."""
-    named, terms = own
+def _money(where: Path, held: dict, name: str, own: dict) -> tuple:
+    """The most a call of a lens's own reviewer can cost, where the router's price and the person's limits bound it, and
+    what is left of their money for a plan that spent some of it; None for either there is not."""
+    if name not in own:
+        return None, None
+    named, terms = own[name]
     price = router.prices(machine.home_of(where)).get(named.model) if named and named.routed and terms.reads else None
     most, left = limits.ahead(terms, named, price), None
     if terms.usd is not None and held.get("plan"):
@@ -850,7 +859,7 @@ def _asked_of(where: Path, held: dict, name: str, own: lens.Own, papers: bool) -
                 once.kept(where, every=True), once.Attempt(held["plan"], "", "", *by, (name,), "", ""), whole
             )
             left = rest / limits.PICO if rest != whole else None
-    return words.reviewer_asked(named, terms, papers, None if most is None else most / limits.PICO, left)
+    return None if most is None else most / limits.PICO, left
 
 
 def _ticked_told(project: Path, where: Path, held: dict) -> dict:

@@ -50,10 +50,10 @@ test('whatever a tab holds starts in the column of the recipes\' names', () => {
       assert.equal(wordsAt(rowsShown(l, width)[0]!), COLUMN, `${named}: ${l.key}`)
     }
   }
-  for (const key of ['asks', 'router', 'model', 'effort', 'often', 'limits', 'costs', 'refused', 'save', 'recipe', 'who']) assert.ok(seen.has(key), key)
+  for (const key of ['name', 'asks', 'router', 'model', 'effort', 'often', 'limits', 'costs', 'refused', 'save', 'recipe', 'who']) assert.ok(seen.has(key), key)
 })
 // Whether a line is of the list that is open under a row.
-const offeredIn = (s: Offer, l: Line) => !!s.list && !['asks', 'router', 'refused', 'save'].includes(l.key) && !settingsScreen(s).rows.some(r => r.key === l.key)
+const offeredIn = (s: Offer, l: Line) => !!s.list && !['name', 'asks', 'router', 'refused', 'save'].includes(l.key) && !settingsScreen(s).rows.some(r => r.key === l.key)
 
 test('a list that opens stands two cells further in than its row, the heads over what they are of', () => {
   let heads = 0
@@ -89,7 +89,8 @@ test('what wraps goes on in the column it began in, and nothing runs past the pa
 })
 
 test('the bar and the keys frame the pane, further out than what stands between them', () => {
-  for (const { named, lines } of states()) {
+  for (const { named, lines: all } of states()) {
+    const lines = all.filter(l => l.text.trim())
     assert.deepEqual([lines[0]!.key, lines.at(-1)!.key], ['tabs', 'keys'], named)
     for (const l of [lines[0]!, lines.at(-1)!]) assert.equal(l.indent ?? 0, 0, named)
   }

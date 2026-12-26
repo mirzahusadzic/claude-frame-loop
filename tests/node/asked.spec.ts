@@ -28,7 +28,7 @@ const leaving = (rows: string[], over: Partial<Open> = {}): Open => ({ ...opened
 
 test('every row a plan leaves out is asked in one question, the first four under it and all of them under d', () => {
   const o = leaving(SEVEN)
-  assert.deepEqual(rowsOf(o).filter(r => r.status === 'Review').map(r => r.text), ['Left out: 7 rows you approved. OK?'])
+  assert.deepEqual(rowsOf(o).filter(r => r.status === 'Review').map(r => r.text), ['7 rows you approved. OK?'])
   const said = drawn(o)
   for (const each of SEVEN.slice(0, 4)) assert.ok(said.some(line => line.includes(each)), each)
   for (const each of SEVEN.slice(4)) assert.ok(!said.some(line => line.includes(each)), each)
@@ -38,9 +38,9 @@ test('every row a plan leaves out is asked in one question, the first four under
 })
 
 test('one row left out is asked in its own words, and four or fewer stand under their question whole', () => {
-  assert.deepEqual(rowsOf(leaving(SEVEN.slice(0, 1))).filter(r => r.leave).map(r => [r.text, r.notes, r.details]), [[`Left out: ${SEVEN[0]} OK?`, [], []]])
+  assert.deepEqual(rowsOf(leaving(SEVEN.slice(0, 1))).filter(r => r.leave).map(r => [r.text, r.notes, r.details]), [[`${SEVEN[0]} OK?`, [], []]])
   const [four] = rowsOf(leaving(SEVEN.slice(0, 4))).filter(r => r.leave)
-  assert.deepEqual([four!.text, four!.notes, four!.details], ['Left out: 4 rows you approved. OK?', SEVEN.slice(0, 4), []])
+  assert.deepEqual([four!.text, four!.notes, four!.details], ['4 rows you approved. OK?', SEVEN.slice(0, 4), []])
 })
 
 test('one yes answers for every row left out, and the session is told each of them', () => {
@@ -70,7 +70,7 @@ test('a plan past two open ones is one question, the open plans under d, and a y
   assert.ok(!drawn(o).some(line => line.includes(OPEN[0]!)))
   const whole = drawn({ ...o, details: 'b0' })
   for (const each of OPEN) assert.ok(whole.some(line => line.includes(each)), each)
-  assert.ok(whole.findIndex(line => line.includes(LABELS.decideTakes)) < whole.findIndex(line => line.includes('2 plans are open')))
+  assert.ok(whole.findIndex(line => line.includes(LABELS.decideAsks)) < whole.findIndex(line => line.includes('2 plans are open')))
   assert.equal(isOffered(o), false)
   const yes = at(o, { type: 'yes' })
   assert.equal(isOffered(yes), true)

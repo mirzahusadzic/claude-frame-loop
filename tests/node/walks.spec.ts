@@ -28,7 +28,7 @@ const legacyRowsOf = (o: Open): RowView[] => {
   const said = (part: Item['parts'][number]): string =>
     part.kind === 'question' ? shown(part.ask)
       : part.kind === 'open' ? `${LABELS.staysOpen}${withAsk(shown(part.words), LABELS.isOk)}`
-        : part.kind === 'risk' ? `${LABELS.risk}${withAsk(shown(part.words), LABELS.isOk)}`
+        : part.kind === 'risk' ? withAsk(shown(part.words), LABELS.isOk)
         : `${LABELS.extra}${withAsk(shown(part.words), LABELS.keepIt)}`
   const lids = new Set(p.items.filter(it => it.owner === 'parts').map(it => it.lid))
   const questions = pieces.flatMap(e => e.it.parts.flatMap((part, j) => (part.ask
@@ -74,7 +74,7 @@ const legacyRowsOf = (o: Open): RowView[] => {
   p.found.forEach((f, i) => {
     if (f.declared && !f.rested) rows.push({ ...row(`y${i}`, `${LABELS.yourWords}${shown(f.words)}`, [LABELS.noTask], []), later: shown(f.words) })
   })
-  for (const said of o.leaves ?? []) rows.push({ ...row('l0', `${LABELS.leftOut}${withAsk(shown(said), LABELS.isOk)}`, [], [], true), leave: [said] })
+  for (const said of o.leaves ?? []) rows.push({ ...row('l0', withAsk(shown(said), LABELS.isOk), [], [], true), leave: [said] })
   return rows
 }
 

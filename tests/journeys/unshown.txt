@@ -433,22 +433,22 @@ REVIEW_INSTRUCTION · unassigned
 LENS_LOOK · test_lens_request.LensRequestTests
 LENS_BESIDE · test_lens_request.LensRequestTests
 LENS_ALONE · test_lens_request.LensRequestTests
+pick · band.test.tsx › the tool call keeps the proposal and opens the picker in its pane with the keys asked for, its rows at once
+lenses ·  · picker-header.spec.ts › the header is one line: the project at its left, the lenses that are on at its right, by their names
 check on from next prompt · view.spec.ts › switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt
-task{s} · unassigned
-command{s} · unassigned
-New · view.spec.ts › the title counts what a revision adds, revises and carries, and a fresh plan counts none
-Revised · view.spec.ts › the title counts what a revision adds, revises and carries, and a fresh plan counts none
-Carried · view.spec.ts › the title counts what a revision adds, revises and carries, and a fresh plan counts none
-and · view.spec.ts › the title counts what a revision adds, revises and carries, and a fresh plan counts none
-Kept · view.spec.ts › a revised check shows what it replaces, and a check the revision keeps as it was says Kept
+task{s} · picker-sections.spec.ts › what a plan adds and keeps stands with what it revises, and under the heading where it has no room beside it
+command{s} · picker-sections.spec.ts › what a plan adds and keeps stands with what it revises, and under the heading where it has no room beside it
+revised · picker-sections.spec.ts › why it is back is a heading, what was revised at its right and the reason under it, in quieter words
+kept · picker-sections.spec.ts › what a plan adds and keeps stands with what it revises, and under the heading where it has no room beside it
+and · picker-sections.spec.ts › what a plan adds and keeps stands with what it revises, and under the heading where it has no room beside it
 Replaces  · view.spec.ts › a revised check shows what it replaces, and a check the revision keeps as it was says Kept
-ctrl+x tab to answer: · band.test.tsx › the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s
+ctrl+x tab, then · band.test.tsx › without the keyboard the pane says what a line typed at the prompt sends, and the hint goes as it closes
 What do you want to change? · band.test.tsx › the last line is always there: without the keyboard it says how to give it, with it the keys, the hotkeys the host’s
 enter sends it as your change to the whole proposal · band.test.tsx › without the keyboard the pane says what a line typed at the prompt sends, and the hint goes as it closes
 enter to confirm · or write your change here · band.test.tsx › a line left open under a row as the keyboard leaves the pane closes, nothing sent, and asks no keys back
 more · band.test.tsx › page down and page up move the cursor a page of the list, the window with it, the header and the bar staying
-Asked again because:  · view.spec.ts › a plan laid out again for a mismatch says what brought it back
-Approved elsewhere:  · view.spec.ts › a take-on asks nothing of an extra the other tool kept, and is headed by its own lead
+Why it is back · picker-sections.spec.ts › why it is back is a heading, what was revised at its right and the reason under it, in quieter words
+Approved elsewhere · view.spec.ts › a take-on asks nothing of an extra the other tool kept, and is headed by its own lead
 Yes · band.test.tsx › enter in the empty line answers a row under review yes, as y does; spaces alone are empty
 No · view.spec.ts › n marks a row no, and the row shows No in its status column
 OK, send back the rows marked no · view.spec.ts › n marks a row no, and the row shows No in its status column
@@ -457,7 +457,7 @@ frame-loop · the person’s message is a change to proposal · band.test.tsx �
 row · band.test.tsx › enter on a row opens one line under it with the keyboard in it; enter with words sends their change to that row
 frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 writing… · view.spec.ts › OK says the plan is being written while the writer runs, and a part that needs opening says it stays open
-Left to answer before OK: {n} · view.spec.ts › an early OK tells the rows left to answer, and the line goes once none is
+ · {n} left to answer · picker-sections.spec.ts › OK is dim and says how many are left, and bold once it builds or sends back a no
 OK waits while a command runs · band.test.tsx › OK pressed while a call is out waits, drawn dim with why, and a press once it can approves
 Extra:  · view.spec.ts › a proposal of pieces shows each task numbered, its pieces as rows under it with their parts counted, then its questions
 Stays open:  · view.spec.ts › OK says the plan is being written while the writer runs, and a part that needs opening says it stays open
@@ -470,7 +470,7 @@ Left out:  · view.spec.ts › what was found sits under the row resting on it, 
 {n} rows you approved. · unassigned
 {n} plans are open already. Add this one too? · unassigned
 Nothing is checked unless Git filters run here, as you. Let them run? · unassigned
-Split «{words}» into smaller steps, as it is too large to review? · picker.spec.ts › a split of a step too large to review asks as one row under what the person takes on, and no sends it back
+Split «{words}» into smaller steps, as it is too large to review? · picker.spec.ts › a split of a step too large to review asks as one row among what is to answer, and no sends it back
 without a review? · picker.spec.ts › a step accepted without a review is told as not reviewed, never as closed
 lines pasted · band.test.tsx › a paste of forty lines is one line of the request, its first with its size
 earlier line{s} left out · unassigned
@@ -485,6 +485,7 @@ back, nothing sent · band.test.tsx › a line left open under a row as the keyb
 [x] · lenses.spec.ts › the tab stands last, counts what is ticked, and gives each lens with its question
 model call{s} for each finished step · lenses.spec.ts › the tab stands last, counts what is ticked, and gives each lens with its question
 At least one must stay ticked. /frame-loop off stops all reviews. · lenses.spec.ts › Scope comes off once another lens is ticked, and the last tick stays with why
+Taken out of the plan · picker-sections.spec.ts › a risk and a row that leaves stand under headings that say so, every other question under «To answer»
 ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end · the-groups
 a digit  show the tab of that number, as the bar counts the tabs that hold anything · the-groups
 n  no: marks the row under the cursor no; OK then sends the rows marked no back as your change, and builds nothing · view.spec.ts › the keys tell n on a row, and y on a row marked no, within 81 columns, and the help tells n

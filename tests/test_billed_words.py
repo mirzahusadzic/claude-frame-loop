@@ -1,5 +1,5 @@
-"""Who gets the code and who is billed for a review, in words that say so: the same in the settings, in a plan's picker
-and in the bare command's answer, with each company's name spelled one way."""
+"""Who gets the code and who is billed for a review, in words that say so: the same in the settings and
+in the bare command's answer, with each company's name spelled one way."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -49,7 +49,9 @@ class BilledWordsTests(unittest.TestCase):
         plan = planned(self)
         machine.set_reviewer(plan.where, router.Named(MODEL, "high"))
         ident = max(int(path.stem) for path in (plan.where / "proposals").glob("*.json"))
-        self.assertEqual(plan.by_hand("show", str(ident))[1]["reviewer"], said)
+        scope = plan.by_hand("show", str(ident))[1]["lenses"][0]
+        self.assertNotIn(ROUTED, scope["by"])  # the line under the lens leaves it to its details
+        self.assertIn(ROUTED, scope["more"])
 
 
 if __name__ == "__main__":

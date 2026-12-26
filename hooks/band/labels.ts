@@ -3,18 +3,19 @@
 // gather them into the page of everything said.
 export const LABELS = {
   name: 'frame-loop',
-  // The picker's header: the state, then the rows counted and what is left for the person.
-  pick: 'pick',
+  // The picker's header: the project, whether the check is off, and at its right the lenses ticked, after this.
+  pick: 'pick', // the title of the pane
+  lensesOn: 'lenses · ',
   checkOff: 'check off', // in the header, and said once, never counted, wherever work waits on the switch
   checkNext: 'check on from next prompt', // switched on by the person, until a prompt takes it
   tasks: 'task{s}',
   commands: 'command{s}',
-  // A plan laid out again: what its header counts, each kind's tasks and commands joined by `and`; and in Checks, each
-  // check the plan held before by its words, kept as it was or the check it replaces.
-  revision: { new: 'New', revised: 'Revised', carried: 'Carried', and: 'and', kept: 'Kept', replaces: 'Replaces ' },
+  // A plan laid out again: what stands beside why it is back, the tasks and commands joined by `and` before each of the
+  // three; and in Checks, each check the plan held before by its words, kept as it was or the check it replaces.
+  revision: { added: 'added', revised: 'revised', kept: 'kept', and: 'and', replaces: 'Replaces ' },
   // The last line while the pane does not hold the keys, which the person gives it with ctrl+x tab: how to give them,
   // and the keys they will be; what a line typed in the host's prompt is, and what enter there sends.
-  toAnswer: 'ctrl+x tab to answer:',
+  toAnswer: 'ctrl+x tab, then',
   hintAll: 'What do you want to change?',
   sendsAll: 'enter sends it as your change to the whole proposal',
   // The line enter opens under a row, dim while empty.
@@ -23,9 +24,10 @@ export const LABELS = {
   more: 'more',
   above: '↑',
   below: '↓',
-  // The mismatch that brought a proposal back, and the table's heading.
-  again: 'Asked again because: ',
-  takenOn: 'Approved elsewhere: ', // the lead of a take-on: a plan approved in another tool, nothing asked before
+  // The headings over the reason of a plan: the mismatch that brought it back, or that another tool approved it, with
+  // nothing asked before; and the table's heading.
+  again: 'Why it is back',
+  takenOn: 'Approved elsewhere',
   build: 'I\'d build',
   check: 'Check',
   // The status words at the right edge, and the marks of the path, the note, the cursor, a list to
@@ -51,14 +53,14 @@ export const LABELS = {
     'frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → ' +
     'answer it; it opens again unchanged · asked to drop it → withdraw it',
   writing: 'writing…',
-  okLeft: 'Left to answer before OK: {n}', // under OK pressed while rows are still to answer, until none is
+  okLeft: ' · {n} left to answer', // after OK, until none is
   okWaits: 'OK waits while a command runs',
   // A proposal of pieces as the person reads it: what they asked for, each with its pieces under its details; the
   // questions and the extras under the row they belong to; and every check on one row.
   // Each row says what it is first, numbered so a question shows the task it belongs to.
   extra: 'Extra: ',
   staysOpen: 'Stays open: ',
-  risk: 'Risk: ', // under «You take on by approving», which says the rest
+  risk: 'Risk: ', // to the session alone, as the picker has the heading
   keepIt: 'Keep it?',
   isOk: 'OK?',
   // What the session found, with no check, under the row resting on it and in Found; and what the person said that
@@ -68,7 +70,7 @@ export const LABELS = {
   cutMore: '+', // before how many more files a column holds than it shows
   yourWords: 'Your words: ',
   noTask: 'Nothing here is planned for it. Leave it for later?',
-  leftOut: 'Left out: ',
+  leftOut: 'Left out: ', // to the session alone too
   leftOutRows: '{n} rows you approved.', // several, asked in one question
   // a plan past the two a frame holds open: one question, the open plans under d
   onePlanMore: '{n} plans are open already. Add this one too?',
@@ -118,8 +120,10 @@ export const LABELS = {
   unticked: '[ ]',
   lensCalls: 'model call{s} for each finished step',
   lastLens: 'At least one must stay ticked. /frame-loop off stops all reviews.',
+  // The headings in Decide: every question; the risks, taken on by approving; and the rows a plan laid out again drops.
   decideAsks: 'To answer',
-  decideTakes: 'You take on by approving',
+  decideRisks: 'Risks you take',
+  decideLeaves: 'Taken out of the plan',
   help: [
     '↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end',
     'pgup pgdn  move a page up or down the list',

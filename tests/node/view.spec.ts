@@ -6,7 +6,7 @@ import { cells } from '../../hooks/band/cells'
 import { shownOf } from '../../hooks/band/frameloop'
 import { LABELS, many } from '../../hooks/band/labels'
 import { answersTold, paneKey, step } from '../../hooks/band/picker'
-import { closingOf, filesIn, fit, footerText, footPieces, groupRows, heightOf, isLeave, isRisk, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
+import { closingOf, filesIn, fit, footerText, footPieces, groupRows, heightOf, pathIn, helpLines, isOffered, MAX_WIDTH, pageTo, paneScreen, plain, rowsOf, screen, shown, stopsOf, withAsk } from '../../hooks/band/view'
 import type { Screen } from '../../hooks/band/view'
 import type { Open } from '../../types'
 import { AMEND_FILE, opened, PIECES_FILE, proposed, QUIET_FILE, run, WORDED_FILE } from './fixtures'
@@ -20,11 +20,12 @@ const at = (o: Open, ...events: Parameters<typeof step>[1][]) => {
 const drawn = (o: Open, width = 78, focused = true) => plain(screen(o, width, 'notes', '', false, focused))
 const foot = (o: Open, focused = true) => footerText(screen(o, 78, 'notes', '', false, focused).foot)
 const TABS = LABELS.keys.groups.replace('{n}', '3') // Decide, Work and Checks: Found holds nothing
-const KEYS_TAIL = `${TABS} ${LABELS.keys.groupsMeans} · h help · esc ${LABELS.keys.close}`
+const KEYS_TAIL = `${TABS}: ${LABELS.keys.groupsMeans} · h: help · esc: ${LABELS.keys.close}`
 // The group shown, as 1 to 4 show it.
 const group = (o: Open, to: 'decide' | 'work' | 'found' | 'checks') => at(o, { type: 'group', to })
-// The bar of the groups as drawn, the second line.
-const bar = (o: Open, width = 78) => drawn(o, width)[1] ?? ''
+// The bar of the groups as drawn, set apart from the header; and the tab of it that stands on a background, the one shown.
+const bar = (o: Open, width = 78) => drawn(o, width)[2] ?? ''
+const lit = (o: Open) => screen(o, 78, 'notes', '', false, true).lines.flatMap(l => l.segs).filter(x => x.tone === 'tab').map(x => x.text.trim())
 // The lines of the list that carry its rule: each row, question, detail and line typed, never a heading.
 const ruled = (o: Open, width = 78) => {
   const sc = screen(o, width, 'notes', '', false, true)
@@ -33,7 +34,7 @@ const ruled = (o: Open, width = 78) => {
 }
 // The plan: three questions under review, 1a, 1b and 3, as c2p0, c2p2 and c4.
 const PLAN = PIECES_FILE
-const HEAD = ` ${LABELS.name} · ${LABELS.pick} · notes`
+const HEAD = ` ${LABELS.name} · notes`
 // The plan with one row's words changed, as the session laid it out.
 const worded = (n: number, words: string) => ({ ...PLAN, items: PLAN.items.map((it, k) => (k === n ? { ...it, words } : it)) })
 // The plan with one part's question changed.
@@ -46,35 +47,42 @@ const asking = (part: number, ask: string) => {
 test('the plan in the pane: Decide first, with what to answer and OK; then Work, its tasks and pieces; then Checks', () => {
   assert.deepEqual(drawn(opened(PLAN)), [
     HEAD,
-    ' ❯ 1: Decide 3    2: Work 3    3: Checks 2', // one order, the mark on the group shown; Found holds nothing, so is left out and Checks takes 3
-    ' To answer',
-    ' ❯ 1a  Tags match exactly. OK?                                        │ Review', // the names in one column
-    '   1b  Extra: add prints the tags it kept. Keep it?                   │ Review',
-    '   3   Extra: The README names every command. Keep it?                │ Review',
-    '   OK, build it',
     '',
-    ` y yes · n no · enter change · ${KEYS_TAIL}`,
+    '  1: Decide 3   2: Work 3   3: Checks 2 ', // one order, the mark on the group shown; Found holds nothing, so is left out and Checks takes 3
+    '',
+    ' To answer',
+    ' ❯ 1a  Tags match exactly. OK?                                       │ Review', // the names in one column
+    '   1b  Extra: add prints the tags it kept. Keep it?                  │ Review',
+    '   3   Extra: The README names every command. Keep it?               │ Review',
+    '',
+    '   OK, build it · 3 left to answer',
+    '',
+    ` y: yes · n: no · enter: change · ${KEYS_TAIL}`,
   ])
   assert.deepEqual(drawn(group(opened(PLAN), 'work')), [
     HEAD,
-    '   1: Decide 3  ❯ 2: Work 3    3: Checks 2',
-    ' I\'d build                                                            │ Check', // the table's head on Work alone
-    ' ─────────────────────────────────────────────────────────────────────┼───────',
-    '   1  add takes one or more --tag options.                            │',
-    '        add stores the tags given.                                    │',
-    '   2  delete removes a note by its number.                            │',
-    '        delete removes the note --list shows as n.                    │',
-    ' ❯ 3  Extra: The README names every command. Keep it?                 │ Review', // a row that asks, here as in Decide
     '',
-    ` y yes · n no · enter change · d details · ${KEYS_TAIL}`,
+    '  1: Decide 3   2: Work 3   3: Checks 2 ',
+    '',
+    ' I\'d build                                                           │ Check', // the table's head on Work alone
+    '   1  add takes one or more --tag options.                           │',
+    '        add stores the tags given.                                   │',
+    '   2  delete removes a note by its number.                           │',
+    '        delete removes the note --list shows as n.                   │',
+    ' ❯ 3  Extra: The README names every command. Keep it?                │ Review', // a row that asks, here as in Decide
+    '',
+    ` y: yes · n: no · enter: change · d: details · ${TABS}: tabs · h: help · esc`, // esc alone, where one row has no room for the rest
   ])
   assert.deepEqual(drawn(group(opened(PLAN), 'checks')), [
     HEAD,
-    '   1: Decide 3    2: Work 3  ❯ 3: Checks 2',
+    '',
+    '  1: Decide 3   2: Work 3   3: Checks 2 ',
+    '',
+    ' Checks',
     ' ❯ The tag tests pass.', // asking nothing: no rule, no status
     '   .gitignore stays as it is.',
     '',
-    ` n no · enter ${LABELS.keys.change} · d details · ${KEYS_TAIL}`, // a check takes a no too
+    ` n: no · enter: ${LABELS.keys.change} · d: details · ${KEYS_TAIL}`, // a check takes a no too
   ])
 })
 
@@ -89,14 +97,15 @@ test('a revised check shows what it replaces, and a check the revision keeps as 
     { words: 'The tag tests pass.', detail: 'python3 -m unittest test_notes', byCommand: true, piece: 'add stores the tags given.' },
     { words: '.gitignore stays as it is.', detail: '.gitignore', byCommand: false, piece: '' },
   ])
-  assert.deepEqual(drawn(group(o, 'checks')).slice(2, 6), [
+  assert.deepEqual(drawn(group(o, 'checks')).slice(4, 9), [
+    ' Checks',
     ' ❯ The tag tests pass.',
     '     ↳ Replaces python3 -m unittest test_notes', // the old check, beside the new one under d
     '   .gitignore stays as it is.',
     '     ↳ Kept',
   ])
   // a check the plan did not hold before, as every check of a new plan, is marked neither way
-  assert.deepEqual(drawn(group(opened(PLAN), 'checks')).slice(2, 4), [' ❯ The tag tests pass.', '   .gitignore stays as it is.'])
+  assert.deepEqual(drawn(group(opened(PLAN), 'checks')).slice(5, 7), [' ❯ The tag tests pass.', '   .gitignore stays as it is.'])
 })
 
 test('of two checks in the same words, each is marked by what it runs itself', () => {
@@ -114,17 +123,16 @@ test('of two checks in the same words, each is marked by what it runs itself', (
   assert.deepEqual(marks(['true'], ['true', 'test -s a']), ['↳ Kept']) // the second is new, and marked neither way
 })
 
-test('the title counts what a revision adds, revises and carries, and a fresh plan counts none', () => {
-  const o = revised(opened(PLAN), [], { new: [1, 1], revised: [1, 0], carried: [2, 3] })
-  assert.equal(drawn(o)[0], `${HEAD} · New 1 task and 1 command · Revised 1 task · Carried 2 tasks and 3 commands`)
-  assert.equal(drawn(revised(opened(PLAN), [], { ...NONE, revised: [0, 2] }))[0], `${HEAD} · Revised 2 commands`) // no naught
-  assert.equal(drawn(opened(PLAN))[0], HEAD)
+test('the header counts nothing of a revision, which stands beside why the plan is back', () => {
+  const o = revised(opened({ ...PLAN, reason: { words: 'The order was wrong.', about: 'x' } }), [], { new: [1, 1], revised: [1, 0], carried: [2, 3] })
+  assert.equal(drawn(o)[0], HEAD)
+  assert.ok(drawn(o, 110)[4]!.endsWith('  1 task and 1 command added · 1 task revised · 2 tasks and 3 commands kept'), drawn(o, 110)[4])
 })
 
 test('with the check off the picker opens at once, says so, judges no row, and offers OK once each question is answered', () => {
   const o = opened(PLAN, 'off')
   const lines = drawn(o)
-  assert.equal(lines[0], ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checkOff} · notes`)
+  assert.equal(lines[0], `${HEAD} · ${LABELS.checkOff}`)
   assert.ok(!lines.some(l => /│ Clear$/.test(l)), lines.join('\n'))
   assert.equal(isOffered(at(o, { type: 'yes' }, { type: 'yes' }, { type: 'yes' })), true)
 })
@@ -136,24 +144,23 @@ test('o is a key whenever the picker holds the keys, though the last line draws 
   assert.ok(!keys(o).includes('o')) // not drawn while rows wait, as no key is drawn that builds nothing
   const pressed = { open: o, waiting: [], told: [], ever: true, closing: '' }
   assert.deepEqual(paneKey(pressed, 'o'), { type: 'approve' }) // taken all the same, never left to the host's prompt
-  assert.equal(step(pressed, paneKey(pressed, 'o')!).state.open?.early, true) // and it tells the rows left
+  assert.deepEqual(step(pressed, paneKey(pressed, 'o')!), { state: pressed, effects: [] }) // and builds nothing: OK says how many rows are left
   const answered = at(o, ...rowsOf(o).filter(r => r.status === 'Review').map(() => ({ type: 'yes' as const })))
   assert.ok(keys(answered).includes('o')) // drawn once OK is offered
 })
 
-test('an early OK tells the rows left to answer, and the line goes once none is', () => {
+test('OK says how many rows are left to answer, counts them down, and says none once none is', () => {
   const o = opened(PLAN)
   const left = rowsOf(o).filter(r => r.status === 'Review').length
   assert.ok(left > 1)
+  const line = (n: number) => `   ${LABELS.ok}${LABELS.okLeft.replace('{n}', String(n))}`
+  assert.ok(drawn(o).includes(line(left)), drawn(o).join('\n'))
   const pressed = at(o, { type: 'press', stop: 'ok' })
   assert.equal(pressed.writing, false) // nothing built while rows are to answer
-  const line = ` ${LABELS.okLeft.replace('{n}', String(left))}`
-  assert.ok(drawn(pressed).includes(line), drawn(pressed).join('\n'))
-  assert.ok(drawn(at(pressed, { type: 'yes' })).includes(` ${LABELS.okLeft.replace('{n}', String(left - 1))}`)) // it counts down
+  assert.ok(drawn(at(pressed, { type: 'yes' })).includes(line(left - 1)))
   const answered = at(pressed, ...Array.from({ length: left }, () => ({ type: 'yes' as const })))
   assert.equal(isOffered(answered), true)
-  assert.ok(!drawn(answered).some(l => l.includes(LABELS.okLeft.split('{n}')[0]!)), drawn(answered).join('\n'))
-  assert.ok(!drawn(o).some(l => l.includes(LABELS.okLeft.split('{n}')[0]!))) // never before OK is pressed
+  assert.ok(drawn(answered).includes(` ${LABELS.cursor} ${LABELS.ok}`), drawn(answered).join('\n'))
 })
 
 test('switched on by the person, with no prompt yet to take it, the header says the check is on from the next prompt', () => {
@@ -161,19 +168,19 @@ test('switched on by the person, with no prompt yet to take it, the header says 
     plain(screen(o, 78, 'notes', '', false, true, false, onNext))[0],
     plain(paneScreen(o, 78, 4, 'notes', '', false, true, onNext))[0], // a pane too short for the whole: the same header
   ]
-  const next = ` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checkNext} · notes`
+  const next = `${HEAD} · ${LABELS.checkNext}`
   assert.deepEqual(head(opened(PLAN, 'off'), true), [next, next])
-  assert.deepEqual(head(opened(PLAN, 'off'), false), Array(2).fill(` ${LABELS.name} · ${LABELS.pick} · ${LABELS.checkOff} · notes`))
-  assert.deepEqual(head(opened(PLAN), true), Array(2).fill(` ${LABELS.name} · ${LABELS.pick} · notes`)) // `show` read it on
+  assert.deepEqual(head(opened(PLAN, 'off'), false), Array(2).fill(`${HEAD} · ${LABELS.checkOff}`))
+  assert.deepEqual(head(opened(PLAN), true), Array(2).fill(HEAD)) // `show` read it on
 })
 
 test('the last line shows only the keys that act at the cursor, and all of them fit one row of 81 columns', () => {
   const off = opened(PLAN, 'off')
-  assert.ok(/^n no · enter change · /.test(foot(at(group(off, 'work'), { type: 'focus', stop: 'c0' })))) // a task asks nothing, but takes a no
+  assert.ok(/^n: no · enter: change · /.test(foot(at(group(off, 'work'), { type: 'focus', stop: 'c0' })))) // a task asks nothing, but takes a no
   const on = at(opened(PLAN), { type: 'focus', stop: 'c2p2' })
   assert.equal(rowsOf(on).find(r => r.id === 'c2p2')?.status, 'Review')
-  assert.ok(/^y yes · n no · enter change · /.test(foot(on)))
-  assert.ok(foot(on).includes(`${TABS} ${LABELS.keys.groupsMeans}`)) // Decide, Work and Checks
+  assert.ok(/^y: yes · n: no · enter: change · /.test(foot(on)))
+  assert.ok(foot(on).includes(`${TABS}: ${LABELS.keys.groupsMeans}`)) // Decide, Work and Checks
   // every key that may act at once, in one row of an 81-column terminal: on a row under review, and in Work once o
   // builds the plan, a piece's details there too (o and y never stand together)
   const answered = at(opened(PLAN), ...rowsOf(opened(PLAN)).filter(r => r.status === 'Review').flatMap(r => [{ type: 'go' as const, stop: r.id }, { type: 'yes' as const }]))
@@ -242,14 +249,14 @@ test('the bar counts down what is left to answer, and the cursor goes to the nex
   assert.equal(o.cursor, 'c2p0') // the first row under review
   const one = at(o, { type: 'yes' })
   assert.equal(one.cursor, 'c2p2')
-  assert.deepEqual([drawn(one)[0], bar(one)], [HEAD, ' ❯ 1: Decide 2    2: Work 3    3: Checks 2']) // the header counts nothing
-  assert.ok(drawn(one).includes('   1a  Tags match exactly. OK?                                        │ Yes'))
+  assert.deepEqual([drawn(one)[0], bar(one)], [HEAD, '  1: Decide 2   2: Work 3   3: Checks 2 ']) // the header counts nothing
+  assert.ok(drawn(one).includes('   1a  Tags match exactly. OK?                                       │ Yes'))
   const all = at(one, { type: 'yes' }, { type: 'yes' })
   assert.equal(all.cursor, 'ok')
-  assert.equal(bar(all), ' ❯ 1: Decide    2: Work 3    3: Checks 2') // nothing left: no number, no naught
+  assert.equal(bar(all), '  1: Decide   2: Work 3   3: Checks 2 ') // nothing left: no number, no naught
   assert.equal(isOffered(all), true)
-  assert.ok(foot(all).startsWith(`o ${LABELS.keys.build}`), foot(all)) // on OK, o approves as it does everywhere it is offered
-  assert.ok(foot(group(all, 'work')).includes(`o ${LABELS.keys.build}`), foot(group(all, 'work'))) // and from any group
+  assert.ok(foot(all).startsWith(`o: ${LABELS.keys.build}`), foot(all)) // on OK, o approves as it does everywhere it is offered
+  assert.ok(foot(group(all, 'work')).includes(`o: ${LABELS.keys.build}`), foot(group(all, 'work'))) // and from any group
   assert.deepEqual([opened(QUIET_FILE).group, opened(QUIET_FILE).cursor], ['work', 'ok']) // none to answer: Work, OK under its tasks
 })
 
@@ -259,9 +266,8 @@ test('the column rule never breaks: every line of the list carries it at one col
     opened(long), at(opened(long), { type: 'press' }), group(opened(long), 'work')]) {
     const lines = ruled(o)
     assert.ok(lines.length > 2)
-    for (const line of lines) assert.equal(line.indexOf('│'), 70, line)
-    const table = drawn(o).find(l => l.includes('┼')) // Work's head, at the same column
-    if (table) assert.equal(table.indexOf('┼'), 70)
+    for (const line of lines) assert.equal(line.indexOf('│'), 69, line)
+    if (o.group === 'work') assert.equal(drawn(o).find(l => l.endsWith(`│ ${LABELS.check}`))?.indexOf('│'), 69) // its heading too
   }
   const lines = drawn(opened(long))
   const row = lines.findIndex(l => l.includes('Tags match exactly, so'))
@@ -287,15 +293,16 @@ test('at most MAX_WIDTH wide, at the left of a wide pane, so the status word sta
   const lines = drawn(group(opened(PLAN), 'work'), 243)
   assert.equal(MAX_WIDTH, 110)
   for (const line of lines) assert.ok(line.length <= MAX_WIDTH, `${line.length}: ${line}`)
-  assert.equal(lines.find(l => l.includes('┼'))?.length, MAX_WIDTH) // the table fills the width it has
   assert.ok(lines.find(l => l.includes('│ Review'))!.indexOf('│') < MAX_WIDTH - 7)
 })
 
-test('compact: one blank line in all, before the last line', () => {
+test('compact: one blank line between two parts, never two, and none but the last in a pane too short for them', () => {
   for (const o of [opened(PLAN), opened(QUIET_FILE), opened(PLAN, 'off')]) {
     const lines = drawn(o)
-    assert.equal(lines.filter(l => l === '').length, 1)
+    assert.ok(lines.every((l, i) => l || lines[i + 1]), lines.join('\n'))
     assert.equal(lines.at(-2), '')
+    const short = plain(paneScreen(o, 78, 4, 'notes', '', false, true))
+    assert.deepEqual([short.filter(l => l === '').length, short.at(-2)], [1, ''])
   }
 })
 
@@ -314,15 +321,16 @@ test('nothing is told by colour alone: with every tone taken away, each state is
       const rows = rowsOf(o)
       const left = rows.filter(r => r.status === 'Review').length
       const decide = new RegExp(`${LABELS.groups.decide}${left ? ` ${left}` : ''}(\\s{2}|$)`) // by its number, with the digit or without
-      assert.ok(decide.test(text[1]!), `${name}: ${text[1]}`)
+      assert.ok(decide.test(text[2]!), `${name}: ${text[2]}`)
       for (const r of rows.filter(r => r.status)) { // Decide holds each row that asks
         const line = text.find(l => l.includes(r.text.replace(/^\s*\S+\s{2}/, '').slice(0, 20)))
         const word = { Review: LABELS.review, Yes: LABELS.yes, No: LABELS.no, '': '' }[r.status]
         assert.ok(line && (word ? line.trimEnd().endsWith(word) : !/(Review|Yes)$/.test(line.trimEnd())), `${name}: ${r.id} ${line}`)
         if (r.status === 'Review') assert.ok(r.text.trimEnd().endsWith('?'), name) // its words ask the question
       }
-      // the cursor by its glyph, once in the bar and once in the list; colour only on what words already say
-      assert.deepEqual([text[1]!.split(LABELS.cursor).length - 1, text.slice(2).join('\n').split(LABELS.cursor).length - 1], [1, 1], name)
+      // the cursor by its glyph, once, in the list; the tab shown by the heading under it; colour only on what words say
+      assert.equal(text.join('\n').split(LABELS.cursor).length - 1, 1, name)
+      assert.equal(text[4], ` ${LABELS.decideAsks}`)
       for (const line of sc.lines) {
         for (const seg of line.segs.filter(x => x.tone === 'accent')) {
           assert.ok(seg.text === LABELS.cursor || seg.text === LABELS.review, `${name}: "${seg.text}"`)
@@ -334,13 +342,11 @@ test('nothing is told by colour alone: with every tone taken away, each state is
 
 test('a plan laid out again for a mismatch says what brought it back', () => {
   const again = { ...PLAN, reason: { words: 'A review found the tags kept out of order.', about: 'add keeps every tag in order.' } }
-  assert.ok(drawn(opened(again)).includes(` ${LABELS.again}A review found the tags kept out of order.`))
+  assert.deepEqual(drawn(opened(again)).slice(4, 7), [` ${LABELS.again}`, '   A review found the tags kept out of order.', ''])
   const long = 'A review found the tags kept out of order on a note saved before the change and opened again after it.'
   const lines = drawn(opened({ ...PLAN, reason: { words: long, about: 'add keeps every tag in order.' } }))
-  const at = lines.findIndex(line => line.startsWith(` ${LABELS.again}`))
-  const indent = ' '.repeat(` ${LABELS.again}`.length)
-  assert.ok(lines[at + 1]!.startsWith(indent) && lines[at + 1]![indent.length] !== ' ', lines[at + 1]) // under its words
-  assert.equal([lines[at]!, lines[at + 1]!].map(line => line.trim()).join(' ').replace(LABELS.again.trim() + ' ', ''), long)
+  assert.ok(lines.slice(5, 7).every(line => /^ {3}\S/.test(line)), lines.join('\n')) // each line of it under its first word
+  assert.equal(lines.slice(5, 7).map(line => line.trim()).join(' '), long)
 })
 
 test('h lists every key, wrapped under its first word, and there is no key that closes the picker but esc', () => {
@@ -352,7 +358,7 @@ test('h lists every key, wrapped under its first word, and there is no key that 
   assert.ok(help.length > LABELS.help.length) // a long key line wraps
   for (const line of help) assert.ok(/^ \S/.test(line), line) // every line begins under the list's first word
   assert.equal(help.join(' ').replace(/\s+/g, ' ').trim(), LABELS.help.join(' ').replace(/\s+/g, ' ').trim())
-  assert.deepEqual(lines.slice(-help.length - 1), [...help, ` ${LABELS.keys.help} ${LABELS.keys.close} · ${LABELS.keys.esc} ${LABELS.keys.close}`])
+  assert.deepEqual(lines.slice(-help.length - 1), [...help, ` ${LABELS.keys.help}: ${LABELS.keys.close} · ${LABELS.keys.esc}: ${LABELS.keys.close}`])
   assert.ok(!LABELS.help.some(h => h.startsWith('x ') || h.startsWith('? ')))
   assert.ok(footPieces(screen(opened(PLAN), 78, 'notes', '', false, true)).includes('h: help · ')) // a hotkey, not ?
   for (const state of [opened(PLAN), opened(PLAN, 'off')]) {
@@ -390,16 +396,16 @@ test('the last line is always there: without the keyboard and with it; the heade
   const o = opened(PLAN)
   const without = drawn(o, 78, false)
   assert.equal(without[0], HEAD)
-  assert.equal(without.at(-1), ` ${LABELS.hintAll} · ${LABELS.toAnswer} y yes · n no · enter change`) // the keys they will have
+  assert.equal(without.at(-1), ` ${LABELS.hintAll} · ${LABELS.toAnswer} y: yes · n: no · enter: change`) // the keys they will have
   const given = drawn(o)
   assert.equal(given[0], without[0])
-  assert.equal(given.at(-1), ` y yes · n no · enter change · ${KEYS_TAIL}`)
+  assert.equal(given.at(-1), ` y: yes · n: no · enter: change · ${KEYS_TAIL}`)
   assert.ok(plain(screen(o, 78, 'notes', '', true)).at(-1)?.startsWith(` ${LABELS.sendsAll} · `)) // they typed in the prompt
 })
 
 test('enter on a row opens one line under it, dim while empty; its words wrap inside the table; esc goes back', () => {
   const o = opened(PLAN)
-  assert.equal(foot(o), `y yes · n no · enter ${LABELS.keys.change} · ${KEYS_TAIL}`) // no hint to write before the line opens
+  assert.equal(foot(o), `y: yes · n: no · enter: ${LABELS.keys.change} · ${KEYS_TAIL}`) // no hint to write before the line opens
   const pressed = at(o, { type: 'press' })
   assert.deepEqual([pressed.changing, pressed.cursor], ['c2p0', 'c2p0'])
   const sc = screen(pressed, 78, 'notes', '', false, true)
@@ -407,18 +413,18 @@ test('enter on a row opens one line under it, dim while empty; its words wrap in
   const row = lines.findIndex(l => l.includes('Tags match exactly'))
   assert.ok(lines[row]!.trimEnd().endsWith(LABELS.review), lines.join('\n')) // nothing answered or changed yet
   const input = sc.lines.findIndex(l => l.kind === 'input')
-  assert.equal(lines[input], `     ${LABELS.inputHint}`.padEnd(70) + '│')
+  assert.equal(lines[input], `     ${LABELS.inputHint}`.padEnd(69) + '│')
   assert.deepEqual([sc.lines[input - 1]?.kind, sc.lines[input]?.stop], ['row', 'c2p0']) // under its row, in its block
   assert.equal(sc.lines.filter(l => l.kind === 'input').length, 1) // one line, never two
   assert.equal(sc.lines.length, screen(o, 78, 'notes', '', false, true).lines.length + 1)
-  assert.equal(lines.at(-1), ` enter ${LABELS.keys.confirm} · esc ${LABELS.keys.back}`)
+  assert.equal(lines.at(-1), ` enter: ${LABELS.keys.confirm} · esc: ${LABELS.keys.back}`)
   assert.ok(!lines.join('\n').toLowerCase().includes('type'), lines.join('\n')) // no letter is a hint before the line opens
   const typing = at(pressed, { type: 'typed', text: 'match them case and all' })
   assert.deepEqual([typing.cursor, typing.changing], ['c2p0', 'c2p0'])
   const typed = plain(screen(at(typing, { type: 'typed', text: 'match them case and all' }), 78, 'notes', '', false, true))
-  assert.equal(typed[input], `     match them case and all`.padEnd(70) + '│')
+  assert.equal(typed[input], `     match them case and all`.padEnd(69) + '│')
   assert.ok(typed[row]!.trimEnd().endsWith(LABELS.review))
-  assert.equal(typed.at(-1), ` enter ${LABELS.keys.send} · esc ${LABELS.keys.back}`)
+  assert.equal(typed.at(-1), ` enter: ${LABELS.keys.send} · esc: ${LABELS.keys.back}`)
   const longer = screen(at(typing, { type: 'typed', text: 'every tag is one word of at most twenty characters, and a longer one is refused with a message' }),
     78, 'notes', '', false, true)
   const long = plain(longer)
@@ -427,8 +433,8 @@ test('enter on a row opens one line under it, dim while empty; its words wrap in
   assert.deepEqual(kinds, [...kinds.slice(0, -1).map(() => 'typed'), 'input']) // whole above the field, the field last
   assert.ok(kinds.length > 2, kinds.join()) // the host's field cuts a longer line: the words are drawn whole above it
   assert.ok(wrapped.slice(0, -1).join(' ').replace(/[\s│]+/g, ' ').includes('refused with a message'), wrapped.join('\n')) // never cut
-  assert.ok(wrapped.every(l => l.length === 71 && l.endsWith('│')), wrapped.join('\n')) // inside the table
-  assert.equal(wrapped.at(-1), '     '.padEnd(70) + '│') // the field, one row
+  assert.ok(wrapped.every(l => l.length === 70 && l.endsWith('│')), wrapped.join('\n')) // inside the table
+  assert.equal(wrapped.at(-1), '     '.padEnd(69) + '│') // the field, one row
   for (const closed of [at(pressed, { type: 'back' }), at(typing, { type: 'back' }), at(pressed, { type: 'move', by: -1 }), at(typing, { type: 'move', by: 1 })]) {
     assert.equal(closed.changing, '')
     assert.ok(!screen(closed, 78, 'notes', '', false, true).lines.some(l => l.kind === 'input'))
@@ -482,10 +488,10 @@ test('taller than the pane: the header and the last line stay, the rest is windo
   const rows = 14
   let o = opened(MANY)
   const sc = paneScreen(o, 78, rows, 'notes', '', false, true)
-  assert.ok(footerText(sc.foot).includes(`${LABELS.keys.page} ${LABELS.keys.pageMeans}`)) // the page keys, where there is a page to move by
+  assert.ok(footerText(sc.foot).includes(` · ${LABELS.keys.page} · `)) // the page keys, where there is a page to move by
   const first = shownIn(sc, rows)
   assert.ok(first.lines.length <= rows, first.lines.join('\n'))
-  assert.deepEqual(first.lines.slice(0, 3), [HEAD, ' ❯ 1: Decide 12    2: Work 1    3: Checks 1', ' To answer']) // all above the first under review
+  assert.deepEqual(first.lines.slice(0, 3), [HEAD, '  1: Decide 12   2: Work 1   3: Checks 1 ', ' To answer']) // all above the first under review
   assert.ok(first.lines.some(l => l.startsWith(` ${LABELS.cursor} 1a  Shall I keep part 1? OK?`)))
   assert.ok(new RegExp(`^ ${LABELS.below} \\d+ ${LABELS.more}$`).test(first.lines.at(-2) ?? ''), first.lines.at(-2) ?? '')
   assert.equal(first.lines.at(-1), ` ${footerText(sc.foot)}`)
@@ -520,8 +526,8 @@ test('page down and page up move the cursor a window’s room of lines, at least
 test('the keys line is counted as the pane lays it out: each piece whole, on the next row where this one has no room', () => {
   const o = opened(MANY)
   const sc = paneScreen(o, 60, 14, 'notes', '', false, true)
-  assert.deepEqual(footPieces(sc), ['y: yes · ', 'n: no · ', 'enter change · ', 'pgup pgdn a page · ',
-    `${TABS} ${LABELS.keys.groupsMeans} · `, 'h: help · ', `esc ${LABELS.keys.close}`])
+  assert.deepEqual(footPieces(sc), ['y: yes · ', 'n: no · ', 'enter: change · ', 'pgup pgdn: a page · ',
+    `${TABS}: ${LABELS.keys.groupsMeans} · `, 'h: help · ', `esc: ${LABELS.keys.close}`])
   // in 59 cells after the margin: y, enter, pgup and the digits (56); h and esc (19); and the header in two rows
   const lines = sc.lines.length
   assert.equal(heightOf(sc), lines + 2)
@@ -546,10 +552,20 @@ test('four, five and six rows draw only what the pane holds, the header and foot
   }
 })
 
+test('a last line with no room for all keeps one row, what paging, esc and the tabs do left out in that order and no more than it takes', () => {
+  const o = opened(MANY)
+  const at = (width: number) => footerText(paneScreen(o, width, 14, 'notes', '', false, true).foot).split(' · ').slice(-4)
+  assert.deepEqual(at(100), ['pgup pgdn: a page', '1–3: tabs', 'h: help', 'esc: close'])
+  assert.deepEqual(at(78), ['pgup pgdn', '1–3: tabs', 'h: help', 'esc: close'])
+  assert.deepEqual(at(72), ['pgup pgdn', '1–3: tabs', 'h: help', 'esc'])
+  assert.deepEqual(at(66), ['pgup pgdn', '1–3', 'h: help', 'esc'])
+  assert.deepEqual(at(40), at(100)) // no one row to be had: all of it, in two
+})
+
 test('a paged review row with details keeps every acting key on one 81-column line', () => {
   const o = run([{ type: 'group', to: 'work' }, { type: 'focus', stop: 'c4' }],
     { open: opened(PIECES_FILE), waiting: [], told: [], ever: true, closing: '' }).state.open!
-  const sc = paneScreen(o, 81, 10, 'notes', '', false, true)
+  const sc = paneScreen(o, 81, 9, 'notes', '', false, true)
   assert.ok(sc.foot.keys.some(k => k.key === LABELS.keys.page))
   assert.equal(footRows(sc), 1)
   assert.ok(cells(footPieces(sc).join('')) <= sc.width - 1)
@@ -609,13 +625,13 @@ test('a plan laid out again shows answered each question the person said yes to 
 test('the header counts nothing: the bar says what is left to answer beside Decide, wherever the cursor is', () => {
   const o = opened(PIECES_FILE)
   for (const x of [o, at(o, { type: 'go', stop: 'c2p2' }), group(o, 'work'), group(o, 'checks')]) {
-    assert.deepEqual([drawn(x, 110)[0], bar(x, 110).replace(LABELS.cursor, ' ')], [HEAD, '   1: Decide 3    2: Work 3    3: Checks 2'])
+    assert.deepEqual([drawn(x, 110)[0], bar(x, 110)], [HEAD, '  1: Decide 3   2: Work 3   3: Checks 2 '])
   }
   const all = at(o, { type: 'go', stop: 'c2p0' }, { type: 'yes' }, { type: 'go', stop: 'c2p2' }, { type: 'yes' }, { type: 'go', stop: 'c4' }, { type: 'yes' })
-  assert.equal(bar(group(all, 'work'), 110), '   1: Decide  ❯ 2: Work 3    3: Checks 2') // counted down to no number
-  assert.equal(bar(opened(QUIET_FILE), 110), '   1: Decide  ❯ 2: Work 3    3: Checks 2') // nothing asked: no number, and Work shown
+  assert.equal(bar(group(all, 'work'), 110), '  1: Decide   2: Work 3   3: Checks 2 ') // counted down to no number
+  assert.equal(bar(opened(QUIET_FILE), 110), '  1: Decide   2: Work 3   3: Checks 2 ') // nothing asked: no number, and Work shown
   const found = opened({ ...PIECES_FILE, found: [{ id: 'F1', layer: 'implementation', role: 'consequence', provenance: 'proposed', status: 'proposed', rests: [], words: 'The store is one JSON file.' }] })
-  assert.equal(bar(found, 110), ' ❯ 1: Decide 3    2: Work 3    3: Found 1    4: Checks 2') // a group that holds a row is in the bar
+  assert.equal(bar(found, 110), '  1: Decide 3   2: Work 3   3: Found 1   4: Checks 2 ') // a group that holds a row is in the bar
 })
 
 test('Checks holds each check a row, its command, its paths or what a contract joins under its details', () => {
@@ -634,7 +650,7 @@ test('an unknown part asks to be taken as a risk you take, and its yes is told s
   const p = { ...PIECES_FILE, items: PIECES_FILE.items.map((it: any, n) => (n === 2 ? { ...it, ledger: { ...it.ledger, parts: it.ledger.parts.map(asRisk) } } : it)) }
   const o = opened(p)
   const row = rowsOf(o).find(r => r.id === 'c2p1')
-  assert.equal(row?.text, `   1b  ${LABELS.risk}add keeps every tag in order. ${LABELS.isOk}`) // under its heading
+  assert.equal(row?.text, `   1b  add keeps every tag in order. ${LABELS.isOk}`) // under its heading
   const yes = at(o, { type: 'go', stop: 'c2p1' }, { type: 'yes' })
   assert.deepEqual(answersTold(yes), [LABELS.answeredYes, `  1b  ${LABELS.risk}add keeps every tag in order.`]) // the risk said whole, with no heading
   assert.equal(withAsk('Is the order kept?', LABELS.isOk), 'Is the order kept?') // words that ask take no OK? after them
@@ -746,20 +762,24 @@ test('Decide holds what to answer, then what they take on by approving, each hea
   const o = { ...opened(p), reads: { parts: 3, tasks: 2, calls: 48 } }
   assert.deepEqual(drawn(o), [
     HEAD,
-    ' ❯ 1: Decide 4    2: Work 3    3: Checks 2', // the risk counted among what is left
-    ` ${LABELS.decideAsks}`,
-    ' ❯ 1a  Tags match exactly. OK?                                        │ Review',
-    '   1c  Extra: add prints the tags it kept. Keep it?                   │ Review',
-    '   3   Extra: The README names every command. Keep it?                │ Review',
-    ` ${LABELS.decideTakes}`,
-    '   1b  Risk: add keeps every tag in order. OK?                        │ Review', // the heading says the rest
-    '   OK, build it',
     '',
-    ` y yes · n no · enter change · ${KEYS_TAIL}`,
+    '  1: Decide 4   2: Work 3   3: Checks 2 ', // the risk counted among what is left
+    '',
+    ` ${LABELS.decideAsks}`,
+    ' ❯ 1a  Tags match exactly. OK?                                       │ Review',
+    '   1c  Extra: add prints the tags it kept. Keep it?                  │ Review',
+    '   3   Extra: The README names every command. Keep it?               │ Review',
+    '',
+    ` ${LABELS.decideRisks}`,
+    '   1b  add keeps every tag in order. OK?                             │ Review', // the heading says what it is
+    '',
+    '   OK, build it · 4 left to answer',
+    '',
+    ` y: yes · n: no · enter: change · ${KEYS_TAIL}`,
   ])
   assert.deepEqual([1, 2, 3].map(k => at(o, ...Array(k).fill({ type: 'yes' })).cursor), ['c2p2', 'c4', 'c2p1']) // in Decide's order
   const risk = at(o, { type: 'go', stop: 'c2p1' })
-  assert.equal(foot(risk).startsWith('y yes'), true) // answered yes as a question
+  assert.equal(foot(risk).startsWith('y: yes'), true) // answered yes as a question
   assert.equal(isOffered(at(risk, { type: 'yes' })), false) // OK only once the risk and every question are answered
   const all = at(o, { type: 'yes' }, { type: 'yes' }, { type: 'yes' }, { type: 'yes' })
   assert.deepEqual([all.cursor, isOffered(all)], ['ok', true])
@@ -767,7 +787,7 @@ test('Decide holds what to answer, then what they take on by approving, each hea
     words: 'add keeps every tag in order.', check: null, ask: 'Nothing here can settle this. OK?' }
   const risks = { ...PLAN, items: [PLAN.items[0], { ...PLAN.items[2], ledger: { step: 1, rests: [{ kind: 'item', id: 'UP1' }], parts: [lone] } }], holds: [] }
   const alone = drawn(opened(risks)) // a plan whose one ask is a risk: its heading alone
-  assert.deepEqual([alone.filter(l => l === ` ${LABELS.decideAsks}`).length, alone.filter(l => l === ` ${LABELS.decideTakes}`).length], [0, 1])
+  assert.deepEqual([alone.filter(l => l === ` ${LABELS.decideAsks}`).length, alone.filter(l => l === ` ${LABELS.decideRisks}`).length], [0, 1])
 })
 
 test('Found draws each item with its files at the right, a long path cut from the left so its name stays, whole under d', () => {
@@ -781,8 +801,10 @@ test('Found draws each item with its files at the right, a long path cut from th
   ] }
   const o = group(opened(raw), 'found')
   const drawn_ = drawn(o, 78)
-  assert.deepEqual(drawn_.slice(1, 6), [
-    '   1: Decide 3    2: Work 3  ❯ 3: Found 3    4: Checks 2',
+  assert.deepEqual(drawn_.slice(2, 9), [
+    '  1: Decide 3   2: Work 3   3: Found 3   4: Checks 2 ',
+    '',
+    ' Found',
     ' ❯ The list is built in notes.py.                    notes.py', // the file once, in a column a third as wide
     '   The view draws the picker, row by row, and the    …/way/down/to/the/view.ts', // cut from the left: its name kept
     '   bar above the rows.',
@@ -791,7 +813,7 @@ test('Found draws each item with its files at the right, a long path cut from th
   for (const line of drawn_.slice(0, -1)) assert.ok(line.length <= 78, line) // the keys line the host lays out in pieces
   const d = drawn(at(o, { type: 'go', stop: 'f1' }, { type: 'details' }), 78)
   assert.ok(d.some(l => l.trim() === deep), d.join('\n')) // whole under d
-  assert.ok(foot(at(o, { type: 'go', stop: 'f1' })).includes('d details')) // and the keys say so
+  assert.ok(foot(at(o, { type: 'go', stop: 'f1' })).includes('d: details')) // and the keys say so
 })
 
 test('a piece names no count of parts, which stand under d; a risk stands in Decide alone', () => {
@@ -899,8 +921,9 @@ test('rows in Chinese, Japanese, Korean and emoji fit their room at every width,
       for (const o of states(g)) {
         const sc = screen(o, width, '笔记', WIDE_WORDS[3], false, true) // with an alert under the header
         const lines = plain(sc)
-        const rule = lines.find(l => l.includes('┼'))
-        const column = rule ? terminal(rule.slice(0, rule.indexOf('┼'))) : -1
+        const head = lines.find(l => l.endsWith(`│ ${LABELS.check}`))
+        assert.equal(head !== undefined, g === 'work')
+        const column = head ? terminal(head.slice(0, head.indexOf('│'))) : -1
         sc.lines.forEach((l, i) => {
           const line = lines[i]!
           if (l.kind !== 'head' && l.kind !== 'groups') assert.ok(terminal(line) <= sc.width, `${width} ${g}: ${terminal(line)} cells: ${line}`)
@@ -915,13 +938,13 @@ test('rows in Chinese, Japanese, Korean and emoji fit their room at every width,
 })
 
 test('a row in Chinese and a row with emoji, as the picker draws them at 81 columns', () => {
-  assert.deepEqual(drawn(group(opened({ ...widePlan(), reason: null }), 'work'), 81).slice(4, 10), [
-    '   1  添加命令接受一个或多个标签选项，并把每个标签都保存在笔记里，按照给 │',
-    '      出的顺序排列，不改变大小写                                         │',
-    '        ノートの一覧は番号付きで表示され、追加された順番に並び、各行は一 │',
-    '        つのノートだけを示す                                             │',
-    '   2  Notes keep a ❤️ and a 👍🏽 next to their 🇸🇪 tags, so 🎉🎉🎉🎉 shows  │',
-    '      each one 🙂 in the list as saved                                   │',
+  assert.deepEqual(drawn(group(opened({ ...widePlan(), reason: null }), 'work'), 81).slice(5, 11), [
+    '   1  添加命令接受一个或多个标签选项，并把每个标签都保存在笔记里，按照  │',
+    '      给出的顺序排列，不改变大小写                                      │',
+    '        ノートの一覧は番号付きで表示され、追加された順番に並び、各行は  │',
+    '        一つのノートだけを示す                                          │',
+    '   2  Notes keep a ❤️ and a 👍🏽 next to their 🇸🇪 tags, so 🎉🎉🎉🎉 shows │',
+    '      each one 🙂 in the list as saved                                  │',
   ])
 })
 
@@ -966,18 +989,23 @@ test('a plan laid out again shows each row that would leave under one question',
   }
   const o = { ...opened(raw), leaves: left, reads: { parts: 1, tasks: 0, calls: 12 }, group: 'decide' as const, cursor: 'l0' }
   assert.deepEqual(plain(paneScreen(o, 81, 30, 'shop', '', false, true)), [
-    ' frame-loop · pick · shop',
-    ' ❯ 1: Decide 1    2: Work 2    3: Checks 1',
-    ' Asked again because: The order comes from the file, not the clock.',
-    ' You take on by approving',
-    ' ❯ Left out: 3 rows you approved. OK?                                    │ Review',
-    '     ↳ Notes carry the time they were added.                             │',
-    '     ↳ The time tests pass.                                              │',
-    '     ↳ Each note shows the time it was added beside its title in the     │',
-    '       list.                                                             │',
-    '   OK, build it',
+    ' frame-loop · shop',
     '',
-    ' y yes · n no · enter change · 1–3 tabs · h help · esc close',
+    '  1: Decide 1   2: Work 2   3: Checks 1 ',
+    '',
+    ' Why it is back',
+    '   The order comes from the file, not the clock.',
+    '',
+    ' Taken out of the plan',
+    ' ❯ 3 rows you approved. OK?                                             │ Review',
+    '     ↳ Notes carry the time they were added.                            │',
+    '     ↳ The time tests pass.                                             │',
+    '     ↳ Each note shows the time it was added beside its title in the    │',
+    '       list.                                                            │',
+    '',
+    '   OK, build it · 1 left to answer',
+    '',
+    ' y: yes · n: no · enter: change · 1–3: tabs · h: help · esc: close',
   ])
   assert.equal(isOffered(o), false) // one OK gate: nothing offered while an omitted row is left to answer
   const answered = at(o, ...rowsOf(o).filter(r => r.status === 'Review').flatMap(r => [{ type: 'go' as const, stop: r.id }, { type: 'yes' as const }]))
@@ -1077,9 +1105,9 @@ test('a reason draws the line separator as a dash, never as a piece of the line'
 test('with one group the keys line offers no group key', () => {
   const amend = opened(AMEND_FILE) // its one row in Decide, and no other group
   assert.equal(drawn(amend).filter(l => l.includes(LABELS.groups.work)).length, 0)
-  assert.ok(foot(amend).endsWith(`h help · esc ${LABELS.keys.close}`))
+  assert.ok(foot(amend).endsWith(`h: help · esc: ${LABELS.keys.close}`))
   assert.ok(!foot(amend).includes(LABELS.keys.groupsMeans))
-  assert.ok(foot(at(opened(PLAN), { type: 'focus', stop: 'c2p2' })).includes(`${TABS} ${LABELS.keys.groupsMeans}`)) // three keep theirs
+  assert.ok(foot(at(opened(PLAN), { type: 'focus', stop: 'c2p2' })).includes(`${TABS}: ${LABELS.keys.groupsMeans}`)) // three keep theirs
 })
 
 test('an approved amend closes on approved with no count of tasks', () => {

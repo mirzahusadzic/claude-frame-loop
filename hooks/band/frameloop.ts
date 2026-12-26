@@ -57,10 +57,9 @@ const ticksOf = (o: Open): string[] => {
 // `revision`: for a plan laid out again, the checks its plan held before, read as a proposal's are, and the tasks and
 // commands it adds, revises and carries, each as [tasks, commands]; `beside`: the plans open already that it would be
 // added to, each by its first task, where they are asked about it; `filters`: each Git filter they never answered for;
-// `reviewer`: who the person chose to review, who gets the code and who is billed, '' where the default reviews; `lenses`:
-// what its reviews may look for, each ticked or not, with who reviews it where that is a call more; none where the plan
-// offers none; `ticked`: what the picker says of the calls those take
-export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; reviewer: string; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }
+// `lenses`: what its reviews may look for, each ticked or not, with who reviews it; none where the plan offers none;
+// `ticked`: what the picker says of the calls those take
+export type Shown = { proposal: Proposal; shown: string; check: 'on' | 'off'; settled: string[]; leaves: string[]; beside: string[]; filters: string[]; lenses: Lens[]; ticked: Record<string, string>; revision?: Revision }
 const count = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0)
 const pair = (x: unknown): [number, number] => [count(list(x)[0]), count(list(x)[1])]
 export const revisionOf = (x: unknown): Revision | undefined => {
@@ -75,7 +74,8 @@ export const settledOf = (x: unknown): string[] =>
 export const wordsOf = (x: unknown): string[] => list(x).filter((each): each is string => typeof each === 'string')
 const lensesOf = (x: unknown): Lens[] => list(x).map(obj).filter(l => typeof l.name === 'string' && typeof l.asks === 'string')
   .map(l => ({ name: l.name as string, asks: l.asks as string, on: l.on === true, ...(typeof l.by === 'string' ? { by: l.by } : {}),
-    ...(typeof l.papers === 'string' ? { papers: l.papers } : {}), ...(typeof l.who === 'string' ? { who: l.who } : {}), ...(l.once === true ? { once: true as const } : {}), ...(typeof l.note === 'string' ? { note: l.note } : {}) }))
+    ...(typeof l.papers === 'string' ? { papers: l.papers } : {}), ...(typeof l.who === 'string' ? { who: l.who } : {}), ...(l.once === true ? { once: true as const } : {}),
+    ...(l.apart === true ? { apart: true as const } : {}), ...(wordsOf(l.more).length ? { more: wordsOf(l.more) } : {}), ...(typeof l.note === 'string' ? { note: l.note } : {}) }))
 // The tick that lets the lenses read documents too: it stands with them, and is none of them.
 export const DOCUMENTS = 'documents'
 export const SCOPE = 'scope' // the lens whose rows are the plan's own
@@ -86,7 +86,7 @@ export const shownOf = (ran: Ran, id: string): Shown | null => {
   const out = parsed(ran)
   const proposal = ran.exitCode === 0 ? proposalOf(out?.proposal, id) : null
   return proposal && typeof out?.shown === 'string'
-    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside), filters: wordsOf(out.filters), reviewer: typeof out.reviewer === 'string' ? out.reviewer : '',
+    ? { proposal, shown: out.shown, check: out.check === 'on' ? 'on' : 'off', settled: settledOf(out.settled), leaves: wordsOf(out.leaves), beside: wordsOf(out.beside), filters: wordsOf(out.filters),
       lenses: lensesOf(out.lenses), ticked: tickedOf(out.ticked), ...(revisionOf(out.revision) ? { revision: revisionOf(out.revision) } : {}) }
     : null
 }

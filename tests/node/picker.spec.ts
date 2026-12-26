@@ -509,7 +509,7 @@ test('o is a key whenever the picker holds the keys: early it builds nothing, of
   assert.deepEqual(paneKey(ready, 'O'), { type: 'approve' }) // shift as the host's hotkeys read it
   const early = step(ready, paneKey(ready, 'o')!)
   assert.deepEqual(early.effects, []) // rows still wait: nothing is built
-  assert.equal(early.state.open?.early, true)
+  assert.deepEqual(early.state, ready) // and nothing moves: OK itself says how many are left
   assert.equal(step(answeredAll, paneKey(answeredAll, 'o')!).effects[0]?.kind, 'approve')
   const typing = run([{ type: 'press', stop: ready.open!.cursor }], ready).state // the change line open under a row
   assert.ok(typing.open?.changing)
@@ -530,14 +530,13 @@ test('a row goes back in its own words at a yes and at a no, with none the picke
   assert.deepEqual(answersTold(run(yes, state).state.open!).slice(1), ['  1   Tags match exactly.', '  2   Say when it is OK?', '  3   The README names every command.'])
 })
 
-test('a split of a step too large to review asks as one row under what the person takes on, and no sends it back', () => {
+test('a split of a step too large to review asks as one row among what is to answer, and no sends it back', () => {
   const said = 'Notes keep their order as they come.'
   const row = LABELS.splitStep.replace('{words}', said)
   const { state } = run([proposed({ ...PLAN, split: said })])
   assert.deepEqual(rowsOf(state.open!).filter(r => r.split).map(r => [r.text, r.status]), [[row, 'Review']])
   const drawn = plain(screen(state.open!, 78, 'notes', '', false, true)).join('\n')
-  assert.ok(drawn.indexOf(LABELS.decideTakes) < drawn.indexOf('Split «'), drawn)
-  assert.ok(drawn.includes(LABELS.decideTakes), drawn)
+  assert.ok(drawn.includes(LABELS.decideAsks) && drawn.indexOf(LABELS.decideAsks) < drawn.indexOf('Split «'), drawn)
   assert.deepEqual(run([{ type: 'approve' }], state).effects, []) // nothing built before it is answered
   const no = run([{ type: 'go', stop: 's0' }, { type: 'no' }], state).state
   assert.ok(declineText(no.open!).includes('Split «Notes keep their order'))

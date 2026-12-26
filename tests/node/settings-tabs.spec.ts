@@ -43,7 +43,9 @@ test('the bar stands first in every state, so its digits act whichever row or li
     for (const list of lists) {
       for (const [width, rows] of [[100, 60], [60, 8], [40, 8]] as const) {
         const { lines } = at(list ? pressed(s, { list }) : s, width, rows)
-        assert.equal(lines[0]?.tabs?.length, 4, `${name} ${list} ${width}x${rows}`)
+        const first = lines.findIndex(l => l.text.trim())
+        assert.ok(first <= 1) // under a blank line at most, which sets it apart from the pane's title
+        assert.equal(lines[first]?.tabs?.length, 4, `${name} ${list} ${width}x${rows}`)
       }
     }
   }
@@ -97,7 +99,7 @@ test('a pane with room sets its parts apart by blank lines, and a short one give
 })
 
 test('the bar breaks between tabs in a narrow pane, and is counted as it is drawn', () => {
-  const bar = at(opened(), 30).lines[0]!
+  const bar = at(opened(), 30).lines.find(l => l.tabs)!
   assert.ok(bar.text.split('\n').length > 1 && bar.text.split('\n').every(x => x.length < 30), bar.text)
   const { lines } = at(opened(), 30, settingsRows(opened(), 30))
   assert.ok(!lines.some(l => l.key === 'more'))

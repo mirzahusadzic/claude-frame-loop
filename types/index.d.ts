@@ -54,11 +54,12 @@ export type Proposal = {
 // The picker's groups, which 1 to 5 move between: what the person must answer and take on, the work, what was found,
 // the checks, and the lenses.
 export type Group = 'decide' | 'work' | 'found' | 'checks' | 'lenses'
-// What a review may look for, by its name: the question it asks, whether the person ticked it, and who reviews it, who
-// gets the code and who is billed, where it has a reviewer of its own and so takes a call more; `papers`, the same where the
-// documents go too; `who`, which tells one reviewer from another; `once`, asked once a step. Last among them stands the
-// tick that lets the lenses read documents too, which is no lens, with what the person should know of it as its `note`.
-export type Lens = { name: string; asks: string; on: boolean; by?: string; papers?: string; who?: string; once?: true; note?: string }
+// What a review may look for, by its name: the question it asks, whether the person ticked it, and `by`, who reviews it
+// and who gets the code; `papers`, the same where the documents go too; `more`, a line each, how hard they think, what
+// they may use and who is billed; `who`, which tells one reviewer from another; `once`, asked once a step; `apart`, one
+// of its own, which takes a call more. Last among them stands the tick that lets the lenses read documents too, which is
+// no lens, with what the person should know of it as its `note`.
+export type Lens = { name: string; asks: string; on: boolean; by?: string; papers?: string; more?: string[]; who?: string; once?: true; apart?: true; note?: string }
 export type Open = {
   id: string
   proposal: Proposal
@@ -71,8 +72,6 @@ export type Open = {
   beside?: string[]
   // each Git filter that waits for the person's yes, by its name and what it runs, asked once
   filters?: string[]
-  // who reviews, who gets the code and who is billed, where the person chose one; none where the default reviews
-  reviewer?: string
   // the lenses the person may tick for this plan, `scope`, its own rows, the first; none where the plan offers none
   lenses?: Lens[]
   // what the picker says of the calls the ticks take, by its name, as `show` words it, for the numbers and the lenses to
@@ -97,8 +96,6 @@ export type Open = {
   group?: Group
   // OK waits, drawn dim with why, while a tool call or a check's command is out and the person's hand may not write
   waits?: boolean
-  // OK pressed while rows were still to answer: how many are left is drawn under it, until none is
-  early?: boolean
   // the rows the person said no to with n: OK then sends them back as their change, and builds nothing
   declined?: string[]
   // the person sent a line of their own while it was closed by esc: the session may withdraw it at their word
@@ -145,7 +142,7 @@ export type Answer = { to: string; at: number; root: string; folder: string; wai
 // `scope` the plan's rows, the first; `of`, the tab shown, a lens whose reviewer the lists pick or `recipes`; why Save was
 // refused; the `list` that is open, by its row, '' for none, with its `page`, and the `row` whose list was the last one
 // open, where the keys go back; and the `place` it was opened in, where Save writes though the session has moved since,
-// none in one a reload of the module found from before.
+// none in one a reload of the module found from before; and `ring`, the row the host's ring is on.
 export type Choice = { model: string; who: string; costs: string; said: string; efforts: string[]; priced: boolean }
 // One limit, by the name the verb takes: what it is of, the words for none, and each amount to pick, alone and in a line.
 export type Limit = { name: string; asked: string; none: string; offers: { value: string; said: string; whole: string }[] }
@@ -155,7 +152,7 @@ export type Recipe = { name: string; said: string; needs: string; sets: { name: 
 export type Offer = {
   router: string; at: string; thinks: string; often: Record<string, string>; limits: Limit[]; limited: string; recipe: string; recipes: Recipe[]
   same: Choice; choices: Choice[]; lenses: Look[]; of: string; refused: string; list: string; page: number; row: string
-  place?: Place
+  place?: Place; ring?: string
 }
 // A lens in the settings pane: what it asks; who reviews it now, by name and as the Python side says it whole, and as the
 // verb takes it under `was`; and the model, the effort, how often it is asked and its limits, '' for none, picked for it, on screen

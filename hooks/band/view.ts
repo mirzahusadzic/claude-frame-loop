@@ -26,11 +26,11 @@ export const withAsk = (said: string, end: string): string => (said.trimEnd().en
 export const unseparated = (said: string): string => said.split(' · ').join(' - ')
 
 // accent: what needs the person (the cursor, a row under review, what is left to review); dim: a shade quieter.
-export type Tone = 'accent' | 'dim' | 'bold'
+export type Tone = 'accent' | 'dim' | 'bold' | 'tab' // `tab`: bold on a background, the tab shown
 export type Seg = { text: string; tone?: Tone; cursor?: true }
 export type LineKind =
-  | 'head' | 'unapproved' | 'reason' | 'blank' | 'table' | 'row' | 'note' | 'detail'
-  | 'input' | 'typed' | 'ok' | 'writer' | 'more' | 'groups' | 'heading' | 'reviewer' | 'lens'
+  | 'head' | 'unapproved' | 'reason' | 'blank' | 'gap' | 'row' | 'note' | 'detail'
+  | 'input' | 'typed' | 'ok' | 'writer' | 'more' | 'groups' | 'heading' | 'lens'
 // A key of the last line: those with a hotkey the shell draws as the host's Buttons, the rest as text.
 export type Key = { key: string; means: string; hotkey?: string }
 
@@ -104,7 +104,7 @@ export const rowsOf = (o: Open): RowView[] => {
     part.kind === 'question' ? shown(part.ask)
       : part.kind === 'read' ? `${extra ? LABELS.extra : ''}${shown(part.words)}` // its question stands under it
       : part.kind === 'open' ? `${LABELS.staysOpen}${withAsk(shown(part.words), LABELS.isOk)}`
-        : part.kind === 'risk' ? `${LABELS.risk}${withAsk(shown(part.words), LABELS.isOk)}`
+        : part.kind === 'risk' ? withAsk(shown(part.words), LABELS.isOk) // its heading says it is one
         : `${LABELS.extra}${withAsk(shown(part.words), LABELS.keepIt)}`
   const lids = new Set(tasks.map(e => e.it.lid))
   const questions = pieces.flatMap(e => e.it.parts.flatMap((part, j) => (part.ask
@@ -190,7 +190,7 @@ export const rowsOf = (o: Open): RowView[] => {
     const more = leave.length - LEAVES
     const text = leave.length > 1 ? LABELS.leftOutRows.replace('{n}', String(leave.length)) : leave[0]!
     const notes = leave.length > 1 ? [...leave.slice(0, LEAVES), ...(more > 0 ? [`${LABELS.cutMore}${more}`] : [])] : []
-    rows.push({ ...row('l0', `${LABELS.leftOut}${withAsk(text, LABELS.isOk)}`, notes, leave.slice(LEAVES), true), leave })
+    rows.push({ ...row('l0', withAsk(text, LABELS.isOk), notes, leave.slice(LEAVES), true), leave })
   }
   // a plan past the two a frame holds open: one question whether to add it, the open plans under d
   const beside = (o.beside ?? []).map(shown)
@@ -215,7 +215,7 @@ const beforeOf = (o: Open, h: Hold): string[] => {
   const like = (a: Hold) => (b: Hold) => checkText(a) === checkText(b) && a.byCommand === b.byCommand
   const old = (o.revision?.before ?? []).filter(b => b.words === h.words)
   const now = o.proposal.holds.filter(b => b.words === h.words)
-  if (old.some(like(h))) return [LABELS.revision.kept]
+  if (old.some(like(h))) return [LABELS.revision.kept.replace(/^./, first => first.toUpperCase())]
   const gone = old.filter(b => !now.some(like(b)))[now.filter(b => !old.some(like(b))).indexOf(h)]
   return gone ? [`${LABELS.revision.replaces}${checkText(gone)}`] : []
 }
@@ -233,13 +233,10 @@ export const bare = (r: RowView): string => (r.id.startsWith('c') ? r.text.repla
 export const GROUPS: readonly Group[] = ['decide', 'work', 'found', 'checks', 'lenses']
 // The group shown: Decide where none was chosen, or where the one chosen holds nothing now.
 export const groupOf = (o: Open): Group => (o.group && o.group !== 'decide' && groupRows(o, o.group).length ? o.group : 'decide')
-// A risk the person takes, which they answer yes as any question, drawn under «You take on by approving».
-export const isRisk = (r: RowView) => !!r.risk
-// The rows left out, which they answer yes as any question, drawn after every risk under the same heading.
-export const isLeave = (r: RowView) => !!r.leave
-// What the person takes on by approving, under its own heading in Decide: a step split, a risk, the rows left out, one
-// plan more, Git filters run as them
-const takes = (r: RowView) => !!r.split || isRisk(r) || isLeave(r) || !!r.beside || isAnswer(r)
+// The heading a row of Decide stands under: a risk they take and the rows left out each their own, which they answer yes
+// as any question, and every other question the first, in this order.
+const DECIDE = [LABELS.decideAsks, LABELS.decideRisks, LABELS.decideLeaves] as const
+const headingOf = (r: RowView): string => (r.risk ? LABELS.decideRisks : r.leave ? LABELS.decideLeaves : LABELS.decideAsks)
 // The group a proposal opens on: Decide where there is anything to answer, Work where there is not, so no plan is
 // approved without a task seen.
 export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => r.status === 'Review') ? 'decide' : 'work')
@@ -251,7 +248,7 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   if (p.amend && g !== 'decide') return [] // an amend is its one row in Decide: nothing else of the plan changes
   if (g === 'decide') {
     const asks = rowsOf(o).filter(r => r.status !== '')
-    return [...asks.filter(r => !takes(r)), ...asks.filter(r => !!r.split), ...asks.filter(isRisk), ...asks.filter(isLeave), ...asks.filter(r => !!r.beside || isAnswer(r))]
+    return DECIDE.flatMap(heading => asks.filter(r => headingOf(r) === heading))
   }
   if (g === 'work') return rowsOf(o).filter(r => /^[cw]\d+$/.test(r.id))
   const plain = (id: string, text: string, details: string[] = []): RowView => ({ id, text, status: '', notes: [], details, hang: 2 })
@@ -260,7 +257,8 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
     const wide = Math.max(0, ...all.map(l => cells(nameOf(l))))
     return all.map((l, i) => ({
       ...plain(`l${i}`, `${l.on ? LABELS.ticked : LABELS.unticked} ${nameOf(l)}${padTo(nameOf(l), wide)}   ${shown(l.asks)}`),
-      lens: l.name, hang: cells(LABELS.ticked) + wide + 4, notes: [...(l.by ? [`${LABELS.reviewer} · ${askedOf(o, l)}`] : []), ...(l.note ? [shown(l.note)] : [])],
+      lens: l.name, hang: cells(LABELS.ticked) + wide + 4, notes: [(reads(o) ? l.papers : l.by) ?? l.by, l.note].filter(said => said !== undefined).map(shown),
+      details: [...(l.more ?? []).map(shown), ...laterOf(o, l)],
     }))
   }
   if (g === 'found') { // no kind word, as the group says it, but for what the person said; the files under d whole
@@ -276,38 +274,30 @@ export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
 }
 // The model calls a finished step takes: one for all that goes to whoever reviews the plan's rows, and one more for each
 // other reviewer of a lens ticked, two where one is asked once a step of some and at every version of others.
-const callsFor = (lenses: Lens[]): number => new Set(lenses.map(l => (l.by ? `${l.who ?? l.by}\n${!!l.once}` : ''))).size
+const callsFor = (lenses: Lens[]): number => new Set(lenses.map(l => (l.apart ? `${l.who}\n${!!l.once}` : ''))).size
 export const callsOf = (o: Open): number => callsFor(lensesOn(o.lenses))
 // What the ticks may take past that, a line each: the call more of a step that changes documents, where a lens that goes
 // with the rows reads those apart from them; the whole plan's calls, and those of a step done again, which a reviewer
 // asked once a step has no part in. The plan's hold the steps one laid out again keeps as they stand: each not passed
-// yet, as those it lists, and of each that passed the look a reviewer asked once has not had there.
+// yet, as those it lists, and of each that passed the look a reviewer asked once has not had there; and its steps in
+// other words bring that reviewer a look more, told last.
 export const mostOf = (o: Open): string[] => {
   const on = lensesOn(o.lenses)
-  const apart = reads(o) && on.some(l => l.name === SCOPE) && on.some(l => l.name !== SCOPE && !l.by) ? 1 : 0
+  const apart = reads(o) && on.some(l => l.name === SCOPE) && on.some(l => l.name !== SCOPE && !l.apart) ? 1 : 0
   const again = callsFor(on.filter(l => !l.once)) + apart
-  const { plan, papers, again: each, kept, looks } = o.ticked ?? {}
+  const { plan, papers, again: each, kept, looks, fresh } = o.ticked ?? {}
   const steps = groupCount(o, 'work') + Number(kept ?? 0)
   const whole = (callsOf(o) + apart) * steps + callsFor(on.filter(l => l.once)) * Number(looks ?? 0)
   return [...(apart && papers ? [papers] : []), ...(whole && plan ? [plan.replace('{n}', String(whole))] : []),
-    ...(each && on.some(l => l.once) ? [each.replace('{n}', String(again))] : [])]
+    ...(on.some(l => l.once) ? [each?.replace('{n}', String(again)), fresh].filter(said => said !== undefined) : [])]
 }
 // Whether the lenses ticked read what documents changed too.
 const reads = (o: Open): boolean => (o.lenses ?? []).some(l => l.name === DOCUMENTS && l.on)
 const namesOf = (lenses: Lens[]): string => lenses.map(nameOf).join(', ')
-// Who a lens is sent to as the ticks stand: with what of the change, how often and at what limits, and where that
-// reviewer sees each later version for others all the same, which.
-const askedOf = (o: Open, l: Lens): string => {
+// Where a lens asked once a step has a reviewer who sees each later version for others ticked all the same, that it does.
+const laterOf = (o: Open, l: Lens): string[] => {
   const also = l.once ? lensesOn(o.lenses).filter(x => !x.once && x.who !== undefined && x.who === l.who) : []
-  return [shown((reads(o) ? l.papers : l.by) ?? l.by!), ...(also.length && o.ticked?.later ? [o.ticked.later.replace('{lenses}', namesOf(also))] : [])].join(' · ')
-}
-// Each reviewer asked once a step as the ticks stand, by the lenses it looks for, a line each, drawn right above OK, so no
-// plan is approved without them seen; and for a plan laid out again, its steps that bring them a look more.
-export const onceOf = (o: Open): string[] => {
-  const by = new Map<string, Lens[]>()
-  for (const l of lensesOn(o.lenses).filter(l => l.once)) by.set(askedOf(o, l), [...(by.get(askedOf(o, l)) ?? []), l])
-  const said = [...by].map(([text, lenses]) => `${namesOf(lenses)} · ${text}`)
-  return said.length && o.ticked?.fresh ? [...said, o.ticked.fresh] : said
+  return also.length && o.ticked?.later ? [o.ticked.later.replace('{lenses}', namesOf(also))] : []
 }
 // A lens by its name, as the row says it.
 export const nameOf = (l: { name: string }): string => shown(`${l.name.charAt(0).toUpperCase()}${l.name.slice(1)}`)
@@ -404,24 +394,33 @@ export const closingOf = (o: Open, project: string, counted: string): string => 
   const base = shown(project) + (o.proposal.place ? `${LABELS.down}${shown(o.proposal.place)}` : '')
   return `${LABELS.name} · ${LABELS.approved}${count}${base ? ` ${LABELS.in} ${base}` : ''}`
 }
-// The header: the state and the folder, with the place. What is left to answer is the bar's number beside Decide, so
-// the header counts nothing. Nothing is checked before approval, so the state says only where the check is off: or,
-// `onNext`, that the person switched it on and their next prompt takes it, as `show` answers off until then.
-// For a plan laid out again, after the folder: the tasks and commands it adds, revises and carries, each kind once,
-// its naughts left out.
-const headOf = (o: Open, base: string, onNext = false): Seg[] => {
+// The header, one line: the folder, with the place, and at the right the lenses ticked, by their names, which follow each
+// tick; whole on lines of their own where the first has no room for them, and none where the plan offers none. Who reviews
+// each and who gets the code are for the tab Lenses to say, as each may have a reviewer of its own. What is left to answer
+// is the bar's number beside Decide, so the header counts nothing. Nothing is checked before approval, so it says only
+// where the check is off: or, `onNext`, that the person switched it on and their next prompt takes it, as `show` answers
+// off until then.
+const headOf = (o: Open, base: string, w: number, onNext: boolean): ScreenLine[] => {
   const off = isOn(o) ? '' : ` · ${onNext ? LABELS.checkNext : LABELS.checkOff}`
-  const counts = countsOf(o)
-  return [{ text: `${LABELS.name} · ${LABELS.pick}${off}${base ? ` · ${base}` : ''}${counts ? ` · ${counts}` : ''}` }]
+  const left: Seg[] = [{ text: ' ' }, { text: LABELS.name, tone: 'bold' }, ...(base ? [{ text: ` · ${base}`, tone: 'dim' as const }] : []), ...(off ? [{ text: off }] : [])]
+  const on = namesOf(lensesOn(o.lenses))
+  if (!on) return [{ kind: 'head', segs: left }]
+  const right: Seg[] = [{ text: LABELS.lensesOn, tone: 'dim' }, { text: on }]
+  const gap = w - 1 - wide(left) - wide(right)
+  if (gap >= APART) return [{ kind: 'head', segs: [...left, { text: ' '.repeat(gap) }, ...right] }]
+  return [{ kind: 'head', segs: left }, ...wrap(right.map(x => x.text).join(''), w - 2).map((piece): ScreenLine => ({ kind: 'head', segs: [{ text: ` ${piece}` }] }))]
 }
+const APART = 3 // the fewest cells between a line's left and its right
+const wide = (segs: Seg[]): number => segs.reduce((n, x) => n + cells(x.text), 0)
+// For a plan laid out again: the tasks and commands it adds, revises and carries, each kind once, its naughts left out.
 const countsOf = (o: Open): string => {
   const c = o.revision?.counts
   if (!c) return ''
   const r = LABELS.revision
-  return ([['new', r.new], ['revised', r.revised], ['carried', r.carried]] as const).map(([key, label]) => {
+  return ([['new', r.added], ['revised', r.revised], ['carried', r.kept]] as const).map(([key, label]) => {
     const [tasks, commands] = c[key]
     const said = [...(tasks ? [many(tasks, LABELS.tasks)] : []), ...(commands ? [many(commands, LABELS.commands)] : [])]
-    return said.length ? `${label} ${said.join(` ${r.and} `)}` : ''
+    return said.length ? `${said.join(` ${r.and} `)} ${label}` : ''
   }).filter(Boolean).join(' · ')
 }
 
@@ -440,7 +439,6 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   if (o.cursor === 'ok') return [...build, ...(offered ? [{ key: LABELS.keys.enter, means: LABELS.keys.build }] : []), ...tail]
   const enter = (means: string): Key => ({ key: LABELS.keys.enter, means })
   const row = groupRows(o).find(r => r.id === o.cursor)
-  if (row?.lens) return [{ key: LABELS.keys.space, means: LABELS.keys.tick }, ...build, ...tail] // it takes no yes, no nor words
   const review = row?.status === 'Review'
   const yes: Key[] = review ? [{ key: 'y', means: LABELS.yes.toLowerCase(), hotkey: 'y' }] : []
   // n says no to any row but what was found, which is read by no one; y takes a no back
@@ -449,6 +447,7 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   // enter opens the row's line, where words change the row; y says yes, so the line says no more
   const change = enter(LABELS.keys.change)
   const details: Key[] = row?.details.length ? [{ key: 'd', means: LABELS.keys.d, hotkey: 'd' }] : []
+  if (row?.lens) return [{ key: LABELS.keys.space, means: LABELS.keys.tick }, ...build, ...details, ...tail] // it takes no yes, no nor words
   return [...yes, ...back, ...no, ...build, change, ...details, ...tail]
 }
 const rowAt = (o: Open, id: string): RowView | undefined => rowsOf(o).find(r => r.id === id)
@@ -470,11 +469,14 @@ const footOf = (o: Open, drafted: boolean, focused: boolean, paged: boolean): Fo
   if (focused) return { lead: '', keys: keysAt(o, paged) }
   const hint = drafted ? LABELS.sendsAll : LABELS.hintAll
   if (o.writing) return { lead: hint, keys: [] }
-  return { lead: `${hint} · ${LABELS.toAnswer}`, keys: keysAt(o, paged).filter(k => !moves(k)) }
+  const keys = keysAt(o, paged).filter(k => !moves(k))
+  return { lead: `${hint} · ${keys.length ? LABELS.toAnswer : LABELS.takeKeys}`, keys }
 }
+// A key as every last line writes it, `y: yes`, as the host draws a hotkey; alone where its meaning is left out.
+export const keyText = (key: string, means: string): string => (means ? `${key}: ${means}` : key)
 // The last line as text: its lead, then each key and its meaning joined by a middle dot.
 export const footerText = (f: Foot) => {
-  const keys = f.keys.map(k => `${k.key} ${k.means}`).join(' · ')
+  const keys = f.keys.map(k => keyText(k.key, k.means)).join(' · ')
   return f.lead && keys ? `${f.lead} ${keys}` : f.lead || keys
 }
 
@@ -484,6 +486,10 @@ export type ScreenLine = { kind: LineKind; segs: Seg[]; stop?: string; lit?: tru
 // A group in the bar: its digit; its name with its number, as the host's Button holds it; that as drawn, the digit
 // before it while the pane holds the keys, as the host draws a hotkey; and whether it is the one shown.
 export type GroupTab = { group: Group; hotkey: string; label: string; text: string; lit: boolean }
+// A blank line that sets two parts apart, the first to go where the pane is short.
+const GAP: ScreenLine = { kind: 'gap', segs: [{ text: '' }] }
+const tight = (sc: Screen): Screen =>
+  ({ ...sc, lines: sc.lines.filter(l => l !== GAP), head: sc.lines.slice(0, sc.head).filter(l => l !== GAP).length })
 // `head` the lines the header takes, which the window always keeps; `foot` and `help` the last line; `stops` the
 // stops in order, each drawn as one element of the host's; `cursor` the stop under the cursor, whose lines the window
 // keeps wholly in view; `focused` whether the pane holds the keyboard; `width` the picker's. An `input` line is part of
@@ -499,14 +505,12 @@ export type Screen = {
 export const screen = (o: Open, width: number, project: string, alert = '', drafted = false, focused = false, paged = false, onNext = false): Screen => {
   const p = o.proposal
   const w = Math.max(30, Math.min(width, MAX_WIDTH))
-  const left = w - 9 // the list's left column: a margin, then the cells up to the rule; then `│ ` and six for the status
+  const left = w - 10 // the list's left column: a margin, then the cells up to the rule; then `│ `, six for the status and a margin
   const base = shown(project) + (p.place ? `${LABELS.down}${shown(p.place)}` : '')
-  const lines: ScreenLine[] = [{ kind: 'head', segs: [{ text: ' ' }, ...headOf(o, base, onNext)] }]
-  // who gets the code once this is built, where the person chose who reviews: always in view, under the header
-  for (const piece of o.reviewer ? wrap(shown(`${LABELS.reviewer} · ${o.reviewer}`), w - 2) : []) lines.push({ kind: 'reviewer', segs: [{ text: ` ${piece}` }] })
+  const lines: ScreenLine[] = headOf(o, base, w, onNext)
   for (const piece of alert ? wrap(shown(alert), w - 2) : []) lines.push({ kind: 'unapproved', segs: [{ text: ` ${piece}` }] })
-  // the groups in their one order, each by its digit, its name and its number, a naught left out; the mark moves to
-  // the one shown, and a group that holds nothing is left out, the digits counting up the tabs shown with no gap
+  // the groups in their one order, each by its digit, its name and its number, a naught left out; the one shown stands on
+  // a background, and a group that holds nothing is left out, the digits counting up the tabs shown with no gap
   const shownGroup = groupOf(o)
   const shownGroups = groupsOf(o)
   const tabs: GroupTab[] = shownGroups.map((g, k) => {
@@ -515,10 +519,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     const label = `${LABELS.groups[g]}${n ? ` ${n}` : ''}`
     return { group: g, hotkey, label, text: focused ? `${hotkey}: ${label}` : label, lit: g === shownGroup } // as the host draws a hotkey
   })
-  lines.push({ kind: 'groups', groups: tabs, segs: [{ text: ' ' }, ...tabs.flatMap((t, i): Seg[] => [
-    ...(i ? [{ text: '  ' }] : []), ...(t.lit ? [{ text: LABELS.cursor, tone: 'accent' as const }, { text: ' ' }] : [{ text: '  ' }]),
-    { text: t.text, ...(t.lit ? { tone: 'bold' as const } : {}) },
-  ])] })
+  lines.push(GAP, { kind: 'groups', groups: tabs, segs: tabs.flatMap((t): Seg[] => [{ text: ' ' }, { text: tabText(t.text), tone: t.lit ? 'tab' : 'dim' }]) }, GAP)
   const head = lines.length
   const lit = (stop: string) => o.cursor === stop
   const gutter = (stop: string): Seg[] => (lit(stop) ? [{ text: LABELS.cursor, tone: 'accent', cursor: true }, { text: ' ' }] : [{ text: '  ' }])
@@ -553,19 +554,27 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     if (whole) for (const piece of pieces) lines.push({ kind: 'typed', ...on(stop), segs: cell([{ text: '    ' }, { text: piece }]) })
     lines.push({ kind: 'input', ...on(stop), segs: cell([{ text: '    ' }, { text: whole ? '' : pieces[0]!, ...(empty ? { tone: 'dim' as const } : {}) }]) })
   }
-  // why it was asked again, its later lines under its first word after the lead, never at the border
-  const again = ` ${p.kind === 'take' ? LABELS.takenOn : LABELS.again}`
-  if (p.reason) wrap(unseparated(shown(p.reason.words)), w - cells(again) - 1).forEach((piece, i) =>
-    lines.push({ kind: 'reason', segs: [{ text: i ? ' '.repeat(cells(again)) : again }, { text: piece }] }))
-  // the table's head on Work alone, as it tells what would be built
-  if (shownGroup === 'work') {
-    lines.push({ kind: 'table', segs: cell([{ text: LABELS.build }], LABELS.check) })
-    lines.push({ kind: 'table', segs: [{ text: ` ${'─'.repeat(left)}┼${'─'.repeat(7)}`, tone: 'dim' }] })
+  // the parts of the list, each set apart from the one before by a blank line; the header has its own above the first
+  const apart = () => { if (lines.at(-1) !== GAP) lines.push(GAP) }
+  const heading = (said: string): ScreenLine => ({ kind: 'heading', segs: [{ text: ` ${said}`, tone: 'bold' }] })
+  // why it is back, under its heading, with what it changed at the heading's right or, with no room there, under it
+  if (p.reason) {
+    const head = heading(p.kind === 'take' ? LABELS.takenOn : LABELS.again)
+    const counts = countsOf(o)
+    const gap = w - 1 - wide(head.segs) - cells(counts)
+    if (counts && gap >= APART) head.segs.push({ text: ' '.repeat(gap) }, { text: counts, tone: 'dim' })
+    lines.push(head)
+    for (const said of [...(counts && gap < APART ? [counts] : []), unseparated(shown(p.reason.words))]) {
+      for (const piece of wrap(said, w - 4)) lines.push({ kind: 'reason', segs: [{ text: `   ${piece}`, tone: 'dim' }] })
+    }
+    apart()
   }
-  // Decide holds what the person answers, then what they take on by approving, each under its heading
+  // the heading of every group but Decide, which has its own: on Work what would be built, over the column of answers; on
+  // the others the group's name, so the tab shown is told by words too, never by the background it stands on alone
+  if (shownGroup === 'work') lines.push({ kind: 'heading', segs: cell([{ text: LABELS.build, tone: 'bold' }], LABELS.check, 'bold') })
+  else if (shownGroup !== 'decide') lines.push(heading(LABELS.groups[shownGroup]))
+  // Decide holds what the person answers, the risks they take and what leaves the plan, each under its heading
   const all = groupRows(o)
-  const headed = (r: RowView, i: number): string =>
-    shownGroup !== 'decide' ? '' : i === 0 && !takes(r) ? LABELS.decideAsks : takes(r) && (i === 0 || !takes(all[i - 1]!)) ? LABELS.decideTakes : ''
   // in Decide the rows' names stand in one column, «1a», «1b» and «3» lined up, the cursor's mark left of them all
   const named = (r: RowView) => /^\s*(\S+)\s{2}(.*)$/s.exec(r.text)
   const column = Math.max(0, ...all.map(r => cells(named(r)?.[1] ?? '')))
@@ -585,13 +594,25 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
       { text: piece }, ...(i || !file ? [] : [{ text: ' '.repeat(room - cells(piece) + 2) }, { text: file, tone: 'dim' as const }])] }))
   }
   for (const [i, r] of all.map(inColumn).entries()) {
-    const heading = headed(r, i)
-    if (heading) lines.push({ kind: 'heading', segs: [{ text: ` ${heading}`, tone: 'bold' }] })
+    if (shownGroup === 'decide' && (!i || headingOf(r) !== headingOf(all[i - 1]!))) {
+      apart()
+      lines.push(heading(headingOf(r)))
+    }
     const review = r.status === 'Review'
     const word = review ? LABELS.review : r.status === 'Yes' ? LABELS.yes : r.status === 'No' ? LABELS.no : ''
+    const hang = r.lens ? Math.max(2, Math.min(r.hang ?? 2, left - 14)) : r.hang ?? 2
     if (shownGroup === 'found') filed(r)
-    else wrapped(gutter(r.id), r.text, undefined, r.hang ?? 2).forEach((piece, i) =>
+    else wrapped(gutter(r.id), r.text, undefined, hang).forEach((piece, i) =>
       lines.push({ kind: 'row', ...on(r.id), segs: i ? cell(piece) : cell(piece, word, review ? 'accent' : undefined) }))
+    // of a lens, who reviews it stands under what it looks for, in that column, and the rest of it there under d
+    const beneath = (said: string, kind: LineKind) => {
+      for (const piece of wrap(said, left - hang - 3)) lines.push({ kind, ...on(r.id), segs: cell([{ text: ' '.repeat(hang + 2) }, { text: piece, tone: 'dim' }]) })
+    }
+    if (r.lens) {
+      for (const said of r.notes) beneath(said, 'note')
+      for (const said of o.details === r.id ? r.details : []) beneath(said, 'detail')
+      continue
+    }
     // its one question, whole, on lines of its own
     for (const note of r.notes) {
       for (const piece of wrapped([{ text: `    ${LABELS.note}` }], note, review ? 'accent' : undefined)) {
@@ -609,61 +630,50 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
     }
     input(r.id)
   }
+  apart()
   if (shownGroup === 'lenses') { // what the ticks cost, counted as they are set, and why the last one stays
     for (const said of [many(callsOf(o), LABELS.lensCalls), ...mostOf(o)]) {
       for (const piece of wrap(said, w - 4)) lines.push({ kind: 'lens', segs: [{ text: `   ${piece}`, tone: 'dim' }] })
     }
     if (o.lastLens) lines.push({ kind: 'lens', segs: [{ text: `   ${LABELS.lastLens}` }] })
+    if (okShown(o)) apart()
   }
-  // whoever is asked once a step stands where the plan is approved, in the tab Lenses under its own row
-  for (const said of okShown(o) && shownGroup !== 'lenses' ? onceOf(o) : []) {
-    wrap(said, w - 4, w - 6).forEach((piece, i) => lines.push({ kind: 'lens', segs: [{ text: `   ${i ? '  ' : ''}${piece}` }] }))
+  if (okShown(o)) { // dim while it builds nothing: with rows still to answer, and how many, or while a call is out
+    const left = toReview(o).length
+    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : noesOf(o).length ? LABELS.okDecline
+      : `${LABELS.ok}${left ? LABELS.okLeft.replace('{n}', String(left)) : ''}`
+    const tone = o.writing ? undefined : isOffered(o) && !o.waits ? 'bold' : 'dim'
+    wrap(okText, w - 4).forEach((piece, i) =>
+      lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...(i ? [{ text: '  ' }] : gutter('ok')), { text: piece, ...(tone ? { tone } : {}) }], ...on('ok') }))
   }
-  if (okShown(o)) {
-    const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : noesOf(o).length ? LABELS.okDecline : LABELS.ok
-    lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...gutter('ok'), { text: okText, ...(o.waits && !o.writing ? { tone: 'dim' as const } : {}) }], ...on('ok') })
-  }
-  const early = o.early && !o.writing ? toReview(o).length : 0 // OK pressed early: what is left, until none is
-  if (okShown(o) && early) lines.push({ kind: 'writer', segs: [{ text: ` ${LABELS.okLeft.replace('{n}', String(early))}` }] })
   if (o.failed) for (const piece of wrap(shown(o.failed), w - 2)) lines.push({ kind: 'writer', segs: [{ text: ` ${piece}` }] }) // its own head
+  if (lines.at(-1) === GAP) lines.pop() // nothing stands under the rows
   lines.push({ kind: 'blank', segs: [{ text: '' }] })
-  // every row but the cursor's is a shade quieter
-  for (const line of lines) if ((line.kind === 'row' || line.kind === 'note') && !line.lit) line.segs = line.segs.map(x => (x.tone ? x : { ...x, tone: 'dim' }))
   return {
-    lines, foot: footOf(o, drafted, focused, paged), help: focused && o.help && !o.changing ? [...LABELS.help] : [], stops: stopsOf(o), head,
+    lines, foot: inOneRow(footOf(o, drafted, focused, paged), w), help: focused && o.help && !o.changing ? [...LABELS.help] : [], stops: stopsOf(o), head,
     cursor: o.cursor, focused, width: w,
   }
 }
 // The help list, each line wrapped to the pane with every line beginning under the list's first word.
 export const helpLines = (sc: Screen): string[] => sc.help.flatMap(line => wrap(line, sc.width - 1).map(piece => ` ${piece}`))
 // The close line under the help list: h is the host's Button, esc the host's own close.
-const helpClose = () => ` ${LABELS.keys.help} ${LABELS.keys.close} · ${LABELS.keys.esc} ${LABELS.keys.close}`
+const helpClose = () => ` ${keyText(LABELS.keys.help, LABELS.keys.close)} · ${keyText(LABELS.keys.esc, LABELS.keys.close)}`
 // The last lines as the pane draws them: the help list and its close line, or the keys that apply now.
 export const footLines = (sc: Screen): string[] => (sc.help.length ? [...helpLines(sc), helpClose()] : [` ${footerText(sc.foot)}`])
 // The last line in the pieces the pane lays out a cell in, each going whole to the next row where the row has no room
-// for it: its lead, then each key with the middle dot after it but the last, a hotkey as the host draws it,
-// `y: yes`.
-export const footPieces = (sc: Screen): string[] => {
-  const f = sc.foot
-  // the keys whose meaning a tight row leaves out: paging, the tabs, and esc, which closes as everywhere
-  const navigation = (k: Key) => k.key === LABELS.keys.page || k.means === LABELS.keys.groupsMeans || k.key === LABELS.keys.esc
-  const pieces = (brief = false) => {
-    const keys = f.keys.map((k, i) => {
-      const means = brief && navigation(k) ? '' : k.means
-      const key = (k.hotkey && sc.focused ? `${k.hotkey}: ${means}` : `${k.key} ${means}`).trimEnd()
-      return `${key}${i < f.keys.length - 1 ? ' · ' : ''}`
-    })
-    return [...(f.lead ? [`${f.lead}${keys.length ? ' ' : ''}`] : []), ...keys]
-  }
-  const full = pieces()
-  // The host draws these keys too. Where leaving out only the navigation meanings keeps them on one row, leave them
-  // out here as well, so what is measured and what is drawn do not diverge; the help list keeps every meaning whole.
-  const compact = pieces(true)
-  if (cells(full.join('')) > sc.width - 1 && cells(compact.join('')) <= sc.width - 1) {
-    for (const k of f.keys) if (navigation(k)) k.means = ''
-    return compact
-  }
-  return full
+// for it: its lead, then each key with the middle dot after it but the last.
+export const footPieces = ({ foot: f }: Pick<Screen, 'foot'>): string[] => [
+  ...(f.lead ? [`${f.lead}${f.keys.length ? ' ' : ''}`] : []),
+  ...f.keys.map((k, i) => `${keyText(k.key, k.means)}${i < f.keys.length - 1 ? ' · ' : ''}`),
+]
+// The last line in one row where it can be: with no room for it all, the keys that page, close and show a tab go without
+// what they do, in that order and no more of them than it takes, only where that brings it to one row. The help list
+// tells each whole.
+const inOneRow = (f: Foot, w: number): Foot => {
+  const known = [keyText(LABELS.keys.page, LABELS.keys.pageMeans), keyText(LABELS.keys.esc, LABELS.keys.close)]
+  const isKnown = (k: Key) => (k.means === LABELS.keys.groupsMeans ? 2 : known.indexOf(keyText(k.key, k.means)))
+  const briefs = [0, 1, 2].map(n => ({ ...f, keys: f.keys.map(k => (isKnown(k) >= 0 && isKnown(k) <= n ? { ...k, means: '' } : k)) }))
+  return [f, ...briefs].find(foot => cells(footPieces({ foot }).join('')) <= w - 1) ?? f
 }
 // The rows a text takes at the picker's width.
 const heightAt = (x: string, width: number) => Math.max(1, Math.ceil(cells(x) / Math.max(1, width)))
@@ -683,8 +693,21 @@ const footRows = (sc: Screen) => {
   }
   return Math.max(1, rows)
 }
+// A tab as it is drawn, a cell of its background at either side; and a bar of them in the rows it takes, a cell between
+// two, broken between tabs where the pane is narrow, as the host breaks it.
+const tabText = (said: string): string => ` ${said} `
+export const barRows = (said: string[], width: number): string[] => {
+  const rows = ['']
+  for (const [i, each] of said.entries()) {
+    const tab = `${tabText(each)}${i < said.length - 1 ? ' ' : ''}`
+    if (rows.at(-1) && cells(rows.at(-1)! + tab) > width) rows.push(tab)
+    else rows.push(rows.pop()! + tab)
+  }
+  return rows
+}
 // The rows the header takes, its lines wrapped where they are wider than the picker.
-const headRows = (sc: Screen) => sc.lines.slice(0, sc.head).reduce((n, l) => n + heightAt(l.segs.map(x => x.text).join(''), sc.width), 0)
+const headRows = (sc: Screen) => sc.lines.slice(0, sc.head).reduce((n, l) =>
+  n + (l.groups ? barRows(l.groups.map(t => t.text), sc.width - 1).length : heightAt(l.segs.map(x => x.text).join(''), sc.width)), 0)
 // The rows fit may give the body without drawing past the pane: the `more` count takes one where another row remains.
 const bodyRoom = (sc: Screen, rows: number) => {
   const end = sc.lines.at(-1)?.kind === 'blank' ? -1 : undefined
@@ -694,11 +717,12 @@ const bodyRoom = (sc: Screen, rows: number) => {
 }
 // The rows the whole screen takes: what the pane asks for while seated inline.
 export const heightOf = (sc: Screen) => sc.lines.length - sc.head + headRows(sc) + footRows(sc)
-// The screen as the pane draws it in `rows` of its body: with the page keys on the last line where the whole is
-// taller than that.
+// The screen as the pane draws it in `rows` of its body: with no blank line between its parts where the whole is taller
+// than that, and with the page keys on the last line where it still is.
 export const paneScreen = (o: Open, width: number, rows: number, project: string, alert = '', drafted = false, focused = false, onNext = false): Screen => {
   const sc = screen(o, width, project, alert, drafted, focused, false, onNext)
-  return heightOf(sc) > rows ? screen(o, width, project, alert, drafted, focused, true, onNext) : sc
+  if (heightOf(sc) <= rows) return sc
+  return heightOf(tight(sc)) <= rows ? tight(sc) : tight(screen(o, width, project, alert, drafted, focused, true, onNext))
 }
 
 // What the pane draws of a screen taller than its body: the header always, then as many lines of the rest as fit,
