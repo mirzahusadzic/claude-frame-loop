@@ -12,6 +12,7 @@ ticked whole, or not at all.
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import re
 import time
@@ -22,7 +23,10 @@ from frameloop import approval, claims, host, ledger, machine, words
 
 CLOSE = "close"  # a proposal built from the frame's tasks, to close them as they stand
 TAKE = "take"  # a proposal built from a plan approved elsewhere, to take it on here as it stands
-KINDS = ("piece", CLOSE, TAKE)
+SETTLE = "settle"  # what the picker asks by itself of steps nobody but the person can settle, each by itself
+KINDS = ("piece", CLOSE, TAKE, SETTLE)
+ASKS = "asks"  # beside such a proposal's items, one for each: how its step stood as it was asked about
+ASKED_KEYS = ("plan", "step", "state", "why", "address", "told")
 BASE = "base"  # what a take-on's plan stood as when it was built: another hand's change to it since is approved by none
 KEYS = ("kind", "place", "title", "items", "holds", "reason")
 ITEM_KEYS = ("words", "of", "narrows", "owner", "step", "predicts")
@@ -217,10 +221,15 @@ def _wrote(where: Path, place: str, sought) -> Iterator[tuple[str, str, set]]:
     kept = _kept(where)
     reasons = [words.unseparated(held["reason"]["words"]) for held, _ in kept if held.get("reason")]
     closed = [ground.format(words=why) for why in reasons for ground in (words.ACCEPTED, words.RECOIL_DISMISSED)]
+    settled: dict = {}  # and on what each step the picker asked about by itself was closed
+    for held, _ in kept:
+        for item, ask in zip(held["items"], held.get(ASKS, ())):
+            settled.setdefault((ask["plan"], item["words"]), []).append(_settled_on(item, ask))
     for held, plan in kept:
         for item in held["items"] if held["kind"] in ("piece", TAKE) else ():
             if sought(plan, item["words"]):
-                written = (_claim(item, plan, ground) for ground in (None, words.RISK_TAKEN, *closed))
+                grounds = (None, words.RISK_TAKEN, *closed, *settled.get((plan, item["words"]), ()))
+                written = (_claim(item, plan, ground) for ground in grounds)
                 ticks = {claims.claim_tick(place, {"version": claims.PIECES}, each) for each in written}
                 yield plan, item["words"], ticks
 
@@ -249,16 +258,17 @@ def request_of(where: Path, plan: str) -> Optional[str]:
     return None
 
 
-OFFERED = 8  # the newest proposals a reason may name a row of, as the person's no in the picker names one
+OFFERED = 8  # the newest proposals of pieces a reason may name a row of, as the person's no in the picker names one
 
 
 def offered_words(where: Path) -> set:
     """The words of every row and step of the newest proposals of pieces kept, `OFFERED` of them, approved or not: what
     the picker may have shown the person, and they said no to."""
     found: set = set()
-    for number in _numbers(where)[:OFFERED]:
-        held = read(where, str(number))
-        laid = (held[0].get(LEDGER) or {}) if held is not None and held[0].get("kind") == "piece" else {}
+    kept = (read(where, str(number)) for number in _numbers(where))
+    pieces = (held[0] for held in kept if held is not None and held[0]["kind"] == "piece")
+    for held in itertools.islice(pieces, OFFERED):
+        laid = held.get(LEDGER) or {}
         found |= {each.get("words") for each in [*(laid.get("items") or []), *(laid.get("order") or [])]}
     return {said for said in found if isinstance(said, str)}
 
@@ -838,6 +848,8 @@ def _composed(tree: claims.Tree, proposal: dict, items: list, plan: str, finishe
         if proposal.get(BASE) != amend_base(before, plan, ()):  # and as the picker showed it, or nothing is approved
             raise Stale(words.AMEND_STALE)
         return {place: before}, {}
+    if proposal["kind"] == SETTLE:  # as a close: each step they said yes to, and nothing else
+        return {place: _settled_frame(before, proposal, items)}, {}
     gone = set(finished) - {plan}
     frame = claims.without(before, gone)
     leaving = {each: claims.only(before, each) for each in gone if claims.plans(claims.only(before, each))}
@@ -1071,8 +1083,10 @@ def _put_found(frame: dict, proposal: dict, plan: str) -> None:
 
 def _picked(proposal: dict, ticked: list[int]) -> list[dict]:
     """The items the person picked: every one, since a piece is worked, checked and judged as one, and so is ticked
-    whole."""
+    whole; but of steps asked about each by itself, those they said yes to."""
     items = proposal["items"]
+    if proposal["kind"] == SETTLE and ticked and set(ticked) <= set(range(len(items))):
+        return [items[n] for n in sorted(set(ticked))]
     if sorted(ticked) != list(range(len(items))):  # each item once: a list that names one twice is no whole
         raise Refused(words.PIECE_WHOLE)
     return list(items)
@@ -1152,6 +1166,10 @@ def _ticks(
             {claims.claim_tick(place, frame, claim) for claim in rows}
             | {claims.part_tick(place, parts[said][0], said) for said in alone}
         )
+    if proposal["kind"] == SETTLE:
+        said = {ask["step"] for item, ask in zip(proposal["items"], proposal[ASKS]) if item in items}
+        rows = [claim for claim in frame["claims"] if claims.row_id(place, claim) in said]
+        return sorted({claims.claim_tick(place, frame, claim) for claim in rows})
     found = {
         claims.claim_tick(place, frame, claim)
         for claim in frame["claims"]
@@ -1437,6 +1455,51 @@ def _closed_frame(frame: dict, proposal: dict) -> dict:
     }
 
 
+def settling(frame: dict, steps: list) -> dict:
+    """A proposal built from the frame as it stands: each step nobody but the person can settle, as (its row, how it
+    stands), with its own commands. Each asks them one question, to accept a step no review could answer for or read
+    without one, and any other to keep it closed as it stands; a yes to one closes that step and moves nothing else."""
+    items = [
+        {**_bare(row), ASK: words.ACCEPT_ASK if how["state"] in ("unreviewed", "large", "unread") else words.CLOSE_ASK}
+        for row, how in steps
+    ]
+    mine = {(how["plan"], row["words"]) for row, how in steps}
+    return {
+        "kind": SETTLE,
+        "place": "",
+        "title": SETTLE,
+        "items": items,
+        "holds": [_bare(each) for each in frame["holds"] if (claims.plan_of(each), each.get("piece")) in mine],
+        "reason": None,
+        ASKS: [how for _, how in steps],
+    }
+
+
+def _settled_on(item: dict, ask: dict) -> str:
+    """The ground a step the picker asked about is closed on at the person's yes: with no review where that is what
+    they were asked, so it is never told as passed or closed; else as it stood."""
+    ground = words.ACCEPTED if item[ASK] == words.ACCEPT_ASK else words.RECOIL_DISMISSED
+    return ground.format(words=words.unseparated(ask["why"] or ask["told"][0]))
+
+
+def _settled_frame(frame: dict, proposal: dict, items: list) -> dict:
+    """The frame with each step of `items` closed by the person, one they closed since left as it is; refused where a
+    step is not the one they were shown."""
+    asked = {ask["step"]: (item, ask) for item, ask in zip(proposal["items"], proposal[ASKS]) if item in items}
+    held = {claims.row_id("", row): row for row in frame["claims"]}
+    for step, (item, _) in asked.items():
+        if step not in held or _bare(held[step]) != {key: said for key, said in item.items() if key != ASK}:
+            raise Refused(words.CLOSE_STALE)
+
+    def closed(row: dict) -> dict:
+        found = asked.get(claims.row_id("", row))
+        if found is None or row["state"] != "open":
+            return row
+        return {**row, "state": "rest", "ground": _settled_on(*found), "whose": "person"}
+
+    return {**frame, "claims": [closed(row) for row in frame["claims"]]}
+
+
 def _displace(frame: dict, proposal: dict, plan: str) -> None:
     """A plan proposed again with a reason, a reframe, set down into its root: each row, piece, check and item found
     there whose id the plan names again gives way to it, a piece by any part of it, with the rows put with it and its
@@ -1533,7 +1596,8 @@ def _form(proposal) -> None:
     built = isinstance(proposal, dict) and proposal.get("kind") == "piece"
     closing = isinstance(proposal, dict) and proposal.get("kind") == CLOSE
     taking = isinstance(proposal, dict) and proposal.get("kind") == TAKE
-    more = PIECE_KEYS if built else ((claims.FOUND,) if closing or taking else ())
+    settling = isinstance(proposal, dict) and proposal.get("kind") == SETTLE
+    more = PIECE_KEYS if built else (ASKS,) if settling else (claims.FOUND,) if closing or taking else ()
     maybe = (AMEND, SPLIT) if built else (BASE,) if taking else ()  # a take-on an earlier build kept has no base
     claims.keys_of(proposal, words.PROPOSAL_ITSELF, KEYS + more, ("id", "plan", *maybe))
     claims.need(proposal["kind"] in KINDS, "kind", "kind", proposal["kind"])
@@ -1547,6 +1611,8 @@ def _form(proposal) -> None:
     )
     _items(proposal["items"], "items", proposal["place"])
     _holds(proposal["holds"], "holds")
+    if settling:
+        _settle_form(proposal)
     if proposal["reason"] is not None:  # held to its form before the build reads it
         claims.keys_of(proposal["reason"], "reason", ("words", "about"), ("kept",))
         claims.need(
@@ -1601,6 +1667,24 @@ def _take_form(proposal: dict) -> None:
     for item in proposal["items"]:
         claims.need(ASK not in item, f"items.{item['words']}.{ASK}", "line", item.get(ASK))
     _found_form(proposal)
+
+
+def _settle_form(proposal: dict) -> None:
+    """What the picker asks by itself: a question on each step, how that step stood beside it, and no reason, as it
+    stands with each."""
+    claims.need(proposal["reason"] is None, "reason", "line", proposal["reason"])
+    asks = proposal[ASKS]
+    claims.need(isinstance(asks, list) and len(asks) == len(proposal["items"]), ASKS, "list", asks)
+    for n, (item, ask) in enumerate(zip(proposal["items"], asks)):
+        at = f"{ASKS}[{n}]"
+        claims.need(item.get(ASK) in (words.CLOSE_ASK, words.ACCEPT_ASK), f"items[{n}].{ASK}", "line", item.get(ASK))
+        claims.keys_of(ask, at, ASKED_KEYS)
+        for key in ("step", "state", *(key for key in ("why", "address") if ask[key] is not None)):
+            claims.reason_line(ask[key], f"{at}.{key}")  # the tool's own words, whose separator stands in them
+        claims.need(isinstance(ask["plan"], str), f"{at}.plan", "line", ask["plan"])
+        claims.need(isinstance(ask["told"], list) and len(ask["told"]) > 0, f"{at}.told", "lines", ask["told"])
+        for each in ask["told"]:
+            claims.reason_line(each, f"{at}.told")
 
 
 def _found_form(proposal: dict) -> None:

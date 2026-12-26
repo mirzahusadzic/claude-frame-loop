@@ -19,7 +19,7 @@
    "see": [
     "1 of 2 tasks passed · 1 not reviewed",
     "! not reviewed 2 Notes can be exported.",
-    "Notes leave as files · review held back (notes.py)"
+    "Notes leave as files · line held back (an AWS key) · notes.py:8"
    ],
    "seconds": 40}
  ]

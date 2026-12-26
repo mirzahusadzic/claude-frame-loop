@@ -89,14 +89,15 @@ frame-loop · next acts
   failed, touched: <files> → put those files back as they were; where the work needs the change, change nothing more of them and tell the person why, as the person decides
   no piece carried → name the step: its marker takes in what this session edited since the one before
   not read, next turn's end → nothing: it is reviewed at the next turn's end
-  not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again
+  not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the piece done again; where it is no secret, change nothing and say so
+  not reviewed, no lines changed → make its change under its own carry and declare the piece done again; where it needs none, say so
+  not reviewed, <why> → nothing: the picker asks the person; after a change, its next done is reviewed again
   ◦ a lens, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that piece's carry and declare the piece done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review
   frame file, left out → mend the file by the rule named
   not as approved → propose the plan again
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on
   extra → close it, or bring it into the plan
-  taken over → make its lines again under its own carry and declare it done, or propose the reason alone, to close it
 frame-loop · carry with `: frame-loop carries <handle>` as a piece's edits begin · done with `: frame-loop done <handle>` · in a shell call of markers alone · either takes in what this session edited since the marker before it · a carry lasts until its done or the next carry
 frame-loop · propose: mcp__frame-loop__propose · the ledger in one call, or a title alone for the prompt that lays it out · a fault comes back with that prompt · the picker opens at once in a pane of its own, with nothing more checked before approval · one sentence pointing to it · nothing retold
 frame-loop · reframe with a ledger with items, every row at once, a task left out stays · close as it stands by proposing a title and a reason whose `about` names its words, with no items · each asked of the person · their yes closes it, never as passed
@@ -546,6 +547,7 @@ The check found: {words}. Keep this row as it stands, closed by you?
 Keep this row as it stands, closed by you?
 Accept this step as it stands, without a review?
 accepted without a review
+left open by you
 accepted without a review, {words}
 dismissed at approval, {words}
 frame-loop: check on
@@ -571,7 +573,7 @@ no digests shown
 proposal {id} changed after shown · shown again
 would be left out · {fault}
 what it names is no longer in the plan
-what it closes changed after shown
+changed after shown
 a plan in the frame changed meanwhile
 ````
 
@@ -761,10 +763,10 @@ Yes
 No
 OK, build it
 OK, send back the rows marked no
+OK, save your answers
 No to these rows:
 frame-loop · the person’s message is a change to proposal
 row
-nothing approved
 frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → answer it; it opens again unchanged · asked to drop it → withdraw it
 writing…
  · {n} left to answer
@@ -819,6 +821,7 @@ At least one must stay ticked. /frame-loop off stops all reviews.
 To answer
 Risks you take
 Taken out of the plan
+Steps that did not pass
 ↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end
 pgup pgdn  move a page up or down the list
 a digit  show the tab of that number, as the bar counts the tabs that hold anything
@@ -831,6 +834,7 @@ space  tick or untick what a review looks for, in the tab Lenses
 h  this list; h again closes it
 esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it
 a plan waits
+a question waits
 /frame-loop opens it
 ctrl+x tab answers it
 the prompt holds words: empty it, then /frame-loop answers it
@@ -875,13 +879,9 @@ reviewer
 model default
 Save {n} change{s}
 ctrl+x tab to use this pane
-frame-loop · picker: open in a pane of its own
 frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message
-frame-loop · picker: waits behind proposal
-opens when those before it close
 frame-loop · replaces proposal
  · about the same plan · dropped, nothing of it written
-frame-loop · the picker as it stands: told at each prompt
 frame-loop · picker:
 proposal
 closed for now by the person

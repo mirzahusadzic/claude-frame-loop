@@ -40,14 +40,15 @@ NEXT_ACT · test_hooks.StartTests
   failed, touched: <files> → put those files back as they were; where the work needs the change, change nothing more of them and tell the person why, as the person decides · test_rule_restored.SentBackTests
   no piece carried → name the step: its marker takes in what this session edited since the one before · test_hooks.StartTests
   not read, next turn's end → nothing: it is reviewed at the next turn's end · unassigned
-  not reviewed, <why> → nothing: it never passed, and holds nothing; its next done asks again · unassigned
+  not reviewed, line held back (<kind>) → take it out of the lines named, never writing it again, and declare the piece done again; where it is no secret, change nothing and say so · unassigned
+  not reviewed, no lines changed → make its change under its own carry and declare the piece done again; where it needs none, say so · unassigned
+  not reviewed, <why> → nothing: the picker asks the person; after a change, its next done is reviewed again · unassigned
   ◦ a lens, «what it found» → nothing failed: where it is right and its mend small and within what was asked, mend it under that piece's carry and declare the piece done again; where it is not right, or its mend would take more than was asked, change nothing for it and tell the person why, as the person decides · unassigned
   open, past the KB limit → propose the plan again, its reason about that step, with the task it serves and smaller steps in its place; once approved, set its edits aside and make each step's under its own carry; where it has no smaller step, as a lockfile, propose the reason alone, to accept it without a review · unassigned
   frame file, left out → mend the file by the rule named · test_hooks.StartTests
   not as approved → propose the plan again · test_hooks.StartTests
   approved elsewhere, waiting → propose the reason alone naming one of its tasks, to take that plan on · test_hooks.StartTests
   extra → close it, or bring it into the plan · test_hooks.StartTests
-  taken over → make its lines again under its own carry and declare it done, or propose the reason alone, to close it · unassigned
 REST · test_words.WordsTests
 DOCUMENTS · test_documents.DocumentTests
 SETTLED · unassigned
@@ -326,9 +327,7 @@ HAND_REFUSED · test_faults.RefusalTests
 READ_ASK · unassigned
 RISK_TAKEN · test_judged.OneTurnTests
 RECOIL_DISMISS · test_judged.OneTurnTests
-CLOSE_ASK · test_plans.ClosingReasonOnlyTests
-ACCEPT_ASK · test_unreviewed.LargeTests
-ACCEPTED_WHY · test_unreviewed.LargeTests
+LEFT_OPEN · test_settled_by_you.AnsweredTests
 ACCEPTED · test_unreviewed.LargeTests
 RECOIL_DISMISSED · test_judged.OneTurnTests
 FILTERS_TRUSTED · unassigned
@@ -346,7 +345,7 @@ no digests shown · test_proposal.ShownTests
 proposal {id} changed after shown · shown again · test_proposal.ShownTests
 would be left out · {fault} · test_proposal.BoundTests
 what it names is no longer in the plan · unassigned
-what it closes changed after shown · unassigned
+changed after shown · test_settled_by_you.AnsweredTests
 a plan in the frame changed meanwhile · unassigned
 this session's own model · unassigned
 {model} at {effort} · unassigned
@@ -473,7 +472,6 @@ Left out:  · view.spec.ts › what was found sits under the row resting on it, 
 {n} plans are open already. Add this one too? · unassigned
 Nothing is checked unless Git filters run here, as you. Let them run? · unassigned
 Split «{words}» into smaller steps, as it is too large to review? · picker.spec.ts › a split of a step too large to review asks as one row among what is to answer, and no sends it back
-without a review? · picker.spec.ts › a step accepted without a review is told as not reviewed, never as closed
 lines pasted · band.test.tsx › a paste of forty lines is one line of the request, its first with its size
 earlier line{s} left out · unassigned
 contract:  · view.spec.ts › Checks holds each check a row, its command, its paths or what a contract joins under its details
@@ -494,6 +492,7 @@ n  no: marks the row under the cursor no; OK then sends the rows marked no back 
 enter  open a line under the row; enter in the empty line confirms a row under review, words send your change, and on OK it builds it · the-groups
 esc  close this list, or the picker for now, nothing approved; /frame-loop reopens the picker as you left it · the-groups
 a plan waits · unassigned
+a question waits · asked-by-itself.spec.ts › left in another project, the line above the prompt says a question waits there, not a plan
 /frame-loop opens it · band.test.tsx › where the host leaves the pane undrawn, the band says a plan waits and /frame-loop opens it, which draws it
 ctrl+x tab answers it · band.test.tsx › a pane drawn but never given the keyboard: the band says ctrl+x tab answers it, until the pane holds the keys
 the prompt holds words: empty it, then /frame-loop answers it · band.test.tsx › a pane that held the keyboard and lost it: the band says /frame-loop answers it, the prompt emptied first where it holds words
@@ -502,7 +501,6 @@ in the picker · band.test.tsx › files changed while a proposal waits: the fai
 laying out · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
 proposing · band.test.tsx › the propose call is one quiet line in the transcript, and its result none
 not kept · unassigned
-closed by you · line.spec.ts › at rest in a plan, the tasks: those passed of all, and those open always said, never a piece or a part
 settled · unassigned
 of · band.test.tsx › after the turn their approval started, the band at rest draws nothing, not what was approved
 open again · line.spec.ts › the resting line is short, holds no file name, no naught, and no sentence of the turn
@@ -523,13 +521,9 @@ this project only · unassigned
 model default · unassigned
 Save {n} change{s} · unassigned
 ctrl+x tab to use this pane · unassigned
-frame-loop · picker: open in a pane of its own · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the person’s next message · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
-frame-loop · picker: waits behind proposal · band.test.tsx › a proposal sent after the switch on waits behind the one before it, neither checked before approval
-opens when those before it close · band.test.tsx › a second proposal waits behind the open one, says behind which, and opens when that one closes
 frame-loop · replaces proposal · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
  · about the same plan · dropped, nothing of it written · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
-frame-loop · the picker as it stands: told at each prompt · band.test.tsx › a plan sent again takes the open one’s place, and says it dropped it
 frame-loop · picker: · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 proposal · band.test.tsx › a line they type at the host’s prompt is a change to the whole proposal, even with a row’s line open
 closed for now by the person · picker.spec.ts › esc closes the picker for now, the proposal waiting with its answers; /frame-loop reopens it as they left it

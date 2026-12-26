@@ -89,6 +89,7 @@ class Band:
         self.word = None  # the host's store: nothing kept yet
         self.asked, self.fresh, self.laid = "", False, None
         self.open = None  # the proposal the picker holds: its id and the digest it was shown by
+        self.asks = None  # what the picker asks by itself, as the band's line names it, held alike
         self.frames = []
         self.told = []  # what the session was told by the walk's hooks and the propose call, apart from the record
 
@@ -167,6 +168,7 @@ class Band:
         code, line = self.run("line", SESSION)
         if code == 0 and line and line.get("line") is not None:
             kept[f"{MACHINE}/live/{SESSION}.json"] = self.names(_compact(line))  # read only to see it changed
+            self.asks = self.shown(line["asks"]) if line.get("asks") else None  # the picker opens it by itself
         if self.open:
             path = self.scene.where / "proposals" / f"{self.open['id']}.json"
             kept[f"{MACHINE}/proposals/{self.open['id']}.json"] = path.read_text("utf-8")
@@ -209,11 +211,15 @@ class Band:
         if got and got.get("lay"):
             self.laid = got["laid"]
         elif got and got.get("id"):
-            code, shown = self.run("show", got["id"])
-            self.open = {"id": got["id"], "shown": shown["shown"], "items": len(shown["proposal"]["items"])}
-            self.open["lenses"] = ",".join(each["name"] for each in shown["lenses"] if each["on"])
+            self.open = self.shown(got["id"])
         self.hook("PostToolUse", **given, tool_response={})
         return got
+
+    def shown(self, ident):
+        """A proposal as the band asks it of `show` before it draws it: what an approval of it needs."""
+        _, got = self.run("show", ident)
+        lenses = ",".join(each["name"] for each in got["lenses"] if each["on"])
+        return {"id": ident, "shown": got["shown"], "items": len(got["proposal"]["items"]), "lenses": lenses}
 
     def changed(self, text):
         """Their change, typed in the line under a row: the band's own submit, which passes no hook of the band's, so
@@ -221,11 +227,15 @@ class Band:
         return self.hook("UserPromptSubmit", prompt=text)
 
     def approve(self):
-        ticked = ",".join(str(n) for n in range(self.open["items"]))
+        """Their OK on the plan the picker holds, or on what it asks by itself, which begins no turn."""
+        held = self.open or self.asks
+        ticked = ",".join(str(n) for n in range(held["items"]))
         self.look()  # first, so no other hand's change goes into the word with it
-        lenses = ["--lenses", self.open["lenses"]] if self.open["lenses"] else []
-        code, said = self.run("approve", self.open["id"], "--ticked", ticked, "--shown", self.open["shown"], *lenses)
+        lenses = ["--lenses", held["lenses"]] if held["lenses"] else []
+        code, said = self.run("approve", held["id"], "--ticked", ticked, "--shown", held["shown"], *lenses)
         self.keep(said)
+        if not self.open:
+            return None
         self.fresh, self.open = True, None
         self.prompt(said["said"], composer=False)  # the approval's sentence, which the band submits as a prompt
         return said
@@ -718,8 +728,7 @@ def walk(test, name):
             band.prompt(text)
             turn = True
         elif kind == "you press" and text == "o":
-            band.approve()
-            turn = True
+            turn = band.approve() is not None
             line = False
         elif kind == "you press":  # a key of the picker's own: nothing asked of the command line
             if text not in KEYS_PRESSED:

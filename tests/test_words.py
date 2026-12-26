@@ -81,7 +81,7 @@ class WordsTests(unittest.TestCase):
             *words.PLAIN_KINDS.values(),
             *words.EXPECTED.values(),
             *words.MENDS.values(),
-            *words.OWN_THINGS.values(),
+            *dict.fromkeys(words.OWN_THINGS.values()),
             *words.WHO.values(),
             *words.FOUND.values(),
             *(words.NEXT_ACT.format(state=state, act=act) for state, act in words.NEXT_ACTS),  # the next-act table
@@ -119,7 +119,7 @@ class WordsTests(unittest.TestCase):
         page = (ROOT / "docs" / "told.md").read_text("utf-8")
         section = page.split(f"\n### {words.PAGE[2]}\n", 1)[1]
         self.assertEqual(section.split("````text\n", 1)[1].split("\n````", 1)[0], "\n".join(texts))
-        for key in ("pick", "cannotRun", "opened", "tool"):
+        for key in ("pick", "cannotRun", "pickerActs", "tool"):
             with self.subTest(key=key):
                 self.assertIn(f"\n  {key}:", labels)  # the parse found LABELS itself
         self.assertNotIn("export const", labels + schema)  # and each object alone, ending where it ends
@@ -214,16 +214,14 @@ class WordsTests(unittest.TestCase):
         self.assertEqual(hooks._task_state(seen, "open", [], False), ("open", words.BLOCK_NO_PIECE))  # no bare «open»
         self.assertEqual(words.NO_WORK, "no lines changed")  # its row's why: what it found, never what to do
 
-    def test_a_row_whose_lines_later_work_took_over_says_by_whom_and_the_session_its_way_on(self):
+    def test_a_row_whose_lines_later_work_took_over_says_by_whom_and_asks_nothing_of_the_session(self):
         self.assertEqual(words.taken_over(["B"]), "work taken over by «B»")
         names = [f"piece {n}" for n in range(1, 8)]
         self.assertEqual(
             words.taken_over(names), f"work taken over by {words.listed([f'«{n}»' for n in names])}"
         )  # five, then a count
         self.assertFalse(words.failed_check(words.taken_over(["B"])))  # no check failed: nothing owed
-        act = "make its lines again under its own carry and declare it done, or propose the reason alone, to close it"
-        self.assertIn(("taken over", act), words.NEXT_ACTS)
-        self.assertIn(f"  taken over → {act}", words.briefing())
+        self.assertNotIn("taken over", words.briefing())  # it is settled, with nothing to make again or to close
         # a row the review said no to is mended by its sentence first, and closed only where that is wrong
         way = dict(words.NEXT_ACTS)["failed, «what the reviewer said»"]
         self.assertTrue(way.startswith("mend the work by that sentence and declare the piece done again"), way)
@@ -335,16 +333,14 @@ class PlainWordsTests(unittest.TestCase):
     def test_the_session_is_pointed_at_the_pickers_own_pane_never_at_the_band(self):
         labels = told.block(told.LABELS.read_text("utf-8"), "LABELS")
         found = {
-            m.group(1): told.joined(m.group(2))
-            for m in re.finditer(rf"\n  (opened|tool|inPicker):\s*({told.JOINED})", labels)
+            m.group(1): told.joined(m.group(2)) for m in re.finditer(rf"\n  (tool|inPicker):\s*({told.JOINED})", labels)
         }
-        self.assertEqual(sorted(found), ["inPicker", "opened", "tool"])
+        self.assertEqual(sorted(found), ["inPicker", "tool"])
         for each in (words.PROPOSE, *found.values()):
             with self.subTest(said=each[:40]):
                 self.assertNotIn("above the prompt", each)
                 self.assertNotIn("in the band", each)
-        for each in (words.PROPOSE, found["opened"]):  # as a session starts, and as the picker opens
-            self.assertIn("a pane of its own", each)
+        self.assertIn("a pane of its own", words.PROPOSE)  # as a session starts
 
     def test_a_plan_approved_counts_what_it_holds_and_numbers_the_persons_rows_as_the_picker_did(self):
         rows = [(1, False, "wc.py counts big files."), (2, False, "--lines prints the count."), (3, True, "A README.")]

@@ -1,0 +1,33 @@
+{
+ "what": "A plan comes in front of what is asked, and the question comes back after it",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 60]
+ },
+ "cases": [
+  {"case": "asked about",
+   "do": [
+    ["reviews", [{"exit": 1, "is_error": true, "result": "Not signed in"}]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The order is kept."]],
+    ["type", "Go on."]
+   ],
+   "see": ["Steps that did not pass"],
+   "seconds": 45},
+  {"case": "a line at the prompt is a message, and the plan it brings opens in front",
+   "do": [
+    ["session", [{"propose": "one-task"}, "The plan is in the picker."]],
+    ["type", "The list says how many notes there are."]
+   ],
+   "see": ["The plan is in the picker.", "OK, build it"],
+   "not": ["Steps that did not pass"],
+   "seconds": 40},
+  {"case": "with the plan approved the question stands again",
+   "do": [["session", ["I will begin."]], ["pause", 1.5], ["press", "o"]],
+   "see": [
+    "I approved the plan",
+    "Steps that did not pass",
+    "↳ Accept this step as it stands, without a review?"
+   ],
+   "seconds": 40}
+ ]
+}

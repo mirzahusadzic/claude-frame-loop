@@ -47,6 +47,7 @@ from frameloop import (
     proposal,
     recipes,
     router,
+    settle,
     steps,
     watch,
     words,
@@ -178,7 +179,7 @@ def propose(file: Path, waiting=()) -> int:
     else:
         if isinstance(held, dict) and "kind" not in held:
             return _laid(project, held, waiting)
-        closing = isinstance(held, dict) and held.get("kind") in (proposal.CLOSE, proposal.TAKE)
+        closing = isinstance(held, dict) and held.get("kind") in (proposal.CLOSE, proposal.TAKE, proposal.SETTLE)
         found = proposal.faults(held) or ([] if closing else _reason(project, held))
         if not found and closing:
             found = [words.NOT_PROPOSED]
@@ -665,6 +666,9 @@ def approve(
             return hooks.finished(seen_now), seen_now.tree.frames.get("")
 
         try:
+            asked = proposal.read(where, ref)
+            if asked is not None and asked[0]["kind"] == proposal.SETTLE:
+                return _settled(project, where, asked, ticked, seen)
             if trusted is not None:
                 _answer_filters(project, where, ref, seen, trusted)
             if lenses is not None:
@@ -716,6 +720,39 @@ def approve(
                 0,
             )
     return _answer({"written": [], "approved": 0, "said": refused, **({"busy": True} if busy else {})}, 1)
+
+
+def _settled(project: Path, where: Path, asked: tuple, ticked: list[int], seen: str) -> int:
+    """The person's answers on the steps the picker asked about by itself, `ticked` those they said yes to: each as it
+    was asked about, one that changed since told so and left as it is. The noes are kept first, by their own hand, and
+    a step they left open is asked about again only once it changed (`settle.mark`)."""
+    held, raw = asked
+    if proposal.shown(raw) != seen:
+        raise proposal.Refused(words.changed_since_shown(held["id"]))
+    now = hooks.see_anyway(project)
+    marks, yes, told = {}, [], []
+    for n, (item, ask) in enumerate(zip(held["items"], held[proposal.ASKS])):
+        if not settle.still(now, ask):
+            state = words.APPROVE_WHY["closing"]
+        elif n in ticked:
+            yes.append(n)
+            state = words.ACCEPTED_WHY if item[proposal.ASK] == words.ACCEPT_ASK else words.REST
+        else:
+            marks.setdefault(ask["plan"], {})[ask["step"]] = settle.mark(ask)
+            state = words.LEFT_OPEN
+        told.append(words.close_way(item["words"], state))
+    if marks:
+        machine.set_left_open(where, marks, claims.plans(now.tree.frames[""]))
+    done = proposal.tick(project, where, held["id"], yes, seen, strict=True) if yes else None
+    return _answer(
+        {
+            "written": [str(path) for path in done.written] if done else [],
+            "approved": len(yes),
+            "said": "\n".join(told),
+            "word": machine.copies(where),
+        },
+        0,
+    )
 
 
 def show(ref: str) -> int:
@@ -1192,6 +1229,8 @@ def line(session: str) -> int:
             "parts": parts,
             "faults": faults,
             "tasks": tasks,
+            # what the picker asks the person by itself, while a step of it is open and they left it so not
+            "asks": held["asks"] if settle.standing(where, claims.load(project), held.get("asks")) else None,
             "reviewers": _reviewers_told(where),
             "check": _check_said(where, held["tension"]),
             # a prompt of the session waits in its own hook for its check behind the prompt: the band then sends no

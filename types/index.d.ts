@@ -36,6 +36,9 @@ export type Proposal = {
   split?: string
   // an amend: the row it checks by a command, and the command
   amend?: { target: string; base: string; replaces: string; piece: string; words: string; command: string }
+  // what the picker asks by itself, of steps nobody but the person can settle: for each item, a line each, what keeps
+  // the step from passing, and the task it serves
+  asks?: { told: string[]; of: string }[]
 }
 
 // The one open proposal, as the picker in its pane holds it, and the ids stored while it was open, which wait their
@@ -105,8 +108,9 @@ export type Open = {
 // What a proposal is about, which one that takes its place shares: its kind and place, the plan it brings back, the
 // one check an amend changes, and the rows a close names.
 export type About = { kind: string; place: string; plan?: string; check?: string; rows?: string[] }
-// A proposal stored while another was open, by its id, with what it is about.
-export type Waiting = { id: string } & About
+// A proposal stored while another was open, by its id, with what it is about; `was`, for the steps the picker asks about
+// by itself, how the person left them as a plan came in front.
+export type Waiting = { id: string; was?: Open } & About
 // `told`: each proposal closed with nothing written, as the sentence the session is told at its next prompt;
 // `ever`: whether this session's picker ever held a proposal, so each prompt then says how it stands; `closing`:
 // the one line that tells what the person approved last, drawn in the band until their next prompt; `busy`: a call

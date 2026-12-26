@@ -11,7 +11,7 @@
     ["until", "running 1 command"],
     ["type", "/frame-loop settings"],
     ["until", "Reviewer"],
-    ["press", "Enter", "Down", "Enter", "Down", "Down", "Enter"]
+    ["press", "Enter", "Down", "Enter", "Down", "Down", "Down", "Enter"]
    ],
    "see": ["waits for a check to end"],
    "seconds": 6},

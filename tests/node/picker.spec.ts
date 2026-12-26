@@ -225,9 +225,9 @@ test('enter on a row opens one line under it with the keyboard in it; esc, or th
   assert.deepEqual([clicked.open?.cursor, clicked.open?.changing], ['c2p2', 'c2p2'])
   const task = run([{ type: 'group', to: 'work' }, { type: 'press', stop: 'c0' }], ready).state // a task's own row: its line too
   assert.equal(task.open?.changing, 'c0')
-  assert.deepEqual(changeTold(pressed.state.open!), [`${LABELS.change} 4, ${LABELS.row} “   1a  Tags match exactly. OK?” · ${LABELS.nothingApproved}`, LABELS.changeTold])
-  assert.deepEqual(changeTold(ready.open!), [`${LABELS.change} 4 · ${LABELS.nothingApproved}`, LABELS.changeTold]) // typed with no row chosen
-  assert.deepEqual(changeTold(pressed.state.open!, true), [`${LABELS.change} 4 · ${LABELS.nothingApproved}`, LABELS.changeTold]) // a line at the host's prompt
+  assert.deepEqual(changeTold(pressed.state.open!), [`${LABELS.change} 4, ${LABELS.row} “   1a  Tags match exactly. OK?”`, LABELS.changeTold])
+  assert.deepEqual(changeTold(ready.open!), [`${LABELS.change} 4`, LABELS.changeTold]) // typed with no row chosen
+  assert.deepEqual(changeTold(pressed.state.open!, true), [`${LABELS.change} 4`, LABELS.changeTold]) // a line at the host's prompt
   assert.equal(run([{ type: 'typed', text: 'match case' }], typing).state.open?.typed, 'match case')
   assert.equal(run([{ type: 'typed', text: 'x' }], ready).state.open?.typed, '') // no line open: nothing kept
 })

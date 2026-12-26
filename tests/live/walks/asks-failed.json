@@ -1,0 +1,36 @@
+{
+ "what": "A step that still fails after two repairs is asked about, and words under it go to Claude",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 190]
+ },
+ "cases": [
+  {"case": "asked about once Claude had its two repairs",
+   "do": [
+    ["reviews", ["no"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    count = 1\n"}, {"done": "The list keeps the order notes came in"}, "Try 1 is done.", {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    count = 2\n"}, {"done": "The list keeps the order notes came in"}, "Try 2 is done.", {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n    count = 3\n"}, {"done": "The list keeps the order notes came in"}, "Try 3 is done."]],
+    ["type", "Go on."]
+   ],
+   "see": [
+    "Try 3 is done.",
+    "Steps that did not pass",
+    "failed · A new note goes after the last one.",
+    "↳ Keep this row as it stands, closed by you?"
+   ],
+   "times": {"Claude goes on with these.": 2},
+   "seconds": 60},
+  {"case": "enter opens a line under it",
+   "do": [["press", "Enter"]],
+   "see": ["enter"]},
+  {"case": "words typed there go to Claude, and the step passes",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The count is gone."]],
+    ["write", "leave the count out"],
+    ["press", "Enter"]
+   ],
+   "see": ["leave the count out", "The count is gone.", "1 of 2 tasks passed"],
+   "not": ["Steps that did not pass"],
+   "seconds": 45}
+ ]
+}

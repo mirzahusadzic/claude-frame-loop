@@ -398,7 +398,16 @@ NEXT_ACTS = (
     ),
     (NOT_CARRIED, "name the step: its marker takes in what this session edited since the one before"),
     ("not read, next turn's end", "nothing: it is reviewed at the next turn's end"),
-    ("not reviewed, <why>", "nothing: it never passed, and holds nothing; its next done asks again"),
+    (
+        "not reviewed, line held back (<kind>)",
+        "take it out of the lines named, never writing it again, and declare the piece done again; where it is no "
+        "secret, change nothing and say so",
+    ),
+    (
+        f"not reviewed, {FOUND['none']}",
+        "make its change under its own carry and declare the piece done again; where it needs none, say so",
+    ),
+    ("not reviewed, <why>", "nothing: the picker asks the person; after a change, its next done is reviewed again"),
     (
         "◦ a lens, «what it found»",
         "nothing failed: where it is right and its mend small and within what was asked, mend it under that piece's "
@@ -415,10 +424,6 @@ NEXT_ACTS = (
     ("not as approved", "propose the plan again"),
     ("approved elsewhere, waiting", "propose the reason alone naming one of its tasks, to take that plan on"),
     ("extra", "close it, or bring it into the plan"),
-    (
-        "taken over",
-        "make its lines again under its own carry and declare it done, or propose the reason alone, to close it",
-    ),
 )
 CARRY = (
     "frame-loop · carry with `: frame-loop carries <handle>` as a piece's edits begin · "
@@ -575,7 +580,7 @@ LANDED = "frame-loop · last turn's end:"
 # them too, in their words and with what they do next; every other is the session's alone (hooks.Aside).
 OWN_THINGS = {
     **{"approved.json": "approvals", "switch": "switch", "filters": "filter trust"},
-    **{"reviewer": "reviewer", "lenses": "lens ticks"},
+    **{"reviewer": "reviewer", "lenses": "lens ticks", "left-open": "approvals"},
 }
 FOREIGN = "frame-loop: {name} · changed {when} by another hand · not counted"
 # What is the person's own, changed by another hand: one sentence for each of OWN_THINGS, and for the switch the
@@ -798,6 +803,7 @@ CLOSE_ASK = "Keep this row as it stands, closed by you?"
 # from a row closed, so it is told not reviewed and never closed or passed.
 ACCEPT_ASK = "Accept this step as it stands, without a review?"
 ACCEPTED_WHY = "accepted without a review"
+LEFT_OPEN = "left open by you"  # a step the person said no about: neither asked about nor sent back until it changed
 ACCEPTED = "accepted without a review, {words}"
 RECOIL_DISMISSED = "dismissed at approval, {words}"  # the ground of a task so closed: no dot, as a frame holds it
 # The writer's refusals, in the one shape of a fault: nothing is written but what the person was shown and ticked, and
@@ -812,7 +818,7 @@ APPROVE_WHY = {
     "changed": "proposal {id} changed after shown · shown again",
     "left-out": "would be left out · {fault}",
     "amended": "what it names is no longer in the plan",
-    "closing": "what it closes changed after shown",
+    "closing": "changed after shown",
     "moved": "a plan in the frame changed meanwhile",
 }
 FRAME_FULL = APPROVE_REFUSED.format(why=APPROVE_WHY["full"])
@@ -1204,7 +1210,7 @@ TOLD = (
         "At any event, where a file the tool decides by changed by a hand it did not record",
         (FOREIGN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
         + (
-            *OWN_THINGS.values(),
+            *dict.fromkeys(OWN_THINGS.values()),
             WATCH_CHANGED,
             WATCH_LOST,
             WHEN_SINCE,
@@ -1259,6 +1265,7 @@ TOLD = (
             CLOSE_ASK,
             ACCEPT_ASK,
             ACCEPTED_WHY,
+            LEFT_OPEN,
             ACCEPTED,
             RECOIL_DISMISSED,
             SWITCHED,
@@ -1632,6 +1639,15 @@ def carries_idle(said: str) -> str:
 
 def secret(kind: Optional[str]) -> str:
     return SECRET.format(kind=SECRETS.get(kind or "", SECRET_ASSIGNED))
+
+
+def secrets_at(found: list) -> str:
+    """Where secrets stand in a step's code, as (path:line, its kind), each kind once with its places after it: what
+    is to be taken out, never the secret itself."""
+    kinds: dict = {}
+    for at, kind in found:
+        kinds.setdefault(kind, []).append(inert(at))
+    return SEP.join(said for kind, at in kinds.items() for said in (secret(kind), places(at)))
 
 
 def not_reviewed(said: str) -> str:

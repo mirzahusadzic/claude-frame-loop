@@ -7,10 +7,12 @@
 // Effects are data the shell carries out: run the writer, read a waiting proposal back, submit the approval's
 // sentence, bring the pane's ring to the cursor or its open line, or tell the session one proposal took another's
 // place. Enter on a row opens one line under it with the keyboard in it.
+// It also opens by itself to ask about steps nobody but the person can settle: such an ask is no plan, so the session is
+// told nothing of it but the answers, a plan always comes in front of it, and it goes once there is nothing to ask.
 // Each project has a picker of its own, as its proposals are numbered on their own: the one of the project the session is
 // in is in hand, and those of the projects it left are put away as they stood, to be taken up as it comes back.
 import type { About, Group, Lens, Open, Picker, Place, Proposal } from '../../types'
-import { approveArgs, lensesOn } from './frameloop'
+import { approveArgs, isAsk, lensesOn } from './frameloop'
 import { LABELS } from './labels'
 import { answerKey, bare, declinedOf, firstCursor, firstGroup, groupOf, groupRows, groupsOf, INPUT, isAnswer, isOffered, noesOf, openCursor, rowsOf, shown, stopsOf, toReview } from './view'
 import type { RowView } from './view'
@@ -44,6 +46,8 @@ export type Event =
   | { type: 'aside' } // the pane gone: closed for now, the proposal waiting with its answers
   | { type: 'closed' } // the person's close of the pane, by esc, its mark or its key
   | { type: 'resume' } // /frame-loop: the picker again
+  | { type: 'unasked'; id: string } // nothing is left to ask of the steps it asked about
+  | { type: 'checked' } // the check of the turn that took their words on such a step has ended
   | { type: 'written'; id: string; said: string; closing: string }
   | { type: 'unwritten'; id: string; text: string }
   | { type: 'prompted' } // the person sent a prompt of their own with no picker open
@@ -62,6 +66,7 @@ export type Effect =
   | { kind: 'focus'; key?: string } // the pane's ring onto the cursor's stop, or onto the element keyed `key`
   | { kind: 'regain' } // the pane opened again over its close, so it takes the keys back
   | { kind: 'replaced'; id: string; by: string }
+  | { kind: 'settled'; text: string } // what their answers on the steps asked about came to, for the transcript
 
 export const EMPTY: Picker = { open: null, waiting: [], told: [], ever: false, closing: '' }
 // The key of the line under the stop they chose.
@@ -112,6 +117,13 @@ const opened = (e: Shown, previous?: Open): Open => {
   const group = firstGroup(said)
   return { ...said, group, cursor: openCursor({ ...said, group }) }
 }
+// The steps asked about anew in the place of those the person was asked about: closed as they left it where it asks
+// nothing they had not seen.
+const askedAnew = (e: Shown, was: Open): Open => {
+  const next = opened(e, was), seen = new Set(rowsOf(was).map(told))
+  return rowsOf(next).every(r => seen.has(told(r))) ? { ...next, aside: was.aside, changed: was.changed } : next
+}
+const told = (r: RowView): string => answerKey({ ...r, text: bare(r) })
 // Only the immediately previous amend can supply a yes. A command restored after an intervening change
 // needs a fresh answer too. Compare the original values, never the text laid out for the terminal.
 const sameAmend = (from: Proposal, to: Proposal): boolean => {
@@ -164,11 +176,12 @@ const arrived = (s: Picker, at: Place): Picker => {
   const { [at.folder]: back = EMPTY, ...others } = away
   return { ...back, at, away: left.ever ? { ...others, [s.at.folder]: left } : others }
 }
-// A main turn ended: the change the session was to answer stands no more, in any project.
+// A main turn ended: the change the session was to answer stands no more, in any project; but their words on a step asked
+// about, which its check answers.
 const turned = (s: Picker): Picker => {
   const { spoken: _, ...rest } = s.open ?? {} as Open
   const away = s.away && { away: Object.fromEntries(Object.entries(s.away).map(([folder, one]) => [folder, turned(one)])) }
-  return { ...s, ...away, closing: '', open: s.open && { ...rest, changed: '' } }
+  return { ...s, ...away, closing: '', open: s.open && (isAsk(s.open.proposal) ? s.open : { ...rest, changed: '' }) }
 }
 // The picker of one project, in hand or put away.
 export const pickerOf = (s: Picker, at?: Place): Picker =>
@@ -183,8 +196,9 @@ export const stepOf = (s: Picker, e: Event, at?: Place): Step => {
 }
 // Where plans wait while the session is in another project, in one line above the prompt; '' where none does.
 export const elsewhere = (s: Picker): string => {
-  const names = Object.values(s.away ?? {}).filter(one => one.open).map(one => shown(one.at?.name ?? ''))
-  return names.length ? `${LABELS.name} · ${LABELS.waiting} ${LABELS.in} ${names.join(', ')}` : ''
+  const all = Object.values(s.away ?? {}).filter(one => one.open)
+  const names = all.map(one => shown(one.at?.name ?? '')), plans = all.some(one => held(one).length)
+  return names.length ? `${LABELS.name} · ${plans ? LABELS.waiting : LABELS.asks} ${LABELS.in} ${names.join(', ')}` : ''
 }
 
 // The line closed, nothing sent: the cursor back on the stop it opened under.
@@ -195,21 +209,28 @@ export const step = (s: Picker, e: Event): Step => {
   const o = s.open
   if (e.type === 'proposed') {
     if (o?.id === e.id || (o && s.waiting.some(w => w.id === e.id))) return same_
-    const about = aboutOf(e.proposal)
-    if (o && !o.writing && (o.changed ? !apart(about, aboutOf(o.proposal)) : takes(about, aboutOf(o.proposal)))) {
+    const about = aboutOf(e.proposal), asks = isAsk(about), over = !!o && isAsk(o.proposal)
+    if (o && over && !asks && !o.writing) { // a plan comes in front of the steps asked about, which wait with their answers
+      const waiting = [{ id: o.id, ...aboutOf(o.proposal), was: { ...o, changed: '' } }, ...s.waiting]
+      return { state: { ...s, open: { ...opened(e), waits: !!s.busy }, waiting, ever: true, closing: '' }, effects: [{ kind: 'focus' }] }
+    }
+    if (o && over && asks && !o.writing) return { state: { ...s, open: { ...askedAnew(e, o), waits: !!s.busy } }, effects: [{ kind: 'focus' }] }
+    if (o && !asks && !o.writing && (o.changed ? !apart(about, aboutOf(o.proposal)) : takes(about, aboutOf(o.proposal)))) {
       // one about the same plan, or the session's answer to their change, takes the open one's place, which is dropped
       // unwritten; a row whose words and question stand unchanged keeps their yes
       const next = { ...opened(e, o), waits: !!s.busy }
       return { state: { ...s, open: next, ever: true, closing: '' }, effects: [{ kind: 'replaced', id: o.id, by: e.id }, { kind: 'focus' }] }
     }
     const waited = s.waiting.filter(w => takes(about, w))
-    const entry = { id: e.id, ...about }
+    const was = waited.find(w => w.was)?.was
+    const entry = { id: e.id, ...about, ...(was ? { was } : {}) }
     if (o && waited.length) { // in the place of the first, and of any other about the same plan, as its amends
       const waiting = s.waiting.flatMap(w => (w === waited[0] ? [entry] : waited.includes(w) ? [] : [w]))
-      return { state: { ...s, waiting }, effects: waited.map(w => ({ kind: 'replaced' as const, id: w.id, by: e.id })) }
+      return { state: { ...s, waiting }, effects: asks ? [] : waited.map(w => ({ kind: 'replaced' as const, id: w.id, by: e.id })) }
     }
     if (o) return { state: { ...s, waiting: [...s.waiting, entry] }, effects: [] }
-    return { state: { ...s, open: { ...opened(e), waits: !!s.busy }, waiting: s.waiting.filter(w => w.id !== e.id), ever: true, closing: '' }, effects: [] }
+    const left = s.waiting.find(w => w.id === e.id)?.was // as they left it when a plan came in front
+    return { state: { ...s, open: { ...(left ? askedAnew(e, left) : opened(e)), waits: !!s.busy }, waiting: s.waiting.filter(w => w.id !== e.id), ever: true, closing: '' }, effects: [] }
   }
   if (e.type === 'busy') return { state: { ...s, busy: e.on, open: o && { ...o, waits: e.on } }, effects: [] }
   if (e.type === 'waits') return o?.id === e.id ? { state: { ...s, busy: true, open: { ...o, writing: false, failed: '', waits: true } }, effects: [] } : same_
@@ -219,8 +240,13 @@ export const step = (s: Picker, e: Event): Step => {
   if (e.type === 'turned') return { state: turned(s), effects: [] }
   if (e.type === 'arrived') return { state: arrived(s, e.at), effects: [] }
   if (e.type === 'lost') { // told as one closed with nothing written, never dropped in silence
-    const left = { ...s, waiting: s.waiting.filter(w => w.id !== e.id), told: [...s.told, closedTold(e.id)] }
+    const asks = s.waiting.some(w => w.id === e.id && isAsk(w)) // no proposal of the session's
+    const left = { ...s, waiting: s.waiting.filter(w => w.id !== e.id), told: asks ? s.told : [...s.told, closedTold(e.id)] }
     return o ? { state: left, effects: [] } : after(left, [], false)
+  }
+  if (e.type === 'unasked') {
+    if (o?.id === e.id) return o.writing ? same_ : after(s, [], false)
+    return { state: { ...s, waiting: s.waiting.filter(w => w.id !== e.id) }, effects: [] }
   }
   if (!o) return same_
   const set = (change: Partial<Open>, effects: Effect[] = []): Step => ({ state: { ...s, open: { ...o, ...change } }, effects })
@@ -247,6 +273,10 @@ export const step = (s: Picker, e: Event): Step => {
     }
     case 'written':
       if (e.id !== o.id) return same_
+      if (isAsk(o.proposal)) { // nothing is built, so nothing is sent: the session is told with the person's next message
+        const done = after({ ...s, told: [...s.told, e.said] }, [], false)
+        return { state: done.state, effects: [...done.effects, { kind: 'settled', text: e.said }] }
+      }
       { // the next that waits opens first, so the sentence submitted carries the picker as it then stands
         const done = after({ ...s, closing: e.closing }, [], false)
         return { state: done.state, effects: [...done.effects, { kind: 'submit', text: approvedText(o, e.said) }] }
@@ -283,6 +313,8 @@ export const step = (s: Picker, e: Event): Step => {
       return o.aside || o.writing ? same_ : set({ changed: e.text, changing: '', typed: '', help: false })
     case 'reopen':
       return o.changed ? set({ changed: '' }) : same_
+    case 'checked':
+      return o.changed && isAsk(o.proposal) ? set({ changed: '' }) : same_
     case 'spoke':
       return o.aside && !o.writing ? set({ spoken: true }) : same_
     case 'withdrawn':
@@ -332,7 +364,9 @@ export const step = (s: Picker, e: Event): Step => {
     }
     case 'details': // a row's details
       return stops.includes(o.cursor) && o.cursor !== 'ok' ? set({ details: o.details === o.cursor ? '' : o.cursor }, ring) : same_
-    case 'help': { // in a short pane h turns to the next page of it, and closes it after the last
+    case 'help': { // none for steps asked about: it tells of a plan, and the last line holds each key they take
+      if (isAsk(o.proposal)) return same_
+      // in a short pane h turns to the next page of it, and closes it after the last
       const next = o.help ? (o.helpAt ?? 0) + 1 : 0
       return set(o.help && next < (e.pages ?? 1) ? { helpAt: next } : { help: !o.help, helpAt: 0 }, ring)
     }
@@ -359,8 +393,8 @@ export const step = (s: Picker, e: Event): Step => {
 }
 
 // Whether the session may withdraw the open one: only at a line of the person's own that stands unanswered, their
-// change to it, or what they typed with the picker closed.
-export const withdrawable = (o: Open): boolean => !!o.changed || !!o.spoken
+// change to it, or what they typed with the picker closed; and never the steps asked about, which are no plan of its own.
+export const withdrawable = (o: Open): boolean => !isAsk(o.proposal) && (!!o.changed || !!o.spoken)
 
 // The event a key typed in the pane is, heard before any Button: each key of the picker's is taken wherever it holds
 // the keys, also where it does nothing, so none falls through to the host's prompt, every key after it with
@@ -434,13 +468,16 @@ const numberedYes = (r: RowView): string => {
 // The picker as it stands, in one line: the proposal it holds, whether it is set aside or closed while the session
 // answers their change, and those waiting behind it; nothing where it holds none.
 export const pickerLine = (s: Picker): string => {
-  if (!s.open) return ''
-  const behind = s.waiting.length ? ` · ${LABELS.pickerWaiting} ${s.waiting.map(w => w.id).join(', ')}` : ''
+  const [first, ...rest] = held(s)
+  if (!s.open || !first) return ''
+  const behind = rest.length ? ` · ${LABELS.pickerWaiting} ${rest.join(', ')}` : ''
   const how = s.open.changed ? LABELS.pickerChanged : s.open.aside ? LABELS.pickerAside : LABELS.counts.open
-  return `${LABELS.pickerHolds} ${s.open.id} · ${how}${behind}`
+  return `${LABELS.pickerHolds} ${first} · ${how}${behind}`
 }
-// The proposals the picker holds, open or waiting: none of them is approved.
-export const held = (s: Picker): string[] => [...(s.open ? [s.open.id] : []), ...s.waiting.map(w => w.id)]
+// The proposals the picker holds, open or waiting: none of them is approved. The steps it asks about by itself are none.
+export const held = (s: Picker): string[] => [...(s.open && !isAsk(s.open.proposal) ? [s.open.id] : []), ...s.waiting.filter(w => !isAsk(w)).map(w => w.id)]
+// The ask the picker holds, open or waiting; '' where it holds none.
+export const askHeld = (s: Picker): string => (s.open && isAsk(s.open.proposal) ? s.open.id : s.waiting.find(isAsk)?.id ?? '')
 // What the session is told at its next prompt: each proposal closed with nothing written or dropped since, and how
 // the picker stands; while it holds one, that nothing of it is approved, what to build toward it (nothing), and
 // what a message of the person's that answers it means. Nothing where this session's picker never held a proposal,
@@ -455,8 +492,10 @@ export const declineText = (o: Open): string =>
     .flatMap(r => (r.leave ? r.leave.map(each => `${LABELS.leftOut}${each}`) : [r.later || r.read ? whole(r) : r.own ?? bare(r)])).map(each => `«${each}»`)].join('\n')
 export const changeTold = (o: Open, whole = false): string[] => {
   const row = whole ? undefined : groupRows(o).find(r => r.id === o.changing)
+  // on a step asked about: which one, and what keeps it from passing
+  if (row?.told) return [`${LABELS.pickerNow} ${LABELS.row} “${bare(row)}” · ${row.told.join(' · ')}`]
   // what its heading says of it in the picker goes with its words, as the session sees no heading
   const kind = row?.risk ? LABELS.risk : row?.leave ? LABELS.leftOut : ''
   const to = row ? `${o.id}, ${LABELS.row} “${row.text.replace(/^\s*(?:\d+[a-z]?\s+)?/, lead => `${lead}${kind}`)}”` : o.id
-  return [`${LABELS.change} ${to} · ${LABELS.nothingApproved}`, LABELS.changeTold]
+  return [`${LABELS.change} ${to}`, LABELS.changeTold]
 }

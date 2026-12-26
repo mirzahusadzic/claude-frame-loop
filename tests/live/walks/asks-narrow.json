@@ -1,0 +1,21 @@
+{
+ "what": "A terminal too narrow for a pane nobody asked for",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 60]
+ },
+ "cases": [
+  {"case": "the line above the prompt says a question waits",
+   "do": [
+    ["size", 100, 60],
+    ["reviews", [{"exit": 1, "is_error": true, "result": "Not signed in"}]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The order is kept."]],
+    ["type", "Go on."]
+   ],
+   "see": ["a question waits"],
+   "seconds": 45},
+  {"case": "/frame-loop opens it",
+   "do": [["type", "/frame-loop"]],
+   "see": ["Steps that did not pass", "↳ Accept this step as it stands, without a review?"]}
+ ]
+}

@@ -444,8 +444,9 @@ class PagesTests(unittest.TestCase):
         rows = (DOCS / "proposing.md").read_text("utf-8").replace("\n  ", " ")
         self.assertIn("A plan kept while another is open waits behind it", rows)
         self.assertIn("Only a plan about the same thing takes a place", rows)  # as tests/node/keeps.spec.ts holds
-        # what a kind is about is told apart in the picker: a plan, a close and a take-on are the kinds here
-        self.assertEqual(proposal.KINDS, ("piece", "close", "take"))
+        # what a kind is about is told apart in the picker: a plan, a close and a take-on are the kinds here,
+        # and what the picker asks by itself, which stands behind each of them
+        self.assertEqual(proposal.KINDS, ("piece", "close", "take", "settle"))
 
     def test_a_plan_first_is_said_as_asked_of_the_agent_never_as_held(self):
         readme = (ROOT / "README.md").read_text("utf-8").replace("\n  ", " ").replace("\n", " ")

@@ -4,7 +4,7 @@
 // and glyphs alone; a tone only repeats them (`plain` is the screen with every tone taken away).
 import type { Found, Group, Hold, Item, Lens, Open, Proposal } from '../../types'
 import { cells, cellsOf, chars, padTo, tailIn } from './cells'
-import { DOCUMENTS, lensesOn, SCOPE } from './frameloop'
+import { DOCUMENTS, isAsk, lensesOn, SCOPE } from './frameloop'
 import { LABELS, many } from './labels'
 
 // A text from a file, made harmless: one row whatever it holds. A line break is shown as a mark in
@@ -54,6 +54,7 @@ export type RowView = {
   own?: string // its own words, where the picker puts words of its own around them: what a yes or a no to it tells
   lens?: string // the lens this row ticks, by its name
   of?: string // the words of the row a question of the session's own is about: two may be asked in the same words
+  told?: string[] // what keeps a step the picker asks about by itself from passing, above its question: a no answers it
 }
 
 const LEAVES = 4 // the rows left out that stand under their question; past them, how many more
@@ -67,10 +68,10 @@ const theirs = (p: Proposal, f: Found) => f.declared && (p.asked === undefined |
 // The rows the person said no to, with n: none in a state from before n was a key.
 export const declinedOf = (o: Open): string[] => o.declined ?? []
 // Those OK sends back as their change: every no but the one to Git filters or to a lens asked once in a plan approved
-// elsewhere, each of which is their answer and builds the plan.
-export const noesOf = (o: Open): string[] => declinedOf(o).filter(id => id !== 'g0' && id !== 'e0')
+// elsewhere, each of which is their answer and builds the plan, or to a step the picker asks about by itself.
+export const noesOf = (o: Open): string[] => (isAsk(o.proposal) ? [] : declinedOf(o).filter(id => id !== 'g0' && id !== 'e0'))
 // Whether a no to the row is an answer, which the approval carries out and the session is not told.
-export const isAnswer = (r: RowView) => !!r.filters || !!r.elsewhere
+export const isAnswer = (r: RowView) => !!r.filters || !!r.elsewhere || !!r.told
 
 // A proposal of pieces as the person reads it: each task they asked for, numbered; under it, each piece of the work
 // that rests on it, in the order of work, with its parts and commands under its details,
@@ -93,14 +94,22 @@ export const rowsOf = (o: Open): RowView[] => {
     const notes = [`${LABELS.detailCommand}${shown(p.amend.command)}`]
     return [row('amend', `${LABELS.amendRow}${withAsk(shown(p.amend.words), LABELS.isOk)}`, notes, [], true)]
   }
-  const pieces: { it: Item; n: number }[] = []
-  const tasks: { it: Item; n: number }[] = []
-  p.items.forEach((it, n) => (it.owner === 'parts' ? tasks : pieces).push({ it, n }))
   // each part in its words, which are what its review is asked, never the ledger's labels
   const linesOf = (it: Item): string[] => [
     ...it.parts.map(part => `${LABELS.partLead}${shown(part.words)}`),
     ...p.holds.filter(h => h.byCommand && h.piece === it.words).map(h => `${LABELS.partLead}${LABELS.detailCommand}${shown(h.words)} · ${shown(h.detail)}`),
   ]
+  // the steps the picker asks about by itself: each with what keeps it from passing and its one question, and under its
+  // details the task it serves, its parts and its commands
+  if (p.asks) {
+    return p.items.map((it, n) => ({
+      ...row(`c${n}`, `${n + 1}  ${shown(it.words)}`, [shown(it.ask)], [...(p.asks![n]?.of ? [shown(p.asks![n]!.of)] : []), ...linesOf(it)]),
+      told: (p.asks![n]?.told ?? []).map(shown), own: shown(it.words),
+    }))
+  }
+  const pieces: { it: Item; n: number }[] = []
+  const tasks: { it: Item; n: number }[] = []
+  p.items.forEach((it, n) => (it.owner === 'parts' ? tasks : pieces).push({ it, n }))
   // one line a question, its kind first: the session's own question, or the part and what is asked of it
   const said = (part: Item['parts'][number], extra = false): string =>
     part.kind === 'question' ? shown(part.ask)
@@ -223,8 +232,8 @@ const beforeOf = (o: Open, h: Hold): string[] => {
 }
 // A row as an answer is kept by: its words and its one question, so a yes stands where both stand unchanged, and the
 // row a question of the session's own is about; for the rows left out, the plans open already and the Git filters,
-// every one of them.
-export const answerKey = (r: RowView) => [r.text, ...(r.leave ?? r.beside ?? r.filters ?? [r.notes[0] ?? '', ...(r.of ? [r.of] : [])])].join('\n')
+// every one of them; and for a step the picker asks about by itself, what keeps it from passing.
+export const answerKey = (r: RowView) => [r.text, ...(r.told ?? []), ...(r.leave ?? r.beside ?? r.filters ?? [r.notes[0] ?? '', ...(r.of ? [r.of] : [])])].join('\n')
 // A row's words as they were given, without the number the picker drew before them, as only a task, an extra and the
 // questions under one have: a number the words themselves begin with stays.
 export const bare = (r: RowView): string => (r.id.startsWith('c') ? r.text.replace(/^\s*\d+[a-z]?\s{2}/, '') : r.text).trim()
@@ -237,8 +246,9 @@ export const GROUPS: readonly Group[] = ['decide', 'work', 'found', 'checks', 'l
 export const groupOf = (o: Open): Group => (o.group && o.group !== 'decide' && groupRows(o, o.group).length ? o.group : 'decide')
 // The heading a row of Decide stands under: a risk they take and the rows left out each their own, which they answer yes
 // as any question, and every other question the first, in this order.
-const DECIDE = [LABELS.decideAsks, LABELS.decideRisks, LABELS.decideLeaves] as const
-const headingOf = (r: RowView): string => (r.risk ? LABELS.decideRisks : r.leave ? LABELS.decideLeaves : LABELS.decideAsks)
+const DECIDE = [LABELS.decideAsks, LABELS.decideRisks, LABELS.decideLeaves, LABELS.decideSteps] as const
+const headingOf = (r: RowView): string =>
+  (r.risk ? LABELS.decideRisks : r.leave ? LABELS.decideLeaves : r.told ? LABELS.decideSteps : LABELS.decideAsks)
 // The group a proposal opens on: Decide where there is anything to answer, Work where there is not, so no plan is
 // approved without a task seen.
 export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => r.status === 'Review') ? 'decide' : 'work')
@@ -247,7 +257,7 @@ export const firstGroup = (o: Open): Group => (groupRows(o, 'decide').some(r => 
 // asks, in a column each.
 export const groupRows = (o: Open, g: Group = groupOf(o)): RowView[] => {
   const p = o.proposal
-  if (p.amend && g !== 'decide') return [] // an amend is its one row in Decide: nothing else of the plan changes
+  if ((p.amend || isAsk(p)) && g !== 'decide') return [] // an amend is its one row in Decide, and so is each step asked about
   if (g === 'decide') {
     const asks = rowsOf(o).filter(r => r.status !== '')
     return DECIDE.flatMap(heading => asks.filter(r => headingOf(r) === heading))
@@ -435,10 +445,13 @@ const keysAt = (o: Open, paged: boolean): Key[] => {
   const shown = groupsOf(o).length // the bar's own Buttons take the digits, one a tab shown
   const groups: Key[] = shown > 1 ? [{ key: LABELS.keys.groups.replace('{n}', String(shown)), means: LABELS.keys.groupsMeans }] : []
   // tab and the arrows move as everywhere, so the line leaves them to the help list and keeps one row at 81 columns
-  const tail: Key[] = [...page, ...groups, { key: LABELS.keys.help, means: LABELS.keys.helpMeans, hotkey: LABELS.keys.help }, ...close]
+  // steps asked about have no list of keys: it tells of a plan, and the line holds every key they take
+  const help: Key[] = isAsk(o.proposal) ? [] : [{ key: LABELS.keys.help, means: LABELS.keys.helpMeans, hotkey: LABELS.keys.help }]
+  const tail: Key[] = [...page, ...groups, ...help, ...close]
   if (o.writing) return close
   const offered = isOffered(o) && !o.waits // while a call is out OK waits, so nothing builds it
-  const does = noesOf(o).length ? LABELS.keys.send : LABELS.keys.build // with a row marked no, OK sends it back and builds nothing
+  // with a row marked no, OK sends it back and builds nothing; and it saves the answers on steps asked about
+  const does = isAsk(o.proposal) ? LABELS.keys.confirm : noesOf(o).length ? LABELS.keys.send : LABELS.keys.build
   const build: Key[] = offered ? [{ key: 'o', means: does, hotkey: 'o' }] : []
   if (o.cursor === 'ok') return [...build, ...(offered ? [{ key: LABELS.keys.enter, means: does }] : []), ...tail]
   const enter = (means: string): Key => ({ key: LABELS.keys.enter, means })
@@ -471,9 +484,11 @@ const footOf = (o: Open, drafted: boolean, focused: boolean, paged: boolean): Fo
     return { lead: '', keys: [{ key: LABELS.keys.enter, means }, { key: LABELS.keys.esc, means: LABELS.keys.back }] }
   }
   if (focused) return { lead: '', keys: keysAt(o, paged) }
-  const hint = drafted ? LABELS.sendsAll : LABELS.hintAll
+  const ask = isAsk(o.proposal) // a line typed at the prompt is then a message like any other, and no change
+  const hint = ask ? '' : drafted ? LABELS.sendsAll : LABELS.hintAll
   if (o.writing) return { lead: hint, keys: [] }
   const keys = keysAt(o, paged).filter(k => !moves(k))
+  if (ask) return { lead: LABELS.toAnswer, keys }
   return { lead: `${hint} · ${keys.length ? LABELS.toAnswer : LABELS.takeKeys}`, keys }
 }
 // A key as every last line writes it, `y: yes`, as the host draws a hotkey.
@@ -617,7 +632,10 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
       for (const said of o.details === r.id ? r.details : []) beneath(said, 'detail')
       continue
     }
-    // its one question, whole, on lines of its own
+    // what keeps a step asked about from passing, then its one question, whole, on lines of its own
+    for (const said of r.told ?? []) {
+      for (const piece of wrapped([{ text: '    ' }], said)) lines.push({ kind: 'note', ...on(r.id), segs: cell(piece) })
+    }
     for (const note of r.notes) {
       for (const piece of wrapped([{ text: `    ${LABELS.note}` }], note, review ? 'accent' : undefined)) {
         lines.push({ kind: 'note', ...on(r.id), segs: cell(piece) })
@@ -645,7 +663,7 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
   if (okShown(o)) { // dim while it builds nothing: with rows still to answer, and how many, or while a call is out
     const left = toReview(o).length
     const okText = o.writing ? LABELS.writing : o.waits ? LABELS.okWaits : noesOf(o).length ? LABELS.okDecline
-      : `${LABELS.ok}${left ? LABELS.okLeft.replace('{n}', String(left)) : ''}`
+      : `${isAsk(p) ? LABELS.okSave : LABELS.ok}${left ? LABELS.okLeft.replace('{n}', String(left)) : ''}`
     const tone = o.writing ? undefined : isOffered(o) && !o.waits ? 'bold' : 'dim'
     wrap(okText, w - 4).forEach((piece, i) =>
       lines.push({ kind: 'ok', segs: [{ text: ' ' }, ...(i ? [{ text: '  ' }] : gutter('ok')), { text: piece, ...(tone ? { tone } : {}) }], ...on('ok') }))

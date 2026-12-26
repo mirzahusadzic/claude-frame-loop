@@ -1,4 +1,5 @@
 # A review that failed twice: the step is told as not reviewed with why, never as passed, and the turn is not held.
+# The picker opens by itself to ask about it, and a yes closes the step with no turn begun.
 # The plan of two tasks is approved before the first frame.
 # shows: BLOCK_ROW, BLOCK_WHY, SPENT_CALLS
 
@@ -14,4 +15,18 @@ you see       frame-loop · 1 of 2 tasks passed · 1 not reviewed · {time} · {
                   review           The list keeps the order notes came in. · {spent}
                                    Notes leave as files. · {calls}
 the session   is sent nothing back
+at rest
+you see        frame-loop · shop
+               [1: Decide 1]
+               Steps that did not pass
+               ❯ 1  Notes leave as files.                                            │ Review
+                   not reviewed · review gave no answer                              │
+                   ↳ Accept this step as it stands, without a review?                │
+                 OK, save your answers · 1 left to answer
+               y: yes · n: no · enter: change · d: details · esc: close
+
+you press     y
+
+you press     o
+you see       «Notes leave as files.» · accepted without a review
 at rest

@@ -1,0 +1,39 @@
+{
+ "what": "Two steps asked about together, each with an answer of its own",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 60]
+ },
+ "cases": [
+  {"case": "each stands with what keeps it from passing",
+   "do": [
+    ["reviews", [{"exit": 1, "is_error": true, "result": "Not signed in"}]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "Both are done."]],
+    ["type", "Go on."]
+   ],
+   "see": [
+    "1 The list keeps the order notes came in",
+    "2 Notes leave as files",
+    "OK, save your answers · 2 left to answer"
+   ],
+   "seconds": 45},
+  {"case": "esc closes it, and the line above the prompt says a question waits",
+   "do": [["press", "Escape"]],
+   "see": ["a question waits"],
+   "not": ["Steps that did not pass"]},
+  {"case": "/frame-loop opens it again",
+   "do": [["type", "/frame-loop"]],
+   "see": ["Steps that did not pass", "2 left to answer"]},
+  {"case": "a yes to one and a no to the other",
+   "do": [["press", "y"], ["press", "n"]],
+   "see": ["o: confirm"],
+   "not": ["left to answer"]},
+  {"case": "OK tells both",
+   "do": [["pause", 1.2], ["press", "o"]],
+   "see": [
+    "«The list keeps the order notes came in» · accepted without a review",
+    "«Notes leave as files» · left open by you"
+   ],
+   "not": ["Steps that did not pass"]}
+ ]
+}

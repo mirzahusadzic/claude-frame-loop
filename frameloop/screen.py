@@ -70,6 +70,19 @@ def secret_in(*texts: str) -> Optional[str]:
     return None
 
 
+def lines_with(text: str) -> list[tuple[int, int, str]]:
+    """Where a text looks like it holds a secret, as (its first line, its last, its kind), counted from 1 and in order,
+    a line told once by the first pattern that finds it; never the secret itself."""
+    found: list = []
+    for kind, pattern in COMPILED:
+        for each in pattern.finditer(text):
+            first = text.count("\n", 0, each.start()) + 1
+            last = first + each.group().count("\n")
+            if not any(first <= b and a <= last for a, b, _ in found):
+                found.append((first, last, kind))
+    return sorted(found)
+
+
 def cut(diff: str) -> tuple[Optional[str], Optional[str]]:
     """A change as it may be sent, and the kind of the first secret cut from it. Each stretch that holds a secret is
     taken out whole. The change is refused, (None, kind), where a secret is left with those taken out, where nothing

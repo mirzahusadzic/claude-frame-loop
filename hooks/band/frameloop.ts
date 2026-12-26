@@ -47,10 +47,13 @@ export const argvOf = (root: string, verb: string, args: readonly string[] = [],
 // The person's approval as `approve` takes it: every row ticked, the bytes shown, and how many open plans they said yes
 // to add this one beside, and where it asked of Git filters, the very ones they let run, or `off`
 export const approveArgs = (o: Open): string[] =>
-  [o.id, '--ticked', o.proposal.items.map((_, i) => String(i)).join(','), '--shown', o.shown,
+  [o.id, '--ticked', o.proposal.items.map((_, i) => String(i)).filter(i => !isAsk(o.proposal) || !o.declined?.includes(`c${i}`)).join(','), '--shown', o.shown,
     ...(o.beside?.length && o.answered.includes('b0') ? ['--beside', String(o.beside.length)] : []),
     ...(o.filters?.length ? ['--filters', o.declined?.includes('g0') ? 'off' : JSON.stringify(o.filters)] : []),
     ...(o.lenses?.length ? ['--lenses', ticksOf(o).join(',')] : [])]
+// Whether a proposal is what the picker asks by itself: no plan, but the steps nobody but the person can settle, each
+// answered by itself, a yes ticked and a no left open.
+export const isAsk = (of: { kind: string }): boolean => of.kind === 'settle'
 // The ticks the approval keeps: those on screen, less each lens asked once a step where the person said no to that for a
 // plan approved elsewhere; Scope where that leaves none.
 const ticksOf = (o: Open): string[] => {
@@ -209,14 +212,14 @@ export const sameDigests = (a: unknown, b: Digests) =>
   JSON.stringify(Object.entries(a as Record<string, unknown>).sort()) === JSON.stringify(Object.entries(b).sort())
 
 // The line `line` answers, as the text the band draws from: the hooks' sentence, tension, flags, alert, what runs
-// now, work done while a proposal waited, and the check where there is no row, where the watch recorded their
-// write; and nothing where it did not.
+// now, work done while a proposal waited, the check where there is no row, and what the picker is to ask by itself,
+// where the watch recorded their write; and nothing where it did not.
 export const lineOfRan = (ran: Ran): string => {
   const out = parsed(ran)
   return ran.exitCode === 0 && typeof out?.line === 'string' && out.tension !== null && typeof out?.tension === 'object'
     ? JSON.stringify({ line: out.line, tension: out.tension, flags: out.flags ?? {}, alert: out.alert ?? null, now: out.now ?? null, spent: out.spent ?? '',
       units: out.units ?? null, unapproved: out.unapproved ?? null, parts: out.parts ?? null, faults: out.faults ?? [],
-      tasks: out.tasks ?? [], check: typeof out.check === 'boolean' ? out.check : null, reviewers: out.reviewers ?? [] })
+      tasks: out.tasks ?? [], check: typeof out.check === 'boolean' ? out.check : null, reviewers: out.reviewers ?? [], asks: out.asks ?? null })
     : ''
 }
 
@@ -372,6 +375,7 @@ export const proposalOf = (raw: unknown, id: string): Proposal | null => {
       // the files it rests on, by the lines of them it names
       paths: [...new Set(list(f.rests).map(obj).filter(r => r.kind === 'lines').map(r => str(r.path)))],
     })),
+    ...(isAsk({ kind: str(p.kind) }) ? { asks: list(p.items).map((each, n) => ({ told: list(obj(list(p.asks)[n]).told).map(str), of: str(obj(each).of) })) } : {}),
     ...(a && by ? { amend: {
       target: str(a.target), base: str(a.base), replaces: str(a.replaces), piece: str(a.piece),
       words: str(by.words), command: str(obj(by.check).command),

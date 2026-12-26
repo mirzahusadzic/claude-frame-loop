@@ -1,0 +1,46 @@
+{
+ "what": "A no leaves the step open, and it is asked about again only once it changed",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 60]
+ },
+ "cases": [
+  {"case": "a review with no answer is asked about at once",
+   "do": [
+    ["reviews", [{"exit": 1, "is_error": true, "result": "Not signed in"}]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The order is kept."]],
+    ["type", "Go on."]
+   ],
+   "see": ["2 model calls", "Steps that did not pass", "↳ Accept this step as it stands, without a review?"],
+   "not": ["Claude goes on with these."],
+   "seconds": 45},
+  {"case": "a no is marked under the row",
+   "do": [["press", "n"]],
+   "see": ["OK, save your answers", "o: confirm"],
+   "not": ["left to answer"]},
+  {"case": "OK leaves it open, and the picker closes",
+   "do": [["pause", 1.2], ["press", "o"]],
+   "see": ["«The list keeps the order notes came in» · left open by you"],
+   "not": ["Steps that did not pass"]},
+  {"case": "a message about something else asks nothing",
+   "do": [["session", ["The file is called notes.py."]], ["type", "What is the file called?"]],
+   "see": ["The file is called notes.py."],
+   "not": ["Steps that did not pass"]},
+  {"case": "changed and still with no answer, it is asked about again",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\nCOUNT = 0\n"}, {"done": "The list keeps the order notes came in"}, "It counts now."]],
+    ["type", "Count them too."]
+   ],
+   "see": ["It counts now.", "Steps that did not pass", "↳ Accept this step as it stands, without a review?"],
+   "seconds": 45},
+  {"case": "a check that passes it lets the question go",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\nCOUNT = 1\n"}, {"done": "The list keeps the order notes came in"}, "It starts at one."]],
+    ["type", "Start it at one."]
+   ],
+   "see": ["1 of 2 tasks passed"],
+   "not": ["Steps that did not pass"],
+   "seconds": 45}
+ ]
+}

@@ -43,12 +43,12 @@ export const LABELS = {
   down: ' → ',
   ok: 'OK, build it',
   okDecline: 'OK, send back the rows marked no',
+  okSave: 'OK, save your answers', // where the picker asks by itself about steps nobody but the person can settle
   noTo: 'No to these rows:', // the change OK sends where rows are marked no, each row quoted on a line under it
   // A line the person sends at the host's prompt while the picker is open: their change, to the row they chose or to the
   // whole proposal, as the session is told it beside their line, which reaches it as they typed it.
   change: 'frame-loop · the person’s message is a change to proposal',
   row: 'row',
-  nothingApproved: 'nothing approved',
   changeTold:
     'frame-loop · next: propose it again with the change · build nothing until approved · a message not about it → ' +
     'answer it; it opens again unchanged · asked to drop it → withdraw it',
@@ -120,10 +120,12 @@ export const LABELS = {
   unticked: '[ ]',
   lensCalls: 'model call{s} for each finished step',
   lastLens: 'At least one must stay ticked. /frame-loop off stops all reviews.',
-  // The headings in Decide: every question; the risks, taken on by approving; and the rows a plan laid out again drops.
+  // The headings in Decide: every question; the risks, taken on by approving; the rows a plan laid out again drops; and,
+  // where the picker opened by itself, the steps it asks about.
   decideAsks: 'To answer',
   decideRisks: 'Risks you take',
   decideLeaves: 'Taken out of the plan',
+  decideSteps: 'Steps that did not pass',
   help: [
     '↑ ↓, tab, shift+tab  move between the rows of the group shown, and OK, build it in Decide, round again at either end',
     'pgup pgdn  move a page up or down the list',
@@ -141,6 +143,7 @@ export const LABELS = {
   // The picker closed by esc, waiting undrawn where the terminal is too narrow for a pane nobody asked for, or open
   // without the keyboard; closed while the session answers their change; and the one line that tells what was approved.
   waiting: 'a plan waits',
+  asks: 'a question waits', // one the picker opened by itself for, no plan
   opens: '/frame-loop opens it',
   answers: 'ctrl+x tab answers it',
   emptyFirst: 'the prompt holds words: empty it, then /frame-loop answers it',
@@ -194,15 +197,11 @@ export const LABELS = {
   save: 'Save {n} change{s}',
   takeKeys: 'ctrl+x tab to use this pane',
   // What the session is told of the picker, which it alone reads.
-  opened: 'frame-loop · picker: open in a pane of its own',
   pickerActs:
     'frame-loop · next: one sentence pointing to the picker · nothing retold · end the turn · the answer is the ' +
     'person’s next message',
-  waitsBehind: 'frame-loop · picker: waits behind proposal',
-  waits: 'opens when those before it close',
   replaced: 'frame-loop · replaces proposal',
   replacedTail: ' · about the same plan · dropped, nothing of it written',
-  asked: 'frame-loop · the picker as it stands: told at each prompt',
   pickerNow: 'frame-loop · picker:',
   pickerHolds: 'proposal',
   pickerAside: 'closed for now by the person',

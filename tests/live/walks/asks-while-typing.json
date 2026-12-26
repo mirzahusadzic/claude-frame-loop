@@ -1,0 +1,22 @@
+{
+ "what": "Words stand in the prompt as the picker opens",
+ "start": {
+  "approved": "two-tasks",
+  "size": [165, 60]
+ },
+ "cases": [
+  {"case": "the prompt keeps the keys, and the last line says how to reach the pane",
+   "do": [
+    ["reviews", [{"exit": 1, "is_error": true, "result": "Not signed in"}]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"run": "sleep 4"}, "The order is kept."]],
+    ["type", "Go on."],
+    ["pause", 3],
+    ["write", "and then"]
+   ],
+   "see": ["Steps that did not pass", "ctrl+x tab, then"],
+   "seconds": 45},
+  {"case": "the line goes to Claude as a message, and the question stays",
+   "do": [["session", ["I read it."]], ["write", " list them"], ["press", "Enter"]],
+   "see": ["and then list them", "I read it.", "Steps that did not pass"]}
+ ]
+}

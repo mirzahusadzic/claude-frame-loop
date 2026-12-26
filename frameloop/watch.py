@@ -40,7 +40,7 @@ WINDOW = ("SessionStart", "UserPromptSubmit")  # the events between turns, at wh
 OWN = (approval.FILE, machine.SWITCH)  # what only the person's own hand writes
 # And what counts by the very bytes that hand left; the attempts are the hooks' record, which that hand alone gives one
 # more in, or begins again.
-ANSWERS = (machine.FILTERS, machine.REVIEWER, machine.LENSES, machine.ATTEMPTS)
+ANSWERS = (machine.FILTERS, machine.REVIEWER, machine.LENSES, machine.LEFT_OPEN, machine.ATTEMPTS)
 KINDS = ("foreign", "hand", "hand-in-call", "proposal", "frame", "watch", "watch-lost")
 ENDS = ("PostToolUse", "PostToolUseFailure")  # the events that end a call
 STOPPED = "TurnStopped"  # the event the band makes of a turn that raised no turn's end, as one the person stopped

@@ -73,6 +73,7 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
     const owed = new Map<string, number>() // each write or look the record holds, by frame and key, still to be asked
     const unasked: string[] = []
     const submitted: string[] = []
+    const logged: string[] = [] // the transcript's lines, where the kit has no place for a row
     const added: string[] = [] // what the classic prompt event added for the session alone
     const queue = (k: number) => {
       const held = new Map<string, Call[]>()
@@ -124,6 +125,10 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
     on('ui.panes', () => ({ value: up ? [{ id: 'picker', title: 'frame-loop · pick', isShown: true, isFocused: true, isPlaced: true }] : [] }))
     on('ui.focus', { plugin: '*' }, (_: unknown, e: any) => (e.origin === undefined ? { value: {} } : {}) as any)
     on('ui.scroll', (_: unknown, e: any) => (e.origin === undefined ? { value: {} } : {}) as any)
+    on('ui.log', (_: unknown, e: { text: string; to?: string }) => {
+      if (e.to !== 'debug') logged.push(e.text)
+      return { value: undefined }
+    })
     on('prompt.submit', (_: unknown, e: { text: string; context?: readonly string[] }) => {
       submitted.push(e.text)
       return { text: e.text, ...(e.context ? { context: e.context } : {}) }
@@ -164,6 +169,7 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
       const shown: string[] = []
       let answered = '' // a command's answer, a paragraph the host wraps
       const before = submitted.length
+      const loggedBefore = logged.length
       const addedBefore = added.length
       const { kind, text } = frame.step
       try { // a step the band cannot take is a miss of its frame, as a line it does not draw is
@@ -223,6 +229,8 @@ for (const [name, journey] of Object.entries(JOURNEYS as Record<string, Journey>
       }
       await clock.advance(1000) // the band's clock: the live file read, and `line` asked where it changed
       const rest = await drawn(BAND)
+      if (up) shown.push(await drawn(PANE)) // what the picker asks by itself, once the turn has ended
+      shown.push(...logged.slice(loggedBefore))
       for (const step of frame.see ?? []) {
         if (step.owner === 'told' && !TOLD[step.text]?.([...submitted.slice(before), ...added.slice(addedBefore)])) misses.push(`frame ${k}: the session ${step.text}: not so in what it was told`)
         if (step.owner === 'nothing' && rest !== was) misses.push(`frame ${k} (${text}): nothing new, but the band went from\n${was}\nto\n${rest}`)

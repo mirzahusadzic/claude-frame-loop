@@ -48,6 +48,12 @@ NEAR = ("--unified=3", "--inter-hunk-context=0")
 BARE = ("--unified=0", "--inter-hunk-context=0")
 KEYS = {"auth.json", "credentials", "id_rsa", ".netrc", ".ssh"}  # a file or folder that holds keys, by its name
 KEY_ENDINGS = (".pem", ".key")
+# Why a step was not reviewed, as its record says beside the reason: later work took all its lines, a secret stands in
+# its code or nothing was changed for it, which its worker can mend (`MENDABLE`), or anything else, which the person is
+# asked about. A record with none is one an older release kept.
+TAKEN, SECRET, NOTHING, ASKED = "taken", "secret", "nothing", "asked"
+MENDABLE = (SECRET, NOTHING)
+ADDED = re.compile(r"(?m)^\[\d+\]\x20\+(.*)$")  # a line a numbered change adds
 PRIVATE = ("key", "hidden", "secret")  # why a file, or a line of one, is held back from a request
 GENERATED = "linguist-generated"  # what a project marks a file a program made with: what makes it is told already
 RUST_TESTS = {"tests.rs", "test.rs"}  # Rust's own names for a file of tests, which no folder marks
@@ -364,7 +370,8 @@ def _patched(project: Path, where: Path, held: work.Chain, cid: str, asked: Step
         if not own:
             taken = piece.taken_by(project, where, held, cid, held.snaps[-1].tree)
             named = [asked.names[each] for each in taken if each in (asked.names or {})]
-            return Sent("", "", {"why": words.taken_over(named) if named else words.NO_WORK})
+            why = words.taken_over(named) if named else words.NO_WORK  # that of a plan gone since is not named
+            return Sent("", "", {"why": why, "cause": TAKEN if taken else NOTHING})
         text, left = change(project, where, own)
         patch, count = numbered(text)
         try:
@@ -378,11 +385,29 @@ def _patched(project: Path, where: Path, held: work.Chain, cid: str, asked: Step
         return Sent("", "", {"why": words.GIT_UNSHOWN})
     more = {"documents": hashlib.sha256(papers.encode("utf-8")).hexdigest()} if papers else {}
     if not count:
-        back = _private(left)
+        back, found = _private(left), _secrets(project, where, held, own, left)
         why = words.review_held_back(back) if back else words.REVIEW_NO_CODE
-        return Sent("", papers, {"why": why, "left": left, **more}, shut)
+        why = {"why": words.secrets_at(found), "cause": SECRET} if found else {"why": why}
+        return Sent("", papers, {**why, "left": left, **more}, shut)
     code = hashlib.sha256(patch.encode("utf-8")).hexdigest()
     return Sent(patch, papers, {"left": left, "lines": count, "patch": code, **more}, shut)
+
+
+def _secrets(project: Path, where: Path, held: work.Chain, own: list, left: dict) -> list[tuple[str, str]]:
+    """Where a secret stands now in a line the step itself added, as (path:line, its kind), never the secret: what its
+    worker can take out of the code. None for one in a line it took out, or in those around its change."""
+    found: list = []
+    for path in dict.fromkeys(path for span in own for path in span.paths if left.get(_readable(path)) == "secret"):
+        diffs = [_diff(project, where, span, path, BARE) or "" for span in own if path in span.paths]
+        added = {line for text in diffs for line in ADDED.findall(numbered(text)[0])} - {""}
+        text = "".join(work.lines(project, where, held.snaps[-1].tree, path) or ())
+        rows = [line[:-1] if line.endswith("\r") else line for line in text.split("\n")]
+        found += [
+            (f"{_readable(path)}:{first}", kind)
+            for first, last, kind in screen.lines_with(text)
+            if added & set(rows[first - 1 : last])
+        ]
+    return found
 
 
 def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step, who: tuple, deadline, named) -> tuple:
@@ -393,7 +418,7 @@ def _review(project: Path, where: Path, held: work.Chain, cid: str, asked: Step,
     sent = _patched(project, where, held, cid, asked)
     if "large" in sent.kept or not (sent.patch or sent.papers or sent.shut):
         return sent.kept, None, (0, 0)
-    more = {name: said for name, said in sent.kept.items() if name != "why" or asked.scope}
+    more = {name: said for name, said in sent.kept.items() if name not in ("why", "cause") or asked.scope}
     found, why, split = _spent(None, None), None, asked.scope and bool(sent.papers or sent.shut or not sent.patch)
     theirs = [(None, asked.lenses)] if asked.lenses and split else []
     theirs += [(own, names) for own, names in asked.apart]
@@ -633,6 +658,8 @@ def _keep(where: Path, asked: Step, found: dict) -> Optional[dict]:
         looked[name] = {"question": lens.digest(name, asked.documents), **said.get(name, {"why": found.get("why")})}
     record = {"version": VERSION, "why": None, "step": asked.words, "address": asked.address, "rows": rows, **found}
     record.update({"lenses": looked} if looked else {})
+    if record["why"] and "large" not in record:
+        record.setdefault("cause", ASKED)
     name = name_of(asked)
     for _ in range(KEPT_TRIES):
         if watch.kept(where, (name,), lambda: machine.keep_json(where / name, record), optional=True):

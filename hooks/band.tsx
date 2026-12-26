@@ -2,11 +2,11 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, countedOf, digestsOf, waitFor, waitsOf, droppedOf, letBe, lockedOf, lostOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, countedOf, digestsOf, isAsk, waitFor, waitsOf, droppedOf, letBe, lockedOf, lostOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
-import { changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
+import { askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { across, listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
 import type { Line as SettingsLine, Press } from './band/settings'
@@ -443,6 +443,7 @@ const runBehind = async ($: $): Promise<void> => {
     await tick($)
   }
   if (behind.length) return runBehind($)
+  await dispatch($, { type: 'checked' })
   await checked($)
 }
 // The person's block in the transcript as one row the band draws itself (`Placed`): its lines one under another, the
@@ -540,13 +541,7 @@ const placed = async ($: $, verb: string, got: Extract<Proposed, { kind: 'stored
   if (!shownNowIs) return { deny: faultLine(verb, `${LABELS.cannotRun}: ${pathOf(of.folder, 'proposals', `${got.id}.json`)}`) }
   const notes = await dispatch($, { type: 'proposed', id: got.id, ...shownNowIs }, of)
   const now = pickerOf(await read($, picker), of)
-  const told = (text: string) => ({ result: [got.said, ...notes, text, LABELS.pickerActs, LABELS.asked].filter(Boolean).join('\n') })
-  if (now.open?.id === got.id) return told(LABELS.opened)
-  const at = now.waiting.findIndex(w => w.id === got.id)
-  if (now.open && at >= 0) {
-    const ahead = [now.open.id, ...now.waiting.slice(0, at).map(w => w.id)].join(', ')
-    return told(`${LABELS.waitsBehind} ${ahead} · ${LABELS.waits}`)
-  }
+  if (held(now).includes(got.id)) return { result: [got.said, ...notes, `${LABELS.pickerNow} ${pickerLine(now)}`, LABELS.pickerActs].filter(Boolean).join('\n') }
   return { deny: [got.said, ...notes, faultLine('picker', LABELS.unplaced)].filter(Boolean).join('\n') }
 }
 const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<string[]> => {
@@ -563,6 +558,7 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
     if (fx.unfiltered) await handed($, 'filters', 'off', undefined, mine)
     await sendDeclined($, fx.text, mine)
   }
+  if (fx.kind === 'settled') await drawBlock($, fx.text)
   if (fx.kind === 'approve') {
     const held = pickerOf(await read($, picker), mine).open // the plan they pressed OK on, in its own project
     const ran = await inTurn(async () => {
@@ -588,6 +584,11 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
       return dispatch($, { type: 'reshown', id: fx.id, ...now }, mine)
     }
     if (done.type === 'waits') void $.clock.sleep(WAIT_AGAIN_MS).then(() => dispatch($, { type: 'busy', on: false }, mine)).catch(() => undefined)
+    if (done.type === 'written' && held && isAsk(held.proposal)) { // their answers on the steps asked about: no plan finished
+      answersKept++
+      lastLive = ASK_AGAIN
+      return dispatch($, { ...done, closing: '' }, mine)
+    }
     if (done.type === 'written') { // the plan finished: their next line starts afresh, and the request it was laid out
       await update($, fresh, () => true) // under is kept to bring it back, none where no message of theirs asked for it
       const under = held?.proposal.asked ?? requestOf(await read($, asked))
@@ -607,7 +608,9 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
       await $.clock.sleep(LOOK_WAIT)
       got = await show($, fx.id, mine)
     }
-    if (!got) $.ui.log(closedTold(fx.id))
+    const ask = pickerOf(await read($, picker), mine).waiting.some(w => w.id === fx.id && isAsk(w)) // asked for again by the next line
+    if (!got && !ask) $.ui.log(closedTold(fx.id))
+    if (!got && ask) lastLive = ASK_AGAIN
     return dispatch($, got ? { type: 'proposed', id: fx.id, ...got } : { type: 'lost', id: fx.id }, mine)
   }
   return []
@@ -657,7 +660,7 @@ const paneOpen = async ($: $, o: Open) => {
     listed = false
     paneAt = await $.clock.now()
   }
-  if (paneFor && paneFor !== o.id) overAt = await $.clock.now()
+  if (paneFor !== o.id && (paneFor || isAsk(o.proposal))) overAt = await $.clock.now() // one that opens by itself is as unseen
   paneFor = o.id
   paneRows = rows
   const r = await $.ui.open({ id: PANE, title: `${LABELS.name} · ${LABELS.pick}`, focus: true, closeOnEscape: true,
@@ -705,6 +708,7 @@ const sendChange = async ($: $, typed: string) => {
   const { open: o, at } = await read($, picker)
   if (!o || !o.changing || o.aside || o.changed) return
   if (!typed.trim()) return void (await dispatch($, { type: 'submit', text: typed }))
+  if (isAsk(o.proposal)) await requested($, typed) // a message of theirs like any other, which a plan may answer
   const told = changeTold(o)
   await dispatch($, { type: 'submit', text: typed })
   const now = pickerTold(await read($, picker))
@@ -715,6 +719,14 @@ const sendChange = async ($: $, typed: string) => {
     pendingChange = null // it never entered: nothing to tell
     await dispatch($, { type: 'reopen' }, at)
   } else await taken($)
+}
+// The request gathers each line of theirs since the last plan finished, approved or withdrawn, oldest first and word for
+// word, so a remark after it never takes its place; a plan open in the picker takes their lines as changes, and the first
+// line after a plan finished starts the next request afresh.
+const requested = async ($: $, text: string) => {
+  const anew = await read($, fresh)
+  await update($, asked, before => (anew || !before ? folded(text) : `${before}\n${folded(text)}`))
+  if (anew) await update($, fresh, () => false)
 }
 // OK with rows marked no: their noes go as their own change to the whole proposal, read bare, as a typed change goes,
 // and the picker closes while the session answers it; one that never entered opens the picker again at once.
@@ -809,6 +821,17 @@ const over = async <E,>($: $, e: E, at?: number | null): Promise<E> =>
   ({ ...(await rooted($, e)), ...(await agentsOn($)), ...(at ? { [ENDED]: at / 1000 } : {}) })
 const WAIT_SHOWN_MS = 700 // how long a message may be on its way before the line is asked whether it waits
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
+let answersKept = 0 // the answers on steps asked about that were written, so a line asked before one asks nothing anew
+// What the hooks left to ask the person, as `line` names it: opened in the picker by itself, in the place of what it
+// asked before; and let go where there is nothing left to ask.
+const askedOf = async ($: $, id: string) => {
+  const s = await read($, picker), was = askHeld(s)
+  if (id === was) return
+  if (!id) return void (await dispatch($, { type: 'unasked', id: was }))
+  const got = await show($, id, s.at)
+  if (got) await dispatch($, { type: 'proposed', id, ...got }, s.at)
+  else lastLive = ASK_AGAIN
+}
 const tick = async ($: $) => {
   if (!(await here($))) return
   const id = await $.session.id()
@@ -816,8 +839,10 @@ const tick = async ($: $) => {
   if (held !== lastLive || askAgain(lineOf(await read($, live)), await seconds($), askedAt)) {
     lastLive = held
     askedAt = await seconds($)
+    const kept = answersKept
     const drawn = held ? lineOfRan(await run($, 'line', [id], 15000)) : ''
     if (drawn !== (await read($, live))) await update($, live, () => drawn)
+    if (drawn && kept === answersKept) await askedOf($, lineOf(drawn).asks)
   }
   const l = lineOf(await read($, live))
   const { open, at } = await read($, picker)
@@ -1180,16 +1205,11 @@ export const register: Register = on => {
     if (e.origin?.kind === 'composer') {
       await typing($, '')
       const s = await read($, picker)
-      if (s.open && !s.open.aside && !s.open.changed && !s.open.writing) {
+      if (s.open && !isAsk(s.open.proposal) && !s.open.aside && !s.open.changed && !s.open.writing) {
         change = changeTold(s.open, true)
         await dispatch($, { type: 'changed', text: e.text })
       } else {
-        // the request gathers each line of theirs since the last plan finished, approved or withdrawn, oldest first and
-        // word for word, so a remark after it never takes its place; a plan open in the picker takes their lines as
-        // changes, and the first line after a plan finished starts the next request afresh
-        const anew = await read($, fresh)
-        await update($, asked, before => (anew || !before ? folded(e.text) : `${before}\n${folded(e.text)}`))
-        if (anew) await update($, fresh, () => false)
+        await requested($, e.text)
         if (s.closing) await dispatch($, { type: 'prompted' })
       }
     }
@@ -1227,6 +1247,7 @@ export const register: Register = on => {
     }
     const done = await next(e)
     if (e.agentId === undefined) await dispatch($, { type: 'turned' })
+    if (e.agentId === undefined && e.reason !== 'answer') await dispatch($, { type: 'checked' }) // no check comes after it
     if (e.agentId === undefined && reask) { // a prompt took the switch the person turned on: the header as `show` reads it now
       reask = false
       const o = (await read($, picker)).open
@@ -1433,7 +1454,8 @@ export const register: Register = on => {
       const placed = where_.id === o.id ? where_.seat : ''
       const away = placed === 'away' ? ((await read($, drafted)) ? LABELS.emptyFirst : LABELS.opens) : ''
       const opens = o.aside ? LABELS.opens : placed === 'undrawn' ? LABELS.opens : placed === 'unheld' ? LABELS.answers : away
-      const line = o.changed ? `${LABELS.name} · ${LABELS.changeSent} · ${LABELS.opensAgain}` : opens ? `${LABELS.name} · ${LABELS.waiting} · ${opens}` : ''
+      const ask = isAsk(o.proposal) // their words on a step may leave nothing to ask, so nothing is said to come back
+      const line = o.changed ? [LABELS.name, LABELS.changeSent, ...(ask ? [] : [LABELS.opensAgain])].join(' · ') : opens ? `${LABELS.name} · ${ask ? LABELS.asks : LABELS.waiting} · ${opens}` : ''
       const warned = unapproved || (w ? shown(w) : '') || alert
       const rows = waitingRows(l, at, warned, line)
       if (!rows.length && !last) return next(e)

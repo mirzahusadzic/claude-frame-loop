@@ -32,6 +32,7 @@ WALKS, PLANS, RECORD = HERE / "walks", HERE / "plans", HERE.parent / ".work" / "
 SCREENS = WORK / "live-screens"
 TRIED = {"code": ROOT}  # the plugin each desk copies: this one, or an older one named with --code
 CODE = ("frameloop/*.py", "hooks/*", "hooks/band/*", "types/*", "tests/live/walks/*", "tests/live/plans/*")
+KEY = ("<KEY>", "AKIA" + "ABCDEFGHIJKLMNOP")  # a made-up key a walk names, whole in no file of the project
 AT_ONCE = 6  # sessions at a time: each is a Claude Code of its own
 SECONDS = 25  # how long a case waits for what it expects
 
@@ -127,7 +128,7 @@ def steps_of(desk: Desk, said: list) -> list:
             path = desk.project / step["write"]
             if path.exists():  # a file is overwritten only once it was read
                 found.append(("Read", {"file_path": str(path)}))
-            found.append(("Write", {"file_path": str(path), "content": step["text"]}))
+            found.append(("Write", {"file_path": str(path), "content": step["text"].replace(*KEY)}))
         else:
             marker = [f": frame-loop {verb} {desk.handle(step[verb])}" for verb in ("carries", "done") if verb in step]
             called = {"command": "\n".join(marker) or step["run"], "description": "Work on it"}
