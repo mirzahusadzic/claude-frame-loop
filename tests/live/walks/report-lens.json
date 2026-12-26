@@ -1,0 +1,30 @@
+{
+ "what": "What a lens tells beside the rows",
+ "start": {
+  "approved": "two-tasks",
+  "keys": ["5", "Down", "Space"]
+ },
+ "cases": [
+  {"case": "a finding is told in its own words, and the turn goes on",
+   "do": [
+    ["reviews", ["yes"], {"found": {"security": "Anyone can read the file of the notes."}}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I will tell you why."]],
+    ["type", "Go on."]
+   ],
+   "see": [
+    "1 of 2 tasks passed",
+    "◦ security «Anyone can read the file of the notes.» notes.py:5",
+    "Claude goes on with these.",
+    "I will tell you why."
+   ],
+   "seconds": 40},
+  {"case": "one that finds nothing says so of this change alone",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there."]],
+    ["type", "And the export."]
+   ],
+   "see": ["2 of 2 tasks passed", "◦ security nothing found in this change"],
+   "seconds": 40}
+ ]
+}

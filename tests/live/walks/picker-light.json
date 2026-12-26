@@ -1,0 +1,33 @@
+{
+ "what": "The picker on a light theme",
+ "start": {
+  "theme": "light"
+ },
+ "cases": [
+  {"case": "the picker opens",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"]
+   ],
+   "see": ["OK, build it", "Notes are listed in the order they came. "]},
+  {"case": "each tab",
+   "do": [["press", "2"]],
+   "see": ["The list keeps the order notes came in"]},
+  {"case": "the lenses",
+   "do": [["press", "5"]],
+   "see": ["[x] Scope"]},
+  {"case": "approved, a step done and its report",
+   "do": [
+    ["pause", 2],
+    ["session", ["Begun."]],
+    ["press", "o"],
+    ["until", "Begun."],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed"],
+   "seconds": 40}
+ ]
+}

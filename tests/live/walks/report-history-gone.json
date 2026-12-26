@@ -1,0 +1,31 @@
+{
+ "what": "The history of snapshots gone, and the record of whose hand it was",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "work done before it is told as not found",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, "Half way."]],
+    ["type", "Begin."],
+    ["until", "Half way."],
+    ["pause", 2],
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm \"$d/snapshots\"; done"],
+    ["session", [{"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["Done.", "frame-loop"],
+   "seconds": 40},
+  {"case": "the record of the approvals gone",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do rm \"$d/watch.json\"; done"],
+    ["session", ["I see."]],
+    ["type", "What now?"]
+   ],
+   "see": ["I see.", "approvals and switch"],
+   "seconds": 30},
+  {"case": "/frame-loop says what stands",
+   "do": [["type", "/frame-loop"]],
+   "see": ["frame-loop: "]}
+ ]
+}

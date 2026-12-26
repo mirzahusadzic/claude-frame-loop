@@ -1,0 +1,33 @@
+{
+ "what": "A session taken up again, and a new one after it",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "taken up again it still has the plan",
+   "do": [["start", "resume"], ["type", "/frame-loop"]],
+   "see": ["2 tasks open", "Notes can be exported."],
+   "seconds": 30},
+  {"case": "and works on",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["✓ passed 1 Notes are listed in the order they came."],
+   "seconds": 40},
+  {"case": "a new session begins with it",
+   "do": [
+    ["start", "new"],
+    ["session", ["One is left."]],
+    ["type", "What is left?"],
+    ["until", "One is left."],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["1 of 2 tasks passed · 1 open"],
+   "seconds": 30},
+  {"case": "a cleared session keeps it too",
+   "do": [["type", "/clear"], ["pause", 2], ["type", "/frame-loop"]],
+   "see": ["Notes can be exported."],
+   "seconds": 30}
+ ]
+}

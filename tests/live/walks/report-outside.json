@@ -1,0 +1,28 @@
+{
+ "what": "Work declared for no step",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "the call that changed it is told so",
+   "do": [
+    ["session", [{"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, "I changed the list."]],
+    ["type", "Go on."]
+   ],
+   "see": ["I changed the list.", "frame-loop · 1 file"],
+   "seconds": 30},
+  {"case": "/frame-loop counts it",
+   "do": [["type", "/frame-loop"]],
+   "see": ["1 file"]},
+  {"case": "put back, it counts no more",
+   "do": [
+    ["session", [{"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.insert(0, text)\n"}, "It is as it was."]],
+    ["type", "Put it back."]
+   ],
+   "see": ["It is as it was."],
+   "seconds": 30},
+  {"case": "/frame-loop counts it no more",
+   "do": [["type", "/frame-loop"]],
+   "see": ["2 tasks open"]}
+ ]
+}

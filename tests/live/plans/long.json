@@ -1,0 +1,343 @@
+{
+ "title": "Everything the notes need",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes keep their field number 1 through every change."
+  },
+  {
+   "id": "W1",
+   "kind": "work",
+   "words": "The field number 1 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T2",
+   "words": "Notes keep their field number 2 through every change."
+  },
+  {
+   "id": "W2",
+   "kind": "work",
+   "words": "The field number 2 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T3",
+   "words": "Notes keep their field number 3 through every change."
+  },
+  {
+   "id": "W3",
+   "kind": "work",
+   "words": "The field number 3 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T3"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T4",
+   "words": "Notes keep their field number 4 through every change."
+  },
+  {
+   "id": "W4",
+   "kind": "work",
+   "words": "The field number 4 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T4"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T5",
+   "words": "Notes keep their field number 5 through every change."
+  },
+  {
+   "id": "W5",
+   "kind": "work",
+   "words": "The field number 5 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T5"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T6",
+   "words": "Notes keep their field number 6 through every change."
+  },
+  {
+   "id": "W6",
+   "kind": "work",
+   "words": "The field number 6 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T6"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T7",
+   "words": "Notes keep their field number 7 through every change."
+  },
+  {
+   "id": "W7",
+   "kind": "work",
+   "words": "The field number 7 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T7"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T8",
+   "words": "Notes keep their field number 8 through every change."
+  },
+  {
+   "id": "W8",
+   "kind": "work",
+   "words": "The field number 8 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T8"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T9",
+   "words": "Notes keep their field number 9 through every change."
+  },
+  {
+   "id": "W9",
+   "kind": "work",
+   "words": "The field number 9 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T9"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T10",
+   "words": "Notes keep their field number 10 through every change."
+  },
+  {
+   "id": "W10",
+   "kind": "work",
+   "words": "The field number 10 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T10"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T11",
+   "words": "Notes keep their field number 11 through every change."
+  },
+  {
+   "id": "W11",
+   "kind": "work",
+   "words": "The field number 11 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T11"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T12",
+   "words": "Notes keep their field number 12 through every change."
+  },
+  {
+   "id": "W12",
+   "kind": "work",
+   "words": "The field number 12 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T12"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T13",
+   "words": "Notes keep their field number 13 through every change."
+  },
+  {
+   "id": "W13",
+   "kind": "work",
+   "words": "The field number 13 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T13"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T14",
+   "words": "Notes keep their field number 14 through every change."
+  },
+  {
+   "id": "W14",
+   "kind": "work",
+   "words": "The field number 14 is written with the note.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T14"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "Field number 1 is kept",
+   "carries": [
+    "W1"
+   ]
+  },
+  {
+   "words": "Field number 2 is kept",
+   "carries": [
+    "W2"
+   ]
+  },
+  {
+   "words": "Field number 3 is kept",
+   "carries": [
+    "W3"
+   ]
+  },
+  {
+   "words": "Field number 4 is kept",
+   "carries": [
+    "W4"
+   ]
+  },
+  {
+   "words": "Field number 5 is kept",
+   "carries": [
+    "W5"
+   ]
+  },
+  {
+   "words": "Field number 6 is kept",
+   "carries": [
+    "W6"
+   ]
+  },
+  {
+   "words": "Field number 7 is kept",
+   "carries": [
+    "W7"
+   ]
+  },
+  {
+   "words": "Field number 8 is kept",
+   "carries": [
+    "W8"
+   ]
+  },
+  {
+   "words": "Field number 9 is kept",
+   "carries": [
+    "W9"
+   ]
+  },
+  {
+   "words": "Field number 10 is kept",
+   "carries": [
+    "W10"
+   ]
+  },
+  {
+   "words": "Field number 11 is kept",
+   "carries": [
+    "W11"
+   ]
+  },
+  {
+   "words": "Field number 12 is kept",
+   "carries": [
+    "W12"
+   ]
+  },
+  {
+   "words": "Field number 13 is kept",
+   "carries": [
+    "W13"
+   ]
+  },
+  {
+   "words": "Field number 14 is kept",
+   "carries": [
+    "W14"
+   ]
+  }
+ ]
+}

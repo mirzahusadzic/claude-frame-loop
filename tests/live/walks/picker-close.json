@@ -1,0 +1,28 @@
+{
+ "what": "A task closed as it stands",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "closing is asked for each task, by a reason alone",
+   "do": [
+    ["session", [{"propose": {"title": "Leave the export", "reason": {"words": "The export is made elsewhere.", "about": ["Notes can be exported."]}}}, "I asked to close it."]],
+    ["type", "Leave the export."]
+   ],
+   "see": ["The export is made elsewhere.", "Notes can be exported."]},
+  {"case": "a yes closes it, never as passed",
+   "do": [["pause", 1], ["press", "y"], ["pause", 2], ["session", ["It is closed."]], ["press", "o"]],
+   "see": ["I approved the plan: 1 task. 1 Notes can be exported. · closed by you"],
+   "not": ["I said yes to:", "tasks passed"]},
+  {"case": "/frame-loop says closed by you",
+   "do": [["type", "/frame-loop"]],
+   "see": ["closed by you"]},
+  {"case": "the other step done, the work is settled",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["closed by you", "1 passed"],
+   "seconds": 40}
+ ]
+}

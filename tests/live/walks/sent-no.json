@@ -1,0 +1,26 @@
+{
+ "what": "A no sent from the picker while Claude works",
+ "cases": [
+  {"case": "the picker opens while Claude works on",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, {"run": "sleep 4"}, {"run": "sleep 3"}, {"run": "sleep 3"}, "I am finished."]],
+    ["type", "Keep the notes in the order they came, and let me export them."],
+    ["until", "OK, build it"],
+    ["hold"],
+    ["pause", 5]
+   ],
+   "see": ["To answer"]},
+  {"case": "it is sent while the turn runs",
+   "do": [["press", "y", "n"], ["pause", 2], ["press", "o"]],
+   "see": ["No to these rows:", "esc to interrupt"]},
+  {"case": "Claude reads it before the turn ends",
+   "do": [["go"], ["until", "Ran 2 shell commands"]],
+   "see": ["No to these rows:"],
+   "not": ["I am finished."]},
+  {"case": "the turn ends once, with nothing left waiting",
+   "do": [["until", "I am finished."], ["pause", 2]],
+   "see": ["I am finished.", "To answer"],
+   "not": ["Press up to edit queued messages"]}
+ ]
+}

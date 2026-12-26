@@ -1,0 +1,46 @@
+{
+ "title": "Count the notes",
+ "items": [
+  {
+   "id": "T1",
+   "words": "The list says how many notes there are."
+  },
+  {
+   "id": "W1",
+   "kind": "work",
+   "words": "The count follows each note, whether it was added or removed, or changed, or moved, or copied from elsewhere.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "W2",
+   "kind": "work",
+   "words": "The count is right.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "command"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "The list counts its notes",
+   "carries": [
+    "W1",
+    "W2"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,97 @@
+{
+ "what": "A reviewer of its own for one lens, asked once per step and within limits",
+ "start": {
+  "router": true
+ },
+ "cases": [
+  {"case": "the settings open on Scope",
+   "do": [["type", "/frame-loop settings"]],
+   "see": [
+    "1: Scope 2: Security 3: Concurrency 4: Failures 5: Recipes",
+    "Reviews each change against the plan you approved",
+    "Reviewer opus ▾",
+    "Effort medium ▾",
+    "Code sent to Anthropic · on your Claude sign-in",
+    "1–5: tabs · tab: next · enter: change · esc: close",
+    "frame-loop: reviewer · opus at medium · this project only"
+   ],
+   "not": ["Save"]},
+  {"case": "a model of the router's for Security adds how often and its limits",
+   "do": [["press", "2", "Enter", "Down", "Down", "Down", "Down", "Down", "Enter"]],
+   "see": [
+    "2: Security •",
+    "Reviewer openrouter/openai/gpt-9-astra ▾",
+    "Effort model default ▾",
+    "Frequency every revision ▾",
+    "Limits no limit ▾",
+    "Code sent to OpenAI · billed to your router's account",
+    "[ Save 1 change ]"
+   ]},
+  {"case": "once per step is a frequency",
+   "do": [["press", "Down", "Down", "Enter"]],
+   "see": ["Frequency every revision ▴", "❯ every revision once per step"]},
+  {"case": "picked, it stands",
+   "do": [["press", "Down", "Enter"]],
+   "see": ["Frequency once per step ▾"]},
+  {"case": "the limits stand in one list",
+   "do": [["press", "Down", "Enter"]],
+   "see": ["Input tokens per call", "Output tokens per call", "Cost per plan", "$20.00"]},
+  {"case": "one of each is picked",
+   "do": [["press", "Down", "Enter"]],
+   "see": ["Limits up to 16,000 input tokens ▾"]},
+  {"case": "Save writes it whole",
+   "do": [["press", "Down", "Enter"]],
+   "see": [
+    "∷ frame-loop: reviewer · security · openrouter/openai/gpt-9-astra · once per step · up to 16,000 input tokens · code sent to OpenAI"
+   ],
+   "not": ["Save"]},
+  {"case": "/frame-loop names both reviewers with their lenses",
+   "do": [["type", "/frame-loop"]],
+   "see": [
+    "reviewer · Scope, Concurrency, Failures · opus at medium",
+    "reviewer · Security · openrouter/openai/gpt-9-astra · once per step · up to 16,000 input tokens"
+   ]},
+  {"case": "the picker counts one call more",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"],
+    ["press", "5", "Down", "Space"]
+   ],
+   "see": ["[x] Security", "code sent to OpenAI", "once per step", "2 model calls for each finished step"]},
+  {"case": "d shows its limits and who pays",
+   "do": [["press", "d"]],
+   "see": ["16,000 input tokens", "billed to your router's account"]},
+  {"case": "it waits until each row passed",
+   "do": [
+    ["pause", 2],
+    ["session", ["Begun."]],
+    ["press", "o"],
+    ["until", "Begun."],
+    ["reviews", ["no", "yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I see."]],
+    ["type", "Go on."]
+   ],
+   "see": ["◦ security", "not asked yet", "Claude goes on with these.", "I see."],
+   "seconds": 40},
+  {"case": "then it is asked, once",
+   "do": [
+    ["routed", [{"found": {"security": "Anyone can read the notes."}}]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Mended.", "I will tell you."]],
+    ["type", "Mend it."]
+   ],
+   "see": ["◦ security «Anyone can read the notes.»", "1 of 2 tasks passed", "I will tell you."],
+   "seconds": 40},
+  {"case": "a later version of the step is not sent to it",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(str(text))\n"}, {"done": "The list keeps the order notes came in"}, "Changed."]],
+    ["type", "Keep them as text."]
+   ],
+   "see": ["saw an earlier version only"],
+   "seconds": 40},
+  {"case": "again lists what one more would take",
+   "do": [["type", "/frame-loop again"]],
+   "see": ["/frame-loop again", "security"]}
+ ]
+}

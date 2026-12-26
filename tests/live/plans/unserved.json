@@ -1,0 +1,35 @@
+{
+ "title": "Keep the notes",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came."
+  },
+  {
+   "id": "W1",
+   "kind": "work",
+   "words": "A new note goes last.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "T2",
+   "words": "Notes can be exported."
+  }
+ ],
+ "order": [
+  {
+   "words": "The list keeps its order",
+   "carries": [
+    "W1"
+   ]
+  }
+ ]
+}

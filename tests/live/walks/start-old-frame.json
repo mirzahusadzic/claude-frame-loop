@@ -1,0 +1,23 @@
+{
+ "what": "A frame file of a release before 0.3",
+ "start": {
+  "files": {".frame/frame.json": "{\"version\": 1, \"place\": \"\", \"claims\": [{\"words\": \"Notes are kept.\", \"of\": \"notes\", \"narrows\": null, \"owner\": \"work\"}], \"holds\": []}", "README.md": "A list of notes.\n", "notes.py": "notes = []\n", "pass": ""}
+ },
+ "cases": [
+  {"case": "/frame-loop says it is left out",
+   "do": [["type", "/frame-loop"]],
+   "see": ["from a release before 0.3"]},
+  {"case": "the first plan approved keeps it aside",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "one-task"}, "It is in the picker."]],
+    ["type", "The list says how many notes there are."],
+    ["until", "OK, build it"],
+    ["pause", 1.5],
+    ["session", ["Begun."]],
+    ["press", "o"]
+   ],
+   "see": ["Begun.", "kept as"],
+   "not": ["no work changed"]}
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "what": "A command that takes its time",
+ "start": {
+  "approved": "slow-command"
+ },
+ "cases": [
+  {"case": "the line above the prompt counts what runs",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["running 1 command"],
+   "seconds": 40,
+   "brief": true},
+  {"case": "a message sent meanwhile goes in after it",
+   "do": [["session", ["I am here."]], ["type", "Are you there?"]],
+   "see": ["your message goes in after the commands"],
+   "brief": true},
+  {"case": "then it is answered, and the review follows",
+   "see": ["I am here."],
+   "seconds": 60},
+  {"case": "and the step stands passed",
+   "do": [["pause", 2], ["type", "/frame-loop"]],
+   "see": ["1 of 2 tasks passed · 1 open"]}
+ ]
+}

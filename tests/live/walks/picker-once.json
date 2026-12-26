@@ -1,0 +1,24 @@
+{
+ "what": "A lens asked once per step, beside another its reviewer sees at every revision",
+ "start": {
+  "router": true,
+  "approved": "two-tasks",
+  "keys": ["5", "Down", "Space", "Down", "Down", "Space"],
+  "before": [["hand", "\"$PLUGIN/hooks/hand.sh\" reviewer security openrouter/openai/gpt-9-astra once; \"$PLUGIN/hooks/hand.sh\" reviewer failures openrouter/openai/gpt-9-astra"]]
+ },
+ "cases": [
+  {"case": "the plan laid out again counts the steps that bring one more",
+   "do": [
+    ["session", [{"propose": "again"}, "It is laid out again."]],
+    ["type", "Export them as one file."],
+    ["until", "It is laid out again."],
+    ["pause", 1],
+    ["press", "4"],
+    ["press", "Down"]
+   ],
+   "see": ["new or reworded steps · 1, each with one additional review", "once per step"]},
+  {"case": "its details say what else the reviewer sees",
+   "do": [["press", "d"]],
+   "see": ["the same reviewer also sees later revisions for Failures"]}
+ ]
+}

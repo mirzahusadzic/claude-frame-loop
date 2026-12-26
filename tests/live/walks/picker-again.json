@@ -1,0 +1,29 @@
+{
+ "what": "A plan laid out again with a reason",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "it says why it is back, and what changed",
+   "do": [
+    ["session", [{"propose": "again"}, "It is laid out again."]],
+    ["type", "Export them as one file instead."]
+   ],
+   "see": ["Why it is back", "The notes leave as one file now.", "added", "kept"]},
+  {"case": "rows taken out are asked in one row",
+   "do": [["press", "1"]],
+   "see": ["Taken out of the plan"]},
+  {"case": "Checks marks what a check replaces",
+   "do": [["press", "3"]],
+   "see": ["Kept"]},
+  {"case": "a yes to each builds it",
+   "do": [
+    ["press", "1"],
+    ["press", "y", "y", "y"],
+    ["session", ["I will begin again."]],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan", "I will begin again."]}
+ ]
+}

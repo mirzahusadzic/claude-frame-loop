@@ -1,0 +1,42 @@
+{
+ "what": "A plan another hand rewrote",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a task whose words changed is not as approved",
+   "do": [
+    ["hand", "sed 's/Notes can be exported/Notes can be printed/' .frame/frame.json > new.json; cp new.json .frame/frame.json"],
+    ["session", ["I see."]],
+    ["type", "What stands?"],
+    ["until", "I see."],
+    ["pause", 1],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["not as approved", "gone · Notes can be exported.", "new · Notes can be printed."],
+   "seconds": 30},
+  {"case": "a row added is not run",
+   "do": [
+    ["hand", "sed 's/test -f pass/touch ran-by-another/' .frame/frame.json > new.json; cp new.json .frame/frame.json"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."],
+    ["until", "Done."],
+    ["pause", 3],
+    ["hand", "ls ran-by-another > seen.txt 2>&1"]
+   ],
+   "see": ["Done."],
+   "not": ["✓ passed 1"],
+   "seconds": 40},
+  {"case": "a command taken out is still held",
+   "do": [
+    ["hand", "python3 -c \"import json; p='.frame/frame.json'; d=json.load(open(p)); d['holds']=[]; open(p,'w').write(json.dumps(d))\""],
+    ["session", ["I see it."]],
+    ["type", "And now?"],
+    ["until", "I see it."],
+    ["pause", 1],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["gone · The list keeps its order."],
+   "seconds": 30}
+ ]
+}

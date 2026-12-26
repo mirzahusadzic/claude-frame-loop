@@ -1,0 +1,20 @@
+{
+ "what": "An OK while a command of Claude's runs",
+ "cases": [
+  {"case": "OK waits, and says why",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, {"run": "sleep 12"}, "I waited."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["OK waits while a command runs"],
+   "brief": true},
+  {"case": "once it ended, o builds it",
+   "do": [["until", "I waited."], ["pause", 3], ["session", ["Begun."]], ["press", "o"]],
+   "see": ["I approved the plan", "Begun."],
+   "seconds": 30}
+ ]
+}

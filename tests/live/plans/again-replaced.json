@@ -1,0 +1,93 @@
+{
+ "title": "Export the notes as one file",
+ "reason": {
+  "words": "The notes leave as one file now.",
+  "about": [
+   "Notes can be exported."
+  ]
+ },
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came."
+  },
+  {
+   "id": "T2",
+   "words": "Notes can be exported as one file."
+  },
+  {
+   "id": "W1",
+   "kind": "work",
+   "words": "A new note goes after the last one.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "C1",
+   "kind": "work",
+   "words": "The list keeps its order.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "command",
+    "command": "test -f README.md"
+   }
+  },
+  {
+   "id": "W3",
+   "kind": "work",
+   "words": "The file holds every note, a line each.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "C3",
+   "kind": "work",
+   "words": "The export runs.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "command",
+    "command": "true"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "The list keeps the order notes came in",
+   "carries": [
+    "W1",
+    "C1"
+   ]
+  },
+  {
+   "words": "Notes leave as one file",
+   "carries": [
+    "W3",
+    "C3"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,24 @@
+{
+ "what": "The settings with no model router",
+ "cases": [
+  {"case": "the settings open on Scope",
+   "do": [["type", "/frame-loop settings"]],
+   "see": [
+    "1: Scope 2: Security 3: Concurrency 4: Failures 5: Recipes",
+    "Reviews each change against the plan you approved",
+    "Reviewer opus ▾",
+    "Effort medium ▾",
+    "Code sent to Anthropic · on your Claude sign-in",
+    "1–5: tabs · tab: next · enter: change · esc: close",
+    "frame-loop: reviewer · opus at medium · this project only"
+   ],
+   "not": ["Save"]},
+  {"case": "the list holds the person's own models alone, and says why",
+   "do": [["press", "Enter"]],
+   "see": ["❯ opus", "this session's own model"],
+   "not": ["billed to"]},
+  {"case": "a recipe that needs the router says so",
+   "do": [["press", "Escape"], ["press", "5"]],
+   "see": ["needs Astra from a model router"]}
+ ]
+}

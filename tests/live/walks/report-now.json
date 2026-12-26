@@ -1,0 +1,27 @@
+{
+ "what": "A message sent while the commands of a check run",
+ "start": {
+  "approved": "long-command"
+ },
+ "cases": [
+  {"case": "the line says how many commands run",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["running 1 command"],
+   "seconds": 20,
+   "brief": true},
+  {"case": "a message sent meanwhile waits for them, and says so",
+   "do": [["session", ["The next answer."]], ["type", "And then?"]],
+   "see": ["your message goes in after the commands"],
+   "seconds": 4,
+   "brief": true},
+  {"case": "it goes in once they end",
+   "see": ["The next answer."],
+   "seconds": 40},
+  {"case": "and the check they held up is told whole",
+   "do": [["type", "/frame-loop"]],
+   "see": ["1 of 2 tasks passed", "open 2 Notes can be exported."]}
+ ]
+}

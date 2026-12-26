@@ -1,0 +1,22 @@
+{
+ "what": "A choice saved while a check runs",
+ "start": {
+  "approved": "long-command"
+ },
+ "cases": [
+  {"case": "Save waits for the check",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."],
+    ["until", "running 1 command"],
+    ["type", "/frame-loop settings"],
+    ["until", "Reviewer"],
+    ["press", "Enter", "Down", "Enter", "Down", "Down", "Enter"]
+   ],
+   "see": ["waits for a check to end"],
+   "seconds": 6},
+  {"case": "and is written once it ended",
+   "see": ["frame-loop: reviewer · "],
+   "seconds": 40}
+ ]
+}

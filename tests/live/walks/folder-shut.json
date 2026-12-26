@@ -1,0 +1,24 @@
+{
+ "what": "The folder of the records cannot be written",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "the person is told what failed",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do chmod 500 \"$d\"; done"],
+    ["session", ["I see."]],
+    ["type", "Go on."]
+   ],
+   "see": ["I see.", "frame-loop: "],
+   "seconds": 30},
+  {"case": "written again, all is as it was",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do chmod 700 \"$d\"; done"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on then."]
+   ],
+   "see": ["✓ passed 1 Notes are listed in the order they came."],
+   "seconds": 40}
+ ]
+}

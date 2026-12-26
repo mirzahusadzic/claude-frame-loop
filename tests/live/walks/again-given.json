@@ -1,0 +1,54 @@
+{
+ "what": "One more attempt of a reviewer asked once per step",
+ "start": {
+  "approved": "two-tasks",
+  "router": true,
+  "keys": ["5", "Down", "Space"],
+  "before": [["hand", "\"$PLUGIN/hooks/hand.sh\" reviewer security openrouter/openai/gpt-9-astra once"]]
+ },
+ "cases": [
+  {"case": "the step passes, and the lens found something",
+   "do": [
+    ["routed", [{"found": {"security": "Anyone can read the notes."}}, "yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I see."]],
+    ["type", "Go on."]
+   ],
+   "see": ["◦ security «Anyone can read the notes.»", "I see."],
+   "seconds": 40},
+  {"case": "mended, it is not asked again by itself",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(str(text))\n"}, {"done": "The list keeps the order notes came in"}, "Mended."]],
+    ["type", "Mend it."]
+   ],
+   "see": ["◦ security saw an earlier version only"],
+   "seconds": 40},
+  {"case": "again lists the attempt by its name",
+   "do": [["type", "/frame-loop again"]],
+   "see": [
+    "frame-loop: again · /frame-loop again <name> gives one more attempt",
+    "security · The list keeps the order notes came in",
+    "openrouter/openai/gpt-9-astra",
+    "needs about"
+   ]},
+  {"case": "a name nobody has is refused",
+   "do": [["type", "/frame-loop again nothing"]],
+   "see": ["no attempt by that name"],
+   "not": ["usage"]},
+  {"case": "one more is given by its name",
+   "do": [["type", "/frame-loop again «/frame-loop again (?:.(?!❯))*?(\\w{6}) · security»"]],
+   "see": ["one more attempt", "at the next"]},
+  {"case": "and the next turn's end asks it of the step again",
+   "do": [["routed", [{"found": {}}]], ["session", ["Nothing more to do."]], ["type", "Anything else?"]],
+   "see": ["◦ security nothing found"],
+   "seconds": 40},
+  {"case": "the record rewritten by another hand asks nobody",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do echo \"{}\" > \"$d/attempts.json\"; done"],
+    ["type", "/frame-loop again"]
+   ],
+   "see": ["record"]},
+  {"case": "begun again by the person",
+   "do": [["type", "/frame-loop again record"]],
+   "see": ["a new record"]}
+ ]
+}

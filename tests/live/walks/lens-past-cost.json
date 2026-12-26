@@ -1,0 +1,18 @@
+{
+ "what": "A review that could cost more than its plan has left",
+ "start": {
+  "router": true,
+  "approved": "two-tasks",
+  "keys": ["5", "Down", "Space"],
+  "before": [["hand", "\"$PLUGIN/hooks/hand.sh\" reviewer security openrouter/openai/gpt-9-astra writes 64000 usd 0.5"]]
+ },
+ "cases": [
+  {"case": "it is not sent, with what it may cost and what is left",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["◦ security not reviewed · costs up to", "left of $0.50", "✓ passed 1"],
+   "seconds": 40}
+ ]
+}

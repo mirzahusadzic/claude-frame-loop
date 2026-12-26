@@ -1,0 +1,270 @@
+{
+ "items": {
+  "title": "Keep the notes",
+  "items": "none",
+  "order": []
+ },
+ "no items": {
+  "title": "Keep the notes",
+  "items": [],
+  "order": []
+ },
+ "commands": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "command",
+     "command": ""
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ },
+ "paths": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "P1",
+    "kind": "work",
+    "words": "The page stays.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "untouched",
+     "paths": []
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ },
+ "question": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "person",
+     "words": "Say how."
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ },
+ "no question": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "person"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ },
+ "contract": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes last.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   },
+   {
+    "id": "K1",
+    "kind": "work",
+    "words": "Both agree.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "contract",
+     "command": "true"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ },
+ "long": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": "A new note goes after the last one, whichever way it was added, moved, copied or restored from a file.",
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ },
+ "reason": {
+  "title": "Leave it",
+  "reason": {
+   "words": "It is made elsewhere.",
+   "about": [
+    "Nothing here says so."
+   ]
+  }
+ },
+ "numbers": {
+  "title": "Keep the notes",
+  "items": [
+   {
+    "id": "T1",
+    "words": "Notes are listed in the order they came."
+   },
+   {
+    "id": "W1",
+    "kind": "work",
+    "words": 7,
+    "rests": [
+     {
+      "kind": "item",
+      "id": "T1"
+     }
+    ],
+    "check": {
+     "how": "seen"
+    }
+   }
+  ],
+  "order": [
+   {
+    "words": "The list keeps its order",
+    "carries": [
+     "W1"
+    ]
+   }
+  ]
+ }
+}

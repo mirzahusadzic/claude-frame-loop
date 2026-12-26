@@ -1,0 +1,65 @@
+{
+ "what": "A step passed, changed again, and taken over by the next",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "the step passes",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": [
+    "frame-loop · 1 of 2 tasks passed",
+    "1 model call, 110 tokens",
+    "✓ passed 1 Notes are listed in the order they came.",
+    "✓ held checks 1 of 1"
+   ],
+   "seconds": 40},
+  {"case": "its line changed again opens it",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(str(text))\n"}, "I changed the line again.", "I will finish it."]],
+    ["type", "Keep them as text."]
+   ],
+   "see": [
+    "2 tasks open",
+    "~ open again The list keeps the order notes came in",
+    "Claude goes on with these.",
+    "I will finish it."
+   ],
+   "seconds": 40},
+  {"case": "/frame-loop tells it",
+   "do": [["type", "/frame-loop"]],
+   "see": ["2 tasks open", "Notes are listed in the order they came."]},
+  {"case": "declared done again it is reviewed and passes",
+   "do": [
+    ["session", [{"done": "The list keeps the order notes came in"}, "Now it is done."]],
+    ["type", "Is it done?"]
+   ],
+   "see": ["Now it is done.", "1 of 2 tasks passed"],
+   "seconds": 40},
+  {"case": "a later step rewrites every line of it",
+   "do": [
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.extend([text])\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there.", "I see."]],
+    ["type", "And the export."]
+   ],
+   "see": [
+    "1 of 2 tasks passed",
+    "· open 1 Notes are listed in the order they came. ~ open again The list keeps the order notes came in",
+    "✓ passed 2 Notes can be exported.",
+    "I see."
+   ],
+   "seconds": 40},
+  {"case": "declared done once more, the first reads taken over",
+   "do": [
+    ["session", [{"done": "The list keeps the order notes came in"}, "The first is done still."]],
+    ["type", "And the first?"]
+   ],
+   "see": [
+    "The first is done still.",
+    "not reviewed 1 Notes are listed in the order they came.",
+    "work taken over by «Notes leave as files»"
+   ],
+   "seconds": 40}
+ ]
+}

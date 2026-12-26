@@ -1,0 +1,33 @@
+{
+ "what": "Documents for the lenses, ticked for one plan",
+ "cases": [
+  {"case": "the tick stands last among the lenses",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"],
+    ["press", "5", "Down", "Space", "Down", "Down", "Down", "Space"]
+   ],
+   "see": [
+    "[x] Documents Lets the lenses read changed documents as well",
+    "only the lenses read documents · accuracy not yet measured",
+    "up to one additional call for a step that changes documents"
+   ]},
+  {"case": "d says the same of who reads them",
+   "do": [["press", "d"]],
+   "see": ["[x] Documents"]},
+  {"case": "a step of documents alone is read by the lens",
+   "do": [
+    ["pause", 2],
+    ["session", ["Begun."]],
+    ["press", "o"],
+    ["until", "Begun."],
+    ["reviews", ["yes"], {"found": {"security": "The page gives the key away."}}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "README.md", "text": "A list of notes. The key is 42.\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I see."]],
+    ["type", "Go on."]
+   ],
+   "see": ["design finding", "«The page gives the key away.»", "README.md"],
+   "seconds": 40}
+ ]
+}

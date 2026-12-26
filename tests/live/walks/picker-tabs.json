@@ -1,0 +1,84 @@
+{
+ "what": "A first plan opens in the picker, and each tab shows its rows",
+ "cases": [
+  {"case": "the check is turned on",
+   "do": [["type", "/frame-loop on"]],
+   "see": ["frame-loop: check on"]},
+  {"case": "the picker opens on Decide, with what is asked",
+   "do": [
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Keep the notes in the order they came, and let me export them."]
+   ],
+   "see": [
+    "frame-loop · shop",
+    "lenses · Scope",
+    "1: Decide 2 2: Work 2 3: Found 1 4: Checks 1 5: Lenses 1",
+    "To answer",
+    "❯ 1 Notes are listed in the order they came. OK?",
+    "2 Notes can be exported. OK?",
+    "OK, build it · 2 left to answer",
+    "y: yes · n: no · enter: change · 1–5: tabs · h: help · esc: close",
+    "Review Review",
+    "frame-loop · in the picker · proposed Keep and export the notes"
+   ]},
+  {"case": "2 shows the tasks with the steps under them",
+   "do": [["press", "2"]],
+   "see": [
+    "I'd build",
+    "The list keeps the order notes came in",
+    "Notes leave as files",
+    "2 Notes can be exported. OK?"
+   ],
+   "not": ["To answer"]},
+  {"case": "a step has details, and its last line says so",
+   "do": [["press", "Down"]],
+   "see": [
+    "❯ The list keeps the order notes came in",
+    "n: no · enter: change · d: details · 1–5: tabs · h: help · esc: close"
+   ]},
+  {"case": "d shows what the step does and its command",
+   "do": [["press", "d"]],
+   "see": ["· A new note goes after the last one.", "· command: The list keeps its order. · test -f pass"]},
+  {"case": "d again closes them",
+   "do": [["press", "d"]],
+   "see": ["The list keeps the order notes came in"],
+   "not": ["test -f pass"]},
+  {"case": "3 shows what was found, with its file",
+   "do": [["press", "3"]],
+   "see": ["Found", "❯ The notes are kept in one file.", "notes.py"],
+   "not": ["y: yes"]},
+  {"case": "4 shows the checks",
+   "do": [["press", "4"]],
+   "see": ["Checks", "The list keeps its order."]},
+  {"case": "d shows the command of a check",
+   "do": [["press", "d"]],
+   "see": ["test -f pass"]},
+  {"case": "5 shows what a review looks for, and what it costs",
+   "do": [["press", "5"]],
+   "see": [
+    "Lenses",
+    "[x] Scope",
+    "[ ] Security",
+    "[ ] Concurrency",
+    "[ ] Failures",
+    "[ ] Documents",
+    "opus · code sent to Anthropic",
+    "1 model call for each finished step",
+    "space: tick or untick"
+   ]},
+  {"case": "h shows every key and what it does",
+   "do": [["press", "h"]],
+   "see": [
+    "pgup pgdn move a page up or down the list",
+    "o build it, once nothing is left to review",
+    "h: close"
+   ]},
+  {"case": "h again closes the help",
+   "do": [["press", "h"]],
+   "see": ["[x] Scope"],
+   "not": ["pgup pgdn move a page up or down the list"]},
+  {"case": "1 is Decide again, as it was left",
+   "do": [["press", "1"]],
+   "see": ["To answer", "OK, build it · 2 left to answer"]}
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "what": "A plan sent back with what to put right",
+ "cases": [
+  {"case": "a ledger out of its form is not kept",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "faulty"}, "I will put it right."]],
+    ["type", "Count the notes."]
+   ],
+   "see": ["frame-loop · not kept · proposed Count", "I will put it right."]},
+  {"case": "a title alone gets the guide",
+   "do": [["session", [{"propose": {"title": "Count the notes"}}, "I read the guide."]], ["type", "Try again."]],
+   "see": ["frame-loop · laying out Count the notes", "I read the guide."]},
+  {"case": "one with slips is mended and opens",
+   "do": [["session", [{"propose": "slips"}, "It is in the picker."]], ["type", "Once more."]],
+   "see": ["The list says how many notes there are. OK?"]}
+ ]
+}

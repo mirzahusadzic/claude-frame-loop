@@ -1,0 +1,22 @@
+{
+ "what": "A risk nothing here can settle",
+ "cases": [
+  {"case": "the risk is asked by itself",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "risk"}, "It is in the picker."]],
+    ["type", "Notes open in older editors."]
+   ],
+   "see": ["Editors older than ten years read the file.", "1 left to answer"]},
+  {"case": "a yes takes it, and the approval says so",
+   "do": [["pause", 1], ["press", "y"], ["session", ["Begun."]], ["pause", 2], ["press", "o"]],
+   "see": ["I approved the plan: 1 task.", "Editors older than ten years read the file.", "Begun."]},
+  {"case": "the task passes by the rest",
+   "do": [
+    ["session", [{"carries": "The notes are plain text"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The notes are plain text"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["✓ passed 1 Notes open in older editors."],
+   "seconds": 40}
+ ]
+}

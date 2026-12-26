@@ -1,0 +1,42 @@
+{
+ "what": "A reviewer that gives no answer, for each reason",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "one that fails twice",
+   "do": [
+    ["reviews", [{"exit": 1, "is_error": true, "result": "Not signed in"}]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": [
+    "1 of 2 tasks open · 1 not reviewed",
+    "2 model calls · nothing it read passed",
+    "The list keeps the order notes came in · review gave no answer"
+   ],
+   "seconds": 40},
+  {"case": "declared done again it is asked again",
+   "do": [
+    ["reviews", ["yes"]],
+    ["session", [{"done": "The list keeps the order notes came in"}, "It is done still."]],
+    ["type", "Try again."]
+   ],
+   "see": ["1 of 2 tasks passed"],
+   "seconds": 40},
+  {"case": "an answer out of its form",
+   "do": [
+    ["reviews", [{"structured_output": {"items": {}}}]],
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there."]],
+    ["type", "And the export."]
+   ],
+   "see": [
+    "1 of 2 tasks passed · 1 not reviewed",
+    "Notes leave as files · review failed (an answer out of form)"
+   ],
+   "seconds": 40},
+  {"case": "/frame-loop says how it stands",
+   "do": [["type", "/frame-loop"]],
+   "see": ["1 of 2 tasks passed · 1 not reviewed · 5 model calls, 110 tokens"]}
+ ]
+}

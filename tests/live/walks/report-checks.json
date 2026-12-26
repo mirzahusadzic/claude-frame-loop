@@ -1,0 +1,49 @@
+{
+ "what": "Each way a check can end that is no review",
+ "start": {
+  "approved": "checks",
+  "keys": ["y"]
+ },
+ "cases": [
+  {"case": "a command that is not there is not started",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "Leave it."]],
+    ["type", "Go on."]
+   ],
+   "see": ["The list is there.", "not started", "Leave it."],
+   "seconds": 40},
+  {"case": "a command that leaves something running, and a contract that does not hold",
+   "do": [
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there.", "Leave that too."]],
+    ["type", "And the export."]
+   ],
+   "see": ["process left running", "The export writes the list as it is kept. · exit 1", "Leave that too."],
+   "seconds": 45},
+  {"case": "a file a rule keeps is changed, and put back",
+   "do": [
+    ["session", [{"write": "README.md", "text": "Something else.\n"}, "I changed the page.", {"run": "printf 'A list of notes.\\n' > README.md"}, "It is as it was."]],
+    ["type", "Change the page."]
+   ],
+   "see": [
+    "touched: README.md",
+    "1 file’s changes weren’t linked to a task",
+    "Claude goes on with these.",
+    "It is as it was."
+   ],
+   "seconds": 40},
+  {"case": "an extra whose command fails",
+   "do": [
+    ["session", [{"carries": "Exports are written to a log"}, {"write": "log.py", "text": "# a log\n"}, {"done": "Exports are written to a log"}, "The log is there.", "Leave the log."]],
+    ["type", "And the log."]
+   ],
+   "see": ["✗ failed 3 Extra: Exports are written to a log", "The log is written. · exit 1", "Leave the log."],
+   "seconds": 40},
+  {"case": "/frame-loop lists all of it",
+   "do": [["type", "/frame-loop"]],
+   "see": [
+    "3 tasks open · 3 commands or rules failed",
+    "✗ failed 3 Extra: Exports are written to a log",
+    "frame-loop: check «The list is there.» · not run · not started at its last run"
+   ]}
+ ]
+}

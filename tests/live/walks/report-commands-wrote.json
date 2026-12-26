@@ -1,0 +1,15 @@
+{
+ "what": "A command that writes files of its own",
+ "start": {
+  "approved": "writing-command"
+ },
+ "cases": [
+  {"case": "its files are told, and open no step",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed", "commands wrote 1 file · not read"],
+   "seconds": 40}
+ ]
+}

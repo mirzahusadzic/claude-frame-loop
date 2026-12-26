@@ -1,0 +1,21 @@
+{
+ "what": "Plans that cannot be mended, each sent back with what to put right",
+ "cases": [
+  {"case": "none of them reaches the picker",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"each": "every-fault"}, "I will put them right."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."]
+   ],
+   "see": ["I will put them right.", "not kept · proposed Keep the notes"],
+   "not": ["OK, build it"],
+   "seconds": 60},
+  {"case": "a change of one check names a check there is",
+   "do": [
+    ["session", [{"amend": {"target": "nowhere", "reason": "A test counts it.", "check": {"how": "command", "command": "true"}}}, "There is no such check."]],
+    ["type", "Check it by a command."]
+   ],
+   "see": ["There is no such check."],
+   "not": ["OK, build it"]}
+ ]
+}

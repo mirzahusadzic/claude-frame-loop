@@ -1,0 +1,22 @@
+{
+ "what": "Words in Chinese and with emoji",
+ "cases": [
+  {"case": "each row stays in its columns",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "wide-letters"}, "The plan is in the picker."]],
+    ["type", "笔记按顺序排列 and more."]
+   ],
+   "see": ["1 笔记按到来的顺序排列。", "2 Notes can hold 🎉"]},
+  {"case": "the approval keeps one column",
+   "do": [["pause", 1], ["press", "y", "y"], ["pause", 2], ["session", ["Begun."]], ["press", "o"]],
+   "see": ["笔记按到来的顺序排列。", "Begun."]},
+  {"case": "the report too",
+   "do": [
+    ["session", [{"carries": "新的笔记放在最后"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "新的笔记放在最后"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed"],
+   "seconds": 40}
+ ]
+}

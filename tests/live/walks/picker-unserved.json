@@ -1,0 +1,15 @@
+{
+ "what": "A task no work serves, asked whether to leave it for later",
+ "cases": [
+  {"case": "their own words lead it where they stand whole in the request",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "unserved"}, "It is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."]
+   ],
+   "see": ["Your words: Notes can be exported.", "Nothing here is planned for it. Leave it for later?"]},
+  {"case": "a yes leaves it",
+   "do": [["pause", 1], ["press", "y"], ["session", ["Begun."]], ["pause", 2], ["press", "o"]],
+   "see": ["I approved the plan: 1 task.", "Begun."]}
+ ]
+}

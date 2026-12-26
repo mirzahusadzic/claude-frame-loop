@@ -1,0 +1,29 @@
+{
+ "what": "The settings in a short and narrow terminal",
+ "start": {
+  "router": true
+ },
+ "cases": [
+  {"case": "the settings open on Scope",
+   "do": [["type", "/frame-loop settings"]],
+   "see": [
+    "1: Scope 2: Security 3: Concurrency 4: Failures 5: Recipes",
+    "Reviews each change against the plan you approved",
+    "Reviewer opus ▾",
+    "Effort medium ▾",
+    "Code sent to Anthropic · on your Claude sign-in",
+    "1–5: tabs · tab: next · enter: change · esc: close",
+    "frame-loop: reviewer · opus at medium · this project only"
+   ],
+   "not": ["Save"]},
+  {"case": "at 100 by 24 the pane stands under the talk",
+   "do": [["size", 100, 24]],
+   "see": ["Reviewer opus"]},
+  {"case": "a long list shows a page at a time",
+   "do": [["press", "C-x", "Tab"], ["press", "Enter"]],
+   "see": ["❯ opus", "more"]},
+  {"case": "back at its size, the whole list stands",
+   "do": [["size", 165, 50]],
+   "see": ["openrouter/made-up/large"]}
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "what": "A review says no: the turn goes on, and the work is mended",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a row answered no is told with what the reviewer said",
+   "do": [
+    ["reviews", ["no", "yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n"}, {"done": "The list keeps the order notes came in"}, "The first step is done.", {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "It is mended."]],
+    ["type", "Go on."]
+   ],
+   "see": ["failed", "«The line changes the work.»", "Claude goes on with these."],
+   "seconds": 40},
+  {"case": "the mended step passes",
+   "see": ["1 of 2 tasks passed", "It is mended."],
+   "seconds": 40}
+ ]
+}

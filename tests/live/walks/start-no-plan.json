@@ -1,0 +1,20 @@
+{
+ "what": "A session with no plan yet",
+ "cases": [
+  {"case": "/frame-loop says there is none, and what can be typed",
+   "do": [["type", "/frame-loop"]],
+   "see": [
+    "frame-loop: no plan · check off",
+    "/frame-loop settings choose who reviews, how often and at what limits"
+   ]},
+  {"case": "a word it does not know lists what it does",
+   "do": [["type", "/frame-loop what"]],
+   "see": ["what you can type"]},
+  {"case": "again with nothing asked yet",
+   "do": [["type", "/frame-loop again"]],
+   "see": ["no reviewer asked once per step has been asked yet"]},
+  {"case": "the prompt offers its words",
+   "do": [["write", "/frame-loop s"]],
+   "see": ["settings"]}
+ ]
+}

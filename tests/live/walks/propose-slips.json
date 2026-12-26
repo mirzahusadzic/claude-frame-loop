@@ -1,0 +1,14 @@
+{
+ "what": "Plans sent with a mistake in form, each mended and told",
+ "cases": [
+  {"case": "every one of them opens in the picker",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"each": "every-slip"}, "They were mended."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."]
+   ],
+   "see": ["They were mended.", "OK, build it"],
+   "not": ["not kept"],
+   "seconds": 60}
+ ]
+}

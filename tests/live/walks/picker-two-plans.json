@@ -1,0 +1,35 @@
+{
+ "what": "Two plans at once, and a third",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a plan of its own opens beside the first",
+   "do": [
+    ["session", [{"propose": "one-task"}, "It is in the picker."]],
+    ["type", "The list says how many notes there are."]
+   ],
+   "see": ["The list says how many notes there are.", "It is in the picker."],
+   "not": ["plans are open already"]},
+  {"case": "approved too, both are open",
+   "do": [
+    ["pause", 1],
+    ["press", "y"],
+    ["session", ["Begun both."]],
+    ["pause", 2],
+    ["press", "o"],
+    ["until", "Begun both."],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["Notes can be exported.", "The list says how many notes there are.", "3 tasks open"]},
+  {"case": "a third asks whether to add it",
+   "do": [["session", [{"propose": "third"}, "A third."]], ["type", "Notes can be searched."]],
+   "see": ["2 plans are open already. Add this one too?"]},
+  {"case": "a no to it is sent back as a change",
+   "do": [["press", "n"]],
+   "see": ["No"]},
+  {"case": "a yes adds it",
+   "do": [["press", "y"], ["session", ["Begun all."]], ["pause", 2], ["press", "o"]],
+   "see": ["I approved the plan", "Begun all."]}
+ ]
+}

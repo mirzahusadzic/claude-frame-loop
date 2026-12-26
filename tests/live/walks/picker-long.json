@@ -1,0 +1,24 @@
+{
+ "what": "A plan longer than the pane",
+ "start": {
+  "size": [150, 30]
+ },
+ "cases": [
+  {"case": "it shows what is out of view",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "long"}, "The plan is in the picker."]],
+    ["type", "Lay it all out."]
+   ],
+   "see": ["more"]},
+  {"case": "page down moves on",
+   "do": [["press", "PageDown"]],
+   "see": ["more"]},
+  {"case": "the arrows go on past the edge",
+   "do": [["press", "Down", "Down", "Down", "Down", "Down", "Down", "Down", "Down"]],
+   "see": ["more"]},
+  {"case": "Work pages too",
+   "do": [["press", "2", "PageDown"]],
+   "see": ["more"]}
+ ]
+}

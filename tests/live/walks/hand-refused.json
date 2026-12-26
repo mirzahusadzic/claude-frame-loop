@@ -1,0 +1,36 @@
+{
+ "what": "An answer of the person that cannot be written",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "the lock cannot be opened: off says so",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do chmod 000 \"$d/watch.lock\"; done"],
+    ["type", "/frame-loop off"]
+   ],
+   "see": ["frame-loop: switch · refused · watch.lock cannot be opened for writing"],
+   "seconds": 15},
+  {"case": "an OK says so in the picker, and stays",
+   "do": [
+    ["session", [{"propose": "one-task"}, "It is in the picker."]],
+    ["type", "The list says how many notes there are."],
+    ["until", "It is in the picker."],
+    ["pause", 2],
+    ["press", "y"],
+    ["pause", 1],
+    ["press", "o"]
+   ],
+   "see": ["watch.lock cannot be opened for writing"],
+   "not": ["I approved the plan: 1 task.", "hook call · not watched · lock held hook call"],
+   "seconds": 30},
+  {"case": "opened again, both are written",
+   "do": [
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do chmod 600 \"$d/watch.lock\"; done"],
+    ["session", ["Begun."]],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan: 1 task.", "Begun."],
+   "seconds": 30}
+ ]
+}

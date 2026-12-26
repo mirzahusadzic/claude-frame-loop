@@ -1,0 +1,17 @@
+{
+ "what": "Long words of the person, pasted",
+ "cases": [
+  {"case": "a paste goes in as one, and Claude gets the guide with it folded",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["until", "check on"],
+    ["session", ["I read it."]],
+    ["paste", "Here is the file:\nline 1 of it\nline 2 of it\nline 3 of it\nline 4 of it\nline 5 of it\nline 6 of it\nline 7 of it\nline 8 of it\nline 9 of it\nline 10 of it\nline 11 of it\nline 12 of it\nline 13 of it\nline 14 of it\nline 15 of it\nline 16 of it\nline 17 of it\nline 18 of it\nline 19 of it\nline 20 of it\nline 21 of it\nline 22 of it\nline 23 of it\nline 24 of it\nline 25 of it\nline 26 of it\nline 27 of it\nline 28 of it\nline 29 of it\nline 30 of it\nline 31 of it\nline 32 of it\nline 33 of it\nline 34 of it\nline 35 of it\nline 36 of it\nline 37 of it\nline 38 of it\nline 39 of it\nline 40 of it"],
+    ["press", "Enter"],
+    ["until", "I read it."],
+    ["session", [{"propose": {"title": "Count the notes"}}, {"propose": "one-task"}, "It is in the picker."]],
+    ["type", "Tell me how many notes there are."]
+   ],
+   "see": ["It is in the picker.", "The list says how many notes there are. OK?"]}
+ ]
+}

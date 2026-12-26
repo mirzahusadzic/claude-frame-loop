@@ -1,0 +1,45 @@
+{
+ "what": "A plan built step by step until every task passed, then a new one",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a step done is told in the block once its review ended",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The first step is done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed"],
+   "seconds": 40},
+  {"case": "/frame-loop shows where the work stands",
+   "do": [["type", "/frame-loop"]],
+   "see": ["1 of 2"]},
+  {"case": "the last step done says every task passed",
+   "do": [
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export(path):\n    with open(path, 'w') as file:\n        file.write('\\n'.join(notes))\n"}, {"done": "Notes leave as files"}, "Both are done."]],
+    ["type", "And the export."]
+   ],
+   "see": ["2 of 2 tasks passed"],
+   "seconds": 40},
+  {"case": "/frame-loop says so too",
+   "do": [["type", "/frame-loop"]],
+   "see": ["2 of 2"]},
+  {"case": "a turn that does nothing gives no report",
+   "do": [["session", ["They are kept in notes.py."]], ["type", "Where are they kept?"]],
+   "see": ["They are kept in notes.py."],
+   "not": ["3 of"]},
+  {"case": "a new plan retires the finished one",
+   "do": [
+    ["session", [{"propose": "one-task"}, "The plan is in the picker."]],
+    ["type", "Notes can be searched."],
+    ["until", "build it"],
+    ["pause", 2],
+    ["session", ["I will begin."]],
+    ["press", "y"],
+    ["pause", 2],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan", "1 finished plan retired"],
+   "brief": true}
+ ]
+}

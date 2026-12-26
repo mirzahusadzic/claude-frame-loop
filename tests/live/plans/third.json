@@ -1,0 +1,31 @@
+{
+ "title": "Find a note",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes can be searched."
+  },
+  {
+   "id": "W1",
+   "kind": "work",
+   "words": "A word gives each note that holds it.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "The search reads each note",
+   "carries": [
+    "W1"
+   ]
+  }
+ ]
+}

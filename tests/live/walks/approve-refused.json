@@ -1,0 +1,29 @@
+{
+ "what": "A plan that changed between what was shown and OK",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "its file changed by another hand: it is shown again, not built",
+   "do": [
+    ["session", [{"propose": "one-task"}, "It is in the picker."]],
+    ["type", "The list says how many notes there are."],
+    ["until", "OK, build it"],
+    ["pause", 1.5],
+    ["hand", "for d in \"$HOME\"/.frame/loop/claude/shop-*; do f=$(ls \"$d\"/proposals/*.json | tail -1); sed 's/follows each note added/follows each note/' \"$f\" > new.json; cp new.json \"$f\"; done"],
+    ["press", "o"]
+   ],
+   "see": ["changed after shown"],
+   "not": ["I approved the plan: 1 task."],
+   "seconds": 20},
+  {"case": "the folder it is written in cannot be written",
+   "do": [["hand", "chmod 500 .frame"], ["pause", 2], ["press", "o"]],
+   "see": ["nothing written"],
+   "not": ["I approved the plan: 1 task."],
+   "seconds": 20},
+  {"case": "put right, OK builds it",
+   "do": [["hand", "chmod 700 .frame"], ["pause", 2], ["session", ["Begun."]], ["press", "o"]],
+   "see": ["I approved the plan: 1 task.", "Begun."],
+   "seconds": 20}
+ ]
+}

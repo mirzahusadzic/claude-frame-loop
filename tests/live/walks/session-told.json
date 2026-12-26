@@ -1,0 +1,14 @@
+{
+ "what": "What a session is told at a start on a plan with something of everything",
+ "start": {
+  "approved": "every-row",
+  "keys": ["y", "y", "y", "y", "y"],
+  "asked": "Notes are listed in the order they came. Notes can be exported. Notes can be shared with a friend."
+ },
+ "cases": [
+  {"case": "a new session begins on it",
+   "do": [["start", "new"], ["session", ["I see the plan."]], ["type", "What is there?"]],
+   "see": ["I see the plan."],
+   "seconds": 30}
+ ]
+}

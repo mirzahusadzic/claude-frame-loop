@@ -1,0 +1,51 @@
+{
+ "title": "Keep the notes for older editors",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes open in older editors."
+  },
+  {
+   "id": "U1",
+   "kind": "work",
+   "role": "unknown",
+   "provenance": "unverified",
+   "words": "Editors older than ten years read the file.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": null
+  },
+  {
+   "id": "W1",
+   "kind": "work",
+   "words": "The file is plain text.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "The notes are plain text",
+   "carries": [
+    "W1"
+   ]
+  },
+  {
+   "words": "Very old editors are left to chance",
+   "carries": [
+    "U1"
+   ]
+  }
+ ]
+}

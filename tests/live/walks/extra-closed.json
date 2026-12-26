@@ -1,0 +1,21 @@
+{
+ "what": "Work beside the tasks, asked and closed",
+ "start": {
+  "approved": "checks",
+  "keys": ["y"]
+ },
+ "cases": [
+  {"case": "an extra stands as one",
+   "do": [["type", "/frame-loop"]],
+   "see": ["Extra: Exports are written to a log"]},
+  {"case": "closing it is asked by its words",
+   "do": [
+    ["session", [{"propose": {"title": "Leave the log", "reason": {"words": "Nobody reads the log.", "about": ["Exports are written to a log"]}}}, "I asked to close it."]],
+    ["type", "No log, please."]
+   ],
+   "see": ["Nobody reads the log.", "Exports are written to a log"]},
+  {"case": "a yes closes it",
+   "do": [["pause", 1], ["press", "y"], ["session", ["It is closed."]], ["pause", 2], ["press", "o"]],
+   "see": ["closed by you", "It is closed."]}
+ ]
+}

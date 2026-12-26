@@ -1,0 +1,38 @@
+{
+ "what": "A reviewer asked once per step, and what keeps it from being asked",
+ "start": {
+  "router": true,
+  "approved": "two-tasks",
+  "keys": ["5", "Down", "Space"],
+  "before": [["hand", "\"$PLUGIN/hooks/hand.sh\" reviewer security openrouter/openai/gpt-9-astra once"]]
+ },
+ "cases": [
+  {"case": "a command that failed: it waits",
+   "do": [
+    ["hand", "mv pass kept"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I will look."]],
+    ["type", "Go on."]
+   ],
+   "see": ["◦ security", "each command has to hold first", "I will look."],
+   "seconds": 40},
+  {"case": "asked, the router fails, and it says so",
+   "do": [
+    ["hand", "mv kept pass"],
+    ["routed", [500]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n"}, {"done": "The list keeps the order notes came in"}, "Done again."]],
+    ["type", "Again."]
+   ],
+   "see": ["◦ security not reviewed · router failed (500)"],
+   "seconds": 40},
+  {"case": "it is not asked again by itself",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\n"}, {"done": "The list keeps the order notes came in"}, "Done once more."]],
+    ["type", "Once more."]
+   ],
+   "see": ["◦ security", "asked once and gave no answer"],
+   "seconds": 40},
+  {"case": "/frame-loop again offers one more",
+   "do": [["type", "/frame-loop again"]],
+   "see": ["gives one more attempt", "security"]}
+ ]
+}

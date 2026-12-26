@@ -1,0 +1,402 @@
+"""The live run: frame-loop tried in the real Claude Code, in a terminal, as a person meets it.
+
+    python3 tests/live/run.py                    every walk, several at once, and the record made again
+    python3 tests/live/run.py <walk> ...         those walks alone, each case told; the record keeps the rest
+    python3 tests/live/run.py --code <folder> <walk> ...  those walks on another copy of the plugin, with no record
+    python3 tests/live/run.py --open <walk> [n]  a walk up to its case n, left open, with how to look at it
+    python3 tests/live/run.py --cases            every case as JSON: what stands before, the keys, what is expected
+    python3 tests/live/run.py --covered          whether each case passed on the code as it stands, with none run
+
+A walk (tests/live/walks/<name>.json) is one session at a desk of its own (`terminal.py`): how it starts, then its
+cases in order, each with what is done and what then stands on the screen, written before it is run. A stand-in
+answers for the model's API and for the reviewer, so a run costs nothing and touches nothing of the person's. Each case
+leaves its screen, with its colours, under tests/.work/live-screens/. It needs `claude`, `tmux` and `git`.
+"""
+
+import concurrent.futures
+import hashlib
+import json
+import re
+import shutil
+import sys
+import time
+from functools import partial
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from terminal import COLOURS, ROOT, WORK, Desk, Late, flat  # noqa: E402  (this folder on the path first)
+
+WALKS, PLANS, RECORD = HERE / "walks", HERE / "plans", HERE.parent / ".work" / "live-ran.json"
+SCREENS = WORK / "live-screens"
+TRIED = {"code": ROOT}  # the plugin each desk copies: this one, or an older one named with --code
+CODE = ("frameloop/*.py", "hooks/*", "hooks/band/*", "types/*", "tests/live/walks/*", "tests/live/plans/*")
+AT_ONCE = 6  # sessions at a time: each is a Claude Code of its own
+SECONDS = 25  # how long a case waits for what it expects
+
+
+def code() -> str:
+    """What a run tries, as one digest: the code and the cases themselves."""
+    files = sorted({each for pattern in CODE for each in ROOT.glob(pattern) if each.is_file()})
+    held = [f"{each.relative_to(ROOT)} {hashlib.sha256(each.read_bytes()).hexdigest()}" for each in files]
+    return hashlib.sha256("\n".join(held).encode()).hexdigest()[:16]
+
+
+def walk_of(name: str) -> dict:
+    return json.loads((WALKS / f"{name}.json").read_text("utf-8"))
+
+
+def plan_of(name: str) -> dict:
+    return json.loads((PLANS / f"{name}.json").read_text("utf-8"))
+
+
+# What a screen says, by its parts: the pane beside the talk, its column at the right, and the rest.
+
+
+def parts(screen: str, asked="") -> list:
+    """The texts of a screen, each part whole and on one line, so words that wrap read as they are said. The talk begins
+    at the line last sent, `asked`, where it still stands there, so nothing said before it counts."""
+    lines = COLOURS.sub("", screen).split("\n")
+    at = _edge(lines)
+    if at is None:
+        return [flat("\n".join(_since(lines, asked)))]
+    left = [line[:at] if line[at : at + 1] == "│" else line for line in lines]
+    pane = [line[at + 1 :] for line in lines if line[at : at + 1] == "│"]
+    inner = _edge(pane, 0)
+    words = [line[:inner] if line[inner : inner + 1] == "│" else line for line in pane] if inner else pane
+    column = [line[inner + 1 :] for line in pane if line[inner : inner + 1] == "│"] if inner else []
+    return [flat("\n".join(_unmarked(words))), flat("\n".join(column)), flat("\n".join(_since(left, asked)))]
+
+
+def _since(lines: list, asked: str) -> list:
+    """The lines from the one the person last sent on: its first words, as a long one wraps."""
+    sent = [n for n, line in enumerate(lines) if asked and line.startswith(f"❯ {asked[:20]}")]
+    return lines[sent[-1] :] if sent else lines
+
+
+def _edge(lines: list, share=0.6):
+    """The column a line stands in from top to bottom, or None: the edge of a pane, or of its own column."""
+    counts = {}
+    for line in lines:
+        for at in (n for n, char in enumerate(line) if char == "│"):
+            counts[at] = counts.get(at, 0) + 1
+    found = [at for at, n in counts.items() if n >= share * len(lines)]
+    return min(found) if found else None
+
+
+def _unmarked(lines: list) -> list:
+    """The pane's lines less the host's own bar beside the row its ring is on."""
+    return [re.sub(r"^┃", "", line) for line in lines]
+
+
+def missing(desk: Desk, case: dict) -> list:
+    """What a case expects and its screen lacks, or shows against it."""
+    said = parts(desk.screen(), desk.asked)
+    lacks = [f"not there: {want}" for want in case.get("see", ()) if not any(flat(want) in each for each in said)]
+    return lacks + [f"there: {each}" for each in case.get("not", ()) if any(flat(each) in part for part in said)]
+
+
+# A walk.
+
+
+def steps_of(desk: Desk, said: list) -> list:
+    """What the session does, as the stand-in's steps: a text, or one tool's call each."""
+    found = []
+    for step in said:
+        if isinstance(step, str):
+            found.append(step)
+        elif "propose" in step:
+            found.append(
+                (
+                    "mcp__frame-loop__propose",
+                    plan_of(step["propose"]) if isinstance(step["propose"], str) else step["propose"],
+                )
+            )
+        elif "each" in step:  # every plan of a file, one after another in one turn
+            found += [("mcp__frame-loop__propose", each) for each in plan_of(step["each"]).values()]
+        elif "agent" in step:
+            asked = {"description": "Work on it", "prompt": step["agent"], "subagent_type": "general-purpose"}
+            found.append(("Agent", asked))
+        elif "amend" in step:
+            found.append(partial(_amended, step["amend"]))
+        elif "write" in step:
+            path = desk.project / step["write"]
+            if path.exists():  # a file is overwritten only once it was read
+                found.append(("Read", {"file_path": str(path)}))
+            found.append(("Write", {"file_path": str(path), "content": step["text"]}))
+        else:
+            marker = [f": frame-loop {verb} {desk.handle(step[verb])}" for verb in ("carries", "done") if verb in step]
+            found.append(("Bash", {"command": "\n".join(marker) or step["run"], "description": "Work on it"}))
+    return found
+
+
+def _amended(asked: dict, sent: list) -> tuple:
+    """An amend of a check named by its words, its handle read from what the session was last told."""
+    told = re.search(
+        rf"«{re.escape(asked['target'])}» · to check it by a command, amend target (\w+)",
+        json.dumps(sent[-1], ensure_ascii=False),
+    )
+    return "mcp__frame-loop__amend", {**asked, "target": told[1] if told else asked["target"]}
+
+
+def act(desk: Desk, verb: str, *given) -> None:
+    """One thing done at the desk, as a case names it."""
+    if verb == "other":  # done in a second terminal at the same project, opened as it is first named
+        desk.other = desk.other or desk.beside()
+        act(desk.other, *given)
+    elif verb == "press":
+        desk.press(*given)
+    elif verb == "type":  # a line sent
+        desk.type(given[0])
+    elif verb == "write":  # words left in a line
+        desk.type(given[0], enter=False)
+    elif verb == "paste":  # words put in a line at once
+        desk.paste(given[0])
+    elif verb == "start":  # the session taken up again, or a new one
+        desk.anew(given[0])
+    elif verb == "session":
+        desk.api.say(steps_of(desk, given[0]))
+    elif verb == "reviews":
+        desk.reviews(*given[0], **(given[1] if len(given) > 1 else {}))
+    elif verb == "routed":  # what the router's models answer from the next review on
+        desk.router.say(given[0])
+    elif verb == "file":  # changed by a hand outside the session
+        desk.write(*given)
+    elif verb == "hand":  # a command run outside the session
+        desk.hand(given[0])
+    elif verb == "size":
+        desk.resize(*given)
+    elif verb == "until":
+        desk.until(*given)
+    elif verb == "hold":  # the session's next answer is kept back, so its turn runs on
+        desk.api.held.clear()
+    elif verb == "go":
+        desk.api.held.set()
+    elif verb == "pause":
+        time.sleep(given[0])
+    else:
+        raise ValueError(verb)
+
+
+def tried(desk: Desk, case: dict) -> list:
+    """A case done at the desk: what its screen lacks once everything expected had its time to come."""
+    for each in case.get("do", ()):
+        act(desk, *each)
+    desk = desk.other if case.get("other") else desk  # what stands in the second terminal
+    end = time.monotonic() + case.get("seconds", SECONDS)
+    while missing(desk, case) and time.monotonic() < end:
+        time.sleep(0.15)
+    if case.get("brief"):  # what stands for a moment alone, as the line of an approval
+        return missing(desk, case)
+    desk.still(seconds=3, quiet=0.4)
+    return missing(desk, case)
+
+
+def _file(text: str) -> str:
+    """A file's text, or that of the one `@<name>` names among the plans, as a frame file is."""
+    return (PLANS / text[1:]).read_text("utf-8") if text.startswith("@") else text
+
+
+def begun(walk: dict) -> Desk:
+    start = walk.get("start", {})
+    width, height = start.get("size", (165, 50))
+    more = {key: start[key] for key in ("theme", "mode", "env", "git", "router") if key in start}
+    files = {path: _file(text) for path, text in {**FILES, **start.get("files", {})}.items()}
+    desk = Desk(files=files, width=width, height=height, code=TRIED["code"], **more)
+    for each in start.get("before", ()):
+        act(desk, *each)
+    desk.start()
+    if "approved" in start:
+        _approved(desk, start["approved"], start.get("asked", ASKED), start.get("check", "on"), start.get("keys", ()))
+    return desk
+
+
+# The project of a walk that names no files: a list that goes against its plan, and the file its command looks for.
+FILES = {
+    "README.md": "A list of notes.\n",
+    "notes.py": "notes = []\n\n\ndef add(text):\n    notes.insert(0, text)\n",
+    "pass": "",
+}
+ASKED = "Notes are listed in the order they came. Notes can be exported."  # the tasks of `two-tasks`, as they stand
+
+
+def _approved(desk: Desk, plan: str, asked: str, check: str, keys=()) -> None:
+    """The check as the walk wants it, and a plan proposed and approved: its tasks stand whole in the request, so
+    nothing of them is asked, and `keys` are pressed before OK. Then a turn that does no work yet."""
+    act(desk, "type", f"/frame-loop {check}")
+    desk.until(f"check {check}")
+    act(desk, "session", [{"propose": plan}, "The plan is in the picker."])
+    act(desk, "type", asked)
+    desk.until("OK, build it")
+    act(desk, "session", ["I will begin."])
+    desk.still(quiet=1.2)  # an OK right after a plan is drawn is not taken
+    if keys:
+        desk.press(*keys)
+        time.sleep(0.6)  # an OK straight after another key is not taken either
+    desk.press("o")
+    desk.until("I approved the plan", "I will begin.")
+    desk.still(quiet=1)
+
+
+def walked(name: str) -> dict:
+    """A walk run whole: by case, what it lacks, none where it passed, and the screens kept. A case that failed ends the
+    walk only where the walk cannot go on."""
+    walk, folder, found = walk_of(name), SCREENS / name, {}
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("*.ansi"):  # a case taken out leaves no screen behind
+        old.unlink()
+    desk = None
+    try:
+        desk = begun(walk)
+        for n, case in enumerate(walk["cases"], 1):
+            try:
+                found[case["case"]] = tried(desk, case)
+            except Late as late:
+                found[case["case"]] = [str(late).split("\n")[0]]
+            shown = desk.other if case.get("other") and desk.other else desk
+            (folder / f"{n:02}.ansi").write_text(shown.screen(colours=True), "utf-8")
+    except Late as late:
+        found["the session starts"] = [str(late)]
+    finally:
+        if desk is not None:
+            sent = [*desk.api.sent, *(desk.other.api.sent if desk.other else ())]
+            asked = [
+                json.loads(each["stdin"] or "null") if each["stdin"][:1] in "{[" else each["stdin"]
+                for each in desk.calls()
+            ]
+            told_too = [
+                desk.status(),
+                *(each["argv"] for each in desk.calls()),
+                asked,
+                desk.router.asked if desk.router else [],
+            ]
+            (folder / "told.txt").write_text("\n".join(told_claude([*sent, *told_too])), "utf-8")
+            for each in filter(None, (desk.other, desk)):
+                each.close()
+    return found
+
+
+def told_claude(sent: list) -> list:
+    """Every text of what was sent to a model, the session's or the reviewer's, and of the status, each once."""
+    found, left = {}, list(reversed(sent))
+    while left:
+        each = left.pop()
+        if isinstance(each, str):
+            found[each] = None
+        elif isinstance(each, (list, dict)):
+            left.extend(reversed(list(each.values()) if isinstance(each, dict) else each))
+    return list(found)
+
+
+# The record.
+
+
+def recorded() -> dict:
+    return json.loads(RECORD.read_text("utf-8")) if RECORD.exists() else {"code": "", "walks": {}}
+
+
+def names() -> list:
+    return sorted(each.stem for each in WALKS.glob("*.json"))
+
+
+def told(name: str, found: dict) -> None:
+    failed = {case: lacks for case, lacks in found.items() if lacks}
+    print(f"{'FAILED' if failed else 'passed'}  {name}  {len(found) - len(failed)} of {len(found)}", flush=True)
+    for case, lacks in failed.items():
+        print(f"    {case}", *(f"\n        {each}" for each in lacks), flush=True)
+
+
+def ran(chosen: list) -> int:
+    now, held = code(), recorded()
+    kept = held["walks"] if held["code"] == now else {}
+    with concurrent.futures.ThreadPoolExecutor(AT_ONCE) as pool:
+        going = {pool.submit(walked, name): name for name in chosen}
+        for done in concurrent.futures.as_completed(going):
+            name = going[done]
+            told(name, done.result())
+            kept[name] = {case: not lacks for case, lacks in done.result().items()}
+    failed = [case for walk in chosen for case, good in kept[walk].items() if not good]
+    print(f"live: {sum(map(len, (kept[each] for each in chosen))) - len(failed)} passed, {len(failed)} failed")
+    if TRIED["code"] != ROOT:
+        return 1 if failed else 0
+    record = {"code": now, "walks": {name: kept[name] for name in sorted(kept) if name in names()}}
+    RECORD.parent.mkdir(exist_ok=True)
+    RECORD.write_text(json.dumps(record, indent=1, ensure_ascii=False) + "\n", "utf-8")
+    return 1 if failed else 0
+
+
+def covered() -> int:
+    """Whether the last run holds for the code as it stands: every case of every walk, and each passed."""
+    held = recorded()
+    if held["code"] != code():
+        print("live: the code or a case changed since the last run")
+        return 1
+    want = {name: [case["case"] for case in walk_of(name)["cases"]] for name in names()}
+    wrong = [
+        f"{name}: {case}" for name, cases in want.items() for case in cases if not held["walks"].get(name, {}).get(case)
+    ]
+    print("\n".join(wrong) if wrong else f"live: all {sum(map(len, want.values()))} cases passed")
+    return 1 if wrong or not want else 0
+
+
+def listed() -> int:
+    """Every case, with what a client of any kind needs to try it."""
+    found = []
+    for name in names():
+        walk = walk_of(name)
+        (width, height), before = walk.get("start", {}).get("size", (165, 50)), "the session starts"
+        for case in walk["cases"]:
+            for verb, *given in case.get("do", ()):
+                width, height = given if verb == "size" else (width, height)
+            row = {
+                "walk": name,
+                "case": case["case"],
+                "before": before,
+                "do": case.get("do", []),
+                "see": case.get("see", []),
+            }
+            found.append(
+                {
+                    **row,
+                    "not": case.get("not", []),
+                    "size": [width, height],
+                    "theme": walk.get("start", {}).get("theme", "dark"),
+                }
+            )
+            before = case["case"]
+    print(json.dumps(found, indent=1, ensure_ascii=False))
+    return 0
+
+
+def opened(name: str, last: int) -> int:
+    walk = walk_of(name)
+    desk = begun(walk)
+    for case in walk["cases"][:last]:
+        lacks = tried(desk, case)
+        print(f"{'FAILED' if lacks else 'passed'}  {case['case']}", *lacks, sep="\n    " if lacks else " ")
+    print(f"open: tmux -L {desk.socket} attach -t p · its screen: tmux -L {desk.socket} capture-pane -t p -p -e -N")
+    print(f"desk: {desk.folder} · enter ends it")
+    sys.stdin.readline()
+    desk.close()
+    return 0
+
+
+def main(argv: list) -> int:
+    if argv[:1] == ["--code"]:
+        TRIED["code"], argv = Path(argv[1]).resolve(), argv[2:]
+    if argv[:1] == ["--covered"]:
+        return covered()
+    if argv[:1] == ["--cases"]:
+        return listed()
+    lacking = [name for name in ("claude", "tmux", "git") if shutil.which(name) is None]
+    if lacking:
+        print(f"live: not run, {' and '.join(lacking)} not found")
+        return 1
+    if argv[:1] == ["--open"]:
+        return opened(argv[1], int(argv[2]) if argv[2:] else len(walk_of(argv[1])["cases"]))
+    return ran(argv or names())
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

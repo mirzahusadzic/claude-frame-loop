@@ -1,0 +1,21 @@
+{
+ "what": "Markers that name no step, or stand beside another command",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "one that names no step, one beside another command, one in quotes",
+   "do": [
+    ["session", [{"run": ": frame-loop carries nowhere"}, {"run": ": frame-loop carries nowhere; echo hello"}, {"run": "echo 'text of: frame-loop carries it'"}, "I tried three."]],
+    ["type", "Go on."]
+   ],
+   "see": ["I tried three."]},
+  {"case": "a carry with nothing done under it",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, "I will do it later."]],
+    ["type", "Take it up."]
+   ],
+   "see": ["I will do it later."],
+   "not": ["tasks passed"]}
+ ]
+}

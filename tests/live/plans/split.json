@@ -1,0 +1,57 @@
+{
+ "title": "Keep the order in two steps",
+ "reason": {
+  "words": "The table is too large to review in one go.",
+  "about": [
+   "The list keeps the order notes came in"
+  ]
+ },
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came."
+  },
+  {
+   "id": "W5",
+   "kind": "work",
+   "words": "The first half of the table is there.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "W6",
+   "kind": "work",
+   "words": "The second half of the table is there.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "The first half of the table",
+   "carries": [
+    "W5"
+   ]
+  },
+  {
+   "words": "The second half of the table",
+   "carries": [
+    "W6"
+   ]
+  }
+ ]
+}

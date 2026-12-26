@@ -1,0 +1,36 @@
+{
+ "what": "One check of an approved plan, by a command instead",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "the review says no, and names no way of its own to the person",
+   "do": [
+    ["reviews", ["no"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "A command shows it."]],
+    ["type", "Go on."]
+   ],
+   "see": ["✗ failed A new note goes after the last one.", "A command shows it."],
+   "seconds": 40},
+  {"case": "the change is one row, its command under it",
+   "do": [
+    ["session", [{"amend": {"target": "A new note goes after the last one.", "reason": "The order is counted by a test.", "check": {"how": "command", "command": "test -f pass"}}}, "I asked for it."]],
+    ["type", "Check it by a command."]
+   ],
+   "see": ["The order is counted by a test.", "Checked by a command now:", "test -f pass"]},
+  {"case": "a yes changes that check alone",
+   "do": [["pause", 1], ["press", "y"], ["pause", 2], ["session", ["I will declare it again."]], ["press", "o"]],
+   "see": [
+    "I approved the plan",
+    "A new note goes after the last one. · command: test -f pass",
+    "I will declare it again."
+   ]},
+  {"case": "the step passes by it",
+   "do": [
+    ["session", [{"done": "The list keeps the order notes came in"}, "Done again."]],
+    ["type", "Go on then."]
+   ],
+   "see": ["1 of 2 tasks passed", "checks 2 of 2"],
+   "seconds": 40}
+ ]
+}

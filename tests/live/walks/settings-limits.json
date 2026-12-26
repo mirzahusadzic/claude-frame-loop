@@ -1,0 +1,54 @@
+{
+ "what": "Every limit of a lens's own reviewer",
+ "start": {
+  "router": true
+ },
+ "cases": [
+  {"case": "a reviewer of the router's for Failures",
+   "do": [
+    ["type", "/frame-loop settings"],
+    ["until", "Reviewer"],
+    ["press", "4", "Enter", "Down", "Down", "Down", "Down", "Down", "Enter"]
+   ],
+   "see": ["Limits no limit ▾"]},
+  {"case": "its efforts stand in a list",
+   "do": [["press", "Down", "Enter"]],
+   "see": ["Effort model default ▴"]},
+  {"case": "one picked",
+   "do": [["press", "Down", "Enter"]],
+   "see": ["Effort none ▾"]},
+  {"case": "the limits stand in a list",
+   "do": [["press", "Down", "Down", "Enter"]],
+   "see": ["Output tokens per call", "Cost per plan"]},
+  {"case": "one of the output tokens picked",
+   "do": [["press", "Down", "Down", "Down", "Down", "Down", "Down", "Down", "Enter"]],
+   "see": ["Limits up to 16,000 output tokens ▾"]},
+  {"case": "and a cost for the plan beside it",
+   "do": [
+    ["press", "Enter"],
+    ["press", "Down", "Down", "Down", "Down", "Down", "Down", "Down", "Down", "Down", "Down", "Down", "Down", "Down", "Down", "Enter"]
+   ],
+   "see": ["up to 16,000 output tokens", "up to $5.00 per plan"]},
+  {"case": "Save writes both",
+   "do": [["press", "Down", "Enter"]],
+   "see": ["frame-loop: reviewer · failures ·", "up to 16,000 output tokens", "up to $5.00 per plan"]},
+  {"case": "the lens is asked within them",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, "It is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"],
+    ["pause", 1.5],
+    ["press", "5", "Down", "Down", "Down", "Space"],
+    ["pause", 1],
+    ["session", ["Begun."]],
+    ["press", "o"],
+    ["until", "Begun."],
+    ["routed", [{"found": {"failures": "A crash loses the notes."}}]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done.", "I see."]],
+    ["type", "Go on."]
+   ],
+   "see": ["◦ failures «A crash loses the notes.»"],
+   "seconds": 40}
+ ]
+}

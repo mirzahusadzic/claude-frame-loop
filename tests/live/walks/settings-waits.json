@@ -1,0 +1,23 @@
+{
+ "what": "A choice saved while a command of Claude's runs",
+ "cases": [
+  {"case": "Save waits, and says for what",
+   "do": [
+    ["type", "/frame-loop settings"],
+    ["until", "Reviewer"],
+    ["press", "Enter", "Down", "Enter"],
+    ["session", [{"run": "sleep 16"}, "I waited."]],
+    ["type", "Wait a while."],
+    ["pause", 2],
+    ["press", "C-x", "Tab"],
+    ["pause", 1],
+    ["press", "Down", "Down", "Down", "Enter"]
+   ],
+   "see": ["waits for a Bash call to end"],
+   "seconds": 9},
+  {"case": "once the call ended it is written, and says so",
+   "do": [["until", "I waited."]],
+   "see": ["frame-loop: reviewer · "],
+   "seconds": 20}
+ ]
+}

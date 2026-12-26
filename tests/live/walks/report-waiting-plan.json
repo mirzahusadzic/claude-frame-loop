@@ -1,0 +1,17 @@
+{
+ "what": "Work done while a plan waits in the picker",
+ "cases": [
+  {"case": "the block says it is not approved",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, "I began already."]],
+    ["type", "Notes in order, and exported."]
+   ],
+   "see": ["1 file · changed", "in the picker · not approved"],
+   "not": ["the work changed in the root"],
+   "seconds": 40},
+  {"case": "approved after it, the line above the prompt lets it go",
+   "do": [["press", "1"], ["press", "y", "y"], ["pause", 1], ["session", ["Begun."]], ["press", "o"]],
+   "see": ["Begun.", "I approved the plan"]}
+ ]
+}

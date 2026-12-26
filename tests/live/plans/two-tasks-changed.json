@@ -1,0 +1,84 @@
+{
+ "title": "Keep and export the notes",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came."
+  },
+  {
+   "id": "T2",
+   "words": "Notes can be exported as one file."
+  },
+  {
+   "id": "W1",
+   "kind": "work",
+   "words": "A new note goes after the last one.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "C1",
+   "kind": "work",
+   "words": "The list keeps its order.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "command",
+    "command": "test -f pass"
+   }
+  },
+  {
+   "id": "W2",
+   "kind": "work",
+   "words": "The export holds each note once.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "F1",
+   "kind": "found",
+   "words": "The notes are kept in one file.",
+   "rests": [
+    {
+     "kind": "lines",
+     "path": "notes.py",
+     "from": 1,
+     "to": 3
+    }
+   ]
+  }
+ ],
+ "order": [
+  {
+   "words": "The list keeps the order notes came in",
+   "carries": [
+    "W1",
+    "C1"
+   ]
+  },
+  {
+   "words": "Notes leave as one file",
+   "carries": [
+    "W2"
+   ]
+  }
+ ]
+}

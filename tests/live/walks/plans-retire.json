@@ -1,0 +1,39 @@
+{
+ "what": "A finished plan leaves as the next is approved",
+ "start": {
+  "approved": "one-task",
+  "asked": "The list says how many notes there are."
+ },
+ "cases": [
+  {"case": "the first plan is finished",
+   "do": [
+    ["session", [{"carries": "The list counts its notes"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef count():\n    return len(notes)\n"}, {"done": "The list counts its notes"}, "Counted."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 1 task passed"],
+   "seconds": 40},
+  {"case": "closing a task that passed is refused, as it needs none",
+   "do": [
+    ["session", [{"propose": {"title": "Leave the count", "reason": {"words": "It is done.", "about": ["The list says how many notes there are."]}}}, "It passed already."]],
+    ["type", "Close it."]
+   ],
+   "see": ["It passed already."],
+   "not": ["closed by you?"]},
+  {"case": "the next approved, the finished one is retired",
+   "do": [
+    ["session", [{"propose": "third"}, "It is in the picker."]],
+    ["type", "Notes can be searched."],
+    ["until", "OK, build it"],
+    ["pause", 1.5],
+    ["session", ["Begun."]],
+    ["press", "o"]
+   ],
+   "see": ["I approved the plan: 1 task", "Begun."],
+   "seconds": 30,
+   "brief": true},
+  {"case": "/frame-loop shows the new one alone",
+   "do": [["type", "/frame-loop"]],
+   "see": ["1 task open", "Notes can be searched."],
+   "not": ["The list says how many notes there are.  "]}
+ ]
+}

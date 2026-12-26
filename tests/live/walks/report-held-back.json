@@ -1,0 +1,26 @@
+{
+ "what": "What is kept from the reviewer, and named",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a file named as a key is held back whole",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"write": ".env", "text": "TOKEN=abc\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed", "◦ held back .env"],
+   "seconds": 40},
+  {"case": "a change that holds a secret is not sent, and its file is named",
+   "do": [
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\nKEY = \"<KEY>\"\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there."]],
+    ["type", "And the export."]
+   ],
+   "see": [
+    "1 of 2 tasks passed · 1 not reviewed",
+    "! not reviewed 2 Notes can be exported.",
+    "Notes leave as files · review held back (notes.py)"
+   ],
+   "seconds": 40}
+ ]
+}

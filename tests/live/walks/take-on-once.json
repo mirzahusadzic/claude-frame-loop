@@ -1,0 +1,22 @@
+{
+ "what": "A plan approved elsewhere taken on with a reviewer asked once per step",
+ "start": {
+  "router": true,
+  "files": {".frame/frame.json": "@two-tasks.frame.json"},
+  "before": [["hand", "\"$PLUGIN/hooks/hand.sh\" reviewer security openrouter/openai/gpt-9-astra once"]]
+ },
+ "cases": [
+  {"case": "its looks here are asked for",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": {"title": "Take the plan on", "reason": {"words": "It was approved on another computer.", "about": ["Notes can be exported."]}}}, "I asked to take it on."]],
+    ["type", "Take it on."],
+    ["until", "I asked to take it on."],
+    ["pause", 1],
+    ["press", "5"],
+    ["press", "Down", "Space"],
+    ["press", "1"]
+   ],
+   "see": ["one review of each step here, in addition to any made elsewhere"]}
+ ]
+}

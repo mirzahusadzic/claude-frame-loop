@@ -1,0 +1,71 @@
+{
+ "what": "Every kind of row a plan can ask about, and the lenses ticked with it",
+ "cases": [
+  {"case": "each kind of row asks in its own words",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "every-row"}, "The plan is in the picker."]],
+    ["type", "Keep the notes in the order they came, export them and share them."]
+   ],
+   "see": [
+    "1: Decide 7 2: Work 4 3: Found 3 4: Checks 3 5: Lenses 1",
+    "2a Do you want one file for all notes?",
+    "2b Stays open: Notes with pictures are exported whole. OK?",
+    "3 Extra: Exports are written to a log. Keep it?",
+    "Notes can be shared with a friend. ↳ Nothing here is planned for it. Leave it for later?",
+    "Risks you take 2c The export opens in older editors too. OK?",
+    "OK, build it · 7 left to answer"
+   ]},
+  {"case": "Work shows an extra beside the tasks",
+   "do": [["press", "2"]],
+   "see": ["3 Extra: Exports are written to a log. Keep it?", "Older editors are left to chance"]},
+  {"case": "Found shows what is left for later and what comes from elsewhere",
+   "do": [["press", "3"]],
+   "see": ["Older editors read plain text alone.", "Notes can be shared with a friend."]},
+  {"case": "d shows where something found comes from",
+   "do": [["press", "d"]],
+   "see": ["❯ The notes are kept in one file. notes.py notes.py"]},
+  {"case": "Checks shows the command, the contract and the path rule",
+   "do": [["press", "4"]],
+   "see": [
+    "The list keeps its order.",
+    "The export writes the list as it is kept.",
+    "The page of the project stays as it is."
+   ]},
+  {"case": "d shows what a contract joins",
+   "do": [["press", "Down", "d"]],
+   "see": ["contract:", "test -f fits"]},
+  {"case": "d shows the files a path rule keeps",
+   "do": [["press", "Down", "d"]],
+   "see": ["❯ The page of the project stays as it is. README.md"]},
+  {"case": "a lens is ticked with space",
+   "do": [["press", "5", "Down", "Space"]],
+   "see": ["[x] Security", "lenses · Scope, Security"]},
+  {"case": "Scope can be left out",
+   "do": [["press", "Up", "Space"]],
+   "see": ["[ ] Scope", "lenses · Security"],
+   "not": ["lenses · Scope"]},
+  {"case": "the last lens stays ticked, and it says why",
+   "do": [["press", "Down", "Space"]],
+   "see": ["[x] Security", "At least one must stay ticked. /frame-loop off stops all reviews."]},
+  {"case": "d shows who reviews a lens",
+   "do": [["press", "d"]],
+   "see": ["same as Scope"]},
+  {"case": "every row is answered with y",
+   "do": [["press", "1"], ["press", "y", "y", "y", "y", "y", "y", "y"]],
+   "see": ["Yes Yes Yes Yes Yes Yes Yes", "❯ OK, build it"],
+   "not": ["left to answer"]},
+  {"case": "the approval names each task once and each answer under it",
+   "do": [["session", ["Begun."]], ["pause", 2], ["press", "o"]],
+   "see": [
+    "I approved the plan: 3 tasks and 2 commands.",
+    "3 Extra: Exports are written to a log",
+    "I said yes to:",
+    "2a Do you want one file for all notes?",
+    "2b Notes with pictures are exported whole.",
+    "2c Risk: The export opens in older editors too.",
+    "Left out: Notes can be shared with a friend.",
+    "Begun."
+   ]}
+ ]
+}

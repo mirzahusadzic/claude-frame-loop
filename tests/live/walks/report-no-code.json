@@ -1,0 +1,33 @@
+{
+ "what": "Steps with nothing a review could read",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a step done with nothing changed",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"done": "The list keeps the order notes came in"}, "There was nothing to do."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks open · 1 not reviewed", "The list keeps the order notes came in · no lines changed"],
+   "seconds": 40},
+  {"case": "a step of tests alone",
+   "do": [
+    ["session", [{"carries": "Notes leave as files"}, {"write": "tests/test_export.py", "text": "def test_export():\n    assert True\n"}, {"done": "Notes leave as files"}, "A test is there."]],
+    ["type", "Write a test."]
+   ],
+   "see": ["2 of 2 tasks not reviewed", "Notes leave as files · no code to read"],
+   "seconds": 40},
+  {"case": "a step of documents alone gives no report",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "README.md", "text": "A list of notes, kept in order.\n"}, {"done": "The list keeps the order notes came in"}, "The page says so."]],
+    ["type", "Say it in the page."]
+   ],
+   "see": ["The page says so."],
+   "not": ["tasks passed", "not reviewed"],
+   "seconds": 40},
+  {"case": "/frame-loop leaves the documents out of its count",
+   "do": [["type", "/frame-loop"]],
+   "see": ["frame-loop: 1 of 1 task not reviewed", "! not reviewed 2 Notes can be exported."]}
+ ]
+}

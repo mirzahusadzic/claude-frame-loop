@@ -1,0 +1,55 @@
+{
+ "title": "笔记 🎉",
+ "items": [
+  {
+   "id": "T1",
+   "words": "笔记按到来的顺序排列。"
+  },
+  {
+   "id": "T2",
+   "words": "Notes can hold 🎉 and 👩‍👩‍👧."
+  },
+  {
+   "id": "W1",
+   "kind": "work",
+   "words": "新的笔记在最后一条之后。",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "W2",
+   "kind": "work",
+   "words": "An emoji is kept whole.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "新的笔记放在最后",
+   "carries": [
+    "W1"
+   ]
+  },
+  {
+   "words": "Emoji stay whole",
+   "carries": [
+    "W2"
+   ]
+  }
+ ]
+}

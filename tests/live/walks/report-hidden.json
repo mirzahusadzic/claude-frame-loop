@@ -1,0 +1,31 @@
+{
+ "what": "A file git hides, and one nobody can read",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a hidden file is held back by name",
+   "do": [
+    ["hand", "echo local.py >> .git/info/exclude"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"write": "local.py", "text": "PORT = 1\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed", "held back local.py"],
+   "seconds": 40},
+  {"case": "a file nobody can read keeps its step from passing",
+   "do": [
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"write": "send.py", "text": "import notes\n"}, {"run": "chmod 000 send.py"}, {"done": "Notes leave as files"}, "The export is there."]],
+    ["type", "And the export."]
+   ],
+   "see": ["send.py", "! not read"],
+   "seconds": 40},
+  {"case": "readable again, the step is reviewed",
+   "do": [
+    ["hand", "chmod 644 send.py"],
+    ["session", [{"done": "Notes leave as files"}, "Now it can be read."]],
+    ["type", "Look again."]
+   ],
+   "see": ["2 of 2 tasks passed"],
+   "seconds": 40}
+ ]
+}

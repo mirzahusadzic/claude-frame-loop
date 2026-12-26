@@ -1,0 +1,28 @@
+{
+ "what": "A no to Git filters",
+ "start": {
+  "before": [["hand", "git config filter.shout.clean 'tr a-z A-Z' && echo '*.txt filter=shout' > .gitattributes && git add -A && git commit -qm Filters"]]
+ },
+ "cases": [
+  {"case": "the picker asks once whether they may run",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."]
+   ],
+   "see": ["Let them run?"]},
+  {"case": "a no builds the plan all the same",
+   "do": [["pause", 1], ["press", "n"], ["session", ["Begun."]], ["pause", 2], ["press", "o"]],
+   "see": ["I approved the plan", "Begun."]},
+  {"case": "a step done says why nothing was checked",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["filters"],
+   "seconds": 40},
+  {"case": "/frame-loop says it",
+   "do": [["type", "/frame-loop"]],
+   "see": ["filter"]}
+ ]
+}

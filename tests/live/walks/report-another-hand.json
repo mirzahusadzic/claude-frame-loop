@@ -1,0 +1,55 @@
+{
+ "what": "What another hand changed of the person's own",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "the switch is put back, and it says so",
+   "do": [
+    ["hand", "for f in ~/.frame/loop/claude/shop-*/switch; do printf 'off\\n' > \"$f\"; done"],
+    ["session", ["I am here."]],
+    ["type", "Are you there?"]
+   ],
+   "see": ["frame-loop: switch · put back", "I am here."],
+   "seconds": 30},
+  {"case": "/frame-loop still has the check on",
+   "do": [["type", "/frame-loop"]],
+   "see": ["2 tasks open"],
+   "not": ["check off"]},
+  {"case": "the ticks",
+   "do": [
+    ["hand", "for f in ~/.frame/loop/claude/shop-*/approved.json; do printf '{}' > \"$f\"; done"],
+    ["session", ["Still here."]],
+    ["type", "And now?"]
+   ],
+   "see": ["Still here.", "frame-loop: approvals · put back"],
+   "seconds": 30},
+  {"case": "the watch itself",
+   "do": [
+    ["pause", 3],
+    ["hand", "for f in ~/.frame/loop/claude/shop-*/watch.json; do printf '{}' > \"$f\"; done"],
+    ["session", ["Yes."]],
+    ["type", "Are you sure?"]
+   ],
+   "see": ["Yes.", "approvals and switch · record rewritten after frame-loop's last look · as last kept"],
+   "seconds": 30},
+  {"case": "what the person approved and set stands again after it",
+   "do": [["session", ["Good."]], ["type", "Go on."], ["pause", 2], ["type", "/frame-loop"]],
+   "see": ["2 tasks open"],
+   "not": ["check off", "not as approved"]},
+  {"case": "the frame file, no longer to be read",
+   "do": [
+    ["hand", "printf '{\\n\"version\": 2,,\\n' > .frame/frame.json"],
+    ["session", ["Yes."]],
+    ["type", "Still there?"]
+   ],
+   "see": [
+    "frame-loop: .frame/frame.json · not JSON at line 2, to correct there · left out",
+    "frame-loop · 1 frame file left out"
+   ],
+   "seconds": 30},
+  {"case": "/frame-loop tells it as it stands",
+   "do": [["type", "/frame-loop"]],
+   "see": ["frame-loop: 1 frame file left out", "not JSON at line 2, to correct there · left out"]}
+ ]
+}

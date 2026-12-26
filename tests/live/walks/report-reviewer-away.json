@@ -1,0 +1,26 @@
+{
+ "what": "A reviewer of the router's that gives no answer",
+ "start": {
+  "approved": "two-tasks",
+  "router": true,
+  "before": [["hand", "\"$PLUGIN/hooks/hand.sh\" reviewer openrouter/openai/gpt-9-astra medium"]]
+ },
+ "cases": [
+  {"case": "the session's own Claude stands in, and the report says why",
+   "do": [
+    ["routed", [500]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed", "in place of", "set in /frame-loop settings"],
+   "seconds": 40},
+  {"case": "answering again, it is named",
+   "do": [
+    ["routed", ["yes"]],
+    ["session", [{"carries": "Notes leave as files"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there."]],
+    ["type", "And the export."]
+   ],
+   "see": ["2 of 2 tasks passed", "reviewer openrouter/openai/gpt-9-astra"],
+   "seconds": 40}
+ ]
+}

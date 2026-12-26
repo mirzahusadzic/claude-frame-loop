@@ -1,0 +1,48 @@
+{
+ "what": "Documents ticked in each new plan, set once",
+ "cases": [
+  {"case": "the first tab says how new plans start, and what the tick does",
+   "do": [["type", "/frame-loop settings"]],
+   "see": ["Documents off in new plans ▾ Lets the lenses read changed documents as well"],
+   "not": ["Save"]},
+  {"case": "enter offers both ways",
+   "do": [["press", "Down", "Down", "Enter"]],
+   "see": ["Documents off in new plans ▴ ❯ off in new plans on in new plans"]},
+  {"case": "a pick stands on screen alone until Save",
+   "do": [["press", "Down", "Enter"]],
+   "see": ["Documents on in new plans ▾", "[ Save 1 change ]"]},
+  {"case": "Save writes it, and says so",
+   "do": [["press", "Down", "Enter"]],
+   "see": ["∷ frame-loop: documents · on in new plans"],
+   "not": ["Save"]},
+  {"case": "the next plan opens with it ticked",
+   "do": [
+    ["press", "Escape"],
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."],
+    ["until", "OK, build it"],
+    ["press", "5"]
+   ],
+   "see": ["[x] Documents Lets the lenses read changed documents as well"]},
+  {"case": "taken out, it is so for this plan alone",
+   "do": [
+    ["press", "Down", "Down", "Down", "Down", "Space"],
+    ["pause", 2],
+    ["session", ["Begun."]],
+    ["press", "o"],
+    ["until", "Begun."],
+    ["type", "/frame-loop settings"]
+   ],
+   "see": ["Documents on in new plans ▾"]},
+  {"case": "that plan laid out again opens as it was approved",
+   "do": [
+    ["press", "Escape"],
+    ["session", [{"propose": "again"}, "The plan is there again."]],
+    ["type", "Lay it out again."],
+    ["until", "OK, build it"],
+    ["press", "4"]
+   ],
+   "see": ["[ ] Documents Lets the lenses read changed documents as well"]}
+ ]
+}

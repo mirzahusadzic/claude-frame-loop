@@ -1,0 +1,28 @@
+{
+ "what": "A plan in a project whose Git filters nobody answered for",
+ "start": {
+  "before": [["hand", "git config filter.shout.clean 'tr a-z A-Z' && echo '*.txt filter=shout' > .gitattributes && git add -A && git commit -qm Filters"]]
+ },
+ "cases": [
+  {"case": "the picker asks once whether they may run",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Notes are listed in the order they came. Notes can be exported."]
+   ],
+   "see": ["Nothing is checked unless Git filters run here, as you. Let them run?"]},
+  {"case": "d shows each command",
+   "do": [["press", "d"]],
+   "see": ["tr a-z A-Z"]},
+  {"case": "a yes is told with the approval",
+   "do": [["pause", 1], ["press", "y"], ["session", ["Begun."]], ["pause", 2], ["press", "o"]],
+   "see": ["I approved the plan", "filters", "Begun."]},
+  {"case": "a step is then reviewed",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["1 of 2 tasks passed"],
+   "seconds": 40}
+ ]
+}

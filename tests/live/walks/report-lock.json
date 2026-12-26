@@ -1,0 +1,24 @@
+{
+ "what": "The lock of the watch held by another program",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "it says so, and what waits",
+   "do": [
+    ["hand", "for f in ~/.frame/loop/claude/shop-*/watch.lock; do (python3 -c 'import fcntl,sys,time; f=open(sys.argv[1],\"a\"); fcntl.flock(f,2); time.sleep(25)' \"$f\" >/dev/null 2>&1 &) ; done"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["lock held"],
+   "seconds": 60},
+  {"case": "once it is free, the step is reviewed",
+   "do": [
+    ["pause", 20],
+    ["session", [{"done": "The list keeps the order notes came in"}, "Done again."]],
+    ["type", "Try again."]
+   ],
+   "see": ["1 of 2 tasks passed"],
+   "seconds": 60}
+ ]
+}

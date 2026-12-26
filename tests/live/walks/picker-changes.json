@@ -1,0 +1,38 @@
+{
+ "what": "A change goes to Claude, and the plan comes back in the picker",
+ "cases": [
+  {"case": "the picker opens",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Keep the notes in the order they came, and let me export them."]
+   ],
+   "see": ["OK, build it · 2 left to answer"]},
+  {"case": "words under a row go to Claude, and the picker closes",
+   "do": [
+    ["pause", 1],
+    ["press", "y"],
+    ["hold"],
+    ["session", [{"propose": "two-tasks-changed"}, "The plan is back."]],
+    ["press", "Enter"],
+    ["write", "Export them as one file."],
+    ["press", "Enter"]
+   ],
+   "see": ["Export them as one file.", "your change went to Claude · the plan comes back after its answer"],
+   "not": ["To answer"]},
+  {"case": "the plan comes back with the answer kept",
+   "do": [["go"]],
+   "see": [
+    "The plan is back.",
+    "2 Notes can be exported as one file. OK?",
+    "Yes Review",
+    "OK, build it · 1 left to answer"
+   ]},
+  {"case": "rows marked no go back as they stand",
+   "do": [["pause", 1], ["press", "n"], ["session", ["I will ask again."]], ["pause", 2], ["press", "o"]],
+   "see": ["No to these rows:", "«Notes can be exported as one file.»", "I will ask again."],
+   "not": ["I approved the plan"]},
+  {"case": "the plan opens again once Claude answered",
+   "see": ["To answer"]}
+ ]
+}

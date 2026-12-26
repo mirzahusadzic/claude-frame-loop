@@ -1,0 +1,19 @@
+{
+ "what": "A command that does not hold, for each way it can end",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a command that fails is told with its exit code",
+   "do": [
+    ["hand", "rm pass"],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "The first step is done.", {"run": "touch pass"}, {"done": "The list keeps the order notes came in"}, "Now it holds."]],
+    ["type", "Go on."]
+   ],
+   "see": ["The list keeps its order.", "exit 1", "Claude goes on with these."],
+   "seconds": 40},
+  {"case": "once it holds the step is reviewed and passes",
+   "see": ["1 of 2 tasks passed"],
+   "seconds": 40}
+ ]
+}

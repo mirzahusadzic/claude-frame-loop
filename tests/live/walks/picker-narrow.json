@@ -1,0 +1,30 @@
+{
+ "what": "The picker in a narrow terminal",
+ "start": {
+  "size": [90, 30]
+ },
+ "cases": [
+  {"case": "it waits with the way to open it",
+   "do": [
+    ["type", "/frame-loop on"],
+    ["session", [{"propose": "two-tasks"}, "The plan is in the picker."]],
+    ["type", "Keep the notes in the order they came, and let me export them."]
+   ],
+   "see": ["frame-loop · a plan waits"]},
+  {"case": "/frame-loop opens it under the talk",
+   "do": [["type", "/frame-loop"]],
+   "see": ["To answer", "1 Notes are listed in the order they came. OK?"]},
+  {"case": "its keys act there",
+   "do": [["press", "y"]],
+   "see": ["OK, build it · 1 left to answer"]},
+  {"case": "the help keeps its way out in view",
+   "do": [["press", "h"]],
+   "see": ["h: more · esc: close", "move between the rows"]},
+  {"case": "h turns its pages, and closes it after the last",
+   "do": [["press", "h"], ["pause", 1], ["press", "h"], ["pause", 1], ["press", "h"], ["pause", 1], ["press", "h"], ["pause", 1], ["press", "h"]],
+   "see": ["h: close · esc: close", "esc close this list"]},
+  {"case": "at 60 columns every row wraps under its words",
+   "do": [["press", "h"], ["size", 60, 30]],
+   "see": ["Notes can be exported."]}
+ ]
+}

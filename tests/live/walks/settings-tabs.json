@@ -1,0 +1,46 @@
+{
+ "what": "Each tab of the settings",
+ "start": {
+  "router": true
+ },
+ "cases": [
+  {"case": "the settings open on Scope",
+   "do": [["type", "/frame-loop settings"]],
+   "see": [
+    "1: Scope 2: Security 3: Concurrency 4: Failures 5: Recipes",
+    "Reviews each change against the plan you approved",
+    "Reviewer opus ▾",
+    "Effort medium ▾",
+    "Code sent to Anthropic · on your Claude sign-in",
+    "1–5: tabs · tab: next · enter: change · esc: close",
+    "frame-loop: reviewer · opus at medium · this project only"
+   ],
+   "not": ["Save"]},
+  {"case": "Security says what it looks for and who reviews it",
+   "do": [["press", "2"]],
+   "see": [
+    "Security Looks for unauthorized access and exposed secrets or personal data",
+    "Reviewer same as Scope ▾",
+    "Reviewed together with Scope, in one call"
+   ]},
+  {"case": "Concurrency too",
+   "do": [["press", "3"]],
+   "see": ["Looks for simultaneous operations that interfere with each other"]},
+  {"case": "Failures too",
+   "do": [["press", "4"]],
+   "see": ["Looks for data loss caused by errors, interruptions or upgrades"]},
+  {"case": "Recipes shows each and who reviews each lens",
+   "do": [["press", "5"]],
+   "see": [
+    "Everyday Astra reviews every revision, with all lenses in one call",
+    "Sensitive data Opus reviews every revision; Astra reviews security once per step",
+    "Infrastructure Astra reviews every revision; Opus reviews concurrency and failures once per step",
+    "Economy Flash reviews every revision, with all lenses in one call",
+    "Pre-release Astra reviews every revision; Opus reviews security and failures once per step",
+    "Scope opus at medium"
+   ]},
+  {"case": "esc closes the settings with nothing written",
+   "do": [["press", "Escape"]],
+   "not": ["Recipes"]}
+ ]
+}

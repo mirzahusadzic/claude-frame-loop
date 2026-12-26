@@ -1,0 +1,40 @@
+{
+ "what": "A step past what a review can hold, accepted without one",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "it says how large, and the way out",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"run": "python3 -c \"open('table.py','w').write(''.join('row_%05d = [%d, %d, %d]\\n' % (n, n, n*2, n*3) for n in range(9000)))\""}, {"done": "The list keeps the order notes came in"}, "The table is there.", "I will ask you."]],
+    ["type", "Go on."]
+   ],
+   "see": [
+    "· open The list keeps the order notes came in · 289 KB of code, limit 256 KB · split it, or accept it without a review",
+    "I will ask you."
+   ],
+   "seconds": 40},
+  {"case": "accepting it is asked in the picker",
+   "do": [
+    ["session", [{"propose": {"title": "Accept the table", "reason": {"words": "The table has no smaller step.", "about": ["The list keeps the order notes came in"]}}}, "I asked to accept it."]],
+    ["type", "Accept it."]
+   ],
+   "see": [
+    "The table has no smaller step.",
+    "1 The list keeps the order notes came in ↳ Accept this step as it stands, without a review?",
+    "in the picker · proposed Accept the table"
+   ],
+   "seconds": 25},
+  {"case": "a yes settles it, and never says passed",
+   "do": [["pause", 1], ["press", "y"], ["pause", 2], ["session", ["Accepted."]], ["press", "o"]],
+   "see": [
+    "I approved the plan: 1 task.",
+    "1 The list keeps the order notes came in · not reviewed",
+    "Accepted."
+   ],
+   "not": ["tasks passed"]},
+  {"case": "/frame-loop says how it stands",
+   "do": [["type", "/frame-loop"]],
+   "see": ["1 task open · 1 not reviewed", "! not reviewed 1 Notes are listed in the order they came."]}
+ ]
+}

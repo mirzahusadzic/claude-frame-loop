@@ -1,0 +1,55 @@
+{
+ "code": "7f3586538f9f8349",
+ "walks": {
+  "picker-answers": {
+   "the picker opens": true,
+   "an OK too early builds nothing": true,
+   "y answers yes and goes to the next row": true,
+   "n marks the row no, and OK would send it back": true,
+   "y answers yes on a row marked no": true,
+   "enter opens a line under the row": true,
+   "words in it are sent as a change": true,
+   "esc closes the line with nothing sent": true,
+   "esc closes the picker for now": true,
+   "/frame-loop opens it as it was left": true,
+   "OK builds once nothing is left, and the line above the prompt says so": true
+  },
+  "picker-every-row": {
+   "each kind of row asks in its own words": false,
+   "Work shows an extra beside the tasks": false,
+   "Found shows what is left for later and what comes from elsewhere": true,
+   "d shows where something found comes from": true,
+   "Checks shows the command, the contract and the path rule": true,
+   "d shows what a contract joins": true,
+   "d shows the files a path rule keeps": true,
+   "a lens is ticked with space": true,
+   "Scope can be left out": true,
+   "the last lens stays ticked, and it says why": true,
+   "d shows who reviews a lens": false,
+   "every row is answered with y": true,
+   "the approval names each task once and each answer under it": true
+  },
+  "picker-narrow": {
+   "it waits with the way to open it": true,
+   "/frame-loop opens it under the talk": true,
+   "its keys act there": true,
+   "the help keeps its way out in view": true,
+   "h turns its pages, and closes it after the last": true,
+   "at 60 columns every row wraps under its words": true
+  },
+  "report-lock": {
+   "it says so, and what waits": true,
+   "once it is free, the step is reviewed": true
+  },
+  "report-waiting-plan": {
+   "the block says it is not approved": true,
+   "approved after it, the line above the prompt lets it go": true
+  },
+  "start-no-plan": {
+   "/frame-loop says there is none, and what can be typed": true,
+   "a word it does not know lists what it does": true,
+   "again with nothing asked yet": true,
+   "the prompt offers its words": true
+  }
+ }
+}

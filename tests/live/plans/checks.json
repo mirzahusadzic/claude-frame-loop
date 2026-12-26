@@ -1,0 +1,139 @@
+{
+ "title": "Keep the notes, each step with its own checks",
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came."
+  },
+  {
+   "id": "T2",
+   "words": "Notes can be exported."
+  },
+  {
+   "id": "W1",
+   "kind": "work",
+   "words": "A new note goes after the last one.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "W2",
+   "kind": "work",
+   "words": "The export holds each note once.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "seen"
+   }
+  },
+  {
+   "id": "C1",
+   "kind": "work",
+   "words": "The list is there.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "command",
+    "command": "no-such-command-here"
+   }
+  },
+  {
+   "id": "C2",
+   "kind": "work",
+   "words": "The export starts.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "command",
+    "command": "python3 -c 'import os, time; os.setsid(); time.sleep(20)' & sleep 1"
+   }
+  },
+  {
+   "id": "P1",
+   "kind": "work",
+   "words": "The page of the project stays as it is.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T1"
+    }
+   ],
+   "check": {
+    "how": "untouched",
+    "paths": [
+     "README.md"
+    ]
+   }
+  },
+  {
+   "id": "K1",
+   "kind": "work",
+   "words": "The export writes the list as it is kept.",
+   "rests": [
+    {
+     "kind": "item",
+     "id": "T2"
+    }
+   ],
+   "check": {
+    "how": "contract",
+    "provider": "The list keeps the order notes came in",
+    "dependents": [
+     "Notes leave as files"
+    ],
+    "command": "test -f fits"
+   }
+  },
+  {
+   "id": "X1",
+   "kind": "work",
+   "words": "The log is written.",
+   "rests": [],
+   "check": {
+    "how": "command",
+    "command": "test -f log"
+   }
+  }
+ ],
+ "order": [
+  {
+   "words": "The list keeps the order notes came in",
+   "carries": [
+    "W1",
+    "C1"
+   ]
+  },
+  {
+   "words": "Notes leave as files",
+   "carries": [
+    "W2",
+    "C2"
+   ]
+  },
+  {
+   "words": "Exports are written to a log",
+   "carries": [
+    "X1"
+   ]
+  }
+ ]
+}

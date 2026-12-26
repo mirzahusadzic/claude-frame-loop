@@ -1,0 +1,27 @@
+{
+ "what": "A recipe filled in and saved",
+ "start": {
+  "router": true
+ },
+ "cases": [
+  {"case": "the settings open on Scope",
+   "do": [["type", "/frame-loop settings"]],
+   "see": [
+    "1: Scope 2: Security 3: Concurrency 4: Failures 5: Recipes",
+    "Reviews each change against the plan you approved",
+    "Reviewer opus ▾",
+    "Effort medium ▾",
+    "Code sent to Anthropic · on your Claude sign-in",
+    "1–5: tabs · tab: next · enter: change · esc: close",
+    "frame-loop: reviewer · opus at medium · this project only"
+   ],
+   "not": ["Save"]},
+  {"case": "a recipe says what each lens would change to, and writes nothing",
+   "do": [["press", "5", "Down", "Enter"]],
+   "see": ["❯ Sensitive data", "Security same as Scope → openrouter/openai/gpt-9-astra", "[ Save 1 change ]"]},
+  {"case": "Save writes it",
+   "do": [["press", "Down", "Down", "Down", "Down", "Enter"]],
+   "see": ["∷ frame-loop: reviewer · security"],
+   "not": ["[ Save"]}
+ ]
+}

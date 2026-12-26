@@ -1,0 +1,182 @@
+{
+ "claims": [
+  {
+   "ledger": {
+    "id": "T1",
+    "layer": "user_posture",
+    "provenance": "declared",
+    "rests": [],
+    "role": "commitment",
+    "status": "established"
+   },
+   "narrows": null,
+   "of": "Notes are listed in the order they came.",
+   "owner": "parts",
+   "plan": "481e398b9ac00c25",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "Notes are listed in the order they came."
+  },
+  {
+   "ledger": {
+    "id": "T2",
+    "layer": "user_posture",
+    "provenance": "declared",
+    "rests": [],
+    "role": "commitment",
+    "status": "established"
+   },
+   "narrows": null,
+   "of": "Notes can be exported.",
+   "owner": "parts",
+   "plan": "481e398b9ac00c25",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": null,
+   "words": "Notes can be exported."
+  },
+  {
+   "ledger": {
+    "parts": [
+     {
+      "check": {
+       "how": "seen",
+       "words": "A new note goes after the last one."
+      },
+      "id": "W1",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T1",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "A new note goes after the last one."
+     }
+    ],
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "step": 1
+   },
+   "narrows": null,
+   "of": "Notes are listed in the order they came.",
+   "owner": "work",
+   "plan": "481e398b9ac00c25",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": {
+    "lines": [
+     "A new note goes after the last one."
+    ],
+    "maker": "ledger",
+    "reversal": {
+     "lines": [
+      "It is not so that A new note goes after the last one."
+     ],
+     "words": "It is not so that The list keeps the order notes came in"
+    }
+   },
+   "words": "The list keeps the order notes came in"
+  },
+  {
+   "ledger": {
+    "parts": [
+     {
+      "check": {
+       "how": "seen",
+       "words": "The export holds each note once."
+      },
+      "id": "W2",
+      "layer": "implementation",
+      "provenance": "proposed",
+      "rests": [
+       {
+        "id": "T2",
+        "kind": "item"
+       }
+      ],
+      "role": "implementation",
+      "status": "proposed",
+      "words": "The export holds each note once."
+     }
+    ],
+    "rests": [
+     {
+      "id": "T2",
+      "kind": "item"
+     }
+    ],
+    "step": 2
+   },
+   "narrows": null,
+   "of": "Notes can be exported.",
+   "owner": "work",
+   "plan": "481e398b9ac00c25",
+   "predicts": "fulfilled",
+   "state": "open",
+   "step": {
+    "lines": [
+     "The export holds each note once."
+    ],
+    "maker": "ledger",
+    "reversal": {
+     "lines": [
+      "It is not so that The export holds each note once."
+     ],
+     "words": "It is not so that Notes leave as files"
+    }
+   },
+   "words": "Notes leave as files"
+  }
+ ],
+ "found": [
+  {
+   "id": "F1",
+   "layer": "evidence",
+   "plan": "481e398b9ac00c25",
+   "provenance": "source_supported",
+   "rests": [
+    {
+     "from": 1,
+     "kind": "lines",
+     "path": "notes.py",
+     "to": 3
+    }
+   ],
+   "role": "evidence",
+   "status": "observed",
+   "words": "The notes are kept in one file."
+  }
+ ],
+ "holds": [
+  {
+   "command": "test -f pass",
+   "ledger": {
+    "id": "C1",
+    "layer": "implementation",
+    "provenance": "proposed",
+    "rests": [
+     {
+      "id": "T1",
+      "kind": "item"
+     }
+    ],
+    "role": "implementation",
+    "status": "proposed"
+   },
+   "piece": "The list keeps the order notes came in",
+   "plan": "481e398b9ac00c25",
+   "words": "The list keeps its order."
+  }
+ ],
+ "place": "",
+ "version": 2
+}

@@ -1,0 +1,26 @@
+{
+ "what": "A session that begins where a plan stands",
+ "start": {
+  "files": {".frame/frame.json": "@two-tasks.frame.json"}
+ },
+ "cases": [
+  {"case": "it says nothing by itself",
+   "not": ["frame-loop: "]},
+  {"case": "/frame-loop says the plan waits, unchecked here",
+   "do": [["type", "/frame-loop"]],
+   "see": ["1 plan approved elsewhere · waiting · not checked here"]},
+  {"case": "taking on a plan approved elsewhere is asked",
+   "do": [
+    ["session", [{"propose": {"title": "Take the plan on", "reason": {"words": "It was approved on another computer.", "about": ["Notes can be exported."]}}}, "I asked to take it on."]],
+    ["type", "Take it on."]
+   ],
+   "see": ["Approved elsewhere"]},
+  {"case": "a yes and OK take it on",
+   "do": [["pause", 2], ["session", ["Begun."]], ["press", "o"]],
+   "see": ["I approved the plan", "Begun."]},
+  {"case": "/frame-loop then shows its tasks",
+   "do": [["type", "/frame-loop"]],
+   "see": ["2 tasks open", "Notes can be exported."],
+   "not": ["approved elsewhere"]}
+ ]
+}

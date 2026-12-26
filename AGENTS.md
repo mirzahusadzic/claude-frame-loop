@@ -45,6 +45,8 @@ node --import ./tests/node/resolve.mjs --test 'tests/node/*.spec.ts'
 claude plugin test .
 python3 tests/journey.py <journey>
 python3 tests/journey.py --write
+python3 tests/live/run.py [<walk> …]
+python3 tests/live/run.py --covered
 python3 tests/test_git_once.py --write
 python3 tests/test_contract.py --write
 python3 scripts/told.py > docs/told.md
@@ -64,6 +66,8 @@ hooks/hand.sh status
 | `node … 'tests/node/*.spec.ts'` | The band's plain tests: its functions under Node 22.18 or later, with no host. |
 | `claude plugin test .` | The band's shell, `tests/band.test.tsx`, under the host's own kit, and its half of each journey, `tests/journeys.test.tsx`. |
 | `python3 tests/journey.py` | Walks one journey through the real hooks and command line and prints what they show, as a storyboard would say it. With `--write`, makes the journeys' record again after any change to what the person sees. |
+| `python3 tests/live/run.py` | Walks each case of `tests/live/walks/` through the real Claude Code in a real terminal, and holds its screen to what the case expects. A stand-in answers for the API, so no model is called; it needs `claude`, `tmux` and `git`. |
+| `python3 tests/live/run.py --covered` | Whether the last such run holds for the code as it stands: every case of every walk passed since the code last changed. |
 | `python3 tests/test_git_once.py --write` | Makes the golden files of `tests/git-once/` again from the records, only after a change meant to move what the chain, the pieces or the person's lines give. |
 | `python3 tests/test_contract.py --write` | Writes `contract/MANIFEST` again, only after a change to the shared cases, with `contract/VERSION` raised. |
 | `python3 scripts/told.py > docs/told.md` | Makes the page again after any change to `words.py` or `labels.ts`. |
@@ -847,15 +851,15 @@ These keep [the picker and its keys](docs/proposing.md#the-picker) and [a change
 - **Nothing before Save.** Opening it asks the verb `reviewer` with no words, and a pick changes the pane alone. Only Save gives the verb an answer, once for each choice changed, and it is drawn only while something is, with how much (`settings.saves`).
 - **A saved one that waits is shown.** While a call keeps it from being written the verb still answers the one before, so the pane draws the pick `answers` holds, with why it waits and nothing left to save (`settings.waited`). Once it is written or refused for good the open pane asks the verb again, and what they picked since stays (`settings.renewed`, `band.tsx`'s `settingsAgain`).
 - **Saved where it was opened.** The pane keeps the project it was opened in (`Offer`'s `place`), and Save writes there though the session has moved to another since. The transcript then names that project (`band.tsx`'s `inProject`).
-- **Every list its own,** a Button a row, opened under the row it belongs to (`settings.rowsOf`), since the host's own takes every key while the ring is on it and shows about nine rows at any height. While one is open nothing stands under it but the keys.
-- **Esc in a list** closes it alone, as `settingsFolded` opens the pane again to take the keys back (`ui.close`), and a pick or another tab closes it too.
-- **Where the rows are too few,** as inline, where the host gives a pane about a third of the terminal, blank lines go first and then what the lens asks. A list shows a page at a time, at first the one of what is picked, its last row saying how many stand above and below (`settings.listIn`).
-- **The keys go with it:** to what is picked in a list that opens, back to its row as it closes (`settingsScreen`'s `first`), once the pane is drawn anew (`settingsRing`).
 
 #### The settings pane's lists
 
 How a list opens in the pane and takes the keys, and where who reviews is told outside it.
 
+- **Every list its own,** a Button a row, opened under the row it belongs to (`settings.rowsOf`), since the host's own takes every key while the ring is on it and shows about nine rows at any height. While one is open nothing stands under it but the keys.
+- **Esc in a list** closes it alone, as `settingsFolded` opens the pane again to take the keys back (`ui.close`), and a pick or another tab closes it too.
+- **Where the rows are too few,** as inline, where the host gives a pane about a third of the terminal, blank lines go first and then what the lens asks. A list shows a page at a time, at first the one of what is picked, its last row saying how many stand above and below (`settings.listIn`).
+- **The keys go with it:** to what is picked in a list that opens, back to its row as it closes (`settingsScreen`'s `first`), once the pane is drawn anew (`settingsRing`).
 - **Who reviews is named** in the picker's tab Lenses alone, under each lens, the default too, as its header says which lenses are on and not who has them. A turn's end's block ends on a reviewer the person chose where it answered, or on who did in its place and why (`words.reviewed_by`).
 - **`/frame-loop`** ends on each reviewer once they chose any, with the lenses it has, so no lens is left to guess (`line.ts`'s `commandText`). With none chosen it names nobody.
 - **The picker is pure.** `picker.ts` is `(state, event) -> (state, effects)`, `band.tsx` carries the effects out, and `view.ts` draws plain pieces, each made safe to draw (`view.paneScreen`).
@@ -1013,6 +1017,7 @@ Which file holds what, and the names to look for.
 | `tests/node/`, `tests/band.test.tsx` | The band's plain tests, and its shell under the host's kit. |
 | `tests/drawn.ts` | A row and the bar of tabs as the band drew them, read back as lines, for the kit's tests and the journeys. |
 | `tests/journeys/`, `tests/journey.py`, `tests/test_journeys.py`, `tests/journeys.test.tsx` | The journeys: each storyboard, the walk through the real hooks and command line that holds what they show and makes the record, and the kit's replay of that record against the band. |
+| `tests/live/` | The live run: `terminal.py`, a desk of its own in a real terminal with its keys and its screen; `api.py`, the stand-ins for the API and the router; `run.py`, which walks `walks/`, each case with its screen written first, over the plans in `plans/`; and `texts.py`, which counts the texts nobody saw there. |
 | `tests/review/case.json`, `tests/review/lenses.json` | The made-up cases that pin a review's request to the byte, with Scope alone and with every lens. |
 | `tests/routed.py` | A stand-in for the person's model router, on a port of its own, for the tests of a review asked through it. |
 | `tests/reviewed.py` | A plan of two steps and the reviewer's answers, for the tests of a turn's end. |

@@ -1,0 +1,17 @@
+{
+ "what": "The /frame-loop command as it is typed",
+ "cases": [
+  {"case": "its line in the list of commands",
+   "do": [["write", "/frame-loop"]],
+   "see": ["Show where the work stands"]},
+  {"case": "the words after it are offered",
+   "do": [["write", " "]],
+   "see": ["settings"]},
+  {"case": "a word it does not know gets the list",
+   "do": [["write", "x"], ["press", "Enter"]],
+   "see": ["frame-loop: what you can type"]},
+  {"case": "on, with no plan yet",
+   "do": [["type", "/frame-loop on"]],
+   "see": ["frame-loop: check on"]}
+ ]
+}

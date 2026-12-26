@@ -1,0 +1,36 @@
+{
+ "what": "Two sessions at work in one project",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "a second session is told the plan",
+   "do": [
+    ["other", "session", ["I see the plan."]],
+    ["other", "type", "What is open?"],
+    ["other", "until", "I see the plan."],
+    ["other", "type", "/frame-loop"]
+   ],
+   "see": ["2 tasks open", "Notes can be exported."],
+   "other": true},
+  {"case": "each reports its own step alone",
+   "do": [
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, {"run": "sleep 6"}, "The order is kept."]],
+    ["type", "Keep the order."],
+    ["pause", 1.5],
+    ["other", "session", [{"carries": "Notes leave as files"}, {"write": "export.py", "text": "from notes import notes\n\n\ndef export():\n    return list(notes)\n"}, {"done": "Notes leave as files"}, "The export is there."]],
+    ["other", "type", "Write the export."]
+   ],
+   "see": ["✓ passed 2 Notes can be exported."],
+   "not": ["weren’t linked", "Notes are listed in the order they came. ·"],
+   "other": true,
+   "seconds": 40},
+  {"case": "and so does the first",
+   "see": ["✓ passed 1 Notes are listed in the order they came."],
+   "not": ["weren’t linked"],
+   "seconds": 40},
+  {"case": "/frame-loop shows both passed",
+   "do": [["type", "/frame-loop"]],
+   "see": ["2 of 2 tasks passed"]}
+ ]
+}

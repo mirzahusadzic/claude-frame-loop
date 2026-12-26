@@ -1,0 +1,16 @@
+{
+ "title": "Keep the notes as they are",
+ "reason": {
+  "words": "The reviewer read the newest note as the first one.",
+  "about": [
+   "Notes are listed in the order they came."
+  ]
+ },
+ "items": [
+  {
+   "id": "T1",
+   "words": "Notes are listed in the order they came."
+  }
+ ],
+ "order": []
+}

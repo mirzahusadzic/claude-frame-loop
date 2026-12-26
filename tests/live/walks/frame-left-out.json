@@ -1,0 +1,90 @@
+{
+ "what": "A frame file nobody can use, and why",
+ "start": {
+  "approved": "two-tasks",
+  "before": []
+ },
+ "cases": [
+  {"case": "cut in the middle",
+   "do": [
+    ["hand", "cp .frame/frame.json keep.json; head -c 200 keep.json > .frame/frame.json"],
+    ["session", ["I looked."]],
+    ["type", "Look, cut."],
+    ["until", "I looked."],
+    ["pause", 1],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["left out"]},
+  {"case": "left in conflict",
+   "do": [
+    ["hand", "printf '<<<<<<< HEAD\\n{}\\n=======\\n{}\\n>>>>>>> other\\n' > .frame/frame.json"],
+    ["session", ["I looked."]],
+    ["type", "Look, left."],
+    ["until", "I looked."],
+    ["pause", 1],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["left out", "conflict"]},
+  {"case": "no text at all",
+   "do": [
+    ["hand", "printf '\\377\\376\\000' > .frame/frame.json"],
+    ["session", ["I looked."]],
+    ["type", "Look, no."],
+    ["until", "I looked."],
+    ["pause", 1],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["left out", "not UTF-8 text"]},
+  {"case": "a key too many",
+   "do": [
+    ["hand", "sed 's/^{/{\"more\": 1,/' keep.json > .frame/frame.json"],
+    ["session", ["I looked."]],
+    ["type", "Look, a."],
+    ["until", "I looked."],
+    ["pause", 1],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["left out", "more"]},
+  {"case": "a key missing",
+   "do": [
+    ["hand", "sed 's/\"holds\"/\"held\"/' keep.json > .frame/frame.json"],
+    ["session", ["I looked."]],
+    ["type", "Look, a."],
+    ["until", "I looked."],
+    ["pause", 1],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["left out"]},
+  {"case": "a link in its place",
+   "do": [
+    ["hand", "rm .frame/frame.json; ln -s ../keep.json .frame/frame.json"],
+    ["session", ["I looked."]],
+    ["type", "Look, a."],
+    ["until", "I looked."],
+    ["pause", 1],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["left out", "a link"]},
+  {"case": "a folder in its place",
+   "do": [
+    ["hand", "rm .frame/frame.json; mkdir .frame/frame.json"],
+    ["session", ["I looked."]],
+    ["type", "Look, a."],
+    ["until", "I looked."],
+    ["pause", 1],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["left out", "a folder"]},
+  {"case": "put back",
+   "do": [
+    ["hand", "rmdir .frame/frame.json; cp keep.json .frame/frame.json"],
+    ["session", ["I looked."]],
+    ["type", "Look, put."],
+    ["until", "I looked."],
+    ["pause", 1],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["2 tasks open"],
+   "not": ["left out"]}
+ ]
+}

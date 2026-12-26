@@ -1,0 +1,37 @@
+{
+ "what": "The line above the prompt while a check runs, and the off that stops it",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "it says which step is reviewed",
+   "do": [
+    ["reviews", ["yes"], {"sleep": 30}],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "Done."]],
+    ["type", "Go on."]
+   ],
+   "see": ["reviewing 1 of 1"],
+   "seconds": 40,
+   "brief": true},
+  {"case": "/frame-loop says it too",
+   "do": [["type", "/frame-loop"]],
+   "see": ["reviewing 1 of 1"],
+   "brief": true},
+  {"case": "off stops it",
+   "do": [["type", "/frame-loop off"]],
+   "see": ["frame-loop: check off", "switched off"],
+   "not": ["reviewing"],
+   "seconds": 30},
+  {"case": "on again, what they stopped is not reviewed by itself",
+   "do": [
+    ["reviews", ["yes"]],
+    ["type", "/frame-loop on"],
+    ["until", "check on"],
+    ["session", ["They are in order."]],
+    ["type", "Are they in order?"]
+   ],
+   "see": ["They are in order."],
+   "not": ["tasks passed"],
+   "seconds": 40}
+ ]
+}

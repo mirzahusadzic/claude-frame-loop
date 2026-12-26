@@ -1,0 +1,17 @@
+{
+ "what": "A plan laid out again whose command changed",
+ "start": {
+  "approved": "two-tasks"
+ },
+ "cases": [
+  {"case": "Checks names the command it replaces",
+   "do": [
+    ["session", [{"propose": "again-replaced"}, "It is laid out again."]],
+    ["type", "Export them as one file."],
+    ["until", "It is laid out again."],
+    ["pause", 1],
+    ["press", "3"]
+   ],
+   "see": ["Replaces test -f pass"]}
+ ]
+}
