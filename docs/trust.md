@@ -202,7 +202,7 @@ Where a review goes by your sign-in, and where by a router.
 - **A model of your router's gets the same text and nothing more.** frame-loop hands it to the router on this computer,
   and the router sends it on to a provider. So your code then reaches a company other than Anthropic, on your router's
   account.
-- **Which company that is.** The pane and the picker name the model's maker, as «code to OpenAI», or say that your router
+- **Which company that is.** The pane and the picker name the model's maker, as «code sent to OpenAI», or say that your router
   decides where the model's name gives no maker. Where the router goes through OpenRouter, OpenRouter picks who runs the
   model, which may be a company other than its maker.
 - **Never to train on, as far as the router can tell.** frame-loop asks it to use no model and no provider that trains

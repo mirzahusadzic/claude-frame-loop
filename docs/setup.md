@@ -146,8 +146,8 @@ run on an API account of yours instead, and leave the subscription's usage to yo
 #### In the settings pane
 
 `/frame-loop settings` opens a pane with a tab for each lens and one for the [recipes](#recipes): Scope, which is your
-plan's own rows, Security, Concurrency, Failures and Recipes. `1` to `5` open them. Nothing changes until you press
-Save.
+plan's own rows, Security, Concurrency, Failures and Recipes. `1` to `5` open them, and the one shown stands on a
+background, as in the picker. Nothing changes until you press Save.
 
 - **A lens's tab** says what its review looks for, who reviews it, who gets the code and who is billed. A dot after a
   lens's name marks one with a reviewer of its own.
@@ -164,8 +164,8 @@ Save.
   keeps its own.
 - **Where the session moved** to another project with the pane open, Save still writes for the one you opened it in, and
   says which.
-- **You read who it is.** The picker, `/frame-loop` and your block at a turn's end name a reviewer you chose. The
-  default is not named.
+- **You read who it is.** The picker names who reviews each lens, in its tab Lenses, and `/frame-loop` each reviewer
+  with its lenses once you chose any. Your block at a turn's end names one you chose, and not the default.
 
 #### A reviewer for each lens
 

@@ -130,7 +130,7 @@ its parts and its commands, under the tasks they serve.
 | **Question** | A part only you can settle, asked of you. |
 | **Extra** | A piece, or a part of one, that rests on nothing you asked for, with "Keep it?". |
 | **Stays open** | A part that cannot be checked in one go. A task resting on it stays open until a plan proposed again lays the part out as rows that can each be checked. |
-| **Risk** | Something nothing here can settle, which you take on by approving. |
+| **Risk** | Something nothing here can settle, which you take on by approving, under Risks you take. |
 | **Your words** | Something you asked for, in the words you sent, that nothing here is planned for. |
 | **Found** | What the agent only found in the project, with the files it names. It is never checked. |
 | **Check** | A piece's command, a rule that paths stay untouched held against every change, or a contract joining a step to those that use its work. |
@@ -197,32 +197,35 @@ Only the first road goes through the reviewer.
 
 ### The picker
 
-The plan opens in a pane of its own, the picker, the moment it is kept. Its header names the project, as
-`frame-loop · pick · notes`, and says where the check is off, or that it is on from your next prompt once you switch
-it on. Under it a bar holds the plan's groups, each on the digit it shows, counting up those that hold anything, so
-with nothing found Checks is 3.
+The plan opens in a pane of its own, the picker, the moment it is kept. Its header holds your project at the left, and
+at the right the lenses that are on, as `lenses · Scope, Security`. Beside the project it says where the check is off,
+or that it is on from your next prompt once you switch it on.
 
-Where you chose who reviews, the line under the header names the model, who gets your code and who is billed (see
-[setup](setup.md#who-reviews)).
+Under the header stand the plan's groups as tabs, each on the digit it shows. The digits count up the tabs that hold
+anything, so with nothing found Checks is 3. The tab shown stands on a background, and its rows under a heading.
 
 | Group | Holds |
 | --- | --- |
-| **Decide** | Only what you must answer, under To answer, then the risks you take on by approving, then OK. Its number in the bar is what is left to answer. |
+| **Decide** | Only what you must answer: under To answer your questions, under Risks you take what nothing here can settle, and under Taken out of the plan the rows that leave it. Its number is what is left to answer. |
 | **Work** | Your tasks, each numbered, and under each the pieces of work that rest on it, in the order they are built. |
 | **Found** | What the agent found in the project, each with the files it names. |
 | **Checks** | Each command, contract and rule that paths stay untouched. |
-| **Lenses** | What the review of each finished piece looks for, each with a tick of yours. |
+| **Lenses** | What the review of each finished piece looks for, each with a tick of yours, who reviews it and who gets the code. |
 
 - **Where it opens.** On Decide where there is anything to answer; where there is not, on Work with the cursor on OK
-  under your tasks, so you see them and one enter builds. A group that holds nothing is left out of the bar, but Decide,
-  as OK stands there.
-- **OK under every group.** Once nothing is left to answer, OK stands under the rows of each group, not in Decide
-  alone.
+  under your tasks, so you see them and one enter builds. A group that holds nothing has no tab, but Decide, as OK
+  stands there.
+- **OK under every group.** In Decide it stands from the start and says how many rows are left, as «OK, build it · 3
+  left to answer». Once none is, it stands under the rows of every group.
 - **Review, then Yes.** Each row that asks something shows Review until you answer it, then Yes, in Decide and in Work
   alike. A task in the agent's own words asks too, «… OK?», and only one that quotes your request stands unasked.
-- **A plan laid out again.** Its header counts what it adds, revises and carries, as «New 1 task · Revised 1 task and
-  1 command · Carried 2 tasks». In Checks, a check it held before in the same words says Kept, or Replaces with the
-  check it had.
+- **A plan laid out again.** It opens with «Why it is back», and beside that what it adds, revises and keeps, as «1 task
+  added · 3 tasks and 4 commands revised · 2 tasks and 1 command kept». In Checks, a check it held before in the same
+  words says Kept, or Replaces with the check it had.
+- **The row you are on** has a bar behind it, across the whole pane, and `❯` before it.
+- **The last line** holds the keys that act on that row, each as `y: yes`.
+- **With little room.** In a short pane the blank lines go first, and only then does the list scroll. In a narrow one the
+  lenses of the header stand on the line under it.
 - **Any script.** Rows in Chinese, Japanese or Korean, or with emoji, fit the pane as Latin rows do. The picker counts
   the columns each character takes on screen, and wraps only between whole characters.
 - **Without the keyboard.** Where the pane does not hold the keys, its last line says so, and `ctrl+x tab` gives them to
@@ -241,7 +244,7 @@ The keys, while the pane holds the keyboard:
 | `o` | Approves the plan once nothing is left to review, from any group, as enter on OK, build it does. |
 | `1` to `5` | Shows a group, the cursor on its first row to answer. |
 | `space` | In Lenses, ticks or unticks the lens under the cursor. In any other group it is a word you begin at the prompt. |
-| `d` | Shows the row's details: a piece's parts, and a check's command. |
+| `d` | Shows the row's details: a piece's parts, a check's command, or how a lens's reviewer is asked. |
 | `tab`, shift+tab, the arrows | Move between the group's rows and OK, round again at either end. |
 | `pgup`, `pgdn` | Move a page. |
 | `h` | Lists the keys. |
@@ -255,6 +258,9 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
 
 - **`space` ticks one,** as enter or a press does. One always stays ticked, since `/frame-loop off` is what stops every
   review.
+- **Who reviews each** stands under it with who gets the code, as «gpt-6-astra · once per step · code sent to OpenAI».
+  One reviewed in the same call as your rows says «same as Scope».
+- **How they are asked** stands under `d`: how hard the model thinks, your limits, and who is billed.
 - **They ask nothing of you.** No lens needs a yes or keeps OK waiting, and OK keeps the ticks with your approval.
 - **The last tick** lets the lenses you ticked read documents too (see
   [checking](checking.md#documents-for-the-lenses)). It is off for each new plan.
@@ -262,9 +268,8 @@ rows, is ticked at first. Beside it stand Security, Concurrency and Failures, ea
   take. Who makes each call, and when a lens adds one, is yours to set (see [setup](setup.md#a-reviewer-for-each-lens)).
 - **Over a plan laid out again,** that most counts the steps it keeps too, each that has not passed yet. One that passed
   counts where a reviewer asked once per step has not looked, and one you closed never does.
-- **Whoever is asked once per step** is named right above OK, and in Lenses under its lens: what is sent to whom, who is
-  billed, and your limits. Where that reviewer also looks at every version for another lens, and so does see the mend,
-  the line says so.
+- **A reviewer asked once per step** may also look at every version for another lens, and so does see the mend. `d` on
+  its lens then says so.
 - **A step in other words is a new one.** In a plan laid out again, it brings such a reviewer one look more, and the
   picker counts those steps.
 - **Where there is nothing to tick.** The picker shows no Lenses where you only close rows or change one check.
@@ -290,7 +295,7 @@ back to the agent with OK, as any row you mark No does, but for the last: a no t
 | --- | --- |
 | «Nothing here is planned for it. Leave it for later?» | The plan goes without it, and keeps it in Found. |
 | «Is reading the change enough for this row?» | The review reads the row. The agent had named no check for it. |
-| «Left out: 7 rows you approved. OK?» | They leave the plan. The first four stand under the question, and all of them under `d`. |
+| «7 rows you approved. OK?», under Taken out of the plan | They leave the plan. The first four stand under the question, and all of them under `d`. |
 | «2 plans are open already. Add this one too?» | The plan is added beside them. |
 | «Nothing is checked unless Git filters run here, as you. Let them run?» | They run at each snapshot of this project from then on. What each runs stands under `d` (see [trust](trust.md#n34)). |
 
@@ -361,8 +366,8 @@ The picker shows one plan at a time.
 ### When the check finds a mismatch
 
 When a check at a turn's end finds that a row does not hold, the agent may propose the plan again with a reason. The
-reason says what the check found, and the row or part it is about, and the picker shows it above the rows, as «Asked
-again because: …».
+reason says what the check found, and the row or part it is about, and the picker shows it above the rows, under
+«Why it is back».
 
 - <a id="n9"></a>**A mismatch is settled by you, never waved through by the agent.** The agent can fix the work or bring
   the plan back to you, and only your approval closes a task the work did not bear out. A task closed by you is counted

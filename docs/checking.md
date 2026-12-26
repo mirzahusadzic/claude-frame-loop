@@ -524,7 +524,8 @@ One line above the prompt, for what needs you now.
 Typed alone, it tells where the plan stands.
 
 - **`/frame-loop` with no word** shows the counts and what needs your eye, the alert, each fault that stands and what
-  runs. A reviewer you chose stands last, with who gets the code and who is billed.
+  runs. Once you chose who reviews, a line for each reviewer stands last, with its lenses, who gets the code and who is
+  billed.
 - **Each task still to settle** stands there with its state, and why it is so is in the block.
 - **A task you closed** is never counted as passed. Where you closed any, `/frame-loop` leads with those settled, as
   `8 of 8 tasks settled · 4 passed · 4 closed by you`.
