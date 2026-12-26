@@ -238,7 +238,7 @@ The keys, while the pane holds the keyboard:
 
 | Key | Does |
 | --- | --- |
-| `y` | Answers yes to the row under the cursor, and moves to the next one under review. On a row marked No, takes the no back. |
+| `y` | Answers yes to the row under the cursor, and moves to the next one under review. A no on that row is taken back. |
 | `n` | Marks the row under the cursor No: any task, piece, question or check, but not what was found. |
 | `enter` | Opens a line under the row. Enter on the empty line confirms a row under review, and words there are your change to the row. |
 | `o` | Approves the plan once nothing is left to review, from any group, as enter on OK, build it does. |

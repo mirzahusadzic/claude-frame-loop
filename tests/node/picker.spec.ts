@@ -50,6 +50,16 @@ test('y takes a no back, and OK builds again', () => {
   assert.deepEqual(run([{ type: 'approve' }], back).effects.map(e => e.kind), ['approve'])
 })
 
+test('y on a question marked No answers it in one press', () => {
+  const { state } = run([proposed(PLAN)])
+  const asked = state.open!.cursor
+  const marked = run([{ type: 'no' }, { type: 'go', stop: asked }], state).state
+  assert.equal(rowsOf(marked.open!).find(r => r.id === asked)?.status, 'No')
+  const yes = run([{ type: 'yes' }], marked).state.open!
+  assert.equal(rowsOf(yes).find(r => r.id === asked)?.status, 'Yes')
+  assert.notEqual(yes.cursor, asked) // and moves on, as any yes does
+})
+
 test('a plan opens with its rows at once, the check on or off: nothing is checked before approval', () => {
   for (const check of ['on', 'off'] as const) {
     const { state, effects } = run([proposed(PLAN, check)])

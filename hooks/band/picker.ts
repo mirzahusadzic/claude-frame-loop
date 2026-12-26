@@ -311,9 +311,11 @@ export const step = (s: Picker, e: Event): Step => {
     case 'focus': // the ring moved to a stop of its own; off the line, it closes, nothing sent
       return stops.includes(e.stop) ? set({ cursor: e.stop, changing: '', typed: '', lastLens: !!o.lastLens && e.stop === o.cursor }) : same_
     case 'yes': {
-      if (row?.status === 'No') return set({ declined: declinedOf(o).filter(id => id !== row.id) }, ring) // the no taken back
-      if (row?.status !== 'Review') return same_
-      return onward({ answered: [...o.answered, row.id] }, row.id)
+      if (!row) return same_
+      const declined = declinedOf(o).filter(id => id !== row.id) // a no is taken back, and where the row asks, y answers it
+      const asks = rowsOf({ ...o, declined }).some(r => r.id === row.id && r.status === 'Review')
+      if (asks) return onward({ declined, answered: [...o.answered, row.id] }, row.id)
+      return row.status === 'No' ? set({ declined }, ring) : same_
     }
     case 'press': { // on a row: its line opens under it, with the keyboard in it
       const at = e.stop && stops.includes(e.stop) ? e.stop : o.cursor

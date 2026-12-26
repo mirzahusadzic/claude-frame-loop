@@ -893,7 +893,7 @@ How proposals wait, how one closes, and what the session and the band's line say
 
 What the picker does with each key the pane hears, and when OK builds.
 
-- **A row marked no.** n marks any row but what was found No (`declined`), and y takes it back. OK then sends those rows as the person's change, each in its words, or with its question where they say nothing alone, and builds nothing (`picker.declineText`, `sendDeclined`).
+- **A row marked no.** n marks any row but what was found No (`declined`), and y takes it back, answering yes at once where the row asks. OK then sends those rows as the person's change, each in its words, or with its question where they say nothing alone, and builds nothing (`picker.declineText`, `sendDeclined`).
 - **Sent again about such a row,** a plan is read as a fresh one (`__main__._fresh`).
 - **The lenses,** a row each with its tick, take no yes, no nor words, and never keep OK waiting; the tab says how many
   calls a finished step takes. Space or a press ticks one, and the last tick stays (`Open.lastLens`).
