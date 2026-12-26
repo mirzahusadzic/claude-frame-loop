@@ -183,7 +183,7 @@ export const LABELS = {
   noPlan: 'no plan',
   personOnly: 'frame-loop: on, off, settings and again · refused · the person’s alone',
   cannotRun: 'could not run',
-  exitCode: 'exit code',
+  noAnswer: 'no answer within {n} seconds',
   command: 'The frame here and its tension; on or off switches the check, settings picks who reviews',
   // The settings pane: who reviews now, as the Python side says it, and for where; the first of its rows, the others
   // named by that side too; an effort nobody picked; Save, with how much it would change, before which nothing does; and

@@ -4,7 +4,13 @@ import type { Hold, Item, Lens, Open, Proposal, Revision } from '../../types'
 import { LABELS, many } from './labels'
 import type { Event } from './picker'
 
-export type Ran = { exitCode: number; stdout: string; stderr: string }
+// What a run answered; `late` where it was cut at its time, as on a computer too busy to start it.
+export type Ran = { exitCode: number; stdout: string; stderr: string; late?: true }
+// A run that gave no answer: one cut at its time says so in plain words, any other what the system said of it.
+export const lostOf = (err: unknown, took: number, limit: number): Ran =>
+  took < limit
+    ? { exitCode: 1, stdout: '', stderr: String(err) }
+    : { exitCode: 1, stdout: '', stderr: LABELS.noAnswer.replace('{n}', String(limit / 1000)), late: true }
 
 // A path the host can hand to either system: one separator, no doubled slash, and a Windows drive kept. A Unix name
 // may hold a backslash, so only a drive or UNC path is rewritten.
@@ -106,7 +112,7 @@ export const parsed = (ran: Ran): Record<string, unknown> | null => {
 // Why a call did not do its work: the sentence it refused with, where it answered one; else what it printed.
 export const failure = (ran: Ran) => {
   const said = parsed(ran)?.said
-  return typeof said === 'string' && said.trim() ? said : ran.stderr.trim() || ran.stdout.trim() || `${LABELS.exitCode} ${ran.exitCode}`
+  return typeof said === 'string' && said.trim() ? said : ran.stderr.trim() || ran.stdout.trim() || LABELS.ended
 }
 
 export const whereOf = (ran: Ran): string => {
@@ -186,6 +192,9 @@ export const restoredOf = (ran: Ran): string => {
 export const unnamed = (said: string): string => said.replace(new RegExp(`^${LABELS.name}: [^:·]+?(?:: | · )`), '')
 // Whether a look was refused as a hook held the watch's lock for a moment: asked again, never told for that alone.
 export const lockedOf = (ran: Ran): boolean => ran.exitCode === 1 && parsed(ran)?.locked === true
+// Whether a look is let be with nothing told: the lock was held at every try, or it was cut at its time. The next
+// look, at the next prompt or turn's end, puts back what this one would.
+export const letBe = (ran: Ran): boolean => lockedOf(ran) || ran.late === true
 // The digests a look with nothing sent answers, held to those the band's first witness kept, which it read once to
 // take its word from the copies its own writes left.
 export type Digests = Record<string, string | null>

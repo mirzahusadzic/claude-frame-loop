@@ -866,7 +866,7 @@ what you can type
 no plan
 frame-loop: on, off, settings and again · refused · the person’s alone
 could not run
-exit code
+no answer within {n} seconds
 The frame here and its tension; on or off switches the check, settings picks who reviews
 this project only
 reviewer

@@ -36,7 +36,7 @@ test('propose: faults go back as the answer; a stored one by its id; a refusal b
   }) // sent in one call with no prompt seen: the prompt comes beside the faults
   assert.deepEqual(proposedOf(ran('', 2, 'Traceback: boom\n')), { kind: 'failed', text: 'Traceback: boom' })
   assert.deepEqual(proposedOf(ran({ faults: [] }, 0)), { kind: 'failed', text: '{"faults":[]}' })
-  assert.deepEqual(proposedOf(ran('', 3)), { kind: 'failed', text: `${LABELS.exitCode} 3` })
+  assert.deepEqual(proposedOf(ran('', 3)), { kind: 'failed', text: LABELS.ended })
   assert.deepEqual(proposedOf(ran({ id: null, path: null, faults: [], said: 'A made-up refusal.' }, 1)), { kind: 'refused', text: 'A made-up refusal.' })
 })
 

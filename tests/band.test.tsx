@@ -72,6 +72,7 @@ type Given = {
   newer?: 'on' | 'off' // the person's newer answer, from another window, which one that waited finds
   agents?: () => unknown // what the host answers of the agents of the session, else one of each state
   left?: Record<string, unknown> // the answers that waited as the band's module was reloaded
+  hangs?: () => boolean // a look now runs until it is cut at its time, as on a computer too busy to start it
   locked?: number // this many looks with a word are refused, as a hook's write holds the watch's lock a moment
   router?: string // why the person’s router offers no model, nothing where it does
   refuses?: boolean // a choice of who reviews is refused for good, as inside a hook
@@ -218,6 +219,10 @@ const world = async ($: any, on: any, given: Given = {}) => {
       const sent = e.init?.stdin ?? ''
       seen.looks.push(sent)
       seen.lookArgs.push(args)
+      if (given.hangs?.()) {
+        await clock.advance((e.init as any).timeoutMs)
+        return { deny: 'frame-loop: $.process.run(hand.sh) aborted: still running' }
+      }
       if (sent && (given.locked ?? 0) > seen.refused) { // a hook's write holds the lock: refused, and said so
         seen.refused += 1
         return ok({ restored: [], locked: true, said: 'frame-loop: look · refused · lock held' }, 1)
@@ -1775,6 +1780,29 @@ test('a look the lock refuses at every try says nothing: the next look puts back
   for (let n = 0; n < 8; n++) { await pause(10); await clock.advance(200) }
   expect((await asked).context).toBeUndefined() // nothing the person could act on
   expect(seen.refused).toBe(5) // asked five times, a moment apart, then let be
+})
+
+test('a look cut at its time says nothing and holds a message five seconds, once: the next look does its work', async ($, on) => {
+  let hangs = false
+  const { seen, clock } = await world($, on, { hangs: () => hangs })
+  await $.prompt.submit(said('Hello.'))
+  seen.copies = { 'approved.json': 'ticked-by-another-hand', switch: 'on\n' }
+  hangs = true
+  const before = [seen.looks.length, clock.now()]
+  expect((await $.prompt.submit(said('And now?'))).context).toBeUndefined() // no error the person could do nothing about
+  expect([seen.looks.length, clock.now()]).toEqual([before[0]! + 1, before[1]! + 5000])
+  hangs = false
+  expect((await $.prompt.submit(said('Again.'))).context).toEqual(['Put back: approved.json, switch.'])
+})
+
+test('a first look cut at its time takes no word from it, so the copies stand until one answers', async ($, on) => {
+  let hangs = true
+  const { seen, stored } = await world($, on, { hangs: () => hangs })
+  await $.prompt.submit(said('Hello.'))
+  expect(stored.has(`word:${FOLDER}`)).toBe(false)
+  hangs = false
+  await $.prompt.submit(said('And now?'))
+  expect([stored.has(`word:${FOLDER}`), seen.looks.length > 0]).toEqual([true, true])
 })
 
 test('a band that kept nothing for a folder takes out what the copies hold: a first look is never silent', async ($, on) => {

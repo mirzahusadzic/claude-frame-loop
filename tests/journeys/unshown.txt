@@ -515,7 +515,7 @@ what you can type /frame-loop  show where the work stands /frame-loop on  turn t
 no plan · line.spec.ts › /frame-loop never answers with the tool’s name alone, whatever state its line is in
 frame-loop: on, off, settings and again · refused · the person’s alone · unassigned
 could not run · python.spec.ts › switch: its sentence, the sentence it refused with, or why it could not run
-exit code · python.spec.ts › propose: faults go back as the answer; a stored one by its id; a refusal by its sentence; else a failure
+no answer within {n} seconds · slow-answer.spec.ts › a command cut at its time says how long it was given, with no word of the host’s error
 The frame here and its tension; on or off switches the check, settings picks who reviews · unassigned
 this project only · unassigned
 model default · unassigned

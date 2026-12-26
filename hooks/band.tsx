@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, countedOf, digestsOf, waitFor, waitsOf, droppedOf, lockedOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, countedOf, digestsOf, waitFor, waitsOf, droppedOf, letBe, lockedOf, lostOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
@@ -116,12 +116,13 @@ let band = 0
 let draws = 0
 
 const run = async ($: $, verb: string, args: string[] = [], timeoutMs = 60000, stdin?: string, root?: string): Promise<Ran> => {
+  const began = await $.clock.now()
   try {
     const env = await $.process.hookEnv()
     const init = { cwd: root || (await $.session.root()), env, timeoutMs, ...(stdin === undefined ? {} : { stdin }) }
     return await $.process.run(argvOf($.plugin.root, verb, args), init)
   } catch (err) {
-    return { exitCode: 1, stdout: '', stderr: String(err) }
+    return lostOf(err, (await $.clock.now()) - began, timeoutMs)
   }
 }
 const nameOf = (root: string) => root.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? ''
@@ -210,7 +211,9 @@ const keep = async ($: $, ran: Ran, at: string) => {
 // The word after a switch: its own half alone, so no approval another hand wrote since the last look is taken for theirs.
 const keepSwitch = async ($: $, ran: Ran, at: string, root: string) => {
   const w = wordOf(ran)
-  if (w && at) await $.store.set(`${WORD}${at}`, { ...(await wordHeld($, at, root)), switch: w.switch })
+  if (!w || !at) return
+  const held = await wordHeld($, at, root)
+  await $.store.set(`${WORD}${at}`, { ...(isWord(held) ? held : NOTHING), switch: w.switch })
 }
 // The person's own on, off, filters or reviewer answer, written at once or, while a call is out, as soon as it has ended, in the
 // project it was typed in. While it waits the host keeps it, and `held` is one a reload of the module found there; asked
@@ -349,16 +352,18 @@ const settingsSaved = async ($: $) => {
   if (!away) await shownAgain($) // the picker names who gets the code
   for (const said of told) $.ui.log(said)
 }
-const wordHeld = async ($: $, at = folder, root = rootAt): Promise<Word> => {
+// The word, or what a run that gave none answered: no word is taken from that.
+const wordHeld = async ($: $, at = folder, root = rootAt): Promise<Word | Ran> => {
   const held = await $.store.get(`${WORD}${at}`)
   return isWord(held) ? held : firstWord($, at, root)
 }
 // A word taken afresh, as a band that has kept nothing for a folder takes one.
-const firstWord = async ($: $, at = folder, root = rootAt): Promise<Word> => {
-  const read = await run($, 'look', [], 15000, '', root)
+const firstWord = async ($: $, at = folder, root = rootAt): Promise<Word | Ran> => {
+  const read = await run($, 'look', [], LOOK_MS, '', root)
   const was = await $.store.get(`${KEPT}${at}`)
   const now = digestsOf(read)
-  const taken = now && was !== undefined && sameDigests(was, now) ? (wordOf(read, 'copies') ?? NOTHING) : NOTHING
+  if (!now) return read
+  const taken = was !== undefined && sameDigests(was, now) ? (wordOf(read, 'copies') ?? NOTHING) : NOTHING
   await $.store.set(`${WORD}${at}`, taken)
   return taken
 }
@@ -366,24 +371,26 @@ const firstWord = async ($: $, at = folder, root = rootAt): Promise<Word> => {
 // while one waits.
 const LOOK_TRIES = 5 // a look the watch's lock refused, asked again so many times
 const LOOK_WAIT = 200 // milliseconds apart
+const LOOK_MS = 5000 // and how long one may take: their message waits for it, and it answers in well under a second
 const look = async ($: $): Promise<string> => inTurn(async () => ((await here($)) ? lookNow($) : ''))
 const lookNow = async ($: $, at = placeNow()): Promise<string> => {
   const session = await $.session.id()
   const waiting = isPlain(session) ? ['--session', session, '--waiting', held(pickerOf(await read($, picker), at)).join(',')] : []
-  let ran = await run($, 'look', waiting, 15000, JSON.stringify(await wordHeld($, at.folder, at.root)), at.root)
+  const once = async (word: Word | Ran) => ('exitCode' in word ? word : run($, 'look', waiting, LOOK_MS, JSON.stringify(word), at.root))
+  let ran = await once(await wordHeld($, at.folder, at.root))
   for (let n = 1; lockedOf(ran) && n < LOOK_TRIES; n++) { // a hook's write holds the lock a moment: asked again
     await $.clock.sleep(LOOK_WAIT)
-    ran = await run($, 'look', waiting, 15000, JSON.stringify(await wordHeld($, at.folder, at.root)), at.root)
+    ran = await once(await wordHeld($, at.folder, at.root))
   }
-  if (lockedOf(ran)) { // still held: the next look, at the next prompt or turn's end, puts back what this one would
-    $.ui.log('look: lock held after every try', { to: 'debug' })
+  if (letBe(ran)) {
+    $.ui.log(`look: ${ran.late ? ran.stderr : 'lock held after every try'}`, { to: 'debug' })
     return ''
   }
   const aside = droppedOf(ran)
   if (!aside) return restoredOf(ran)
   // a word kept in a form the Python side no longer reads, as an older release kept it: set aside, a word is taken
   // afresh as a first look takes one and looked with, and its one line says so in the place of what was put back
-  await run($, 'look', waiting, 15000, JSON.stringify(await firstWord($, at.folder, at.root)), at.root)
+  await once(await firstWord($, at.folder, at.root))
   return aside
 }
 const looked = async ($: $) => tellFound($, await look($))
