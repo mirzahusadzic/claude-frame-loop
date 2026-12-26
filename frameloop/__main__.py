@@ -738,7 +738,7 @@ def show(ref: str) -> int:
             "revision": proposal.revision(project, held[0]),
             "beside": _open_now(project, held[0]),
             "filters": _filters_to_ask(project, where, held[0]),
-            "lenses": _lenses_told(where, held[0]),
+            "lenses": _lenses_told(project, where, held[0]),
             "ticked": _ticked_told(project, where, held[0]),
         },
         0,
@@ -813,7 +813,7 @@ def _lensed(held: dict) -> bool:
     return held.get("kind") in ("piece", proposal.TAKE) and proposal.AMEND not in held and bool(lens.OFFERED)
 
 
-def _lenses_told(where: Path, held: dict) -> list[dict]:
+def _lenses_told(project: Path, where: Path, held: dict) -> list[dict]:
     """Each lens the picker offers with a plan, by its name, with the question it asks, whether it is ticked, and who
     reviews it: `by`, their name and who gets the code, `papers`, the same where the documents go too, and `more`, a
     line each, what stands under its details; `who`, one word that tells reviewers apart, `once` where they are asked
@@ -821,9 +821,10 @@ def _lenses_told(where: Path, held: dict) -> list[dict]:
     documents, with what that is worth."""
     if not _lensed(held):
         return []
-    who, asked = machine.arranged(where)
-    on, own = lens.starts(machine.lenses(where), held.get("plan")), lens.own(who, asked)
-    offered = []
+    (who, asked), root = machine.arranged(where), claims.load(project).frames.get("")
+    stands = root is not None and held.get("plan") in claims.plans(root)
+    on = lens.starts(machine.lenses(where), held.get("plan"), stands, held["kind"] == proposal.TAKE)
+    own, offered = lens.own(who, asked), []
     for name in (lens.SCOPE, *lens.OFFERED):
         named, terms = own.get(name, lens.Own(who[router.ROLE]))
         alike = name not in own and name != lens.SCOPE

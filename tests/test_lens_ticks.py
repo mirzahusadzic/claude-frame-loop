@@ -89,6 +89,14 @@ class LensTicksTests(unittest.TestCase):
         self.assertIsNone(self.file(scene))
         self.assertEqual(lens.ticked(machine.lenses(scene.where), plan), (SCOPE,))
 
+    def test_a_plan_approved_with_scope_alone_opens_so_again_after_another_had_more(self):
+        scene = self.scene()
+        self.approve(scene, draft(), SCOPE)
+        self.approve(scene, draft("Notes can be sent.", "A note is sent by mail.", "P2"), SCOPE, ONE)
+        reason = {"words": "One page a note is too many.", "about": "Notes can be printed."}
+        again = scene.propose(draft(row="Two notes are printed on a page.", reason=reason), current=True)
+        self.assertEqual(self.offers(scene, again["id"]), [SCOPE])
+
     def test_a_plan_approved_with_no_ticks_given_has_scope_alone(self):
         scene = self.scene()
         self.approve(scene, draft(), SCOPE, ONE)

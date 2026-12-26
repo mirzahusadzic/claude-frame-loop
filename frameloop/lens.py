@@ -102,10 +102,11 @@ def documents(ticks: Ticks, plan: str) -> bool:
     return DOCUMENTS in ticks.plans.get(plan, START)
 
 
-def starts(ticks: Ticks, plan: Optional[str]) -> tuple:
-    """What the picker opens with: a plan laid out again with its own ticks, and a new one with Scope and the others
-    as the person left them last, never with the documents."""
-    if plan in ticks.plans:
+def starts(ticks: Ticks, plan: Optional[str], stands: bool = False, taken: bool = False) -> tuple:
+    """What the picker opens with: a plan laid out again with its own ticks, Scope alone where it `stands` in the frame
+    with none kept, as nothing is written for one approved so; and a new one, or one `taken` on, with Scope and the
+    others as the person left them last, never with the documents."""
+    if plan in ticks.plans or (stands and not taken):
         return (*ticked(ticks, plan), *([DOCUMENTS] if documents(ticks, plan) else []))
     return (SCOPE, *(n for n in _offered(ticks.last) if n != SCOPE))
 
