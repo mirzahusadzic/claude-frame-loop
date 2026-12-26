@@ -7,7 +7,7 @@
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B%20%C2%B7%20stdlib%20only-3776ab?logo=python&logoColor=white)
 ![macOS · Linux](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Linux-lightgrey)
-![alpha 0.3.6](https://img.shields.io/badge/status-alpha%200.3.6-e5a50a)
+![beta 0.4.0](https://img.shields.io/badge/status-beta%200.4.0-e5a50a)
 
 A Claude Code plugin that holds what you asked for against what was built.
 
@@ -135,7 +135,7 @@ What frame-loop cannot promise:
 
 ### Status
 
-frame-loop 0.3.6 is an alpha. It runs on macOS and Linux, and Windows is not supported yet. [Known
+frame-loop 0.4.0 is a beta. It runs on macOS and Linux, and Windows is not supported yet. [Known
 limits](docs/limits.md) tells where it has been tried and what it cannot hold.
 
 ---

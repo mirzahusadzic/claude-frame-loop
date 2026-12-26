@@ -1,6 +1,6 @@
 # Known limits
 
-Where frame-loop runs, and what it cannot hold. frame-loop is an alpha. A fault is no limit: it is mended before a
+Where frame-loop runs, and what it cannot hold. frame-loop is a beta. A fault is no limit: it is mended before a
 release, and what a test or a real run can settle is settled before one.
 
 [Trust](trust.md) says whose word counts and what leaves your machine.

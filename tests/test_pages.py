@@ -624,7 +624,7 @@ class PagesTests(unittest.TestCase):
         )
         self.assertEqual(len(badges), 1)
         named, drawn = badges[0]
-        self.assertIn(named, (f"alpha {version}", f"pre-release alpha {version}"))  # after its release, and before
+        self.assertIn(named, (f"beta {version}", f"pre-release beta {version}"))  # after its release, and before
         self.assertEqual(drawn, named.replace("-", "--").replace(" ", "%20") + "-e5a50a")
 
     def test_no_page_claims_windows_while_the_pipeline_runs_on_none(self):
