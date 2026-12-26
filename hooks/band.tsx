@@ -761,13 +761,25 @@ const STOPPED = 'TurnStopped' // as watch.STOPPED
 // which agents run on, as one in the background does, since a command of theirs is out still.
 const stopTold = async ($: $, at: number) => {
   if (!(await here($))) return
-  const running = (await $.agent.list()).filter(a => !['completed', 'failed', 'killed'].includes(a.status)).map(a => a.id)
-  const e = { hook_event_name: STOPPED, session_id: await $.session.id(), cwd: await $.session.root(), [ENDED]: at / 1000, [RUNNING]: running }
-  await hookOf($, await rooted($, e))
+  await hookOf($, await over($, { hook_event_name: STOPPED, session_id: await $.session.id(), cwd: await $.session.root() }, at))
+}
+// The agents that run on now, as our hooks get them, since a command of theirs is out still. A workflow's stand in no
+// list of the host's, so each whose turn was heard to begin and not to end counts too. A teammate between turns runs
+// none. Where the host gives no list, nothing is said, and the hooks let no agent's command go.
+const heard = new Set<string>()
+const agentsOn = async ($: $) => {
+  const all = await $.agent.list().catch(() => undefined)
+  if (!all) return {}
+  const gone = new Set(all.filter(a => ['idle', 'completed', 'failed', 'killed'].includes(a.status)).map(a => a.id))
+  gone.forEach(id => heard.delete(id)) // one killed may end with no word
+  return { [RUNNING]: [...new Set([...all.map(a => a.id).filter(id => !gone.has(id)), ...heard])] }
 }
 // An event as our own hooks get it, with the folder the session works in now: the host goes on naming the one it began
 // in once it moved into a worktree. Before a call the host passes nothing added on, so that event is left as it is.
 const rooted = async <E,>($: $, e: E): Promise<E> => ({ ...e, [ROOT]: await $.session.root() })
+// The same for one that lets go what a turn left out: when that turn ended, where one has, and which agents run on.
+const over = async <E,>($: $, e: E, at?: number | null): Promise<E> =>
+  ({ ...(await rooted($, e)), ...(await agentsOn($)), ...(at ? { [ENDED]: at / 1000 } : {}) })
 const ASK_AGAIN = '\u0000' // no live file's text, so the next tick asks `line` again
 const tick = async ($: $) => {
   if (!(await here($))) return
@@ -1071,8 +1083,7 @@ export const register: Register = on => {
   on('classic.UserPromptSubmit', async ($, e, next) => {
     prompts += 1 // counted before it may wait for a check: a way on found meanwhile is then this prompt's to carry
     const at = await read($, turnEnded)
-    const given = await rooted($, e)
-    const done = await next(at ? ({ ...given, [ENDED]: at / 1000 } as typeof e) : given)
+    const done = await next(await over($, e, at))
     const mine = pendingChange
     if (!mine || (e as { prompt?: unknown }).prompt !== mine.text) return done
     pendingChange = null
@@ -1088,7 +1099,8 @@ export const register: Register = on => {
   on('classic.PostToolUseFailure', async ($, e, next) => next(await rooted($, e))).catch(($, e, next) => next(e))
   on('classic.SessionEnd', async ($, e, next) => next(await rooted($, e))).catch(($, e, next) => next(e))
   on('classic.Stop', async ($, stop, next) => {
-    const e = await rooted($, stop)
+    // when it ended goes with it, as its check may end once the next turn runs, whose calls it then leaves alone
+    const e = await over($, stop, await $.clock.now())
     if (!(await where($))) return next(e)
     await looked($)
     // every settings hook runs as before, our own answering at once; the check itself runs behind the prompt, never
@@ -1141,10 +1153,17 @@ export const register: Register = on => {
     return done
   }).catch(($, e, next) => next(e))
 
+  // An agent's turn begins, and below ends: what a command of its may hold (`agentsOn`).
+  on('turn.start', ($, e, next) => {
+    if (e.agentId !== undefined) heard.add(e.agentId)
+    return next(e)
+  }).catch(($, e, next) => next(e))
+
   // A main turn ended: the picker their change closed opens again, on the same proposal where the session made no new
   // one, with their answers; and the line that told what they approved gives way to the band at rest.
   on('turn.complete', async ($, e, next) => {
-    if (e.agentId === undefined) {
+    if (e.agentId !== undefined) heard.delete(e.agentId)
+    else {
       const now = await $.clock.now()
       await update($, turnEnded, () => now)
       if (e.reason !== 'answer') void stopTold($, now).catch(() => undefined) // the next message says it too

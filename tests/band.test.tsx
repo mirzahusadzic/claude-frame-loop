@@ -69,6 +69,7 @@ type Given = {
   calls?: () => string // what keeps the switch from being written now, a call that runs, or nothing
   root?: () => string // the session's project root now, which the host's /cd moves; `where` answers a folder for each
   newer?: 'on' | 'off' // the person's newer answer, from another window, which one that waited finds
+  agents?: () => unknown // what the host answers of the agents of the session, else one of each state
   left?: Record<string, unknown> // the answers that waited as the band's module was reloaded
   locked?: number // this many looks with a word are refused, as a hook's write holds the watch's lock a moment
   router?: string // why the person’s router offers no model, nothing where it does
@@ -233,7 +234,8 @@ const world = async ($: any, on: any, given: Given = {}) => {
   })
   on('session.root', () => ({ value: given.root?.() ?? ROOT }))
   on('session.id', () => ({ value: 's1' }))
-  on('agent.list', () => ({ value: [['runs', 'running'], ['waits', 'waiting'], ['done', 'completed'], ['broke', 'failed'], ['stopped', 'killed']]
+  on('turn.start', (_: unknown, e: { turnId: string }) => ({ turnId: e.turnId }) as any)
+  on('agent.list', () => given.agents?.() ?? ({ value: [['runs', 'running'], ['waits', 'waiting'], ['done', 'completed'], ['broke', 'failed'], ['stopped', 'killed']]
     .map(([id, status]) => ({ id, status })) as any }))
   if (given.left) { // what the host kept of them over the reload, until the band writes them again
     let kept: unknown = { shape: 'answers-1', value: given.left }
@@ -2688,6 +2690,34 @@ test('a main turn that ended with no answer is told to our hooks at once, so wha
   expect((await told({ isAborted: false, reason: 'error' })).length).toBe(1)
   expect(await told({})).toEqual([]) // one that answered has a turn's end of its own
   expect(await told({ isAborted: true, reason: 'aborted', agentId: 'a1' })).toEqual([]) // an agent's, while the main one runs
+})
+
+test('a turn\'s end and each prompt name the agents that run on, a workflow\'s too, and when the turn ended', async ($, on) => {
+  const { seen, clock } = await world($, on, { now: 1_700_000_000_000 })
+  const both = async () => {
+    await $.classic.Stop(STOP as any)
+    await pause(30)
+    await $.classic.UserPromptSubmit(PROMPT as any)
+    return [JSON.parse(seen.spawned.at(-1)?.input ?? '{}'), seen.prompts.at(-1)].map(each => each?.frame_loop_running)
+  }
+  expect(await both()).toEqual([['runs', 'waits'], ['runs', 'waits']])
+  await $.turn.start({ text: 'Go.', turnId: 't1', agentId: 'flow' } as any) // a workflow's own, which no list of the host's names
+  await $.turn.start({ text: 'Go.', turnId: 't2', agentId: 'stopped' } as any) // one the list says was stopped
+  await $.turn.start({ text: 'Go.', turnId: 't3' } as any) // the session's own is no agent
+  expect(await both()).toEqual([['runs', 'waits', 'flow'], ['runs', 'waits', 'flow']])
+  await $.turn.complete({ ...ended, agentId: 'flow' })
+  expect(await both()).toEqual([['runs', 'waits'], ['runs', 'waits']])
+  await clock.advance(5000)
+  await $.classic.Stop(STOP as any) // its check may end once the next turn runs, whose calls it leaves alone
+  await pause(30)
+  expect(JSON.parse(seen.spawned.at(-1)?.input ?? '{}').frame_loop_ended).toBe(1_700_000_005)
+})
+
+test('where the host gives no list of its agents, nothing is said of them', async ($, on) => {
+  const { seen } = await world($, on, { agents: () => ({ deny: 'no list here' }) })
+  await $.classic.UserPromptSubmit(PROMPT as any)
+  expect(seen.prompts.length).toBe(1)
+  expect('frame_loop_running' in (seen.prompts[0] ?? {})).toBe(false)
 })
 
 test('where a prompt came while the check ran, the band sends no way on of its own, and the person sees it', async ($, on) => {

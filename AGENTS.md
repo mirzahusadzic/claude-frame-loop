@@ -160,9 +160,13 @@ These keep [your ticks and your switch](docs/trust.md#n29) and [your word put ba
 - **A session that moved.** The host goes on naming the folder a session began in once it entered a worktree, so the
   band names the one it works in now with each event it passes on (`band.tsx`'s `rooted`, `hooks.ROOT`). Before a call
   the host passes nothing added on, so that event goes where the session's last one went (`hooks._works_in`).
-- **A call let go.** A call whose later hook never comes is let go as its turn ends, or an agent's at its session's next
-  prompt or after `watch.CALL_SECONDS` (`watch.AGENTS`).
-- **A turn with no turn's end hook.** One the person stopped, or ended by refusing a call, raises none, so the band tells the hooks at once (`band.tsx`'s `stopTold`), or their OK would wait for a message they had no reason to send. The calls begun before it ended go (`watch.stopped`), but those of each agent still running, which the band names from `$.agent.list`.
+- **A call let go.** A call whose later hook never comes is let go as its turn ends and at its session's next prompt, or
+  after `watch.CALL_SECONDS` (`watch._less_ended`). When that turn ended goes with the event (`hooks.ENDED`), so a check
+  that ends once the next turn runs lets no call of that one go.
+- **An agent's call** stays out past both while its agent runs, so their OK waits for what that agent still does. The
+  band names those agents (`band.tsx`'s `agentsOn`), a workflow's by the turns it heard begin, as no list of the host's
+  has them, and where nobody names any, each agent's call stays.
+- **A turn with no turn's end hook.** One the person stopped, or ended by refusing a call, raises none, so the band tells the hooks at once (`band.tsx`'s `stopTold`), or their OK would wait for a message they had no reason to send. The calls begun before it ended go (`watch.stopped`), but those of each agent still running.
 - **Said again with each prompt.** Each carries the same moment (`hooks.ENDED`), for where the lock was held then (`watch._calls`). One sent while a turn runs carries the end of the turn before it, and lets none of its calls go.
 - **The word.** The band keeps the text of `approved.json` and the switch under `word:<folder>` in the host's store, as `approve` answers it, and the switch's half alone as `switch` does (`band.tsx`'s `keepSwitch`). It looks as a session starts, at each prompt, before each turn's end hook, as each main turn completes, and right before an approval is written, so no other hand's change goes into the word with it.
 - **A look** waits for any write of the band's own under way (`band.tsx`'s `inTurn`), then puts back each copy that differs from the word, never the watch's record, and tells which (`words.restored`). The record heals only through a hook's recorded hand, the band's look, or an anchor the watch can still check.

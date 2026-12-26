@@ -157,12 +157,13 @@ def look(
     tool: str = "",
     agent: str = "",
     ended: float = 0,
+    running: Optional[list] = None,
     away: bool = False,
 ) -> Looked:
     """What changed since the tool last looked, and how; the calls out kept, this one added or let go; the person's
     own writes taken where the turn allows it; and an entry of this event appended. `ended` is when the session's last
-    turn ended, where a prompt says so; `away` where the session is at work in another project by now, so it leaves its
-    turn here as one that ended does. Raises machine.Locked."""
+    turn ended and `running` its agents that run on, where a prompt or a turn's end says so; `away` where the session is
+    at work in another project by now, so it leaves its turn here as one that ended does. Raises machine.Locked."""
     with machine._locked(where):
         held, changes = _opened(where, project, session, call, tool)
         plans = _active(project)
@@ -177,7 +178,7 @@ def look(
             changes += found
         took = _take(held, event, session)
         changes = [change for change in changes if change.kind != "hand" or _pending(held, change.name)]
-        changes = _calls(held, event, session, call, tool, changes, agent, ended)
+        changes = _calls(held, event, session, call, tool, changes, agent, ended, running)
         held["files"] = now
         entry = {"by": "hook", "event": event, "session": session, "call": call, "at": time.time()}
         _append(held, {**entry, **({"took": took} if took else {}), **({"away": True} if away else {})})
@@ -185,11 +186,20 @@ def look(
         return Looked(changes, trust_of(held), anchor_of(held))
 
 
-def close(where: Path, project: Path, event: str, session: str, row_of) -> Looked:
+def close(
+    where: Path,
+    project: Path,
+    event: str,
+    session: str,
+    row_of,
+    ended: float = 0,
+    running: Optional[list] = None,
+) -> Looked:
     """The end of an event that writes records of its own (a prompt, a turn's end): what another hand changed while
     it ran, then the row `row_of` makes of that appended to the log with the watch's head, and an entry naming the
     row's digest, so a row no hook wrote is known as such. Every write of the event's own was recorded as it was
-    made (`kept`), so no change found here is taken for the tool's own."""
+    made (`kept`), so no change found here is taken for the tool's own. `ended` and `running` as `look` takes them: a
+    check that ends late lets go no call of the turn begun since."""
     with machine._locked(where):
         held, late = _opened(where, project, session, "", "")
         plans = _active(project)
@@ -199,7 +209,7 @@ def close(where: Path, project: Path, event: str, session: str, row_of) -> Looke
         machine.log(where, row)
         machine.trim_log(where)  # the tool's own write, recorded with the row
         held["files"] = files(where, project)
-        _calls(held, event, session, "", "", late)
+        _calls(held, event, session, "", "", late, "", ended, running)
         _append(
             held,
             {
@@ -1122,7 +1132,7 @@ def _turn_start(held: dict, session: str) -> float:
     return float(begun[-1]) if begun else float(mine[0]) if mine else float("inf")
 
 
-def _less_ended(calls: dict, session: str, ended: float, running: Optional[list] = ()) -> dict:
+def _less_ended(calls: dict, session: str, ended: float, running: Optional[list]) -> dict:
     """The calls out but those of the session begun before its turn ended, which never end now, all but a call of an
     agent in `running`, or of any agent where that is none."""
     return {
@@ -1135,30 +1145,32 @@ def _less_ended(calls: dict, session: str, ended: float, running: Optional[list]
 
 
 def _calls(
-    held: dict, event: str, session: str, call: str, tool: str, changes: list, agent: str = "", stopped: float = 0
+    held: dict,
+    event: str,
+    session: str,
+    call: str,
+    tool: str,
+    changes: list,
+    agent: str = "",
+    ended: float = 0,
+    running: Optional[list] = None,
 ) -> list:
     """The calls out: each change found goes to every call out, to be told after it; a call begun is added, with
-    what was found as it began; a call ended is let go, and what was found while it was out is told with this. A turn
-    the person stopped, or ended by refusing a call, raises no Stop: `stopped` is when the last one ended."""
+    what was found as it began; a call ended is let go, and what was found while it was out is told with this. What a
+    turn left out goes at its end and at the next prompt (`_less_ended`), by when it `ended` as the event says it; where
+    the event says nothing, a turn's end is now, and a prompt goes by the last one kept."""
     _age(held)
     calls = held["calls"]
-    if event == "Stop":  # a turn ends with none of its own calls in flight but an agent's: the rest were denied
-        held["calls"] = calls = {
-            key: each for key, each in calls.items() if each.get("session") != session or each.get("tool") in AGENTS
-        }
-    if event == "UserPromptSubmit":  # a call of this session begun before its turn ended never ends now: let it go
-        ended = max(
-            (
-                entry["at"]
-                for entry in held["chain"].values()
-                if entry.get("event") == "Stop" and entry.get("session") == session
-            ),
-            default=0,
-        )
-        held["calls"] = calls = _less_ended(calls, session, max(ended, stopped))
+    if event == "Stop":  # the session's own calls still out were denied, but one that started an agent
+        agents = {key: each for key, each in calls.items() if each.get("tool") in AGENTS}
+        held["calls"] = calls = {**_less_ended(calls, session, ended or time.time(), running), **agents}
+    if event == "UserPromptSubmit":
+        stops = [each for each in held["chain"].values() if each.get("event") == "Stop"]
+        last = max((each["at"] for each in stops if each.get("session") == session), default=0)
+        held["calls"] = calls = _less_ended(calls, session, ended or last, running)
     if event in ("PostToolUse", "PostToolUseFailure"):
-        ended = calls.pop(call, None)
-        carried = [Change(*each) for each in ended["found"]] if ended else []
+        over = calls.pop(call, None)
+        carried = [Change(*each) for each in over["found"]] if over else []
         changes = [*carried, *(change for change in changes if change not in carried)]
     for each in calls.values():
         each["found"] = [

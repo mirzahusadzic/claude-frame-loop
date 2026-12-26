@@ -36,8 +36,10 @@ proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("st
 running, beside = _Later("now"), _Later("beside")  # `now` is a snapshot's tree id here
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
-ENDED = "frame_loop_ended"  # set by the band on a prompt and on watch.STOPPED: when the last turn ended, in seconds
-RUNNING = "frame_loop_running"  # set by the band on watch.STOPPED: the ids of the agents that run on
+# Set by the band on a prompt, a turn's end and watch.STOPPED: when the last turn ended, in seconds, and the ids of the
+# agents that run on.
+ENDED = "frame_loop_ended"
+RUNNING = "frame_loop_running"
 ROOT = "frame_loop_root"  # set by the band on each event but one before a call: the folder the session works in now
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
 STOP_SECONDS = 540  # what holds and the reviews may take at a turn's end, inside the Stop hook's 600 seconds
@@ -250,6 +252,7 @@ def _elsewhere(project: Path, event: dict) -> list[str]:
             _tool(event),
             _agent(event),
             _ended(event),
+            _running(event),
             away=True,
         )
     except machine.Locked:
@@ -334,6 +337,7 @@ def _look(where: Path, project: Path, event: dict) -> tuple[Optional[watch.Looke
             _tool(event),
             _agent(event),
             _ended(event),
+            _running(event),
         )
     except machine.Locked:
         return None, [words.locked(_tool(event))]
@@ -1317,7 +1321,8 @@ def _close(where: Path, project: Path, event: dict, row) -> tuple[Optional[watch
                 late.append(machine.LAST)  # marked, and taken out again below
             return row([line for line in late if line != machine.LAST])
 
-        closed = watch.close(where, project, event.get("hook_event_name"), _session(event), made)
+        name, said = event.get("hook_event_name"), (_ended(event), _running(event))
+        closed = watch.close(where, project, name, _session(event), made, *said)
         if machine.LAST in late:
             late.remove(machine.LAST)
             _unknown_lasts(project, where, closed.trust if closed else watch.trust(where, take=False))
@@ -2828,7 +2833,7 @@ def _ended(event: dict) -> float:
 
 
 def _running(event: dict) -> Optional[list]:
-    """The agents that still run as a turn was stopped, as the band says it; none where it says nothing of them."""
+    """The agents that still run as a turn ended, as the band says it; none where it says nothing of them."""
     given = event.get(RUNNING)
     return given if isinstance(given, list) else None
 
