@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 import launch
+from reviewed import KEEPS, ONE, PLAN, ends, planned
 from scene import Scene, by_command, by_paths, entry, lay, told_pieces
 from test_footprint import Q, chain, work_on
 from test_pieces import UNTOUCHED, P, R, S
@@ -168,6 +169,18 @@ class CheckedOnceTests(unittest.TestCase):
             any(line in later for line in (words.outside_plan(1), words.not_linked(1)))
         )  # never the agent's change with no piece carried
         self.assertNotIn(words.commands_wrote(1), later)  # and told once only
+
+    def test_a_step_whose_own_check_leaves_a_new_file_passes_in_the_same_turn(self):
+        # the block once held the work from before the commands ran against the address they left, so the step read
+        # open again right after its review passed
+        scene = planned(self, command="echo built > built.txt", steps=PLAN[:1], tasks=(ONE,))
+        scene.declare("", KEEPS)
+        scene.write("keep.py", "notes = [1]\n")
+        scene.done(KEEPS)
+        _, shown = ends(scene)
+        self.assertIn("commands wrote 1 file", shown)
+        self.assertNotIn(words.STATE_OPEN_AGAIN, shown)
+        self.assertIn("1 of 1 task passed", shown)
 
     def test_a_command_that_rewrites_what_the_piece_wrote_never_opens_it(self):
         # the agent ran the command itself while it carried the piece, so the file is the piece's own lines; the run at

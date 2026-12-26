@@ -1040,7 +1040,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             _keep_lasts(seen, checks, _done_words(seen, finished))
             # the tension again, with what held and what was read, and each write of the person's own hand made while
             # it ran, as an approval in the picker: taken for what is told now, as the next prompt takes it for runs
-            seen = see(project, now, watch.trust(where))
+            seen = see(project, kept_at, watch.trust(where))
             # open again, and overlaps, by the turn as the history holds it
             reopened, overlaps = piece.moved(project, where, seen.tree, held, changed) if recorded else ([], [])
             block["others"] -= {said for said, paths in reopened if set(paths) - theirs}  # this turn's own to mend
@@ -1130,7 +1130,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             if checks:
                 _keep_lasts(seen, checks, _done_words(seen, finished))
             ran = frozenset(check[4] for check in checks)
-            seen = see(project, now, watch.trust(where)) if read or checks else seen
+            seen = see(project, kept_at, watch.trust(where)) if read or checks else seen
             routine, faults = words.held(checks), [*words.check_faults(checks), *_open_faults(seen, ran)]
             standing, fresh = _open_faults(seen), _fresh(faults, told_before)
             written = [words.commands_wrote(len(wrote))] if wrote else []  # the commands' own, once
