@@ -1,5 +1,5 @@
 """A step declared done that changed no lines, as one whose work lies outside the repository: its rows and each lens
-say just that, no call is made for it, and nothing of it holds the turn."""
+say just that, and no call is made for it. It goes back once, as its change may be owed, and is then the person's."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -18,7 +18,7 @@ class NoLinesTests(unittest.TestCase):
         scene.declare("", KEEPS)
         scene.done(KEEPS)
         out, block = ends(scene)
-        self.assertNotIn("decision", out, block)  # nothing the agent could mend holds its turn
+        self.assertEqual("decision" in out, state == "unreviewed", block)  # a step skipped holds no turn
         self.assertEqual(scene.calls(), [])
         self.assertEqual(states(scene)[KEEPS], state)
         return block.split("\n"), session_told(scene)
