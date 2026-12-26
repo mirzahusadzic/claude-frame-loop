@@ -18,5 +18,5 @@ you press     o
 you see       I approved the plan: 1 task and 1 command.
                 1  Notes are listed in the order they came.
               I said yes to:
-                    Left out: Nothing is ever deleted.
+                   Left out: Nothing is ever deleted.
 you see       frame-loop · approved 1 task in shop

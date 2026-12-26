@@ -5596,7 +5596,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "I approved the plan: 1 task and 1 command.\n  1  Notes are listed in the order they came.\nI said yes to:\n  1a  You said order; I take it as the time added. OK?\n  1b  Risk: Notes saved before this keep the order they had."
+      "text": "I approved the plan: 1 task and 1 command.\n  1   Notes are listed in the order they came.\nI said yes to:\n  1a  You said order; I take it as the time added. OK?\n  1b  Risk: Notes saved before this keep the order they had."
      },
      {
       "kind": "you see",
@@ -7425,7 +7425,7 @@ export const JOURNEYS: Record<string, any> = {
      {
       "kind": "you see",
       "owner": "band",
-      "text": "I approved the plan: 1 task and 1 command.\n  1  Notes are listed in the order they came.\nI said yes to:\n      Left out: Nothing is ever deleted."
+      "text": "I approved the plan: 1 task and 1 command.\n  1  Notes are listed in the order they came.\nI said yes to:\n     Left out: Nothing is ever deleted."
      },
      {
       "kind": "you see",

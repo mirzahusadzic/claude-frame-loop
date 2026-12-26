@@ -2101,7 +2101,7 @@ test('with one row left under review, enter, enter, then enter approves the prop
   expect(verbs(seen).filter(verb => verb === 'approve')).toHaveLength(1)
   expect(seen.ran.at(-1)?.slice(1, 4)).toEqual(['approve', 'p1', '--ticked'])
   // the question they said yes to goes to the session beside what they approved, so it knows their answer
-  expect(seen.submitted.at(-1)).toBe(`I approved 2 rows.\n${LABELS.answeredYes}\n  2   ${QUESTION}`)
+  expect(seen.submitted.at(-1)).toBe(`I approved 2 rows.\n${LABELS.answeredYes}\n  2  ${QUESTION}`)
 })
 
 test('enter, back off the line, then enter opens the same row’s line again', async ($, on) => {

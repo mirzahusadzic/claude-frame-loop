@@ -249,7 +249,7 @@ export const step = (s: Picker, e: Event): Step => {
       if (e.id !== o.id) return same_
       { // the next that waits opens first, so the sentence submitted carries the picker as it then stands
         const done = after({ ...s, closing: e.closing }, [], false)
-        return { state: done.state, effects: [...done.effects, { kind: 'submit', text: [e.said, ...answersTold(o)].join('\n') }] }
+        return { state: done.state, effects: [...done.effects, { kind: 'submit', text: inOneColumn([e.said, ...answersTold(o, e.said)].join('\n')) }] }
       }
     case 'unwritten':
       return e.id === o.id ? set({ writing: false, failed: e.text }) : same_
@@ -378,11 +378,24 @@ export const paneKey = (s: Picker, key: string, since = Infinity): Event | null 
 
 // What the session is told beside the person's approval, in their voice: each question they said yes to, under its
 // number in the picker, without the picker's own words around it, as their plan numbers their rows. A yes to Git
-// filters, or to a lens asked once in a plan approved elsewhere, is not among them: the approval carries it out.
-export const answersTold = (o: Open): string[] => {
+// filters, or to a lens asked once in a plan approved elsewhere, is not among them: the approval carries it out. Nor is
+// a row whose line the approval's own sentence, `said`, holds: it is told once.
+export const answersTold = (o: Open, said = ''): string[] => {
   const told = o.proposal.kind === 'close' ? numberedClosed : numberedYes // a close asks each task the same question
-  const yes = rowsOf(o).filter(r => r.status === 'Yes' && !isAnswer(r)).flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [told(r)]))
+  const numbered = (line: string) => line.replace(/^ {2}(\d+[a-z]?) +/, '$1 ')
+  const above = new Set(said.split('\n').map(numbered))
+  const yes = rowsOf(o).filter(r => r.status === 'Yes' && !isAnswer(r))
+    .flatMap(r => (r.leave ? r.leave.map(each => `      ${LABELS.leftOut}${each}`) : [told(r)]))
+    .filter(line => !above.has(numbered(line)) && !above.has(numbered(line).replace(/^\d+ /, number => number + LABELS.extra)))
   return yes.length ? [LABELS.answeredYes, ...yes] : []
+}
+// An approval's lists as one: the words of every line start past the widest number of the message, as 10 or 1a, and so
+// do the lines with no number, whose words may begin with one.
+const LISTED = /^(?: {2}(\d+[a-z]?) +| {6})(?=\S)/
+export const inOneColumn = (text: string): string => {
+  const lines = text.split('\n')
+  const width = Math.max(...lines.map(line => LISTED.exec(line)?.[1]?.length ?? 0))
+  return lines.map(line => line.replace(LISTED, (_, number: string = '') => `  ${number.padEnd(width)}  `)).join('\n')
 }
 // A task the person closed as it stands: its own words, and that it is closed by them, as the picker numbered it; a
 // step they accepted without a review, that it was not reviewed.
