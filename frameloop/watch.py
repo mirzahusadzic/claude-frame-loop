@@ -599,11 +599,12 @@ def end(where: Path, session: str) -> None:
             _write(where, held)
 
 
-def stopped(where: Path, session: str, ended: float, away: bool = False) -> None:
+def stopped(where: Path, session: str, ended: float, running: Optional[list] = None, away: bool = False) -> None:
     """A session's turn ended at `ended` with no turn's end, as the person stopped it or refused a call: what it left
     out is let go now, not first at their next message, so nothing of theirs waits for it. A prompt since carried that
-    word itself, and with nothing to let go nothing is recorded. It is no look: what another hand changed is found by
-    the next one. `away` where the session is at work in another project."""
+    word itself, and with nothing to let go nothing is recorded. A command of an agent in `running` is out still, and
+    of every agent where nobody says which run. It is no look: what another hand changed is found by the next one.
+    `away` where the session is at work in another project."""
     with machine._locked(where):
         held, how = _read(where)
         if how != "ok" or any(
@@ -611,7 +612,7 @@ def stopped(where: Path, session: str, ended: float, away: bool = False) -> None
             for entry in held["chain"].values()
         ):
             return
-        calls = _less_ended(held["calls"], session, ended)
+        calls = _less_ended(held["calls"], session, ended, running)
         if len(calls) < len(held["calls"]):
             held["calls"] = calls
             entry = {"by": "hook", "event": STOPPED, "session": session, "call": "", "at": time.time()}
@@ -1121,9 +1122,16 @@ def _turn_start(held: dict, session: str) -> float:
     return float(begun[-1]) if begun else float(mine[0]) if mine else float("inf")
 
 
-def _less_ended(calls: dict, session: str, ended: float) -> dict:
-    """The calls out but those of the session begun before its turn ended, which never end now."""
-    return {key: each for key, each in calls.items() if each.get("session") != session or not each["at"] < ended}
+def _less_ended(calls: dict, session: str, ended: float, running: Optional[list] = ()) -> dict:
+    """The calls out but those of the session begun before its turn ended, which never end now, all but a call of an
+    agent in `running`, or of any agent where that is none."""
+    return {
+        key: each
+        for key, each in calls.items()
+        if each.get("session") != session
+        or not each["at"] < ended
+        or (each.get("agent") and (running is None or each["agent"] in running))
+    }
 
 
 def _calls(

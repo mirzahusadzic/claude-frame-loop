@@ -233,6 +233,8 @@ const world = async ($: any, on: any, given: Given = {}) => {
   })
   on('session.root', () => ({ value: given.root?.() ?? ROOT }))
   on('session.id', () => ({ value: 's1' }))
+  on('agent.list', () => ({ value: [['runs', 'running'], ['waits', 'waiting'], ['done', 'completed'], ['broke', 'failed'], ['stopped', 'killed']]
+    .map(([id, status]) => ({ id, status })) as any }))
   if (given.left) { // what the host kept of them over the reload, until the band writes them again
     let kept: unknown = { shape: 'answers-1', value: given.left }
     on('state.get', { plugin: 'frame-loop', key: 'answers' }, () => ({ value: { value: kept, version: 1 } }))
@@ -2671,7 +2673,8 @@ test('a main turn that ended with no answer is told to our hooks at once, so wha
     return seen.spawned.slice(before).map(each => JSON.parse(each.input ?? '{}'))
   }
   expect(await told({ isAborted: true, reason: 'aborted' })).toEqual([
-    { hook_event_name: 'TurnStopped', session_id: 's1', cwd: ROOT, frame_loop_root: ROOT, frame_loop_ended: 1_700_000_001 },
+    { hook_event_name: 'TurnStopped', session_id: 's1', cwd: ROOT, frame_loop_root: ROOT, frame_loop_ended: 1_700_000_001,
+      frame_loop_running: ['runs', 'waits'] }, // an agent that runs on holds an OK by its own command
   ])
   expect((await told({ isAborted: false, reason: 'error' })).length).toBe(1)
   expect(await told({})).toEqual([]) // one that answered has a turn's end of its own

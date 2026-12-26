@@ -17,6 +17,7 @@ from frameloop import hooks, machine, watch
 
 STOPPED = "TurnStopped"  # the event the band makes of a main turn that raised no turn's end
 ENDED = "frame_loop_ended"  # when it ended
+RUNNING = "frame_loop_running"  # the agents that run on
 
 
 class StoppedTurnTests(unittest.TestCase):
@@ -73,6 +74,21 @@ class StoppedTurnTests(unittest.TestCase):
         self.begins(agent_id="a1")
         self.stops(ended)
         self.assertTrue(self.waits())
+
+    def test_a_command_an_agent_still_runs_stays_until_it_ends(self):
+        self.begins(agent_id="a1")
+        for more in ({RUNNING: ["a2", "a1"]}, {}):  # and where nobody says which agents run, none is let go
+            with self.subTest(**more):
+                self.stops(**more)
+                self.assertTrue(self.waits())
+        self.scene.hook("PostToolUse", tool_name="Bash", tool_use_id="c", tool_input={}, agent_id="a1")
+        self.assertFalse(self.waits())
+
+    def test_a_command_of_an_agent_stopped_with_the_turn_is_let_go(self):
+        self.begins("mine")
+        self.begins(agent_id="a1")
+        self.stops(**{RUNNING: ["a2"]})
+        self.assertFalse(self.waits())
 
     def test_the_word_of_it_come_late_lets_no_command_of_the_next_turn_go(self):
         self.begins("old")

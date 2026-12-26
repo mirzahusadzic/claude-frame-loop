@@ -37,6 +37,7 @@ running, beside = _Later("now"), _Later("beside")  # `now` is a snapshot's tree 
 
 BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
 ENDED = "frame_loop_ended"  # set by the band on a prompt and on watch.STOPPED: when the last turn ended, in seconds
+RUNNING = "frame_loop_running"  # set by the band on watch.STOPPED: the ids of the agents that run on
 ROOT = "frame_loop_root"  # set by the band on each event but one before a call: the folder the session works in now
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
 STOP_SECONDS = 540  # what holds and the reviews may take at a turn's end, inside the Stop hook's 600 seconds
@@ -203,7 +204,7 @@ def answer(event: dict) -> dict:
     if name == watch.STOPPED:  # the band's own word of a turn that raised no turn's end
         for each in [*others, *([project] if project else [])]:
             with contextlib.suppress(machine.Locked):  # the next message lets go what this could not
-                watch.stopped(machine.folder(each), session, _ended(event), away=each != project)
+                watch.stopped(machine.folder(each), session, _ended(event), _running(event), away=each != project)
         return {}
     elsewhere = [line for each in others for line in _elsewhere(each, event)]
     if handler is None or project is None:
@@ -2821,6 +2822,12 @@ def _ended(event: dict) -> float:
     """When the session's last turn ended, however it did, as the band says it; 0 where it says none."""
     given = event.get(ENDED)
     return given if type(given) in (int, float) else 0
+
+
+def _running(event: dict) -> Optional[list]:
+    """The agents that still run as a turn was stopped, as the band says it; none where it says nothing of them."""
+    given = event.get(RUNNING)
+    return given if isinstance(given, list) else None
 
 
 def _agent(event: dict) -> str:

@@ -734,12 +734,15 @@ let stoppedHere = false // the person's off stopped the check that runs: it has 
 const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
 const ENDED = 'frame_loop_ended' // as hooks.ENDED
 const ROOT = 'frame_loop_root' // as hooks.ROOT
+const RUNNING = 'frame_loop_running' // as hooks.RUNNING
 const STOPPED = 'TurnStopped' // as watch.STOPPED
 // A main turn that ended with no answer, as one the person stopped or ended by refusing a call, raises no turn's end hook.
-// Our own is told at once, so what that turn left out is let go and nothing of theirs waits for their next message.
+// Our own is told at once, so what that turn left out is let go and nothing of theirs waits for their next message; and
+// which agents run on, as one in the background does, since a command of theirs is out still.
 const stopTold = async ($: $, at: number) => {
   if (!(await here($))) return
-  const e = { hook_event_name: STOPPED, session_id: await $.session.id(), cwd: await $.session.root(), [ENDED]: at / 1000 }
+  const running = (await $.agent.list()).filter(a => !['completed', 'failed', 'killed'].includes(a.status)).map(a => a.id)
+  const e = { hook_event_name: STOPPED, session_id: await $.session.id(), cwd: await $.session.root(), [ENDED]: at / 1000, [RUNNING]: running }
   await hookOf($, await rooted($, e))
 }
 // An event as our own hooks get it, with the folder the session works in now: the host goes on naming the one it began
