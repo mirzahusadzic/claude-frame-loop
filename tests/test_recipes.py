@@ -51,13 +51,13 @@ class RecipesTests(unittest.TestCase):
 
     def test_one_whose_reviewer_is_not_served_says_which_and_gives_nobody(self):
         found = self.given([ASTRA])
-        self.assertEqual(found["release"]["needs"], "not available · the router does not offer Opus")
+        self.assertEqual(found["release"]["needs"], "not available · needs Opus from a model router")
         self.assertEqual(
             (found["release"]["said"], found["release"]["sets"]),
-            ("Pre-release · not available · the router does not offer Opus", []),
+            ("Pre-release · not available · needs Opus from a model router", []),
         )
         none = self.given([])["release"]
-        self.assertEqual(none["needs"], "not available · the router does not offer Astra, Opus")
+        self.assertEqual(none["needs"], "not available · needs Astra, Opus from a model router")
         self.assertEqual((found["everyday"]["needs"], found["infrastructure"]["needs"]), ("", ""))
         self.assertEqual({each["needs"] != "" for each in self.given([]).values()}, {True})
 
@@ -76,7 +76,7 @@ class RecipesTests(unittest.TestCase):
         _, said = scene.by_hand("reviewer")
         self.assertEqual((said["recipe"], [each["name"] for each in said["recipes"]]), ("recipes", list(words.RECIPES)))
         self.assertEqual(
-            said["recipes"][0]["needs"], "not available · the router does not offer Astra"
+            said["recipes"][0]["needs"], "not available · needs Astra from a model router"
         )  # no router is there
         self.assertFalse((scene.where / machine.REVIEWER).exists())
 

@@ -17,7 +17,7 @@ const RECIPES = [
   { name: 'plain', said: 'plain · one reviews all', needs: '', sets: [{ name: 'scope', model: ROUTED, effort: 'low' }] },
   { name: 'apart', said: 'set apart · one reviews, and another looks once at failures, with limits', needs: '',
     sets: [{ name: 'scope', model: 'opus', effort: 'medium' }, { name: 'failures', model: ROUTED, effort: 'low', once: true, reads: 16 }] },
-  { name: 'lacks', said: 'lacks · not available · the router does not offer Made-up', needs: 'not available · the router does not offer Made-up', sets: [] },
+  { name: 'lacks', said: 'lacks · not available · needs Made-up from a model router', needs: 'not available · needs Made-up from a model router', sets: [] },
 ]
 const answer = (more: object = {}): Ran => ({ exitCode: 0, stderr: '', stdout: JSON.stringify({
   said: 'frame-loop: reviewer · opus at medium', router: null, at: '{model} at {effort}', choices: [choice('opus', 'code sent to A'), choice(ROUTED, 'code sent to B')],
@@ -37,7 +37,7 @@ test('the recipes stand in columns, each by its name and what it does, and what 
   assert.deepEqual(drawn, [
     '    plain       one reviews all',
     '    set apart   one reviews, and another looks once at failures, with limits',
-    '    lacks       not available · the router does not offer Made-up',
+    '    lacks       not available · needs Made-up from a model router',
   ])
 })
 
@@ -90,7 +90,7 @@ test('what is written is no change any more, so a Save refused midway counts the
 
 test('a recipe whose reviewer is not there says why under the list, and leaves nothing to save', () => {
   const s = pressed(recipes(), { recipe: 'lacks' })
-  assert.deepEqual([at(s, 'refused')?.text, saved(s)], ['Lacks · not available · the router does not offer Made-up', undefined])
+  assert.deepEqual([at(s, 'refused')?.text, saved(s)], ['Lacks · not available · needs Made-up from a model router', undefined])
 })
 
 test('a short pane gives up its blank lines, then goes on by pages, and leaves neither a recipe nor a lens out', () => {

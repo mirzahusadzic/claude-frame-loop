@@ -401,7 +401,7 @@ Flash reviews every revision, with all lenses in one call · unassigned
 Pre-release · unassigned
 Astra reviews every revision; Opus reviews security and failures once per step · unassigned
 recipes · unassigned
-not available · the router does not offer {models} · unassigned
+not available · needs {models} from a model router · unassigned
 Reviews each change against the plan you approved · test_lens_ticks.LensTicksTests
 Looks for unauthorized access and exposed secrets or personal data · test_lens_ticks.LensTicksTests
 Looks for repeated work and unnecessary slow or paid calls · test_lens_ticks.LensTicksTests

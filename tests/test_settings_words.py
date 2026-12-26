@@ -63,7 +63,7 @@ class SettingsWordsTests(unittest.TestCase):
         for said in RECIPES:  # who has the rows is told by how often too, never the second reviewer alone
             self.assertRegex(said, r" · (Astra|Opus|Flash) reviews every revision[;,] ")
         lacks = words.recipe("release", ["Astra", "Opus"])
-        self.assertEqual(lacks[0], "Pre-release · not available · the router does not offer Astra, Opus")
+        self.assertEqual(lacks[0], "Pre-release · not available · needs Astra, Opus from a model router")
 
 
 if __name__ == "__main__":

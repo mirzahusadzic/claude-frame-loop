@@ -652,7 +652,7 @@ Flash reviews every revision, with all lenses in one call
 Pre-release
 Astra reviews every revision; Opus reviews security and failures once per step
 recipes
-not available · the router does not offer {models}
+not available · needs {models} from a model router
 ````
 
 ### Names: what each lens looks for
