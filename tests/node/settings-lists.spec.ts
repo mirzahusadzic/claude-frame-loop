@@ -8,7 +8,7 @@ import { LABELS } from '../../hooks/band/labels'
 import { listed, picked, pressed, saves, settingsOf, settingsRows, settingsScreen } from '../../hooks/band/settings'
 import type { Line } from '../../hooks/band/settings'
 import type { Offer } from '../../types'
-import { on, rowAt, values } from './pane'
+import { on, rowAt, rowsShown, values } from './pane'
 
 const OWN = 'code to Anthropic · on your Claude sign-in'
 const MADE = 'code to made-up · billed to your router’s account'
@@ -41,7 +41,8 @@ const list = (s: Offer, width = 100, rows = 60) => {
   return lines.slice(lines.findIndex(l => l.key === s.list) + 1, -1).filter(l => l.text.trim())
 }
 const height = (lines: Line[], width: number) =>
-  lines.flatMap(l => l.text.split('\n')).reduce((n, x) => n + Math.max(1, Math.ceil(x.length / (width - 1))), 0)
+  lines.reduce((n, l) => n + rowsShown(l, width).length, 0)
+const drawn = (s: Offer) => list(s).flatMap(l => rowsShown(l, 100))
 
 test('each list opens under its own row, with the rows after it out of the way', () => {
   const s = failures()
@@ -59,8 +60,8 @@ test('each list opens under its own row, with the rows after it out of the way',
 test('a list says what is picked in words and by a mark, and its row says it closed', () => {
   const s = failures()
   assert.equal(settingsScreen(s, 100, 60).lines.find(l => l.key === 'model')?.text, `reviewer   made-up/model-1 ${LABELS.unfolds}`)
-  assert.deepEqual(list(pressed(s, { list: 'effort' })).map(l => l.text), [`  ${LABELS.cursor} left to the model`, '    low', '    medium'])
-  assert.deepEqual(list(pressed(s, { list: 'often' })).map(l => l.text), [`  ${LABELS.cursor} every revision`, '    once per step'])
+  assert.deepEqual(drawn(pressed(s, { list: 'effort' })), [`      ${LABELS.cursor} left to the model`, '        low', '        medium'])
+  assert.deepEqual(drawn(pressed(s, { list: 'often' })), [`      ${LABELS.cursor} every revision`, '        once per step'])
 })
 
 test('a pick closes its list and is on screen alone, and so does the row pressed again, with nothing picked', () => {
@@ -89,8 +90,8 @@ test('the list of models has a row for each, none left out, under who gets the c
 })
 
 test('a lens may go with the rows, which heads its list', () => {
-  const [head, first] = list(pressed(picked(opened(), { of: 'security' }), { list: 'model' }))
-  assert.deepEqual([head?.text, first?.text], ['no call of its own', `  ${LABELS.cursor} as Scope`])
+  const [head, first] = drawn(pressed(picked(opened(), { of: 'security' }), { list: 'model' }))
+  assert.deepEqual([head, first], ['      no call of its own', `      ${LABELS.cursor} as Scope`])
 })
 
 test('the limits are one row, whose list has each limit under what it is of, and closes at a pick as every list does', () => {

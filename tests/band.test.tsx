@@ -1324,13 +1324,18 @@ test('/frame-loop tells a standing fault of several lines a line a row, never ru
 })
 
 // The settings pane as drawn: its tree, each button of it by its key, its text, and its lines in their order but the
-// blank ones, a button and the bar of tabs by its key and any other by its words.
+// blank ones, a button and the bar of tabs by its key and any other by its words, each read out of the box that sets it
+// in; and how far in each stands.
 const settingsPane = async ($: any, props: Record<string, unknown> = {}) => {
   const ui = await $.ui.mount({ ...PANE, props: { ...PANE.props, ...props }, requestId: 'settings', surface: 'terminal' })
   const drawn = async () => {
     const tree = await ui.drawn()
-    const parts = Object.fromEntries((tree.children ?? []).filter(Boolean).map((child: any) => [child.key ?? child.props?.key ?? child.type, child]))
-    return { tree, parts, text: flat(tree), lines: (tree.children ?? []).filter(Boolean).map((child: any) => child.key ?? child.props?.key ?? flat(child)).filter((line: string) => line.trim()) }
+    const boxes = (tree.children ?? []).filter(Boolean)
+    const each = boxes.map((box: any) => ((box.key ?? box.props?.key ?? '').startsWith('in-') ? box.children.find(Boolean) : box))
+    const named = (child: any) => child.key ?? child.props?.key
+    const parts = Object.fromEntries(each.map((child: any) => [named(child) ?? child.type, child]))
+    const indents = Object.fromEntries(each.map((child: any, n: number) => [named(child) ?? flat(child), boxes[n].props?.paddingLeft ?? 0]))
+    return { tree, parts, indents, text: flat(tree), lines: each.map((child: any) => (child.type === 'Text' ? undefined : named(child)) ?? flat(child)).filter((line: string) => line.trim()) }
   }
   return { ui, drawn }
 }
@@ -1393,8 +1398,9 @@ test('a list opens under its row with the keys on what is picked, and closes wit
   await clock.settle()
   const open = await drawn()
   expect(open.lines).toEqual(['model', CHOICES[0]?.costs, 'model-opus', 'model-session', CHOICES[2]?.costs, 'model-openrouter/made-up/large', KEYS]) // no Save under it
-  expect([open.parts['model-opus'], open.parts['model-session']].map(flat)).toEqual([`  ${LABELS.cursor} opus`, '    this session’s own model'])
-  expect((open.tree.children ?? []).some((child: any) => child?.type === 'Select')).toBe(false) // the host's own takes every key
+  expect([open.parts['model-opus'], open.parts['model-session']].map(flat)).toEqual([`${LABELS.cursor} opus`, '  this session’s own model'])
+  expect([open.indents.model, open.indents['model-opus'], open.indents[KEYS]]).toEqual([4, 6, 0]) // in from its row
+  expect(JSON.stringify(open.tree).includes('Select')).toBe(false) // the host's own takes every key
   expect(seen.focused.at(-1)).toMatchObject({ requestId: 'settings', element: 'model-opus' })
   await ui.press({ key: 'model' }) // pressed again it closes with nothing picked
   await clock.settle()

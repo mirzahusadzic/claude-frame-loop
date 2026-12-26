@@ -1269,11 +1269,13 @@ export const register: Register = on => {
     settingsDrawn++
     return (
       <Box flexDirection="column" paddingLeft={1}>
-        {sc.lines.map(({ key, text, tone, to, tabs }) => tabs
+        {sc.lines.map(({ key, text, indent, tone, to, tabs }) => tabs
           ? barOf({ Box, Button, Text }, key, tabs.map(t => ({ ...t, key: `tab-${t.name}`, press: press({ of: t.name }) })), e.props.isFocused)
-          : to
-          ? <Button key={key} plain={key !== 'save' || undefined} autoFocus={key === sc.first || undefined} onPress={press(to)}>{text}</Button>
-          : <Text key={key} dimColor={tone === 'dim'} color={tone === 'warning' ? 'warning' : undefined} wrap="wrap">{text}</Text>)}
+          : <Box key={`in-${key}`} paddingLeft={indent}>
+            {to
+              ? <Button key={key} plain={key !== 'save' || undefined} autoFocus={key === sc.first || undefined} onPress={press(to)}>{text}</Button>
+              : <Text key={key} dimColor={tone === 'dim'} color={tone === 'warning' ? 'warning' : undefined} wrap="wrap">{text}</Text>}
+          </Box>)}
       </Box>
     )
   })

@@ -7,6 +7,7 @@ import type { Ran } from '../../hooks/band/frameloop'
 import { LABELS } from '../../hooks/band/labels'
 import { picked, pressed, refusedOf, savedOf, saves, settingsOf, settingsRows, settingsScreen } from '../../hooks/band/settings'
 import type { Offer } from '../../types'
+import { rowsShown } from './pane'
 
 const ROUTED = 'openrouter/made-up/large'
 const AS_SCOPE = 'as Scope'
@@ -28,10 +29,11 @@ const opened = (more: object = {}) => settingsOf(answer(more))!
 const recipes = (s = opened()) => pressed(s, { of: 'recipes' })
 const lines = (s: Offer, width = 100, rows = 60) => settingsScreen(s, width, rows).lines
 const at = (s: Offer, key: string, width = 100, rows = 60) => lines(s, width, rows).find(l => l.key === key)
+const drawnAt = (s: Offer, key: string, width = 100) => rowsShown(at(s, key, width)!, width)
 const saved = (s: Offer) => at(s, 'save')?.text
 
 test('the recipes stand in columns, each by its name and what it does, and what one lacks', () => {
-  const drawn = lines(recipes()).filter(l => l.key.startsWith('recipe-')).map(l => l.text)
+  const drawn = lines(recipes()).filter(l => l.key.startsWith('recipe-')).flatMap(l => rowsShown(l, 100))
   assert.deepEqual(drawn, [
     '    plain       one reviews all',
     '    set apart   one reviews, and another looks once at failures, with limits',
@@ -40,14 +42,14 @@ test('the recipes stand in columns, each by its name and what it does, and what 
 })
 
 test('what a recipe does goes on under itself in a narrow pane, never under the names', () => {
-  const said = at(recipes(), 'recipe-apart', 44)!.text.split('\n')
+  const said = drawnAt(recipes(), 'recipe-apart', 44)
   assert.ok(said.length > 1 && said.every(x => x.length < 44), said.join('\n'))
   assert.ok(said.slice(1).every(x => /^ {16}\S/.test(x)), said.join('\n'))
 })
 
 test('under the recipes stands who reviews each lens, in the same columns', () => {
   const s = recipes()
-  assert.deepEqual(['scope', 'security', 'failures'].map(name => at(s, `who-${name}`)?.text), [
+  assert.deepEqual(['scope', 'security', 'failures'].flatMap(name => drawnAt(s, `who-${name}`)), [
     '    Scope       opus at medium', '    Security    as Scope', '    Failures    as Scope',
   ])
   const keys = lines(s).map(l => l.key)
@@ -58,12 +60,12 @@ test('under the recipes stands who reviews each lens, in the same columns', () =
 
 test('a recipe filled in shows beside each lens who would review it, until Save', () => {
   const s = pressed(recipes(), { recipe: 'apart' })
-  assert.equal(at(s, 'who-scope')?.text, '    Scope       opus at medium') // as it was
-  assert.equal(at(s, 'who-failures')?.text, `    Failures    as Scope → ${ROUTED} at low · once per step · at most 16`)
-  const narrow = at(s, 'who-failures', 44)!.text.split('\n')
+  assert.deepEqual(drawnAt(s, 'who-scope'), ['    Scope       opus at medium']) // as it was
+  assert.deepEqual(drawnAt(s, 'who-failures'), [`    Failures    as Scope → ${ROUTED} at low · once per step · at most 16`])
+  const narrow = drawnAt(s, 'who-failures', 44)
   assert.ok(narrow.length > 1 && narrow.slice(1).every(x => /^ {16}\S/.test(x)), narrow.join('\n'))
   const mine = pressed(pressed(s, { of: 'security' }), { model: 'opus' })
-  assert.equal(at(recipes(mine), 'who-security')?.text, '    Security    as Scope → opus') // a pick of their own too
+  assert.deepEqual(drawnAt(recipes(mine), 'who-security'), ['    Security    as Scope → opus']) // a pick of their own too
 })
 
 test('Save is there only once something changed, in every tab, and says how much', () => {

@@ -827,6 +827,8 @@ These keep [the picker and its keys](docs/proposing.md#the-picker) and [a change
 
 - **The settings pane** is a pane of its own beside the picker's, by `/frame-loop settings` and the person's hand alone (`band.tsx`'s `settingsOpen`). Pure functions hold it (`settings.ts`), and its title says it is for this project alone.
 - **A tab for each lens** and one for the recipes, each on its digit, drawn as the picker's groups are (`settings.barOf`, `band.tsx`'s `barOf`). The bar stands first in every state, however short the pane, since a digit acts only while its Button is drawn, and a lens with a reviewer of its own bears a mark.
+- **One column.** Whatever a tab holds starts where the names of the recipes start (`settings.COLUMN`), and an open list
+  two cells further in. The tabs and the last line alone stand further out.
 - **Nothing before Save.** Opening it asks the verb `reviewer` with no words, and a pick changes the pane alone. Only Save gives the verb an answer, once for each lens changed, and it is drawn only while something is, with how much (`settings.saves`).
 - **Saved where it was opened.** The pane keeps the project it was opened in (`Offer`'s `place`), and Save writes there though the session has moved to another since. The transcript then names that project (`band.tsx`'s `inProject`).
 - **Every list its own,** a Button a row, opened under the row it belongs to (`settings.rowsOf`), since the host's own takes every key while the ring is on it and shows about nine rows at any height. While one is open nothing stands under it but the keys.
