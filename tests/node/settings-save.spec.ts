@@ -91,13 +91,26 @@ test('a recipe whose reviewer is not there says why under the list, and leaves n
   assert.deepEqual([at(s, 'refused')?.text, saved(s)], ['lacks · no Made-up at the router', undefined])
 })
 
-test('a short pane gives up its blank lines, then who reviews each lens, then pages the recipes, and keeps Save', () => {
+test('a short pane gives up its blank lines, then goes on by pages, and leaves neither a recipe nor a lens out', () => {
   const s = pressed(recipes(), { recipe: 'apart' })
   const keys = (rows: number) => lines(s, 100, rows).map(l => l.key)
   assert.ok(keys(60).some(key => key.startsWith('blank-')))
   assert.ok(!keys(9).some(key => key.startsWith('blank-')) && keys(9).includes('who-scope'))
-  assert.ok(!keys(8).some(key => key.startsWith('who-')) && keys(8).includes('recipe-lacks'))
-  assert.ok(keys(5).includes('more') && keys(5).includes('recipe-apart')) // the page of the one filled in
+  assert.ok(keys(8).includes('more') && keys(8).includes('recipe-apart') && keys(5).includes('recipe-apart')) // the page of the one filled in
+  for (const [width, rows] of [[100, 8], [100, 5], [60, 9], [44, 11]] as const) {
+    const seen: string[] = []
+    for (let at: Offer = pressed(s, { page: 0 }), k = 0; k < 12; k++) {
+      const { lines: drawn, first } = settingsScreen(at, width, rows)
+      const page = drawn.map(l => l.key).filter(key => /^(recipe|who)-/.test(key))
+      const more = drawn.find(l => l.key === 'more')!
+      assert.ok(page.length && drawn.some(l => l.key === first && l.to), `${width}x${rows}`) // the keys on a line that can be pressed
+      assert.equal(more.text.includes(`${LABELS.above} ${seen.length} more`), seen.length > 0)
+      seen.push(...page)
+      if (!more.text.includes(LABELS.below)) break
+      at = pressed(at, more.to!)
+    }
+    assert.deepEqual(seen, ['recipe-plain', 'recipe-apart', 'recipe-lacks', 'who-scope', 'who-security', 'who-failures'], `${width}x${rows}`)
+  }
   for (const rows of [60, 9, 8, 5]) assert.deepEqual([keys(rows)[0], ...keys(rows).filter(key => !key.startsWith('blank-')).slice(-2)], ['tabs', 'save', 'keys'])
   assert.ok(!lines(s, 60, settingsRows(s, 60)).some(l => l.key === 'more'))
 })

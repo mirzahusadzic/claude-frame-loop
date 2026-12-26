@@ -617,7 +617,7 @@ These keep [the recipes](docs/setup.md#recipes): arrangements of who reviews tha
 
 - **By family.** `recipes.RECIPES` names a model of the router's by its family, and the newest the router serves is taken (`recipes.offered`), so no recipe names a model that is gone.
 - **Where one is not served,** the recipe says which and gives nothing to fill in, so none is taken in part.
-- **On screen alone.** `settings.ts` fills in each check a recipe says, gives every other lens back to Scope's reviewer, and leaves the writing to Save. Under the recipes stands who reviews each lens, and beside that who would (`settings.whoOf`).
+- **On screen alone.** `settings.ts` fills in each check a recipe says, gives every other lens back to Scope's reviewer, and leaves the writing to Save. Under the recipes stands who reviews each lens, and beside that who would (`settings.whoOf`), on the same pages where the pane is short.
 
 #### What a turn's end tells of the lenses
 
