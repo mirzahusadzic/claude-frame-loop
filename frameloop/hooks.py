@@ -255,8 +255,8 @@ def _elsewhere(project: Path, event: dict) -> list[str]:
             _running(event),
             away=True,
         )
-    except machine.Locked:
-        return [words.elsewhere(str(project), words.locked(_tool(event)))]
+    except machine.Locked as error:
+        return [words.elsewhere(str(project), _unwatched(event, error))]
     return [words.elsewhere(str(project), line) for line in _watch_lines(project, looked.changes)]
 
 
@@ -315,6 +315,7 @@ def _told_too(out: dict, name: str, lines: list[str]) -> dict:
     where the event can tell it anything."""
     if not lines:
         return out
+    lines = list(dict.fromkeys(lines))  # a lock not had is met as an event begins and as it ends, and told once
     text = "\n".join(lines)
     shown = "\n".join(_persons(lines))
     said = {**out, **({"systemMessage": "\n".join(filter(None, [out.get("systemMessage"), shown]))} if shown else {})}
@@ -339,9 +340,13 @@ def _look(where: Path, project: Path, event: dict) -> tuple[Optional[watch.Looke
             _ended(event),
             _running(event),
         )
-    except machine.Locked:
-        return None, [words.locked(_tool(event))]
+    except machine.Locked as error:
+        return None, [_unwatched(event, error)]
     return looked, _watch_lines(project, looked.changes)
+
+
+def _unwatched(event: dict, error: machine.Locked) -> str:
+    return words.locked(_tool(event), not isinstance(error, machine.Unopened))
 
 
 def _watch_lines(project: Path, changes: list) -> list[str]:
@@ -1179,7 +1184,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
             return stopped or any(len(check) > 2 and check[2] == hold.STOPPED for check in done_checks)
 
         def text_of(late: list[str]) -> str:  # the person's block, and the way on where the turn is held open
-            extra = _persons([*lines, *late])
+            extra = _persons(list(dict.fromkeys([*lines, *late])))  # a lock not had, met twice, is told once
             if heading is not None:  # in a plan, what else it tells stands under the block, or under its head alone
                 return words.alerted(person or (heading if extra else ""), extra)
             return "\n".join(filter(None, [said if person is None else person, *extra]))
@@ -1196,7 +1201,7 @@ def _stop(event: dict, project: Path, release=lambda: None, owe: bool = False) -
                 "event": "turn",
                 "session": session,
                 "tree": now,
-                "said": "\n".join(filter(None, [said, *lines, *late])),
+                "said": "\n".join(filter(None, dict.fromkeys([said, *lines, *late]))),
                 **({"aside": aside} if aside else {}),
                 **({"standing": standing} if standing else {}),
                 **({"owed": kept} if kept else {}),
@@ -1329,9 +1334,10 @@ def _close(where: Path, project: Path, event: dict, row) -> tuple[Optional[watch
         if machine.LAST in late:
             late.remove(machine.LAST)
             _unknown_lasts(project, where, closed.trust if closed else watch.trust(where, take=False))
-    except machine.Locked:
-        machine.log(where, row([words.locked(_tool(event))]))
-        return None, [words.locked(_tool(event))]
+    except machine.Locked as error:
+        said = [_unwatched(event, error)]
+        machine.log(where, row(said))
+        return None, said
     return closed, late
 
 

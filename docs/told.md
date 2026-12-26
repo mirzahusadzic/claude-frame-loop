@@ -369,7 +369,7 @@ after frame-loop's last look
 before Claude's {tool} call
 during Claude's {tool} call
 frame-loop: {path} · {said}
-frame-loop: {tool} call · not watched · lock held
+frame-loop: {tool} call · not watched · {why}
 ````
 
 ### Where a hook fails

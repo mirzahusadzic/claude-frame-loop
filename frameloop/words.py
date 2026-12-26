@@ -593,7 +593,7 @@ ELSEWHERE = "frame-loop: {path} · {said}"
 INSIDE += (ELSEWHERE, SAID, DATA, *WHO.values(), *FOUND.values())  # the lists' words: pieces, never a line
 
 # Where the watch's lock cannot be had in time: the event is not watched, and says so.
-LOCKED = "frame-loop: {tool} call · not watched · lock held"
+LOCKED = "frame-loop: {tool} call · not watched · {why}"  # a name of HAND_WHY
 FAULTS += (FOREIGN, HAND_IN_CALL, HAND_LATER, WATCHED_FRAME)
 FAULTS += (WATCHED_PROPOSAL,)
 FAULTS += (WATCH_CHANGED, WATCH_LOST, LOCKED)
@@ -1717,8 +1717,10 @@ def elsewhere(path: str, said: str) -> str:
     return ELSEWHERE.format(path=inert(path), said=said.removeprefix(FAULT.split("{")[0]))
 
 
-def locked(tool: str) -> str:
-    return LOCKED.format(tool=inert(tool) or "hook")  # an event of no call names none, as a turn's end
+def locked(tool: str, opened: bool = True) -> str:
+    """An event the watch could not take: its lock held by another, or a file that cannot be opened at all."""
+    why = HAND_WHY["lock" if opened else "unopened"]
+    return LOCKED.format(tool=inert(tool) or "hook", why=why)  # an event of no call names none, as a turn's end
 
 
 def failed(what: str, thing: str = "hook") -> str:

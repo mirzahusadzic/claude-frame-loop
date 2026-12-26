@@ -27,6 +27,18 @@ class LineTests(unittest.TestCase):
         self.assertNotIn(words.STILL, told)
 
 
+class LockTests(unittest.TestCase):
+    @unittest.skipIf(host.WINDOWS, "a link stands for a lock nobody can open")
+    def test_a_lock_nobody_can_open_is_named_and_told_once_an_event(self):
+        scene = shop(Scene(self))
+        lock = scene.where / machine.LOCK
+        lock.unlink(missing_ok=True)
+        lock.symlink_to(scene.where / "elsewhere")
+        said = "hook call · not watched · watch.lock cannot be opened for writing"
+        for told in (scene.hook("UserPromptSubmit", prompt="Next."), scene.hook("Stop")):
+            self.assertEqual(told["systemMessage"].count(said), 1, told)
+
+
 class FileTests(unittest.TestCase):
     def test_a_file_that_cannot_be_written_is_named_by_itself(self):
         scene = shop(Scene(self))
