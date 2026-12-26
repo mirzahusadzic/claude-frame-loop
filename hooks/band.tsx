@@ -10,7 +10,7 @@ import { changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerL
 import type { Effect, Event } from './band/picker'
 import { across, listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
 import type { Line as SettingsLine, Press } from './band/settings'
-import { closingOf, fit, heightOf, helpLines, keyText, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
+import { closingOf, fit, heightOf, helpLines, helpNext, keyText, MAX_WIDTH, pageTo, paneScreen, screen, shown, stopsOf } from './band/view'
 import type { Screen, ScreenLine, Seg } from './band/view'
 import { answeredBy, keyOf, untilWritten, verbOf, without } from './band/waits'
 import type { Answer, Lens, Open, Picker, Place, Seat } from '../types'
@@ -497,13 +497,16 @@ const checked = async ($: $) => {
 // One event through the picker and its effects in order; answers what an effect has for the session to be told. Then
 // the pane follows the picker: open while it holds a proposal, closed else. `of`, the project whose picker it is for,
 // where what was begun there ends now, as the session may have left it meanwhile; else the one in hand.
+// How many pages the pane as it was last drawn breaks the list of keys into.
+const helpPages = (o: Open | null) => (o?.help && room.rows ? paneScreen(o, room.width, room.rows, project, '', false, true).pages ?? 1 : 1)
 const dispatch = async ($: $, event: Event, of?: Place): Promise<string[]> => {
   const at = draws
   if (pressesOk(event, (await read($, picker)).open) && (await $.clock.now()) - overAt < SEEN_MS) return []
   let effects: Effect[] = []
   let mine = of
+  const given = event.type === 'help' ? { ...event, pages: helpPages((await read($, picker)).open) } : event
   await update($, picker, s => {
-    const next = stepOf(s, event, of)
+    const next = stepOf(s, given, of)
     effects = next.effects
     mine = of ?? s.at
     return next.state
@@ -1325,7 +1328,7 @@ export const register: Register = on => {
       ? [
           ...helpLines(sc).map((line, i) => <Text key={`h${i}`} dimColor>{line}</Text>),
           <Box key="help-close" flexWrap="wrap" paddingLeft={1}>
-            <Button key="key-h" plain dimColor hotkey="h" onPress={send({ type: 'help' })}>{LABELS.keys.close}</Button>
+            <Button key="key-h" plain dimColor hotkey="h" onPress={send({ type: 'help' })}>{helpNext(sc)}</Button>
             <Text key="dot" dimColor>{' · '}</Text>
             {keyDrawn(Text, LABELS.keys.esc, LABELS.keys.close)}
           </Box>,

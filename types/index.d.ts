@@ -89,6 +89,7 @@ export type Open = {
   changed: string
   details: string
   help: boolean
+  helpAt?: number // the page of that list shown, from 0, where the pane is too short for it all
   aside: boolean
   writing: boolean
   failed: string

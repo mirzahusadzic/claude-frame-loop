@@ -37,7 +37,7 @@ export type Event =
   | { type: 'turned' } // a main turn ended
   | { type: 'group'; to: Group } // a tab's digit: the group shown, the cursor on its first row to answer, else its first
   | { type: 'details' }
-  | { type: 'help' }
+  | { type: 'help'; pages?: number } // how many pages the pane as it stands breaks the list of keys into
   | { type: 'approve' } // o, or enter on OK
   | { type: 'no' } // n: no to the row under the cursor
   | { type: 'tick' } // space, or enter: the lens under the cursor ticked, or no more
@@ -332,8 +332,10 @@ export const step = (s: Picker, e: Event): Step => {
     }
     case 'details': // a row's details
       return stops.includes(o.cursor) && o.cursor !== 'ok' ? set({ details: o.details === o.cursor ? '' : o.cursor }, ring) : same_
-    case 'help':
-      return set({ help: !o.help }, ring)
+    case 'help': { // in a short pane h turns to the next page of it, and closes it after the last
+      const next = o.help ? (o.helpAt ?? 0) + 1 : 0
+      return set(o.help && next < (e.pages ?? 1) ? { helpAt: next } : { help: !o.help, helpAt: 0 }, ring)
+    }
     case 'tick': { // the last one ticked stays, as a plan with none would read as one with nothing to look for
       const lens = groupOf(o) === 'lenses' ? row?.lens : undefined
       const lenses = (o.lenses ?? []).map(l => (l.name === lens ? { ...l, on: !l.on } : l))

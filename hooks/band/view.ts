@@ -498,7 +498,7 @@ const tight = (sc: Screen): Screen =>
 // keeps wholly in view; `focused` whether the pane holds the keyboard; `width` the picker's. An `input` line is part of
 // that stop's block, and the host draws its one text field there.
 export type Screen = {
-  lines: ScreenLine[]; foot: Foot; help: string[]; stops: string[]; head: number; cursor: string; focused: boolean; width: number
+  lines: ScreenLine[]; foot: Foot; help: string[]; pages?: number; helpMore?: true; stops: string[]; head: number; cursor: string; focused: boolean; width: number
 }
 
 // The screen of the open proposal, at most MAX_WIDTH cells wide, in the folder `project`; `alert` a failure the person
@@ -659,10 +659,26 @@ export const screen = (o: Open, width: number, project: string, alert = '', draf
 }
 // The help list, each line wrapped to the pane with every line beginning under the list's first word.
 export const helpLines = (sc: Screen): string[] => sc.help.flatMap(line => wrap(line, sc.width - 1).map(piece => ` ${piece}`))
-// The close line under the help list: h is the host's Button, esc the host's own close.
-const helpClose = () => ` ${keyText(LABELS.keys.help, LABELS.keys.close)} · ${keyText(LABELS.keys.esc, LABELS.keys.close)}`
+// The close line under the help list: h is the host's Button, esc the host's own close. On a page with another after it
+// h turns to that one.
+export const helpNext = (sc: Screen): string => (sc.helpMore ? LABELS.more : LABELS.keys.close)
+const helpClose = (sc: Screen) => ` ${keyText(LABELS.keys.help, helpNext(sc))} · ${keyText(LABELS.keys.esc, LABELS.keys.close)}`
+// The help list in a pane too short for it all: the page shown, each key's lines kept together, and how many there are.
+const helpPaged = (sc: Screen, rows: number, at: number): Screen => {
+  const room = rows - headRows(sc) - 1
+  const pages: string[][] = [[]]
+  let used = 0
+  for (const each of sc.help) {
+    const takes = helpLines({ ...sc, help: [each] }).length
+    if (used && used + takes > room) (pages.push([]), used = 0)
+    pages.at(-1)!.push(each)
+    used += takes
+  }
+  const page = Math.min(at, pages.length - 1)
+  return { ...sc, help: pages[page]!, pages: pages.length, ...(page < pages.length - 1 ? { helpMore: true as const } : {}) }
+}
 // The last lines as the pane draws them: the help list and its close line, or the keys that apply now.
-export const footLines = (sc: Screen): string[] => (sc.help.length ? [...helpLines(sc), helpClose()] : [` ${footerText(sc.foot)}`])
+export const footLines = (sc: Screen): string[] => (sc.help.length ? [...helpLines(sc), helpClose(sc)] : [` ${footerText(sc.foot)}`])
 // The last line in the pieces the pane lays out a cell in, each going whole to the next row where the row has no room
 // for it: its lead, then each key with the middle dot after it but the last.
 export const footPieces = ({ foot: f }: Pick<Screen, 'foot'>): string[] => [
@@ -726,6 +742,7 @@ export const heightOf = (sc: Screen) => sc.lines.length - sc.head + headRows(sc)
 export const paneScreen = (o: Open, width: number, rows: number, project: string, alert = '', drafted = false, focused = false, onNext = false): Screen => {
   const sc = screen(o, width, project, alert, drafted, focused, false, onNext)
   if (heightOf(sc) <= rows) return sc
+  if (sc.help.length && headRows(sc) + footRows(sc) > rows) return helpPaged(sc, rows, o.helpAt ?? 0)
   return heightOf(tight(sc)) <= rows ? tight(sc) : tight(screen(o, width, project, alert, drafted, focused, true, onNext))
 }
 

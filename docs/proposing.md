@@ -247,7 +247,7 @@ The keys, while the pane holds the keyboard:
 | `d` | Shows the row's details: a piece's parts, a check's command, or how a lens's reviewer is asked. |
 | `tab`, shift+tab, the arrows | Move between the group's rows and OK, round again at either end. |
 | `pgup`, `pgdn` | Move a page. |
-| `h` | Lists the keys. |
+| `h` | Lists the keys, a page at a time in a short pane. |
 | `esc` | Closes a typed line, the help or a row's details first; from the list, closes the picker for now with nothing approved, and `/frame-loop` reopens it as you left it. |
 
 #### What a review looks for

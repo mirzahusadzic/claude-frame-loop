@@ -902,6 +902,7 @@ What the picker does with each key the pane hears, and when OK builds.
 - **A reviewer asked once a step** says so under its lens, with who gets the code, and its limits and who pays stand under `d`. One that also sees every version for another lens says that there too (`view.laterOf`).
 - **A plan taken on** that has such a reviewer ticked asks one question more, as nobody here knows what looks it had elsewhere. A no leaves those lenses out and builds the plan (`e0` in `view.rowsOf`, `frameloop.ticksOf`).
 - **The ticks are the person's,** so they stay on screen whatever plan takes the open one's place (`picker.ticksKept`).
+- **The list of keys** (`h`) is broken into pages where the pane is too short for it, as inline, each with its last line: h turns the page, then closes it (`view.helpPaged`, `Open.helpAt`).
 - **An early OK** builds nothing while rows are still to answer, and OK says from the start how many are left, dim until none is (`LABELS.okLeft`).
 - **Its keys in every state.** The band's `ui.key` hook takes each of the picker's keys while the pane holds them and no change line is open (`picker.paneKey`). So one pressed while no Button draws it never hands the keys to the host's prompt.
 - **An OK not meant** builds nothing: an o within `TYPING_MS` of another letter, as in a word begun by mistake, and any OK within `SEEN_MS` of a plan drawn in another's place, as one meant for that other.
