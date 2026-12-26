@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, countedOf, digestsOf, waitFor, waitsOf, droppedOf, letBe, lockedOf, lostOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, countedOf, digestsOf, waitFor, waitsOf, droppedOf, letBe, lockedOf, lostOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
 import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
@@ -551,7 +551,7 @@ const carry = async ($: $, fx: Effect, drawnAt: number, mine: Place): Promise<st
     const s = await read($, picker) // carries the picker as it then stands, after the person's words, where it holds
     const told = held(s).length || s.told.length ? pickerTold(s) : [] // or tells something: else the sentence says it
     if (told.length) await dispatch($, { type: 'told' })
-    if (entered(await $.prompt.submit({ text: [fx.text, ...told].join('\n') }))) await taken($) // its hook takes the switch
+    if (entered(await $.prompt.submit(sentNow([fx.text, ...told].join('\n'))))) await taken($) // its hook takes the switch
   }
   if (fx.kind === 'decline') {
     if (fx.unfiltered) await handed($, 'filters', 'off', undefined, mine)
@@ -704,7 +704,7 @@ const sendChange = async ($: $, typed: string) => {
   const now = pickerTold(await read($, picker))
   if (now.length) await dispatch($, { type: 'told' })
   pendingChange = { text: typed, told: [...told, ...now] } // taken by the classic prompt event of this text, once
-  const done = await $.prompt.submit({ text: typed, asUser: true }).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
+  const done = await $.prompt.submit(sentNow(typed, true)).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
   if ('drop' in done) {
     pendingChange = null // it never entered: nothing to tell
     await dispatch($, { type: 'reopen' }, at)
@@ -720,7 +720,7 @@ const sendDeclined = async ($: $, text: string, of: Place) => {
   const now = pickerTold(await read($, picker))
   if (now.length) await dispatch($, { type: 'told' })
   pendingChange = { text, told: [...told, ...now] } // taken by the classic prompt event of this text, once
-  const done = await $.prompt.submit({ text, asUser: true }).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
+  const done = await $.prompt.submit(sentNow(text, true)).catch(() => ({ drop: faultLine('picker', LABELS.cannotRun) }))
   if ('drop' in done) {
     pendingChange = null
     await dispatch($, { type: 'reopen' }, of)

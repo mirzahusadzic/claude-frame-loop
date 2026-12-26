@@ -228,6 +228,11 @@ export const saidOf = (ran: Ran, verb: string): string => {
   return typeof said === 'string' && said.trim() ? said : faultLine(verb, `${LABELS.cannotRun} · ${unnamed(failure(ran))}`)
 }
 
+// What the person did in the picker, as it goes to the session: into the turn that runs, at its next step, or as a turn
+// of its own where none does. Left to wait for the turn's end it stood queued under the prompt all through a long one,
+// though the approval counted already. Their own words are read bare, as if typed.
+export const sentNow = (text: string, own = false) => ({ text, wait: false, ...(own ? { asUser: true as const } : {}) })
+
 // The person's request as the band gathers it, a line for each message of theirs since the last plan finished. A
 // message of more than PASTE_LINES lines is a paste, kept as one line: its first, and how many lines it held. The
 // request sent is its newest whole messages, REQUEST_LINES or REQUEST_BYTES at most with how many earlier lines were

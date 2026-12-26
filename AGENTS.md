@@ -321,6 +321,7 @@ These keep [after OK](docs/proposing.md#n5), and [a changed proposal](docs/propo
 - **The ticks and the sets.** `approved.json` keeps the holds as ticked, with their `piece` and labels (`approval.parse`), and each place's rows and holds as a set (`approval.set_of`). A ticked hold gone from its file still runs.
 - **Against the set.** A member gone or come opens its own plan alone (`proposal.adrift`), a row gone being of the plan a kept proposal shows it ticked in (`proposal._laid_in`), and of every plan where none does. One come whose tick stands is no drift where the set holds nothing of its plan (`claims.drift`), and an older version of a row they replaced keeps its tick and is told, by the order of their ticks (`proposal.outdated`).
 - **Its sentence** is `words.plan_approved`, in the person's voice, counting the finished plans it retired; each piece's handle goes to the session alone.
+- **Sent at once.** An approval, a change and a no enter the turn that runs, at its next step (`frameloop.sentNow`). Left to wait for that turn's end, each stood queued under the prompt while the session already worked on what it said.
 - **The band's closing line** is the answer's `counted` (`words.approved_count`), the tasks as that sentence counts them, and ends on its `retired` (`words.retired`).
 
 #### How an approval is written

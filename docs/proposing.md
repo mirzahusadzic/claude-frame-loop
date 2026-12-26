@@ -315,8 +315,8 @@ One press builds the whole plan, and what it writes is what you were shown.
   check's command runs. OK then goes dim and builds nothing, with your answers kept, and comes back a moment later for
   you to press again.
 - **A command you refused** holds OK no longer than until your next message.
-- **The agent is told.** It is told in your voice what you approved: the plan in one count, each of your tasks as the
-  picker numbered it, and each question you said yes to.
+- **The agent is told.** It is told in your voice what you approved: the plan in one count, each task by its number in
+  the picker, and each other question you said yes to. Where it is at work, it reads this at its next step.
 - **A plan changed under the press.** If a plan the approval would retire changes while it is written, nothing is
   written: approve it again from what now stands.
 - <a id="n6"></a>**Nothing is to be built toward a plan before you approve it.** While a plan waits in the picker, every
