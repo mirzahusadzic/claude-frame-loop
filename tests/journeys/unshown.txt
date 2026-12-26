@@ -83,7 +83,6 @@ CHECK_WITH_NONE · test_faults.FrameFileTests
 LEDGER_ID_TWICE · test_faults.FrameFileTests
 LEDGER_REF_NONE · test_faults.FrameFileTests
 BASE_GONE · test_hooks.StopTests
-CHECK_RESULT · test_hooks.HoldOutputTests
 RESULT_WHY · test_hooks.StopTests
 LINGERS · test_hooks.HoldOutputTests
 TOUCHED · test_hooks.StopTests
@@ -112,7 +111,6 @@ READING_LOCKED · test_judged.JudgedOnceTests
 CARRIES_IDLE · test_faults.DeclarationTests
 OUTSIDE_PLAN · test_wording.WordingTests
 FILE · test_pieces.DeclaredTests
-PIECE_LINE · test_footprint.FootprintTests
 PIECES_OVERLAP · unassigned
 WHOLE_REPLACED · test_footprint.ReplacedTests
 COMMANDS_WROTE · test_checked.CheckedOnceTests
@@ -137,7 +135,6 @@ PAPERS_TOO_LARGE · test_not_read_why.PapersTests
 BLOCK_NO_PIECE · test_judged.OneTurnTests
 BLOCK_DUE · test_records.StateTests
 NO_REVIEW_KEPT · test_old_miss.OldMissTests
-BLOCK_PIECE_FAILED · test_rest.PieceStateTests
 SAID · unassigned
 DATA · unassigned
 work · unassigned

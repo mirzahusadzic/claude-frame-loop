@@ -35,13 +35,16 @@ hold, ledger, piece, recoil = (_Later(name) for name in ("hold", "ledger", "piec
 proposal, review, steps, once = _Later("proposal"), _Later("review"), _Later("steps"), _Later("once")
 settle, running, beside = _Later("settle"), _Later("now"), _Later("beside")  # `now` is a snapshot's tree id here
 
-BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as it runs that check itself
+BEHIND = "frame_loop_behind"  # set by the band on the turn's end it passes on, as its check then runs behind the prompt
 # Set by the band on a prompt, a turn's end and watch.STOPPED: when the last turn ended, in seconds, and the ids of the
 # agents that run on.
 ENDED = "frame_loop_ended"
 RUNNING = "frame_loop_running"
 AUTOMATIC = "frame_loop_automatic"  # set by the band on a prompt nobody sent by hand, as a background task's ending
 ROOT = "frame_loop_root"  # set by the band on each event but one before a call: the folder the session works in now
+CHECKS = "behind"  # what the host's background hook of a turn's end is started with (`behind`)
+DUE_SECONDS, DUE_POLL = 5.0, 0.05  # how long it waits for the hook beside it to mark the check due, looking so often
+DRAWN_SECONDS = 5.0  # how long it waits for the band to draw its report before its agent goes on
 BEHIND_POLL = 0.25  # how often a prompt that waits for a check behind the prompt looks whether it has ended
 REPAIRS = 2  # how often a turn's end may send the agent back for one message of the person's, over all causes
 STOP_SECONDS = 540  # what holds and the reviews may take at a turn's end, inside the Stop hook's 600 seconds
@@ -98,8 +101,62 @@ class Seen(NamedTuple):
 
 
 def main() -> None:
+    given = sys.stdin.buffer.read().decode("utf-8", "replace")
+    if sys.argv[2:] == [CHECKS]:
+        way = behind(given)
+        if way is None:
+            return
+        host.utf8(sys.stderr)
+        sys.stderr.write(way)
+        sys.exit(2)  # by which the host wakes its agent, told what stands on stderr
     host.utf8(sys.stdout)
-    sys.stdout.write(respond(sys.stdin.buffer.read().decode("utf-8", "replace")))
+    sys.stdout.write(respond(given))
+
+
+def behind(text: str) -> Optional[str]:
+    """The check of a turn's end as the host's own background hook runs it, so the person can type meanwhile and no
+    reload of the plugins ends it: what goes to the agent, for whom the host then begins a turn, or None where there
+    is nothing to mend. Its report goes to the band first, and is waited for a moment, so it stands above what the
+    agent does next. Only where the band passed the turn's end on marked (BEHIND): with none to draw a report, the
+    hook the host waits for checks as ever. One check of a session at a time, in the turns' own order."""
+    event = json.loads(text)
+    if event.pop(BEHIND, None) is not True:
+        return None
+    project, session = _project(event), _session(event)
+    if project is None or machine.held_by(project):
+        return None
+    where, began = machine.folder(project), time.monotonic()
+    while not machine.marked(where, machine.BEHIND, session, STOP_SECONDS) and time.monotonic() < began + DUE_SECONDS:
+        time.sleep(DUE_POLL)  # the hook beside this one marks it due, and would else mark it once this has ended
+    way, at = None, None
+    with contextlib.ExitStack() as stack:
+        with contextlib.suppress(OSError, machine.Locked):  # one that has it so long is stuck, and holds no other's
+            stack.enter_context(machine.waited(where / machine.BEHIND, f"{_plain(session)}.lock", began + STOP_SECONDS))
+            machine.mark(where, machine.BEHIND, session, os.getpid())
+        out = json.loads(respond(json.dumps(event)) or "{}")
+        way = out.get("reason") if out.get("decision") == "block" else None
+        with contextlib.suppress(OSError, machine.Locked):  # a report not kept keeps no agent from its work
+            at = machine.add_report(where, session, way or out.get("systemMessage") or "")
+    if way is None or watch.closed(
+        where, session
+    ):  # cleared meanwhile, what it was asked is gone: the next one is told
+        return None
+    until = time.monotonic() + DRAWN_SECONDS
+    while at is not None and not machine.drawn(where, session, at) and time.monotonic() < until:
+        time.sleep(DUE_POLL)
+    return None if _carried(where, session, way) else way
+
+
+def _plain(session: str) -> str:
+    return machine.plain_name(session) or claims.digest("session", session)[:32]
+
+
+def _carried(where: Path, session: str, way: str) -> bool:
+    """Whether a prompt of the session has told its agent already what its newest check sent back for: one since that
+    check's own turn, as a check before it may have said the very same."""
+    rows, told_ = [row for row in _recorded(where) if row.get("session") == session], claims.digest("way", way)
+    ended = max((n for n, row in enumerate(rows) if row.get("event") == "turn"), default=0)
+    return any(told_ in (row.get("carried") or []) for row in rows[ended:])
 
 
 def respond(text: str) -> str:
@@ -173,25 +230,13 @@ def answer(event: dict) -> dict:
         "Stop": stop,
     }.get(name)
     try:
-        project = work.root(str(event.get("cwd") or ""))
+        project = _project(event)
     except work.GitMissing:
         return _context(name, words.NO_GIT) if name == "SessionStart" else {}
     if project is not None and machine.held_by(project):
         return _context(name, words.MACHINE_INSIDE) if name == "SessionStart" else {}
-    # The session's project, wherever its shell has moved: the folder the band or the host names for it, as the band's
-    # calls take it, and else the one its start noted, where the watch still vouches for that note; the shell's own
-    # folder only after them. A start takes the one named too, as one after a cut comes with the shell wherever the turn
-    # before left it.
-    began = _works_in(event) or (machine.session_started(session) if name != "SessionStart" else None)
-    if began is not None and began != project:
-        try:
-            rooted = work.root(str(began))
-        except work.GitMissing:
-            rooted = None
-        if rooted == began:
-            project = began
-    if name == "Stop" and event.get(BEHIND) is True:  # the band runs this check behind the prompt: due from now, so a
-        if project is not None:  # prompt sent the moment the turn ends already waits for it
+    if name == "Stop" and event.get(BEHIND) is True:  # this check runs behind the prompt (`behind`): due from now, so
+        if project is not None:  # a prompt sent the moment the turn ends already waits for it
             machine.mark(machine.folder(project), machine.BEHIND, session)
         return {}
     others = [
@@ -240,6 +285,25 @@ def answer(event: dict) -> dict:
     except machine.Linked:  # a machine folder that is a link: no line is written through it, and the event answers
         pass
     return _told_too(out, name, elsewhere)
+
+
+def _project(event: dict) -> Optional[Path]:
+    """The session's project, wherever its shell has moved: the folder the band or the host names for it, as the band's
+    calls take it, and else the one its start noted, where the watch still vouches for that note; the shell's own
+    folder only after them. A start takes the one named too, as one after a cut comes with the shell wherever the turn
+    before left it. Raises work.GitMissing where git cannot be run."""
+    project, name = work.root(str(event.get("cwd") or "")), event.get("hook_event_name")
+    if project is not None and machine.held_by(project):
+        return project
+    began = _works_in(event) or (machine.session_started(_session(event)) if name != "SessionStart" else None)
+    if began is not None and began != project:
+        try:
+            rooted = work.root(str(began))
+        except work.GitMissing:
+            rooted = None
+        if rooted == began:
+            project = began
+    return project
 
 
 def _elsewhere(project: Path, event: dict) -> list[str]:
@@ -465,29 +529,31 @@ def start(event: dict, project: Path) -> tuple:
 
 
 def prompt(event: dict, project: Path) -> tuple:
-    """Snapshots the work, and tells the session what turn ends told since its last prompt, with what its own turn's
-    end kept for it alone, and what changed."""
+    """Snapshots the work, and tells the session what turn ends told since its last prompt, or since it started where
+    this is its first, with what its own turn's end kept for it alone, and what changed. A session the person cleared
+    while its check ran hands that on: its turn's end counts as the next one's own."""
     where, session = machine.folder(project), _session(event)
     _wait_behind(where, session)  # nothing new starts while this session's check runs behind the prompt
     looked, lines = _look(where, project, event)
     rows = _recorded(where)
     mine = [n for n, row in enumerate(rows) if row.get("event") == "prompt" and row.get("session") == session]
-    told_since = (
-        [
-            said
-            for row in rows[mine[-1] + 1 :]
-            if row.get("event") == "turn"
-            for own in [row.get("session") == session]
-            for said in [
-                row.get("said"),
-                *(row.get("aside") or [] if own else []),
-                *([row["way"]] if own and isinstance(row.get("way"), str) else []),
-            ]
+    since, its = _ended_since(where, rows, mine[-1] if mine else None, session)
+    woken = event.get("prompt") if isinstance(event.get("prompt"), str) else ""  # the host's notice holds the way on
+    ways = [row["way"] for row in since if row.get("session") in its and isinstance(row.get("way"), str)]
+    ways = [way for way in ways if way not in woken]
+    own = [row.get("way") for row in rows if row.get("session") == session]
+    by_check = any(isinstance(way, str) and way in woken for way in own)
+    told_since = [
+        said
+        for row in since
+        for own in [row.get("session") in its]
+        for said in [
+            row.get("said"),
+            *(row.get("aside") or [] if own else []),
+            *([row["way"]] if own and row.get("way") in ways else []),
         ]
-        if mine
-        else []
-    )
-    told_since = [said for said in told_since if isinstance(said, str) and said]
+        if isinstance(said, str) and said
+    ]
     try:
         now = work.snapshot(project, where)
         commit = _mark(project, where, now, "prompt", session)  # where this session's turn begins, in the chain
@@ -500,7 +566,14 @@ def prompt(event: dict, project: Path) -> tuple:
         where,
         project,
         event,
-        lambda late: {"event": "prompt", "session": session, **(begins or {}), **_asked(event), **_by_itself(event)},
+        lambda late: {
+            "event": "prompt",
+            "session": session,
+            **(begins or {}),
+            **_asked(event),
+            **_by_itself(event, by_check),
+            **({"carried": [claims.digest("way", way) for way in ways]} if ways else {}),  # told with this one
+        },
     )
     out = _context("UserPromptSubmit", words.landed(told_since)) if told_since else {}
     out = _told_too(out, "UserPromptSubmit", [*lines, *late])
@@ -524,6 +597,16 @@ def prompt(event: dict, project: Path) -> tuple:
         text = "\n".join(filter(None, [context, words.handles_now(pairs) if pairs else "", *again.values()]))
         out = {**out, **_context("UserPromptSubmit", text)}
     return out, AS_WAS, seen, _anchor(closed or looked), _alert(_persons([*lines, *late]))
+
+
+def _ended_since(where: Path, rows: list, last: Optional[int], session: str) -> tuple[list, set]:
+    """The turns' ends since the session's last prompt, the row at `last`, or since it started where it sent none; and
+    the sessions whose turns' ends are its own to hear whole: itself, and at its first prompt each that was closed."""
+    if last is not None:
+        return [row for row in rows[last + 1 :] if row.get("event") == "turn"], {session}
+    began = watch.started(where, session)
+    ended = [row for row in rows if row.get("event") == "turn" and began is not None and watch.after(row, began)]
+    return ended, {session, *(row["session"] for row in ended if watch.closed(where, row["session"]))}
 
 
 def before(event: dict, project: Path) -> tuple:
@@ -703,9 +786,9 @@ def _file_named(event: dict, project: Path) -> Optional[str]:
 
 
 def stop(event: dict, project: Path) -> tuple:
-    """A turn's end. Run behind the prompt by the band, it owns its session's mark while it touches the work, and
-    takes it out as the work is committed, before any review, so a prompt that waits goes on then and never waits
-    for a review; run by the host where no band runs, there is no mark."""
+    """A turn's end. Run behind the prompt (`behind`), it owns its session's mark while it touches the work, and takes
+    it out as the work is committed, before any review, so a prompt that waits goes on then and never waits for a
+    review; run where no band is, by the hook the host waits for, there is no mark."""
     where, session = machine.folder(project), _session(event)
     behind = machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60)
     if behind:
@@ -728,7 +811,7 @@ def stop(event: dict, project: Path) -> tuple:
 
 
 def _replay(project: Path, where: Path, session: str) -> None:
-    """The turn's end of another session, cut before it committed its work as its band's child died with the
+    """The turn's end of another session, cut before it committed its work as its process died with the
     session: its commands and commit run now as they would have run, under its own mark, so its prompt, were it to
     come, waits. It reads nothing, as this session's prompt waits meanwhile: what it would read is owed to this
     session's own turn's end, which reads it once that prompt may go on. Whatever it meets, that turn's end goes on."""
@@ -759,7 +842,7 @@ def _rows_of(tree: claims.Tree, judge: dict) -> set:
 
 def _wait_behind(where: Path, session: str) -> None:
     """A prompt sent while its session's check runs behind the prompt waits here, in its own hook, until it ends, so
-    nothing new starts beside it; marked as waiting meanwhile, so the band sends no way on of its own."""
+    nothing new starts beside it; marked as waiting meanwhile, so the band's line says that it waits."""
     if not machine.marked(where, machine.BEHIND, session, STOP_SECONDS + 60):
         for kind in (machine.BEHIND, machine.WAITING, machine.STOP):  # any its session's process left as it died
             machine.unmark(where, kind, session)
@@ -1944,18 +2027,17 @@ def _sends_back(
 
 def _sent(where: Path, session: str) -> list[dict]:
     """The turn's ends that sent the session's agent back since the person's newest own message, the oldest first.
-    Neither a message the band marked as nobody's, nor the way on it sent itself, begins a new count. A turn's end
-    counts though the watch could not record its row, so a lock not had never has one sent back without end."""
-    known, found, way = watch.recorded(where), [], None
+    A message nobody sent by hand, as the host's notice of a check that failed, begins no new count. A turn's end counts
+    though the watch could not record its row, so a lock not had never has one sent back without end."""
+    known, found = watch.recorded(where), []
     for row in machine.tail(where):
         if row.get("session") != session:
             continue
         ours = claims.digest("row", row) in known
         if row.get("event") == "turn" and isinstance(row.get("way"), str):
             found.append(row if ours else {})  # counted, and what it was sent back for not taken from another hand
-            way = ledger.asked_digest(ledger.folded(row["way"].rpartition("\n")[2]))
         elif row.get("event") == "prompt" and not row.get("automatic") and ours:
-            found = found if way is not None and row.get("asked") == way else []
+            found = []
     return found
 
 
@@ -2771,9 +2853,10 @@ def _asked(event: dict) -> dict:
     return {"asked": ledger.asked_digest(ledger.folded(said))} if isinstance(said, str) and said.strip() else {}
 
 
-def _by_itself(event: dict) -> dict:
-    """The mark of a message nobody sent by hand, as the band names it: it begins no new count of repairs."""
-    return {"automatic": True} if event.get(AUTOMATIC) else {}
+def _by_itself(event: dict, woken: bool) -> dict:
+    """The mark of a message nobody sent by hand, as the band names it, or as it holds what a check of the session
+    sent back for: it begins no new count of repairs."""
+    return {"automatic": True} if event.get(AUTOMATIC) or woken else {}
 
 
 def prompts(where: Path, current: bool = True) -> set:

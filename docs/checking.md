@@ -549,17 +549,26 @@ How long a turn's end may take, and where you read what it cost.
 - **A check cut short runs once more.** Where the others left it at least 30 seconds more than it had, it runs again
   after them, unless its first run left something running. Where the second run is cut short too, its longer time is
   the one told.
+- **The block in the transcript is a view.** It is drawn there once, single-spaced, and a resumed session does not bring
+  it back. `/frame-loop` gives the counts and each task still to settle, and `hooks/hand.sh status` every row.
+- **Nothing answered is asked again.** Pieces are reviewed one after another, and each answer is kept on your machine as
+  it comes. A turn's end that runs out of time leaves only the rest to the next one.
+
+#### While a check runs
+
+What you can do meanwhile, and what the check brings as it ends.
+
 - **It leaves you the prompt.** The check of a turn's end runs behind the prompt, the band saying what runs and how far
   it is. A message you send meanwhile waits only while your commands run, never for a review, and a new plan opens in
   the picker at once.
 - **A session closed while a check runs.** The check is cut, and each review it had finished is kept. The next turn's
   end in the project makes the rest.
-- **What reaches the agent.** Where the check finds work left, the agent is told with your next message, or, where you
-  sent none since that turn ended, it goes on by itself, once. Your block is shown in the transcript as the check ends.
-- **The block in the transcript is a view.** It is drawn there once, single-spaced, and a resumed session does not bring
-  it back. `/frame-loop` gives the counts and each task still to settle, and `hooks/hand.sh status` every row.
-- **Nothing answered is asked again.** Pieces are reviewed one after another, and each answer is kept on your machine as
-  it comes. A turn's end that runs out of time leaves only the rest to the next one.
+- **Plugins reloaded while a check runs.** The check goes on, and its report is shown once the plugin is back.
+- **A conversation cleared while a check runs.** The check goes on, but nobody is woken by it. The next conversation is
+  told what it found, with your first message there.
+- **What reaches the agent.** Your report is shown as the check ends. Where work is left, Claude Code then wakes the
+  agent with it, and nothing is sent in your name.
+- **A message you sent meanwhile** takes that report to the agent, so it is told once.
 
 #### At rest
 

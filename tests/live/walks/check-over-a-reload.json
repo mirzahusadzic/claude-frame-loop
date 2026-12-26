@@ -1,0 +1,25 @@
+{
+ "what": "The plugin updated and the plugins reloaded while a check runs",
+ "start": {
+  "approved": "slow-command"
+ },
+ "cases": [
+  {"case": "the check goes on, and its report is drawn once",
+   "do": [
+    ["reviews", ["no", "yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n"}, {"done": "The list keeps the order notes came in"}, "The first step is done.", {"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n"}, {"done": "The list keeps the order notes came in"}, "It is mended."]],
+    ["type", "Go on."],
+    ["until", "running 1 command"],
+    ["updated"],
+    ["type", "/reload-plugins"]
+   ],
+   "see": ["Reloaded", "«The line changes the work.»"],
+   "times": {"Claude goes on with these.": 1},
+   "seconds": 40},
+  {"case": "Claude goes on by itself, and mends it",
+   "see": ["1 of 2 tasks passed", "It is mended."],
+   "not": ["Prompt from the frame-loop plugin"],
+   "times": {"Claude goes on with these.": 1},
+   "seconds": 60}
+ ]
+}

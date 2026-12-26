@@ -27,14 +27,6 @@ export const windowsNow = () => (globalThis as { process?: { platform?: string }
 
 // Every verb through the plugin's one launcher for the person's own hand: Python isolated, the plugin's root put on
 // its path by hand, so a project's own frameloop/ or json.py never stands in for the writer.
-// Whether `line` found a prompt of the session waiting in its own hook for the check that runs behind the prompt.
-export const waitsOf = (ran: Ran): boolean => {
-  try {
-    return (JSON.parse(ran.stdout) as { waits?: unknown }).waits === true
-  } catch {
-    return false
-  }
-}
 // The switch as the hand's answer says it stands.
 export const switchOf = (ran: Ran): string => str(parsed(ran)?.switch)
 // What the person's answer waits for, as the hand says it, where only a call out or the lock kept it from being
@@ -219,7 +211,8 @@ export const lineOfRan = (ran: Ran): string => {
   return ran.exitCode === 0 && typeof out?.line === 'string' && out.tension !== null && typeof out?.tension === 'object'
     ? JSON.stringify({ line: out.line, tension: out.tension, flags: out.flags ?? {}, alert: out.alert ?? null, now: out.now ?? null, spent: out.spent ?? '',
       units: out.units ?? null, unapproved: out.unapproved ?? null, parts: out.parts ?? null, faults: out.faults ?? [],
-      tasks: out.tasks ?? [], check: typeof out.check === 'boolean' ? out.check : null, reviewers: out.reviewers ?? [], asks: out.asks ?? null })
+      tasks: out.tasks ?? [], check: typeof out.check === 'boolean' ? out.check : null, reviewers: out.reviewers ?? [], asks: out.asks ?? null,
+      reports: out.reports ?? [] })
     : ''
 }
 

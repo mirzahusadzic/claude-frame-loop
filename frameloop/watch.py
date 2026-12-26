@@ -569,6 +569,19 @@ def still_open(where: Path) -> set:
     return {session for session, entry in _newest(where).items() if not _over(entry)}
 
 
+def closed(where: Path, session: str) -> bool:
+    """Whether a session ended, as one the person cleared does, and none of its messages came since: read past what a
+    check of it that still ran then wrote after."""
+    held, how = _read(where)
+    for n in reversed(_numbers(held)) if how == "ok" else ():
+        entry = held["chain"][str(n)]
+        if entry.get("session") == session and entry.get("event") in ("SessionStart", "UserPromptSubmit"):
+            return False
+        if entry.get("session") == session and _over(entry):
+            return True
+    return False
+
+
 def _over(entry: dict) -> bool:
     return entry.get("event") == "SessionEnd"
 

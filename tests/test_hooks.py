@@ -645,8 +645,8 @@ class TrustTests(unittest.TestCase):
 
 
 class BehindTests(unittest.TestCase):
-    """A turn's end whose check the band runs behind the prompt: due from the moment the turn ends, owned by the band's
-    child while it runs, and waited for by the session's next prompt, in its own hook, until it ends."""
+    """A turn's end whose check runs behind the prompt: due from the moment the turn ends, owned by the process that
+    runs it, and waited for by the session's next prompt, in its own hook, until it ends."""
 
     def turns(self, scene):
         return [row for row in machine.logged(scene.where) if row.get("event") == "turn"]
@@ -666,23 +666,23 @@ class BehindTests(unittest.TestCase):
         self.assertTrue(machine.marked(scene.where, machine.BEHIND, scene.session, 600))
         self.assertFalse(machine.marked(scene.where, machine.BEHIND, scene.session, 0))  # past its longest
 
-    def test_the_marked_turns_end_leaves_its_mark_and_the_bands_child_owns_it_and_takes_it_out(self):
+    def test_the_marked_turns_end_leaves_its_mark_and_its_check_owns_it_and_takes_it_out(self):
         scene = shop(Scene(self))
         scene.hook("UserPromptSubmit", prompt="Change the page.")
         scene.write("web/page.py", "changed\n")
         before = len(self.turns(scene))
         self.assertEqual(scene.hook("Stop", stop_hook_active=False, **{hooks.BEHIND: True}), {})
         self.assertEqual(len(self.turns(scene)), before)  # nothing read by the host's hook
-        self.assertTrue(machine.marked(scene.where, machine.BEHIND, scene.session, 600))  # due before the child starts
+        self.assertTrue(machine.marked(scene.where, machine.BEHIND, scene.session, 600))  # due before the check begins
         owned = []
         real = machine.mark
 
-        def mark(where, kind, session, pid=None):
+        def mark(where, kind, session, pid=None, at=None):
             owned.append((kind, pid))
-            return real(where, kind, session, pid)
+            return real(where, kind, session, pid, at)
 
         with mock.patch.object(machine, "mark", mark):
-            scene.hook("Stop", stop_hook_active=False)  # the band's child: the same event, unmarked
+            scene.hook("Stop", stop_hook_active=False)  # its check: the same event, unmarked
         self.assertEqual(owned, [(machine.BEHIND, os.getpid())])  # owned by its process while it ran
         self.assertEqual(len(self.turns(scene)), before + 1)
         self.assertFalse(machine.marked(scene.where, machine.BEHIND, scene.session, 600))  # taken out as it ended
@@ -713,7 +713,7 @@ class BehindTests(unittest.TestCase):
         for pid, at in ((gone.pid, None), (None, time.time() - machine.BEHIND_GRACE - 1)):
             with self.subTest(pid=pid):
                 machine.mark(scene.where, machine.BEHIND, scene.session, pid)
-                if at is not None:  # a mark no child took up, past the grace for one to start
+                if at is not None:  # a mark no check took up, past the grace for one to start
                     path = scene.where / machine.BEHIND / f"{scene.session}.json"
                     path.write_text(json.dumps({"at": at}) + "\n", "utf-8")
                 real = time.sleep
@@ -733,7 +733,7 @@ class BehindTests(unittest.TestCase):
                 scene.hook("Stop", stop_hook_active=False, **{hooks.BEHIND: True})  # due, as the turn ends
                 if waiting:  # a prompt sent meanwhile, waiting in its own hook
                     machine.mark(scene.where, machine.WAITING, scene.session, os.getpid())
-                out = scene.hook("Stop", stop_hook_active=False)  # the band's child
+                out = scene.hook("Stop", stop_hook_active=False)  # its check
                 self.assertNotIn("frame_loop_waited", out)  # let go before any reading, it carries no way on in
                 self.assertFalse(machine.marked(scene.where, machine.BEHIND, scene.session, 600))
                 machine.unmark(scene.where, machine.WAITING, scene.session)
@@ -754,7 +754,7 @@ class BehindTests(unittest.TestCase):
         scene.hook("UserPromptSubmit", prompt="Change the page.")
         way = f"frame-loop · none of 1 task passed\n  ✗ failed    1  The page.\n{words.BLOCK_GOES_ON}"
         row = {"event": "turn", "session": scene.session, "tree": "0", "said": "", "way": way}
-        for prompt in ("Next.", words.BLOCK_GOES_ON):  # the person's own, or the band's message, which holds no block
+        for prompt in ("Next.", "Go on."):
             with self.subTest(prompt=prompt):
                 watch.kept(scene.where, (), rows=(row,))
                 told = "\n".join(texts(scene.hook("UserPromptSubmit", prompt=prompt)))

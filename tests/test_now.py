@@ -315,7 +315,7 @@ class StoppedCheckTests(unittest.TestCase):
         scene.shell(f": frame-loop done {handle}", call="done")
         scene.hook("Stop", stop_hook_active=False, **{hooks.BEHIND: True})  # due, run behind the prompt
         machine.mark(scene.where, machine.STOP, scene.session)  # the person's off, asked as it began
-        out = scene.hook("Stop", stop_hook_active=False)  # the band's child
+        out = scene.hook("Stop", stop_hook_active=False)  # its check
         self.assertNotIn("decision", out)  # no turn of the agent's starts from a stop of theirs
         turn = [row for row in machine.logged(scene.where) if row.get("event") == "turn"][-1]
         self.assertNotIn("way", turn)

@@ -37,7 +37,15 @@
     ],
     "Stop": [
       {
-        "hooks": [{"type": "command", "timeout": 600, "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\""}]
+        "hooks": [
+          {"type": "command", "timeout": 600, "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\""},
+          {
+            "type": "command",
+            "timeout": 1800,
+            "asyncRewake": true,
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" behind"
+          }
+        ]
       }
     ]
   }

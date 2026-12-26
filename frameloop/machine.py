@@ -692,6 +692,7 @@ def set_live(
                 {
                     **held,
                     **({"now": running} if _elsewhere(running) else {}),
+                    **({"reports": told} if (told := reports(where, session, was)) else {}),
                     **({"spent": spent} if any(spent.values()) else {}),
                 }
             )
@@ -699,6 +700,47 @@ def set_live(
         )
 
     watch.kept(where, (path.relative_to(where).as_posix(),), write)
+
+
+def reports(where: Path, session: str, held: Optional[dict] = None) -> list[dict]:
+    """What the session's checks ended with and the band has not drawn yet, the oldest first, each as `said`, the
+    person's block or nothing where one had none to give, and `at`, when: kept in the live file, so a band that begins
+    anew draws one that ended meanwhile. None of a live file another hand wrote."""
+    from frameloop import watch
+
+    found = (live(where, session) if held is None else held).get("reports")
+    if not found or watch.drawn(where, _live(where, session)) is None:
+        return []
+    drawn_ = _mark_of(where, DRAWN, session).get("at")
+    since = drawn_ if isinstance(drawn_, (int, float)) else 0
+    return [
+        {"said": each["said"], "at": each["at"]}
+        for each in (found if isinstance(found, list) else [])
+        if isinstance(each, dict) and isinstance(each.get("said"), str) and isinstance(each.get("at"), (int, float))
+        if each["at"] > since
+    ]
+
+
+def add_report(where: Path, session: str, said: str) -> float:
+    """A check of the session ended, and what the person is to read of it, put beside those not drawn yet: the hooks'
+    own write, which the watch records, so the band draws no other. Gives when, by which it is told as drawn."""
+    from frameloop import watch
+
+    path, at = _live(where, session), time.time()
+
+    def write() -> None:
+        held = live(where, session)
+        told = [*reports(where, session, held), {"said": said, "at": at}]
+        write_whole(path, json.dumps({"line": "", "tension": {}, **held, "reports": told}) + "\n")
+
+    watch.kept(where, (path.relative_to(where).as_posix(),), write)
+    return at
+
+
+def drawn(where: Path, session: str, at: float) -> bool:
+    """Whether the band has drawn the report told at `at`."""
+    found = _mark_of(where, DRAWN, session).get("at")
+    return isinstance(found, (int, float)) and found >= at
 
 
 def spent_of(held: dict) -> dict:
@@ -857,10 +899,11 @@ def live(where: Path, session: str) -> dict:
     return held if isinstance(held, dict) else {}
 
 
-BEHIND = "behind"  # a session's turn's end whose check the band runs behind the prompt, while it is due or runs
+BEHIND = "behind"  # a session's turn's end whose check runs behind the prompt, while it is due or touches the work
+DRAWN = "drawn"  # the newest report of a session's checks the band has drawn, by when it was told
 WAITING = "waiting"  # a session's prompt that waits in its hook for that check to end
 STOP = "stop"  # the person asked that check to stop, as their off does, before the switch is written
-BEHIND_GRACE = 20  # how long a check stands due before its run has begun, for the band's child to start
+BEHIND_GRACE = 20  # how long a check stands due before its run has begun, for its process to start
 
 
 def _marked(where: Path, kind: str, session: str) -> Path:
@@ -868,10 +911,22 @@ def _marked(where: Path, kind: str, session: str) -> Path:
     return where / kind / f"{plain or claims.digest('session', session)[:32]}.json"
 
 
-def mark(where: Path, kind: str, session: str, pid: Optional[int] = None) -> None:
-    """A mark of the tool's own for a session: a check due or running behind the prompt (BEHIND), or a prompt that
-    waits for it (WAITING), with the time and, where a process owns it, that process's id."""
-    write_whole(_marked(where, kind, session), json.dumps({"at": time.time(), **({"pid": pid} if pid else {})}) + "\n")
+def mark(where: Path, kind: str, session: str, pid: Optional[int] = None, at: Optional[float] = None) -> None:
+    """A mark of the tool's own for a session: a check due or running behind the prompt (BEHIND), a prompt that
+    waits for it (WAITING), or the newest report drawn (DRAWN), with the time, `at` where it is not now, and, where a
+    process owns it, that process's id."""
+    held = {"at": time.time() if at is None else at, **({"pid": pid} if pid else {})}
+    write_whole(_marked(where, kind, session), json.dumps(held) + "\n")
+
+
+def _mark_of(where: Path, kind: str, session: str) -> dict:
+    """What a mark of the tool's own holds; nothing where there is none, or none in its form."""
+    try:
+        name = f"{kind}/{_marked(where, kind, session).name}"
+        held = claims.strict(mine(where, name, 256).decode("utf-8"))
+    except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
+        return {}
+    return held if isinstance(held, dict) else {}
 
 
 def unmark(where: Path, kind: str, session: str) -> None:
@@ -883,11 +938,8 @@ def unmark(where: Path, kind: str, session: str) -> None:
 def marked(where: Path, kind: str, session: str, longest: float) -> bool:
     """Whether a session's mark stands: no older than `longest`, and its process alive, or, with none yet, no older
     than BEHIND_GRACE. A mark another hand wrote, or one left by a process that died, stands no longer than that."""
-    try:
-        held = claims.strict(mine(where, f"{kind}/{_marked(where, kind, session).name}", 256).decode("utf-8"))
-    except (OSError, ValueError, RecursionError, claims.NotPlain, claims.TooLarge):
-        return False
-    at = held.get("at") if isinstance(held, dict) else None
+    held = _mark_of(where, kind, session)
+    at = held.get("at")
     if not isinstance(at, (int, float)) or not 0 <= time.time() - at < longest:
         return False
     pid = held.get("pid")

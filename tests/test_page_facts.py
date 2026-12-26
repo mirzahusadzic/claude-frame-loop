@@ -219,8 +219,9 @@ class CommandTests(unittest.TestCase):
         contract = written("AGENTS.md").partition("#### The band's contract")[2].partition("\n#### ")[0]
         rows = re.findall(r"^\| (`.*?) \| ", contract, re.M)
         told = {verb for row in rows for verb in re.findall(r"`([a-z]+)", row)}
-        self.assertEqual(told - {"stop"}, taken - {"stop"})
-        self.assertIn("stop", told)  # the band's alone, which the usage does not offer
+        bands = {"stop", "drawn"}  # the band's alone, which the usage does not offer
+        self.assertEqual(told - bands, taken - bands)
+        self.assertLessEqual(bands, told)
 
     def test_each_file_a_command_of_a_page_runs_is_there(self):
         for page in [*held(), ROOT / "CONTRIBUTING.md", ROOT / "contract" / "README.md"]:

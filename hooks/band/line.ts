@@ -24,6 +24,7 @@ export type Line = {
   check: boolean | null // whether the check is on, as `line` read the switch; null where it did not say
   faults: string[] // each standing fault's line, in the one shape, for /frame-loop while it stands
   tasks: string[] // each open task of the person's, as the block lists it, for /frame-loop
+  reports: { said: string; at: number }[] // what each check ended with, not drawn yet, and when it was told
   asks: string // the proposal the picker opens by itself to ask about, by its id; '' where there is nothing to ask
   reviewers: string[] // who the person chose to review, by the lenses each has, who gets the code and who is billed; none where the default reviews
 }
@@ -78,7 +79,7 @@ const whoOf = (who: { lenses?: unknown; said: string }): string =>
 export const lineOf = (text: string): Line => {
   let v: {
     line?: unknown; tension?: Record<string, unknown>; flags?: Record<string, unknown>; alert?: unknown; now?: unknown; spent?: unknown
-    units?: unknown; unapproved?: unknown; parts?: Record<string, unknown>; faults?: unknown; tasks?: unknown; check?: unknown; reviewers?: unknown; asks?: unknown
+    units?: unknown; unapproved?: unknown; parts?: Record<string, unknown>; faults?: unknown; tasks?: unknown; check?: unknown; reviewers?: unknown; asks?: unknown; reports?: unknown
   } = {}
   try {
     v = JSON.parse(text) ?? {}
@@ -95,6 +96,7 @@ export const lineOf = (text: string): Line => {
     plan: v.parts !== null && typeof v.parts === 'object', check: typeof v.check === 'boolean' ? v.check : null,
     faults: Array.isArray(v.faults) ? v.faults.filter((x): x is string => typeof x === 'string').map(shownLines) : [], // a row a line
     tasks: Array.isArray(v.tasks) ? v.tasks.filter((x): x is string => typeof x === 'string').map(shown) : [],
+    reports: Array.isArray(v.reports) ? v.reports.filter(r => typeof r?.said === 'string' && Number.isFinite(r?.at)) : [],
     asks: typeof v.asks === 'string' && isPlain(v.asks) ? v.asks : '',
     reviewers: Array.isArray(v.reviewers) ? v.reviewers.filter(who => typeof who?.said === 'string').map(whoOf) : [],
   }

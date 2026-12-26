@@ -2,10 +2,10 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import { cells } from './band/cells'
-import { againOf, argvOf, countedOf, digestsOf, isAsk, waitFor, waitsOf, droppedOf, letBe, lockedOf, lostOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
+import { againOf, argvOf, countedOf, digestsOf, isAsk, waitFor, droppedOf, letBe, lockedOf, lostOf, faultLine, folded, isWord, lineOfRan, NOTHING, pathOf, proposedOf, requestOf, restoredOf, retiredOf, saidOf, sameDigests, sentNow, switchOf, shownNow, shownOf, whereOf, windowsNow, wordOf, writtenOf } from './band/frameloop'
 import type { Proposed, Ran, Word } from './band/frameloop'
 import { AMEND_SCHEMA, LABELS, SCHEMA } from './band/labels'
-import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows } from './band/line'
+import { alertOf, answered, askAgain, CLOSING_SECONDS, commandOf, commandText, completions, hung, isEnded, isPlain, isQuiet, lineOf, nowText, restFlags, restTail, waitingRows, type Line } from './band/line'
 import { askHeld, changeTold, closedTold, elsewhere, EMPTY, held, INPUT, paneKey, pickerLine, pickerOf, pickerTold, replacedTold, stepOf, withdrawable } from './band/picker'
 import type { Effect, Event } from './band/picker'
 import { across, listed as listOpen, nowOf, pressed, refusedOf, renewed, savedOf, saves, settingsOf, settingsRows, settingsScreen, UNASKED, verbFor, waited, waitsIn } from './band/settings'
@@ -398,53 +398,31 @@ const tellFound = async ($: $, found: string) => {
   if (found) await update($, witnessed, () => ({ line: found, told: false }))
 }
 
-// One of our own hooks with an event the band gives it, as a turn's end with its check, as a child of the band's: what it
-// answered, or nothing where it ended without a word (the band's line then says so, as for a run left behind).
-const hookOf = async ($: $, e: Record<string, unknown>): Promise<Record<string, unknown>> => {
-  let out = ''
+// One of our own hooks with an event the host raises none of, as a child of the band's: nothing is answered to it.
+const hookTold = async ($: $, e: Record<string, unknown>): Promise<void> => {
   try {
     const env = await $.process.hookEnv()
     const argv = [...(windowsNow() ? ['bash'] : []), pathOf($.plugin.root, 'hooks', 'run.sh')]
-    for await (const piece of $.process.spawn({ argv, cwd: await $.session.root(), env, input: JSON.stringify(e) })) {
-      if (piece.stream === 'stdout') out += piece.text
-    }
-    const got = JSON.parse(out) as unknown
-    return got !== null && typeof got === 'object' ? (got as Record<string, unknown>) : {}
+    for await (const _ of $.process.spawn({ argv, cwd: await $.session.root(), env, input: JSON.stringify(e) })) void _
   } catch {
-    return {}
+    // their next message tells it again
   }
 }
-// One check at a time: the person's block into the transcript, drawn as a notice and never sent to the model, and the
-// way on kept for what goes in next; then the next turn's end that waited, or the way on sent where nothing waits.
-const runBehind = async ($: $): Promise<void> => {
-  if (checking) return
-  const e = behind.shift()
-  const at = behindAt.shift() ?? prompts
-  if (!e) return
-  checking = true
-  stoppedHere = false
-  let end = () => {}
-  ended = new Promise<void>(done => { end = done })
-  try {
-    const answer = await hookOf($, e)
-    // the person's block, whatever then goes to the agent: where the check holds the turn open, its reason is the block
-    const block = typeof answer.systemMessage === 'string' ? answer.systemMessage
-      : answer.decision === 'block' && typeof answer.reason === 'string' ? answer.reason : ''
-    const sendsOn = !stoppedHere // a stop of theirs sends none
-    if (answer.decision === 'block' && typeof answer.reason === 'string' && sendsOn) {
-      if (wayOn) await drawBlock($, wayOn) // one a later check takes the place of: the person reads it here
-      wayOn = answer.reason // drawn once, as it is known who carries it to the agent
-      wayAt = at
-    } else await drawBlock($, block)
-  } finally {
-    checking = false
-    end()
-    lastLive = ''
-    await tick($)
-  }
-  if (behind.length) return runBehind($)
+// Each report of a check that ended, as `line` gives those not drawn yet: into the transcript, drawn as a notice and never
+// sent to the model, and told as drawn, which the check waits for before the host wakes the agent. So it stands above what
+// the agent does next, and one that ended while this module was away is drawn as it is back.
+const checkEnded = async ($: $, l: Line) => {
+  const found = l.reports.filter(r => r.at > drawnAt)
+  if (!found.length) return
+  drawnAt = found.at(-1)!.at
+  for (const r of found) await drawBlock($, r.said)
+  await run($, 'drawn', [await $.session.id(), String(drawnAt)], 15000)
+  await checkOver($)
+}
+const checkOver = async ($: $) => {
+  checking = false
+  end()
   await dispatch($, { type: 'checked' })
-  await checked($)
 }
 // The person's block in the transcript as one row the band draws itself (`Placed`): its lines one under another, the
 // name once on its head. Where no row can stand, as with no conversation or past the host's cap, a line a call, so it
@@ -477,27 +455,6 @@ const blockDrawn = ($: $, e: Parameters<$['ui']['resolve']>[0], lines: string[])
     </Box>
   )
 }
-// A check ended and none waits behind it, with a way on: the person reads its block as a row the band draws, since the
-// host draws a message of ours itself, a long line going on at its left edge. Where a prompt waits in its own hook (the
-// Python side's, which alone may hold it), that prompt carries the way on, from the turn's row. Else the block's last
-// line, that Claude goes on, goes in as the plugin's message, whose hook hands the agent the block in the same way; so
-// the agent goes on by itself, and that turn's own end is marked as the host marks one it sent on, so it is sent back
-// once more at most (hooks.REPAIRS).
-const checked = async ($: $) => {
-  const way = wayOn
-  wayOn = ''
-  if (!way) return
-  // a prompt since that turn ended: the session went on, and its next prompt carries the way on, so the band sends none
-  // of its own, which would be told twice and hold a turn of the person's in its place
-  if (prompts !== wayAt || waitsOf(await run($, 'line', [await $.session.id()], 15000))) return drawBlock($, way)
-  const last = way.slice(way.lastIndexOf('\n') + 1)
-  await drawBlock($, way.slice(0, -last.length))
-  wayHeld = true
-  const went = await $.prompt.submit({ text: last }).then(entered, () => false)
-  if (went) await taken($)
-  else wayHeld = false // it never entered, so no turn goes on from it: the next one is the person's
-}
-
 // One event through the picker and its effects in order; answers what an effect has for the session to be told. Then
 // the pane follows the picker: open while it holds a proposal, closed else. `of`, the project whose picker it is for,
 // where what was begun there ends now, as the session may have left it meanwhile; else the one in hand.
@@ -768,23 +725,17 @@ const unapprovedOf = (s: Picker, text: string) => {
 // as it now stands. A run drawn as ended with no cause known has `line` asked again, since a hook the host stopped
 // writes nothing more.
 let lastLive = '', askedAt = 0
-// The check of a turn's end, run behind the prompt as the band's own child, one at a time: whether one runs, the
-// turn's ends that came meanwhile, each run in its turn after it, whether the band itself sent the agent its last way
-// on (that turn's own end is then marked so), and the way on a check found, for what goes in next.
+// The check of a turn's end, which the host runs behind the prompt as a background hook of ours: whether one is under way
+// that this module saw begin, what settles as it ends, and the newest report drawn, by when it was told.
 let checking = false
-const behind: Record<string, unknown>[] = []
+let end = () => {}
+let ended: Promise<void> = Promise.resolve()
+let drawnAt = 0
 // How long OK waits after a press the hand refused as a call was out, the session's own, a check's command or another
 // session's, before it is offered again: the band sees no call end, so the next press asks once more.
 const WAIT_AGAIN_MS = 2000
 let keyAt = 0 // when a letter or a digit was last typed in the pane
-const behindAt: number[] = [] // the prompts counted as each turn's end came, beside it in `behind`
-let wayHeld = false
-let wayOn = ''
-let wayAt = 0 // the prompts counted as the turn whose way on waits in `wayOn` ended
-let prompts = 0 // every prompt of the session so far, the person's and the band's own
-let ended: Promise<void> = Promise.resolve() // settles as the check that runs ends
-let stoppedHere = false // the person's off stopped the check that runs: it has no way on
-const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, as this runs the check
+const BEHIND = 'frame_loop_behind' // as hooks.BEHIND: our own Stop hook answers at once, its check behind the prompt
 const ENDED = 'frame_loop_ended' // as hooks.ENDED
 const ROOT = 'frame_loop_root' // as hooks.ROOT
 const RUNNING = 'frame_loop_running' // as hooks.RUNNING
@@ -800,7 +751,7 @@ const STOPPED = 'TurnStopped' // as watch.STOPPED
 // which agents run on, as one in the background does, since a command of theirs is out still.
 const stopTold = async ($: $, at: number) => {
   if (!(await here($))) return
-  await hookOf($, await over($, { hook_event_name: STOPPED, session_id: await $.session.id(), cwd: await $.session.root() }, at))
+  await hookTold($, await over($, { hook_event_name: STOPPED, session_id: await $.session.id(), cwd: await $.session.root() }, at))
 }
 // The agents that run on now, as our hooks get them, since a command of theirs is out still. A workflow's stand in no
 // list of the host's, so each whose turn was heard to begin and not to end counts too. A teammate between turns runs
@@ -842,6 +793,7 @@ const tick = async ($: $) => {
     const kept = answersKept
     const drawn = held ? lineOfRan(await run($, 'line', [id], 15000)) : ''
     if (drawn !== (await read($, live))) await update($, live, () => drawn)
+    await checkEnded($, lineOf(drawn))
     if (drawn && kept === answersKept) await askedOf($, lineOf(drawn).asks)
   }
   const l = lineOf(await read($, live))
@@ -849,6 +801,7 @@ const tick = async ($: $) => {
   if (l.now) {
     const now = await seconds($)
     if (now !== (await read($, beat))) await update($, beat, () => now)
+    if (checking && isEnded(l.now, now)) await checkOver($) // stopped before it could report: no more comes of it
   }
   await seatNow($)
   await paneNow($, true)
@@ -1132,10 +1085,10 @@ export const register: Register = on => {
       return { text: answered(waitFor(ran) || saidOf(ran, 'again')) }
     }
     if (c.kind === 'switch') {
-      if (checking && c.to === 'off') { // a check runs behind the prompt: it stops first, then the switch is theirs
-        stoppedHere = true
+      if (c.to === 'off' && (checking || lineOf(await read($, live)).now)) { // a check runs: it stops first, then the switch
         await run($, 'stop', [await $.session.id()], 15000)
         await Promise.race([ended, $.clock.sleep(8000)])
+        checking = false // one that told no end in that time is waited for no more
       }
       const ran = await handed($, 'switch', c.to)
       await switchedTo($, ran)
@@ -1157,7 +1110,6 @@ export const register: Register = on => {
 
   // The prompt of a change typed under a row: what it changes, told to the session alone, beside their words.
   on('classic.UserPromptSubmit', async ($, e, next) => {
-    prompts += 1 // counted before it may wait for a check: a way on found meanwhile is then this prompt's to carry
     const at = await read($, turnEnded)
     let waits = true // held while the check's commands run: the line above the prompt says so at once, not at its next beat
     void $.clock.sleep(WAIT_SHOWN_MS).then(() => { if (waits) lastLive = ASK_AGAIN }).catch(() => undefined)
@@ -1184,14 +1136,11 @@ export const register: Register = on => {
     const e = await over($, stop, await $.clock.now())
     if (!(await where($))) return next(e)
     await looked($)
-    // every settings hook runs as before, our own answering at once; the check itself runs behind the prompt, never
-    // holding it, one at a time, a turn's end that comes meanwhile after it
-    const done = await next({ ...e, [BEHIND]: true } as typeof e)
-    behind.push({ ...(e as unknown as Record<string, unknown>), ...(wayHeld ? { stop_hook_active: true } : {}) })
-    behindAt.push(prompts)
-    wayHeld = false
-    void runBehind($).catch(() => undefined) // a world unloaded mid-check leaves nothing to answer
-    return done
+    // every settings hook runs as before: of our own two, the one the host waits for answers at once, and the one in the
+    // background checks, never holding the prompt, and wakes the agent where there is something to mend
+    checking = true
+    ended = new Promise<void>(done => { end = done })
+    return next({ ...e, [BEHIND]: true } as typeof e)
   }).catch(($, e, next) => next(e))
 
   // At each prompt, before its hook: a line the person sends while the picker is open is their change to the whole

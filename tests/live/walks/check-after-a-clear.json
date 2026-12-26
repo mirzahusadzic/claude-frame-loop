@@ -1,0 +1,27 @@
+{
+ "what": "The session cleared while a check runs",
+ "start": {
+  "approved": "slow-command"
+ },
+ "cases": [
+  {"case": "the check wakes nobody in the empty conversation",
+   "do": [
+    ["reviews", ["no", "yes"]],
+    ["session", [{"carries": "The list keeps the order notes came in"}, {"write": "notes.py", "text": "notes = []\n\n\ndef add(text):\n    notes.append(text)\n\n"}, {"done": "The list keeps the order notes came in"}, "The first step is done.", "Two tasks are left."]],
+    ["type", "Go on."],
+    ["until", "running 1 command"],
+    ["type", "/clear"],
+    ["pause", 12]
+   ],
+   "see": ["❯"],
+   "not": ["Stop hook feedback", "Two tasks are left."]},
+  {"case": "and what failed is told as the person goes on",
+   "do": [
+    ["type", "What is left?"],
+    ["until", "Two tasks are left."],
+    ["pause", 3],
+    ["type", "/frame-loop"]
+   ],
+   "see": ["failed 1 Notes are listed in the order they came."]}
+ ]
+}

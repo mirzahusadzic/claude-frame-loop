@@ -18,6 +18,6 @@ test('a change typed under a row and a no enter it too, read as the person’s o
   assert.deepEqual(['sentNow(typed, true)', 'sentNow(text, true)'].map(said => submits.filter(line => line.includes(said)).length), [1, 1])
 })
 
-test('the one message that waits is the way on, which goes out only where no turn runs', () => {
-  assert.deepEqual(submits.filter(line => !line.includes('sentNow(')).map(line => line.slice(line.indexOf('$.prompt')).split(')')[0]), ['$.prompt.submit({ text: last }'])
+test('no other message is sent, as after a check, whose agent the host wakes', () => {
+  assert.deepEqual(submits.filter(line => !line.includes('sentNow(')), [])
 })

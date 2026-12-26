@@ -27,7 +27,7 @@ from unittest import mock
 
 from scene import ROOT, Scene, by_command, declared, entry, lay, on_item
 
-from frameloop import claims, ledger, lens, machine, proposal, steps, words
+from frameloop import claims, hooks, ledger, lens, machine, proposal, steps, words
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from told import band as told_band  # noqa: E402  (scripts/ on the path first)
@@ -38,6 +38,7 @@ SESSION = "journey"  # the session's id, the same in both halves
 PROJECT, MACHINE, DATA = "/made-up/shop", "/made-up/machine", "/made-up/plugin-data"  # what each real folder is named
 NOTHING = {"approved.json": None, "switch": None}  # the band's word where it keeps none
 BEGAN = 1000  # when a run began, in seconds, as the record keeps it: the kit's clock starts there
+TOLD_AT = 2000.5  # when the first report of a check was told, as the record keeps it, each after it a second later
 KINDS = ("you type", "you press", "the session", "you see", "at rest")
 # The picker's keys a journey presses, beside o, which approves: the digits show a group.
 KEYS_PRESSED = ("tab", "y", "enter", "h", "1", "2", "3", "4")
@@ -90,6 +91,7 @@ class Band:
         self.asked, self.fresh, self.laid = "", False, None
         self.open = None  # the proposal the picker holds: its id and the digest it was shown by
         self.asks = None  # what the picker asks by itself, as the band's line names it, held alike
+        self.times = []  # when each check's report was told, which the record keeps as TOLD_AT and on
         self.frames = []
         self.told = []  # what the session was told by the walk's hooks and the propose call, apart from the record
 
@@ -107,6 +109,8 @@ class Band:
         ):
             for each in {str(real), str(Path(real).resolve())}:
                 text = text.replace(each, made)
+        for n, at in enumerate(self.times):
+            text = text.replace(repr(at), repr(TOLD_AT + n))
         return text
 
     def run(self, verb, *args, stdin=None):
@@ -161,12 +165,17 @@ class Band:
 
     def files(self):
         """Each file the band reads at a frame's end, as it stands: the live file, as the line it answers, and each
-        proposal it holds."""
+        proposal it holds; and the report of each check that ended, said to be drawn."""
         kept = self.frames[-1]["files"]
         calls = self.frames[-1]["calls"]
         calls[:] = [call for call in calls if call["verb"] != "line"]  # the band asks it once, at the frame's end
+        self.times += [
+            each["at"] for each in machine.reports(self.scene.where, SESSION) if each["at"] not in self.times
+        ]
         code, line = self.run("line", SESSION)
         if code == 0 and line and line.get("line") is not None:
+            if line["reports"]:
+                self.run("drawn", SESSION, repr(line["reports"][-1]["at"]))
             kept[f"{MACHINE}/live/{SESSION}.json"] = self.names(_compact(line))  # read only to see it changed
             self.asks = self.shown(line["asks"]) if line.get("asks") else None  # the picker opens it by itself
         if self.open:
@@ -241,20 +250,36 @@ class Band:
         return said
 
     def stop(self):
-        """The turn's end: the band's look, the hook, again where it sends the work back as the host runs it again,
-        with the band's line caught as a run in it first writes, and the band's look as the main turn completes."""
+        """The turn's end: the band's look, its check, again where it sends the work back as the host then begins a turn
+        by itself, with the band's line caught as a run in it first writes, and the band's look as the main turn
+        completes."""
         self.look()  # before the turn's end hook
         backs = []
         with mock.patch.object(machine, "set_now", self._caught(machine.set_now)):
-            out = self.hook("Stop", stop_hook_active=False)
-            while out.get("decision") == "block" and len(backs) < 2:
-                backs.append(self.names(out.get("reason", "")))  # the block, which the session reads as the person does
-                out = self.hook("Stop", stop_hook_active=True)  # the session answers it, and its turn ends again
+            way = self.check()
+            while way is not None and len(backs) < 2:
+                backs.append(self.names(way))  # the report, which the session reads as the person does
+                self.hook("UserPromptSubmit", prompt=way, **{hooks.AUTOMATIC: True})  # the host's notice of it
+                way = self.check(stop_hook_active=True)  # the session answers it, and its turn ends again
         self.look()  # as the main turn completes
         self.frames[-1]["ended"] = True  # the kit raises the turn's end here
         if backs:
             self.frames[-1]["sent back"] = backs
-        return out
+
+    def check(self, stop_hook_active=False):
+        """The two hooks of a turn's end as the host runs them: the one it waits for, marked by the band, and the one
+        in the background, whose report the person reads. What goes to the session, or None where nothing does."""
+        given = {"stop_hook_active": stop_hook_active, hooks.BEHIND: True}
+        self.hook("Stop", **given)
+        event = {"hook_event_name": "Stop", "cwd": str(self.scene.project), "session_id": SESSION, **given}
+        with mock.patch.object(hooks, "DRAWN_SECONDS", 0.0):  # the band draws it at the frame's end
+            way = hooks.behind(json.dumps(event))
+        said = machine.reports(self.scene.where, SESSION)[-1]["said"]
+        if said:
+            self.frames[-1]["saw"].append({"from": "Stop", "text": self.names(said)})
+        if way is not None:
+            self.told.append(self.names(way))
+        return way
 
     def _caught(self, write):
         """machine.set_now, and as each run of the turn's end first writes what runs, the line the band then reads: kept

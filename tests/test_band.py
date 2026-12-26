@@ -243,8 +243,9 @@ class DrawnTests(unittest.TestCase):
                     "tasks": [
                         words.open_task(n, said, "off", words.BLOCK_SKIPPED, True) for n, said in ((1, C), (2, D))
                     ],
+                    "asks": None,  # nothing is left for the person to settle
                     "check": None,  # said only where there is no row yet
-                    "waits": False,  # no prompt of the session waits for a check behind the prompt
+                    "reports": [],  # no check ended whose report the band has not drawn
                     "reviewers": [],  # the default reviews: named only where the person chose one
                 },
             ),

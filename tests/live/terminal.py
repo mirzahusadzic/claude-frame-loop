@@ -144,6 +144,11 @@ class Desk:
         to.parent.mkdir(parents=True, exist_ok=True)
         to.write_text(text, "utf-8")
 
+    def updated(self) -> None:
+        """The plugin's own copy with a band that is another now: a reload keeps one that is as it was."""
+        band = self.plugin / "hooks" / "band.tsx"
+        band.write_text(band.read_text("utf-8") + "// a later release\n", "utf-8")
+
     def reviews(self, *said, **more) -> None:
         """What the reviewer answers from the next review on, the last one for every one after it."""
         made = len(self.calls())

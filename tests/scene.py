@@ -322,6 +322,12 @@ class Scene:
         said = hooks.respond(json.dumps(event))
         return json.loads(said) if said else {}
 
+    def notice(self, session=None) -> str:
+        """The message the host begins a turn with once a check of the session sent back for something: its words."""
+        rows = [row for row in machine.logged(self.where) if row.get("session") == (session or self.session)]
+        way = next((row["way"] for row in reversed(rows) if row.get("way")), "a made-up notice")
+        return f"<task-notification>\n<summary>Stop hook feedback</summary>\n{way}\n</task-notification>"
+
     def unknown(self, name) -> str:
         """What a marker that names no step here is answered, with the handles it may name."""
         return words.carries_unknown(name, self.project.name, steps.known_handles(claims.load(self.project)))

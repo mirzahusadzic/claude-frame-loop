@@ -46,7 +46,7 @@ class CutTests(unittest.TestCase):
         scene, handle = tasked(self)
         worked(scene, handle)
         cut = scene.session
-        machine.mark(scene.where, machine.BEHIND, cut, dead_pid())  # its band's child died with the session
+        machine.mark(scene.where, machine.BEHIND, cut, dead_pid())  # its process died with the session
         self.assertNotEqual(standing(scene), "fulfilled")
         later_turn(scene)
         self.assertEqual(standing(scene), "fulfilled")  # its commands held and its step was reviewed

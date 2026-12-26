@@ -45,7 +45,7 @@ class RunLineTests(unittest.TestCase):
             return real_step(*a, **k)
 
         with mock.patch.object(hold, "done", done), mock.patch.object(review, "step", step):
-            scene.hook("Stop", stop_hook_active=False)  # the band's child
+            scene.hook("Stop", stop_hook_active=False)  # its check
         self.assertEqual(seen, {"commands": words.now_commands(1), "review": words.NOW_TURN})
         self.assertIsNone(live(scene).get("now"))  # taken out as it ended
 

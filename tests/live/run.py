@@ -168,6 +168,8 @@ def act(desk: Desk, verb: str, *given) -> None:
         desk.router.say(given[0])
     elif verb == "file":  # changed by a hand outside the session
         desk.write(*given)
+    elif verb == "updated":  # the plugin's own code changed, as an update of it does, so a reload loads it anew
+        desk.updated()
     elif verb == "hand":  # a command run outside the session
         desk.hand(given[0])
     elif verb == "size":

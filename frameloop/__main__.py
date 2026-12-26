@@ -124,6 +124,8 @@ def _main(argv: list[str]) -> int:
         return line(argv[1])
     if len(argv) == 2 and argv[0] == "stop":
         return stop(argv[1])
+    if len(argv) == 3 and argv[0] == "drawn":
+        return drawn(argv[1], argv[2])
     if len(argv) == 3 and argv[:2] in (["contract", "check"], ["contract", "canon"]):
         return contract(argv[1], Path(argv[2]))
     waits = _waits(argv[1:]) if argv[:1] == ["look"] else None
@@ -1189,6 +1191,7 @@ def line(session: str) -> int:
     held = watch.drawn(where, path)
     if held is None and not path.exists():  # none written yet, as while the session's start hook runs: as it stands
         held = hooks.as_it_stands(project)
+    reports = machine.reports(where, session, held or {})  # what its checks ended with, not drawn yet
     if held is None or not isinstance(held.get("line"), str) or not isinstance(held.get("tension"), dict):
         return _answer({"line": None}, 0)
     running = held.get("now") if isinstance(held.get("now"), dict) else None
@@ -1239,9 +1242,7 @@ def line(session: str) -> int:
             "asks": held["asks"] if settle.standing(where, claims.load(project), held.get("asks")) else None,
             "reviewers": _reviewers_told(where),
             "check": _check_said(where, held["tension"]),
-            # a prompt of the session waits in its own hook for its check behind the prompt: the band then sends no
-            # way on of its own, as that prompt carries it in
-            "waits": waits,
+            "reports": reports,
         },
         0,
     )
@@ -1311,6 +1312,20 @@ def stop(session: str) -> int:
     if running:
         machine.mark(where, machine.STOP, session)
     return _answer({"stopping": running}, 0)
+
+
+def drawn(session: str, at: str) -> int:
+    """The band has drawn each report of the session's checks up to the one told at `at`: a mark that keeps it from
+    drawing one again, and that the check waits for before its agent goes on."""
+    project, refused = _project()
+    if refused is not None:
+        return _answer({"drawn": False, "said": refused}, 1)
+    try:
+        told = float(at)
+    except ValueError:
+        return _answer({"drawn": False}, 2)
+    machine.mark(machine.folder(project), machine.DRAWN, session, at=told)
+    return _answer({"drawn": True}, 0)
 
 
 def where() -> int:

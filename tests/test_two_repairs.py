@@ -1,6 +1,6 @@
 """How often a turn's end sends the agent back by itself: twice for a message of the person's, over every cause,
 the second time only where the first changed something, and once for what a lens finds. Only a message of theirs begins
-a new count, never one nobody sent by hand, nor the way on the band sends itself."""
+a new count, never one nobody sent by hand, as the notice the host wakes the agent with."""
 
 import pinned_home  # isort: skip  # noqa: F401  (first: the pin)
 
@@ -36,13 +36,13 @@ class CountedTests(unittest.TestCase):
         found = [tries(scene, 1), *(tries(scene, n, stop_hook_active=True) for n in range(2, 6))]
         self.assertEqual(found, [True, True, False, False, False])
 
-    def test_the_same_where_the_band_sends_the_way_on_as_its_own_message(self):
+    def test_the_same_where_the_host_wakes_the_agent_with_a_notice(self):
         scene = planned(self)
         failing(scene)
         found = [tries(scene, 1)]
         for n in range(2, 6):
-            scene.hook("UserPromptSubmit", prompt=words.BLOCK_GOES_ON)
-            found.append(tries(scene, n, stop_hook_active=n % 2 == 0))  # marked by the band, or not
+            scene.hook("UserPromptSubmit", prompt=scene.notice())
+            found.append(tries(scene, n, stop_hook_active=n % 2 == 0))  # marked by the host, or not
         self.assertEqual(found, [True, True, False, False, False])
 
     def test_the_block_says_that_claude_goes_on_only_where_it_does(self):
@@ -144,19 +144,16 @@ class NeverWithoutEndTests(unittest.TestCase):
     def test_the_turns_sent_back_are_those_since_the_newest_message_of_theirs(self):
         me = "s-me"
         way = {"event": "turn", "session": me, "way": WAY}
-        on = {"event": "prompt", "session": me, "asked": ledger.asked_digest(ledger.folded(words.BLOCK_GOES_ON))}
         own = {"event": "prompt", "session": me, "asked": ledger.asked_digest("Fix it.")}
         cases = {
             "none": ([own], 0),
             "one": ([own, way], 1),
-            "the way on": ([own, way, on], 1),
-            "two": ([own, way, on, way], 2),
+            "two": ([own, way, {**own, "automatic": True}, way], 2),
             "their own after it": ([own, way, own], 0),
             "a prompt with no words": ([own, way, {"event": "prompt", "session": me}], 0),
             "one nobody sent by hand": ([own, way, {**own, "automatic": True}], 1),
             "a turn not sent back": ([own, way, {"event": "turn", "session": me}], 1),
             "another session's": ([own, way, {**own, "session": "s-them"}, {**way, "session": "s-them"}], 1),
-            "the way on with none before it": ([way, own, own, on], 0),
         }
         for name, (rows, count) in cases.items():
             with self.subTest(name):

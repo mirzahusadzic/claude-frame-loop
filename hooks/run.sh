@@ -44,6 +44,6 @@ if [ -z "$python" ] && [ "$windows" = 1 ]; then
   fi
 fi
 if [ -n "$python" ]; then
-  exec "$python" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from frameloop.hooks import main; main()' "$here"
+  exec "$python" -I -c 'import sys; sys.path.insert(0, sys.argv[1]); from frameloop.hooks import main; main()' "$here" "$@"
 fi
 exit 0

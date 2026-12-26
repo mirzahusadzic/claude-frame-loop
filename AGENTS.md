@@ -515,7 +515,7 @@ These keep the count of [what goes back to the agent](docs/checking.md#n22): the
 - **A row the watch never recorded** counts too, so a lock not had never sends the agent back without end. A message it never recorded begins no count.
 - **Again only for something.** The second goes out only where the turn before changed the work, or where something else is wrong than what its row kept under `sent` (`hooks._sends_back`).
 - **What a lens found** sends the agent back once, and the second is for the other causes alone.
-- **Whose message.** The way on, known by its words, begins no count, nor does one marked `hooks.AUTOMATIC`, which the prompt's row keeps as `automatic`. The band marks each whose `origin` is no person's, as a background task's ending, a schedule or another session (`band.tsx`'s `BY_HAND`).
+- **Whose message.** The host's notice of a check, which holds what it sent back for, begins no count, nor does one marked `hooks.AUTOMATIC`, which the prompt's row keeps as `automatic`. The band marks each whose `origin` is no person's, as a background task's ending, a check that wakes the agent, a schedule or another session (`band.tsx`'s `BY_HAND`).
 - **Sent on by another plugin,** with none sent back before, a turn is sent back by none here.
 
 #### What the person is asked by itself
@@ -795,7 +795,7 @@ These keep [a turn's end within its time](docs/checking.md#n27). Each hook has t
 
 | Hook, and its limit | What runs, and the time each part may take |
 | --- | --- |
-| `Stop`, 600 s | Run behind the prompt by the band (below), the host's own hook answering at once. One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, then under `commands.lock` the done pieces' commands, each taking what is left less `hold.RESERVE` for each one still to come, never under an even share (`hold.share`), one cut short run once more after them (`hold._again`), and the commit. Then under `reading.lock`, waited for until 60 s before it: each done step's review, one after another, `review.CALL_SECONDS` a try, `router.CALL_SECONDS` for a model of the router's, or what is left, and what holds. A step with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
+| `Stop`, 600 s | Run behind the prompt (below), the hook the host waits for answering at once; the one in the background has a longer limit, so the check before it can end. One deadline, `hooks.STOP_SECONDS`, in order: the snapshot, then under `commands.lock` the done pieces' commands, each taking what is left less `hold.RESERVE` for each one still to come, never under an even share (`hold.share`), one cut short run once more after them (`hold._again`), and the commit. Then under `reading.lock`, waited for until 60 s before it: each done step's review, one after another, `review.CALL_SECONDS` a try, `router.CALL_SECONDS` for a model of the router's, or what is left, and what holds. A step with no time left is told as not read, and the last 60 s are for git, the lock and the turn's row. |
 | `PreToolUse`, 600 s | The watch alone. |
 | `PostToolUse`, 600 s | A shell call's marker, which calls no model; then the watch, and a snapshot after a call that edits with no piece carried. |
 | `SessionStart`, 30 s | The watch and the snapshot, and the kept reviews held to the work. |
@@ -805,18 +805,26 @@ These keep [a turn's end within its time](docs/checking.md#n27). Each hook has t
 
 #### A turn's end behind the prompt
 
-The band runs each turn's end's check itself, so the host never holds the prompt for it.
+The host runs each turn's end's check in the background, by a hook of ours that wakes its agent, so it never holds the prompt for it and no reload of the plugins ends it.
 
-- **Passed on marked.** The band's `classic.Stop` passes the turn's end on with `hooks.BEHIND`, so every settings hook beneath runs and frame-loop's own answers at once.
-- **Run as the band's child.** It then runs `hooks/run.sh` with the event as it came (`$.process.spawn`): the hook's own code, with the hook's mark, one at a time, a turn's end that comes meanwhile after it.
-- **The next prompt waits for the work, a plan for nothing.** The marked turn's end leaves `behind/<session>.json`, which the band's child owns by its process id and takes out once the turn's work is committed, before any review (`hooks.stop`). The session's prompt hook waits while that mark stands (`machine.marked`), its own `waiting/<session>.json` beside it, while `propose` and `amend` keep and show a plan as ever.
-- **Where a turn's end began.** As the mark goes, a turn's end the band runs logs an `ended` row, and its own row after the reviews says `ended`, so what the next turn logs meanwhile stays its own (`machine.turn_start`).
-- **Its block.** One row the band places and draws itself (`$.ui.place`, `Placed`), kept in the session's state (`blocks`), each long line going on under its own words (`line.hung`). Where no row can stand, it goes by `$.ui.log` a line a call.
-- **Its way on** is kept under the turn row's `way` and told with the session's next prompt. Where none came since that turn ended (`prompts`), the band sends the block's last line alone, since the host draws a plugin's own message itself and long lines go on at its edge.
-- **Marked as the host marks it.** The band marks the end of a turn its own way on started `stop_hook_active`, so both roads count alike. A way on that never entered marks none.
+- **Two hooks.** The band's `classic.Stop` passes the turn's end on with `hooks.BEHIND`, and `hooks.json` gives it two of ours. The one the host waits for marks the check due and answers at once, and the one beside it, `run.sh behind` with `asyncRewake`, checks (`hooks.behind`).
+- **It wakes the agent.** Where the turn is held open it ends with exit code 2, its report on stderr, and the host begins a turn with it, `stop_hook_active` set. No message is sent for it, as one stood in the transcript as the person's prompt (`tests/test_woken.py`).
+- **One at a time.** A check takes `behind/<session>.lock` for its whole run, so a turn's end that comes meanwhile is checked after it.
+- **The next prompt waits for the work, a plan for nothing.** The mark `behind/<session>.json` is the check's by its process id, taken out once the turn's work is committed, before any review (`hooks.stop`). The session's prompt hook waits while that mark stands (`machine.marked`), its own `waiting/<session>.json` beside it, while `propose` and `amend` keep and show a plan as ever.
+- **Where a turn's end began.** As the mark goes, a turn's end behind the prompt logs an `ended` row, and its own row after the reviews says `ended`, so what the next turn logs meanwhile stays its own (`machine.turn_start`).
 - **The person's off.** While a check runs, `/frame-loop off` first asks `hand.sh stop <session>`, a mark (`machine.STOP`) that no command's window refuses and `now.halted` takes as the person's own. A command it stops is told not run (`hold._run`); then the switch is written.
-- **Its life.** The child dies with the module, at a session's end, a reload or an update; a turn's end cut while it reviewed owes what its `ended` row named (`steps.cut`), through any turn's end with the check off. One cut before its commit has its commands and commit run at the next turn's end of any session here, its rows owed to that one's reviews (`machine.left_behind`, `hooks._replay`).
-- **Where no band runs,** the host runs the hook itself and holds the prompt as before.
+- **Its life.** It ends with the session; a turn's end cut while it reviewed owes what its `ended` row named (`steps.cut`), through any turn's end with the check off. One cut before its commit has its commands and commit run at the next turn's end of any session here, its rows owed to that one's reviews (`machine.left_behind`, `hooks._replay`).
+- **Where no band runs,** the turn's end comes unmarked, so the hook in the background stands aside and the host's own checks and holds the prompt as before.
+
+#### What a check behind the prompt tells
+
+These keep [what a check that ends brings](docs/checking.md#while-a-check-runs): each is told of it once.
+
+- **Its report** goes into the live file under `reports` as the check ends (`machine.add_report`), and `line` gives it until the band says `drawn`. So one that ended during a reload is drawn once the plugin is back.
+- **The person first.** The check waits up to `hooks.DRAWN_SECONDS` for that word before it wakes the agent, so the report stands above what the agent does with it.
+- **One row,** which the band places and draws itself (`$.ui.place`, `Placed`), kept in the session's state (`blocks`), each long line going on under its own words (`line.hung`). Where no row can stand, it goes by `$.ui.log` a line a call.
+- **Told the agent once.** What it goes on with stands under the turn row's `way`. A prompt sent meanwhile carries it in and says so under `carried`, and the agent is then not woken (`hooks._carried`); the host's own notice holds it, so that prompt adds none.
+- **A session cleared meanwhile** is not woken, as its conversation holds nothing of the work (`watch.closed`). The next one is told what that check found at its first prompt (`hooks._ended_since`).
 
 #### The band's contract
 
@@ -834,7 +842,8 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 | `reviewer documents on\|off [--given <seconds>]` | `{"documents", "said"}`, whether each new plan starts with the documents ticked, as it now stands; refused as `switch` is. |
 | `again [<name>\|record yes [--given <seconds>]]` | `{"said"}`. Alone, each attempt of a reviewer asked once a step of an open plan, by the name that gives it one more; with a name, one more is given, and with `record` a record nobody can trust is begun again; refused as `switch` is. |
 | `look [--session <id> --waiting <ids>]` | With the word on its input, `{"restored", "said"}`, with `dropped` for a word in an older form and `locked` where a hook's write holds the lock a moment; with nothing, `{"copies", "digests"}`, writing nothing. |
-| `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts", "faults", "tasks", "check", "waits", "reviewers", "asks"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither, and `check`, the person's own switch at once, is said only where there is no row (`__main__._check_said`). `reviewers` holds each reviewer the person chose, its `lenses` by name, none named where one has them all, and `said`, who it is, who gets the code and who is billed, Scope's first; empty where they chose nobody (`__main__._reviewers_told`). `asks` is the proposal the picker opens by itself, null where none of its steps is left to answer for (`settle.standing`). |
+| `line <session id>` | `{"line", "tension", "flags", "alert", "now", "spent", "units", "unapproved", "parts", "faults", "tasks", "check", "reports", "reviewers", "asks"}` where the watch recorded the live file; where none is written yet, the same as the frame stands with no sentence (`hooks.as_it_stands`), writing nothing; else `{"line": null}`. Spend comes said (`words.spent_said`) and time in `units` (`words.TIME_UNITS`), so the band words neither, and `check`, the person's own switch at once, is said only where there is no row (`__main__._check_said`). `reviewers` holds each reviewer the person chose, its `lenses` by name, none named where one has them all, and `said`, who it is, who gets the code and who is billed, Scope's first; empty where they chose nobody (`__main__._reviewers_told`). `asks` is the proposal the picker opens by itself, null where none of its steps is left to answer for (`settle.standing`). `reports` holds what each check that ended told the person, as `said` and `at`, until the band has drawn it. |
+| `drawn <session id> <at>` | `{"drawn"}`: the band has drawn each report up to the one told at that time. |
 | `stop <session id>` | `{"stopping"}`: where the session's check runs behind the prompt, the mark it halts at as at the person's off; never refused while a call is out. |
 | `contract check\|canon <file>` | The shared check of one frame file, `{"ok", "fault"}` on a line and exit 1 where it fails, or its canonical text. Run from anywhere, as another client runs it ([the shared cases](#the-shared-cases)). |
 | `status` | The whole frame as text, every row with its state, and a task not passed with why and the way on. |
@@ -852,7 +861,7 @@ The band runs `hooks/hand.sh <verb>` from the project's folder, reads the JSON i
 
 What the hooks write for the band at each event, and what `line` answers from it.
 
-- **The live file** is the hooks' own write at each event (`machine.set_live`): `line`, `tension`, `flags`, `parts`, `faults`, `tasks`, `alert` with `checked`, `at` and `watch`. `spent` is kept through every write, and `unapproved` while its proposal waits.
+- **The live file** is the hooks' own write at each event (`machine.set_live`): `line`, `tension`, `flags`, `parts`, `faults`, `tasks`, `alert` with `checked`, `at` and `watch`. `spent` is kept through every write, `reports` until the band has drawn each, and `unapproved` while its proposal waits.
 - **The run's fields.** While a run goes on it holds `now`: `said`, `began`, `at`, `until`, `pid`, `calls` and `tokens`.
 - **Its line** is the last turn's end's own (`hooks._said`), so no other event's sentence or other hand's line is carried on.
 - **A plan's parts** (`hooks._parts`) tell the band the root is a plan, so it counts tasks; it names no piece or part, and says the switch once where work waits on it (`LABELS.checkOff`).
@@ -981,7 +990,9 @@ Each file the tool keeps, in the machine folder or beside the frame, as a rebuil
 | `hidden/` | The paths a snapshot holds though git hides them; not watched. |
 | `retired/<hash>.json` | The person's ticks of a retired plan, each version of it, out of `approved.json`, under the name of its file in `.frame/retired/`. Never read by the check. |
 | `live/<session id>.json` | The band's line, as the live file gives it. |
-| `behind/<session id>.json`, `waiting/<session id>.json` | A turn's end whose check the band runs behind the prompt, due and then owned by its process; and the session's prompt that waits for it. Each taken out by its owner. |
+| `behind/<session id>.json`, `waiting/<session id>.json` | A turn's end whose check runs behind the prompt, due and then owned by its process; and the session's prompt that waits for it. Each taken out by its owner. |
+| `behind/<session id>.lock` | Held while a check of the session runs behind the prompt, so the next waits. Never deleted. |
+| `drawn/<session id>.json` | When the newest report the band has drawn was told, under `at`. |
 | `stop/<session id>.json` | The person's off, asked of a check that runs behind the prompt before the switch is written. |
 | `addresses.json` | Each done's address by the release before and this one, by a digest of the form, commit, place, words, rows and paths (`piece._translated`), the newest `machine.ADDRESSES_KEEP`; a hook's own write, its bytes in the watch. |
 | `recoil-v1.json` | The history for Crossings: `version` 1, `project` the machine folder's name, and `rows`, the newest `history.ROWS` answers of reviews made now while `CLAUDE_RECOIL` is `memory` or `ask` (`history.keeping`), each its row's id, a source of its own, the review's digest under `records`, `part`, the prediction, the outcome, the yes or no under `baseline`, and `repeat` null (`history.row`). A hook's own write, its bytes in the watch, and one another hand wrote is never taken on; nothing of frame-loop reads it back. |

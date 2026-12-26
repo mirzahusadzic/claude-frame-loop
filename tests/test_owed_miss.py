@@ -8,7 +8,7 @@ import unittest
 from reviewed import locked_out
 from test_judged import TASK, P, S, done_turn, missing, row_id, tasked
 
-from frameloop import machine, words
+from frameloop import machine
 
 
 def held(out: dict) -> bool:
@@ -59,7 +59,7 @@ class OwedMissTests(unittest.TestCase):
         out = quiet(scene)
         self.assertTrue(held(out), out)
         self.assertFalse(held(scene.hook("Stop", stop_hook_active=True)))  # the host's mark on the turn gone on in
-        self.assertFalse(held(quiet(scene, words.BLOCK_GOES_ON)))  # the band's way on, sent as its own message
+        self.assertFalse(held(quiet(scene, scene.notice())))  # the host's, by which the agent goes on
         self.assertFalse(held(quiet(scene, "And now?")))  # reviewed now, the step is owed no more
 
 

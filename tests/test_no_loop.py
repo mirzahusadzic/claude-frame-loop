@@ -93,10 +93,10 @@ class StandingCarryTests(unittest.TestCase):
 
 
 class WayOnTests(unittest.TestCase):
-    """The way on, whose last line the band sends as its own message, starts a turn that is no new message of the
+    """The notice the host wakes the agent with, which holds the block, starts a turn that is no new message of the
     person's: however often it comes, the turns after it are sent back once more at most."""
 
-    def test_the_last_line_of_a_held_turns_block_is_what_the_band_sends(self):
+    def test_the_last_line_of_a_held_turns_block_says_that_claude_goes_on(self):
         self.assertEqual(opened(self)[2].rpartition("\n")[2], words.BLOCK_GOES_ON)
 
     def test_the_persons_own_prompt_after_a_held_turn_is_held_again_where_the_turn_acts(self):
@@ -106,7 +106,7 @@ class WayOnTests(unittest.TestCase):
     def test_another_sessions_way_on_holds_nothing_back_in_this_one(self):
         scene, other, _ = opened(self)
         session = f"other-{uuid.uuid4().hex[:8]}"
-        scene.hook("UserPromptSubmit", prompt=words.BLOCK_GOES_ON, session_id=session)  # in another session
+        scene.hook("UserPromptSubmit", prompt=scene.notice(), session_id=session)  # in another session
         call = {"command": f": frame-loop carries {other}"}
         scene.hook("PreToolUse", tool_name="Bash", tool_use_id="o-1", tool_input=call, session_id=session)
         scene.hook(
@@ -117,7 +117,7 @@ class WayOnTests(unittest.TestCase):
 
     def test_the_turns_the_way_on_started_are_held_once_more_however_many_times_it_comes(self):
         scene, _, _ = opened(self)
-        holds = [held(said_in(scene, None, moved(scene, n), prompt=words.BLOCK_GOES_ON)) for n in range(2, 7)]
+        holds = [held(said_in(scene, None, moved(scene, n), prompt=scene.notice())) for n in range(2, 7)]
         self.assertEqual(holds, [True, False, False, False, False])
 
 
@@ -150,7 +150,7 @@ class BehindTests(unittest.TestCase):
             return real_turn(*a, **k)
 
         with mock.patch.object(hold, "done", done), mock.patch.object(steps, "turn", turn):
-            self.scene.hook("Stop", stop_hook_active=False)  # the band's child
+            self.scene.hook("Stop", stop_hook_active=False)  # its check
         self.assertEqual(seen, {"commands": True, "reviews": False})
         self.assertFalse(self.marks())
 
@@ -303,13 +303,13 @@ class TestsAloneTests(unittest.TestCase):
 
 
 class EleventhTests(unittest.TestCase):
-    """The case that was seen: a passed piece opened by work, then a turn of the band's and the person's own turns
+    """The case that was seen: a passed piece opened by work, then a turn the host began and the person's own turns
     that change nothing. The turn is held once, and never again until the work changes."""
 
     def test_the_turn_is_held_once_and_no_turn_after_it_is_held_until_the_work_changes(self):
         scene, other, _ = opened(self)  # held once, by the change
         holds = [
-            held(said_in(scene, None, prompt=words.BLOCK_GOES_ON)),  # the band's own message
+            held(said_in(scene, None, prompt=scene.notice())),  # the host's
             held(said_in(scene, None, prompt="this was very slow, why?")),
             held(said_in(scene, None, prompt="propose a design draft")),
             held(said_in(scene, other, prompt="I thought we solved this very case?")),  # a carry said, no change

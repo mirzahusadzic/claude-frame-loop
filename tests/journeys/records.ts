@@ -45,7 +45,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -56,7 +56,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -82,7 +82,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -93,7 +93,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -124,7 +124,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -135,7 +135,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -163,7 +163,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -178,7 +178,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order, and exported"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -248,13 +248,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": {
@@ -422,7 +435,7 @@ export const JOURNEYS: Record<string, any> = {
     },
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order, and exported\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"Notes can be exported.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP2\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\",\n     \"A new note appears last in the list.\",\n     \"The README says the list keeps the order notes came in.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\",\n      \"It is not so that A new note appears last in the list.\",\n      \"It is not so that The README says the list keeps the order notes came in.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM11\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     },\n     {\n      \"id\": \"IM12\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"A new note appears last in the list.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"A new note appears last in the list.\"\n      }\n     },\n     {\n      \"id\": \"IM13\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The README says the list keeps the order notes came in.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"README.md tells that the list keeps the order notes came in.\"\n      }\n     }\n    ]\n   }\n  },\n  {\n   \"words\": \"Notes leave as files.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The export writes one file per note.\",\n     \"An export keeps a file that is already there.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that Notes leave as files.\",\n     \"lines\": [\n      \"It is not so that The export writes one file per note.\",\n      \"It is not so that An export keeps a file that is already there.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 2,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM21\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"The export writes one file per note.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The export writes one file per note.\"\n      }\n     },\n     {\n      \"id\": \"IM22\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"An export keeps a file that is already there.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"An export keeps a file that is already there.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came, and notes can be exported.\",\n  \"laid\": \"9744be5b6693e0f9b336f90a54838cc30bff08584ef2c466953589363ec76c82\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Notes can be exported.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM11\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM12\",\n    \"words\": \"A new note appears last in the list.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"A new note appears last in the list.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM13\",\n    \"words\": \"The README says the list keeps the order notes came in.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"README.md tells that the list keeps the order notes came in.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM21\",\n    \"words\": \"The export writes one file per note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The export writes one file per note.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM22\",\n    \"words\": \"An export keeps a file that is already there.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"An export keeps a file that is already there.\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM11\",\n     \"IM12\",\n     \"IM13\",\n     \"EV1\"\n    ]\n   },\n   {\n    \"words\": \"Notes leave as files.\",\n    \"carries\": [\n     \"IM21\",\n     \"IM22\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -472,7 +485,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -483,7 +496,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -529,13 +542,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 1, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [\"frame-loop: check «The list tests pass.» · failed at its last run\"], \"tasks\": [\"  ✗ failed  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 1, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [\"frame-loop: check «The list tests pass.» · failed at its last run\"], \"tasks\": [\"  ✗ failed  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · none of 2 tasks passed\\n  ✗ failed    1  Notes are listed in the order they came.\\n    ! not read   The list keeps the order notes came in.\\n  · open      2  Notes can be exported.\\n    · not done   Notes leave as files.\\n  ✗ failed       The list tests pass. · exit 1\\nClaude goes on with these.\", \"at\": 2001.5}, {\"said\": \"\", \"at\": 2002.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2002.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      },
      {
       "answer": {
@@ -553,7 +579,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":1,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[\"frame-loop: check «The list tests pass.» · failed at its last run\"],\"tasks\":[\"  ✗ failed  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":1,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[\"frame-loop: check «The list tests pass.» · failed at its last run\"],\"tasks\":[\"  ✗ failed  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · none of 2 tasks passed\\n  ✗ failed    1  Notes are listed in the order they came.\\n    ! not read   The list keeps the order notes came in.\\n  · open      2  Notes can be exported.\\n    · not done   Notes leave as files.\\n  ✗ failed       The list tests pass. · exit 1\\nClaude goes on with these.\",\"at\":2001.5},{\"said\":\"\",\"at\":2002.5}]}"
     },
     "running": [
      {
@@ -562,7 +588,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -572,7 +598,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -659,7 +685,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -670,7 +696,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -696,7 +722,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -707,7 +733,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "see": [
@@ -743,7 +769,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -754,7 +780,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -780,7 +806,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -795,7 +821,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -863,13 +889,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": {
@@ -941,7 +980,7 @@ export const JOURNEYS: Record<string, any> = {
     },
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list prints the notes oldest first.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list prints the notes oldest first.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The list prints the notes oldest first.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes oldest first.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came.\",\n  \"laid\": \"d6dd899966b716d0a40f0ed4404e0134e04f3c43aeaeae7cfb334de7405ebad8\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list prints the notes oldest first.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes oldest first.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM1\",\n     \"EV1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -996,7 +1035,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -1007,7 +1046,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "see": [
@@ -1063,19 +1102,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✓ held       checks 1 of 1\", \"at\": 2001.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2001.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✓ held       checks 1 of 1\",\"at\":2001.5}]}"
     },
     "running": [
      {
@@ -1084,7 +1136,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -1094,7 +1146,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -1103,7 +1155,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -1113,7 +1165,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -1192,7 +1244,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -1203,7 +1255,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -1229,7 +1281,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -1240,7 +1292,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -1271,7 +1323,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -1282,7 +1334,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -1310,7 +1362,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -1325,7 +1377,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order, and exported"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -1395,13 +1447,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": {
@@ -1569,7 +1634,7 @@ export const JOURNEYS: Record<string, any> = {
     },
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order, and exported\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"Notes can be exported.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP2\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\",\n     \"A new note appears last in the list.\",\n     \"The README says the list keeps the order notes came in.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\",\n      \"It is not so that A new note appears last in the list.\",\n      \"It is not so that The README says the list keeps the order notes came in.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM11\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     },\n     {\n      \"id\": \"IM12\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"A new note appears last in the list.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"A new note appears last in the list.\"\n      }\n     },\n     {\n      \"id\": \"IM13\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The README says the list keeps the order notes came in.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"README.md tells that the list keeps the order notes came in.\"\n      }\n     }\n    ]\n   }\n  },\n  {\n   \"words\": \"Notes leave as files.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The export writes one file per note.\",\n     \"An export keeps a file that is already there.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that Notes leave as files.\",\n     \"lines\": [\n      \"It is not so that The export writes one file per note.\",\n      \"It is not so that An export keeps a file that is already there.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 2,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM21\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"The export writes one file per note.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The export writes one file per note.\"\n      }\n     },\n     {\n      \"id\": \"IM22\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"An export keeps a file that is already there.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"An export keeps a file that is already there.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came, and notes can be exported.\",\n  \"laid\": \"9744be5b6693e0f9b336f90a54838cc30bff08584ef2c466953589363ec76c82\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Notes can be exported.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM11\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM12\",\n    \"words\": \"A new note appears last in the list.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"A new note appears last in the list.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM13\",\n    \"words\": \"The README says the list keeps the order notes came in.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"README.md tells that the list keeps the order notes came in.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM21\",\n    \"words\": \"The export writes one file per note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The export writes one file per note.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM22\",\n    \"words\": \"An export keeps a file that is already there.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"An export keeps a file that is already there.\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM11\",\n     \"IM12\",\n     \"IM13\",\n     \"EV1\"\n    ]\n   },\n   {\n    \"words\": \"Notes leave as files.\",\n    \"carries\": [\n     \"IM21\",\n     \"IM22\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -1619,7 +1684,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -1630,7 +1695,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -1676,19 +1741,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 2, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 5, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 2, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 5, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 2 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\\n  ✓ passed    1  Notes are listed in the order they came.\\n  ✓ passed    2  Notes can be exported.\\n  ◦ failures     «Two notes whose words make the same name leave as one file, and the second is lost with nothing said.»\\n                 notes.py:37\\n  ◦ security     nothing found in this change\\n  ✓ held         checks 1 of 1\\n    review       The list keeps the order notes came in. · 1 model call, 110 tokens\\n                 Notes leave as files. · 1 model call, 110 tokens\\nClaude goes on with these.\", \"at\": 2001.5}, {\"said\": \"\", \"at\": 2002.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2002.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":2,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":5,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":2,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":5,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 2 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\\n  ✓ passed    1  Notes are listed in the order they came.\\n  ✓ passed    2  Notes can be exported.\\n  ◦ failures     «Two notes whose words make the same name leave as one file, and the second is lost with nothing said.»\\n                 notes.py:37\\n  ◦ security     nothing found in this change\\n  ✓ held         checks 1 of 1\\n    review       The list keeps the order notes came in. · 1 model call, 110 tokens\\n                 Notes leave as files. · 1 model call, 110 tokens\\nClaude goes on with these.\",\"at\":2001.5},{\"said\":\"\",\"at\":2002.5}]}"
     },
     "running": [
      {
@@ -1697,7 +1775,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -1707,7 +1785,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -1716,7 +1794,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -1726,7 +1804,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -1817,19 +1895,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 2, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 5, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 2, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 5, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"\", \"at\": 2003.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2003.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":2,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":5,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":2,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":5,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"\",\"at\":2003.5}]}"
     },
     "saw": [],
     "see": [
@@ -1896,7 +1987,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -1907,7 +1998,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -1933,7 +2024,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -1944,7 +2035,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "see": [
@@ -1980,7 +2071,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -1991,7 +2082,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -2017,7 +2108,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -2032,7 +2123,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -2100,13 +2191,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": {
@@ -2178,7 +2282,7 @@ export const JOURNEYS: Record<string, any> = {
     },
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list prints the notes oldest first.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list prints the notes oldest first.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The list prints the notes oldest first.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes oldest first.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came.\",\n  \"laid\": \"d6dd899966b716d0a40f0ed4404e0134e04f3c43aeaeae7cfb334de7405ebad8\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list prints the notes oldest first.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes oldest first.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM1\",\n     \"EV1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -2226,7 +2330,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -2237,7 +2341,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "see": [
@@ -2293,19 +2397,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✓ held       checks 1 of 1\", \"at\": 2001.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2001.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✓ held       checks 1 of 1\",\"at\":2001.5}]}"
     },
     "running": [
      {
@@ -2314,7 +2431,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -2324,7 +2441,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -2333,7 +2450,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -2343,7 +2460,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -2396,7 +2513,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -2407,7 +2524,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -2433,7 +2550,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -2448,7 +2565,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Search the notes"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -2516,13 +2633,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"\", \"at\": 2002.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2002.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": {
@@ -2594,7 +2724,7 @@ export const JOURNEYS: Record<string, any> = {
     },
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"\",\"at\":2002.5}]}",
      "/made-up/machine/proposals/2.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Search the notes\",\n \"items\": [\n  {\n   \"words\": \"Notes can be searched.\",\n   \"of\": \"Notes can be searched.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP2\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps a search of the notes.\",\n   \"of\": \"Notes can be searched.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list prints the notes a search finds.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps a search of the notes.\",\n     \"lines\": [\n      \"It is not so that The list prints the notes a search finds.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM2\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"The list prints the notes a search finds.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes a search finds.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The search tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps a search of the notes.\",\n   \"ledger\": {\n    \"id\": \"EV2\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM2\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [],\n \"ledger\": {\n  \"asked\": \"Notes can be searched.\",\n  \"laid\": \"886d4572b0d36099b3fbeea917e5e2260504a4a95b27bfbf758dd2083ca41205\",\n  \"items\": [\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Notes can be searched.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM2\",\n    \"words\": \"The list prints the notes a search finds.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes a search finds.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV2\",\n    \"words\": \"The search tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps a search of the notes.\",\n    \"carries\": [\n     \"IM2\",\n     \"EV2\"\n    ]\n   }\n  ]\n },\n \"id\": \"2\"\n}\n"
     },
     "saw": [],
@@ -2642,7 +2772,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes can be searched.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes can be searched.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -2653,7 +2783,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes can be searched.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes can be searched.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "see": [
@@ -2709,19 +2839,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 1, \"total\": 1, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\\n  ✓ passed  1  Notes can be searched.\\n  ✓ held       checks 1 of 1\", \"at\": 2003.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2003.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 1 the change touches, 1 passed · the check took 0 s for 1 model call, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":1,\"total\":1,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 1 of 1 task passed · 0 s · 1 model call, 110 tokens\\n  ✓ passed  1  Notes can be searched.\\n  ✓ held       checks 1 of 1\",\"at\":2003.5}]}"
     },
     "running": [
      {
@@ -2730,7 +2873,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes can be searched.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes can be searched.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -2740,7 +2883,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes can be searched.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes can be searched.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -2749,7 +2892,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes can be searched.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"1 model call, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes can be searched.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -2759,7 +2902,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes can be searched.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"1 model call, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes can be searched.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -2838,7 +2981,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -2849,7 +2992,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -2875,7 +3018,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -2886,7 +3029,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -2917,7 +3060,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -2928,7 +3071,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -2956,7 +3099,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -2971,7 +3114,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order, and exported"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -3041,13 +3184,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": {
@@ -3215,7 +3371,7 @@ export const JOURNEYS: Record<string, any> = {
     },
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order, and exported\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"Notes can be exported.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP2\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\",\n     \"A new note appears last in the list.\",\n     \"The README says the list keeps the order notes came in.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\",\n      \"It is not so that A new note appears last in the list.\",\n      \"It is not so that The README says the list keeps the order notes came in.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM11\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     },\n     {\n      \"id\": \"IM12\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"A new note appears last in the list.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"A new note appears last in the list.\"\n      }\n     },\n     {\n      \"id\": \"IM13\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The README says the list keeps the order notes came in.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"README.md tells that the list keeps the order notes came in.\"\n      }\n     }\n    ]\n   }\n  },\n  {\n   \"words\": \"Notes leave as files.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The export writes one file per note.\",\n     \"An export keeps a file that is already there.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that Notes leave as files.\",\n     \"lines\": [\n      \"It is not so that The export writes one file per note.\",\n      \"It is not so that An export keeps a file that is already there.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 2,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM21\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"The export writes one file per note.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The export writes one file per note.\"\n      }\n     },\n     {\n      \"id\": \"IM22\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"An export keeps a file that is already there.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"An export keeps a file that is already there.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came, and notes can be exported.\",\n  \"laid\": \"9744be5b6693e0f9b336f90a54838cc30bff08584ef2c466953589363ec76c82\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Notes can be exported.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM11\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM12\",\n    \"words\": \"A new note appears last in the list.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"A new note appears last in the list.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM13\",\n    \"words\": \"The README says the list keeps the order notes came in.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"README.md tells that the list keeps the order notes came in.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM21\",\n    \"words\": \"The export writes one file per note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The export writes one file per note.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM22\",\n    \"words\": \"An export keeps a file that is already there.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"An export keeps a file that is already there.\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM11\",\n     \"IM12\",\n     \"IM13\",\n     \"EV1\"\n    ]\n   },\n   {\n    \"words\": \"Notes leave as files.\",\n    \"carries\": [\n     \"IM21\",\n     \"IM22\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -3265,7 +3421,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -3276,7 +3432,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -3322,13 +3478,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 1, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"3 model calls, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 3, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  ! not reviewed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 1, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"3 model calls, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 3, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  ! not reviewed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 1 of 2 tasks passed · 1 not reviewed · 0 s · 3 model calls, 110 tokens\\n  ✓ passed        1  Notes are listed in the order they came.\\n  ! not reviewed  2  Notes can be exported.\\n    ! not reviewed   Notes leave as files. · review gave no answer\\n  ✓ held             checks 1 of 1\\n    review           The list keeps the order notes came in. · 1 model call, 110 tokens\\n                     Notes leave as files. · 2 model calls\", \"at\": 2001.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2001.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      },
      {
       "answer": {
@@ -3346,7 +3515,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":1,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"3 model calls, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":3,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  ! not reviewed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":1,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"3 model calls, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":3,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  ! not reviewed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 1 of 2 tasks passed · 1 not reviewed · 0 s · 3 model calls, 110 tokens\\n  ✓ passed        1  Notes are listed in the order they came.\\n  ! not reviewed  2  Notes can be exported.\\n    ! not reviewed   Notes leave as files. · review gave no answer\\n  ✓ held             checks 1 of 1\\n    review           The list keeps the order notes came in. · 1 model call, 110 tokens\\n                     Notes leave as files. · 2 model calls\",\"at\":2001.5}]}"
     },
     "running": [
      {
@@ -3355,7 +3524,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -3365,7 +3534,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -3374,7 +3543,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -3384,7 +3553,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -3432,7 +3601,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 1, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"3 model calls, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 3, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  ! not reviewed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 1, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"3 model calls, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 3, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  ! not reviewed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -3455,7 +3624,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":1,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"3 model calls, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":3,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  ! not reviewed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":1,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"3 model calls, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":3,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  ! not reviewed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -3500,7 +3669,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 1, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"3 model calls, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 3, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  ! not reviewed  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 1, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"3 model calls, 110 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 3, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  ! not reviewed  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -3511,7 +3680,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":1,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"3 model calls, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":3,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  ! not reviewed  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 1 passed, 1 not reviewed · the check took 0 s for 3 model calls, 110 tokens\",\"tension\":{\"open\":0,\"fulfilled\":1,\"rest\":0,\"unreviewed\":1,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"3 model calls, 110 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":3,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  ! not reviewed  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "see": [
@@ -3578,7 +3747,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -3589,7 +3758,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -3615,7 +3784,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -3626,7 +3795,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -3657,7 +3826,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -3668,7 +3837,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -3696,7 +3865,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -3711,7 +3880,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order, and exported"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -3781,13 +3950,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": {
@@ -3955,7 +4137,7 @@ export const JOURNEYS: Record<string, any> = {
     },
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order, and exported\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"Notes can be exported.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP2\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\",\n     \"A new note appears last in the list.\",\n     \"The README says the list keeps the order notes came in.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\",\n      \"It is not so that A new note appears last in the list.\",\n      \"It is not so that The README says the list keeps the order notes came in.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM11\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     },\n     {\n      \"id\": \"IM12\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"A new note appears last in the list.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"A new note appears last in the list.\"\n      }\n     },\n     {\n      \"id\": \"IM13\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The README says the list keeps the order notes came in.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"README.md tells that the list keeps the order notes came in.\"\n      }\n     }\n    ]\n   }\n  },\n  {\n   \"words\": \"Notes leave as files.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The export writes one file per note.\",\n     \"An export keeps a file that is already there.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that Notes leave as files.\",\n     \"lines\": [\n      \"It is not so that The export writes one file per note.\",\n      \"It is not so that An export keeps a file that is already there.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 2,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM21\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"The export writes one file per note.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The export writes one file per note.\"\n      }\n     },\n     {\n      \"id\": \"IM22\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"An export keeps a file that is already there.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"An export keeps a file that is already there.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came, and notes can be exported.\",\n  \"laid\": \"9744be5b6693e0f9b336f90a54838cc30bff08584ef2c466953589363ec76c82\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Notes can be exported.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM11\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM12\",\n    \"words\": \"A new note appears last in the list.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"A new note appears last in the list.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM13\",\n    \"words\": \"The README says the list keeps the order notes came in.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"README.md tells that the list keeps the order notes came in.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM21\",\n    \"words\": \"The export writes one file per note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The export writes one file per note.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM22\",\n    \"words\": \"An export keeps a file that is already there.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"An export keeps a file that is already there.\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM11\",\n     \"IM12\",\n     \"IM13\",\n     \"EV1\"\n    ]\n   },\n   {\n    \"words\": \"Notes leave as files.\",\n    \"carries\": [\n     \"IM21\",\n     \"IM22\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -4005,7 +4187,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -4016,7 +4198,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -4062,13 +4244,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 1 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✗ failed  2  Notes can be exported.\\n    ✗ failed   The export writes one file per note.\\n               «The line changes the work.»\\n  ✓ held       checks 1 of 1\\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\\n               Notes leave as files. · 1 model call, 110 tokens\\nClaude goes on with these.\", \"at\": 2001.5}, {\"said\": \"\", \"at\": 2002.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2002.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      },
      {
       "answer": {
@@ -4086,7 +4281,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 1 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✗ failed  2  Notes can be exported.\\n    ✗ failed   The export writes one file per note.\\n               «The line changes the work.»\\n  ✓ held       checks 1 of 1\\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\\n               Notes leave as files. · 1 model call, 110 tokens\\nClaude goes on with these.\",\"at\":2001.5},{\"said\":\"\",\"at\":2002.5}]}"
     },
     "running": [
      {
@@ -4095,7 +4290,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -4105,7 +4300,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      },
      {
@@ -4114,7 +4309,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -4124,7 +4319,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -4227,13 +4422,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 1, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 4, \"total\": 5, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  ✗ failed  2  Notes can be exported.\"], \"asks\": \"2\", \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"\", \"at\": 2003.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2003.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      },
      {
       "answer": {
@@ -4251,7 +4459,7 @@ export const JOURNEYS: Record<string, any> = {
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":1,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":4,\"total\":5,\"pieces\":1},\"faults\":[],\"tasks\":[\"  ✗ failed  2  Notes can be exported.\"],\"asks\":\"2\",\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"\",\"at\":2003.5}]}"
     },
     "saw": [],
     "see": [
@@ -4318,7 +4526,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -4329,7 +4537,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -4355,7 +4563,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -4366,7 +4574,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -4397,7 +4605,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -4408,7 +4616,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -4436,7 +4644,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -4451,7 +4659,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order, and exported"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -4521,13 +4729,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": {
@@ -4695,7 +4916,7 @@ export const JOURNEYS: Record<string, any> = {
     },
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order, and exported\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"Notes can be exported.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP2\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\",\n     \"A new note appears last in the list.\",\n     \"The README says the list keeps the order notes came in.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\",\n      \"It is not so that A new note appears last in the list.\",\n      \"It is not so that The README says the list keeps the order notes came in.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM11\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     },\n     {\n      \"id\": \"IM12\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"A new note appears last in the list.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"A new note appears last in the list.\"\n      }\n     },\n     {\n      \"id\": \"IM13\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The README says the list keeps the order notes came in.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"README.md tells that the list keeps the order notes came in.\"\n      }\n     }\n    ]\n   }\n  },\n  {\n   \"words\": \"Notes leave as files.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The export writes one file per note.\",\n     \"An export keeps a file that is already there.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that Notes leave as files.\",\n     \"lines\": [\n      \"It is not so that The export writes one file per note.\",\n      \"It is not so that An export keeps a file that is already there.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 2,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM21\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"The export writes one file per note.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The export writes one file per note.\"\n      }\n     },\n     {\n      \"id\": \"IM22\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"An export keeps a file that is already there.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"An export keeps a file that is already there.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came, and notes can be exported.\",\n  \"laid\": \"9744be5b6693e0f9b336f90a54838cc30bff08584ef2c466953589363ec76c82\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Notes can be exported.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM11\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM12\",\n    \"words\": \"A new note appears last in the list.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"A new note appears last in the list.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM13\",\n    \"words\": \"The README says the list keeps the order notes came in.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"README.md tells that the list keeps the order notes came in.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM21\",\n    \"words\": \"The export writes one file per note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The export writes one file per note.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM22\",\n    \"words\": \"An export keeps a file that is already there.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"An export keeps a file that is already there.\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM11\",\n     \"IM12\",\n     \"IM13\",\n     \"EV1\"\n    ]\n   },\n   {\n    \"words\": \"Notes leave as files.\",\n    \"carries\": [\n     \"IM21\",\n     \"IM22\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -4745,7 +4966,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -4756,7 +4977,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -4784,7 +5005,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -4795,7 +5016,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "see": [
@@ -4846,19 +5067,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 2, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  – skipped  1  Notes are listed in the order they came. · check off\", \"  – skipped  2  Notes can be exported. · check off\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 2, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  – skipped  1  Notes are listed in the order they came. · check off\", \"  – skipped  2  Notes can be exported. · check off\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 2 tasks open · check off\\n  – skipped   1  Notes are listed in the order they came. · check off\\n    ! not read   The list keeps the order notes came in.\\n  – skipped   2  Notes can be exported. · check off\\n    ! not read   Notes leave as files.\\n  ✓ held         checks 1 of 1\", \"at\": 2001.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2001.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":2,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  – skipped  1  Notes are listed in the order they came. · check off\",\"  – skipped  2  Notes can be exported. · check off\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":2,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  – skipped  1  Notes are listed in the order they came. · check off\",\"  – skipped  2  Notes can be exported. · check off\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 2 tasks open · check off\\n  – skipped   1  Notes are listed in the order they came. · check off\\n    ! not read   The list keeps the order notes came in.\\n  – skipped   2  Notes can be exported. · check off\\n    ! not read   Notes leave as files.\\n  ✓ held         checks 1 of 1\",\"at\":2001.5}]}"
     },
     "running": [
      {
@@ -4867,7 +5101,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"running 1 command\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -4877,7 +5111,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"running 1 command\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -4927,7 +5161,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · next turn's end\", \"  · open  2  Notes can be exported. · next turn's end\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came. · next turn's end\", \"  · open  2  Notes can be exported. · next turn's end\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -4938,7 +5172,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · next turn's end\",\"  · open  2  Notes can be exported. · next turn's end\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came. · next turn's end\",\"  · open  2  Notes can be exported. · next turn's end\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "see": [
@@ -5004,19 +5238,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed · the check took 0 s for 2 model calls, 220 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 2, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 5, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed · the check took 0 s for 2 model calls, 220 tokens\", \"tension\": {\"open\": 0, \"fulfilled\": 2, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"2 model calls, 220 tokens\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 5, \"total\": 5, \"pieces\": 0}, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 2 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✓ passed  2  Notes can be exported.\\n  ✓ held       checks 1 of 1\\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\\n               Notes leave as files. · 1 model call, 110 tokens\", \"at\": 2002.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2002.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed · the check took 0 s for 2 model calls, 220 tokens\",\"tension\":{\"open\":0,\"fulfilled\":2,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":5,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed · the check took 0 s for 2 model calls, 220 tokens\",\"tension\":{\"open\":0,\"fulfilled\":2,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"2 model calls, 220 tokens\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":5,\"total\":5,\"pieces\":0},\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 2 of 2 tasks passed · 0 s · 2 model calls, 220 tokens\\n  ✓ passed  1  Notes are listed in the order they came.\\n  ✓ passed  2  Notes can be exported.\\n  ✓ held       checks 1 of 1\\n    review     The list keeps the order notes came in. · 1 model call, 110 tokens\\n               Notes leave as files. · 1 model call, 110 tokens\",\"at\":2002.5}]}"
     },
     "running": [
      {
@@ -5025,7 +5272,7 @@ export const JOURNEYS: Record<string, any> = {
         "answer": {
          "exitCode": 0,
          "stderr": "",
-         "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}"
+         "stdout": "{\"line\": \"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": {\"said\": \"checking this turn's work\", \"began\": 1000, \"at\": 1000, \"until\": 1600, \"pid\": 1, \"calls\": 0, \"tokens\": 0, \"spent\": \"\"}, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}"
         },
         "args": [
          "journey"
@@ -5035,7 +5282,7 @@ export const JOURNEYS: Record<string, any> = {
        }
       ],
       "files": {
-       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+       "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · 1 held · of 2 the change touches, 2 open · 2 of them not read, check off\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":{\"said\":\"checking this turn's work\",\"began\":1000,\"at\":1000,\"until\":1600,\"pid\":1,\"calls\":0,\"tokens\":0,\"spent\":\"\"},\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
       }
      }
     ],
@@ -5114,7 +5361,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5125,7 +5372,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -5151,7 +5398,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5162,7 +5409,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -5193,7 +5440,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5204,7 +5451,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -5230,7 +5477,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5245,7 +5492,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -5283,7 +5530,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5419,7 +5666,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"Order means the time a note was added.\",\n     \"The list prints the notes oldest first.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that Order means the time a note was added.\",\n      \"It is not so that The list prints the notes oldest first.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"QU1\",\n      \"layer\": \"user_posture\",\n      \"role\": \"interpretation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"Order means the time a note was added.\",\n      \"check\": {\n       \"how\": \"person\",\n       \"words\": \"You said order; I take it as the time added. OK?\"\n      },\n      \"ask\": \"You said order; I take it as the time added. OK?\"\n     },\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"QU1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list prints the notes oldest first.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes oldest first.\"\n      }\n     },\n     {\n      \"id\": \"UN1\",\n      \"layer\": \"uncertainty\",\n      \"role\": \"unknown\",\n      \"provenance\": \"unverified\",\n      \"status\": \"unknown\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"IM1\"\n       }\n      ],\n      \"words\": \"Notes saved before this keep the order they had.\",\n      \"check\": null,\n      \"ask\": \"risk\"\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"evidence\",\n   \"role\": \"evidence\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": [\n    {\n     \"kind\": \"lines\",\n     \"path\": \"notes.py\",\n     \"from\": 1,\n     \"to\": 1\n    }\n   ]\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came.\",\n  \"laid\": \"d6dd899966b716d0a40f0ed4404e0134e04f3c43aeaeae7cfb334de7405ebad8\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"QU1\",\n    \"words\": \"Order means the time a note was added.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"interpretation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"person\",\n     \"words\": \"You said order; I take it as the time added. OK?\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"evidence\",\n    \"role\": \"evidence\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [\n     {\n      \"kind\": \"lines\",\n      \"path\": \"notes.py\",\n      \"from\": 1,\n      \"to\": 1\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list prints the notes oldest first.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"QU1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes oldest first.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"UN1\",\n    \"words\": \"Notes saved before this keep the order they had.\",\n    \"layer\": \"uncertainty\",\n    \"role\": \"unknown\",\n    \"provenance\": \"unverified\",\n    \"status\": \"unknown\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"QU1\",\n     \"IM1\",\n     \"EV1\",\n     \"UN1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -5441,7 +5688,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5452,7 +5699,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"Order means the time a note was added.\",\n     \"The list prints the notes oldest first.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that Order means the time a note was added.\",\n      \"It is not so that The list prints the notes oldest first.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"QU1\",\n      \"layer\": \"user_posture\",\n      \"role\": \"interpretation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"Order means the time a note was added.\",\n      \"check\": {\n       \"how\": \"person\",\n       \"words\": \"You said order; I take it as the time added. OK?\"\n      },\n      \"ask\": \"You said order; I take it as the time added. OK?\"\n     },\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"QU1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list prints the notes oldest first.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes oldest first.\"\n      }\n     },\n     {\n      \"id\": \"UN1\",\n      \"layer\": \"uncertainty\",\n      \"role\": \"unknown\",\n      \"provenance\": \"unverified\",\n      \"status\": \"unknown\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"IM1\"\n       }\n      ],\n      \"words\": \"Notes saved before this keep the order they had.\",\n      \"check\": null,\n      \"ask\": \"risk\"\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"evidence\",\n   \"role\": \"evidence\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": [\n    {\n     \"kind\": \"lines\",\n     \"path\": \"notes.py\",\n     \"from\": 1,\n     \"to\": 1\n    }\n   ]\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came.\",\n  \"laid\": \"d6dd899966b716d0a40f0ed4404e0134e04f3c43aeaeae7cfb334de7405ebad8\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"QU1\",\n    \"words\": \"Order means the time a note was added.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"interpretation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"person\",\n     \"words\": \"You said order; I take it as the time added. OK?\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"evidence\",\n    \"role\": \"evidence\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [\n     {\n      \"kind\": \"lines\",\n      \"path\": \"notes.py\",\n      \"from\": 1,\n      \"to\": 1\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list prints the notes oldest first.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"QU1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes oldest first.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"UN1\",\n    \"words\": \"Notes saved before this keep the order they had.\",\n    \"layer\": \"uncertainty\",\n    \"role\": \"unknown\",\n    \"provenance\": \"unverified\",\n    \"status\": \"unknown\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"QU1\",\n     \"IM1\",\n     \"EV1\",\n     \"UN1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -5467,7 +5714,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5478,7 +5725,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"Order means the time a note was added.\",\n     \"The list prints the notes oldest first.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that Order means the time a note was added.\",\n      \"It is not so that The list prints the notes oldest first.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"QU1\",\n      \"layer\": \"user_posture\",\n      \"role\": \"interpretation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"Order means the time a note was added.\",\n      \"check\": {\n       \"how\": \"person\",\n       \"words\": \"You said order; I take it as the time added. OK?\"\n      },\n      \"ask\": \"You said order; I take it as the time added. OK?\"\n     },\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"QU1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list prints the notes oldest first.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes oldest first.\"\n      }\n     },\n     {\n      \"id\": \"UN1\",\n      \"layer\": \"uncertainty\",\n      \"role\": \"unknown\",\n      \"provenance\": \"unverified\",\n      \"status\": \"unknown\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"IM1\"\n       }\n      ],\n      \"words\": \"Notes saved before this keep the order they had.\",\n      \"check\": null,\n      \"ask\": \"risk\"\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"evidence\",\n   \"role\": \"evidence\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": [\n    {\n     \"kind\": \"lines\",\n     \"path\": \"notes.py\",\n     \"from\": 1,\n     \"to\": 1\n    }\n   ]\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came.\",\n  \"laid\": \"d6dd899966b716d0a40f0ed4404e0134e04f3c43aeaeae7cfb334de7405ebad8\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"QU1\",\n    \"words\": \"Order means the time a note was added.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"interpretation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"person\",\n     \"words\": \"You said order; I take it as the time added. OK?\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"evidence\",\n    \"role\": \"evidence\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [\n     {\n      \"kind\": \"lines\",\n      \"path\": \"notes.py\",\n      \"from\": 1,\n      \"to\": 1\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list prints the notes oldest first.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"QU1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes oldest first.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"UN1\",\n    \"words\": \"Notes saved before this keep the order they had.\",\n    \"layer\": \"uncertainty\",\n    \"role\": \"unknown\",\n    \"provenance\": \"unverified\",\n    \"status\": \"unknown\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"QU1\",\n     \"IM1\",\n     \"EV1\",\n     \"UN1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -5500,7 +5747,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5511,7 +5758,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"Order means the time a note was added.\",\n     \"The list prints the notes oldest first.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that Order means the time a note was added.\",\n      \"It is not so that The list prints the notes oldest first.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"QU1\",\n      \"layer\": \"user_posture\",\n      \"role\": \"interpretation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"Order means the time a note was added.\",\n      \"check\": {\n       \"how\": \"person\",\n       \"words\": \"You said order; I take it as the time added. OK?\"\n      },\n      \"ask\": \"You said order; I take it as the time added. OK?\"\n     },\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"QU1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list prints the notes oldest first.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes oldest first.\"\n      }\n     },\n     {\n      \"id\": \"UN1\",\n      \"layer\": \"uncertainty\",\n      \"role\": \"unknown\",\n      \"provenance\": \"unverified\",\n      \"status\": \"unknown\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"IM1\"\n       }\n      ],\n      \"words\": \"Notes saved before this keep the order they had.\",\n      \"check\": null,\n      \"ask\": \"risk\"\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"evidence\",\n   \"role\": \"evidence\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": [\n    {\n     \"kind\": \"lines\",\n     \"path\": \"notes.py\",\n     \"from\": 1,\n     \"to\": 1\n    }\n   ]\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came.\",\n  \"laid\": \"d6dd899966b716d0a40f0ed4404e0134e04f3c43aeaeae7cfb334de7405ebad8\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"QU1\",\n    \"words\": \"Order means the time a note was added.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"interpretation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"person\",\n     \"words\": \"You said order; I take it as the time added. OK?\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"evidence\",\n    \"role\": \"evidence\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [\n     {\n      \"kind\": \"lines\",\n      \"path\": \"notes.py\",\n      \"from\": 1,\n      \"to\": 1\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list prints the notes oldest first.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"QU1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes oldest first.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"UN1\",\n    \"words\": \"Notes saved before this keep the order they had.\",\n    \"layer\": \"uncertainty\",\n    \"role\": \"unknown\",\n    \"provenance\": \"unverified\",\n    \"status\": \"unknown\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"QU1\",\n     \"IM1\",\n     \"EV1\",\n     \"UN1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -5533,7 +5780,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5544,7 +5791,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"Order means the time a note was added.\",\n     \"The list prints the notes oldest first.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that Order means the time a note was added.\",\n      \"It is not so that The list prints the notes oldest first.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"QU1\",\n      \"layer\": \"user_posture\",\n      \"role\": \"interpretation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"Order means the time a note was added.\",\n      \"check\": {\n       \"how\": \"person\",\n       \"words\": \"You said order; I take it as the time added. OK?\"\n      },\n      \"ask\": \"You said order; I take it as the time added. OK?\"\n     },\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"QU1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list prints the notes oldest first.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes oldest first.\"\n      }\n     },\n     {\n      \"id\": \"UN1\",\n      \"layer\": \"uncertainty\",\n      \"role\": \"unknown\",\n      \"provenance\": \"unverified\",\n      \"status\": \"unknown\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"IM1\"\n       }\n      ],\n      \"words\": \"Notes saved before this keep the order they had.\",\n      \"check\": null,\n      \"ask\": \"risk\"\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"evidence\",\n   \"role\": \"evidence\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": [\n    {\n     \"kind\": \"lines\",\n     \"path\": \"notes.py\",\n     \"from\": 1,\n     \"to\": 1\n    }\n   ]\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came.\",\n  \"laid\": \"d6dd899966b716d0a40f0ed4404e0134e04f3c43aeaeae7cfb334de7405ebad8\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"QU1\",\n    \"words\": \"Order means the time a note was added.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"interpretation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"person\",\n     \"words\": \"You said order; I take it as the time added. OK?\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"evidence\",\n    \"role\": \"evidence\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [\n     {\n      \"kind\": \"lines\",\n      \"path\": \"notes.py\",\n      \"from\": 1,\n      \"to\": 1\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list prints the notes oldest first.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"QU1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes oldest first.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"UN1\",\n    \"words\": \"Notes saved before this keep the order they had.\",\n    \"layer\": \"uncertainty\",\n    \"role\": \"unknown\",\n    \"provenance\": \"unverified\",\n    \"status\": \"unknown\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"QU1\",\n     \"IM1\",\n     \"EV1\",\n     \"UN1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -5559,7 +5806,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5570,7 +5817,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"Order means the time a note was added.\",\n     \"The list prints the notes oldest first.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that Order means the time a note was added.\",\n      \"It is not so that The list prints the notes oldest first.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"QU1\",\n      \"layer\": \"user_posture\",\n      \"role\": \"interpretation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"Order means the time a note was added.\",\n      \"check\": {\n       \"how\": \"person\",\n       \"words\": \"You said order; I take it as the time added. OK?\"\n      },\n      \"ask\": \"You said order; I take it as the time added. OK?\"\n     },\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"QU1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list prints the notes oldest first.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes oldest first.\"\n      }\n     },\n     {\n      \"id\": \"UN1\",\n      \"layer\": \"uncertainty\",\n      \"role\": \"unknown\",\n      \"provenance\": \"unverified\",\n      \"status\": \"unknown\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"IM1\"\n       }\n      ],\n      \"words\": \"Notes saved before this keep the order they had.\",\n      \"check\": null,\n      \"ask\": \"risk\"\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"evidence\",\n   \"role\": \"evidence\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": [\n    {\n     \"kind\": \"lines\",\n     \"path\": \"notes.py\",\n     \"from\": 1,\n     \"to\": 1\n    }\n   ]\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came.\",\n  \"laid\": \"d6dd899966b716d0a40f0ed4404e0134e04f3c43aeaeae7cfb334de7405ebad8\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"QU1\",\n    \"words\": \"Order means the time a note was added.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"interpretation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"person\",\n     \"words\": \"You said order; I take it as the time added. OK?\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"evidence\",\n    \"role\": \"evidence\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [\n     {\n      \"kind\": \"lines\",\n      \"path\": \"notes.py\",\n      \"from\": 1,\n      \"to\": 1\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list prints the notes oldest first.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"QU1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes oldest first.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"UN1\",\n    \"words\": \"Notes saved before this keep the order they had.\",\n    \"layer\": \"uncertainty\",\n    \"role\": \"unknown\",\n    \"provenance\": \"unverified\",\n    \"status\": \"unknown\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"QU1\",\n     \"IM1\",\n     \"EV1\",\n     \"UN1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -5592,7 +5839,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5603,7 +5850,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"Order means the time a note was added.\",\n     \"The list prints the notes oldest first.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that Order means the time a note was added.\",\n      \"It is not so that The list prints the notes oldest first.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"QU1\",\n      \"layer\": \"user_posture\",\n      \"role\": \"interpretation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"Order means the time a note was added.\",\n      \"check\": {\n       \"how\": \"person\",\n       \"words\": \"You said order; I take it as the time added. OK?\"\n      },\n      \"ask\": \"You said order; I take it as the time added. OK?\"\n     },\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"QU1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list prints the notes oldest first.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes oldest first.\"\n      }\n     },\n     {\n      \"id\": \"UN1\",\n      \"layer\": \"uncertainty\",\n      \"role\": \"unknown\",\n      \"provenance\": \"unverified\",\n      \"status\": \"unknown\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"IM1\"\n       }\n      ],\n      \"words\": \"Notes saved before this keep the order they had.\",\n      \"check\": null,\n      \"ask\": \"risk\"\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"evidence\",\n   \"role\": \"evidence\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": [\n    {\n     \"kind\": \"lines\",\n     \"path\": \"notes.py\",\n     \"from\": 1,\n     \"to\": 1\n    }\n   ]\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came.\",\n  \"laid\": \"d6dd899966b716d0a40f0ed4404e0134e04f3c43aeaeae7cfb334de7405ebad8\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"QU1\",\n    \"words\": \"Order means the time a note was added.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"interpretation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"person\",\n     \"words\": \"You said order; I take it as the time added. OK?\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"evidence\",\n    \"role\": \"evidence\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [\n     {\n      \"kind\": \"lines\",\n      \"path\": \"notes.py\",\n      \"from\": 1,\n      \"to\": 1\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list prints the notes oldest first.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"QU1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes oldest first.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"UN1\",\n    \"words\": \"Notes saved before this keep the order they had.\",\n    \"layer\": \"uncertainty\",\n    \"role\": \"unknown\",\n    \"provenance\": \"unverified\",\n    \"status\": \"unknown\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"QU1\",\n     \"IM1\",\n     \"EV1\",\n     \"UN1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -5655,19 +5902,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"Order means the time a note was added.\",\n     \"The list prints the notes oldest first.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that Order means the time a note was added.\",\n      \"It is not so that The list prints the notes oldest first.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"QU1\",\n      \"layer\": \"user_posture\",\n      \"role\": \"interpretation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"Order means the time a note was added.\",\n      \"check\": {\n       \"how\": \"person\",\n       \"words\": \"You said order; I take it as the time added. OK?\"\n      },\n      \"ask\": \"You said order; I take it as the time added. OK?\"\n     },\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"QU1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list prints the notes oldest first.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list prints the notes oldest first.\"\n      }\n     },\n     {\n      \"id\": \"UN1\",\n      \"layer\": \"uncertainty\",\n      \"role\": \"unknown\",\n      \"provenance\": \"unverified\",\n      \"status\": \"unknown\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"IM1\"\n       }\n      ],\n      \"words\": \"Notes saved before this keep the order they had.\",\n      \"check\": null,\n      \"ask\": \"risk\"\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"evidence\",\n   \"role\": \"evidence\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": [\n    {\n     \"kind\": \"lines\",\n     \"path\": \"notes.py\",\n     \"from\": 1,\n     \"to\": 1\n    }\n   ]\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came.\",\n  \"laid\": \"d6dd899966b716d0a40f0ed4404e0134e04f3c43aeaeae7cfb334de7405ebad8\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"QU1\",\n    \"words\": \"Order means the time a note was added.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"interpretation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"person\",\n     \"words\": \"You said order; I take it as the time added. OK?\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"evidence\",\n    \"role\": \"evidence\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [\n     {\n      \"kind\": \"lines\",\n      \"path\": \"notes.py\",\n      \"from\": 1,\n      \"to\": 1\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list prints the notes oldest first.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"QU1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list prints the notes oldest first.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"UN1\",\n    \"words\": \"Notes saved before this keep the order they had.\",\n    \"layer\": \"uncertainty\",\n    \"role\": \"unknown\",\n    \"provenance\": \"unverified\",\n    \"status\": \"unknown\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"QU1\",\n     \"IM1\",\n     \"EV1\",\n     \"UN1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -5752,19 +6012,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 2, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 2, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"\", \"at\": 2001.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2001.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":2,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":2,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"\",\"at\":2001.5}]}"
     },
     "saw": [],
     "see": [
@@ -5831,7 +6104,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5842,7 +6115,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -5868,7 +6141,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5879,7 +6152,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -5910,7 +6183,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5921,7 +6194,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -5949,7 +6222,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -5964,7 +6237,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order, and exported"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -6034,13 +6307,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": {
@@ -6208,7 +6494,7 @@ export const JOURNEYS: Record<string, any> = {
     },
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order, and exported\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"Notes can be exported.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP2\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\",\n     \"A new note appears last in the list.\",\n     \"The README says the list keeps the order notes came in.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\",\n      \"It is not so that A new note appears last in the list.\",\n      \"It is not so that The README says the list keeps the order notes came in.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM11\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     },\n     {\n      \"id\": \"IM12\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"A new note appears last in the list.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"A new note appears last in the list.\"\n      }\n     },\n     {\n      \"id\": \"IM13\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       }\n      ],\n      \"words\": \"The README says the list keeps the order notes came in.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"README.md tells that the list keeps the order notes came in.\"\n      }\n     }\n    ]\n   }\n  },\n  {\n   \"words\": \"Notes leave as files.\",\n   \"of\": \"Notes can be exported.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The export writes one file per note.\",\n     \"An export keeps a file that is already there.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that Notes leave as files.\",\n     \"lines\": [\n      \"It is not so that The export writes one file per note.\",\n      \"It is not so that An export keeps a file that is already there.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 2,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM21\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"The export writes one file per note.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The export writes one file per note.\"\n      }\n     },\n     {\n      \"id\": \"IM22\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"An export keeps a file that is already there.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"An export keeps a file that is already there.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came, and notes can be exported.\",\n  \"laid\": \"9744be5b6693e0f9b336f90a54838cc30bff08584ef2c466953589363ec76c82\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Notes can be exported.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM11\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM12\",\n    \"words\": \"A new note appears last in the list.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"A new note appears last in the list.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM13\",\n    \"words\": \"The README says the list keeps the order notes came in.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"README.md tells that the list keeps the order notes came in.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM11\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM21\",\n    \"words\": \"The export writes one file per note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The export writes one file per note.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM22\",\n    \"words\": \"An export keeps a file that is already there.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"An export keeps a file that is already there.\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM11\",\n     \"IM12\",\n     \"IM13\",\n     \"EV1\"\n    ]\n   },\n   {\n    \"words\": \"Notes leave as files.\",\n    \"carries\": [\n     \"IM21\",\n     \"IM22\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -6258,7 +6544,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -6269,7 +6555,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -6315,19 +6601,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: the work changed in the root · of 2 the change touches, 2 open · 2 of them not done\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 1}, \"alert\": \"frame-loop · 1 file’s changes weren’t linked to a task\", \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: the work changed in the root · of 2 the change touches, 2 open · 2 of them not done\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 1}, \"alert\": \"frame-loop · 1 file’s changes weren’t linked to a task\", \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 5, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Notes can be exported.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"frame-loop · 2 tasks open\\n  1 file’s changes weren’t linked to a task\", \"at\": 2001.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2001.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · of 2 the change touches, 2 open · 2 of them not done\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":1},\"alert\":\"frame-loop · 1 file’s changes weren’t linked to a task\",\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: the work changed in the root · of 2 the change touches, 2 open · 2 of them not done\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":1},\"alert\":\"frame-loop · 1 file’s changes weren’t linked to a task\",\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":5,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Notes can be exported.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"frame-loop · 2 tasks open\\n  1 file’s changes weren’t linked to a task\",\"at\":2001.5}]}"
     },
     "saw": [
      {
@@ -6399,7 +6698,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -6410,7 +6709,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -6436,7 +6735,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -6447,7 +6746,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -6478,7 +6777,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -6489,7 +6788,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -6515,7 +6814,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -6530,7 +6829,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -6568,7 +6867,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -6693,7 +6992,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Notes are kept in notes.json.\",\n   \"id\": \"FD2\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"The README tells how to add a note.\",\n   \"id\": \"FD3\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Nothing is ever deleted.\",\n   \"id\": \"UP2\",\n   \"layer\": \"user_posture\",\n   \"role\": \"consequence\",\n   \"provenance\": \"declared\",\n   \"status\": \"established\",\n   \"rests\": []\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came. Nothing is ever deleted.\",\n  \"laid\": \"0db8e84666221d49652c6ecafcc58d5609c4c134088739a9d2a2f493bd14fffe\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD2\",\n    \"words\": \"Notes are kept in notes.json.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD3\",\n    \"words\": \"The README tells how to add a note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Nothing is ever deleted.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"consequence\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM1\",\n     \"EV1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -6715,7 +7014,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -6726,7 +7025,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Notes are kept in notes.json.\",\n   \"id\": \"FD2\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"The README tells how to add a note.\",\n   \"id\": \"FD3\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Nothing is ever deleted.\",\n   \"id\": \"UP2\",\n   \"layer\": \"user_posture\",\n   \"role\": \"consequence\",\n   \"provenance\": \"declared\",\n   \"status\": \"established\",\n   \"rests\": []\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came. Nothing is ever deleted.\",\n  \"laid\": \"0db8e84666221d49652c6ecafcc58d5609c4c134088739a9d2a2f493bd14fffe\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD2\",\n    \"words\": \"Notes are kept in notes.json.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD3\",\n    \"words\": \"The README tells how to add a note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Nothing is ever deleted.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"consequence\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM1\",\n     \"EV1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -6741,7 +7040,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -6752,7 +7051,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Notes are kept in notes.json.\",\n   \"id\": \"FD2\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"The README tells how to add a note.\",\n   \"id\": \"FD3\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Nothing is ever deleted.\",\n   \"id\": \"UP2\",\n   \"layer\": \"user_posture\",\n   \"role\": \"consequence\",\n   \"provenance\": \"declared\",\n   \"status\": \"established\",\n   \"rests\": []\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came. Nothing is ever deleted.\",\n  \"laid\": \"0db8e84666221d49652c6ecafcc58d5609c4c134088739a9d2a2f493bd14fffe\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD2\",\n    \"words\": \"Notes are kept in notes.json.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD3\",\n    \"words\": \"The README tells how to add a note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Nothing is ever deleted.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"consequence\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM1\",\n     \"EV1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -6835,13 +7134,26 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": {
@@ -6986,7 +7298,7 @@ export const JOURNEYS: Record<string, any> = {
     },
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/2.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order, never deleted\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"Nothing is ever deleted.\",\n   \"of\": \"Nothing is ever deleted.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP2\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     }\n    ]\n   }\n  },\n  {\n   \"words\": \"Delete is refused.\",\n   \"of\": \"Nothing is ever deleted.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"Deleting a note is refused.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that Delete is refused.\",\n     \"lines\": [\n      \"It is not so that Deleting a note is refused.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 2,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM2\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP2\"\n       }\n      ],\n      \"words\": \"Deleting a note is refused.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"Deleting a note is refused.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Notes are kept in notes.json.\",\n   \"id\": \"FD2\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"The README tells how to add a note.\",\n   \"id\": \"FD3\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came. Nothing is ever deleted.\",\n  \"laid\": \"0db8e84666221d49652c6ecafcc58d5609c4c134088739a9d2a2f493bd14fffe\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD2\",\n    \"words\": \"Notes are kept in notes.json.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD3\",\n    \"words\": \"The README tells how to add a note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Nothing is ever deleted.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM2\",\n    \"words\": \"Deleting a note is refused.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP2\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"Deleting a note is refused.\"\n    },\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM1\",\n     \"EV1\"\n    ]\n   },\n   {\n    \"words\": \"Delete is refused.\",\n    \"carries\": [\n     \"IM2\"\n    ]\n   }\n  ]\n },\n \"id\": \"2\"\n}\n"
     },
     "saw": [],
@@ -7071,19 +7383,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 2, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Nothing is ever deleted.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 2, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 2, \"pieces\": 2}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\", \"  · open  2  Nothing is ever deleted.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"\", \"at\": 2001.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2001.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":2,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Nothing is ever deleted.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":2,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":2,\"pieces\":2},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\",\"  · open  2  Nothing is ever deleted.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"\",\"at\":2001.5}]}"
     },
     "saw": [],
     "see": [
@@ -7145,7 +7470,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": false, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -7156,7 +7481,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":false,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -7182,7 +7507,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -7193,7 +7518,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "setup": true,
@@ -7224,7 +7549,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -7235,7 +7560,7 @@ export const JOURNEYS: Record<string, any> = {
     ],
     "draft": null,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -7261,7 +7586,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -7276,7 +7601,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}"
     },
     "saw": [],
     "step": {
@@ -7314,7 +7639,7 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": []}\n"
       },
       "args": [
        "journey"
@@ -7439,7 +7764,7 @@ export const JOURNEYS: Record<string, any> = {
      "title": "Notes in order"
     },
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Notes are kept in notes.json.\",\n   \"id\": \"FD2\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"The README tells how to add a note.\",\n   \"id\": \"FD3\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Nothing is ever deleted.\",\n   \"id\": \"UP2\",\n   \"layer\": \"user_posture\",\n   \"role\": \"consequence\",\n   \"provenance\": \"declared\",\n   \"status\": \"established\",\n   \"rests\": []\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came. Nothing is ever deleted.\",\n  \"laid\": \"0db8e84666221d49652c6ecafcc58d5609c4c134088739a9d2a2f493bd14fffe\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD2\",\n    \"words\": \"Notes are kept in notes.json.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD3\",\n    \"words\": \"The README tells how to add a note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Nothing is ever deleted.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"consequence\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM1\",\n     \"EV1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -7491,19 +7816,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 0, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": null, \"faults\": [], \"tasks\": [], \"asks\": null, \"reviewers\": [], \"check\": true, \"reports\": [{\"said\": \"\", \"at\": 2000.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2000.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"waits\":false}",
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":0,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":null,\"faults\":[],\"tasks\":[],\"asks\":null,\"reviewers\":[],\"check\":true,\"reports\":[{\"said\":\"\",\"at\":2000.5}]}",
      "/made-up/machine/proposals/1.json": "{\n \"kind\": \"piece\",\n \"place\": \"\",\n \"title\": \"Notes in order\",\n \"items\": [\n  {\n   \"words\": \"Notes are listed in the order they came.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"parts\",\n   \"step\": null,\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"id\": \"UP1\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": []\n   }\n  },\n  {\n   \"words\": \"The list keeps the order notes came in.\",\n   \"of\": \"Notes are listed in the order they came.\",\n   \"narrows\": null,\n   \"owner\": \"work\",\n   \"step\": {\n    \"maker\": \"ledger\",\n    \"lines\": [\n     \"The list shows notes in the order they came.\"\n    ],\n    \"reversal\": {\n     \"words\": \"It is not so that The list keeps the order notes came in.\",\n     \"lines\": [\n      \"It is not so that The list shows notes in the order they came.\"\n     ]\n    }\n   },\n   \"predicts\": \"fulfilled\",\n   \"ledger\": {\n    \"step\": 1,\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     }\n    ],\n    \"parts\": [\n     {\n      \"id\": \"IM1\",\n      \"layer\": \"implementation\",\n      \"role\": \"implementation\",\n      \"provenance\": \"proposed\",\n      \"status\": \"proposed\",\n      \"rests\": [\n       {\n        \"kind\": \"item\",\n        \"id\": \"UP1\"\n       },\n       {\n        \"kind\": \"item\",\n        \"id\": \"FD1\"\n       }\n      ],\n      \"words\": \"The list shows notes in the order they came.\",\n      \"check\": {\n       \"how\": \"seen\",\n       \"words\": \"The list shows notes in the order they came.\"\n      }\n     }\n    ]\n   }\n  }\n ],\n \"holds\": [\n  {\n   \"words\": \"The list tests pass.\",\n   \"command\": \"test -f pass\",\n   \"piece\": \"The list keeps the order notes came in.\",\n   \"ledger\": {\n    \"id\": \"EV1\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ]\n   }\n  }\n ],\n \"reason\": null,\n \"found\": [\n  {\n   \"words\": \"The list is built in notes.py.\",\n   \"id\": \"FD1\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Notes are kept in notes.json.\",\n   \"id\": \"FD2\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"The README tells how to add a note.\",\n   \"id\": \"FD3\",\n   \"layer\": \"implementation\",\n   \"role\": \"implementation\",\n   \"provenance\": \"source_supported\",\n   \"status\": \"observed\",\n   \"rests\": []\n  },\n  {\n   \"words\": \"Nothing is ever deleted.\",\n   \"id\": \"UP2\",\n   \"layer\": \"user_posture\",\n   \"role\": \"consequence\",\n   \"provenance\": \"declared\",\n   \"status\": \"established\",\n   \"rests\": []\n  }\n ],\n \"ledger\": {\n  \"asked\": \"Notes are listed in the order they came. Nothing is ever deleted.\",\n  \"laid\": \"0db8e84666221d49652c6ecafcc58d5609c4c134088739a9d2a2f493bd14fffe\",\n  \"items\": [\n   {\n    \"id\": \"UP1\",\n    \"words\": \"Notes are listed in the order they came.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"commitment\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"IM1\",\n    \"words\": \"The list shows notes in the order they came.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"UP1\"\n     },\n     {\n      \"kind\": \"item\",\n      \"id\": \"FD1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"seen\",\n     \"words\": \"The list shows notes in the order they came.\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"EV1\",\n    \"words\": \"The list tests pass.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"proposed\",\n    \"status\": \"proposed\",\n    \"rests\": [\n     {\n      \"kind\": \"item\",\n      \"id\": \"IM1\"\n     }\n    ],\n    \"check\": {\n     \"how\": \"command\",\n     \"words\": \"Run them.\",\n     \"command\": \"test -f pass\"\n    },\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD1\",\n    \"words\": \"The list is built in notes.py.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD2\",\n    \"words\": \"Notes are kept in notes.json.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"FD3\",\n    \"words\": \"The README tells how to add a note.\",\n    \"layer\": \"implementation\",\n    \"role\": \"implementation\",\n    \"provenance\": \"source_supported\",\n    \"status\": \"observed\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   },\n   {\n    \"id\": \"UP2\",\n    \"words\": \"Nothing is ever deleted.\",\n    \"layer\": \"user_posture\",\n    \"role\": \"consequence\",\n    \"provenance\": \"declared\",\n    \"status\": \"established\",\n    \"rests\": [],\n    \"check\": null,\n    \"opening\": false\n   }\n  ],\n  \"order\": [\n   {\n    \"words\": \"The list keeps the order notes came in.\",\n    \"carries\": [\n     \"IM1\",\n     \"EV1\"\n    ]\n   }\n  ]\n },\n \"id\": \"1\"\n}\n"
     },
     "saw": [],
@@ -7581,19 +7919,32 @@ export const JOURNEYS: Record<string, any> = {
       "answer": {
        "exitCode": 0,
        "stderr": "",
-       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"waits\": false}\n"
+       "stdout": "{\"line\": \"frame-loop: no work changed\", \"tension\": {\"open\": 1, \"fulfilled\": 0, \"rest\": 0, \"unreviewed\": 0, \"skipped\": 0}, \"flags\": {\"off\": 0, \"opened\": 0, \"outside\": 0, \"unplanned\": 0, \"failing\": 0, \"leftout\": 0, \"unlike\": 0, \"unlinked\": 0}, \"alert\": null, \"now\": null, \"spent\": \"\", \"units\": {\"seconds\": \"{n} s\", \"minutes\": \"{n} m\", \"both\": \"{m} m {n} s\"}, \"unapproved\": null, \"parts\": {\"passed\": 0, \"total\": 1, \"pieces\": 1}, \"faults\": [], \"tasks\": [\"  · open  1  Notes are listed in the order they came.\"], \"asks\": null, \"reviewers\": [], \"check\": null, \"reports\": [{\"said\": \"\", \"at\": 2001.5}]}\n"
       },
       "args": [
        "journey"
       ],
       "stdin": null,
       "verb": "line"
+     },
+     {
+      "answer": {
+       "exitCode": 0,
+       "stderr": "",
+       "stdout": "{\"drawn\": true}\n"
+      },
+      "args": [
+       "journey",
+       "2001.5"
+      ],
+      "stdin": null,
+      "verb": "drawn"
      }
     ],
     "draft": null,
     "ended": true,
     "files": {
-     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"waits\":false}"
+     "/made-up/machine/live/journey.json": "{\"line\":\"frame-loop: no work changed\",\"tension\":{\"open\":1,\"fulfilled\":0,\"rest\":0,\"unreviewed\":0,\"skipped\":0},\"flags\":{\"off\":0,\"opened\":0,\"outside\":0,\"unplanned\":0,\"failing\":0,\"leftout\":0,\"unlike\":0,\"unlinked\":0},\"alert\":null,\"now\":null,\"spent\":\"\",\"units\":{\"seconds\":\"{n} s\",\"minutes\":\"{n} m\",\"both\":\"{m} m {n} s\"},\"unapproved\":null,\"parts\":{\"passed\":0,\"total\":1,\"pieces\":1},\"faults\":[],\"tasks\":[\"  · open  1  Notes are listed in the order they came.\"],\"asks\":null,\"reviewers\":[],\"check\":null,\"reports\":[{\"said\":\"\",\"at\":2001.5}]}"
     },
     "saw": [],
     "see": [
