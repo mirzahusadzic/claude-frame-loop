@@ -274,6 +274,15 @@ def request(task: str, rows, text: str, lenses=(), scope: bool = True, papers: s
     }
 
 
+def _secret(sent: dict) -> Optional[str]:
+    """The kind of the first secret a request holds, each of its texts read as it was written. As it is sent, the sign
+    for a line's end joins two lines into one word, and the one before a quote hides the key it opens."""
+    left = [json.loads(sent["prompt"])]
+    for each in left:  # which grows as it is read
+        left.extend(each.values() if isinstance(each, dict) else each if isinstance(each, list) else ())
+    return screen.secret_in(*(each for each in left if isinstance(each, str)))
+
+
 class Step(NamedTuple):
     """A finished step as it is reviewed: its plan, its words, its address, the words of each row asked about, each
     step's words by its claim id, to name one that took its lines over, the lenses ticked, whether Scope is, so the
@@ -418,7 +427,7 @@ def _once(where, asked: Step, held: Sent, names, scope: bool, who: tuple, deadli
     what each of those lenses came to where it was answered. None is made where a secret is still in it."""
     papers = "" if scope else held.papers
     sent = request(asked.words, asked.rows if scope else asked.shown or asked.rows, held.patch, names, scope, papers)
-    secret = screen.secret_in(sent["prompt"])
+    secret = _secret(sent)
     if secret:
         return {**_spent(None, None), "why": words.secret(secret)}, None
     spent, why = _asked(where, sent, who, deadline, named)
@@ -435,7 +444,7 @@ def _own_call(where, asked: Step, held: Sent, names, own: lens.Own, cid: str, wh
     named, (_, terms) = own.who, own
     none = _spent(named and named.model, named and named.effort)
     sent = request(asked.words, asked.shown or asked.rows, held.patch, names, False, held.papers)
-    secret, limited = screen.secret_in(sent["prompt"]), terms.usd is not None
+    secret, limited = _secret(sent), terms.usd is not None
     price, most, why = None, None, words.secret(secret) if secret else limits.over(sent, terms, named)
     if why is None and (terms.once or limited):
         why = _unable(where, named, deadline)
